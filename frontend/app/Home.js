@@ -467,8 +467,8 @@ export default function Home() {
       <li><strong>📝 Guided Reading Requests</strong> — step-by-step ordering with timelines, sample questions, and contact details.</li>
     </ol>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
-      Expect steady improvements guided by user feedback, careful study, and real-world application. Ancient wisdom deserves modern craftsmanship.
-      <br />— AHT
+      Expect steady improvements, as time permits, guided by user feedback, careful study, and real-world application. Ancient wisdom deserves modern craftsmanship.
+      <br />— HAT
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
       I welcome your thoughts. Email comments or suggestions to <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>himanshu@aheadterra.com</a>.
