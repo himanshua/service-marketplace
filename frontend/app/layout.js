@@ -1,5 +1,6 @@
 import "./globals.css";
 import NavBar from "./components/NavBar";
+import Footer from "./components/Footer";
 import { Analytics } from "@vercel/analytics/react";
 import ClientProvider from "./client-provider";
 import SessionSyncProvider from "./SessionSyncProvider";
@@ -70,6 +71,7 @@ export default function RootLayout({ children }) {
         <ClientProvider>
           <NavBar />
           <SessionSyncProvider>{children}</SessionSyncProvider>
+          <Footer />
         </ClientProvider>
         <ClientVisitLogger />
         <VisitorWidget />
