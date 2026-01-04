@@ -4,8 +4,8 @@ export default function Footer() {
   return (
     <footer
       style={{
-        background: "#0b1a33",
-        color: "#e0ecff",
+        background: "#121212",
+        color: "#f2f2f2",
         padding: "24px 20px",
         marginTop: "auto",
       }}
@@ -22,11 +22,11 @@ export default function Footer() {
         <div style={{ fontSize: "0.9rem", lineHeight: 1.6 }}>
           © 2007-2026 AheadTerra. Operated solely by Himanshu Tiwari —
           {" "}
-          <Link href="/how-to-order" style={{ color: "#8fbfff", textDecoration: "underline" }}>
+          <Link href="/how-to-order" style={{ color: "#f5b342", textDecoration: "underline" }}>
             How to Request a Jyotishavidya Reading
           </Link>
           {" "}
-          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#8fbfff" }}>[Contact]</a>
+          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#f5b342" }}>[Contact]</a>
         </div>
         <nav
           style={{
@@ -36,18 +36,15 @@ export default function Footer() {
             fontSize: "0.9rem",
           }}
         >
-          <Link href="/standards" style={{ color: "#8fbfff" }}>
+          <Link href="/standards" style={{ color: "#f5b342" }}>
             Standards & Privacy
           </Link>
-          <Link href="/terms" style={{ color: "#8fbfff" }}>
+          <Link href="/terms" style={{ color: "#f5b342" }}>
             Terms & Conditions
           </Link>
-          <Link href="/privacy" style={{ color: "#8fbfff" }}>
+          <Link href="/privacy" style={{ color: "#f5b342" }}>
             Privacy Policy
           </Link>
-          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#8fbfff" }}>
-            Contact
-          </a>
         </nav>
       </div>
     </footer>

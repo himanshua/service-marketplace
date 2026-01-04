@@ -364,7 +364,7 @@ export default function Home() {
                 shareBaseUrl="https://aheadterra.com/share"
               />
               <p style={{ margin: "8px 0 0 0", fontSize: 14, color: "#374045" }}>
-                Contact: <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>himanshu@aheadterra.com</a>
+                Contact: <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>Email Himanshu</a>
               </p>
             </div>
           </div>
@@ -486,7 +486,7 @@ export default function Home() {
       <br />— HAT
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
-      I welcome your thoughts. Email comments or suggestions to <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>himanshu@aheadterra.com</a>.
+      I welcome your thoughts. Email comments or suggestions to <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>Email Himanshu</a>.
       Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
