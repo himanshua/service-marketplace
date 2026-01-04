@@ -432,7 +432,7 @@ export default function Home() {
         Continuous roadmap: research ↔ design ↔ engineering
       </p>
       <p style={{ margin: "8px 0 0", color: "#1f2a44", lineHeight: 1.55 }}>
-        Insight notes, diagrams, and UI prototypes live together in this workspace. Expect regular drops of fresh visuals, calculators, and share cards as each project milestone completes.
+        Notes, sketches, and interface mockups sit side by side here, so new visuals, calculators, and share cards can launch together whenever a milestone is ready.
       </p>
     </div>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
@@ -456,63 +456,26 @@ export default function Home() {
       </li>
     </ol>
     <ol style={{ margin: "18px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
-      <li>
-        <a href="https://aheadterra.com/tarot" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          🔮 Pick a Card Tarot
-        </a>
-        <span> — draw a digital card anytime for quick clarity, then deepen with a full spread if needed.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/numerology/baby-name" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          👶 Baby Name Numerology
-        </a>
-        <span> — evaluate new names for vibration, strengths, and supportive qualities.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/numerology/brand" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          🏢 Business / Brand Name Check
-        </a>
-        <span> — see how a brand identity aligns with growth, trust, and memorability.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/numerology/username" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          ✨ Username Numerology
-        </a>
-        <span> — paste any handle or social ID and understand its energetic signal.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/numerology/quick-calculator" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          🔢 Quick Numerology Calculator
-        </a>
-        <span> — get life path, destiny, and soul urge numbers in seconds, explained in plain language.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/numerology/personal-day" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          📬 Personal Day Message (Email)
-        </a>
-        <span> — receive a short daily email that frames the day's opportunity and tone.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/numerology/angel-numbers" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          🕊️ Angel Numbers Explained
-        </a>
-        <span> — decode repeating numbers like 111, 222, or 404 with concise interpretations.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/tarot/decision" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          🧭 Tarot for Decision-Making
-        </a>
-        <span> — structured spreads for career, business, or relationships when stakes are high.</span>
-      </li>
-      <li>
-        <a href="https://aheadterra.com/how-to-order" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
-          📝 Guided Reading Requests
-        </a>
-        <span> — step-by-step ordering with timelines, sample questions, and contact details.</span>
-      </li>
+      <li><strong>🔮 Pick a Card Tarot</strong> — draw a digital card for quick clarity, then deepen with a full spread if needed.</li>
+      <li><strong>👶 Baby Name Numerology</strong> — evaluate new names for vibration, strengths, and supportive qualities.</li>
+      <li><strong>🏢 Business / Brand Name Check</strong> — see how a brand identity aligns with growth, trust, and memorability.</li>
+      <li><strong>✨ Username Numerology</strong> — paste any handle or social ID and understand its energetic signal.</li>
+      <li><strong>🔢 Quick Numerology Calculator</strong> — get life path, destiny, and soul urge numbers in seconds, explained simply.</li>
+      <li><strong>📬 Personal Day Message (Email)</strong> — receive a short daily email that frames the day's opportunity and tone.</li>
+      <li><strong>🕊️ Angel Numbers Explained</strong> — decode repeating numbers like 111, 222, or 404 with concise interpretations.</li>
+      <li><strong>🧭 Tarot for Decision-Making</strong> — structured spreads for career, business, or relationships when stakes are high.</li>
+      <li><strong>📝 Guided Reading Requests</strong> — step-by-step ordering with timelines, sample questions, and contact details.</li>
     </ol>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
       Expect steady improvements guided by user feedback, careful study, and real-world application. Ancient wisdom deserves modern craftsmanship.
+      <br />— AHT
+    </p>
+    <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
+      I welcome your thoughts. Email comments or suggestions to <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>himanshu@aheadterra.com</a>.
+      Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
+    </p>
+    <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
+      Wishing you and your family feel lasting happiness, find gentleness as you heal from sorrow, receive guidance from the inner light, succeed in every worthy endeavour, and stay devoted to learning the samayavidya.
       <br />— AHT
     </p>
   </div>
