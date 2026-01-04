@@ -486,7 +486,7 @@ export default function Home() {
       <br />— HAT
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
-      I welcome your thoughts. Email comments or suggestions to <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>Email Himanshu</a>.
+      I welcome your thoughts. Email comments or suggestions by <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>Email</a>.
       Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
