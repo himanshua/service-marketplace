@@ -413,6 +413,109 @@ export default function Home() {
       >order a Jyotishavidya reading</a> at your convenience.
     </span>
   </div>
+
+  <div style={{ marginTop: 32, borderTop: "1px solid #d3d3d3", paddingTop: 24 }}>
+    <h3 style={{ marginBottom: 12 }}>Q. Will you continue to update the website / web app?</h3>
+    <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
+      <strong>A.</strong> Yes. AheadTerra functions as both a living knowledge base and an interactive application. It is meant to be read, studied, and actively used.
+    </p>
+    <div
+      style={{
+        margin: "12px 0 18px",
+        padding: "18px 20px",
+        borderRadius: 12,
+        border: "1px solid #cbd6e2",
+        background: "linear-gradient(135deg, rgba(224,242,255,0.65) 0%, rgba(235,248,255,0.4) 100%)",
+      }}
+    >
+      <p style={{ margin: 0, color: "#0d47a1", fontWeight: 600 }}>
+        Continuous roadmap: research ↔ design ↔ engineering
+      </p>
+      <p style={{ margin: "8px 0 0", color: "#1f2a44", lineHeight: 1.55 }}>
+        Insight notes, diagrams, and UI prototypes live together in this workspace. Expect regular drops of fresh visuals, calculators, and share cards as each project milestone completes.
+      </p>
+    </div>
+    <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
+      I research, write, and engineer everything you see here. As an astrologer, psychic, and full-stack developer, I continue to refine content and build tools that translate ancient systems into practical guidance.
+    </p>
+    <ol style={{ margin: "12px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
+      <li>
+        <strong>Bhavas (12 Houses):</strong> Clear case studies, historical examples, and practical keywords for each house, updated as research deepens.
+      </li>
+      <li>
+        <strong>Rashis (12 Zodiac Signs):</strong> Concise lifestyle templates, vocational cues, and compatibility notes for all signs.
+      </li>
+      <li>
+        <strong>Grahas (9 Planetary Teachers):</strong> Teachings on planetary archetypes, remedies, and how they mentor the chart owner.
+      </li>
+      <li>
+        <strong>Nakshatras (27 Lunar Mansions):</strong> Symbolism, presiding deities, and modern interpretations gathered from classical sources.
+      </li>
+      <li>
+        <strong>Applied Topics:</strong> Transits, dashas, yogas, tarot spreads, numerology methods, and how they interface with everyday decisions.
+      </li>
+    </ol>
+    <ol style={{ margin: "18px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
+      <li>
+        <a href="https://aheadterra.com/tarot" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          🔮 Pick a Card Tarot
+        </a>
+        <span> — draw a digital card anytime for quick clarity, then deepen with a full spread if needed.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/numerology/baby-name" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          👶 Baby Name Numerology
+        </a>
+        <span> — evaluate new names for vibration, strengths, and supportive qualities.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/numerology/brand" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          🏢 Business / Brand Name Check
+        </a>
+        <span> — see how a brand identity aligns with growth, trust, and memorability.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/numerology/username" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          ✨ Username Numerology
+        </a>
+        <span> — paste any handle or social ID and understand its energetic signal.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/numerology/quick-calculator" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          🔢 Quick Numerology Calculator
+        </a>
+        <span> — get life path, destiny, and soul urge numbers in seconds, explained in plain language.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/numerology/personal-day" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          📬 Personal Day Message (Email)
+        </a>
+        <span> — receive a short daily email that frames the day's opportunity and tone.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/numerology/angel-numbers" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          🕊️ Angel Numbers Explained
+        </a>
+        <span> — decode repeating numbers like 111, 222, or 404 with concise interpretations.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/tarot/decision" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          🧭 Tarot for Decision-Making
+        </a>
+        <span> — structured spreads for career, business, or relationships when stakes are high.</span>
+      </li>
+      <li>
+        <a href="https://aheadterra.com/how-to-order" rel="noopener noreferrer" style={{ color: "#0d47a1", fontWeight: 600 }}>
+          📝 Guided Reading Requests
+        </a>
+        <span> — step-by-step ordering with timelines, sample questions, and contact details.</span>
+      </li>
+    </ol>
+    <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
+      Expect steady improvements guided by user feedback, careful study, and real-world application. Ancient wisdom deserves modern craftsmanship.
+      <br />— AHT
+    </p>
+  </div>
 </HomeRow>
 
 <HomeRow
