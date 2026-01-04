@@ -486,8 +486,9 @@ export default function Home() {
       <br />— HAT
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
-      I welcome your thoughts. Email comments or suggestions by <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>Email</a>.
-      Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
+I welcome your thoughts. Please email your comments or suggestions at
+<a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>himanshu@aheadterra.com
+</a>.      Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
       Wishing you and your family feel lasting happiness, find gentleness as you heal from sorrow, receive guidance from the inner light, succeed in every worthy endeavour, and stay devoted to learning the samayavidya.
