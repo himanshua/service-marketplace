@@ -109,6 +109,27 @@ export default function NavBar() {
           >
             Home
           </Link>
+          <Link
+            href="/standards"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Standards & Privacy
+          </Link>
+          <Link
+            href="/terms"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Terms & Conditions
+          </Link>
+          <Link
+            href="/privacy"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Privacy Policy
+          </Link>
           <a
             href="#"
             onClick={(e) => {
