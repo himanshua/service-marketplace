@@ -62,12 +62,25 @@ export async function sendFeedbackCode({ to, code }) {
   try {
     await mailer.sendMail({ from, to, subject, text, html });
   } catch (err) {
-    console.error("Feedback mail send failed", {
+    const details = {
       message: err?.message,
       code: err?.code,
       response: err?.response,
       responseCode: err?.responseCode,
-    });
-    throw err;
+    };
+    console.error("Feedback mail send failed", details);
+
+    const error = new Error(
+      [
+        details.message,
+        details.code ? `code=${details.code}` : null,
+        details.response ? `response=${details.response}` : null,
+        details.responseCode ? `responseCode=${details.responseCode}` : null,
+      ]
+        .filter(Boolean)
+        .join(" | ") || "SMTP send failed"
+    );
+    error.status = 502;
+    throw error;
   }
 }
