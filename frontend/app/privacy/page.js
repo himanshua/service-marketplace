@@ -4,7 +4,16 @@ export const metadata = {
     "Draft AheadTerra privacy policy outlining data handling, security practices, and user rights for US and EU visitors.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function PrivacyPolicyPage() {
+  const lastUpdated = new Date().toLocaleString("en-GB", {
+    timeZone: "GMT",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <main
       className="profile-main"
@@ -80,7 +89,7 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <p style={{ fontStyle: "italic", color: "#4a6071", marginBottom: 8 }}>
-        Last updated: January 2026.
+        Last updated: {lastUpdated} GMT.
       </p>
       <p style={{ color: "#4a6071", fontSize: "0.95rem" }}>
         © 2026 AheadTerra. All rights reserved.

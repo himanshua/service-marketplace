@@ -4,7 +4,16 @@ export const metadata = {
     "Draft AheadTerra terms and conditions summarizing service expectations, user responsibilities, and legal notices for US-based clients.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function TermsPage() {
+  const lastUpdated = new Date().toLocaleString("en-GB", {
+    timeZone: "GMT",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <main
       className="profile-main"
@@ -94,7 +103,7 @@ export default function TermsPage() {
       </section>
 
       <p style={{ fontStyle: "italic", color: "#4a6071", marginBottom: 8 }}>
-        Last updated: January 2026.
+        Last updated: {lastUpdated} GMT.
       </p>
       <p style={{ color: "#4a6071", fontSize: "0.95rem" }}>
         © 2026 AheadTerra. All rights reserved.

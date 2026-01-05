@@ -1,10 +1,19 @@
 export const metadata = {
   title: "AheadTerra Standards, Terms & Privacy Policy",
   description:
-    "AheadTerra standards page outlining upcoming terms of service, privacy policy aligned with US and EU expectations, and usage notes for astrology and numerology tools.",
+    "AheadTerra standards page outlining published terms of service, privacy commitments aligned with US and EU expectations, and usage notes for astrology and numerology tools.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function StandardsPage() {
+  const lastUpdated = new Date().toLocaleString("en-GB", {
+    timeZone: "GMT",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <main
       className="profile-main"
@@ -21,11 +30,10 @@ export default function StandardsPage() {
         AheadTerra is a living archive and software lab led solely by Himanshu Tiwari. All services, learning
         modules, and experimental tools are delivered with the same care I use to research Jyotishavidya
         and psychic arts. I operate AheadTerra solely, so you will see consistent first-person wording across
-        these policy drafts. This page provides the latest status for my standards, terms, and privacy
-        commitments.
+        these policies. This page provides the latest status for my standards, terms, and privacy commitments.
       </p>
       <p style={{ marginBottom: 22 }}>
-        For draft legal text, review the dedicated
+        For the full legal text, review the dedicated
         {" "}
         <a href="/terms" style={{ color: "#0d47a1", fontWeight: 600 }}>Terms & Conditions</a>
         {" "}
@@ -37,7 +45,7 @@ export default function StandardsPage() {
       </p>
 
       <section style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Terms of Service (Drafting)</h2>
+        <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Terms of Service (2026 Refresh)</h2>
         <p>
           A full AheadTerra Terms of Service document is in progress for the 2026 publishing cycle. Until
           the final release, all consultations and digital tools are provided on a good-faith, educational
@@ -47,7 +55,7 @@ export default function StandardsPage() {
       </section>
 
       <section style={{ marginBottom: 32 }}>
-        <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Privacy Policy (US & EU Drafting)</h2>
+        <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Privacy Policy (US & EU Alignment)</h2>
         <p>
           AheadTerra respects your privacy. Formal policy language compliant with key US (CCPA/CPRA) and EU
           (GDPR) expectations is being finalized. Until the policy is published, any personal information
@@ -58,7 +66,7 @@ export default function StandardsPage() {
         <p>
           I am preparing a dedicated Privacy Policy page to provide full legal text, clear disclosure of
           lawful bases for processing, and a detailed FAQ covering your rights — including access, deletion,
-          correction, and opt-out of sale/sharing (for California residents). A draft will be posted here
+          correction, and opt-out of sale/sharing (for California residents). Updates will be posted here
           first before the standalone policy goes live.
         </p>
         <ul style={{ margin: "12px 0 0", paddingLeft: 22 }}>
@@ -110,12 +118,12 @@ export default function StandardsPage() {
           <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>
             himanshu@aheadterra.com
           </a>
-          . Updated documents will be posted on this page once finalized.
+           Updated documents will be posted on this page once finalized.
         </p>
       </section>
 
       <p style={{ fontStyle: "italic", color: "#4a6071", marginBottom: 8 }}>
-        Last updated: January 2026.
+        Last updated: {lastUpdated} GMT.
       </p>
       <p style={{ color: "#4a6071", fontSize: "0.95rem" }}>
         © 2026 AheadTerra. All rights reserved.
