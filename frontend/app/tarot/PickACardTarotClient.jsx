@@ -336,14 +336,14 @@ export default function PickACardTarotClient() {
     <main
       style={{
         minHeight: "100vh",
-        padding: "96px 20px 120px",
+        padding: "64px 20px 100px",
         background: "radial-gradient(circle at top, #eef2ff 0%, #f8fafc 45%, #ffffff 100%)",
         display: "flex",
         justifyContent: "center",
       }}
     >
       <div style={{ width: "100%", maxWidth: 1080 }}>
-        <header style={{ textAlign: "center", marginBottom: 48 }}>
+        <header style={{ textAlign: "center", marginBottom: 32 }}>
           <p style={{ fontSize: "0.85rem", letterSpacing: "0.2em", color: "#6366f1", textTransform: "uppercase" }}>
             In progress beta
           </p>
@@ -453,7 +453,129 @@ export default function PickACardTarotClient() {
             </button>
           </div>
 
-          <div style={{ margin: "0 auto 28px", maxWidth: 960 }}>
+          {statusMessage && !errorMessage && (
+            <p style={{ color: "#047857", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{statusMessage}</p>
+          )}
+          {errorMessage && (
+            <p style={{ color: "#b91c1c", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{errorMessage}</p>
+          )}
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 24,
+              transition: "opacity 0.25s ease",
+              opacity: shuffling ? 0.45 : 1,
+            }}
+          >
+            {cards.length === 0 && (
+              <div
+                style={{
+                  background: "linear-gradient(135deg, rgba(99,102,241,0.12), rgba(59,130,246,0.1))",
+                  borderRadius: 20,
+                  padding: "36px 28px",
+                  border: "1px dashed rgba(79, 70, 229, 0.45)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  color: "#4338ca",
+                  minHeight: 220,
+                }}
+              >
+                <span style={{ fontSize: "2rem", marginBottom: 12 }}>✨</span>
+                <p style={{ fontWeight: 600, fontSize: "1.05rem" }}>Your table is clear.</p>
+                <p style={{ fontSize: "0.95rem", marginTop: 6 }}>
+                  Tap a spread above to shuffle the deck and pull a headline card.
+                </p>
+              </div>
+            )}
+            {cards.map((card, index) => (
+              <article
+                key={`${card.id ?? card.slug ?? index}-${card.posture}-${index}`}
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 22,
+                  padding: "28px 24px",
+                  boxShadow: "0 18px 45px rgba(30, 64, 175, 0.12)",
+                  border: "1px solid rgba(191, 219, 254, 0.5)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  minHeight: 260,
+                }}
+              >
+                <span style={{ color: "#6b7280", fontSize: "0.85rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                  Card {index + 1}
+                </span>
+                <h3 style={{ fontSize: "1.35rem", marginTop: 12, marginBottom: 4, color: "#1f2937" }}>{card.name}</h3>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "fit-content",
+                    marginBottom: 10,
+                    padding: "5px 12px",
+                    borderRadius: 999,
+                    fontSize: "0.7rem",
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    background: "#ede9fe",
+                    color: "#4c1d95",
+                  }}
+                >
+                  {card.arcana === "minor" ? "Minor Arcana" : "Major Arcana"}
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "fit-content",
+                    marginBottom: 16,
+                    padding: "6px 14px",
+                    borderRadius: 999,
+                    fontSize: "0.8rem",
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
+                    color: card.posture === "upright" ? "#15803d" : "#b91c1c",
+                  }}
+                >
+                  {card.posture}
+                </span>
+                <p style={{ color: "#4b5563", fontSize: "0.95rem", lineHeight: 1.6 }}>{card.interpretation}</p>
+                <div style={{ marginTop: "auto" }}>
+                  <p style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
+                    Keywords
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {(card.keywords || []).map((keyword) => (
+                      <span
+                        key={keyword}
+                        style={{
+                          padding: "6px 10px",
+                          borderRadius: 12,
+                          background: "#eff6ff",
+                          color: "#1d4ed8",
+                          fontSize: "0.78rem",
+                        }}
+                      >
+                        {keyword}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <KeywordsHighlight cards={cards} />
+
+          <div style={{ margin: "32px auto 28px", maxWidth: 960 }}>
             <div
               style={{
                 display: "grid",
@@ -580,128 +702,6 @@ export default function PickACardTarotClient() {
               </div>
             </div>
           </div>
-
-          {statusMessage && !errorMessage && (
-            <p style={{ color: "#047857", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{statusMessage}</p>
-          )}
-          {errorMessage && (
-            <p style={{ color: "#b91c1c", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{errorMessage}</p>
-          )}
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 24,
-              transition: "opacity 0.25s ease",
-              opacity: shuffling ? 0.45 : 1,
-            }}
-          >
-            {cards.length === 0 && (
-              <div
-                style={{
-                  background: "linear-gradient(135deg, rgba(99,102,241,0.12), rgba(59,130,246,0.1))",
-                  borderRadius: 20,
-                  padding: "36px 28px",
-                  border: "1px dashed rgba(79, 70, 229, 0.45)",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  textAlign: "center",
-                  color: "#4338ca",
-                  minHeight: 220,
-                }}
-              >
-                <span style={{ fontSize: "2rem", marginBottom: 12 }}>✨</span>
-                <p style={{ fontWeight: 600, fontSize: "1.05rem" }}>Your table is clear.</p>
-                <p style={{ fontSize: "0.95rem", marginTop: 6 }}>
-                  Tap a spread above to shuffle the deck and pull a headline card.
-                </p>
-              </div>
-            )}
-            {cards.map((card, index) => (
-              <article
-                key={`${card.id ?? card.slug ?? index}-${card.posture}-${index}`}
-                style={{
-                  background: "#ffffff",
-                  borderRadius: 22,
-                  padding: "28px 24px",
-                  boxShadow: "0 18px 45px rgba(30, 64, 175, 0.12)",
-                  border: "1px solid rgba(191, 219, 254, 0.5)",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  minHeight: 260,
-                }}
-              >
-                <span style={{ color: "#6b7280", fontSize: "0.85rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                  Card {index + 1}
-                </span>
-                <h3 style={{ fontSize: "1.35rem", marginTop: 12, marginBottom: 4, color: "#1f2937" }}>{card.name}</h3>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "fit-content",
-                    marginBottom: 10,
-                    padding: "5px 12px",
-                    borderRadius: 999,
-                    fontSize: "0.7rem",
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    background: "#ede9fe",
-                    color: "#4c1d95",
-                  }}
-                >
-                  {card.arcana === "minor" ? "Minor Arcana" : "Major Arcana"}
-                </span>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "fit-content",
-                    marginBottom: 16,
-                    padding: "6px 14px",
-                    borderRadius: 999,
-                    fontSize: "0.8rem",
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
-                    color: card.posture === "upright" ? "#15803d" : "#b91c1c",
-                  }}
-                >
-                  {card.posture}
-                </span>
-                <p style={{ color: "#4b5563", fontSize: "0.95rem", lineHeight: 1.6 }}>{card.interpretation}</p>
-                <div style={{ marginTop: "auto" }}>
-                  <p style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
-                    Keywords
-                  </p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {(card.keywords || []).map((keyword) => (
-                      <span
-                        key={keyword}
-                        style={{
-                          padding: "6px 10px",
-                          borderRadius: 12,
-                          background: "#eff6ff",
-                          color: "#1d4ed8",
-                          fontSize: "0.78rem",
-                        }}
-                      >
-                        {keyword}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <KeywordsHighlight cards={cards} />
 
           <footer
             style={{
