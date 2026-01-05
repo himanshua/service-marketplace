@@ -1,42 +1,32 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import tarotDeck from "./deck";
 
-const spreadSizes = {
-  quick: 1,
-  trio: 3,
-  clarity: 5,
-};
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const PAYPAL_MODE = (process.env.NEXT_PUBLIC_PAYPAL_MODE || "sandbox").toLowerCase();
+const PAYPAL_CLIENT_ID =
+  PAYPAL_MODE === "live"
+    ? process.env.NEXT_PUBLIC_PAYPAL_LIVE_CLIENT_ID
+    : process.env.NEXT_PUBLIC_PAYPAL_SANDBOX_CLIENT_ID;
+const PAYPAL_CURRENCY = process.env.NEXT_PUBLIC_PAYPAL_CURRENCY || "USD";
+const TAROT_FULL_PRICE = process.env.NEXT_PUBLIC_TAROT_FULL_PRICE || "25.00";
+const PAYPAL_SDK_URL = PAYPAL_CLIENT_ID
+  ? `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=${PAYPAL_CURRENCY}`
+  : null;
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 
 const spreadCopy = {
   quick: {
     title: "Rapid Draw",
     description: "A single headline card to name today's focus.",
   },
-  trio: {
-    title: "Triad Insight",
-    description: "Past, present, and next step in one sweep.",
-  },
-  clarity: {
+  full: {
     title: "Full Spread Pulse",
-    description: "Five-card snapshot for deeper planning.",
+    description: "Ten-card snapshot tuned for deep planning.",
   },
 };
-
-function sampleCards(count) {
-  const pool = [...tarotDeck];
-  const result = [];
-  const maxCount = Math.min(count, pool.length);
-  while (result.length < maxCount && pool.length) {
-    const index = Math.floor(Math.random() * pool.length);
-    const [picked] = pool.splice(index, 1);
-    const reversed = Math.random() < 0.45;
-    result.push({ ...picked, posture: reversed ? "reversed" : "upright" });
-  }
-  return result;
-}
 
 function KeywordsHighlight({ cards }) {
   const mergedKeywords = useMemo(() => {
@@ -44,7 +34,7 @@ function KeywordsHighlight({ cards }) {
     const seen = new Set();
     const collected = [];
     cards.forEach((card) => {
-      card.keywords.forEach((keyword) => {
+      (card.keywords || []).forEach((keyword) => {
         const lower = keyword.toLowerCase();
         if (!seen.has(lower)) {
           seen.add(lower);
@@ -96,33 +86,254 @@ export default function PickACardTarotClient() {
   const [spreadKey, setSpreadKey] = useState(null);
   const [cards, setCards] = useState([]);
   const [shuffling, setShuffling] = useState(false);
-  const shuffleTimerRef = useRef();
+  const [sessionToken, setSessionToken] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [paypalReady, setPaypalReady] = useState(false);
+  const [isInitializingPayPal, setIsInitializingPayPal] = useState(false);
+  const [isCapturingPayment, setIsCapturingPayment] = useState(false);
+  const [paypalError, setPaypalError] = useState("");
 
-  const drawCards = (key) => {
-    const cardCount = spreadSizes[key] || 1;
-    setSpreadKey(key);
-    setShuffling(true);
-    if (shuffleTimerRef.current) {
-      clearTimeout(shuffleTimerRef.current);
-    }
-    shuffleTimerRef.current = setTimeout(() => {
-      setCards(sampleCards(cardCount));
-      setShuffling(false);
-    }, 360);
-  };
+  const paypalContainerRef = useRef(null);
 
-  const resetSpread = () => {
+  const drawCards = useCallback(
+    async (key, overrideSessionToken) => {
+      const spread = key === "full" ? "full" : "quick";
+      const effectiveToken = overrideSessionToken ?? sessionToken;
+      if (spread === "full") {
+        const trimmed = (effectiveToken || "").trim();
+        if (!trimmed) {
+          setErrorMessage("Enter your paid session code to unlock the full ten-card spread.");
+          setStatusMessage("");
+          return;
+        }
+      }
+
+      setSpreadKey(spread);
+      setShuffling(true);
+      setErrorMessage("");
+      setStatusMessage("");
+
+      try {
+        const url = new URL(`${API}/api/tarot/draw`);
+        url.searchParams.set("spread", spread);
+        const headers = {};
+        if (spread === "full") {
+              const trimmed = ((overrideSessionToken ?? sessionToken) || "").trim();
+          url.searchParams.set("sessionId", trimmed);
+          headers["x-tarot-session"] = trimmed;
+        }
+
+        const response = await fetch(url.toString(), { headers });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setCards([]);
+          setErrorMessage(payload?.message || "Unable to reach the tarot deck. Please try again soon.");
+          return;
+        }
+
+        const nextCards = Array.isArray(payload.cards) ? payload.cards : [];
+        setCards(nextCards);
+        setStatusMessage(
+          spread === "full"
+            ? "Full spread delivered—capture your insights while the story is fresh."
+            : "Single-card insight ready."
+        );
+      } catch (err) {
+        console.error("Tarot draw failed", err);
+        setCards([]);
+        setErrorMessage("Deck is offline right now. Retry in a moment.");
+      } finally {
+        setShuffling(false);
+      }
+    },
+    [sessionToken]
+  );
+
+  const resetSpread = useCallback(() => {
     setCards([]);
     setSpreadKey(null);
     setShuffling(false);
-    if (shuffleTimerRef.current) {
-      clearTimeout(shuffleTimerRef.current);
-      shuffleTimerRef.current = undefined;
-    }
-  };
+    setStatusMessage("");
+    setErrorMessage("");
+  }, []);
 
-  const spreadTitle = spreadKey ? spreadCopy[spreadKey]?.title : "Your Digital Deck";
-  const spreadDescription = spreadKey ? spreadCopy[spreadKey]?.description : "Choose a spread to shuffle the virtual deck.";
+  useEffect(() => {
+    if (!PAYPAL_CLIENT_ID) {
+      setPaypalError("PayPal checkout is not configured. Contact support to purchase the full spread.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!PAYPAL_SDK_URL || typeof window === "undefined") return;
+    const scriptId = "aheadterra-tarot-paypal-sdk";
+    if (document.getElementById(scriptId)) {
+      setPaypalReady(true);
+      return;
+    }
+
+    setIsInitializingPayPal(true);
+                  const trimmed = ((overrideSessionToken ?? sessionToken) || "").trim();
+    script.id = scriptId;
+    script.src = PAYPAL_SDK_URL + (PAYPAL_MODE === "sandbox" ? "&debug=true" : "");
+    script.async = true;
+    script.onload = () => {
+      setPaypalReady(true);
+      setIsInitializingPayPal(false);
+    };
+    script.onerror = () => {
+      setIsInitializingPayPal(false);
+      setPaypalError("Failed to load PayPal SDK. Please refresh and try again.");
+    };
+    document.body.appendChild(script);
+
+    return () => {
+      script.onload = null;
+      script.onerror = null;
+    };
+  }, []);
+
+  const createTarotPayPalOrder = useCallback(async () => {
+    const email = customerEmail.trim();
+    if (!EMAIL_REGEX.test(email)) {
+      throw new Error("Add a valid email before purchasing the full spread.");
+    }
+
+    const payload = {
+      amount: TAROT_FULL_PRICE,
+      currency: PAYPAL_CURRENCY,
+      intent: "CAPTURE",
+      description: "AheadTerra 10-Card Tarot Spread",
+      metadata: { product: "tarot-full" },
+    };
+
+    if (typeof window !== "undefined") {
+      payload.returnUrl = window.location.href;
+      payload.cancelUrl = window.location.href;
+    }
+
+    const response = await fetch(`${API}/api/paypal/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const raw = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch (err) {
+      console.error("Create PayPal order JSON parse failed:", { error: err, raw });
+    }
+
+    if (!response.ok || !data?.id) {
+      console.error("Create PayPal order failed:", { status: response.status, body: raw });
+      throw new Error(data?.error || `Unable to create a PayPal order right now (HTTP ${response.status}).`);
+    }
+
+    return data.id;
+  }, [customerEmail]);
+
+  const captureTarotPayPalOrder = useCallback(
+    async (orderId) => {
+      const email = customerEmail.trim();
+      const response = await fetch(`${API}/api/paypal/order/${orderId}/capture`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          spreadType: "tarot-full",
+          customerEmail: email || undefined,
+          metadata: { product: "tarot-full" },
+        }),
+      });
+
+      const raw = await response.text();
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch (err) {
+        console.error("Capture PayPal order JSON parse failed:", { error: err, raw });
+      }
+
+      if (!response.ok || !data) {
+        console.error("Capture PayPal order failed:", { status: response.status, body: raw });
+        throw new Error(data?.error || `Unable to capture the PayPal order right now (HTTP ${response.status}).`);
+      }
+
+      return data;
+    },
+    [customerEmail]
+  );
+
+  useEffect(() => {
+    if (!paypalReady || !paypalContainerRef.current) return;
+    const paypal = window.paypal;
+    if (!paypal?.Buttons) {
+      setPaypalError("PayPal SDK did not load correctly. Please refresh and try again.");
+      return;
+    }
+
+    setPaypalError("");
+    paypalContainerRef.current.innerHTML = "";
+
+    const buttons = paypal
+      .Buttons({
+        style: {
+          layout: "vertical",
+          color: "gold",
+          shape: "rect",
+          label: "paypal",
+        },
+        createOrder: () =>
+          createTarotPayPalOrder().catch((error) => {
+            console.error("PayPal createOrder error:", error);
+            setPaypalError(error.message || "Unable to create a PayPal order. Please try again.");
+            throw error;
+          }),
+        onApprove: async (data) => {
+          setPaypalError("");
+          setIsCapturingPayment(true);
+          try {
+            const capture = await captureTarotPayPalOrder(data.orderID);
+            const sessionId = capture?.tarotSessionId;
+            if (!sessionId) {
+              setErrorMessage("Payment captured, but session creation failed. Please contact support.");
+              return;
+            }
+            setSessionToken(sessionId);
+            setStatusMessage("Payment confirmed! Full spread unlocked automatically.");
+            setErrorMessage("");
+            await drawCards("full", sessionId);
+          } catch (error) {
+            console.error("PayPal approval error:", error);
+            setErrorMessage(error.message || "PayPal approval failed. Please try again.");
+          } finally {
+            setIsCapturingPayment(false);
+          }
+        },
+        onCancel: () => {
+          setStatusMessage("PayPal checkout cancelled. You can retry anytime.");
+        },
+        onError: (err) => {
+          console.error("PayPal button error:", err);
+          setPaypalError("PayPal experienced an error. Please refresh and try again.");
+        },
+      })
+      .render(paypalContainerRef.current);
+
+    return () => {
+      if (typeof buttons?.close === "function") {
+        buttons.close();
+      }
+    };
+  }, [paypalReady, createTarotPayPalOrder, captureTarotPayPalOrder, drawCards]);
+
+  const spreadTitle = spreadKey ? spreadCopy[spreadKey]?.title || "Your Digital Deck" : "Your Digital Deck";
+  const spreadDescription =
+    spreadKey
+      ? spreadCopy[spreadKey]?.description || ""
+      : "Choose a spread to pull a card from the live deck.";
 
   return (
     <main
@@ -174,7 +385,7 @@ export default function PickACardTarotClient() {
             backdropFilter: "blur(6px)",
           }}
         >
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 32 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 24 }}>
             <button
               type="button"
               onClick={() => drawCards("quick")}
@@ -186,21 +397,12 @@ export default function PickACardTarotClient() {
             </button>
             <button
               type="button"
-              onClick={() => drawCards("trio")}
+              onClick={() => drawCards("full")}
               disabled={shuffling}
-              style={buttonStyle(spreadKey === "trio")}
+              style={buttonStyle(spreadKey === "full")}
             >
-              {shuffling && spreadKey === "trio" ? "Aligning…" : "Three-Card Sweep"}
-              <span style={buttonSubtext}>Past / Present / Next</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => drawCards("clarity")}
-              disabled={shuffling}
-              style={buttonStyle(spreadKey === "clarity")}
-            >
-              {shuffling && spreadKey === "clarity" ? "Expanding…" : "Five-Card Clarity"}
-              <span style={buttonSubtext}>Focus + obstacles + support</span>
+              {shuffling && spreadKey === "full" ? "Unlocking…" : "Full Spread (Paid)"}
+              <span style={buttonSubtext}>Ten-card story</span>
             </button>
             <button
               type="button"
@@ -216,6 +418,103 @@ export default function PickACardTarotClient() {
               Reset table
             </button>
           </div>
+
+          <div
+            style={{
+              margin: "0 auto 28px",
+              maxWidth: 580,
+              background: "#f5f3ff",
+              borderRadius: 18,
+              padding: "20px 22px",
+              border: "1px solid rgba(99, 102, 241, 0.35)",
+            }}
+          >
+            <p style={{ margin: "0 0 10px", color: "#4338ca", fontWeight: 600, letterSpacing: "0.08em" }}>
+              Unlock the full ten-card spread
+            </p>
+            <p style={{ margin: "0 0 12px", color: "#4c1d95", fontSize: "0.92rem", lineHeight: 1.6 }}>
+              One-card draws stay free. Purchase a single <strong>${TAROT_FULL_PRICE}</strong> session to unlock a ten-card story on this
+              page. You will receive a confirmation email with your session code after checkout.
+            </p>
+            <label
+              htmlFor="tarot-customer-email"
+              style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}
+            >
+              Email for receipt & session code
+            </label>
+            <input
+              id="tarot-customer-email"
+              type="email"
+              value={customerEmail}
+              onChange={(event) => {
+                setCustomerEmail(event.target.value);
+                if (paypalError) setPaypalError("");
+              }}
+              placeholder="you@example.com"
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: 10,
+                border: "1px solid rgba(99, 102, 241, 0.5)",
+                fontFamily: "inherit",
+                fontSize: "0.95rem",
+                color: "#1f2937",
+                marginBottom: 12,
+              }}
+            />
+            <label htmlFor="tarot-session-token" style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}>
+              Already have a code? Paste it here.
+            </label>
+            <input
+              id="tarot-session-token"
+              type="text"
+              value={sessionToken}
+              onChange={(event) => {
+                setSessionToken(event.target.value);
+                if (errorMessage) setErrorMessage("");
+              }}
+              placeholder="e.g., 65f1c4b2f019c2d41093a8e4"
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: 10,
+                border: "1px solid rgba(99, 102, 241, 0.5)",
+                fontFamily: "inherit",
+                fontSize: "0.95rem",
+                color: "#1f2937",
+                marginBottom: 18,
+              }}
+            />
+            <div
+              style={{
+                padding: "16px",
+                borderRadius: 14,
+                background: "rgba(255,255,255,0.88)",
+                border: "1px solid rgba(99, 102, 241, 0.25)",
+              }}
+            >
+              <p style={{ margin: "0 0 12px", color: "#4338ca", fontSize: "0.88rem", lineHeight: 1.5 }}>
+                Need a code? Complete checkout with PayPal below. The button loads live pricing using your AheadTerra PayPal account.
+              </p>
+              {isInitializingPayPal && (
+                <p style={{ margin: "0 0 12px", color: "#4c1d95", fontWeight: 600 }}>Loading PayPal…</p>
+              )}
+              <div ref={paypalContainerRef} style={{ minHeight: 45 }} />
+              {isCapturingPayment && (
+                <p style={{ margin: "12px 0 0", color: "#047857", fontWeight: 600 }}>Finalizing your payment…</p>
+              )}
+              {paypalError && (
+                <p style={{ margin: "12px 0 0", color: "#b91c1c", fontWeight: 600 }}>{paypalError}</p>
+              )}
+            </div>
+          </div>
+
+          {statusMessage && !errorMessage && (
+            <p style={{ color: "#047857", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{statusMessage}</p>
+          )}
+          {errorMessage && (
+            <p style={{ color: "#b91c1c", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{errorMessage}</p>
+          )}
 
           <div style={{ textAlign: "center", marginBottom: 28 }}>
             <h2 style={{ fontSize: "1.6rem", fontWeight: 600, color: "#1f2937", marginBottom: 6 }}>{spreadTitle}</h2>
@@ -256,7 +555,7 @@ export default function PickACardTarotClient() {
             )}
             {cards.map((card, index) => (
               <article
-                key={`${card.id}-${card.posture}-${index}`}
+                key={`${card.id ?? card.slug ?? index}-${card.posture}-${index}`}
                 style={{
                   background: "#ffffff",
                   borderRadius: 22,
@@ -279,6 +578,24 @@ export default function PickACardTarotClient() {
                     alignItems: "center",
                     justifyContent: "center",
                     width: "fit-content",
+                    marginBottom: 10,
+                    padding: "5px 12px",
+                    borderRadius: 999,
+                    fontSize: "0.7rem",
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    background: "#ede9fe",
+                    color: "#4c1d95",
+                  }}
+                >
+                  {card.arcana === "minor" ? "Minor Arcana" : "Major Arcana"}
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "fit-content",
                     marginBottom: 16,
                     padding: "6px 14px",
                     borderRadius: 999,
@@ -291,15 +608,13 @@ export default function PickACardTarotClient() {
                 >
                   {card.posture}
                 </span>
-                <p style={{ color: "#4b5563", fontSize: "0.95rem", lineHeight: 1.6 }}>
-                  {card.posture === "upright" ? card.upright : card.reversed}
-                </p>
+                <p style={{ color: "#4b5563", fontSize: "0.95rem", lineHeight: 1.6 }}>{card.interpretation}</p>
                 <div style={{ marginTop: "auto" }}>
                   <p style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
                     Keywords
                   </p>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {card.keywords.map((keyword) => (
+                    {(card.keywords || []).map((keyword) => (
                       <span
                         key={keyword}
                         style={{

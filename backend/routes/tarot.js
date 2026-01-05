@@ -1,0 +1,93 @@
+import express from "express";
+import TarotCard from "../models/TarotCard.js";
+import TarotSession from "../models/TarotSession.js";
+import { ensureTarotDeckSeeded } from "../utils/tarotSeed.js";
+
+const router = express.Router();
+
+router.use(async (_req, _res, next) => {
+  try {
+    await ensureTarotDeckSeeded();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/draw", async (req, res, next) => {
+  try {
+    const spread = req.query.spread === "full" ? "full" : "quick";
+    const cardCount = spread === "full" ? 10 : 1;
+
+    if (spread === "full") {
+      const sessionToken = req.query.sessionId || req.get("x-tarot-session");
+      if (!sessionToken) {
+        return res
+          .status(402)
+          .json({ message: "Full 10-card spread is a premium feature. Supply a paid session token to continue." });
+      }
+
+      const session = await TarotSession.findOne({ _id: sessionToken, spreadType: "full" }).lean();
+      if (!session || session.paymentStatus !== "paid") {
+        return res
+          .status(403)
+          .json({ message: "This session is not authorized for a full spread yet. Complete payment and retry." });
+      }
+    }
+
+    const matchStage = spread === "quick" ? { premiumOnly: false } : {};
+    const pipeline = [];
+    if (Object.keys(matchStage).length > 0) {
+      pipeline.push({ $match: matchStage });
+    }
+    pipeline.push({ $sample: { size: cardCount } });
+
+    const drawnCards = await TarotCard.aggregate(pipeline);
+    if (drawnCards.length < cardCount) {
+      return res.status(503).json({ message: "Not enough tarot cards are configured to serve this spread yet." });
+    }
+
+    const cards = drawnCards.map((card) => {
+      const reversed = Math.random() < 0.45;
+      return {
+        id: card._id.toString(),
+        slug: card.slug,
+        name: card.name,
+        arcana: card.arcana,
+        posture: reversed ? "reversed" : "upright",
+        interpretation: reversed ? card.reversed : card.upright,
+        keywords: card.keywords,
+        imageUrl: card.imageUrl || null,
+        premiumOnly: card.premiumOnly,
+      };
+    });
+
+    return res.json({ spread, cards });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post("/session", async (req, res, next) => {
+  try {
+    const { spreadType = "full", email, orderId, paymentStatus = "pending", metadata } = req.body || {};
+
+    if (spreadType !== "full") {
+      return res.status(400).json({ message: "Only full spreads require session records." });
+    }
+
+    const session = await TarotSession.create({
+      spreadType,
+      email,
+      orderId,
+      paymentStatus,
+      metadata,
+    });
+
+    return res.status(201).json({ sessionId: session.id, status: session.paymentStatus });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+export default router;
