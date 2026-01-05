@@ -576,7 +576,15 @@ export default function Home() {
       </li>
     </ol>
     <ol style={{ margin: "18px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
-      <li><strong>🔮 Pick a Card Tarot</strong> — In progress beta; grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight.</li>
+      <li>
+        <strong>
+          <Link href="/tarot" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            🔮 Pick a Card Tarot
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight.
+      </li>
       <li><strong>👶 Baby Name Numerology</strong> — In progress beta; explore this option to weigh new names for vibration, strengths, and supportive qualities.</li>
       <li><strong>🏢 Business / Brand Name Check</strong> — In progress beta; use this to test how a brand identity lines up with growth, trust, and memorability.</li>
       <li><strong>✨ Username Numerology</strong> — In progress beta; tap this tool to paste any handle or social ID and read its energetic signal.</li>
