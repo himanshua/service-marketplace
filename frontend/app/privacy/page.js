@@ -1,7 +1,7 @@
 export const metadata = {
   title: "AheadTerra Privacy Policy",
   description:
-    "Draft AheadTerra privacy policy outlining data handling, security practices, and user rights for US and EU visitors.",
+    "AheadTerra privacy policy outlining data handling, security practices, and user rights for US and EU visitors.",
 };
 
 export const dynamic = "force-dynamic";
@@ -19,13 +19,13 @@ export default function PrivacyPolicyPage() {
       className="profile-main"
       style={{ padding: "36px 24px", maxWidth: 900, margin: "0 auto", color: "#1f2a44", lineHeight: 1.65 }}
     >
-      <h1 style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Privacy Policy (Draft)</h1>
+      <h1 style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Privacy Policy</h1>
       <p style={{ marginBottom: 18 }}>
-        This draft privacy policy describes how I, Himanshu Tiwari operating AheadTerra, collect, use, and
-        protect personal information provided by clients, students, and visitors. I operate AheadTerra solely,
-        so the first-person framing remains consistent across all policy documents. The full, legally reviewed
-        document will be published in 2026. Until then, this page summarizes my current practices for
-        transparency. By using AheadTerra services, you acknowledge this interim statement.
+        This privacy policy describes how I, Himanshu Tiwari operating AheadTerra, collect, use, and protect
+        personal information provided by clients, students, and visitors. I operate AheadTerra solely, so the
+        first-person framing remains consistent across all policy documents. These notices reflect the practices
+        I uphold today, and I update them as my services evolve. By using AheadTerra services, you acknowledge
+        and accept the commitments set out below.
       </p>
 
       <section style={{ marginBottom: 28 }}>
@@ -71,8 +71,8 @@ export default function PrivacyPolicyPage() {
         <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Cookies & Analytics</h2>
         <p>
           I currently use first-party cookies for session management and anonymous analytics tools to measure
-          site performance. A detailed cookie declaration will be added once the final policy is published. You
-          can adjust browser settings to limit cookies if desired.
+          site performance. A detailed cookie declaration will be added as I expand the product suite. You can
+          adjust browser settings to limit cookies if desired.
         </p>
       </section>
 

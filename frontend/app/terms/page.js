@@ -1,7 +1,7 @@
 export const metadata = {
   title: "AheadTerra Terms & Conditions",
   description:
-    "Draft AheadTerra terms and conditions summarizing service expectations, user responsibilities, and legal notices for US-based clients.",
+    "AheadTerra terms and conditions summarizing service expectations, user responsibilities, and legal notices for US-based clients.",
 };
 
 export const dynamic = "force-dynamic";
@@ -19,12 +19,12 @@ export default function TermsPage() {
       className="profile-main"
       style={{ padding: "36px 24px", maxWidth: 900, margin: "0 auto", color: "#1f2a44", lineHeight: 1.65 }}
     >
-      <h1 style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Terms & Conditions (Draft)</h1>
+      <h1 style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Terms & Conditions</h1>
       <p style={{ marginBottom: 18 }}>
-        These draft terms govern access to AheadTerra websites, applications, and consultation services. I,
-        Himanshu Tiwari, operate AheadTerra solely, so I use first-person language for clarity. Finalized,
-        attorney-reviewed terms will publish in 2026. Continuing to use AheadTerra offerings during this interim
-        period indicates your acceptance of the principles outlined below.
+        These terms govern access to AheadTerra websites, applications, and consultation services. I, Himanshu
+        Tiwari, operate AheadTerra solely, so I use first-person language for clarity. I update these
+        conditions as my offerings grow. Continuing to use AheadTerra indicates your acceptance of the
+        principles outlined below.
       </p>
 
       <section style={{ marginBottom: 28 }}>
@@ -76,7 +76,7 @@ export default function TermsPage() {
       <section style={{ marginBottom: 28 }}>
         <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Governing Law & Disputes</h2>
         <p>
-          These draft terms are governed by the laws of the State of California, USA. Any disputes will first be
+          These terms are governed by the laws of the State of California, USA. Any disputes will first be
           addressed through good-faith negotiation with me. If unresolved, the parties agree to pursue binding
           arbitration in California, unless a different venue is mutually agreed.
         </p>
@@ -93,7 +93,7 @@ export default function TermsPage() {
       <section style={{ marginBottom: 28 }}>
         <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Contact</h2>
         <p>
-          Questions regarding these draft terms can be directed to
+          Questions regarding these terms can be directed to
           {" "}
           <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>
             himanshu@aheadterra.com
