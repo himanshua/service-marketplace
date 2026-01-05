@@ -620,6 +620,7 @@ export default function Home() {
       . Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
     </p>
     <div
+      id="feedback-section"
       style={{
         marginTop: 12,
         padding: "12px 16px",

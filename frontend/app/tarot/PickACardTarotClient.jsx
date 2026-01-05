@@ -337,7 +337,7 @@ export default function PickACardTarotClient() {
               spreads and card art—send ideas and we will weave them into the next release.
             </p>
             <Link
-              href="/feedback"
+              href={{ pathname: "/", hash: "feedback-section" }}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
