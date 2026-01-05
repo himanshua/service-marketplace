@@ -551,9 +551,41 @@ export default function PickACardTarotClient() {
             <p style={{ color: "#b91c1c", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{errorMessage}</p>
           )}
 
-          <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <h2 style={{ fontSize: "1.6rem", fontWeight: 600, color: "#1f2937", marginBottom: 6 }}>{spreadTitle}</h2>
-            <p style={{ color: "#4b5563", fontSize: "0.95rem" }}>{spreadDescription}</p>
+          <div
+            style={{
+              marginBottom: 28,
+              padding: "26px 32px",
+              background: "linear-gradient(135deg, rgba(59,130,246,0.12), rgba(79,70,229,0.14))",
+              borderRadius: 24,
+              border: "1px solid rgba(129, 140, 248, 0.3)",
+              boxShadow: "0 20px 55px rgba(99, 102, 241, 0.14)",
+              textAlign: "center",
+            }}
+          >
+            <p
+              style={{
+                margin: "0 0 10px",
+                color: "#312e81",
+                fontSize: "0.82rem",
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                fontWeight: 700,
+              }}
+            >
+              Your digital deck hub
+            </p>
+            <h2
+              style={{
+                fontSize: "1.85rem",
+                fontWeight: 700,
+                color: "#111827",
+                marginBottom: 12,
+                letterSpacing: "0.03em",
+              }}
+            >
+              {spreadTitle}
+            </h2>
+            <p style={{ color: "#1f2937", fontSize: "1rem", lineHeight: 1.7 }}>{spreadDescription}</p>
           </div>
 
           <div
