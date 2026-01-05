@@ -62,25 +62,15 @@ export async function sendFeedbackCode({ to, code }) {
   try {
     await mailer.sendMail({ from, to, subject, text, html });
   } catch (err) {
-    const details = {
+    console.error("Feedback mail send failed", {
       message: err?.message,
       code: err?.code,
       response: err?.response,
       responseCode: err?.responseCode,
-    };
-    console.error("Feedback mail send failed", details);
+    });
 
-    const error = new Error(
-      [
-        details.message,
-        details.code ? `code=${details.code}` : null,
-        details.response ? `response=${details.response}` : null,
-        details.responseCode ? `responseCode=${details.responseCode}` : null,
-      ]
-        .filter(Boolean)
-        .join(" | ") || "SMTP send failed"
-    );
-    error.status = 502;
+    const error = new Error("We could not send the verification email. Please try again in a moment.");
+    error.status = 503;
     throw error;
   }
 }
