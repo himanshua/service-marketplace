@@ -440,16 +440,28 @@ export default function Home() {
     </p>
     <ol style={{ margin: "12px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
       <li>
-        <strong>Bhavas (12 Houses):</strong> In progress — clear case studies, historical examples, and practical keywords for each house, updated as research deepens.
+        <strong>
+          <a href="#12-houses-section" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            Bhavas (12 Houses)
+          </a>:
+        </strong> In progress — clear case studies, historical examples, and practical keywords for each house, updated as research deepens.
       </li>
       <li>
         <strong>Rashis (12 Zodiac Signs):</strong> In progress — concise lifestyle templates, vocational cues, and compatibility notes for all signs.
       </li>
       <li>
-        <strong>Grahas (9 Planetary Teachers):</strong> In progress — teachings on planetary archetypes, remedies, and how they mentor the chart owner.
+        <strong>
+          <a href="#nine-planets-section" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            Grahas (9 Planetary Teachers)
+          </a>:
+        </strong> In progress — teachings on planetary archetypes, remedies, and how they mentor the chart owner.
       </li>
       <li>
-        <strong>Nakshatras (27 Lunar Mansions):</strong> In progress — symbolism, presiding deities, and modern interpretations gathered from classical sources.
+        <strong>
+          <a href="#nakshatra-section" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            Nakshatras (27 Lunar Mansions)
+          </a>:
+        </strong> In progress — symbolism, presiding deities, and modern interpretations gathered from classical sources.
       </li>
       <li>
         <strong>Applied Topics:</strong> In progress — transits, dashas, yogas, tarot spreads, numerology methods, and how they interface with everyday decisions.
