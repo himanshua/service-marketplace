@@ -151,6 +151,14 @@ export default function Home() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [showSignupReminder, setShowSignupReminder] = useState(false);
   const [activeShareKey, setActiveShareKey] = useState(shareChoices[0] || "");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
+  const [feedbackNotice, setFeedbackNotice] = useState("");
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackHoneypot, setFeedbackHoneypot] = useState("");
+  const [feedbackEmail, setFeedbackEmail] = useState("");
+  const [feedbackCode, setFeedbackCode] = useState("");
+  const [feedbackStage, setFeedbackStage] = useState("compose");
   const heroShareKey = shareChoices[0] || "";
   const reminderAudioRef = useRef(null);
   const reminderTimerRef = useRef(null);
@@ -345,6 +353,106 @@ export default function Home() {
     }
   };
 
+  const handleFeedbackSend = useCallback(async () => {
+    const message = feedbackMessage.trim();
+    const email = feedbackEmail.trim();
+    if (!email) {
+      setFeedbackError("Please add your email so I can confirm you.");
+      return;
+    }
+    const emailRegex = /[^@]+@[^@]+\.[^@]+/;
+    if (!emailRegex.test(email)) {
+      setFeedbackError("That email address looks off. Please double-check it.");
+      return;
+    }
+    if (!message) {
+      setFeedbackError("Please write a comment before sending.");
+      return;
+    }
+    if (message.length < 10) {
+      setFeedbackError("Please add a little more detail (10+ characters).");
+      return;
+    }
+    setFeedbackError("");
+    setFeedbackNotice("");
+    setFeedbackSubmitting(true);
+    try {
+      const response = await fetch(`${API}/api/feedback/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, email, honeypot: feedbackHoneypot }),
+      });
+      if (response.status === 204) {
+        setFeedbackNotice("Thanks! (Filtered as bot attempt.)");
+        setFeedbackSubmitting(false);
+        return;
+      }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setFeedbackError(data?.message || "Unable to send the verification email right now.");
+        setFeedbackSubmitting(false);
+        return;
+      }
+      setFeedbackNotice(data?.message || "Verification code sent. Check your inbox within the next few minutes.");
+      setFeedbackStage("verify");
+      setFeedbackCode("");
+    } catch (error) {
+      console.error("Feedback send failed", error);
+      setFeedbackError("Network issue prevented sending your note. Please try again.");
+    } finally {
+      setFeedbackSubmitting(false);
+    }
+  }, [API, feedbackEmail, feedbackHoneypot, feedbackMessage]);
+
+  const handleFeedbackVerify = useCallback(async () => {
+    const email = feedbackEmail.trim();
+    const code = feedbackCode.trim();
+    if (!email) {
+      setFeedbackError("Please enter the same email you used before.");
+      return;
+    }
+    if (!/^[0-9]{6}$/.test(code)) {
+      setFeedbackError("Enter the 6-digit code from your email.");
+      return;
+    }
+    setFeedbackError("");
+    setFeedbackNotice("");
+    setFeedbackSubmitting(true);
+    try {
+      const response = await fetch(`${API}/api/feedback/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setFeedbackError(data?.message || "Unable to verify that code. Please try again.");
+        setFeedbackSubmitting(false);
+        return;
+      }
+      setFeedbackNotice(data?.message || "Feedback delivered. Thank you!");
+      setFeedbackMessage("");
+      setFeedbackCode("");
+      setFeedbackStage("compose");
+      setFeedbackHoneypot("");
+    } catch (error) {
+      console.error("Feedback verification failed", error);
+      setFeedbackError("Network issue prevented verifying your code. Please try again.");
+    } finally {
+      setFeedbackSubmitting(false);
+    }
+  }, [API, feedbackCode, feedbackEmail]);
+
+  const handleFeedbackClear = useCallback(() => {
+    setFeedbackMessage("");
+    setFeedbackEmail("");
+    setFeedbackCode("");
+    setFeedbackStage("compose");
+    setFeedbackError("");
+    setFeedbackNotice("");
+    setFeedbackHoneypot("");
+  }, []);
+
   if (loading || status === "loading") {
     return <main className="profile-main">Loading…</main>;
   }
@@ -491,17 +599,215 @@ export default function Home() {
       {" "}
       <a href="/privacy" style={{ color: "#0d47a1", fontWeight: 600 }}>Privacy Policy</a>
       {" "}
-      drafts.
+      pages.
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
       Expect steady improvements, as time permits, guided by user feedback, careful study, and real-world application. Ancient wisdom deserves modern craftsmanship.
       <br />— HAT
     </p>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
-I welcome your thoughts. Please email your comments or suggestions at &nbsp;
-<a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>himanshu@aheadterra.com
-</a>.      Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
+      I welcome your thoughts. Please email your comments or suggestions at
+      {" "}
+      <a href="mailto:himanshu@aheadterra.com" style={{ color: "#0d47a1", fontWeight: 600 }}>himanshu@aheadterra.com</a>
+      . Thank you to everyone who already shares encouraging notes—your appreciation keeps this work alive.
     </p>
+    <div
+      style={{
+        marginTop: 12,
+        padding: "12px 16px",
+        background: "#f5f5f5",
+        borderRadius: 10,
+        border: "1px solid #d1d9de",
+      }}
+    >
+      <label htmlFor="feedback-email" style={{ display: "block", fontWeight: 600, marginBottom: 6, color: "#1f2a44" }}>
+        Prefer to jot it here instead? Verified notes go straight to Himanshu.
+      </label>
+      <input
+        id="feedback-email"
+        type="email"
+        value={feedbackEmail}
+        onChange={(event) => {
+          const next = event.target.value;
+          setFeedbackEmail(next);
+          if (feedbackStage !== "compose") {
+            setFeedbackStage("compose");
+            setFeedbackCode("");
+          }
+          if (feedbackError) setFeedbackError("");
+          if (feedbackNotice) setFeedbackNotice("");
+        }}
+        placeholder="you@example.com"
+        style={{
+          width: "100%",
+          padding: "8px 10px",
+          borderRadius: 6,
+          border: "1px solid #b0bec5",
+          fontFamily: "inherit",
+          fontSize: "0.95rem",
+          color: "#1f2a44",
+          marginBottom: 10,
+        }}
+      />
+      <textarea
+        id="feedback-note"
+        value={feedbackMessage}
+        onChange={(event) => {
+          const next = event.target.value;
+          setFeedbackMessage(next);
+          if (feedbackStage !== "compose") {
+            setFeedbackStage("compose");
+            setFeedbackCode("");
+          }
+          if (feedbackError) setFeedbackError("");
+          if (feedbackNotice) setFeedbackNotice("");
+        }}
+        rows={4}
+        placeholder="Write your comment or suggestion here..."
+        style={{
+          width: "100%",
+          padding: "8px 10px",
+          borderRadius: 6,
+          border: "1px solid #b0bec5",
+          resize: "vertical",
+          fontFamily: "inherit",
+          fontSize: "0.95rem",
+          color: "#1f2a44",
+        }}
+      />
+      {feedbackStage === "verify" && (
+        <div style={{ marginTop: 12 }}>
+          <p style={{ margin: "0 0 6px 0", fontSize: "0.9rem", color: "#1f2a44" }}>
+            Enter the 6-digit code sent to {feedbackEmail || "your email"} to deliver this note.
+          </p>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={feedbackCode}
+            onChange={(event) => {
+              setFeedbackCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6));
+              if (feedbackError) setFeedbackError("");
+              if (feedbackNotice) setFeedbackNotice("");
+            }}
+            placeholder="123456"
+            style={{
+              width: "140px",
+              padding: "8px 10px",
+              borderRadius: 6,
+              border: "1px solid #b0bec5",
+              fontFamily: "inherit",
+              fontSize: "1rem",
+              letterSpacing: "4px",
+              textAlign: "center",
+              color: "#1f2a44",
+            }}
+          />
+        </div>
+      )}
+      {feedbackError && (
+        <p style={{ color: "#c62828", margin: "8px 0 0 0", fontSize: "0.85rem" }}>{feedbackError}</p>
+      )}
+      {feedbackNotice && !feedbackError && (
+        <p style={{ color: "#2e7d32", margin: "8px 0 0 0", fontSize: "0.85rem" }}>{feedbackNotice}</p>
+      )}
+      <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {feedbackStage === "compose" && (
+          <>
+            <button
+              type="button"
+              onClick={handleFeedbackSend}
+              disabled={feedbackSubmitting}
+              style={{
+                background: feedbackSubmitting ? "#90a4ae" : "#0d47a1",
+                color: "#fff",
+                border: "none",
+                padding: "8px 14px",
+                borderRadius: 6,
+                cursor: feedbackSubmitting ? "not-allowed" : "pointer",
+                fontWeight: 600,
+              }}
+            >
+              {feedbackSubmitting ? "Sending…" : "Send verification code"}
+            </button>
+            <button
+              type="button"
+              onClick={handleFeedbackClear}
+              disabled={feedbackSubmitting && !feedbackMessage}
+              style={{
+                background: "#eceff1",
+                color: "#1f2a44",
+                border: "1px solid #cfd8dc",
+                padding: "8px 14px",
+                borderRadius: 6,
+                cursor: feedbackSubmitting && !feedbackMessage ? "not-allowed" : "pointer",
+              }}
+            >
+              Clear
+            </button>
+          </>
+        )}
+        {feedbackStage === "verify" && (
+          <>
+            <button
+              type="button"
+              onClick={handleFeedbackVerify}
+              disabled={feedbackSubmitting}
+              style={{
+                background: feedbackSubmitting ? "#90a4ae" : "#0d47a1",
+                color: "#fff",
+                border: "none",
+                padding: "8px 14px",
+                borderRadius: 6,
+                cursor: feedbackSubmitting ? "not-allowed" : "pointer",
+                fontWeight: 600,
+              }}
+            >
+              {feedbackSubmitting ? "Checking…" : "Confirm code"}
+            </button>
+            <button
+              type="button"
+              onClick={handleFeedbackSend}
+              disabled={feedbackSubmitting}
+              style={{
+                background: "#eceff1",
+                color: "#1f2a44",
+                border: "1px solid #cfd8dc",
+                padding: "8px 14px",
+                borderRadius: 6,
+                cursor: feedbackSubmitting ? "not-allowed" : "pointer",
+              }}
+            >
+              Resend code
+            </button>
+            <button
+              type="button"
+              onClick={handleFeedbackClear}
+              disabled={feedbackSubmitting}
+              style={{
+                background: "#eceff1",
+                color: "#1f2a44",
+                border: "1px solid #cfd8dc",
+                padding: "8px 14px",
+                borderRadius: 6,
+                cursor: feedbackSubmitting ? "not-allowed" : "pointer",
+              }}
+            >
+              Cancel
+            </button>
+          </>
+        )}
+      </div>
+      <input
+        type="text"
+        value={feedbackHoneypot}
+        onChange={(event) => setFeedbackHoneypot(event.target.value)}
+        aria-hidden="true"
+        tabIndex={-1}
+        autoComplete="off"
+        style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}
+      />
+    </div>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
       Wishing you and your family feel lasting happiness, find gentleness as you heal from sorrow, receive guidance from the inner light, succeed in every worthy endeavour, and stay devoted to learning the samayavidya.
       <br />— HAT

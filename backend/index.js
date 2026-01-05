@@ -8,6 +8,7 @@ import serviceRoutes from "./routes/services.js";
 import userRoutes from "./routes/users.js";
 import chatRoutes from "./routes/chat.js";
 import paypalRoutes from "./routes/paypal.js";
+import feedbackRoutes from "./routes/feedback.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -91,6 +92,9 @@ console.log("Users routes mounted at /api/users");
 // Mount chat routes
 app.use("/api/chat", chatRoutes);
 console.log("Chat routes mounted at /api/chat");
+
+app.use("/api/feedback", feedbackRoutes);
+console.log("Feedback routes mounted at /api/feedback");
 
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({
