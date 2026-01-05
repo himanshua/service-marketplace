@@ -80,7 +80,7 @@ export default function PrivacyPolicyPage() {
       </section>
 
       <p style={{ fontStyle: "italic", color: "#4a6071", marginBottom: 8 }}>
-        Last updated: January 4, 2026 — Draft version. Final legal review pending.
+        Last updated: January 2026.
       </p>
       <p style={{ color: "#4a6071", fontSize: "0.95rem" }}>
         © 2026 AheadTerra. All rights reserved.

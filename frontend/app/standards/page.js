@@ -115,7 +115,7 @@ export default function StandardsPage() {
       </section>
 
       <p style={{ fontStyle: "italic", color: "#4a6071", marginBottom: 8 }}>
-        Last updated: January 4, 2026 — Draft status. Expect revisions as legal review completes.
+        Last updated: January 2026.
       </p>
       <p style={{ color: "#4a6071", fontSize: "0.95rem" }}>
         © 2026 AheadTerra. All rights reserved.
