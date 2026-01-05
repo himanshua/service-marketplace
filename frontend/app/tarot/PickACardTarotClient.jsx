@@ -351,7 +351,7 @@ export default function PickACardTarotClient() {
                 letterSpacing: "0.06em",
               }}
             >
-              Share beta feedback
+              Join beta; share feedback
               <span aria-hidden="true">→</span>
             </Link>
           </footer>
