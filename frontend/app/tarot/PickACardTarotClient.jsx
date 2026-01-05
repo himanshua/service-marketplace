@@ -101,13 +101,11 @@ export default function PickACardTarotClient() {
     async (key, overrideSessionToken) => {
       const spread = key === "full" ? "full" : "quick";
       const effectiveToken = overrideSessionToken ?? sessionToken;
-      if (spread === "full") {
-        const trimmed = (effectiveToken || "").trim();
-        if (!trimmed) {
-          setErrorMessage("Enter your paid session code to unlock the full ten-card spread.");
-          setStatusMessage("");
-          return;
-        }
+      const sanitizedToken = (effectiveToken || "").trim();
+      if (spread === "full" && !sanitizedToken) {
+        setErrorMessage("Enter your paid session code to unlock the full ten-card spread.");
+        setStatusMessage("");
+        return;
       }
 
       setSpreadKey(spread);
@@ -120,9 +118,8 @@ export default function PickACardTarotClient() {
         url.searchParams.set("spread", spread);
         const headers = {};
         if (spread === "full") {
-              const trimmed = ((overrideSessionToken ?? sessionToken) || "").trim();
-          url.searchParams.set("sessionId", trimmed);
-          headers["x-tarot-session"] = trimmed;
+          url.searchParams.set("sessionId", sanitizedToken);
+          headers["x-tarot-session"] = sanitizedToken;
         }
 
         const response = await fetch(url.toString(), { headers });
@@ -174,7 +171,7 @@ export default function PickACardTarotClient() {
     }
 
     setIsInitializingPayPal(true);
-                  const trimmed = ((overrideSessionToken ?? sessionToken) || "").trim();
+    const script = document.createElement("script");
     script.id = scriptId;
     script.src = PAYPAL_SDK_URL + (PAYPAL_MODE === "sandbox" ? "&debug=true" : "");
     script.async = true;
