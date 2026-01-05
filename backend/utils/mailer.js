@@ -29,7 +29,12 @@ export function getMailer() {
   });
 
   transporter.verify().catch((err) => {
-    console.error("SMTP transporter verification failed", err);
+    console.error("SMTP transporter verification failed", {
+      message: err?.message,
+      code: err?.code,
+      response: err?.response,
+      responseCode: err?.responseCode,
+    });
   });
 
   transporter.defaultFrom = FEEDBACK_SMTP_FROM || FEEDBACK_SMTP_USER;
@@ -54,5 +59,15 @@ export async function sendFeedbackCode({ to, code }) {
     </div>
   `;
 
-  await mailer.sendMail({ from, to, subject, text, html });
+  try {
+    await mailer.sendMail({ from, to, subject, text, html });
+  } catch (err) {
+    console.error("Feedback mail send failed", {
+      message: err?.message,
+      code: err?.code,
+      response: err?.response,
+      responseCode: err?.responseCode,
+    });
+    throw err;
+  }
 }
