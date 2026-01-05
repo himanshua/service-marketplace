@@ -416,93 +416,131 @@ export default function PickACardTarotClient() {
             </button>
           </div>
 
-          <div
-            style={{
-              margin: "0 auto 28px",
-              maxWidth: 580,
-              background: "#f5f3ff",
-              borderRadius: 18,
-              padding: "20px 22px",
-              border: "1px solid rgba(99, 102, 241, 0.35)",
-            }}
-          >
-            <p style={{ margin: "0 0 10px", color: "#4338ca", fontWeight: 600, letterSpacing: "0.08em" }}>
-              Unlock the full ten-card spread
-            </p>
-            <p style={{ margin: "0 0 12px", color: "#4c1d95", fontSize: "0.92rem", lineHeight: 1.6 }}>
-              One-card draws stay free. Purchase a single <strong>${TAROT_FULL_PRICE}</strong> session to unlock a ten-card story on this
-              page. You will receive a confirmation email with your session code after checkout.
-            </p>
-            <label
-              htmlFor="tarot-customer-email"
-              style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}
-            >
-              Email for receipt & session code
-            </label>
-            <input
-              id="tarot-customer-email"
-              type="email"
-              value={customerEmail}
-              onChange={(event) => {
-                setCustomerEmail(event.target.value);
-                if (paypalError) setPaypalError("");
-              }}
-              placeholder="you@example.com"
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: 10,
-                border: "1px solid rgba(99, 102, 241, 0.5)",
-                fontFamily: "inherit",
-                fontSize: "0.95rem",
-                color: "#1f2937",
-                marginBottom: 12,
-              }}
-            />
-            <label htmlFor="tarot-session-token" style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}>
-              Already have a code? Paste it here.
-            </label>
-            <input
-              id="tarot-session-token"
-              type="text"
-              value={sessionToken}
-              onChange={(event) => {
-                setSessionToken(event.target.value);
-                if (errorMessage) setErrorMessage("");
-              }}
-              placeholder="e.g., 65f1c4b2f019c2d41093a8e4"
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: 10,
-                border: "1px solid rgba(99, 102, 241, 0.5)",
-                fontFamily: "inherit",
-                fontSize: "0.95rem",
-                color: "#1f2937",
-                marginBottom: 18,
-              }}
-            />
+          <div style={{ margin: "0 auto 28px", maxWidth: 960 }}>
             <div
               style={{
-                padding: "16px",
-                borderRadius: 14,
-                background: "rgba(255,255,255,0.88)",
-                border: "1px solid rgba(99, 102, 241, 0.25)",
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                gap: 20,
+                alignItems: "stretch",
               }}
             >
-              <p style={{ margin: "0 0 12px", color: "#4338ca", fontSize: "0.88rem", lineHeight: 1.5 }}>
-                Need a code? Complete checkout with PayPal below. The button loads live pricing using your AheadTerra PayPal account.
-              </p>
-              {isInitializingPayPal && (
-                <p style={{ margin: "0 0 12px", color: "#4c1d95", fontWeight: 600 }}>Loading PayPal…</p>
-              )}
-              <div ref={paypalContainerRef} style={{ minHeight: 45 }} />
-              {isCapturingPayment && (
-                <p style={{ margin: "12px 0 0", color: "#047857", fontWeight: 600 }}>Finalizing your payment…</p>
-              )}
-              {paypalError && (
-                <p style={{ margin: "12px 0 0", color: "#b91c1c", fontWeight: 600 }}>{paypalError}</p>
-              )}
+              <div
+                style={{
+                  background: "linear-gradient(135deg, rgba(79,70,229,0.12), rgba(129,140,248,0.18))",
+                  borderRadius: 18,
+                  padding: "22px 24px",
+                  border: "1px solid rgba(129, 140, 248, 0.35)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <p style={{ margin: "0 0 12px", color: "#312e81", fontWeight: 700, letterSpacing: "0.08em" }}>
+                    Quick Draw stays free
+                  </p>
+                  <p style={{ margin: 0, color: "#3730a3", fontSize: "0.95rem", lineHeight: 1.6 }}>
+                    Tap <strong>Quick Draw</strong> anytime for an instant headline card. No account needed—just shuffle and go when you
+                    want a rapid reset.
+                  </p>
+                </div>
+                <p style={{ margin: "16px 0 0", color: "#4338ca", fontSize: "0.9rem", lineHeight: 1.6 }}>
+                  Want deeper context? Unlock the paid spread beside this card and your ten-card story pulls itself in seconds.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  background: "#f5f3ff",
+                  borderRadius: 18,
+                  padding: "20px 22px",
+                  border: "1px solid rgba(99, 102, 241, 0.35)",
+                }}
+              >
+                <p style={{ margin: "0 0 10px", color: "#4338ca", fontWeight: 600, letterSpacing: "0.08em" }}>
+                  Unlock the full ten-card spread
+                </p>
+                <p style={{ margin: "0 0 12px", color: "#4c1d95", fontSize: "0.92rem", lineHeight: 1.6 }}>
+                  One-card draws stay free. Purchase a single <strong>${TAROT_FULL_PRICE}</strong> session to unlock a ten-card story on
+                  this page. You will receive a confirmation email with your session code after checkout.
+                </p>
+                <label
+                  htmlFor="tarot-customer-email"
+                  style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}
+                >
+                  Email for receipt & session code
+                </label>
+                <input
+                  id="tarot-customer-email"
+                  type="email"
+                  value={customerEmail}
+                  onChange={(event) => {
+                    setCustomerEmail(event.target.value);
+                    if (paypalError) setPaypalError("");
+                  }}
+                  placeholder="you@example.com"
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid rgba(99, 102, 241, 0.5)",
+                    fontFamily: "inherit",
+                    fontSize: "0.95rem",
+                    color: "#1f2937",
+                    marginBottom: 12,
+                  }}
+                />
+                <label
+                  htmlFor="tarot-session-token"
+                  style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}
+                >
+                  Already have a code? Paste it here.
+                </label>
+                <input
+                  id="tarot-session-token"
+                  type="text"
+                  value={sessionToken}
+                  onChange={(event) => {
+                    setSessionToken(event.target.value);
+                    if (errorMessage) setErrorMessage("");
+                  }}
+                  placeholder="e.g., 65f1c4b2f019c2d41093a8e4"
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid rgba(99, 102, 241, 0.5)",
+                    fontFamily: "inherit",
+                    fontSize: "0.95rem",
+                    color: "#1f2937",
+                    marginBottom: 18,
+                  }}
+                />
+                <div
+                  style={{
+                    padding: "16px",
+                    borderRadius: 14,
+                    background: "rgba(255,255,255,0.88)",
+                    border: "1px solid rgba(99, 102, 241, 0.25)",
+                  }}
+                >
+                  <p style={{ margin: "0 0 12px", color: "#4338ca", fontSize: "0.88rem", lineHeight: 1.5 }}>
+                    Need a code? Complete checkout with PayPal below. The button loads live pricing using your AheadTerra PayPal
+                    account.
+                  </p>
+                  {isInitializingPayPal && (
+                    <p style={{ margin: "0 0 12px", color: "#4c1d95", fontWeight: 600 }}>Loading PayPal…</p>
+                  )}
+                  <div ref={paypalContainerRef} style={{ minHeight: 45 }} />
+                  {isCapturingPayment && (
+                    <p style={{ margin: "12px 0 0", color: "#047857", fontWeight: 600 }}>Finalizing your payment…</p>
+                  )}
+                  {paypalError && (
+                    <p style={{ margin: "12px 0 0", color: "#b91c1c", fontWeight: 600 }}>{paypalError}</p>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -646,7 +684,7 @@ export default function PickACardTarotClient() {
           >
             <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: 680 }}>
               Keep notes in your journal or share reflections inside AheadTerra's feedback space. This beta will evolve with custom
-              spreads and card art—send ideas and we will weave them into the next release.
+              spreads and card art—send ideas and I will weave them into the next release.
             </p>
             <Link
               href={{ pathname: "/", hash: "feedback-section" }}
