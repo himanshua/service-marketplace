@@ -336,21 +336,21 @@ export default function PickACardTarotClient() {
     <main
       style={{
         minHeight: "100vh",
-        padding: "48px 20px 90px",
+        padding: "32px 18px 80px",
         background: "radial-gradient(circle at top, #eef2ff 0%, #f8fafc 45%, #ffffff 100%)",
         display: "flex",
         justifyContent: "center",
       }}
     >
       <div style={{ width: "100%", maxWidth: 1080 }}>
-        <header style={{ textAlign: "center", marginBottom: 28 }}>
+        <header style={{ textAlign: "center", marginBottom: 20 }}>
           <h1
             style={{
-              fontSize: "2.75rem",
+              fontSize: "2.35rem",
               fontWeight: 700,
               color: "#111827",
-              marginBottom: 16,
-              letterSpacing: "0.04em",
+              marginBottom: 12,
+              letterSpacing: "0.03em",
             }}
           >
             🔮 Pick a Card Tarot
@@ -360,8 +360,8 @@ export default function PickACardTarotClient() {
               maxWidth: 720,
               margin: "0 auto",
               color: "#374151",
-              lineHeight: 1.7,
-              fontSize: "1.05rem",
+              lineHeight: 1.6,
+              fontSize: "0.95rem",
             }}
           >
             Grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight. Shuffle anytime, jot
@@ -372,30 +372,30 @@ export default function PickACardTarotClient() {
         <section
           style={{
             background: "rgba(255,255,255,0.82)",
-            borderRadius: 26,
-            padding: "32px 28px",
-            boxShadow: "0 24px 68px rgba(99, 102, 241, 0.11)",
-            border: "1px solid rgba(129, 140, 248, 0.16)",
+            borderRadius: 22,
+            padding: "24px 22px",
+            boxShadow: "0 20px 58px rgba(99, 102, 241, 0.1)",
+            border: "1px solid rgba(129, 140, 248, 0.15)",
             backdropFilter: "blur(6px)",
           }}
         >
           <div
             style={{
-              marginBottom: 20,
-              padding: "22px 26px",
-              background: "linear-gradient(135deg, rgba(59,130,246,0.12), rgba(79,70,229,0.14))",
-              borderRadius: 22,
-              border: "1px solid rgba(129, 140, 248, 0.28)",
-              boxShadow: "0 18px 52px rgba(99, 102, 241, 0.12)",
+              marginBottom: 16,
+              padding: "16px 20px",
+              background: "linear-gradient(135deg, rgba(59,130,246,0.09), rgba(79,70,229,0.12))",
+              borderRadius: 18,
+              border: "1px solid rgba(129, 140, 248, 0.22)",
+              boxShadow: "0 12px 36px rgba(99, 102, 241, 0.12)",
               textAlign: "center",
             }}
           >
             <p
               style={{
-                margin: "0 0 10px",
+                margin: "0 0 6px",
                 color: "#312e81",
-                fontSize: "0.82rem",
-                letterSpacing: "0.18em",
+                fontSize: "0.78rem",
+                letterSpacing: "0.16em",
                 textTransform: "uppercase",
                 fontWeight: 700,
               }}
@@ -404,27 +404,27 @@ export default function PickACardTarotClient() {
             </p>
             <h2
               style={{
-                fontSize: "1.85rem",
+                fontSize: "1.6rem",
                 fontWeight: 700,
                 color: "#111827",
-                marginBottom: 12,
-                letterSpacing: "0.03em",
+                marginBottom: 8,
+                letterSpacing: "0.02em",
               }}
             >
               {spreadTitle}
             </h2>
-            <p style={{ color: "#1f2937", fontSize: "0.98rem", lineHeight: 1.6, marginBottom: statusMessage || errorMessage ? 12 : 0 }}>
+            <p style={{ color: "#1f2937", fontSize: "0.94rem", lineHeight: 1.5, marginBottom: statusMessage || errorMessage ? 10 : 0 }}>
               {spreadDescription}
             </p>
             {statusMessage && !errorMessage && (
-              <p style={{ color: "#047857", fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>{statusMessage}</p>
+              <p style={{ color: "#047857", fontSize: "0.9rem", fontWeight: 600, margin: 0 }}>{statusMessage}</p>
             )}
             {errorMessage && (
-              <p style={{ color: "#b91c1c", fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>{errorMessage}</p>
+              <p style={{ color: "#b91c1c", fontSize: "0.9rem", fontWeight: 600, margin: 0 }}>{errorMessage}</p>
             )}
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 24 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginBottom: 16 }}>
             <button
               type="button"
               onClick={() => drawCards("quick")}
@@ -461,8 +461,8 @@ export default function PickACardTarotClient() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 24,
+              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+              gap: 18,
               transition: "opacity 0.25s ease",
               opacity: shuffling ? 0.45 : 1,
             }}
@@ -470,22 +470,22 @@ export default function PickACardTarotClient() {
             {cards.length === 0 && (
               <div
                 style={{
-                  background: "linear-gradient(135deg, rgba(99,102,241,0.12), rgba(59,130,246,0.1))",
-                  borderRadius: 20,
-                  padding: "36px 28px",
-                  border: "1px dashed rgba(79, 70, 229, 0.45)",
+                  background: "linear-gradient(135deg, rgba(99,102,241,0.1), rgba(59,130,246,0.08))",
+                  borderRadius: 18,
+                  padding: "26px 22px",
+                  border: "1px dashed rgba(79, 70, 229, 0.38)",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
                   textAlign: "center",
                   color: "#4338ca",
-                  minHeight: 220,
+                  minHeight: 190,
                 }}
               >
-                <span style={{ fontSize: "2rem", marginBottom: 12 }}>✨</span>
-                <p style={{ fontWeight: 600, fontSize: "1.05rem" }}>Your table is clear.</p>
-                <p style={{ fontSize: "0.95rem", marginTop: 6 }}>
+                <span style={{ fontSize: "1.8rem", marginBottom: 10 }}>✨</span>
+                <p style={{ fontWeight: 600, fontSize: "1rem", margin: 0 }}>Your table is clear.</p>
+                <p style={{ fontSize: "0.9rem", marginTop: 6 }}>
                   Tap a spread above to shuffle the deck and pull a headline card.
                 </p>
               </div>
@@ -495,30 +495,30 @@ export default function PickACardTarotClient() {
                 key={`${card.id ?? card.slug ?? index}-${card.posture}-${index}`}
                 style={{
                   background: "#ffffff",
-                  borderRadius: 22,
-                  padding: "28px 24px",
-                  boxShadow: "0 18px 45px rgba(30, 64, 175, 0.12)",
-                  border: "1px solid rgba(191, 219, 254, 0.5)",
+                  borderRadius: 20,
+                  padding: "22px 20px",
+                  boxShadow: "0 16px 40px rgba(30, 64, 175, 0.12)",
+                  border: "1px solid rgba(191, 219, 254, 0.45)",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  minHeight: 260,
+                  minHeight: 230,
                 }}
               >
-                <span style={{ color: "#6b7280", fontSize: "0.85rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                <span style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
                   Card {index + 1}
                 </span>
-                <h3 style={{ fontSize: "1.35rem", marginTop: 12, marginBottom: 4, color: "#1f2937" }}>{card.name}</h3>
+                <h3 style={{ fontSize: "1.2rem", marginTop: 10, marginBottom: 4, color: "#1f2937" }}>{card.name}</h3>
                 <span
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
                     width: "fit-content",
-                    marginBottom: 10,
-                    padding: "5px 12px",
+                    marginBottom: 8,
+                    padding: "4px 10px",
                     borderRadius: 999,
-                    fontSize: "0.7rem",
+                    fontSize: "0.68rem",
                     letterSpacing: "0.12em",
                     textTransform: "uppercase",
                     background: "#ede9fe",
@@ -533,10 +533,10 @@ export default function PickACardTarotClient() {
                     alignItems: "center",
                     justifyContent: "center",
                     width: "fit-content",
-                    marginBottom: 16,
-                    padding: "6px 14px",
+                    marginBottom: 12,
+                    padding: "5px 12px",
                     borderRadius: 999,
-                    fontSize: "0.8rem",
+                    fontSize: "0.74rem",
                     letterSpacing: "0.12em",
                     textTransform: "uppercase",
                     background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
@@ -545,21 +545,21 @@ export default function PickACardTarotClient() {
                 >
                   {card.posture}
                 </span>
-                <p style={{ color: "#4b5563", fontSize: "0.95rem", lineHeight: 1.6 }}>{card.interpretation}</p>
+                <p style={{ color: "#4b5563", fontSize: "0.9rem", lineHeight: 1.55 }}>{card.interpretation}</p>
                 <div style={{ marginTop: "auto" }}>
-                  <p style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
+                  <p style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 6 }}>
                     Keywords
                   </p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {(card.keywords || []).map((keyword) => (
                       <span
                         key={keyword}
                         style={{
-                          padding: "6px 10px",
-                          borderRadius: 12,
+                          padding: "5px 9px",
+                          borderRadius: 10,
                           background: "#eff6ff",
                           color: "#1d4ed8",
-                          fontSize: "0.78rem",
+                          fontSize: "0.72rem",
                         }}
                       >
                         {keyword}
@@ -573,36 +573,36 @@ export default function PickACardTarotClient() {
 
           <KeywordsHighlight cards={cards} />
 
-          <div style={{ margin: "32px auto 28px", maxWidth: 960 }}>
+          <div style={{ margin: "24px auto 24px", maxWidth: 960 }}>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                gap: 20,
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: 18,
                 alignItems: "stretch",
               }}
             >
               <div
                 style={{
-                  background: "linear-gradient(135deg, rgba(79,70,229,0.12), rgba(129,140,248,0.18))",
-                  borderRadius: 18,
-                  padding: "22px 24px",
-                  border: "1px solid rgba(129, 140, 248, 0.35)",
+                  background: "linear-gradient(135deg, rgba(79,70,229,0.1), rgba(129,140,248,0.16))",
+                  borderRadius: 16,
+                  padding: "18px 20px",
+                  border: "1px solid rgba(129, 140, 248, 0.32)",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
                 }}
               >
                 <div>
-                  <p style={{ margin: "0 0 12px", color: "#312e81", fontWeight: 700, letterSpacing: "0.08em" }}>
+                  <p style={{ margin: "0 0 10px", color: "#312e81", fontWeight: 700, letterSpacing: "0.08em" }}>
                     Quick Draw stays free
                   </p>
-                  <p style={{ margin: 0, color: "#3730a3", fontSize: "0.95rem", lineHeight: 1.6 }}>
+                  <p style={{ margin: 0, color: "#3730a3", fontSize: "0.9rem", lineHeight: 1.5 }}>
                     Tap <strong>Quick Draw</strong> anytime for an instant headline card. No account needed—just shuffle and go when you
                     want a rapid reset.
                   </p>
                 </div>
-                <p style={{ margin: "16px 0 0", color: "#4338ca", fontSize: "0.9rem", lineHeight: 1.6 }}>
+                <p style={{ margin: "14px 0 0", color: "#4338ca", fontSize: "0.88rem", lineHeight: 1.5 }}>
                   Want deeper context? Unlock the paid spread beside this card and your ten-card story pulls itself in seconds.
                 </p>
               </div>
@@ -610,21 +610,21 @@ export default function PickACardTarotClient() {
               <div
                 style={{
                   background: "#f5f3ff",
-                  borderRadius: 18,
-                  padding: "20px 22px",
-                  border: "1px solid rgba(99, 102, 241, 0.35)",
+                  borderRadius: 16,
+                  padding: "18px 20px",
+                  border: "1px solid rgba(99, 102, 241, 0.32)",
                 }}
               >
                 <p style={{ margin: "0 0 10px", color: "#4338ca", fontWeight: 600, letterSpacing: "0.08em" }}>
                   Unlock the full ten-card spread
                 </p>
-                <p style={{ margin: "0 0 12px", color: "#4c1d95", fontSize: "0.92rem", lineHeight: 1.6 }}>
+                <p style={{ margin: "0 0 12px", color: "#4c1d95", fontSize: "0.9rem", lineHeight: 1.5 }}>
                   One-card draws stay free. Purchase a single <strong>${TAROT_FULL_PRICE}</strong> session to unlock a ten-card story on
                   this page. You will receive a confirmation email with your session code after checkout.
                 </p>
                 <label
                   htmlFor="tarot-customer-email"
-                  style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}
+                  style={{ display: "block", fontSize: "0.88rem", color: "#312e81", marginBottom: 6 }}
                 >
                   Email for receipt & session code
                 </label>
@@ -641,16 +641,16 @@ export default function PickACardTarotClient() {
                     width: "100%",
                     padding: "10px 12px",
                     borderRadius: 10,
-                    border: "1px solid rgba(99, 102, 241, 0.5)",
+                    border: "1px solid rgba(99, 102, 241, 0.48)",
                     fontFamily: "inherit",
-                    fontSize: "0.95rem",
+                    fontSize: "0.94rem",
                     color: "#1f2937",
                     marginBottom: 12,
                   }}
                 />
                 <label
                   htmlFor="tarot-session-token"
-                  style={{ display: "block", fontSize: "0.9rem", color: "#312e81", marginBottom: 6 }}
+                  style={{ display: "block", fontSize: "0.88rem", color: "#312e81", marginBottom: 6 }}
                 >
                   Already have a code? Paste it here.
                 </label>
@@ -667,22 +667,22 @@ export default function PickACardTarotClient() {
                     width: "100%",
                     padding: "10px 12px",
                     borderRadius: 10,
-                    border: "1px solid rgba(99, 102, 241, 0.5)",
+                    border: "1px solid rgba(99, 102, 241, 0.48)",
                     fontFamily: "inherit",
-                    fontSize: "0.95rem",
+                    fontSize: "0.94rem",
                     color: "#1f2937",
-                    marginBottom: 18,
+                    marginBottom: 16,
                   }}
                 />
                 <div
                   style={{
-                    padding: "16px",
-                    borderRadius: 14,
+                    padding: "14px",
+                    borderRadius: 12,
                     background: "rgba(255,255,255,0.88)",
                     border: "1px solid rgba(99, 102, 241, 0.25)",
                   }}
                 >
-                  <p style={{ margin: "0 0 12px", color: "#4338ca", fontSize: "0.88rem", lineHeight: 1.5 }}>
+                  <p style={{ margin: "0 0 10px", color: "#4338ca", fontSize: "0.86rem", lineHeight: 1.45 }}>
                     Need a code? Complete checkout with PayPal below. The button loads live pricing using your AheadTerra PayPal
                     account.
                   </p>
@@ -744,15 +744,15 @@ export default function PickACardTarotClient() {
 function buttonStyle(isActive) {
   return {
     position: "relative",
-    minWidth: 180,
-    padding: "14px 18px",
-    borderRadius: 16,
+    minWidth: 160,
+    padding: "12px 16px",
+    borderRadius: 14,
     border: `1px solid ${isActive ? "#4f46e5" : "#dbeafe"}`,
     background: isActive ? "linear-gradient(135deg, #4f46e5, #6366f1)" : "#ffffff",
     color: isActive ? "#ffffff" : "#1d4ed8",
-    boxShadow: isActive ? "0 14px 30px rgba(79, 70, 229, 0.25)" : "0 10px 24px rgba(59, 130, 246, 0.12)",
+    boxShadow: isActive ? "0 12px 26px rgba(79, 70, 229, 0.22)" : "0 8px 20px rgba(59, 130, 246, 0.1)",
     fontWeight: 600,
-    letterSpacing: "0.05em",
+    letterSpacing: "0.045em",
     cursor: "pointer",
     transition: "transform 0.18s ease, box-shadow 0.18s ease",
     display: "flex",
@@ -763,7 +763,7 @@ function buttonStyle(isActive) {
 }
 
 const buttonSubtext = {
-  fontSize: "0.75rem",
+  fontSize: "0.7rem",
   fontWeight: 500,
   letterSpacing: "0.08em",
   textTransform: "uppercase",
