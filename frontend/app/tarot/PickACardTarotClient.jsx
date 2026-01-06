@@ -336,17 +336,14 @@ export default function PickACardTarotClient() {
     <main
       style={{
         minHeight: "100vh",
-        padding: "64px 20px 100px",
+        padding: "48px 20px 90px",
         background: "radial-gradient(circle at top, #eef2ff 0%, #f8fafc 45%, #ffffff 100%)",
         display: "flex",
         justifyContent: "center",
       }}
     >
       <div style={{ width: "100%", maxWidth: 1080 }}>
-        <header style={{ textAlign: "center", marginBottom: 32 }}>
-          <p style={{ fontSize: "0.85rem", letterSpacing: "0.2em", color: "#6366f1", textTransform: "uppercase" }}>
-            In progress beta
-          </p>
+        <header style={{ textAlign: "center", marginBottom: 28 }}>
           <h1
             style={{
               fontSize: "2.75rem",
@@ -375,16 +372,16 @@ export default function PickACardTarotClient() {
         <section
           style={{
             background: "rgba(255,255,255,0.82)",
-            borderRadius: 28,
-            padding: "40px 32px",
-            boxShadow: "0 28px 80px rgba(99, 102, 241, 0.12)",
-            border: "1px solid rgba(129, 140, 248, 0.18)",
+            borderRadius: 26,
+            padding: "32px 28px",
+            boxShadow: "0 24px 68px rgba(99, 102, 241, 0.11)",
+            border: "1px solid rgba(129, 140, 248, 0.16)",
             backdropFilter: "blur(6px)",
           }}
         >
           <div
             style={{
-              marginBottom: 32,
+              marginBottom: 24,
               padding: "26px 32px",
               background: "linear-gradient(135deg, rgba(59,130,246,0.12), rgba(79,70,229,0.14))",
               borderRadius: 24,
