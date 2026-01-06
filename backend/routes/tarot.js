@@ -146,14 +146,14 @@ function buildGuidedInterpretation(baseText, date = new Date(), themeDescriptor)
   const templateIndex = Math.floor(Math.random() * leadTemplates.length);
   const leadSentence = leadTemplates[templateIndex](normalized);
   const focus = calculateNumerologyFocus(date);
-  const combinedFocus = Array.isArray(themeDescriptor?.focusPhrases) && themeDescriptor.focusPhrases.length > 0
-    ? [...themeDescriptor.focusPhrases, ...focus.focus]
+  const focusSource = Array.isArray(themeDescriptor?.focusPhrases) && themeDescriptor.focusPhrases.length > 0
+    ? themeDescriptor.focusPhrases
     : focus.focus;
-  const combinedContexts = Array.isArray(themeDescriptor?.contextPhrases) && themeDescriptor.contextPhrases.length > 0
-    ? [...themeDescriptor.contextPhrases, ...focus.contexts]
+  const focusPhrase = chooseRandom(focusSource, "stay intentional");
+  const contextSource = Array.isArray(themeDescriptor?.contextPhrases) && themeDescriptor.contextPhrases.length > 0
+    ? themeDescriptor.contextPhrases
     : focus.contexts;
-  const focusPhrase = chooseRandom(combinedFocus, "stay intentional");
-  const context = chooseRandom(combinedContexts, "your world");
+  const context = chooseRandom(contextSource, "your world");
   const monthEstimate = Math.floor(Math.random() * 5) + 2; // 2-6 months
   const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
   const themeLabel = themeDescriptor?.label || null;
