@@ -17,7 +17,7 @@ function sanitizeSmall(value, fallback = "", limit = 60) {
 }
 
 const gradientBackground = "linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4c1d95 100%)";
-const fallbackCard = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0nMzAwJyBoZWlnaHQ9JzQwMCcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJz48cmVjdCBmaWxsPScjZTNlOGZmJyB3aWR0aD0nMzAwJyBoZWlnaHQ9JzQwMCcgcng9JzIwJy8+PHRleHQgeD0nNTAnIHk9JzIwMCcgc3R5bGU9J2ZpbGw6I2EwYTZkOTsgZm9udC1zaXplOjQ4cHg7IGZvbnQtd2VpZ2h0OjcwMDsnPkEgVGFyb3QgdmlzaW9uPC90ZXh0Pjwvc3ZnPiI7");
+const fallbackCard = "https://dummyimage.com/600x900/312e81/ffffff.png&text=Tarot";
 
 async function buildCardImage(imageUrl) {
   if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) return fallbackCard;
