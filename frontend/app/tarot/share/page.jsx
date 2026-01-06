@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { decompressFromEncodedURIComponent } from "lz-string";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 const FALLBACK_IMAGE = "https://dummyimage.com/1200x630/312e81/ffffff.png&text=AheadTerra+Tarot+Reading";
 const SITE_ORIGIN = (() => {
@@ -169,9 +172,11 @@ export function generateMetadata({ searchParams }) {
   if (cardSlug) ogParams.set("card", cardSlug);
   if (stamp) ogParams.set("stamp", stamp);
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
-  const shareImageUrl = ogImageUrl || cardImageProxy || FALLBACK_IMAGE;
-  const ogImages = [{ url: ogImageUrl, width: 1200, height: 630, alt: composedTitle }];
-  ogImages.push({ url: cardImageProxy, width: 600, height: 900, alt: `${composedTitle} card art` });
+  const primaryImage = cardImageProxy || FALLBACK_IMAGE;
+  const ogImages = [
+    { url: primaryImage, width: 600, height: 900, alt: `${composedTitle} card art` },
+    { url: ogImageUrl, width: 1200, height: 630, alt: composedTitle },
+  ];
 
   return {
     title: composedTitle,
@@ -188,7 +193,8 @@ export function generateMetadata({ searchParams }) {
       card: "summary_large_image",
       title: composedTitle,
       description,
-      images: [shareImageUrl],
+      images: [primaryImage],
+      creator: "@aheadterra",
     },
   };
 }
