@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
@@ -147,6 +147,7 @@ export default function UniversalShareBar({
   shareBaseUrl = "https://aheadterra.com/share",
 }) {
   const [pendingPlatform, setPendingPlatform] = useState(null);
+  const [showHint, setShowHint] = useState(false);
 
   const normalizedChoices = useMemo(
     () =>
@@ -155,6 +156,8 @@ export default function UniversalShareBar({
         .filter((key) => key && shareImages[key]),
     [shareChoices, shareImages]
   );
+
+  const hasChoices = normalizedChoices.length > 0;
 
   const platformMeta = useMemo(
     () => sharePlatforms.reduce((acc, platform) => ({ ...acc, [platform.key]: platform }), {}),
@@ -174,7 +177,10 @@ export default function UniversalShareBar({
   };
 
   const handlePlatformClick = (platformKey) => {
-    if (!normalizedChoices.length) return;
+    if (!hasChoices) {
+      setShowHint(true);
+      return;
+    }
     if (normalizedChoices.length === 1) {
       openShare(platformKey, normalizedChoices[0]);
       return;
@@ -188,30 +194,48 @@ export default function UniversalShareBar({
     setPendingPlatform(null);
   };
 
-  if (!normalizedChoices.length) return null;
+  useEffect(() => {
+    if (!showHint) return undefined;
+    const timer = window.setTimeout(() => setShowHint(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [showHint]);
+
+  useEffect(() => {
+    if (hasChoices) {
+      setShowHint(false);
+    }
+  }, [hasChoices]);
 
   return (
-    <div style={styles.bar}>
-      {sharePlatforms.map(({ key, label, color }) => (
-        <button
-          key={key}
-          type="button"
-          aria-label={`Share on ${label}`}
-          style={{
-            ...styles.iconBtn,
-            backgroundColor: color,
-            padding: 0,
-            width: 36,
-            height: 36,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          onClick={() => handlePlatformClick(key)}
-        >
-          {platformIcons[key]}
-        </button>
-      ))}
+    <div style={styles.wrapper}>
+      <div style={styles.iconRow}>
+        {sharePlatforms.map(({ key, label, color }) => (
+          <button
+            key={key}
+            type="button"
+            aria-label={`Share on ${label}`}
+            aria-disabled={!hasChoices}
+            style={{
+              ...styles.iconBtn,
+              backgroundColor: color,
+              padding: 0,
+              width: 36,
+              height: 36,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              opacity: hasChoices ? 1 : 0.4,
+              cursor: hasChoices ? "pointer" : "not-allowed",
+              pointerEvents: hasChoices ? "auto" : "auto",
+            }}
+            onClick={() => handlePlatformClick(key)}
+          >
+            {platformIcons[key]}
+          </button>
+        ))}
+      </div>
+
+      {showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
 
       {pendingPlatform && (
         <div style={styles.backdrop} onClick={() => setPendingPlatform(null)}>
@@ -284,16 +308,17 @@ export default function UniversalShareBar({
 }
 
 const styles = {
-  bar: { display: "flex", gap: 6, justifyContent: "flex-end" },
+  wrapper: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 },
+  iconRow: { display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" },
   iconBtn: {
     border: "none",
     color: "#fff",
     fontWeight: 700,
     borderRadius: 6,
     padding: "6px 10px",
-    cursor: "pointer",
     fontSize: 12,
   },
+  hintText: { fontSize: 12, color: "#64748b" },
   backdrop: {
     position: "fixed",
     inset: 0,
