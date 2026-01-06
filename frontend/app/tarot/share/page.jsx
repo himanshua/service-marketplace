@@ -9,6 +9,7 @@ const SITE_ORIGIN = (() => {
     return "https://aheadterra.com";
   }
 })();
+const FALLBACK_CARD = "https://dummyimage.com/600x900/312e81/ffffff.png&text=AheadTerra+Tarot";
 
 function decodeSharePayload(value) {
   if (typeof value !== "string" || !value) return null;
@@ -144,7 +145,7 @@ export function generateMetadata({ searchParams }) {
     "Reveal the meaning behind this tarot pull with AheadTerra."
   );
   const rawImage = safeUrl(parsed.image);
-  const cardImageProxy = normalizeShareImage(rawImage);
+  const cardImageProxy = normalizeShareImage(rawImage) || FALLBACK_CARD;
   const canonical = buildCanonical(parsed, searchParams);
   const stamp = stripControlExact(parsed.stamp, 80, "");
   const ogParams = new URLSearchParams();
@@ -160,11 +161,9 @@ export function generateMetadata({ searchParams }) {
   if (cardSlug) ogParams.set("card", cardSlug);
   if (stamp) ogParams.set("stamp", stamp);
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
-  const shareImageUrl = cardImageProxy || ogImageUrl || FALLBACK_IMAGE;
+  const shareImageUrl = ogImageUrl || cardImageProxy || FALLBACK_IMAGE;
   const ogImages = [{ url: ogImageUrl, width: 1200, height: 630, alt: composedTitle }];
-  if (cardImageProxy) {
-    ogImages.push({ url: cardImageProxy, width: 600, height: 900, alt: `${composedTitle} card art` });
-  }
+  ogImages.push({ url: cardImageProxy, width: 600, height: 900, alt: `${composedTitle} card art` });
 
   return {
     title: composedTitle,
@@ -189,7 +188,7 @@ export function generateMetadata({ searchParams }) {
 export default function TarotSharePage({ searchParams }) {
   const parsed = parseShareParams(searchParams);
   const rawImage = safeUrl(parsed.image);
-  const cardImage = normalizeShareImage(rawImage);
+  const cardImage = normalizeShareImage(rawImage) || FALLBACK_CARD;
   const cardName = stripControl(parsed.title, 160, "AheadTerra Tarot Insight");
   const description = stripControl(parsed.description, 320, "A new tarot message is ready for you.");
   const imageUrl = cardImage || FALLBACK_IMAGE;
