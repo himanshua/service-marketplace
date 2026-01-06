@@ -381,12 +381,12 @@ export default function PickACardTarotClient() {
         >
           <div
             style={{
-              marginBottom: 24,
-              padding: "26px 32px",
+              marginBottom: 20,
+              padding: "22px 26px",
               background: "linear-gradient(135deg, rgba(59,130,246,0.12), rgba(79,70,229,0.14))",
-              borderRadius: 24,
-              border: "1px solid rgba(129, 140, 248, 0.3)",
-              boxShadow: "0 20px 55px rgba(99, 102, 241, 0.14)",
+              borderRadius: 22,
+              border: "1px solid rgba(129, 140, 248, 0.28)",
+              boxShadow: "0 18px 52px rgba(99, 102, 241, 0.12)",
               textAlign: "center",
             }}
           >
@@ -413,7 +413,15 @@ export default function PickACardTarotClient() {
             >
               {spreadTitle}
             </h2>
-            <p style={{ color: "#1f2937", fontSize: "1rem", lineHeight: 1.7 }}>{spreadDescription}</p>
+            <p style={{ color: "#1f2937", fontSize: "0.98rem", lineHeight: 1.6, marginBottom: statusMessage || errorMessage ? 12 : 0 }}>
+              {spreadDescription}
+            </p>
+            {statusMessage && !errorMessage && (
+              <p style={{ color: "#047857", fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>{statusMessage}</p>
+            )}
+            {errorMessage && (
+              <p style={{ color: "#b91c1c", fontSize: "0.95rem", fontWeight: 600, margin: 0 }}>{errorMessage}</p>
+            )}
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginBottom: 24 }}>
@@ -449,13 +457,6 @@ export default function PickACardTarotClient() {
               Reset table
             </button>
           </div>
-
-          {statusMessage && !errorMessage && (
-            <p style={{ color: "#047857", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{statusMessage}</p>
-          )}
-          {errorMessage && (
-            <p style={{ color: "#b91c1c", textAlign: "center", marginBottom: 20, fontWeight: 600 }}>{errorMessage}</p>
-          )}
 
           <div
             style={{
