@@ -1,24 +1,20 @@
+import fetch from "node-fetch";
+
 const translationCache = new Map();
 
-const DEFAULT_TRANSLATE_URL = process.env.LIBRE_TRANSLATE_URL || "https://libretranslate.de";
-const TRANSLATE_ENDPOINT = `${DEFAULT_TRANSLATE_URL.replace(/\/$/, "")}/translate`;
+const DEFAULT_TRANSLATE_URL = process.env.MYMEMORY_TRANSLATE_URL || "https://api.mymemory.translated.net/get";
 
 async function requestTranslation(text, targetLanguage, sourceLanguage = "en") {
-  const payload = {
-    q: text,
-    source: sourceLanguage,
-    target: targetLanguage,
-    format: "text",
-  };
+  const url = new URL(DEFAULT_TRANSLATE_URL);
+  url.searchParams.set("q", text);
+  url.searchParams.set("langpair", `${sourceLanguage}|${targetLanguage}`);
 
-  const response = await fetch(TRANSLATE_ENDPOINT, {
-    method: "POST",
+  const response = await fetch(url.toString(), {
+    method: "GET",
     headers: {
-      "Content-Type": "application/json",
       Accept: "application/json",
       "User-Agent": "ServiceMarketplaceTarot/1.0 (translation@service-marketplace.local)",
     },
-    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
@@ -26,11 +22,11 @@ async function requestTranslation(text, targetLanguage, sourceLanguage = "en") {
   }
 
   const data = await response.json();
-  const translated = data?.translatedText;
+  const translated = data?.responseData?.translatedText;
   if (!translated || typeof translated !== "string") {
     throw new Error("Translation response missing text");
   }
-  return translated.trim();
+  return translated.replace(/&apos;/gi, "'").replace(/&quot;/gi, '"').trim();
 }
 
 export async function translateText(text, targetLanguage, sourceLanguage = "en") {

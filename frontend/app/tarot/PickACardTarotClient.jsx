@@ -15,153 +15,118 @@ const PAYPAL_SDK_URL = PAYPAL_CLIENT_ID
   ? `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=${PAYPAL_CURRENCY}`
   : null;
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+            {cards.map((card, index) => (
+              <article
+                key={`${card.id ?? card.slug ?? index}-${card.posture}-${index}`}
+                style={{
+                  background: "#ffffff",
+                  borderRadius: 16,
+                  padding: "18px 16px",
+                  boxShadow: "0 12px 28px rgba(30, 64, 175, 0.12)",
+                  border: "1px solid rgba(191, 219, 254, 0.42)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
+                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: "50%",
+                      background: "#eef2ff",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "1.4rem",
+                    }}
+                  >
+                    {getCardEmoji(card)}
+                  </div>
+                  <div style={{ flex: "1 1 0" }}>
+                    <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                      Card {index + 1}
+                    </span>
+                    <h3 style={{ fontSize: "1.12rem", margin: "4px 0 0", color: "#1f2937" }}>{card.name}</h3>
+                  </div>
+                </div>
 
-const spreadCopy = {
-  quick: {
-    title: "Rapid Draw",
-    description: "A single headline card to name today's focus.",
-  },
-  full: {
-    title: "Full Spread Pulse",
-    description: "Ten-card snapshot tuned for deep planning.",
-  },
-};
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "4px 9px",
+                      borderRadius: 999,
+                      fontSize: "0.66rem",
+                      letterSpacing: "0.12em",
+                      textTransform: "uppercase",
+                      background: "#ede9fe",
+                      color: "#4c1d95",
+                    }}
+                  >
+                    {card.arcana === "minor" ? "Minor Arcana" : "Major Arcana"}
+                  </span>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "5px 11px",
+                      borderRadius: 999,
+                      fontSize: "0.72rem",
+                      letterSpacing: "0.12em",
+                      textTransform: "uppercase",
+                      background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
+                      color: card.posture === "upright" ? "#15803d" : "#b91c1c",
+                    }}
+                  >
+                    {card.posture}
+                  </span>
+                </div>
 
-const majorArcanaEmojis = {
-  fool: "🤹‍♀️",
-  magician: "🪄",
-  "high-priestess": "🌙",
-  empress: "🌸",
-  emperor: "🛡️",
-  hierophant: "📜",
-  lovers: "💞",
-  chariot: "🚀",
-  strength: "🦁",
-  hermit: "🪔",
-  "wheel-of-fortune": "🎡",
-  justice: "⚖️",
-  "hanged-man": "🪢",
-  death: "🪦",
-  temperance: "🏺",
-  devil: "🪤",
-  tower: "🌩️",
-  star: "⭐",
-  moon: "🌕",
-  sun: "☀️",
-  judgement: "🎺",
-  world: "🌍",
-};
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <p style={{ color: "#111827", fontSize: "0.9rem", lineHeight: 1.55, margin: 0 }}>{card.interpretation}</p>
+                  {card.interpretationTranslations?.es && (
+                    <p style={{ color: "#312e81", fontSize: "0.84rem", lineHeight: 1.45, margin: 0 }}>
+                      <span style={{ fontWeight: 600, marginRight: 6 }}>ES</span>
+                      {card.interpretationTranslations.es}
+                    </p>
+                  )}
+                  {card.interpretationTranslations?.hi && (
+                    <p style={{ color: "#1f2937", fontSize: "0.84rem", lineHeight: 1.45, margin: 0 }}>
+                      <span style={{ fontWeight: 600, marginRight: 6 }}>HI</span>
+                      {card.interpretationTranslations.hi}
+                    </p>
+                  )}
+                </div>
 
-const suitEmojis = {
-  wands: "🔥",
-  cups: "💧",
-  swords: "🌬️",
-  pentacles: "🌿",
-};
-
-function getCardEmoji(card) {
-  if (!card) return "✨";
-  const slug = (card.slug || "").toLowerCase();
-  if (card.arcana === "major") {
-    return majorArcanaEmojis[slug] || "✨";
-  }
-  const name = (card.name || "").toLowerCase();
-  if (name.includes("wand")) return suitEmojis.wands;
-  if (name.includes("cup")) return suitEmojis.cups;
-  if (name.includes("sword")) return suitEmojis.swords;
-  if (name.includes("pentacle") || name.includes("coin")) return suitEmojis.pentacles;
-  return "✨";
-}
-
-function KeywordsHighlight({ cards }) {
-  const mergedKeywords = useMemo(() => {
-    if (!cards.length) return [];
-    const seen = new Set();
-    const collected = [];
-    cards.forEach((card) => {
-      (card.keywords || []).forEach((keyword) => {
-        const lower = keyword.toLowerCase();
-        if (!seen.has(lower)) {
-          seen.add(lower);
-          collected.push(keyword);
-        }
-      });
-    });
-    return collected.slice(0, 6);
-  }, [cards]);
-
-  if (!mergedKeywords.length) return null;
-
-  return (
-    <div
-      style={{
-        marginTop: 16,
-        padding: "12px 16px",
-        borderRadius: 10,
-        background: "#f3f4f6",
-        color: "#111827",
-        fontSize: "0.95rem",
-        lineHeight: 1.5,
-      }}
-    >
-      <strong style={{ fontSize: "0.9rem", letterSpacing: "0.08em" }}>Themes in play:</strong>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-        {mergedKeywords.map((keyword) => (
-          <span
-            key={keyword}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "6px 12px",
-              borderRadius: 999,
-              background: "#e0e7ff",
-              color: "#3730a3",
-              fontSize: "0.85rem",
-            }}
-          >
-            {keyword}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export default function PickACardTarotClient() {
-  const [spreadKey, setSpreadKey] = useState(null);
-  const [cards, setCards] = useState([]);
-  const [shuffling, setShuffling] = useState(false);
-  const [sessionToken, setSessionToken] = useState("");
-  const [statusMessage, setStatusMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [paypalReady, setPaypalReady] = useState(false);
-  const [isInitializingPayPal, setIsInitializingPayPal] = useState(false);
-  const [isCapturingPayment, setIsCapturingPayment] = useState(false);
-  const [paypalError, setPaypalError] = useState("");
-
-  const paypalContainerRef = useRef(null);
-  const unlockSectionRef = useRef(null);
-  const sessionTokenInputRef = useRef(null);
-
-  const drawCards = useCallback(
-    async (key, overrideSessionToken) => {
-      const spread = key === "full" ? "full" : "quick";
-      const effectiveToken = overrideSessionToken ?? sessionToken;
-      const sanitizedToken = (effectiveToken || "").trim();
-      if (spread === "full" && !sanitizedToken) {
-        setErrorMessage("Enter your paid session code to unlock the full ten-card spread.");
-        setStatusMessage("");
-        if (typeof window !== "undefined") {
-          unlockSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-          window.setTimeout(() => {
-            const input = sessionTokenInputRef.current;
-            if (!input || typeof input.focus !== "function") return;
-            try {
-              input.focus({ preventScroll: true });
-            } catch (_error) {
-              input.focus();
+                <div>
+                  <p style={{ color: "#6b7280", fontSize: "0.74rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 5 }}>
+                    Keywords
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                    {(card.keywords || []).map((keyword) => (
+                      <span
+                        key={keyword}
+                        style={{
+                          padding: "4px 8px",
+                          borderRadius: 9,
+                          background: "#eff6ff",
+                          color: "#1d4ed8",
+                          fontSize: "0.7rem",
+                        }}
+                      >
+                        {keyword}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
             }
           }, 220);
         }

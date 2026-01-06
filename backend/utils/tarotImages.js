@@ -1,3 +1,4 @@
+import fetch from "node-fetch";
 import TarotCard from "../models/TarotCard.js";
 
 const majorArcanaFileMeta = {
