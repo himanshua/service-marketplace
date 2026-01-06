@@ -225,7 +225,7 @@ export default function PickACardTarotClient() {
   const [liveClock, setLiveClock] = useState(() => new Date());
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [activeTheme, setActiveTheme] = useState(null);
-  const [shareBaseUrl, setShareBaseUrl] = useState("https://aheadterra.com/tarot");
+  const [shareBaseUrl, setShareBaseUrl] = useState("https://aheadterra.com");
 
   const paypalContainerRef = useRef(null);
   const unlockSectionRef = useRef(null);
@@ -337,7 +337,7 @@ export default function PickACardTarotClient() {
     if (typeof window === "undefined" || !window.location?.origin) {
       return;
     }
-    setShareBaseUrl(`${window.location.origin}/tarot`);
+    setShareBaseUrl(window.location.origin || "https://aheadterra.com");
   }, []);
 
   useEffect(() => {
@@ -565,6 +565,12 @@ export default function PickACardTarotClient() {
     if (!cards.length) return { shareChoices: [], shareImages: {} };
     const images = {};
     const choices = [];
+    const origin = shareBaseUrl || "https://aheadterra.com";
+    const ensureAbsoluteUrl = (src) => {
+      if (!src) return null;
+      if (/^https?:\/\//i.test(src)) return src;
+      return `${origin}${src.startsWith("/") ? "" : "/"}${src}`;
+    };
     cards.forEach((card, index) => {
       const key = `card-${index + 1}`;
       const postureLabel = card.posture ? `${card.posture.charAt(0).toUpperCase()}${card.posture.slice(1)}` : "";
@@ -573,9 +579,20 @@ export default function PickACardTarotClient() {
       const titleParts = [card.name, postureLabel, themeLabel, numerologyLabel].filter(Boolean);
       const title = titleParts.join(" · ") || card.name || "AheadTerra Tarot";
       const label = card.name ? `Card ${index + 1}: ${card.name}` : `Card ${index + 1}`;
-      const shareUrl = `${shareBaseUrl}?spread=${spreadKey || "quick"}&card=${encodeURIComponent(card.slug || key)}`;
+      const absoluteImage = ensureAbsoluteUrl(card.imageUrl) || buildShareFallbackImage(card, index);
+      const description = (card.interpretation || "").slice(0, 240);
+      const shareParams = new URLSearchParams({
+        title,
+        description,
+        image: absoluteImage,
+        theme: themeLabel || "",
+        posture: card.posture || "",
+        card: card.slug || key,
+        spread: spreadKey || "quick",
+      });
+      const shareUrl = `${origin}/tarot/share?${shareParams.toString()}`;
       images[key] = {
-        image: card.imageUrl || buildShareFallbackImage(card, index),
+        image: absoluteImage,
         label,
         title,
         url: shareUrl,
