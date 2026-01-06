@@ -174,20 +174,8 @@ export function generateMetadata({ searchParams }) {
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
   const primaryImage = cardImageProxy || FALLBACK_IMAGE;
   const ogImages = [
-    {
-      url: ogImageUrl,
-      secureUrl: ogImageUrl,
-      width: 1200,
-      height: 630,
-      alt: composedTitle,
-    },
-    {
-      url: primaryImage,
-      secureUrl: primaryImage,
-      width: 600,
-      height: 900,
-      alt: `${composedTitle} card art`,
-    },
+    { url: primaryImage, width: 600, height: 900, alt: `${composedTitle} card art` },
+    { url: ogImageUrl, width: 1200, height: 630, alt: composedTitle },
   ];
 
   return {
