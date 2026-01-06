@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { decompressFromEncodedURIComponent } from "lz-string";
 
 const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 const FALLBACK_IMAGE = "https://dummyimage.com/1200x630/312e81/ffffff.png&text=AheadTerra+Tarot+Reading";
@@ -14,6 +15,13 @@ const FALLBACK_CARD = "https://dummyimage.com/600x900/312e81/ffffff.png&text=Ahe
 function decodeSharePayload(value) {
   if (typeof value !== "string" || !value) return null;
   try {
+    const decompressed = decompressFromEncodedURIComponent(value);
+    if (decompressed) {
+      const parsedCompressed = JSON.parse(decompressed);
+      if (parsedCompressed && typeof parsedCompressed === "object") {
+        return parsedCompressed;
+      }
+    }
     const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
     const padding = (4 - (normalized.length % 4 || 4)) % 4;
     const padded = normalized + "=".repeat(padding);

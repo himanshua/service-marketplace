@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { compressToEncodedURIComponent } from "lz-string";
 
 const UniversalShareBar = dynamic(() => import("../components/UniversalShareBar.jsx"), { ssr: false });
 
@@ -159,6 +160,10 @@ function buildShareFallbackImage(card, index) {
 function encodeSharePayload(payload) {
   try {
     const json = JSON.stringify(payload);
+    const compressed = compressToEncodedURIComponent(json);
+    if (compressed) {
+      return compressed;
+    }
     if (typeof window !== "undefined" && typeof window.btoa === "function") {
       const utf8Bytes = new TextEncoder().encode(json);
       let binary = "";

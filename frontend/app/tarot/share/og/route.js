@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/server";
+import { decompressFromEncodedURIComponent } from "lz-string";
 
 export const runtime = "nodejs";
 export const revalidate = 0;
@@ -34,6 +35,13 @@ const fallbackCard = "https://dummyimage.com/600x900/312e81/ffffff.png&text=Taro
 function decodeSharePayload(value) {
   if (typeof value !== "string" || !value) return null;
   try {
+    const decompressed = decompressFromEncodedURIComponent(value);
+    if (decompressed) {
+      const parsedCompressed = JSON.parse(decompressed);
+      if (parsedCompressed && typeof parsedCompressed === "object") {
+        return parsedCompressed;
+      }
+    }
     const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
     const padding = (4 - (normalized.length % 4 || 4)) % 4;
     const padded = normalized + "=".repeat(padding);
