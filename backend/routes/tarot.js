@@ -44,6 +44,69 @@ const numerologyThemes = {
   9: { lens: "completion", focus: ["honor what is concluding", "release what no longer serves", "celebrate the harvest"], contexts: ["projects", "relationships", "self"] },
 };
 
+const tarotThemeCatalog = {
+  "love-relationships": {
+    key: "love-relationships",
+    label: "Love & Relationships",
+    focusPhrases: ["show steady compassion", "nurture honest conversations", "prioritize shared joy"],
+    contextPhrases: ["love & relationships", "romantic bonds", "meaningful connections"],
+  },
+  "marriage-family": {
+    key: "marriage-family",
+    label: "Marriage & Family",
+    focusPhrases: ["create space for family rituals", "lead with patience at home", "offer grounded reassurance"],
+    contextPhrases: ["marriage & family", "home life", "family commitments"],
+  },
+  "career-work": {
+    key: "career-work",
+    label: "Career & Work",
+    focusPhrases: ["step into visible leadership", "align projects with long-term goals", "build momentum with disciplined actions"],
+    contextPhrases: ["career & work", "professional growth", "team collaboration"],
+  },
+  "money-finance": {
+    key: "money-finance",
+    label: "Money & Finance",
+    focusPhrases: ["audit spending with clear eyes", "focus on sustainable investments", "negotiate for balanced value"],
+    contextPhrases: ["money & finance", "financial planning", "resource stewardship"],
+  },
+  "health-energy": {
+    key: "health-energy",
+    label: "Health & Energy",
+    focusPhrases: ["honor consistent rhythms", "choose restorative movement", "anchor daily habits in nourishment"],
+    contextPhrases: ["health & energy", "personal vitality", "well-being routines"],
+  },
+  "education-learning": {
+    key: "education-learning",
+    label: "Education & Learning",
+    focusPhrases: ["double down on your studies", "translate lessons into practice", "seek mentors who stretch you"],
+    contextPhrases: ["education & learning", "skill building", "study plans"],
+  },
+  "children-fertility": {
+    key: "children-fertility",
+    label: "Children & Fertility",
+    focusPhrases: ["create playful structure", "listen closely to emerging needs", "sustain gentle guidance"],
+    contextPhrases: ["children & fertility", "family planning", "caregiving"],
+  },
+  "travel-relocation": {
+    key: "travel-relocation",
+    label: "Travel & Relocation",
+    focusPhrases: ["plan logistics with flexibility", "embrace discoveries on the move", "build support networks wherever you land"],
+    contextPhrases: ["travel & relocation", "new environments", "journey planning"],
+  },
+  "spiritual-growth": {
+    key: "spiritual-growth",
+    label: "Spiritual Growth",
+    focusPhrases: ["protect quiet reflection time", "follow intuitive nudges", "anchor rituals that center you"],
+    contextPhrases: ["spiritual growth", "inner practice", "soul work"],
+  },
+  "personal-growth-confidence": {
+    key: "personal-growth-confidence",
+    label: "Personal Growth & Confidence",
+    focusPhrases: ["celebrate progress loudly", "invest in confidence-building reps", "voice your needs with clarity"],
+    contextPhrases: ["personal growth & confidence", "self-development", "inner resilience"],
+  },
+};
+
 function calculateNumerologyFocus(date = new Date()) {
   const components = [
     date.getUTCDate(),
@@ -75,7 +138,7 @@ function chooseRandom(array, fallback) {
   return array[index];
 }
 
-function buildGuidedInterpretation(baseText, date = new Date()) {
+function buildGuidedInterpretation(baseText, date = new Date(), themeDescriptor) {
   const sanitized = sanitizeInterpretationBase(baseText);
   if (!sanitized) return "";
   const lowerFirst = lowercaseFirst(sanitized);
@@ -83,8 +146,14 @@ function buildGuidedInterpretation(baseText, date = new Date()) {
   const templateIndex = Math.floor(Math.random() * leadTemplates.length);
   const leadSentence = leadTemplates[templateIndex](normalized);
   const focus = calculateNumerologyFocus(date);
-  const focusPhrase = chooseRandom(focus.focus, "stay intentional");
-  const context = chooseRandom(focus.contexts, "your world");
+  const combinedFocus = Array.isArray(themeDescriptor?.focusPhrases) && themeDescriptor.focusPhrases.length > 0
+    ? [...themeDescriptor.focusPhrases, ...focus.focus]
+    : focus.focus;
+  const combinedContexts = Array.isArray(themeDescriptor?.contextPhrases) && themeDescriptor.contextPhrases.length > 0
+    ? [...themeDescriptor.contextPhrases, ...focus.contexts]
+    : focus.contexts;
+  const focusPhrase = chooseRandom(combinedFocus, "stay intentional");
+  const context = chooseRandom(combinedContexts, "your world");
   const monthEstimate = Math.floor(Math.random() * 5) + 2; // 2-6 months
   const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
   const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; focus on ${focusPhrase} within ${context} as momentum strengthens.`;
@@ -98,6 +167,8 @@ function buildGuidedInterpretation(baseText, date = new Date()) {
       monthEstimate,
       monthWord,
       timestamp: date.toISOString(),
+      theme: themeDescriptor?.label || null,
+      themeKey: themeDescriptor?.key || null,
     },
   };
 }
@@ -117,6 +188,8 @@ router.get("/draw", async (req, res, next) => {
   try {
     const spread = req.query.spread === "full" ? "full" : "quick";
     const cardCount = spread === "full" ? 10 : 1;
+    const themeKey = typeof req.query.theme === "string" ? req.query.theme : null;
+    const themeDescriptor = spread === "quick" ? tarotThemeCatalog[themeKey] || null : null;
 
     if (spread === "full") {
       const sessionToken = req.query.sessionId || req.get("x-tarot-session");
@@ -152,7 +225,7 @@ router.get("/draw", async (req, res, next) => {
     for (const card of drawnCards) {
       const reversed = Math.random() < 0.45;
       const baseInterpretation = reversed ? card.reversed : card.upright;
-      const { text: interpretation, meta: numerologyMeta } = buildGuidedInterpretation(baseInterpretation, now);
+      const { text: interpretation, meta: numerologyMeta } = buildGuidedInterpretation(baseInterpretation, now, themeDescriptor);
       const imageUrl = await ensureCardImageUrl(card);
       const translations = await getInterpretationTranslations(interpretation);
       cards.push({
@@ -168,10 +241,12 @@ router.get("/draw", async (req, res, next) => {
         premiumOnly: card.premiumOnly,
         interpretationTranslations: translations,
         numerology: numerologyMeta,
+        theme: themeDescriptor?.label || null,
+        themeKey: themeDescriptor?.key || null,
       });
     }
 
-    return res.json({ spread, cards });
+    return res.json({ spread, cards, theme: themeDescriptor?.label || null, themeKey: themeDescriptor?.key || null });
   } catch (error) {
     return next(error);
   }

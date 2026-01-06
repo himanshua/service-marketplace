@@ -60,6 +60,24 @@ const suitEmojis = {
   pentacles: "🌿",
 };
 
+const TAROT_THEME_OPTIONS = [
+  { key: "love-relationships", label: "Love & Relationships", description: "Deepen connection and emotional dialogue." },
+  { key: "marriage-family", label: "Marriage & Family", description: "Strengthen the home base and shared rituals." },
+  { key: "career-work", label: "Career & Work", description: "Direct momentum into professional paths." },
+  { key: "money-finance", label: "Money & Finance", description: "Stabilize resources and long-term security." },
+  { key: "health-energy", label: "Health & Energy", description: "Choose the habits that sustain your vitality." },
+  { key: "education-learning", label: "Education & Learning", description: "Absorb lessons and apply fresh knowledge." },
+  { key: "children-fertility", label: "Children & Fertility", description: "Guide growth with steady warmth and patience." },
+  { key: "travel-relocation", label: "Travel & Relocation", description: "Navigate transitions and new environments smoothly." },
+  { key: "spiritual-growth", label: "Spiritual Growth", description: "Listen inward and honor intuitive nudges." },
+  { key: "personal-growth-confidence", label: "Personal Growth & Confidence", description: "Amplify self-trust and bold expression." },
+];
+
+const TAROT_THEME_LOOKUP = TAROT_THEME_OPTIONS.reduce((acc, option) => {
+  acc[option.key] = option;
+  return acc;
+}, {});
+
 const numerologyThemes = {
   1: { lens: "new beginnings" },
   2: { lens: "partnership" },
@@ -194,16 +212,19 @@ export default function PickACardTarotClient() {
   const [isCapturingPayment, setIsCapturingPayment] = useState(false);
   const [paypalError, setPaypalError] = useState("");
   const [liveClock, setLiveClock] = useState(() => new Date());
+  const [showThemePicker, setShowThemePicker] = useState(false);
+  const [activeTheme, setActiveTheme] = useState(null);
 
   const paypalContainerRef = useRef(null);
   const unlockSectionRef = useRef(null);
   const sessionTokenInputRef = useRef(null);
 
   const drawCards = useCallback(
-    async (key, overrideSessionToken) => {
+    async (key, overrideSessionToken, options = {}) => {
       const spread = key === "full" ? "full" : "quick";
       const effectiveToken = overrideSessionToken ?? sessionToken;
       const sanitizedToken = (effectiveToken || "").trim();
+      const themeKey = typeof options.themeKey === "string" ? options.themeKey : null;
       if (spread === "full" && !sanitizedToken) {
         setErrorMessage("Enter your paid session code to unlock the full ten-card spread.");
         setStatusMessage("");
@@ -226,6 +247,11 @@ export default function PickACardTarotClient() {
       setShuffling(true);
       setErrorMessage("");
       setStatusMessage("");
+      if (spread === "quick") {
+        setActiveTheme(themeKey ? TAROT_THEME_LOOKUP[themeKey] || null : null);
+      } else {
+        setActiveTheme(null);
+      }
 
       try {
         const url = new URL(`${API}/api/tarot/draw`);
@@ -235,17 +261,32 @@ export default function PickACardTarotClient() {
           url.searchParams.set("sessionId", sanitizedToken);
           headers["x-tarot-session"] = sanitizedToken;
         }
+        if (spread === "quick" && themeKey) {
+          url.searchParams.set("theme", themeKey);
+        }
 
         const response = await fetch(url.toString(), { headers });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
           setCards([]);
+          if (spread === "quick") {
+            setActiveTheme(null);
+          }
           setErrorMessage(payload?.message || "Unable to reach the tarot deck. Please try again soon.");
           return;
         }
 
         const nextCards = Array.isArray(payload.cards) ? payload.cards : [];
         setCards(nextCards);
+        if (spread === "quick") {
+          const payloadThemeKey = typeof payload.themeKey === "string" ? payload.themeKey : null;
+          const resolvedTheme = payloadThemeKey
+            ? TAROT_THEME_LOOKUP[payloadThemeKey] || null
+            : themeKey
+              ? TAROT_THEME_LOOKUP[themeKey] || null
+              : null;
+          setActiveTheme(resolvedTheme);
+        }
         setStatusMessage(
           spread === "full"
             ? "Full spread delivered—capture your insights while the story is fresh."
@@ -254,6 +295,9 @@ export default function PickACardTarotClient() {
       } catch (err) {
         console.error("Tarot draw failed", err);
         setCards([]);
+        if (spread === "quick") {
+          setActiveTheme(null);
+        }
         setErrorMessage("Deck is offline right now. Retry in a moment.");
       } finally {
         setShuffling(false);
@@ -268,6 +312,7 @@ export default function PickACardTarotClient() {
     setShuffling(false);
     setStatusMessage("");
     setErrorMessage("");
+    setActiveTheme(null);
   }, []);
 
   useEffect(() => {
@@ -297,6 +342,29 @@ export default function PickACardTarotClient() {
         window.clearTimeout(timeoutId);
       }
     };
+  }, []);
+
+  const openQuickThemePicker = useCallback(() => {
+    setShowThemePicker(true);
+    setStatusMessage("");
+    setErrorMessage("");
+  }, []);
+
+  const handleThemeSelect = useCallback(
+    (theme) => {
+      setShowThemePicker(false);
+      if (!theme) {
+        return;
+      }
+      setErrorMessage("");
+      setActiveTheme(theme);
+      drawCards("quick", undefined, { themeKey: theme.key });
+    },
+    [drawCards]
+  );
+
+  const handleThemePickerClose = useCallback(() => {
+    setShowThemePicker(false);
   }, []);
 
   useEffect(() => {
@@ -468,6 +536,12 @@ export default function PickACardTarotClient() {
   const spreadDescription = spreadKey ? spreadCopy[spreadKey]?.description || "" : "Choose a spread to pull a card from the live deck.";
   const liveTimestampLabel = useMemo(() => formatGmtTimestamp(liveClock.toISOString()), [liveClock]);
   const liveNumerology = useMemo(() => calculateLiveNumerology(liveClock), [liveClock]);
+  const themeLabelFromCards = useMemo(() => {
+    if (!cards.length) return null;
+    const firstTheme = cards[0]?.theme;
+    return firstTheme || null;
+  }, [cards]);
+  const displayedThemeLabel = activeTheme?.label || themeLabelFromCards;
 
   return (
     <main
@@ -547,6 +621,11 @@ export default function PickACardTarotClient() {
             {errorMessage && (
               <p style={{ color: "#b91c1c", fontSize: "0.86rem", fontWeight: 600, margin: 0 }}>{errorMessage}</p>
             )}
+            {displayedThemeLabel && (
+              <p style={{ color: "#4338ca", fontSize: "0.84rem", fontWeight: 600, margin: 10 }}>
+                Focus: {displayedThemeLabel}
+              </p>
+            )}
             {liveTimestampLabel && (
               <p
                 style={{
@@ -572,7 +651,12 @@ export default function PickACardTarotClient() {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginBottom: 12 }}>
-            <button type="button" onClick={() => drawCards("quick")} disabled={shuffling} style={buttonStyle(spreadKey === "quick")}>
+            <button
+              type="button"
+              onClick={openQuickThemePicker}
+              disabled={shuffling}
+              style={buttonStyle(spreadKey === "quick")}
+            >
               {shuffling && spreadKey === "quick" ? "Shuffling…" : "Quick Draw"}
               <span style={buttonSubtext}>One card reset</span>
             </button>
@@ -598,8 +682,8 @@ export default function PickACardTarotClient() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 16,
+              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+              gap: 24,
               transition: "opacity 0.25s ease",
               opacity: shuffling ? 0.45 : 1,
             }}
@@ -632,22 +716,22 @@ export default function PickACardTarotClient() {
                   key={`${card.id ?? card.slug ?? index}-${card.posture}-${index}`}
                   style={{
                     background: "#ffffff",
-                    borderRadius: 18,
-                    padding: "20px 18px",
-                    boxShadow: "0 14px 34px rgba(30, 64, 175, 0.12)",
-                    border: "1px solid rgba(191, 219, 254, 0.42)",
+                    borderRadius: 22,
+                    padding: "30px 27px",
+                    boxShadow: "0 22px 46px rgba(30, 64, 175, 0.14)",
+                    border: "1px solid rgba(191, 219, 254, 0.46)",
                     display: "flex",
                     flexDirection: "column",
-                    gap: 16,
+                    gap: 24,
                   }}
                 >
-                  <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+                  <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
                     {card.imageUrl ? (
                       <div
                         style={{
-                          flex: "0 0 25%",
-                          minWidth: 72,
-                          maxWidth: 110,
+                          flex: "0 0 28%",
+                          minWidth: 108,
+                          maxWidth: 165,
                           display: "flex",
                           justifyContent: "center",
                         }}
@@ -656,9 +740,9 @@ export default function PickACardTarotClient() {
                           style={{
                             width: "100%",
                             aspectRatio: "3 / 5",
-                            borderRadius: 12,
+                            borderRadius: 16,
                             overflow: "hidden",
-                            boxShadow: "0 6px 20px rgba(0,0,0,0.14)",
+                            boxShadow: "0 10px 28px rgba(0,0,0,0.18)",
                             background: "#f9fafb",
                           }}
                         >
@@ -678,16 +762,16 @@ export default function PickACardTarotClient() {
                         </div>
                       </div>
                     ) : (
-                      <div
-                        style={{
-                          flex: "0 0 25%",
+                              flex: "0 0 28%",
+                              minWidth: 108,
+                              maxWidth: 165,
                           minWidth: 72,
                           maxWidth: 110,
                           display: "flex",
                           alignItems: "center",
-                          justifyContent: "center",
-                          background: "#f9fafb",
-                          borderRadius: 12,
+                              borderRadius: 16,
+                              border: "1px solid rgba(209,213,219,0.6)",
+                              height: 210,
                           border: "1px solid rgba(209,213,219,0.6)",
                           height: 140,
                         }}
@@ -717,9 +801,9 @@ export default function PickACardTarotClient() {
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            padding: "4px 9px",
+                            padding: "6px 12px",
                             borderRadius: 999,
-                            fontSize: "0.66rem",
+                            fontSize: "0.72rem",
                             letterSpacing: "0.12em",
                             textTransform: "uppercase",
                             background: "#ede9fe",
@@ -733,9 +817,9 @@ export default function PickACardTarotClient() {
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            padding: "5px 11px",
+                            padding: "7px 13px",
                             borderRadius: 999,
-                            fontSize: "0.72rem",
+                            fontSize: "0.78rem",
                             letterSpacing: "0.12em",
                             textTransform: "uppercase",
                             background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
@@ -744,6 +828,24 @@ export default function PickACardTarotClient() {
                         >
                           {card.posture}
                         </span>
+                        {card.theme && (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              padding: "7px 13px",
+                              borderRadius: 999,
+                              fontSize: "0.78rem",
+                              letterSpacing: "0.1em",
+                              textTransform: "uppercase",
+                              background: "#e0f2fe",
+                              color: "#0369a1",
+                            }}
+                          >
+                            {card.theme}
+                          </span>
+                        )}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <p style={{ color: "#111827", fontSize: "0.9rem", lineHeight: 1.55, margin: 0 }}>{card.interpretation}</p>
@@ -763,19 +865,19 @@ export default function PickACardTarotClient() {
                     </div>
                   </div>
                   <div>
-                    <p style={{ color: "#6b7280", fontSize: "0.74rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 5 }}>
+                      <p style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>
                       Keywords
                     </p>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                       {(card.keywords || []).map((keyword) => (
                         <span
                           key={keyword}
                           style={{
-                            padding: "4px 8px",
-                            borderRadius: 9,
-                            background: "#eff6ff",
-                            color: "#1d4ed8",
-                            fontSize: "0.7rem",
+                              padding: "6px 10px",
+                              borderRadius: 10,
+                              background: "#eff6ff",
+                              color: "#1d4ed8",
+                              fontSize: "0.76rem",
                           }}
                         >
                           {keyword}
@@ -939,6 +1041,110 @@ export default function PickACardTarotClient() {
           </footer>
         </section>
       </div>
+      {showThemePicker && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(17, 24, 39, 0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "24px",
+            zIndex: 50,
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 560,
+              maxHeight: "90vh",
+              overflowY: "auto",
+              background: "#ffffff",
+              borderRadius: 24,
+              padding: "26px 28px 32px",
+              boxShadow: "0 32px 80px rgba(30, 41, 59, 0.28)",
+              border: "1px solid rgba(191, 219, 254, 0.5)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h2 style={{ margin: 0, fontSize: "1.35rem", color: "#111827" }}>Choose Your Focus</h2>
+              <button
+                type="button"
+                onClick={handleThemePickerClose}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#6b7280",
+                  fontSize: "1.1rem",
+                  cursor: "pointer",
+                }}
+                aria-label="Close focus selector"
+              >
+                ✕
+              </button>
+            </div>
+            <p style={{ margin: "0 0 18px", color: "#374151", lineHeight: 1.5 }}>
+              Pick a theme to guide this quick draw. Your interpretation will emphasize the focus you select.
+            </p>
+            <div style={{ display: "grid", gap: 14 }}>
+              {TAROT_THEME_OPTIONS.map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  onClick={() => handleThemeSelect(option)}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: 6,
+                    padding: "14px 16px",
+                    borderRadius: 16,
+                    border: "1px solid rgba(129, 140, 248, 0.35)",
+                    background: "linear-gradient(135deg, rgba(129, 140, 248, 0.15), rgba(96, 165, 250, 0.18))",
+                    color: "#1f2937",
+                    cursor: "pointer",
+                    transition: "transform 0.18s ease, box-shadow 0.18s ease",
+                    textAlign: "left",
+                  }}
+                  onMouseEnter={(event) => {
+                    event.currentTarget.style.transform = "translateY(-4px)";
+                    event.currentTarget.style.boxShadow = "0 16px 32px rgba(59, 130, 246, 0.18)";
+                  }}
+                  onMouseLeave={(event) => {
+                    event.currentTarget.style.transform = "translateY(0)";
+                    event.currentTarget.style.boxShadow = "none";
+                  }}
+                >
+                  <span style={{ fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", fontSize: "0.78rem", color: "#4338ca" }}>
+                    {option.label}
+                  </span>
+                  <span style={{ fontSize: "0.9rem", lineHeight: 1.5 }}>{option.description}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleThemePickerClose}
+              style={{
+                marginTop: 22,
+                width: "100%",
+                padding: "12px 16px",
+                borderRadius: 14,
+                border: "1px solid rgba(148, 163, 184, 0.6)",
+                background: "#f8fafc",
+                color: "#475569",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
