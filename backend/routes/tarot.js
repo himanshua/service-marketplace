@@ -32,17 +32,64 @@ const leadTemplates = [
   (phrase) => `You can regain balance if you ${phrase}.`,
 ];
 
-function buildGuidedInterpretation(baseText) {
+const numerologyThemes = {
+  1: { lens: "new beginnings", focus: ["ignite a fresh path", "launch the next chapter", "embrace a pioneer mindset"], contexts: ["career", "self", "projects"] },
+  2: { lens: "partnership", focus: ["nurture vital connections", "open dialogue and listen closely", "support your closest allies"], contexts: ["love", "collaboration", "friendships"] },
+  3: { lens: "expansion", focus: ["broadcast your ideas widely", "follow the easy wins", "let your voice travel"], contexts: ["visibility", "community", "creative work"] },
+  4: { lens: "stability", focus: ["reinforce steady structures", "organize the moving pieces", "commit to sustainable pacing"], contexts: ["career", "home", "finances"] },
+  5: { lens: "change", focus: ["experiment beyond the routine", "welcome the unexpected", "pivot toward the liveliest option"], contexts: ["projects", "adventure", "learning"] },
+  6: { lens: "nurture", focus: ["restore warmth around you", "attend to your support system", "offer reassurance generously"], contexts: ["family", "love", "community"] },
+  7: { lens: "insight", focus: ["study the hidden pattern", "give yourself reflective space", "document the lessons surfacing"], contexts: ["spiritual practice", "research", "personal growth"] },
+  8: { lens: "power", focus: ["own your influence boldly", "invest in outcomes that scale", "negotiate from confidence"], contexts: ["career", "finances", "leadership"] },
+  9: { lens: "completion", focus: ["honor what is concluding", "release what no longer serves", "celebrate the harvest"], contexts: ["projects", "relationships", "self"] },
+};
+
+function calculateNumerologyFocus(date = new Date()) {
+  const gmtHours = date.getUTCHours();
+  const digitSum = gmtHours
+    .toString()
+    .split("")
+    .map((digit) => parseInt(digit, 10))
+    .filter((digit) => Number.isFinite(digit))
+    .reduce((sum, digit) => sum + digit, 0);
+  const numerologyRoot = ((digitSum - 1) % 9) + 1;
+  const theme = numerologyThemes[numerologyRoot] || numerologyThemes[1];
+  return { number: numerologyRoot, ...theme };
+}
+
+function chooseRandom(array, fallback) {
+  if (!Array.isArray(array) || array.length === 0) {
+    return fallback;
+  }
+  const index = Math.floor(Math.random() * array.length);
+  return array[index];
+}
+
+function buildGuidedInterpretation(baseText, date = new Date()) {
   const sanitized = sanitizeInterpretationBase(baseText);
   if (!sanitized) return "";
   const lowerFirst = lowercaseFirst(sanitized);
   const normalized = lowerFirst.startsWith("to ") ? lowerFirst.slice(3) : lowerFirst;
   const templateIndex = Math.floor(Math.random() * leadTemplates.length);
   const leadSentence = leadTemplates[templateIndex](normalized);
+  const focus = calculateNumerologyFocus(date);
+  const focusPhrase = chooseRandom(focus.focus, "stay intentional");
+  const context = chooseRandom(focus.contexts, "your world");
   const monthEstimate = Math.floor(Math.random() * 5) + 2; // 2-6 months
   const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
-  const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; steady effort keeps the momentum growing through that window.`;
-  return `${leadSentence} ${secondSentence}`;
+  const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; focus on ${focusPhrase} within ${context} as momentum strengthens.`;
+  return {
+    text: `${leadSentence} ${secondSentence}`,
+    meta: {
+      number: focus.number,
+      lens: focus.lens,
+      focusPhrase,
+      context,
+      monthEstimate,
+      monthWord,
+      timestamp: date.toISOString(),
+    },
+  };
 }
 
 const router = express.Router();
@@ -91,10 +138,11 @@ router.get("/draw", async (req, res, next) => {
 
     const cards = [];
     // Resolve cards sequentially to avoid hammering translation/image providers when drawing full spreads.
+    const now = new Date();
     for (const card of drawnCards) {
       const reversed = Math.random() < 0.45;
       const baseInterpretation = reversed ? card.reversed : card.upright;
-      const interpretation = buildGuidedInterpretation(baseInterpretation);
+      const { text: interpretation, meta: numerologyMeta } = buildGuidedInterpretation(baseInterpretation, now);
       const imageUrl = await ensureCardImageUrl(card);
       const translations = await getInterpretationTranslations(interpretation);
       cards.push({
@@ -109,6 +157,7 @@ router.get("/draw", async (req, res, next) => {
         imageUrl: imageUrl || null,
         premiumOnly: card.premiumOnly,
         interpretationTranslations: translations,
+        numerology: numerologyMeta,
       });
     }
 
