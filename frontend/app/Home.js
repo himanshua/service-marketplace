@@ -583,7 +583,7 @@ export default function Home() {
           </Link>
         </strong>
         {" "}
-        — In progress beta; grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight.
+        — Grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight.
       </li>
       <li><strong>👶 Baby Name Numerology</strong> — In progress beta; explore this option to weigh new names for vibration, strengths, and supportive qualities.</li>
       <li><strong>🏢 Business / Brand Name Check</strong> — In progress beta; use this to test how a brand identity lines up with growth, trust, and memorability.</li>

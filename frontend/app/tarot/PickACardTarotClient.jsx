@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import UniversalShareBar from "../components/UniversalShareBar.jsx";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const PAYPAL_MODE = (process.env.NEXT_PUBLIC_PAYPAL_MODE || "sandbox").toLowerCase();
@@ -145,6 +146,14 @@ function calculateLiveNumerology(date) {
   };
 }
 
+function buildShareFallbackImage(card, index) {
+  const baseName = card?.name ? card.name : "Tarot Card";
+  const postureText = card?.posture === "reversed" ? " (Reversed)" : "";
+  const text = `${baseName}${postureText}`;
+  const safeText = encodeURIComponent(text);
+  return `https://dummyimage.com/600x900/f5f3ff/312e81.png&text=${safeText || `Card%20${index + 1}`}`;
+}
+
 function KeywordsHighlight({ cards }) {
   const mergedKeywords = useMemo(() => {
     if (!cards.length) return [];
@@ -214,6 +223,7 @@ export default function PickACardTarotClient() {
   const [liveClock, setLiveClock] = useState(() => new Date());
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [activeTheme, setActiveTheme] = useState(null);
+  const [shareBaseUrl, setShareBaseUrl] = useState("https://aheadterra.com/tarot");
 
   const paypalContainerRef = useRef(null);
   const unlockSectionRef = useRef(null);
@@ -319,6 +329,13 @@ export default function PickACardTarotClient() {
     if (!PAYPAL_CLIENT_ID) {
       setPaypalError("PayPal checkout is not configured. Contact support to purchase the full spread.");
     }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.location?.origin) {
+      return;
+    }
+    setShareBaseUrl(`${window.location.origin}/tarot`);
   }, []);
 
   useEffect(() => {
@@ -542,6 +559,29 @@ export default function PickACardTarotClient() {
     return firstTheme || null;
   }, [cards]);
   const displayedThemeLabel = activeTheme?.label || themeLabelFromCards;
+  const { shareChoices, shareImages } = useMemo(() => {
+    if (!cards.length) return { shareChoices: [], shareImages: {} };
+    const images = {};
+    const choices = [];
+    cards.forEach((card, index) => {
+      const key = `card-${index + 1}`;
+      const postureLabel = card.posture ? `${card.posture.charAt(0).toUpperCase()}${card.posture.slice(1)}` : "";
+      const numerologyLabel = card.numerology?.number ? `Numerology #${card.numerology.number}` : null;
+      const themeLabel = card.theme || activeTheme?.label || null;
+      const titleParts = [card.name, postureLabel, themeLabel, numerologyLabel].filter(Boolean);
+      const title = titleParts.join(" · ") || card.name || "AheadTerra Tarot";
+      const label = card.name ? `Card ${index + 1}: ${card.name}` : `Card ${index + 1}`;
+      const shareUrl = `${shareBaseUrl}?spread=${spreadKey || "quick"}&card=${encodeURIComponent(card.slug || key)}`;
+      images[key] = {
+        image: card.imageUrl || buildShareFallbackImage(card, index),
+        label,
+        title,
+        url: shareUrl,
+      };
+      choices.push(key);
+    });
+    return { shareChoices: choices, shareImages: images };
+  }, [cards, activeTheme, shareBaseUrl, spreadKey]);
 
   return (
     <main
@@ -554,22 +594,34 @@ export default function PickACardTarotClient() {
       }}
     >
       <div style={{ width: "100%", maxWidth: 1040 }}>
-        <header style={{ textAlign: "center", marginBottom: 16 }}>
-          <h1
+        <header style={{ marginBottom: 16 }}>
+          <div
             style={{
-              fontSize: "2.2rem",
-              fontWeight: 700,
-              color: "#111827",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 14,
               marginBottom: 8,
-              letterSpacing: "0.025em",
             }}
           >
-            🔮 Pick a Card Tarot
-          </h1>
+            <h1
+              style={{
+                fontSize: "2.2rem",
+                fontWeight: 700,
+                color: "#111827",
+                letterSpacing: "0.025em",
+                margin: 0,
+              }}
+            >
+              🔮 Pick a Card Tarot
+            </h1>
+            <UniversalShareBar shareChoices={shareChoices} shareImages={shareImages} shareBaseUrl={shareBaseUrl} />
+          </div>
           <p
             style={{
               maxWidth: 720,
-              margin: "0 auto",
+              margin: "0",
               color: "#374151",
               lineHeight: 1.5,
               fontSize: "0.9rem",

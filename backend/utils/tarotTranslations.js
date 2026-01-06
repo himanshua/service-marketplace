@@ -34,15 +34,18 @@ export async function getInterpretationTranslations(interpretationText) {
   if (!baseText) {
     return { es: null, hi: null };
   }
-  if (interpretationCache.has(baseText)) {
-    return interpretationCache.get(baseText);
+  const cached = interpretationCache.get(baseText);
+  const result = { es: cached?.es || null, hi: cached?.hi || null };
+
+  if (!result.es) {
+    result.es = await translateWithFallback(baseText, "es");
   }
 
-  const spanish = await translateWithFallback(baseText, "es");
-  // Stagger Hindi request to keep provider load low when doing full spreads.
-  const hindi = await translateWithFallback(baseText, "hi");
+  if (!result.hi) {
+    // Stagger Hindi request to keep provider load low when doing full spreads.
+    result.hi = await translateWithFallback(baseText, "hi");
+  }
 
-  const result = { es: spanish, hi: hindi };
   interpretationCache.set(baseText, result);
   return result;
 }
