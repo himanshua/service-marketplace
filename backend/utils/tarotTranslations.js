@@ -11,10 +11,9 @@ export async function getInterpretationTranslations(interpretationText) {
     return interpretationCache.get(baseText);
   }
 
-  const [spanish, hindi] = await Promise.all([
-    translateText(baseText, "es"),
-    translateText(baseText, "hi"),
-  ]);
+  const spanish = await translateText(baseText, "es");
+  // Stagger Hindi request to keep provider load low when doing full spreads.
+  const hindi = await translateText(baseText, "hi");
 
   const result = { es: spanish, hi: hindi };
   interpretationCache.set(baseText, result);

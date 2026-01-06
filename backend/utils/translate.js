@@ -15,6 +15,7 @@ async function requestTranslation(text, targetLanguage, sourceLanguage = "en") {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      Accept: "application/json",
       "User-Agent": "ServiceMarketplaceTarot/1.0 (translation@service-marketplace.local)",
     },
     body: JSON.stringify(payload),

@@ -49,28 +49,26 @@ router.get("/draw", async (req, res, next) => {
       return res.status(503).json({ message: "Not enough tarot cards are configured to serve this spread yet." });
     }
 
-    const cards = await Promise.all(
-      drawnCards.map(async (card) => {
-        const reversed = Math.random() < 0.45;
-        const interpretation = reversed ? card.reversed : card.upright;
-        const [imageUrl, translations] = await Promise.all([
-          ensureCardImageUrl(card),
-          getInterpretationTranslations(interpretation),
-        ]);
-        return {
-          id: card._id.toString(),
-          slug: card.slug,
-          name: card.name,
-          arcana: card.arcana,
-          posture: reversed ? "reversed" : "upright",
-          interpretation,
-          keywords: card.keywords,
-          imageUrl: imageUrl || null,
-          premiumOnly: card.premiumOnly,
-          interpretationTranslations: translations,
-        };
-      })
-    );
+    const cards = [];
+    // Resolve cards sequentially to avoid hammering translation/image providers when drawing full spreads.
+    for (const card of drawnCards) {
+      const reversed = Math.random() < 0.45;
+      const interpretation = reversed ? card.reversed : card.upright;
+      const imageUrl = await ensureCardImageUrl(card);
+      const translations = await getInterpretationTranslations(interpretation);
+      cards.push({
+        id: card._id.toString(),
+        slug: card.slug,
+        name: card.name,
+        arcana: card.arcana,
+        posture: reversed ? "reversed" : "upright",
+        interpretation,
+        keywords: card.keywords,
+        imageUrl: imageUrl || null,
+        premiumOnly: card.premiumOnly,
+        interpretationTranslations: translations,
+      });
+    }
 
     return res.json({ spread, cards });
   } catch (error) {
