@@ -580,7 +580,8 @@ export default function PickACardTarotClient() {
       const title = titleParts.join(" · ") || card.name || "AheadTerra Tarot";
       const label = card.name ? `Card ${index + 1}: ${card.name}` : `Card ${index + 1}`;
       const absoluteImage = ensureAbsoluteUrl(card.imageUrl) || buildShareFallbackImage(card, index);
-      const description = (card.interpretation || "").slice(0, 240);
+      const interpretationPreview = (card.interpretation || "").replace(/\s+/g, " ").trim();
+      const description = interpretationPreview.length > 220 ? `${interpretationPreview.slice(0, 217)}...` : interpretationPreview;
       const shareParams = new URLSearchParams({
         title,
         description,
@@ -591,11 +592,18 @@ export default function PickACardTarotClient() {
         spread: spreadKey || "quick",
       });
       const shareUrl = `${origin}/tarot/share?${shareParams.toString()}`;
+      const shareCopyParts = [
+        title,
+        description ? `Insight: ${description}` : null,
+        `Explore the full reading: ${shareUrl}`,
+      ].filter(Boolean);
+      const shareCopy = shareCopyParts.join("\n\n");
       images[key] = {
         image: absoluteImage,
         label,
         title,
         url: shareUrl,
+        copy: shareCopy,
       };
       choices.push(key);
     });

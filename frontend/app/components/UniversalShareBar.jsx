@@ -148,6 +148,7 @@ export default function UniversalShareBar({
 }) {
   const [pendingPlatform, setPendingPlatform] = useState(null);
   const [showHint, setShowHint] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState("");
 
   const normalizedChoices = useMemo(
     () =>
@@ -164,10 +165,62 @@ export default function UniversalShareBar({
     []
   );
 
+  const attemptCopy = (text) => {
+    if (!text) return;
+    const fallbackCopy = () => {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "absolute";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        const selection = document.getSelection();
+        const selected = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+        textarea.select();
+        const successful = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        if (selected) {
+          selection.removeAllRanges();
+          selection.addRange(selected);
+        }
+        if (successful) {
+          setCopyFeedback("Caption copied to clipboard.");
+        }
+        return successful;
+      } catch (_error) {
+        return false;
+      }
+    };
+
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => {
+          setCopyFeedback("Caption copied to clipboard.");
+        })
+        .catch(() => {
+          const ok = fallbackCopy();
+          if (!ok) {
+            setCopyFeedback("Copy failed. Use Ctrl+C to paste manually.");
+          }
+        });
+      return;
+    }
+
+    const ok = fallbackCopy();
+    if (!ok) {
+      setCopyFeedback("Copy failed. Use Ctrl+C to paste manually.");
+    }
+  };
+
   const openShare = (platformKey, shareKey) => {
     const platform = platformMeta[platformKey];
     const payload = shareImages[shareKey];
     if (!platform || !payload) return;
+    if (payload.copy) {
+      attemptCopy(payload.copy);
+    }
     const targetUrl = payload.url || `${shareBaseUrl}/${shareKey}`;
     const shareHref = platform.buildUrl({
       url: targetUrl,
@@ -206,6 +259,12 @@ export default function UniversalShareBar({
     }
   }, [hasChoices]);
 
+  useEffect(() => {
+    if (!copyFeedback) return undefined;
+    const timer = window.setTimeout(() => setCopyFeedback(""), 2600);
+    return () => window.clearTimeout(timer);
+  }, [copyFeedback]);
+
   return (
     <div style={styles.wrapper}>
       <div style={styles.iconRow}>
@@ -236,6 +295,7 @@ export default function UniversalShareBar({
       </div>
 
       {showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
+      {copyFeedback && <span style={styles.feedbackText}>{copyFeedback}</span>}
 
       {pendingPlatform && (
         <div style={styles.backdrop} onClick={() => setPendingPlatform(null)}>
@@ -264,25 +324,38 @@ export default function UniversalShareBar({
             <h4 style={{ marginBottom: 12, marginTop: 0 }}>
               Choose what to share on {platformMeta[pendingPlatform].label}
             </h4>
+            <p style={{ marginTop: 0, marginBottom: 14, fontSize: 13, color: "#475569" }}>
+              Selecting a preview copies the caption for you automatically. You can also copy it manually below each card.
+            </p>
             <div style={styles.choiceGrid}>
               {normalizedChoices.map((choiceKey) => {
                 const data = shareImages[choiceKey];
                 return (
-                  <button
-                    key={choiceKey}
-                    type="button"
-                    style={styles.choiceCard}
-                    onClick={() => handleChoiceSelect(choiceKey)}
-                  >
-                    <img
-                      src={data.image}
-                      alt={data.label || data.title}
-                      style={styles.choiceImage}
-                    />
-                    {data.label && (
-                      <span style={styles.choiceLabel}>{data.label}</span>
+                  <div key={choiceKey} style={styles.choiceCard}>
+                    <button
+                      type="button"
+                      style={styles.choiceTrigger}
+                      onClick={() => handleChoiceSelect(choiceKey)}
+                    >
+                      <img
+                        src={data.image}
+                        alt={data.label || data.title}
+                        style={styles.choiceImage}
+                      />
+                      {data.label && (
+                        <span style={styles.choiceLabel}>{data.label}</span>
+                      )}
+                    </button>
+                    {data.copy && (
+                      <button
+                        type="button"
+                        style={styles.copyButton}
+                        onClick={() => attemptCopy(data.copy)}
+                      >
+                        Copy caption
+                      </button>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -319,6 +392,7 @@ const styles = {
     fontSize: 12,
   },
   hintText: { fontSize: 12, color: "#64748b" },
+  feedbackText: { fontSize: 12, color: "#059669" },
   backdrop: {
     position: "fixed",
     inset: 0,
@@ -349,8 +423,19 @@ const styles = {
     borderRadius: 10,
     padding: 10,
     background: "#f9fbff",
-    cursor: "pointer",
     textAlign: "center",
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  },
+  choiceTrigger: {
+    border: "none",
+    background: "transparent",
+    padding: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+    cursor: "pointer",
   },
   choiceImage: {
     width: "100%",
@@ -361,4 +446,14 @@ const styles = {
     background: "#fff",
   },
   choiceLabel: { fontSize: 13, color: "#1e3553", fontWeight: 600 },
+  copyButton: {
+    border: "1px solid #cbd5f5",
+    background: "#edf2ff",
+    color: "#1e3a8a",
+    borderRadius: 999,
+    padding: "6px 12px",
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: "pointer",
+  },
 };
