@@ -393,7 +393,7 @@ export default function PickACardTarotClient() {
           >
             <p
               style={{
-                margin: "0 0 6px",
+                margin: spreadTitle ? "0 0 4px" : "0 0 6px",
                 color: "#312e81",
                 fontSize: "0.76rem",
                 letterSpacing: "0.15em",
@@ -401,21 +401,8 @@ export default function PickACardTarotClient() {
                 fontWeight: 700,
               }}
             >
-              {isDefaultSpread ? "Your digital deck hub" : "Spread in focus"}
+              {isDefaultSpread ? "Your digital deck hub" : `Spread in focus · ${spreadTitle}`}
             </p>
-            {spreadTitle && (
-              <h2
-                style={{
-                  fontSize: "1.5rem",
-                  fontWeight: 700,
-                  color: "#111827",
-                  marginBottom: 6,
-                  letterSpacing: "0.018em",
-                }}
-              >
-                {spreadTitle}
-              </h2>
-            )}
             <p style={{ color: "#1f2937", fontSize: "0.9rem", lineHeight: 1.45, marginBottom: statusMessage || errorMessage ? 8 : 0 }}>
               {spreadDescription}
             </p>
