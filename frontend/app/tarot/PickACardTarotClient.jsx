@@ -326,7 +326,8 @@ export default function PickACardTarotClient() {
     };
   }, [paypalReady, createTarotPayPalOrder, captureTarotPayPalOrder, drawCards]);
 
-  const spreadTitle = spreadKey ? spreadCopy[spreadKey]?.title || "Your Digital Deck" : "Your Digital Deck";
+  const isDefaultSpread = !spreadKey;
+  const spreadTitle = spreadKey ? spreadCopy[spreadKey]?.title || "Your Digital Deck" : null;
   const spreadDescription =
     spreadKey
       ? spreadCopy[spreadKey]?.description || ""
@@ -400,19 +401,21 @@ export default function PickACardTarotClient() {
                 fontWeight: 700,
               }}
             >
-              Your digital deck hub
+              {isDefaultSpread ? "Your digital deck hub" : "Spread in focus"}
             </p>
-            <h2
-              style={{
-                fontSize: "1.6rem",
-                fontWeight: 700,
-                color: "#111827",
-                marginBottom: 8,
-                letterSpacing: "0.02em",
-              }}
-            >
-              {spreadTitle}
-            </h2>
+            {spreadTitle && (
+              <h2
+                style={{
+                  fontSize: "1.6rem",
+                  fontWeight: 700,
+                  color: "#111827",
+                  marginBottom: 8,
+                  letterSpacing: "0.02em",
+                }}
+              >
+                {spreadTitle}
+              </h2>
+            )}
             <p style={{ color: "#1f2937", fontSize: "0.94rem", lineHeight: 1.5, marginBottom: statusMessage || errorMessage ? 10 : 0 }}>
               {spreadDescription}
             </p>
