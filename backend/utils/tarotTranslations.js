@@ -2,6 +2,12 @@ import { translateText } from "./translate.js";
 
 const interpretationCache = new Map();
 
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 function splitIntoClauses(text) {
   if (!text) return [];
   const clauses = text
@@ -29,23 +35,45 @@ async function translateWithFallback(text, targetLanguage) {
   return translatedClauses.join(" ");
 }
 
+async function attemptTranslation(text, targetLanguage, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    const translated = await translateWithFallback(text, targetLanguage);
+    if (translated) {
+      return translated;
+    }
+    if (attempt < retries) {
+      await sleep(250 * (attempt + 1));
+    }
+  }
+  return null;
+}
+
 export async function getInterpretationTranslations(interpretationText) {
   const baseText = (interpretationText || "").trim();
   if (!baseText) {
     return { es: null, hi: null };
   }
-  const cached = interpretationCache.get(baseText);
-  const result = { es: cached?.es || null, hi: cached?.hi || null };
+  const cached = interpretationCache.get(baseText) || {};
+  const nextResult = { es: cached.es || null, hi: cached.hi || null };
 
-  if (!result.es) {
-    result.es = await translateWithFallback(baseText, "es");
+  if (!nextResult.es) {
+    nextResult.es = await attemptTranslation(baseText, "es");
+    if (nextResult.es) {
+      cached.es = nextResult.es;
+    }
   }
 
-  if (!result.hi) {
+  if (!nextResult.hi) {
     // Stagger Hindi request to keep provider load low when doing full spreads.
-    result.hi = await translateWithFallback(baseText, "hi");
+    nextResult.hi = await attemptTranslation(baseText, "hi");
+    if (nextResult.hi) {
+      cached.hi = nextResult.hi;
+    }
   }
 
-  interpretationCache.set(baseText, result);
-  return result;
+  if (cached.es || cached.hi) {
+    interpretationCache.set(baseText, { ...cached });
+  }
+
+  return nextResult;
 }
