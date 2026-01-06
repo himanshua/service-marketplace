@@ -158,7 +158,8 @@ function buildGuidedInterpretation(baseText, date = new Date(), themeDescriptor)
   const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
   const themeLabel = themeDescriptor?.label || null;
   const themeSuffix = themeLabel ? ` to fortify ${themeLabel}` : "";
-  const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; focus on ${focusPhrase} within ${context}${themeSuffix} as momentum strengthens.`;
+  const themeLead = themeLabel ? `${themeLabel} will evolve across the next ${monthWord} months;` : `Expect this energy to evolve across the next ${monthWord} months;`;
+  const secondSentence = `${themeLead} focus on ${focusPhrase} within ${context}${themeSuffix} as momentum strengthens.`;
   return {
     text: `${leadSentence} ${secondSentence}`,
     meta: {
