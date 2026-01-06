@@ -54,8 +54,21 @@ export function generateMetadata({ searchParams }) {
     260,
     "Reveal the meaning behind this tarot pull with AheadTerra."
   );
-  const imageUrl = safeUrl(searchParams?.image) || FALLBACK_IMAGE;
+  const cardImage = safeUrl(searchParams?.image);
   const canonical = buildCanonical(searchParams);
+  const ogParams = new URLSearchParams();
+  ogParams.set("title", composedTitle);
+  if (description) ogParams.set("description", description);
+  if (theme) ogParams.set("theme", theme);
+  if (cardImage) ogParams.set("image", cardImage);
+  const posture = stripControl(searchParams?.posture, 40, "");
+  const spread = stripControlExact(searchParams?.spread, 40, "quick");
+  const cardSlug = stripControlExact(searchParams?.card, 120, "");
+  if (posture) ogParams.set("posture", posture);
+  if (spread) ogParams.set("spread", spread);
+  if (cardSlug) ogParams.set("card", cardSlug);
+  const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
+  const shareImageUrl = ogImageUrl || FALLBACK_IMAGE;
 
   return {
     title: composedTitle,
@@ -66,21 +79,22 @@ export function generateMetadata({ searchParams }) {
       description,
       url: canonical,
       type: "article",
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: composedTitle }],
+      images: [{ url: shareImageUrl, width: 1200, height: 630, alt: composedTitle }],
     },
     twitter: {
       card: "summary_large_image",
       title: composedTitle,
       description,
-      images: [imageUrl],
+      images: [shareImageUrl],
     },
   };
 }
 
 export default function TarotSharePage({ searchParams }) {
+  const cardImage = safeUrl(searchParams?.image);
   const cardName = stripControl(searchParams?.title, 160, "AheadTerra Tarot Insight");
   const description = stripControl(searchParams?.description, 320, "A new tarot message is ready for you.");
-  const imageUrl = safeUrl(searchParams?.image) || FALLBACK_IMAGE;
+  const imageUrl = cardImage || FALLBACK_IMAGE;
   const theme = stripControl(searchParams?.theme, 80, "");
   const spread = stripControlExact(searchParams?.spread, 40, "quick");
   const cardSlug = stripControlExact(searchParams?.card, 120, "");
