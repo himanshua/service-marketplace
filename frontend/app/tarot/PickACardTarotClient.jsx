@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import UniversalShareBar from "../components/UniversalShareBar.jsx";
+import dynamic from "next/dynamic";
+
+const UniversalShareBar = dynamic(() => import("../components/UniversalShareBar.jsx"), { ssr: false });
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const PAYPAL_MODE = (process.env.NEXT_PUBLIC_PAYPAL_MODE || "sandbox").toLowerCase();
