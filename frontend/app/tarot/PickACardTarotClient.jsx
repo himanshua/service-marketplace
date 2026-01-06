@@ -555,7 +555,28 @@ export default function PickACardTarotClient() {
                   minHeight: 210,
                 }}
               >
-                <span aria-hidden="true" style={{ fontSize: "2.2rem", marginBottom: 6 }}>{getCardEmoji(card)}</span>
+                {card.imageUrl ? (
+                  <div
+                    style={{
+                      width: "100%",
+                      aspectRatio: "3 / 5",
+                      borderRadius: 12,
+                      overflow: "hidden",
+                      boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+                      marginBottom: 12,
+                      background: "#f9fafb",
+                    }}
+                  >
+                    <img
+                      src={card.imageUrl}
+                      alt={card.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      loading="lazy"
+                    />
+                  </div>
+                ) : (
+                  <span aria-hidden="true" style={{ fontSize: "2.2rem", marginBottom: 6 }}>{getCardEmoji(card)}</span>
+                )}
                 <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
                   Card {index + 1}
                 </span>

@@ -2,6 +2,7 @@ import express from "express";
 import TarotCard from "../models/TarotCard.js";
 import TarotSession from "../models/TarotSession.js";
 import { ensureTarotDeckSeeded } from "../utils/tarotSeed.js";
+import { ensureCardImageUrl } from "../utils/tarotImages.js";
 
 const router = express.Router();
 
@@ -47,20 +48,23 @@ router.get("/draw", async (req, res, next) => {
       return res.status(503).json({ message: "Not enough tarot cards are configured to serve this spread yet." });
     }
 
-    const cards = drawnCards.map((card) => {
-      const reversed = Math.random() < 0.45;
-      return {
-        id: card._id.toString(),
-        slug: card.slug,
-        name: card.name,
-        arcana: card.arcana,
-        posture: reversed ? "reversed" : "upright",
-        interpretation: reversed ? card.reversed : card.upright,
-        keywords: card.keywords,
-        imageUrl: card.imageUrl || null,
-        premiumOnly: card.premiumOnly,
-      };
-    });
+    const cards = await Promise.all(
+      drawnCards.map(async (card) => {
+        const reversed = Math.random() < 0.45;
+        const imageUrl = await ensureCardImageUrl(card);
+        return {
+          id: card._id.toString(),
+          slug: card.slug,
+          name: card.name,
+          arcana: card.arcana,
+          posture: reversed ? "reversed" : "upright",
+          interpretation: reversed ? card.reversed : card.upright,
+          keywords: card.keywords,
+          imageUrl: imageUrl || null,
+          premiumOnly: card.premiumOnly,
+        };
+      })
+    );
 
     return res.json({ spread, cards });
   } catch (error) {
