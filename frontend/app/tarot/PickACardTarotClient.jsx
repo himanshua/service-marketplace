@@ -627,7 +627,7 @@ export default function PickACardTarotClient() {
       const label = card.name ? `Card ${index + 1}: ${card.name}` : `Card ${index + 1}`;
       const absoluteImage = ensureAbsoluteUrl(card.imageUrl) || buildShareFallbackImage(card, index);
       const interpretationPreview = (card.interpretation || "").replace(/\s+/g, " ").trim();
-      const description = interpretationPreview.length > 220 ? `${interpretationPreview.slice(0, 217)}...` : interpretationPreview;
+      const description = interpretationPreview.length > 160 ? `${interpretationPreview.slice(0, 157)}...` : interpretationPreview;
       const stamp = card.numerology?.timestamp || new Date().toISOString();
       const shareImageParam = (() => {
         if (!absoluteImage) return absoluteImage;
@@ -643,14 +643,14 @@ export default function PickACardTarotClient() {
         return `${proxyBase}?src=${encodeURIComponent(absoluteImage)}`;
       })();
       const sharePayload = {
-        title,
-        description,
-        image: shareImageParam,
-        theme: themeLabel || "",
-        posture: card.posture || "",
-        card: card.slug || key,
-        spread: spreadKey || "quick",
-        stamp,
+        t: title,
+        d: description,
+        i: shareImageParam,
+        m: themeLabel || "",
+        p: card.posture || "",
+        c: card.slug || key,
+        s: spreadKey || "quick",
+        k: stamp,
       };
       const encodedPayload = encodeSharePayload(sharePayload);
       const cacheKey = buildCacheBuster(stamp);
@@ -659,7 +659,16 @@ export default function PickACardTarotClient() {
         shareUrl = `${origin}/tarot/share?p=${encodedPayload}${cacheKey ? `&b=${cacheKey}` : ""}`;
       } else {
         const fallbackParams = new URLSearchParams();
-        Object.entries(sharePayload).forEach(([paramKey, paramValue]) => {
+        Object.entries({
+          title,
+          description,
+          image: shareImageParam,
+          theme: themeLabel || "",
+          posture: card.posture || "",
+          card: card.slug || key,
+          spread: spreadKey || "quick",
+          stamp,
+        }).forEach(([paramKey, paramValue]) => {
           if (typeof paramValue === "string" && paramValue) {
             fallbackParams.set(paramKey, paramValue);
           }

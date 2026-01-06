@@ -45,6 +45,17 @@ function decodeSharePayload(value) {
   }
 }
 
+const compactKeyMap = {
+  title: "t",
+  description: "d",
+  image: "i",
+  theme: "m",
+  posture: "p",
+  card: "c",
+  spread: "s",
+  stamp: "k",
+};
+
 async function buildCardImage(imageUrl) {
   if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) return fallbackCard;
   try {
@@ -70,7 +81,17 @@ export async function GET(request) {
   const token = searchParams.get("p");
   const payload = decodeSharePayload(token);
   const read = (key) => {
-    const payloadValue = payload && typeof payload[key] === "string" ? payload[key] : null;
+    let payloadValue = null;
+    if (payload) {
+      if (typeof payload[key] === "string") {
+        payloadValue = payload[key];
+      } else {
+        const compact = compactKeyMap[key];
+        if (compact && typeof payload[compact] === "string") {
+          payloadValue = payload[compact];
+        }
+      }
+    }
     if (payloadValue !== null) return payloadValue;
     const raw = searchParams.get(key);
     return typeof raw === "string" ? raw : null;

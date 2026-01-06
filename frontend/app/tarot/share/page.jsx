@@ -28,7 +28,28 @@ function parseShareParams(searchParams = {}) {
   const token = typeof searchParams.p === "string" ? searchParams.p : null;
   const payload = decodeSharePayload(token);
   const read = (key) => {
-    const payloadValue = payload && typeof payload[key] === "string" ? payload[key] : null;
+    let payloadValue = null;
+    if (payload) {
+      if (typeof payload[key] === "string") {
+        payloadValue = payload[key];
+      } else {
+        // map compact keys to verbose
+        const compactMap = {
+          title: "t",
+          description: "d",
+          image: "i",
+          theme: "m",
+          posture: "p",
+          card: "c",
+          spread: "s",
+          stamp: "k",
+        };
+        const compactKey = compactMap[key];
+        if (compactKey && typeof payload[compactKey] === "string") {
+          payloadValue = payload[compactKey];
+        }
+      }
+    }
     if (payloadValue !== null) return payloadValue;
     const raw = searchParams[key];
     return typeof raw === "string" ? raw : null;
