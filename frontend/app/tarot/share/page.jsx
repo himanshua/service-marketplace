@@ -27,7 +27,7 @@ function safeUrl(value) {
 }
 
 function buildCanonical(searchParams) {
-  const allowedKeys = ["title", "description", "image", "theme", "posture", "card", "spread"];
+  const allowedKeys = ["title", "description", "image", "theme", "posture", "card", "spread", "stamp"];
   const query = new URLSearchParams();
   allowedKeys.forEach((key) => {
     const raw = searchParams?.[key];
@@ -56,6 +56,7 @@ export function generateMetadata({ searchParams }) {
   );
   const cardImage = safeUrl(searchParams?.image);
   const canonical = buildCanonical(searchParams);
+  const stamp = stripControlExact(searchParams?.stamp, 80, "");
   const ogParams = new URLSearchParams();
   ogParams.set("title", composedTitle);
   if (description) ogParams.set("description", description);
@@ -67,8 +68,15 @@ export function generateMetadata({ searchParams }) {
   if (posture) ogParams.set("posture", posture);
   if (spread) ogParams.set("spread", spread);
   if (cardSlug) ogParams.set("card", cardSlug);
+  if (stamp) ogParams.set("stamp", stamp);
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
-  const shareImageUrl = ogImageUrl || FALLBACK_IMAGE;
+  const shareImageUrl = cardImage || FALLBACK_IMAGE;
+  const ogImages = [
+    { url: ogImageUrl, width: 1200, height: 630, alt: composedTitle },
+  ];
+  if (cardImage) {
+    ogImages.push({ url: cardImage, width: 600, height: 900, alt: `${composedTitle} card art` });
+  }
 
   return {
     title: composedTitle,
@@ -79,7 +87,7 @@ export function generateMetadata({ searchParams }) {
       description,
       url: canonical,
       type: "article",
-      images: [{ url: shareImageUrl, width: 1200, height: 630, alt: composedTitle }],
+      images: ogImages,
     },
     twitter: {
       card: "summary_large_image",

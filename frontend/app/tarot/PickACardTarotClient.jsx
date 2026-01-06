@@ -582,6 +582,7 @@ export default function PickACardTarotClient() {
       const absoluteImage = ensureAbsoluteUrl(card.imageUrl) || buildShareFallbackImage(card, index);
       const interpretationPreview = (card.interpretation || "").replace(/\s+/g, " ").trim();
       const description = interpretationPreview.length > 220 ? `${interpretationPreview.slice(0, 217)}...` : interpretationPreview;
+      const stamp = card.numerology?.timestamp || new Date().toISOString();
       const shareParams = new URLSearchParams({
         title,
         description,
@@ -590,6 +591,7 @@ export default function PickACardTarotClient() {
         posture: card.posture || "",
         card: card.slug || key,
         spread: spreadKey || "quick",
+        stamp,
       });
       const shareUrl = `${origin}/tarot/share?${shareParams.toString()}`;
       const shareCopyParts = [

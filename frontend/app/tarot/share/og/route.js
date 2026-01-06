@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/server";
 
 export const runtime = "nodejs";
+export const revalidate = 0;
+export const dynamic = "force-dynamic";
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -16,13 +18,28 @@ function sanitizeSmall(value, fallback = "", limit = 60) {
   return sanitize(value, fallback, limit);
 }
 
+function sanitizeUrl(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  if (trimmed.length > 1200) {
+    return trimmed.slice(0, 1200);
+  }
+  return trimmed;
+}
+
 const gradientBackground = "linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4c1d95 100%)";
 const fallbackCard = "https://dummyimage.com/600x900/312e81/ffffff.png&text=Tarot";
 
 async function buildCardImage(imageUrl) {
   if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) return fallbackCard;
   try {
-    const response = await fetch(imageUrl, { cache: "no-store" });
+    const response = await fetch(imageUrl, {
+      cache: "no-store",
+      headers: {
+        "User-Agent": "AheadTerra-OG/1.0 (+https://aheadterra.com)",
+      },
+    });
     if (!response.ok) {
       return fallbackCard;
     }
@@ -42,12 +59,21 @@ export async function GET(request) {
   const spread = sanitizeSmall(searchParams.get("spread"), "Quick Draw", 40);
   const card = sanitizeSmall(searchParams.get("card"), "Mystery Card", 60);
   const posture = sanitizeSmall(searchParams.get("posture"), "", 30);
-  const requestImage = sanitize(searchParams.get("image"), "", 400);
+  const requestImage = sanitizeUrl(searchParams.get("image"));
+  const stamp = sanitizeSmall(searchParams.get("stamp"), "", 80);
   const cardImage = await buildCardImage(requestImage);
 
   const footerTextParts = [spread, card];
   if (posture) {
     footerTextParts.push(posture.charAt(0).toUpperCase() + posture.slice(1));
+  }
+  if (stamp) {
+    const stampDate = new Date(stamp);
+    if (!Number.isNaN(stampDate.getTime())) {
+      footerTextParts.push(
+        stampDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+      );
+    }
   }
   const footerText = footerTextParts.filter(Boolean).join(" • ");
 
