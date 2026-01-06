@@ -28,6 +28,52 @@ const spreadCopy = {
   },
 };
 
+const majorArcanaEmojis = {
+  fool: "🤹‍♀️",
+  magician: "🪄",
+  "high-priestess": "🌙",
+  empress: "🌸",
+  emperor: "🛡️",
+  hierophant: "📜",
+  lovers: "💞",
+  chariot: "🚀",
+  strength: "🦁",
+  hermit: "🪔",
+  "wheel-of-fortune": "🎡",
+  justice: "⚖️",
+  "hanged-man": "🪢",
+  death: "🪦",
+  temperance: "🏺",
+  devil: "🪤",
+  tower: "🌩️",
+  star: "⭐",
+  moon: "🌕",
+  sun: "☀️",
+  judgement: "🎺",
+  world: "🌍",
+};
+
+const suitEmojis = {
+  wands: "🔥",
+  cups: "💧",
+  swords: "🌬️",
+  pentacles: "🌿",
+};
+
+function getCardEmoji(card) {
+  if (!card) return "✨";
+  const slug = (card.slug || "").toLowerCase();
+  if (card.arcana === "major") {
+    return majorArcanaEmojis[slug] || "✨";
+  }
+  const name = (card.name || "").toLowerCase();
+  if (name.includes("wand")) return suitEmojis.wands;
+  if (name.includes("cup")) return suitEmojis.cups;
+  if (name.includes("sword")) return suitEmojis.swords;
+  if (name.includes("pentacle") || name.includes("coin")) return suitEmojis.pentacles;
+  return "✨";
+}
+
 function KeywordsHighlight({ cards }) {
   const mergedKeywords = useMemo(() => {
     if (!cards.length) return [];
@@ -509,6 +555,7 @@ export default function PickACardTarotClient() {
                   minHeight: 210,
                 }}
               >
+                <span aria-hidden="true" style={{ fontSize: "2.2rem", marginBottom: 6 }}>{getCardEmoji(card)}</span>
                 <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
                   Card {index + 1}
                 </span>
