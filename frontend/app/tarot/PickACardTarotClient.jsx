@@ -551,83 +551,106 @@ export default function PickACardTarotClient() {
                   border: "1px solid rgba(191, 219, 254, 0.42)",
                   display: "flex",
                   flexDirection: "column",
-                  justifyContent: "space-between",
-                  minHeight: 210,
+                  gap: 16,
                 }}
               >
-                {card.imageUrl ? (
-                  <div
-                    style={{
-                      width: "25%",
-                      minWidth: 72,
-                      maxWidth: 110,
-                      margin: "0 auto 10px",
-                      aspectRatio: "3 / 5",
-                      borderRadius: 12,
-                      overflow: "hidden",
-                      boxShadow: "0 6px 20px rgba(0,0,0,0.14)",
-                      background: "#f9fafb",
-                    }}
-                  >
-                    <img
-                      src={card.imageUrl}
-                      alt={card.name}
+                <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+                  {card.imageUrl ? (
+                    <div
                       style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        display: "block",
-                        transform: card.posture === "reversed" ? "rotate(180deg)" : "none",
-                        transition: "transform 0.25s ease",
+                        flex: "0 0 25%",
+                        minWidth: 72,
+                        maxWidth: 110,
+                        display: "flex",
+                        justifyContent: "center",
                       }}
-                      loading="lazy"
-                    />
+                    >
+                      <div
+                        style={{
+                          width: "100%",
+                          aspectRatio: "3 / 5",
+                          borderRadius: 12,
+                          overflow: "hidden",
+                          boxShadow: "0 6px 20px rgba(0,0,0,0.14)",
+                          background: "#f9fafb",
+                        }}
+                      >
+                        <img
+                          src={card.imageUrl}
+                          alt={card.name}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            display: "block",
+                            transform: card.posture === "reversed" ? "rotate(180deg)" : "none",
+                            transition: "transform 0.25s ease",
+                          }}
+                          loading="lazy"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        flex: "0 0 25%",
+                        minWidth: 72,
+                        maxWidth: 110,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        background: "#f9fafb",
+                        borderRadius: 12,
+                        border: "1px solid rgba(209,213,219,0.6)",
+                        height: 140,
+                      }}
+                    >
+                      <span aria-hidden="true" style={{ fontSize: "1.6rem" }}>{getCardEmoji(card)}</span>
+                    </div>
+                  )}
+                  <div style={{ flex: "1 1 0", display: "flex", flexDirection: "column", gap: 8 }}>
+                    <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                      Card {index + 1}
+                    </span>
+                    <h3 style={{ fontSize: "1.15rem", margin: 0, color: "#1f2937" }}>{card.name}</h3>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "4px 9px",
+                          borderRadius: 999,
+                          fontSize: "0.66rem",
+                          letterSpacing: "0.12em",
+                          textTransform: "uppercase",
+                          background: "#ede9fe",
+                          color: "#4c1d95",
+                        }}
+                      >
+                        {card.arcana === "minor" ? "Minor Arcana" : "Major Arcana"}
+                      </span>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          padding: "5px 11px",
+                          borderRadius: 999,
+                          fontSize: "0.72rem",
+                          letterSpacing: "0.12em",
+                          textTransform: "uppercase",
+                          background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
+                          color: card.posture === "upright" ? "#15803d" : "#b91c1c",
+                        }}
+                      >
+                        {card.posture}
+                      </span>
+                    </div>
+                    <p style={{ color: "#4b5563", fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>{card.interpretation}</p>
                   </div>
-                ) : (
-                  <span aria-hidden="true" style={{ fontSize: "1.6rem", marginBottom: 6 }}>{getCardEmoji(card)}</span>
-                )}
-                <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-                  Card {index + 1}
-                </span>
-                <h3 style={{ fontSize: "1.15rem", marginTop: 9, marginBottom: 4, color: "#1f2937" }}>{card.name}</h3>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "fit-content",
-                    marginBottom: 8,
-                    padding: "4px 9px",
-                    borderRadius: 999,
-                    fontSize: "0.66rem",
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    background: "#ede9fe",
-                    color: "#4c1d95",
-                  }}
-                >
-                  {card.arcana === "minor" ? "Minor Arcana" : "Major Arcana"}
-                </span>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "fit-content",
-                    marginBottom: 10,
-                    padding: "5px 11px",
-                    borderRadius: 999,
-                    fontSize: "0.72rem",
-                    letterSpacing: "0.12em",
-                    textTransform: "uppercase",
-                    background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
-                    color: card.posture === "upright" ? "#15803d" : "#b91c1c",
-                  }}
-                >
-                  {card.posture}
-                </span>
-                <p style={{ color: "#4b5563", fontSize: "0.88rem", lineHeight: 1.5 }}>{card.interpretation}</p>
-                <div style={{ marginTop: "auto" }}>
+                </div>
+                <div>
                   <p style={{ color: "#6b7280", fontSize: "0.74rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 5 }}>
                     Keywords
                   </p>
