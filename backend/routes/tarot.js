@@ -156,7 +156,9 @@ function buildGuidedInterpretation(baseText, date = new Date(), themeDescriptor)
   const context = chooseRandom(combinedContexts, "your world");
   const monthEstimate = Math.floor(Math.random() * 5) + 2; // 2-6 months
   const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
-  const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; focus on ${focusPhrase} within ${context} as momentum strengthens.`;
+  const themeLabel = themeDescriptor?.label || null;
+  const themeSuffix = themeLabel ? ` to fortify ${themeLabel}` : "";
+  const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; focus on ${focusPhrase} within ${context}${themeSuffix} as momentum strengthens.`;
   return {
     text: `${leadSentence} ${secondSentence}`,
     meta: {
