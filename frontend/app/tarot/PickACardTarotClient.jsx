@@ -565,12 +565,21 @@ export default function PickACardTarotClient() {
     if (!cards.length) return { shareChoices: [], shareImages: {} };
     const images = {};
     const choices = [];
-    const origin = shareBaseUrl || "https://aheadterra.com";
+    const origin = (() => {
+      if (!shareBaseUrl) return "https://aheadterra.com";
+      try {
+        return new URL(shareBaseUrl).origin;
+      } catch (_error) {
+        return shareBaseUrl;
+      }
+    })();
     const ensureAbsoluteUrl = (src) => {
       if (!src) return null;
       if (/^https?:\/\//i.test(src)) return src;
       return `${origin}${src.startsWith("/") ? "" : "/"}${src}`;
     };
+    const normalizedOrigin = origin.replace(/\/$/, "");
+    const proxyBase = `${normalizedOrigin}/tarot/share/image`;
     cards.forEach((card, index) => {
       const key = `card-${index + 1}`;
       const postureLabel = card.posture ? `${card.posture.charAt(0).toUpperCase()}${card.posture.slice(1)}` : "";
@@ -583,10 +592,23 @@ export default function PickACardTarotClient() {
       const interpretationPreview = (card.interpretation || "").replace(/\s+/g, " ").trim();
       const description = interpretationPreview.length > 220 ? `${interpretationPreview.slice(0, 217)}...` : interpretationPreview;
       const stamp = card.numerology?.timestamp || new Date().toISOString();
+      const shareImageParam = (() => {
+        if (!absoluteImage) return absoluteImage;
+        if (absoluteImage.startsWith(proxyBase)) return absoluteImage;
+        try {
+          const imageUrl = new URL(absoluteImage);
+          if (imageUrl.origin === normalizedOrigin) {
+            return absoluteImage;
+          }
+        } catch (_error) {
+          return absoluteImage;
+        }
+        return `${proxyBase}?src=${encodeURIComponent(absoluteImage)}`;
+      })();
       const shareParams = new URLSearchParams({
         title,
         description,
-        image: absoluteImage,
+        image: shareImageParam,
         theme: themeLabel || "",
         posture: card.posture || "",
         card: card.slug || key,

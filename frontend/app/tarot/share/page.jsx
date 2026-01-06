@@ -2,6 +2,13 @@ import Link from "next/link";
 
 const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 const FALLBACK_IMAGE = "https://dummyimage.com/1200x630/312e81/ffffff.png&text=AheadTerra+Tarot+Reading";
+const SITE_ORIGIN = (() => {
+  try {
+    return new URL(SITE_BASE).origin;
+  } catch (_error) {
+    return "https://aheadterra.com";
+  }
+})();
 
 function stripControl(value, limit = 240, fallback = "") {
   if (typeof value !== "string") return fallback;
@@ -54,14 +61,29 @@ export function generateMetadata({ searchParams }) {
     260,
     "Reveal the meaning behind this tarot pull with AheadTerra."
   );
-  const cardImage = safeUrl(searchParams?.image);
+  const rawImage = safeUrl(searchParams?.image);
+  const cardImageProxy = (() => {
+    if (!rawImage) return null;
+    if (rawImage.startsWith(`${SITE_ORIGIN}/tarot/share/image`)) {
+      return rawImage;
+    }
+    try {
+      const origin = new URL(rawImage).origin;
+      if (origin === SITE_ORIGIN) {
+        return rawImage;
+      }
+    } catch (_error) {
+      return null;
+    }
+    return `${SITE_ORIGIN}/tarot/share/image?src=${encodeURIComponent(rawImage)}`;
+  })();
   const canonical = buildCanonical(searchParams);
   const stamp = stripControlExact(searchParams?.stamp, 80, "");
   const ogParams = new URLSearchParams();
   ogParams.set("title", composedTitle);
   if (description) ogParams.set("description", description);
   if (theme) ogParams.set("theme", theme);
-  if (cardImage) ogParams.set("image", cardImage);
+  if (cardImageProxy) ogParams.set("image", cardImageProxy);
   const posture = stripControl(searchParams?.posture, 40, "");
   const spread = stripControlExact(searchParams?.spread, 40, "quick");
   const cardSlug = stripControlExact(searchParams?.card, 120, "");
@@ -70,12 +92,10 @@ export function generateMetadata({ searchParams }) {
   if (cardSlug) ogParams.set("card", cardSlug);
   if (stamp) ogParams.set("stamp", stamp);
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
-  const shareImageUrl = cardImage || FALLBACK_IMAGE;
-  const ogImages = [
-    { url: ogImageUrl, width: 1200, height: 630, alt: composedTitle },
-  ];
-  if (cardImage) {
-    ogImages.push({ url: cardImage, width: 600, height: 900, alt: `${composedTitle} card art` });
+  const shareImageUrl = cardImageProxy || ogImageUrl || FALLBACK_IMAGE;
+  const ogImages = [{ url: ogImageUrl, width: 1200, height: 630, alt: composedTitle }];
+  if (cardImageProxy) {
+    ogImages.push({ url: cardImageProxy, width: 600, height: 900, alt: `${composedTitle} card art` });
   }
 
   return {
@@ -99,7 +119,22 @@ export function generateMetadata({ searchParams }) {
 }
 
 export default function TarotSharePage({ searchParams }) {
-  const cardImage = safeUrl(searchParams?.image);
+  const rawImage = safeUrl(searchParams?.image);
+  const cardImage = (() => {
+    if (!rawImage) return null;
+    if (rawImage.startsWith(`${SITE_ORIGIN}/tarot/share/image`)) {
+      return rawImage;
+    }
+    try {
+      const origin = new URL(rawImage).origin;
+      if (origin === SITE_ORIGIN) {
+        return rawImage;
+      }
+    } catch (_error) {
+      return null;
+    }
+    return `${SITE_ORIGIN}/tarot/share/image?src=${encodeURIComponent(rawImage)}`;
+  })();
   const cardName = stripControl(searchParams?.title, 160, "AheadTerra Tarot Insight");
   const description = stripControl(searchParams?.description, 320, "A new tarot message is ready for you.");
   const imageUrl = cardImage || FALLBACK_IMAGE;
