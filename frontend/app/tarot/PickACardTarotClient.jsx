@@ -60,6 +60,18 @@ const suitEmojis = {
   pentacles: "🌿",
 };
 
+const numerologyThemes = {
+  1: { lens: "new beginnings" },
+  2: { lens: "partnership" },
+  3: { lens: "expansion" },
+  4: { lens: "stability" },
+  5: { lens: "change" },
+  6: { lens: "nurture" },
+  7: { lens: "insight" },
+  8: { lens: "power" },
+  9: { lens: "completion" },
+};
+
 function getCardEmoji(card) {
   if (!card) return "✨";
   const slug = (card.slug || "").toLowerCase();
@@ -86,6 +98,33 @@ function formatGmtTimestamp(isoString) {
   const hours = String(date.getUTCHours()).padStart(2, "0");
   const minutes = String(date.getUTCMinutes()).padStart(2, "0");
   return `${month}/${day}/${year} ${hours}:${minutes} GMT`;
+}
+
+function calculateLiveNumerology(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return null;
+  const components = [
+    date.getUTCDate(),
+    date.getUTCMonth() + 1,
+    date.getUTCFullYear(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+  ];
+  const digits = components
+    .map((value) => value.toString().split(""))
+    .flat()
+    .map((digit) => parseInt(digit, 10))
+    .filter((digit) => Number.isFinite(digit));
+  if (!digits.length) {
+    return null;
+  }
+  const digitSum = digits.reduce((sum, digit) => sum + digit, 0);
+  const number = digitSum > 0 ? ((digitSum - 1) % 9) + 1 : 9;
+  const theme = numerologyThemes[number] || {};
+  return {
+    number,
+    lens: theme.lens || "",
+    timestamp: date.toISOString(),
+  };
 }
 
 function KeywordsHighlight({ cards }) {
@@ -154,6 +193,7 @@ export default function PickACardTarotClient() {
   const [isInitializingPayPal, setIsInitializingPayPal] = useState(false);
   const [isCapturingPayment, setIsCapturingPayment] = useState(false);
   const [paypalError, setPaypalError] = useState("");
+  const [liveClock, setLiveClock] = useState(() => new Date());
 
   const paypalContainerRef = useRef(null);
   const unlockSectionRef = useRef(null);
@@ -234,6 +274,18 @@ export default function PickACardTarotClient() {
     if (!PAYPAL_CLIENT_ID) {
       setPaypalError("PayPal checkout is not configured. Contact support to purchase the full spread.");
     }
+  }, []);
+
+  useEffect(() => {
+    const updateClock = () => setLiveClock(new Date());
+    updateClock();
+    if (typeof window === "undefined") {
+      return undefined;
+    }
+    const intervalId = window.setInterval(updateClock, 60000);
+    return () => {
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   useEffect(() => {
@@ -403,6 +455,8 @@ export default function PickACardTarotClient() {
   const isDefaultSpread = !spreadKey;
   const spreadTitle = spreadKey ? spreadCopy[spreadKey]?.title || "Your Digital Deck" : null;
   const spreadDescription = spreadKey ? spreadCopy[spreadKey]?.description || "" : "Choose a spread to pull a card from the live deck.";
+  const liveTimestampLabel = useMemo(() => formatGmtTimestamp(liveClock.toISOString()), [liveClock]);
+  const liveNumerology = useMemo(() => calculateLiveNumerology(liveClock), [liveClock]);
 
   return (
     <main
@@ -481,6 +535,28 @@ export default function PickACardTarotClient() {
             )}
             {errorMessage && (
               <p style={{ color: "#b91c1c", fontSize: "0.86rem", fontWeight: 600, margin: 0 }}>{errorMessage}</p>
+            )}
+            {liveTimestampLabel && (
+              <p
+                style={{
+                  color: "#312e81",
+                  fontSize: "0.82rem",
+                  lineHeight: 1.45,
+                  margin: 12,
+                  marginTop: statusMessage || errorMessage ? 10 : 12,
+                }}
+              >
+                <span>Live GMT {liveTimestampLabel}</span>
+                {liveNumerology && (
+                  <>
+                    <span style={{ margin: "0 6px" }}>·</span>
+                    <span>
+                      Numerology #{liveNumerology.number}
+                      {liveNumerology.lens ? ` (${liveNumerology.lens})` : ""}
+                    </span>
+                  </>
+                )}
+              </p>
             )}
           </div>
 
@@ -619,7 +695,8 @@ export default function PickACardTarotClient() {
                         )}
                         {card.numerology?.number && (
                           <span style={{ color: "#4338ca", fontSize: "0.76rem" }}>
-                            Numerology #{card.numerology.number} · {card.numerology.lens}
+                            Numerology #{card.numerology.number}
+                            {card.numerology.lens ? ` · ${card.numerology.lens}` : ""}
                           </span>
                         )}
                       </div>

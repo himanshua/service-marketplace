@@ -45,16 +45,26 @@ const numerologyThemes = {
 };
 
 function calculateNumerologyFocus(date = new Date()) {
-  const gmtHours = date.getUTCHours();
-  const digitSum = gmtHours
-    .toString()
-    .split("")
+  const components = [
+    date.getUTCDate(),
+    date.getUTCMonth() + 1,
+    date.getUTCFullYear(),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+  ];
+  const digits = components
+    .map((value) => value.toString().split(""))
+    .flat()
     .map((digit) => parseInt(digit, 10))
-    .filter((digit) => Number.isFinite(digit))
-    .reduce((sum, digit) => sum + digit, 0);
-  const numerologyRoot = ((digitSum - 1) % 9) + 1;
+    .filter((digit) => Number.isFinite(digit));
+  const digitSum = digits.reduce((sum, digit) => sum + digit, 0);
+  const numerologyRoot = digitSum > 0 ? ((digitSum - 1) % 9) + 1 : 9;
   const theme = numerologyThemes[numerologyRoot] || numerologyThemes[1];
-  return { number: numerologyRoot, ...theme };
+  return {
+    number: numerologyRoot,
+    digitSum,
+    ...theme,
+  };
 }
 
 function chooseRandom(array, fallback) {
