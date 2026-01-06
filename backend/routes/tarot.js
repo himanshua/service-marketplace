@@ -3,6 +3,7 @@ import TarotCard from "../models/TarotCard.js";
 import TarotSession from "../models/TarotSession.js";
 import { ensureTarotDeckSeeded } from "../utils/tarotSeed.js";
 import { ensureCardImageUrl } from "../utils/tarotImages.js";
+import { getInterpretationTranslations } from "../utils/tarotTranslations.js";
 
 const router = express.Router();
 
@@ -51,17 +52,22 @@ router.get("/draw", async (req, res, next) => {
     const cards = await Promise.all(
       drawnCards.map(async (card) => {
         const reversed = Math.random() < 0.45;
-        const imageUrl = await ensureCardImageUrl(card);
+        const interpretation = reversed ? card.reversed : card.upright;
+        const [imageUrl, translations] = await Promise.all([
+          ensureCardImageUrl(card),
+          getInterpretationTranslations(interpretation),
+        ]);
         return {
           id: card._id.toString(),
           slug: card.slug,
           name: card.name,
           arcana: card.arcana,
           posture: reversed ? "reversed" : "upright",
-          interpretation: reversed ? card.reversed : card.upright,
+          interpretation,
           keywords: card.keywords,
           imageUrl: imageUrl || null,
           premiumOnly: card.premiumOnly,
+          interpretationTranslations: translations,
         };
       })
     );

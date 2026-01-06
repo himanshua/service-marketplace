@@ -647,7 +647,21 @@ export default function PickACardTarotClient() {
                         {card.posture}
                       </span>
                     </div>
-                    <p style={{ color: "#4b5563", fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>{card.interpretation}</p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      <p style={{ color: "#4b5563", fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>{card.interpretation}</p>
+                      {card.interpretationTranslations?.es && (
+                        <p style={{ color: "#4338ca", fontSize: "0.82rem", lineHeight: 1.45, margin: 0 }}>
+                          <span style={{ fontWeight: 600, marginRight: 6 }}>ES</span>
+                          {card.interpretationTranslations.es}
+                        </p>
+                      )}
+                      {card.interpretationTranslations?.hi && (
+                        <p style={{ color: "#1f2937", fontSize: "0.82rem", lineHeight: 1.45, margin: 0 }}>
+                          <span style={{ fontWeight: 600, marginRight: 6 }}>HI</span>
+                          {card.interpretationTranslations.hi}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div>
