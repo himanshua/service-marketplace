@@ -31,6 +31,20 @@ function sanitizeUrl(value) {
 const gradientBackground = "linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #4c1d95 100%)";
 const fallbackCard = "https://dummyimage.com/600x900/312e81/ffffff.png&text=Tarot";
 
+function decodeSharePayload(value) {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padding = (4 - (normalized.length % 4 || 4)) % 4;
+    const padded = normalized + "=".repeat(padding);
+    const json = Buffer.from(padded, "base64").toString("utf8");
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 async function buildCardImage(imageUrl) {
   if (!imageUrl || !/^https?:\/\//i.test(imageUrl)) return fallbackCard;
   try {
@@ -53,14 +67,23 @@ async function buildCardImage(imageUrl) {
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
-  const title = sanitize(searchParams.get("title"), "AheadTerra Tarot Insight", 110);
-  const theme = sanitizeSmall(searchParams.get("theme"), "", 48);
-  const description = sanitize(searchParams.get("description"), "A tarot insight is waiting for you.", 200);
-  const spread = sanitizeSmall(searchParams.get("spread"), "Quick Draw", 40);
-  const card = sanitizeSmall(searchParams.get("card"), "Mystery Card", 60);
-  const posture = sanitizeSmall(searchParams.get("posture"), "", 30);
-  const requestImage = sanitizeUrl(searchParams.get("image"));
-  const stamp = sanitizeSmall(searchParams.get("stamp"), "", 80);
+  const token = searchParams.get("p");
+  const payload = decodeSharePayload(token);
+  const read = (key) => {
+    const payloadValue = payload && typeof payload[key] === "string" ? payload[key] : null;
+    if (payloadValue !== null) return payloadValue;
+    const raw = searchParams.get(key);
+    return typeof raw === "string" ? raw : null;
+  };
+
+  const title = sanitize(read("title"), "AheadTerra Tarot Insight", 110);
+  const theme = sanitizeSmall(read("theme"), "", 48);
+  const description = sanitize(read("description"), "A tarot insight is waiting for you.", 200);
+  const spread = sanitizeSmall(read("spread"), "Quick Draw", 40);
+  const card = sanitizeSmall(read("card"), "Mystery Card", 60);
+  const posture = sanitizeSmall(read("posture"), "", 30);
+  const requestImage = sanitizeUrl(read("image"));
+  const stamp = sanitizeSmall(read("stamp"), "", 80);
   const cardImage = await buildCardImage(requestImage);
 
   const footerTextParts = [spread, card];

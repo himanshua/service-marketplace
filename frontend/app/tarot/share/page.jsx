@@ -10,6 +10,85 @@ const SITE_ORIGIN = (() => {
   }
 })();
 
+function decodeSharePayload(value) {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padding = (4 - (normalized.length % 4 || 4)) % 4;
+    const padded = normalized + "=".repeat(padding);
+    const json = Buffer.from(padded, "base64").toString("utf8");
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
+function parseShareParams(searchParams = {}) {
+  const token = typeof searchParams.p === "string" ? searchParams.p : null;
+  const payload = decodeSharePayload(token);
+  const read = (key) => {
+    const payloadValue = payload && typeof payload[key] === "string" ? payload[key] : null;
+    if (payloadValue !== null) return payloadValue;
+    const raw = searchParams[key];
+    return typeof raw === "string" ? raw : null;
+  };
+
+  return {
+    token,
+    cacheBuster: typeof searchParams.b === "string" ? searchParams.b : null,
+    title: read("title"),
+    description: read("description"),
+    image: read("image"),
+    theme: read("theme"),
+    posture: read("posture"),
+    card: read("card"),
+    spread: read("spread"),
+    stamp: read("stamp"),
+  };
+}
+
+function buildCanonical(parsedParams, rawSearchParams = {}) {
+  const query = new URLSearchParams();
+  if (parsedParams.token) {
+    query.set("p", parsedParams.token);
+    if (parsedParams.cacheBuster) {
+      query.set("b", parsedParams.cacheBuster);
+    }
+    const qs = query.toString();
+    return qs ? `${SITE_ORIGIN}/tarot/share?${qs}` : `${SITE_ORIGIN}/tarot/share`;
+  }
+
+  const allowedKeys = ["title", "description", "image", "theme", "posture", "card", "spread", "stamp"];
+  allowedKeys.forEach((key) => {
+    const raw = rawSearchParams[key];
+    if (typeof raw === "string" && raw) {
+      query.set(key, raw);
+    }
+  });
+  if (typeof rawSearchParams.b === "string" && rawSearchParams.b) {
+    query.set("b", rawSearchParams.b);
+  }
+  const queryString = query.toString();
+  return queryString ? `${SITE_ORIGIN}/tarot/share?${queryString}` : `${SITE_ORIGIN}/tarot/share`;
+}
+
+function normalizeShareImage(rawImage) {
+  if (typeof rawImage !== "string" || !rawImage) return null;
+  if (rawImage.startsWith(`${SITE_ORIGIN}/tarot/share/image`)) {
+    return rawImage;
+  }
+  try {
+    const origin = new URL(rawImage).origin;
+    if (origin === SITE_ORIGIN) {
+      return rawImage;
+    }
+  } catch (_error) {
+    return null;
+  }
+  return `${SITE_ORIGIN}/tarot/share/image?src=${encodeURIComponent(rawImage)}`;
+}
+
 function stripControl(value, limit = 240, fallback = "") {
   if (typeof value !== "string") return fallback;
   const cleaned = value.replace(/[\u0000-\u001F\u007F]+/g, "").trim();
@@ -33,60 +112,28 @@ function safeUrl(value) {
   return trimmed;
 }
 
-function buildCanonical(searchParams) {
-  const allowedKeys = ["title", "description", "image", "theme", "posture", "card", "spread", "stamp"];
-  const query = new URLSearchParams();
-  allowedKeys.forEach((key) => {
-    const raw = searchParams?.[key];
-    if (!raw) return;
-    if (key === "image") {
-      const url = safeUrl(raw);
-      if (url) {
-        query.set(key, url);
-      }
-      return;
-    }
-    query.set(key, stripControl(raw, 240, ""));
-  });
-  const queryString = query.toString();
-  return queryString ? `${SITE_BASE}/tarot/share?${queryString}` : `${SITE_BASE}/tarot/share`;
-}
-
 export function generateMetadata({ searchParams }) {
-  const baseTitle = stripControl(searchParams?.title, 120, "AheadTerra Tarot Insight");
-  const theme = stripControl(searchParams?.theme, 60, "");
+  const parsed = parseShareParams(searchParams);
+  const baseTitle = stripControl(parsed.title, 120, "AheadTerra Tarot Insight");
+  const theme = stripControl(parsed.theme, 60, "");
   const composedTitle = theme ? `${baseTitle} · ${theme}` : baseTitle;
   const description = stripControl(
-    searchParams?.description,
+    parsed.description,
     260,
     "Reveal the meaning behind this tarot pull with AheadTerra."
   );
-  const rawImage = safeUrl(searchParams?.image);
-  const cardImageProxy = (() => {
-    if (!rawImage) return null;
-    if (rawImage.startsWith(`${SITE_ORIGIN}/tarot/share/image`)) {
-      return rawImage;
-    }
-    try {
-      const origin = new URL(rawImage).origin;
-      if (origin === SITE_ORIGIN) {
-        return rawImage;
-      }
-    } catch (_error) {
-      return null;
-    }
-    return `${SITE_ORIGIN}/tarot/share/image?src=${encodeURIComponent(rawImage)}`;
-  })();
-  const canonical = buildCanonical(searchParams);
-  const stamp = stripControlExact(searchParams?.stamp, 80, "");
+  const rawImage = safeUrl(parsed.image);
+  const cardImageProxy = normalizeShareImage(rawImage);
+  const canonical = buildCanonical(parsed, searchParams);
+  const stamp = stripControlExact(parsed.stamp, 80, "");
   const ogParams = new URLSearchParams();
   ogParams.set("title", composedTitle);
   if (description) ogParams.set("description", description);
   if (theme) ogParams.set("theme", theme);
   if (cardImageProxy) ogParams.set("image", cardImageProxy);
-  const posture = stripControl(searchParams?.posture, 40, "");
-  const spread = stripControlExact(searchParams?.spread, 40, "quick");
-  const cardSlug = stripControlExact(searchParams?.card, 120, "");
+  const posture = stripControl(parsed.posture, 40, "");
+  const spread = stripControlExact(parsed.spread, 40, "quick");
+  const cardSlug = stripControlExact(parsed.card, 120, "");
   if (posture) ogParams.set("posture", posture);
   if (spread) ogParams.set("spread", spread);
   if (cardSlug) ogParams.set("card", cardSlug);
@@ -119,28 +166,15 @@ export function generateMetadata({ searchParams }) {
 }
 
 export default function TarotSharePage({ searchParams }) {
-  const rawImage = safeUrl(searchParams?.image);
-  const cardImage = (() => {
-    if (!rawImage) return null;
-    if (rawImage.startsWith(`${SITE_ORIGIN}/tarot/share/image`)) {
-      return rawImage;
-    }
-    try {
-      const origin = new URL(rawImage).origin;
-      if (origin === SITE_ORIGIN) {
-        return rawImage;
-      }
-    } catch (_error) {
-      return null;
-    }
-    return `${SITE_ORIGIN}/tarot/share/image?src=${encodeURIComponent(rawImage)}`;
-  })();
-  const cardName = stripControl(searchParams?.title, 160, "AheadTerra Tarot Insight");
-  const description = stripControl(searchParams?.description, 320, "A new tarot message is ready for you.");
+  const parsed = parseShareParams(searchParams);
+  const rawImage = safeUrl(parsed.image);
+  const cardImage = normalizeShareImage(rawImage);
+  const cardName = stripControl(parsed.title, 160, "AheadTerra Tarot Insight");
+  const description = stripControl(parsed.description, 320, "A new tarot message is ready for you.");
   const imageUrl = cardImage || FALLBACK_IMAGE;
-  const theme = stripControl(searchParams?.theme, 80, "");
-  const spread = stripControlExact(searchParams?.spread, 40, "quick");
-  const cardSlug = stripControlExact(searchParams?.card, 120, "");
+  const theme = stripControl(parsed.theme, 80, "");
+  const spread = stripControlExact(parsed.spread, 40, "quick");
+  const cardSlug = stripControlExact(parsed.card, 120, "");
 
   const primaryCta = `${SITE_BASE}/tarot?spread=${encodeURIComponent(spread || "quick")}${
     cardSlug ? `&card=${encodeURIComponent(cardSlug)}` : ""

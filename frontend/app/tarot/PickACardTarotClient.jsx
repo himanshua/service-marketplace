@@ -156,6 +156,43 @@ function buildShareFallbackImage(card, index) {
   return `https://dummyimage.com/600x900/f5f3ff/312e81.png&text=${safeText || `Card%20${index + 1}`}`;
 }
 
+function encodeSharePayload(payload) {
+  try {
+    const json = JSON.stringify(payload);
+    if (typeof window !== "undefined" && typeof window.btoa === "function") {
+      const utf8Bytes = new TextEncoder().encode(json);
+      let binary = "";
+      utf8Bytes.forEach((byte) => {
+        binary += String.fromCharCode(byte);
+      });
+      return window
+        .btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/u, "");
+    }
+    if (typeof Buffer !== "undefined") {
+      return Buffer.from(json, "utf8")
+        .toString("base64")
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/u, "");
+    }
+    return null;
+  } catch (error) {
+    console.error("Failed to encode share payload", error);
+    return null;
+  }
+}
+
+function buildCacheBuster(stamp) {
+  const millis = Date.parse(stamp);
+  if (Number.isFinite(millis)) {
+    return Math.max(0, Math.floor(millis / 1000)).toString(36);
+  }
+  return Math.floor(Date.now() / 1000).toString(36);
+}
+
 function KeywordsHighlight({ cards }) {
   const mergedKeywords = useMemo(() => {
     if (!cards.length) return [];
@@ -605,7 +642,7 @@ export default function PickACardTarotClient() {
         }
         return `${proxyBase}?src=${encodeURIComponent(absoluteImage)}`;
       })();
-      const shareParams = new URLSearchParams({
+      const sharePayload = {
         title,
         description,
         image: shareImageParam,
@@ -614,8 +651,21 @@ export default function PickACardTarotClient() {
         card: card.slug || key,
         spread: spreadKey || "quick",
         stamp,
-      });
-      const shareUrl = `${origin}/tarot/share?${shareParams.toString()}`;
+      };
+      const encodedPayload = encodeSharePayload(sharePayload);
+      const cacheKey = buildCacheBuster(stamp);
+      let shareUrl;
+      if (encodedPayload) {
+        shareUrl = `${origin}/tarot/share?p=${encodedPayload}${cacheKey ? `&b=${cacheKey}` : ""}`;
+      } else {
+        const fallbackParams = new URLSearchParams();
+        Object.entries(sharePayload).forEach(([paramKey, paramValue]) => {
+          if (typeof paramValue === "string" && paramValue) {
+            fallbackParams.set(paramKey, paramValue);
+          }
+        });
+        shareUrl = `${origin}/tarot/share?${fallbackParams.toString()}`;
+      }
       const shareCopyParts = [
         title,
         description ? `Insight: ${description}` : null,
