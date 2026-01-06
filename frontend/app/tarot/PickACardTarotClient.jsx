@@ -277,14 +277,25 @@ export default function PickACardTarotClient() {
   }, []);
 
   useEffect(() => {
-    const updateClock = () => setLiveClock(new Date());
-    updateClock();
     if (typeof window === "undefined") {
       return undefined;
     }
-    const intervalId = window.setInterval(updateClock, 60000);
+    const updateClock = () => setLiveClock(new Date());
+    let timeoutId = null;
+    const scheduleNext = () => {
+      const now = Date.now();
+      const delay = 60000 - (now % 60000);
+      timeoutId = window.setTimeout(() => {
+        updateClock();
+        scheduleNext();
+      }, delay);
+    };
+    updateClock();
+    scheduleNext();
     return () => {
-      window.clearInterval(intervalId);
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
     };
   }, []);
 
