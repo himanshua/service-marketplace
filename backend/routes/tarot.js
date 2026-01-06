@@ -32,6 +32,12 @@ const leadTemplates = [
   (phrase) => `You can regain balance if you ${phrase}.`,
 ];
 
+const defaultActionPhrases = [
+  "turn insight into decisive steps",
+  "say yes to the aligned opportunity",
+  "translate inner clarity into action",
+];
+
 const numerologyThemes = {
   1: { lens: "new beginnings", focus: ["ignite a fresh path", "launch the next chapter", "embrace a pioneer mindset"], contexts: ["career", "self", "projects"] },
   2: { lens: "partnership", focus: ["nurture vital connections", "open dialogue and listen closely", "support your closest allies"], contexts: ["love", "collaboration", "friendships"] },
@@ -50,60 +56,70 @@ const tarotThemeCatalog = {
     label: "Love & Relationships",
     focusPhrases: ["show steady compassion", "nurture honest conversations", "share affection that feels unmistakable"],
     contextPhrases: ["your love story", "the partnership you treasure", "time with your heartmate"],
+    actionPhrases: ["reignite shared romance", "plan a date night that feels overdue", "remind your partner how cherished they are"],
   },
   "marriage-family": {
     key: "marriage-family",
     label: "Marriage & Family",
     focusPhrases: ["create space for family rituals", "lead with patience at home", "offer grounded reassurance"],
     contextPhrases: ["your marriage vows", "the home you are building", "family tables and traditions"],
+    actionPhrases: ["strengthen the bond holding your household", "renew the partnership that anchors your home", "share responsibilities with warmth at home"],
   },
   "career-work": {
     key: "career-work",
     label: "Career & Work",
     focusPhrases: ["step into visible leadership", "align projects with long-term goals", "build momentum with disciplined actions"],
     contextPhrases: ["your professional runway", "the team counting on you", "career milestones on the horizon"],
+    actionPhrases: ["position yourself for the promotion you want", "guide your team toward its next milestone", "make your expertise impossible to overlook"],
   },
   "money-finance": {
     key: "money-finance",
     label: "Money & Finance",
     focusPhrases: ["audit spending with clear eyes", "focus on sustainable investments", "negotiate for balanced value"],
     contextPhrases: ["your financial safety net", "savings that steady the household", "the cashflow you manage"],
+    actionPhrases: ["shore up the savings that keep you free", "structure the budget that funds your next leap", "secure cashflow so stress stops trailing you"],
   },
   "health-energy": {
     key: "health-energy",
     label: "Health & Energy",
     focusPhrases: ["honor consistent rhythms", "choose restorative movement", "anchor daily habits in nourishment"],
     contextPhrases: ["the body that carries you", "your daily vitality", "energy you want to protect"],
+    actionPhrases: ["create rituals that recharge you daily", "say no to drains that sap your energy", "treat your body as the project at the top of the list"],
   },
   "education-learning": {
     key: "education-learning",
     label: "Education & Learning",
     focusPhrases: ["double down on your studies", "translate lessons into practice", "seek mentors who stretch you"],
     contextPhrases: ["your study plan", "the classroom moments ahead", "skills you are mastering"],
+    actionPhrases: ["lock in the credential that opens doors", "let curiosity dictate tomorrow's reading list", "turn study hours into real-world progress"],
   },
   "children-fertility": {
     key: "children-fertility",
     label: "Children & Fertility",
     focusPhrases: ["create playful structure", "listen closely to emerging needs", "sustain gentle guidance"],
     contextPhrases: ["the children you cherish", "future family dreams", "nurseries and late-night check-ins"],
+    actionPhrases: ["open gentle conversations with the kids", "plan the family rhythm you crave", "nurture the dream of growing your family"],
   },
   "travel-relocation": {
     key: "travel-relocation",
     label: "Travel & Relocation",
     focusPhrases: ["plan logistics with flexibility", "embrace discoveries on the move", "build support networks wherever you land"],
     contextPhrases: ["the journey you are mapping", "packing lists and departures", "new neighborhoods calling you"],
+    actionPhrases: ["map the relocation that keeps calling", "book the scouting trip to see your next city", "design travel that refreshes your perspective"],
   },
   "spiritual-growth": {
     key: "spiritual-growth",
     label: "Spiritual Growth",
     focusPhrases: ["protect quiet reflection time", "follow intuitive nudges", "anchor rituals that center you"],
     contextPhrases: ["your sacred practices", "the inner sanctuary", "conversations with the divine"],
+    actionPhrases: ["rebuild the ritual that steadies your soul", "journal the intuitive hits that keep arriving", "tend the altar of your inner life"],
   },
   "personal-growth-confidence": {
     key: "personal-growth-confidence",
     label: "Personal Growth & Confidence",
     focusPhrases: ["celebrate progress loudly", "invest in confidence-building reps", "voice your needs with clarity"],
     contextPhrases: ["your self-trust", "the inner coach cheering you", "moments where you stand tall"],
+    actionPhrases: ["champion yourself in rooms that matter", "treat bold self-expression as a daily practice", "remind the world how powerfully you shine"],
   },
 };
 
@@ -154,18 +170,23 @@ function buildGuidedInterpretation(baseText, date = new Date(), themeDescriptor)
     ? themeDescriptor.contextPhrases
     : focus.contexts;
   const context = chooseRandom(contextSource, "your world");
+  const actionSource = Array.isArray(themeDescriptor?.actionPhrases) && themeDescriptor.actionPhrases.length > 0
+    ? themeDescriptor.actionPhrases
+    : defaultActionPhrases;
+  const actionPhrase = chooseRandom(actionSource, "welcome the shift arriving");
   const monthEstimate = Math.floor(Math.random() * 5) + 2; // 2-6 months
   const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
-  const themeLabel = themeDescriptor?.label || null;
-  const themeSuffix = themeLabel ? ` to fortify ${themeLabel}` : "";
-  const themeLead = themeLabel ? `${themeLabel} will evolve across the next ${monthWord} months;` : `Expect this energy to evolve across the next ${monthWord} months;`;
-  const secondSentence = `${themeLead} focus on ${focusPhrase} within ${context}${themeSuffix} as momentum strengthens.`;
+  const themeLead = themeDescriptor?.label
+    ? `Over the next ${monthWord} months, expect that ${context} will transform;`
+    : `Over the next ${monthWord} months, expect this energy to transform;`;
+  const secondSentence = `${themeLead} stay ready to ${actionPhrase} while you ${focusPhrase}.`;
   return {
     text: `${leadSentence} ${secondSentence}`,
     meta: {
       number: focus.number,
       lens: focus.lens,
       focusPhrase,
+      actionPhrase,
       context,
       monthEstimate,
       monthWord,
