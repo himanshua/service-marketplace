@@ -762,48 +762,48 @@ export default function PickACardTarotClient() {
                         </div>
                       </div>
                     ) : (
-                              flex: "0 0 28%",
-                              minWidth: 108,
-                              maxWidth: 165,
-                          minWidth: 72,
-                          maxWidth: 110,
+                      <div
+                        style={{
+                          flex: "0 0 28%",
+                          minWidth: 108,
+                          maxWidth: 165,
                           display: "flex",
                           alignItems: "center",
-                              borderRadius: 16,
-                              border: "1px solid rgba(209,213,219,0.6)",
-                              height: 210,
+                          justifyContent: "center",
+                          background: "#f9fafb",
+                          borderRadius: 16,
                           border: "1px solid rgba(209,213,219,0.6)",
-                          height: 140,
+                          height: 210,
                         }}
                       >
-                        <span aria-hidden="true" style={{ fontSize: "1.6rem" }}>{getCardEmoji(card)}</span>
+                        <span aria-hidden="true" style={{ fontSize: "2rem" }}>{getCardEmoji(card)}</span>
                       </div>
                     )}
-                    <div style={{ flex: "1 1 0", display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div style={{ flex: "1 1 0", display: "flex", flexDirection: "column", gap: 12 }}>
                       <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
                         Card {index + 1}
                       </span>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <h3 style={{ fontSize: "1.15rem", margin: 0, color: "#1f2937" }}>{card.name}</h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <h3 style={{ fontSize: "1.5rem", margin: 0, color: "#1f2937" }}>{card.name}</h3>
                         {timestampLabel && (
-                          <span style={{ color: "#6b7280", fontSize: "0.78rem" }}>{timestampLabel}</span>
+                          <span style={{ color: "#6b7280", fontSize: "0.84rem" }}>{timestampLabel}</span>
                         )}
                         {card.numerology?.number && (
-                          <span style={{ color: "#4338ca", fontSize: "0.76rem" }}>
+                          <span style={{ color: "#4338ca", fontSize: "0.82rem" }}>
                             Numerology #{card.numerology.number}
                             {card.numerology.lens ? ` · ${card.numerology.lens}` : ""}
                           </span>
                         )}
                       </div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                         <span
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            padding: "6px 12px",
+                            padding: "8px 14px",
                             borderRadius: 999,
-                            fontSize: "0.72rem",
+                            fontSize: "0.84rem",
                             letterSpacing: "0.12em",
                             textTransform: "uppercase",
                             background: "#ede9fe",
@@ -817,9 +817,9 @@ export default function PickACardTarotClient() {
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            padding: "7px 13px",
+                            padding: "9px 15px",
                             borderRadius: 999,
-                            fontSize: "0.78rem",
+                            fontSize: "0.88rem",
                             letterSpacing: "0.12em",
                             textTransform: "uppercase",
                             background: card.posture === "upright" ? "#dcfce7" : "#fee2e2",
@@ -834,9 +834,9 @@ export default function PickACardTarotClient() {
                               display: "inline-flex",
                               alignItems: "center",
                               justifyContent: "center",
-                              padding: "7px 13px",
+                              padding: "9px 15px",
                               borderRadius: 999,
-                              fontSize: "0.78rem",
+                              fontSize: "0.88rem",
                               letterSpacing: "0.1em",
                               textTransform: "uppercase",
                               background: "#e0f2fe",
@@ -848,15 +848,15 @@ export default function PickACardTarotClient() {
                         )}
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <p style={{ color: "#111827", fontSize: "0.9rem", lineHeight: 1.55, margin: 0 }}>{card.interpretation}</p>
+                        <p style={{ color: "#111827", fontSize: "1rem", lineHeight: 1.65, margin: 0 }}>{card.interpretation}</p>
                         {card.interpretationTranslations?.es && (
-                          <p style={{ color: "#312e81", fontSize: "0.84rem", lineHeight: 1.45, margin: 0 }}>
+                          <p style={{ color: "#312e81", fontSize: "0.92rem", lineHeight: 1.55, margin: 0 }}>
                             <span style={{ fontWeight: 600, marginRight: 6 }}>ES</span>
                             {card.interpretationTranslations.es}
                           </p>
                         )}
                         {card.interpretationTranslations?.hi && (
-                          <p style={{ color: "#1f2937", fontSize: "0.84rem", lineHeight: 1.45, margin: 0 }}>
+                          <p style={{ color: "#1f2937", fontSize: "0.92rem", lineHeight: 1.55, margin: 0 }}>
                             <span style={{ fontWeight: 600, marginRight: 6 }}>HI</span>
                             {card.interpretationTranslations.hi}
                           </p>
@@ -865,19 +865,19 @@ export default function PickACardTarotClient() {
                     </div>
                   </div>
                   <div>
-                      <p style={{ color: "#6b7280", fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 8 }}>
+                    <p style={{ color: "#6b7280", fontSize: "0.86rem", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 12 }}>
                       Keywords
                     </p>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                       {(card.keywords || []).map((keyword) => (
                         <span
                           key={keyword}
                           style={{
-                              padding: "6px 10px",
-                              borderRadius: 10,
-                              background: "#eff6ff",
-                              color: "#1d4ed8",
-                              fontSize: "0.76rem",
+                            padding: "8px 12px",
+                            borderRadius: 12,
+                            background: "#eff6ff",
+                            color: "#1d4ed8",
+                            fontSize: "0.82rem",
                           }}
                         >
                           {keyword}
