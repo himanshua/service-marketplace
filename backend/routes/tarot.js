@@ -5,6 +5,46 @@ import { ensureTarotDeckSeeded } from "../utils/tarotSeed.js";
 import { ensureCardImageUrl } from "../utils/tarotImages.js";
 import { getInterpretationTranslations } from "../utils/tarotTranslations.js";
 
+const monthWordMap = {
+  2: "two",
+  3: "three",
+  4: "four",
+  5: "five",
+  6: "six",
+};
+
+function sanitizeInterpretationBase(text) {
+  if (!text) return "";
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return trimmed.replace(/[.!?]+$/u, "");
+}
+
+function lowercaseFirst(text) {
+  if (!text) return "";
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+const leadTemplates = [
+  (phrase) => `This moment invites you to ${phrase}.`,
+  (phrase) => `You are encouraged to ${phrase}.`,
+  (phrase) => `You will benefit when you ${phrase}.`,
+  (phrase) => `You can regain balance if you ${phrase}.`,
+];
+
+function buildGuidedInterpretation(baseText) {
+  const sanitized = sanitizeInterpretationBase(baseText);
+  if (!sanitized) return "";
+  const lowerFirst = lowercaseFirst(sanitized);
+  const normalized = lowerFirst.startsWith("to ") ? lowerFirst.slice(3) : lowerFirst;
+  const templateIndex = Math.floor(Math.random() * leadTemplates.length);
+  const leadSentence = leadTemplates[templateIndex](normalized);
+  const monthEstimate = Math.floor(Math.random() * 5) + 2; // 2-6 months
+  const monthWord = monthWordMap[monthEstimate] || String(monthEstimate);
+  const secondSentence = `Expect this energy to evolve across the next ${monthWord} months; steady effort keeps the momentum growing through that window.`;
+  return `${leadSentence} ${secondSentence}`;
+}
+
 const router = express.Router();
 
 router.use(async (_req, _res, next) => {
@@ -53,7 +93,8 @@ router.get("/draw", async (req, res, next) => {
     // Resolve cards sequentially to avoid hammering translation/image providers when drawing full spreads.
     for (const card of drawnCards) {
       const reversed = Math.random() < 0.45;
-      const interpretation = reversed ? card.reversed : card.upright;
+      const baseInterpretation = reversed ? card.reversed : card.upright;
+      const interpretation = buildGuidedInterpretation(baseInterpretation);
       const imageUrl = await ensureCardImageUrl(card);
       const translations = await getInterpretationTranslations(interpretation);
       cards.push({
@@ -63,6 +104,7 @@ router.get("/draw", async (req, res, next) => {
         arcana: card.arcana,
         posture: reversed ? "reversed" : "upright",
         interpretation,
+        originalInterpretation: baseInterpretation,
         keywords: card.keywords,
         imageUrl: imageUrl || null,
         premiumOnly: card.premiumOnly,
