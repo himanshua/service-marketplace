@@ -96,6 +96,8 @@ export default function PickACardTarotClient() {
   const [paypalError, setPaypalError] = useState("");
 
   const paypalContainerRef = useRef(null);
+  const unlockSectionRef = useRef(null);
+  const sessionTokenInputRef = useRef(null);
 
   const drawCards = useCallback(
     async (key, overrideSessionToken) => {
@@ -105,6 +107,18 @@ export default function PickACardTarotClient() {
       if (spread === "full" && !sanitizedToken) {
         setErrorMessage("Enter your paid session code to unlock the full ten-card spread.");
         setStatusMessage("");
+        if (typeof window !== "undefined") {
+          unlockSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          window.setTimeout(() => {
+            const input = sessionTokenInputRef.current;
+            if (!input || typeof input.focus !== "function") return;
+            try {
+              input.focus({ preventScroll: true });
+            } catch (_error) {
+              input.focus();
+            }
+          }, 220);
+        }
         return;
       }
 
@@ -563,7 +577,7 @@ export default function PickACardTarotClient() {
 
           <KeywordsHighlight cards={cards} />
 
-          <div style={{ margin: "20px auto 22px", maxWidth: 940 }}>
+          <div style={{ margin: "20px auto 22px", maxWidth: 940 }} ref={unlockSectionRef}>
             <div
               style={{
                 display: "grid",
@@ -653,6 +667,7 @@ export default function PickACardTarotClient() {
                     if (errorMessage) setErrorMessage("");
                   }}
                   placeholder="e.g., 65f1c4b2f019c2d41093a8e4"
+                  ref={sessionTokenInputRef}
                   style={{
                     width: "100%",
                     padding: "10px 12px",
