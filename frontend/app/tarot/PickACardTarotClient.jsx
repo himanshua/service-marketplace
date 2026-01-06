@@ -572,7 +572,14 @@ export default function PickACardTarotClient() {
                     <img
                       src={card.imageUrl}
                       alt={card.name}
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                        transform: card.posture === "reversed" ? "rotate(180deg)" : "none",
+                        transition: "transform 0.25s ease",
+                      }}
                       loading="lazy"
                     />
                   </div>
