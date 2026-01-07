@@ -7,12 +7,46 @@ const ALLOWED_HOSTS = new Set([
   "images.unsplash.com",
 ]);
 
+const FALLBACK_IMAGE = "https://dummyimage.com/600x900/312e81/ffffff.png&text=Tarot";
+
 function isAllowedHost(url) {
   try {
     const { host } = new URL(url);
     return ALLOWED_HOSTS.has(host.toLowerCase());
   } catch (_error) {
     return false;
+  }
+}
+
+function upgradeWikimediaUrl(src) {
+  try {
+    const parsed = new URL(src);
+    if (parsed.host.toLowerCase() !== "upload.wikimedia.org") {
+      return null;
+    }
+    const segments = parsed.pathname.split("/");
+    const thumbIndex = segments.indexOf("thumb");
+    if (thumbIndex === -1) {
+      return null;
+    }
+    if (segments.length <= thumbIndex + 3) {
+      return null;
+    }
+    const hashA = segments[thumbIndex + 1];
+    const hashB = segments[thumbIndex + 2];
+    const originalFile = segments[thumbIndex + 3];
+    if (!hashA || !hashB || !originalFile) {
+      return null;
+    }
+    const rebuilt = ["", "wikipedia", "commons", hashA, hashB, originalFile]
+      .filter(Boolean)
+      .join("/");
+    parsed.pathname = rebuilt || parsed.pathname;
+    parsed.search = "";
+    parsed.hash = "";
+    return parsed.toString();
+  } catch (_error) {
+    return null;
   }
 }
 
@@ -36,27 +70,58 @@ async function proxyImage(request, { includeBody } = { includeBody: true }) {
   let actualMethod = fetchInit.method;
 
   let upstream;
+  let attemptedSrc = src;
+  let upgradedSrc = null;
   try {
-    upstream = await fetch(src, fetchInit);
+    upstream = await fetch(attemptedSrc, fetchInit);
   } catch (_error) {
     upstream = null;
   }
 
   if ((!upstream || !upstream.ok) && !includeBody) {
     try {
-      upstream = await fetch(src, { ...fetchInit, method: "GET" });
+      upstream = await fetch(attemptedSrc, { ...fetchInit, method: "GET" });
       actualMethod = "GET";
     } catch (_error) {
       upstream = null;
     }
   }
 
+  if (!upstream || !upstream.ok) {
+    const candidate = upgradeWikimediaUrl(src);
+    if (candidate && candidate !== src) {
+      attemptedSrc = candidate;
+      try {
+        upstream = await fetch(candidate, fetchInit);
+      } catch (_error) {
+        upstream = null;
+      }
+      if ((!upstream || !upstream.ok) && !includeBody) {
+        try {
+          upstream = await fetch(candidate, { ...fetchInit, method: "GET" });
+          actualMethod = "GET";
+        } catch (_error) {
+          upstream = null;
+        }
+      }
+      if (upstream && upstream.ok) {
+        upgradedSrc = candidate;
+      }
+    }
+  }
+
   if (!upstream) {
-    return new Response("Upstream fetch failed", { status: 502 });
+    const headers = new Headers();
+    headers.set("location", FALLBACK_IMAGE);
+    headers.set("cache-control", "public, max-age=86400, stale-while-revalidate=86400");
+    return new Response(null, { status: 302, headers });
   }
 
   if (!upstream.ok) {
-    return new Response("Upstream error", { status: upstream.status });
+    const headers = new Headers();
+    headers.set("location", FALLBACK_IMAGE);
+    headers.set("cache-control", "public, max-age=86400, stale-while-revalidate=86400");
+    return new Response(null, { status: 302, headers });
   }
 
   const headers = new Headers();
@@ -67,6 +132,9 @@ async function proxyImage(request, { includeBody } = { includeBody: true }) {
     headers.set("content-length", contentLength);
   }
   headers.set("cache-control", "public, max-age=86400, stale-while-revalidate=86400");
+  if (upgradedSrc) {
+    headers.set("x-aheadterra-image-src", upgradedSrc);
+  }
 
   if (!includeBody) {
     if (actualMethod === "HEAD") {

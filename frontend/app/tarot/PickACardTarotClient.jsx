@@ -622,43 +622,32 @@ export default function PickACardTarotClient() {
     };
     const normalizedOrigin = origin.replace(/\/$/, "");
     const proxyBase = `${normalizedOrigin}/tarot/share/image`;
-    const optimizeImageForShare = (src) => {
+    const normalizeWikimediaOriginal = (src) => {
       if (!src) return src;
       try {
         const parsed = new URL(src);
-        const host = parsed.host.toLowerCase();
-        if (host !== "upload.wikimedia.org") {
+        if (parsed.host.toLowerCase() !== "upload.wikimedia.org") {
           return src;
         }
-        const segments = parsed.pathname.split("/").filter(Boolean);
-        if (segments.length < 5) {
+        const segments = parsed.pathname.split("/");
+        const thumbIndex = segments.indexOf("thumb");
+        if (thumbIndex === -1) {
           return src;
         }
-        const THUMB_WIDTH = 480;
-        const filename = segments[segments.length - 1];
-        if (!filename) {
+        if (segments.length <= thumbIndex + 3) {
           return src;
         }
-        const widthPrefix = `${THUMB_WIDTH}px-`;
-        if (segments[2] === "thumb") {
-          const existing = segments[segments.length - 1] || "";
-          const replaced = existing.replace(/^(\d+)px-/i, widthPrefix);
-          const adjustedSegments = [...segments.slice(0, -1), `${replaced}`];
-          parsed.pathname = `/${adjustedSegments.join("/")}`.replace(/\/{2,}/g, "/");
-          parsed.search = "";
-          parsed.hash = "";
-          return parsed.toString();
+        const hashA = segments[thumbIndex + 1];
+        const hashB = segments[thumbIndex + 2];
+        const originalFile = segments[thumbIndex + 3];
+        if (!hashA || !hashB || !originalFile) {
+          return src;
         }
-        const baseSegments = segments.slice(0, 2);
-        const restSegments = segments.slice(2);
-        const newPath = [
-          "",
-          ...baseSegments,
-          "thumb",
-          ...restSegments,
-          `${widthPrefix}${filename}`,
-        ].join("/");
-        parsed.pathname = newPath.replace(/\/{2,}/g, "/");
+        const baseSegments = segments.slice(0, thumbIndex);
+        const rebuilt = [...baseSegments, hashA, hashB, originalFile]
+          .filter(Boolean)
+          .join("/");
+        parsed.pathname = rebuilt.startsWith("/") ? rebuilt : `/${rebuilt}`;
         parsed.search = "";
         parsed.hash = "";
         return parsed.toString();
@@ -674,24 +663,22 @@ export default function PickACardTarotClient() {
       const titleParts = [card.name, postureLabel, themeLabel, numerologyLabel].filter(Boolean);
       const title = titleParts.join(" · ") || card.name || "AheadTerra Tarot";
       const label = card.name ? `Card ${index + 1}: ${card.name}` : `Card ${index + 1}`;
-      const absoluteImage = ensureAbsoluteUrl(card.imageUrl) || buildShareFallbackImage(card, index);
-      const optimizedImage = optimizeImageForShare(absoluteImage);
+      const absoluteImage = normalizeWikimediaOriginal(ensureAbsoluteUrl(card.imageUrl)) || buildShareFallbackImage(card, index);
       const interpretationPreview = (card.interpretation || "").replace(/\s+/g, " ").trim();
       const description = interpretationPreview.length > 160 ? `${interpretationPreview.slice(0, 157)}...` : interpretationPreview;
       const stamp = card.numerology?.timestamp || new Date().toISOString();
       const shareImageParam = (() => {
-        const sourceImage = optimizedImage || absoluteImage;
-        if (!sourceImage) return sourceImage;
-        if (sourceImage.startsWith(proxyBase)) return sourceImage;
+        if (!absoluteImage) return absoluteImage;
+        if (absoluteImage.startsWith(proxyBase)) return absoluteImage;
         try {
-          const imageUrl = new URL(sourceImage);
+          const imageUrl = new URL(absoluteImage);
           if (imageUrl.origin === normalizedOrigin) {
-            return sourceImage;
+            return absoluteImage;
           }
         } catch (_error) {
-          return sourceImage;
+          return absoluteImage;
         }
-        return `${proxyBase}?src=${encodeURIComponent(sourceImage)}`;
+        return `${proxyBase}?src=${encodeURIComponent(absoluteImage)}`;
       })();
       const sharePayload = {
         t: title,
@@ -733,7 +720,7 @@ export default function PickACardTarotClient() {
       ].filter(Boolean);
       const shareCopy = shareCopyParts.join("\n\n");
       images[key] = {
-        image: optimizedImage || absoluteImage,
+        image: absoluteImage,
         label,
         title,
         url: shareUrl,
