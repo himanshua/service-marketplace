@@ -85,145 +85,150 @@ async function buildCardImage(imageUrl) {
 }
 
 export async function GET(request) {
-  const { searchParams } = new URL(request.url);
-  const token = searchParams.get("p");
-  const payload = decodeSharePayload(token);
-  const read = (key) => {
-    let payloadValue = null;
-    if (payload) {
-      if (typeof payload[key] === "string") {
-        payloadValue = payload[key];
-      } else {
-        const compact = compactKeyMap[key];
-        if (compact && typeof payload[compact] === "string") {
-          payloadValue = payload[compact];
+  try {
+    const { searchParams } = new URL(request.url);
+    const token = searchParams.get("p");
+    const payload = decodeSharePayload(token);
+    const read = (key) => {
+      let payloadValue = null;
+      if (payload) {
+        if (typeof payload[key] === "string") {
+          payloadValue = payload[key];
+        } else {
+          const compact = compactKeyMap[key];
+          if (compact && typeof payload[compact] === "string") {
+            payloadValue = payload[compact];
+          }
         }
       }
+      if (payloadValue !== null) return payloadValue;
+      const raw = searchParams.get(key);
+      return typeof raw === "string" ? raw : null;
+    };
+
+    const title = sanitize(read("title"), "AheadTerra Tarot Insight", 110);
+    const theme = sanitizeSmall(read("theme"), "", 48);
+    const description = sanitize(read("description"), "A tarot insight is waiting for you.", 200);
+    const spread = sanitizeSmall(read("spread"), "Quick Draw", 40);
+    const card = sanitizeSmall(read("card"), "Mystery Card", 60);
+    const posture = sanitizeSmall(read("posture"), "", 30);
+    const requestImage = sanitizeUrl(read("image"));
+    const stamp = sanitizeSmall(read("stamp"), "", 80);
+    const cardImage = await buildCardImage(requestImage);
+
+    const footerTextParts = [spread, card];
+    if (posture) {
+      footerTextParts.push(posture.charAt(0).toUpperCase() + posture.slice(1));
     }
-    if (payloadValue !== null) return payloadValue;
-    const raw = searchParams.get(key);
-    return typeof raw === "string" ? raw : null;
-  };
-
-  const title = sanitize(read("title"), "AheadTerra Tarot Insight", 110);
-  const theme = sanitizeSmall(read("theme"), "", 48);
-  const description = sanitize(read("description"), "A tarot insight is waiting for you.", 200);
-  const spread = sanitizeSmall(read("spread"), "Quick Draw", 40);
-  const card = sanitizeSmall(read("card"), "Mystery Card", 60);
-  const posture = sanitizeSmall(read("posture"), "", 30);
-  const requestImage = sanitizeUrl(read("image"));
-  const stamp = sanitizeSmall(read("stamp"), "", 80);
-  const cardImage = await buildCardImage(requestImage);
-
-  const footerTextParts = [spread, card];
-  if (posture) {
-    footerTextParts.push(posture.charAt(0).toUpperCase() + posture.slice(1));
-  }
-  if (stamp) {
-    const stampDate = new Date(stamp);
-    if (!Number.isNaN(stampDate.getTime())) {
-      footerTextParts.push(
-        stampDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
-      );
+    if (stamp) {
+      const stampDate = new Date(stamp);
+      if (!Number.isNaN(stampDate.getTime())) {
+        footerTextParts.push(
+          stampDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
+        );
+      }
     }
-  }
-  const footerText = footerTextParts.filter(Boolean).join(" • ");
+    const footerText = footerTextParts.filter(Boolean).join(" • ");
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: WIDTH,
-          height: HEIGHT,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "60px 80px",
-          background: gradientBackground,
-          color: "#e0e7ff",
-          fontFamily: "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
-          position: "relative",
-        }}
-      >
-        <div style={{ maxWidth: 640 }}>
-          {theme && (
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: WIDTH,
+            height: HEIGHT,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "60px 80px",
+            background: gradientBackground,
+            color: "#e0e7ff",
+            fontFamily: "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+            position: "relative",
+          }}
+        >
+          <div style={{ maxWidth: 640 }}>
+            {theme && (
+              <div
+                style={{
+                  textTransform: "uppercase",
+                  letterSpacing: "0.24em",
+                  fontSize: 20,
+                  fontWeight: 600,
+                  color: "#c7d2fe",
+                  marginBottom: 16,
+                }}
+              >
+                {theme}
+              </div>
+            )}
             <div
               style={{
-                textTransform: "uppercase",
-                letterSpacing: "0.24em",
-                fontSize: 20,
-                fontWeight: 600,
-                color: "#c7d2fe",
-                marginBottom: 16,
+                fontSize: 56,
+                lineHeight: 1.05,
+                fontWeight: 700,
+                color: "#f8fafc",
+                marginBottom: 28,
               }}
             >
-              {theme}
+              {title}
             </div>
-          )}
+            <div
+              style={{
+                fontSize: 26,
+                lineHeight: 1.35,
+                color: "#c7d2fe",
+                maxWidth: 620,
+              }}
+            >
+              {description}
+            </div>
+          </div>
+
           <div
             style={{
-              fontSize: 56,
-              lineHeight: 1.05,
-              fontWeight: 700,
-              color: "#f8fafc",
-              marginBottom: 28,
+              display: "flex",
+              alignItems: "center",
+              fontSize: 22,
+              color: "#e0e7ff",
+              gap: 20,
             }}
           >
-            {title}
+            <span style={{ fontWeight: 600 }}>AheadTerra Tarot</span>
+            <span style={{ opacity: 0.7 }}>{footerText}</span>
           </div>
+
           <div
             style={{
-              fontSize: 26,
-              lineHeight: 1.35,
-              color: "#c7d2fe",
-              maxWidth: 620,
+              position: "absolute",
+              bottom: 44,
+              right: 64,
+              width: 320,
+              height: 460,
+              borderRadius: 20,
+              overflow: "hidden",
+              boxShadow: "0 28px 60px rgba(15, 23, 42, 0.4)",
+              border: "1px solid rgba(129, 140, 248, 0.35)",
+              background: "rgba(30, 64, 175, 0.3)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            {description}
+            <img
+              src={cardImage}
+              alt="Tarot card"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
           </div>
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            fontSize: 22,
-            color: "#e0e7ff",
-            gap: 20,
-          }}
-        >
-          <span style={{ fontWeight: 600 }}>AheadTerra Tarot</span>
-          <span style={{ opacity: 0.7 }}>{footerText}</span>
-        </div>
-
-        <div
-          style={{
-            position: "absolute",
-            bottom: 44,
-            right: 64,
-            width: 320,
-            height: 460,
-            borderRadius: 20,
-            overflow: "hidden",
-            boxShadow: "0 28px 60px rgba(15, 23, 42, 0.4)",
-            border: "1px solid rgba(129, 140, 248, 0.35)",
-            background: "rgba(30, 64, 175, 0.3)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <img
-            src={cardImage}
-            alt="Tarot card"
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        </div>
-      </div>
-    ),
-    {
-      width: WIDTH,
-      height: HEIGHT,
-    }
-  );
+      ),
+      {
+        width: WIDTH,
+        height: HEIGHT,
+      }
+    );
+  } catch (error) {
+    console.error("Tarot OG render failed", error);
+    return Response.redirect(fallbackCard, 302);
+  }
 }
