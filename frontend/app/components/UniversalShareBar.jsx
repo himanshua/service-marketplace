@@ -24,8 +24,7 @@ const sharePlatforms = [
     label: "WhatsApp",
     color: "#25d366",
     icon: "whatsapp",
-    buildUrl: ({ url, title }) =>
-      `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} ${url}`)}`,
+    buildUrl: ({ url }) => `https://api.whatsapp.com/send?text=${encodeURIComponent(url)}`,
   },
   {
     key: "telegram",
