@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { decompressFromEncodedURIComponent } from "lz-string";
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -122,6 +122,13 @@ function normalizeShareImage(rawImage) {
   return `${SITE_ORIGIN}/tarot/share/image?src=${encodeURIComponent(rawImage)}`;
 }
 
+function buildCacheBusterFromStamp(stamp) {
+  if (typeof stamp !== "string" || !stamp) return null;
+  const millis = Date.parse(stamp);
+  if (!Number.isFinite(millis)) return null;
+  return Math.max(0, Math.floor(millis / 1000)).toString(36);
+}
+
 function stripControl(value, limit = 240, fallback = "") {
   if (typeof value !== "string") return fallback;
   const cleaned = value.replace(/[\u0000-\u001F\u007F]+/g, "").trim();
@@ -160,17 +167,36 @@ export function generateMetadata({ searchParams }) {
   const canonical = buildCanonical(parsed, searchParams);
   const stamp = stripControlExact(parsed.stamp, 80, "");
   const ogParams = new URLSearchParams();
-  ogParams.set("title", composedTitle);
-  if (description) ogParams.set("description", description);
-  if (theme) ogParams.set("theme", theme);
-  if (cardImageProxy) ogParams.set("image", cardImageProxy);
   const posture = stripControl(parsed.posture, 40, "");
   const spread = stripControlExact(parsed.spread, 40, "quick");
   const cardSlug = stripControlExact(parsed.card, 120, "");
-  if (posture) ogParams.set("posture", posture);
-  if (spread) ogParams.set("spread", spread);
-  if (cardSlug) ogParams.set("card", cardSlug);
-  if (stamp) ogParams.set("stamp", stamp);
+  const ogPayload = {
+    t: composedTitle,
+    d: description,
+    i: cardImageProxy,
+    m: theme,
+    p: posture,
+    c: cardSlug,
+    s: spread,
+    k: stamp,
+  };
+  const ogToken = compressToEncodedURIComponent(JSON.stringify(ogPayload));
+  if (ogToken) {
+    ogParams.set("p", ogToken);
+  } else {
+    if (composedTitle) ogParams.set("title", composedTitle);
+    if (description) ogParams.set("description", description);
+    if (theme) ogParams.set("theme", theme);
+    if (cardImageProxy) ogParams.set("image", cardImageProxy);
+    if (posture) ogParams.set("posture", posture);
+    if (spread) ogParams.set("spread", spread);
+    if (cardSlug) ogParams.set("card", cardSlug);
+    if (stamp) ogParams.set("stamp", stamp);
+  }
+  const cacheBuster = buildCacheBusterFromStamp(stamp);
+  if (cacheBuster) {
+    ogParams.set("b", cacheBuster);
+  }
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
   const primaryImage = cardImageProxy || FALLBACK_IMAGE;
   const ogImages = [

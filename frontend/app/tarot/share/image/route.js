@@ -33,25 +33,30 @@ async function proxyImage(request, { includeBody } = { includeBody: true }) {
       "User-Agent": "AheadTerra Share Proxy/1.0 (+https://aheadterra.com)",
     },
   };
+  let actualMethod = fetchInit.method;
 
   let upstream;
   try {
     upstream = await fetch(src, fetchInit);
   } catch (_error) {
-    if (!includeBody) {
-      // Retry with GET and discard body to acquire headers for providers that reject HEAD.
-      try {
-        upstream = await fetch(src, { ...fetchInit, method: "GET" });
-      } catch (__error) {
-        return new Response("Upstream fetch failed", { status: 502 });
-      }
-    } else {
-      return new Response("Upstream fetch failed", { status: 502 });
+    upstream = null;
+  }
+
+  if ((!upstream || !upstream.ok) && !includeBody) {
+    try {
+      upstream = await fetch(src, { ...fetchInit, method: "GET" });
+      actualMethod = "GET";
+    } catch (_error) {
+      upstream = null;
     }
   }
 
-  if (!upstream || !upstream.ok) {
-    return new Response("Upstream error", { status: upstream?.status || 502 });
+  if (!upstream) {
+    return new Response("Upstream fetch failed", { status: 502 });
+  }
+
+  if (!upstream.ok) {
+    return new Response("Upstream error", { status: upstream.status });
   }
 
   const headers = new Headers();
@@ -64,7 +69,10 @@ async function proxyImage(request, { includeBody } = { includeBody: true }) {
   headers.set("cache-control", "public, max-age=86400, stale-while-revalidate=86400");
 
   if (!includeBody) {
-    // Ensure the upstream body stream is consumed/closed if a GET fallback occurred.
+    if (actualMethod === "HEAD") {
+      // Nothing to drain.
+      return new Response(null, { status: 200, headers });
+    }
     if (typeof upstream.body?.cancel === "function") {
       await upstream.body.cancel().catch(() => {});
     }
