@@ -207,13 +207,6 @@ export function generateMetadata({ searchParams }) {
       height: 900,
       alt: `${composedTitle} card art`,
     },
-    {
-      url: ogImageUrl,
-      secureUrl: ogImageUrl,
-      width: 1200,
-      height: 630,
-      alt: composedTitle,
-    },
   ];
 
   return {
