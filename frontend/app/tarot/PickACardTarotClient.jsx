@@ -634,16 +634,23 @@ export default function PickACardTarotClient() {
         if (segments.length < 5) {
           return src;
         }
-        if (segments[2] === "thumb") {
-          return src;
-        }
+        const THUMB_WIDTH = 480;
         const filename = segments[segments.length - 1];
         if (!filename) {
           return src;
         }
-        const baseSegments = segments.slice(0, 2); // wikipedia/commons
+        const widthPrefix = `${THUMB_WIDTH}px-`;
+        if (segments[2] === "thumb") {
+          const existing = segments[segments.length - 1] || "";
+          const replaced = existing.replace(/^(\d+)px-/i, widthPrefix);
+          const adjustedSegments = [...segments.slice(0, -1), `${replaced}`];
+          parsed.pathname = `/${adjustedSegments.join("/")}`.replace(/\/{2,}/g, "/");
+          parsed.search = "";
+          parsed.hash = "";
+          return parsed.toString();
+        }
+        const baseSegments = segments.slice(0, 2);
         const restSegments = segments.slice(2);
-        const widthPrefix = "600px-";
         const newPath = [
           "",
           ...baseSegments,
@@ -651,7 +658,7 @@ export default function PickACardTarotClient() {
           ...restSegments,
           `${widthPrefix}${filename}`,
         ].join("/");
-        parsed.pathname = newPath.replace(/\/+/g, "/");
+        parsed.pathname = newPath.replace(/\/{2,}/g, "/");
         parsed.search = "";
         parsed.hash = "";
         return parsed.toString();
