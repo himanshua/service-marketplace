@@ -622,6 +622,43 @@ export default function PickACardTarotClient() {
     };
     const normalizedOrigin = origin.replace(/\/$/, "");
     const proxyBase = `${normalizedOrigin}/tarot/share/image`;
+    const optimizeImageForShare = (src) => {
+      if (!src) return src;
+      try {
+        const parsed = new URL(src);
+        const host = parsed.host.toLowerCase();
+        if (host !== "upload.wikimedia.org") {
+          return src;
+        }
+        const segments = parsed.pathname.split("/").filter(Boolean);
+        if (segments.length < 5) {
+          return src;
+        }
+        if (segments[2] === "thumb") {
+          return src;
+        }
+        const filename = segments[segments.length - 1];
+        if (!filename) {
+          return src;
+        }
+        const baseSegments = segments.slice(0, 2); // wikipedia/commons
+        const restSegments = segments.slice(2);
+        const widthPrefix = "600px-";
+        const newPath = [
+          "",
+          ...baseSegments,
+          "thumb",
+          ...restSegments,
+          `${widthPrefix}${filename}`,
+        ].join("/");
+        parsed.pathname = newPath.replace(/\/+/g, "/");
+        parsed.search = "";
+        parsed.hash = "";
+        return parsed.toString();
+      } catch (_error) {
+        return src;
+      }
+    };
     cards.forEach((card, index) => {
       const key = `card-${index + 1}`;
       const postureLabel = card.posture ? `${card.posture.charAt(0).toUpperCase()}${card.posture.slice(1)}` : "";
@@ -631,21 +668,23 @@ export default function PickACardTarotClient() {
       const title = titleParts.join(" · ") || card.name || "AheadTerra Tarot";
       const label = card.name ? `Card ${index + 1}: ${card.name}` : `Card ${index + 1}`;
       const absoluteImage = ensureAbsoluteUrl(card.imageUrl) || buildShareFallbackImage(card, index);
+      const optimizedImage = optimizeImageForShare(absoluteImage);
       const interpretationPreview = (card.interpretation || "").replace(/\s+/g, " ").trim();
       const description = interpretationPreview.length > 160 ? `${interpretationPreview.slice(0, 157)}...` : interpretationPreview;
       const stamp = card.numerology?.timestamp || new Date().toISOString();
       const shareImageParam = (() => {
-        if (!absoluteImage) return absoluteImage;
-        if (absoluteImage.startsWith(proxyBase)) return absoluteImage;
+        const sourceImage = optimizedImage || absoluteImage;
+        if (!sourceImage) return sourceImage;
+        if (sourceImage.startsWith(proxyBase)) return sourceImage;
         try {
-          const imageUrl = new URL(absoluteImage);
+          const imageUrl = new URL(sourceImage);
           if (imageUrl.origin === normalizedOrigin) {
-            return absoluteImage;
+            return sourceImage;
           }
         } catch (_error) {
-          return absoluteImage;
+          return sourceImage;
         }
-        return `${proxyBase}?src=${encodeURIComponent(absoluteImage)}`;
+        return `${proxyBase}?src=${encodeURIComponent(sourceImage)}`;
       })();
       const sharePayload = {
         t: title,
@@ -687,7 +726,7 @@ export default function PickACardTarotClient() {
       ].filter(Boolean);
       const shareCopy = shareCopyParts.join("\n\n");
       images[key] = {
-        image: absoluteImage,
+        image: optimizedImage || absoluteImage,
         label,
         title,
         url: shareUrl,
