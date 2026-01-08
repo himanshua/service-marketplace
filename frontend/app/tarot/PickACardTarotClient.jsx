@@ -777,6 +777,28 @@ export default function PickACardTarotClient() {
           >
             Grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight. Shuffle anytime, jot reflections, and revisit when you want a second read on the day.
           </p>
+          <p
+            style={{
+              maxWidth: 720,
+              margin: "6px 0 0",
+              color: "#4338ca",
+              lineHeight: 1.5,
+              fontSize: "0.88rem",
+            }}
+          >
+            Lanza una tirada digital al instante y amplíala a un despliegue completo cuando busques más claridad. Baraja cuando quieras, anota tus intuiciones y vuelve cuando necesites una segunda lectura del día.
+          </p>
+          <p
+            style={{
+              maxWidth: 720,
+              margin: "4px 0 0",
+              color: "#6b21a8",
+              lineHeight: 1.5,
+              fontSize: "0.88rem",
+            }}
+          >
+            झटपट डिजिटल ड्रॉ लें और जब अधिक गहराई चाहिए तो इसे पूर्ण स्प्रेड में बढ़ाएँ। जब भी मन हो शफ़ल करें, नोट्स लिखें और दिन की दूसरी समझ के लिए फिर लौटें।
+          </p>
         </header>
 
         <section
