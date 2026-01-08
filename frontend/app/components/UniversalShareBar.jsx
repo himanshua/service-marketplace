@@ -154,6 +154,7 @@ export default function UniversalShareBar({
     cleanup: null,
     timer: null,
     secondaryTimer: null,
+    forcedTimer: null,
     handleVisibilityChange: null,
     handleBlur: null,
   });
@@ -264,6 +265,9 @@ export default function UniversalShareBar({
     if (attempt.secondaryTimer) {
       window.clearTimeout(attempt.secondaryTimer);
     }
+    if (attempt.forcedTimer) {
+      window.clearTimeout(attempt.forcedTimer);
+    }
     if (attempt.cleanup) {
       attempt.cleanup();
     } else {
@@ -278,6 +282,7 @@ export default function UniversalShareBar({
       cleanup: null,
       timer: null,
       secondaryTimer: null,
+      forcedTimer: null,
       handleVisibilityChange: null,
       handleBlur: null,
     };
@@ -286,19 +291,21 @@ export default function UniversalShareBar({
     }
   };
 
-  const openWhatsAppProtocol = (href) => {
+  const launchWhatsAppDesktop = (href) => {
+    if (!href) return;
     try {
-      const iframe = document.createElement("iframe");
-      iframe.style.display = "none";
-      iframe.src = href;
-      document.body.appendChild(iframe);
-      window.setTimeout(() => {
-        if (iframe.parentNode) {
-          iframe.parentNode.removeChild(iframe);
-        }
-      }, 1800);
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
     } catch (_error) {
-      window.location.assign(href);
+      try {
+        window.location.assign(href);
+      } catch (_assignError) {
+        // ignore
+      }
     }
   };
 
@@ -326,13 +333,21 @@ export default function UniversalShareBar({
         shareText,
         webUrl: `https://wa.me/?text=${encodedShareText}&app_absent=0`,
       });
-    }, 4200);
+    }, 6500);
 
-    openWhatsAppProtocol(whatsappDeepLink);
+    launchWhatsAppDesktop(whatsappDeepLink);
 
     const secondaryTimer = window.setTimeout(() => {
-      openWhatsAppProtocol(`whatsapp://send/?text=${encodedShareText}`);
-    }, 900);
+      launchWhatsAppDesktop(`whatsapp://send/?text=${encodedShareText}`);
+    }, 550);
+
+    const forcedTimer = window.setTimeout(() => {
+      try {
+        window.location.assign(whatsappDeepLink);
+      } catch (_error) {
+        // ignore
+      }
+    }, 1600);
 
     whatsappDesktopAttemptRef.current = {
       cleanup: () => {
@@ -341,6 +356,7 @@ export default function UniversalShareBar({
       },
       timer,
       secondaryTimer,
+      forcedTimer,
       handleVisibilityChange,
       handleBlur,
     };
