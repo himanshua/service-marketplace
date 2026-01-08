@@ -348,15 +348,15 @@ export default function UniversalShareBar({
         handleFocus,
       };
 
-      let navigated = false;
+      let primaryAttempted = false;
       try {
-        window.location.assign(whatsappPrimaryLink);
-        navigated = true;
+        window.location.href = whatsappPrimaryLink;
+        primaryAttempted = true;
       } catch (_error) {
-        navigated = false;
+        primaryAttempted = false;
       }
 
-      if (!navigated) {
+      if (!primaryAttempted) {
         const anchor = document.createElement("a");
         anchor.href = whatsappPrimaryLink;
         anchor.style.display = "none";
@@ -365,18 +365,12 @@ export default function UniversalShareBar({
         document.body.removeChild(anchor);
       }
 
-      window.setTimeout(() => {
-        try {
-          window.location.assign(whatsappSecondaryLink);
-        } catch (_error) {
-          const anchorRetry = document.createElement("a");
-          anchorRetry.href = whatsappSecondaryLink;
-          anchorRetry.style.display = "none";
-          document.body.appendChild(anchorRetry);
-          anchorRetry.click();
-          anchorRetry.remove();
-        }
-      }, 920);
+      const secondaryAnchor = document.createElement("a");
+      secondaryAnchor.href = whatsappSecondaryLink;
+      secondaryAnchor.style.display = "none";
+      document.body.appendChild(secondaryAnchor);
+      secondaryAnchor.click();
+      document.body.removeChild(secondaryAnchor);
 
       window.setTimeout(() => {
         clearDesktopWhatsappAttempt();
