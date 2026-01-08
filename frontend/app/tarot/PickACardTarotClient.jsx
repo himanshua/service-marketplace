@@ -693,8 +693,11 @@ export default function PickACardTarotClient() {
       const encodedPayload = encodeSharePayload(sharePayload);
       const cacheKey = buildCacheBuster(stamp);
       let shareUrl;
+      let ogUrl;
       if (encodedPayload) {
-        shareUrl = `${origin}/tarot/share?p=${encodedPayload}${cacheKey ? `&b=${cacheKey}` : ""}`;
+        const cacheSuffix = cacheKey ? `&b=${cacheKey}` : "";
+        shareUrl = `${origin}/tarot/share?p=${encodedPayload}${cacheSuffix}`;
+        ogUrl = `${origin}/tarot/share/og?p=${encodedPayload}${cacheSuffix}`;
       } else {
         const fallbackParams = new URLSearchParams();
         Object.entries({
@@ -712,6 +715,7 @@ export default function PickACardTarotClient() {
           }
         });
         shareUrl = `${origin}/tarot/share?${fallbackParams.toString()}`;
+        ogUrl = `${origin}/tarot/share/og?${fallbackParams.toString()}`;
       }
       const shareCopyParts = [
         title,
@@ -721,6 +725,8 @@ export default function PickACardTarotClient() {
       const shareCopy = shareCopyParts.join("\n\n");
       images[key] = {
         image: absoluteImage,
+        previewImage: shareImageParam,
+        ogUrl,
         label,
         title,
         url: shareUrl,

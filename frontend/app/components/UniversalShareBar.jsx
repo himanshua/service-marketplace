@@ -222,6 +222,40 @@ export default function UniversalShareBar({
     }
   };
 
+  const warmResource = async (url, timeoutMs = 1400) => {
+    if (!url) return;
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+      await fetch(url, {
+        mode: "no-cors",
+        cache: "reload",
+        signal: controller.signal,
+      });
+      window.clearTimeout(timer);
+    } catch (_error) {
+      // Ignore warm failures; WhatsApp will still attempt to fetch.
+    }
+  };
+
+  const warmSharePreview = async ({ pageUrl, previewImageUrl, ogUrl }) => {
+    const tasks = [];
+    if (pageUrl) {
+      tasks.push(warmResource(pageUrl));
+    }
+    if (previewImageUrl) {
+      tasks.push(warmResource(previewImageUrl));
+    }
+    if (ogUrl) {
+      tasks.push(warmResource(ogUrl));
+    }
+    if (!tasks.length) return;
+    await Promise.race([
+      Promise.allSettled(tasks),
+      new Promise((resolve) => window.setTimeout(resolve, 900)),
+    ]);
+  };
+
   const clearWhatsAppDesktopAttempt = (shouldResetFallback = true) => {
     const attempt = whatsappDesktopAttemptRef.current;
     if (attempt.timer) {
@@ -327,7 +361,7 @@ export default function UniversalShareBar({
     clearWhatsAppDesktopAttempt();
   }, []);
 
-  const openShare = (platformKey, shareKey) => {
+  const openShare = async (platformKey, shareKey) => {
     const platform = platformMeta[platformKey];
     const payload = shareImages[shareKey];
     if (!platform || !payload) return;
@@ -335,17 +369,36 @@ export default function UniversalShareBar({
       attemptCopy(payload.copy);
     }
     const baseTargetUrl = payload.url || `${shareBaseUrl}/${shareKey}`;
-    const appendCacheBuster = (url) => {
-      const cacheId = Date.now().toString(36);
-      const urlObj = new URL(url, window.location.origin);
-      urlObj.searchParams.set("b", cacheId);
-      return urlObj.toString();
+    const assignQueryParam = (url, key, value) => {
+      if (!url) return url;
+      try {
+        const urlObj = new URL(url, window.location.origin);
+        if (value === null || value === undefined) {
+          urlObj.searchParams.delete(key);
+        } else {
+          urlObj.searchParams.set(key, value);
+        }
+        return urlObj.toString();
+      } catch (_error) {
+        return url;
+      }
     };
-    const targetUrl = platformKey === "whatsapp" ? appendCacheBuster(baseTargetUrl) : baseTargetUrl;
+
+    const cacheId = platformKey === "whatsapp" ? Date.now().toString(36) : null;
+    const targetUrl = cacheId ? assignQueryParam(baseTargetUrl, "b", cacheId) : baseTargetUrl;
     const shareTitle = payload.title || payload.label || "AheadTerra";
     const shareHref = platform.buildUrl({
       url: targetUrl,
       title: shareTitle,
+    });
+    const previewImageUrl = cacheId
+      ? assignQueryParam(payload.previewImage || payload.image, "cb", cacheId)
+      : payload.previewImage || payload.image;
+    const ogPreviewUrl = cacheId ? assignQueryParam(payload.ogUrl, "b", cacheId) : payload.ogUrl;
+    const warmPromise = warmSharePreview({
+      pageUrl: targetUrl,
+      previewImageUrl,
+      ogUrl: ogPreviewUrl,
     });
 
     if (platformKey === "whatsapp") {
@@ -354,6 +407,8 @@ export default function UniversalShareBar({
       const whatsappDeepLink = `whatsapp://send?text=${encodedShareText}`;
       const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedShareText}`;
       const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
+
+      await warmPromise.catch(() => {});
 
       if (isMobileDevice) {
         const fallbackTimer = window.setTimeout(() => {
@@ -372,6 +427,7 @@ export default function UniversalShareBar({
       return;
     }
 
+    warmPromise.catch(() => {});
     window.open(shareHref, "_blank", "noopener,noreferrer");
   };
 
@@ -381,7 +437,7 @@ export default function UniversalShareBar({
       return;
     }
     if (normalizedChoices.length === 1) {
-      openShare(platformKey, normalizedChoices[0]);
+      void openShare(platformKey, normalizedChoices[0]);
       return;
     }
     setPendingPlatform(platformKey);
@@ -389,7 +445,7 @@ export default function UniversalShareBar({
 
   const handleChoiceSelect = (choiceKey) => {
     if (!pendingPlatform) return;
-    openShare(pendingPlatform, choiceKey);
+    void openShare(pendingPlatform, choiceKey);
     setPendingPlatform(null);
   };
 
