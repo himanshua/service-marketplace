@@ -153,6 +153,7 @@ export default function UniversalShareBar({
     cleanup: null,
     timer: null,
     secondaryTimer: null,
+    forcedTimer: null,
     handleVisibilityChange: null,
     handleBlur: null,
   });
@@ -263,6 +264,9 @@ export default function UniversalShareBar({
     if (attempt.secondaryTimer) {
       window.clearTimeout(attempt.secondaryTimer);
     }
+    if (attempt.forcedTimer) {
+      window.clearTimeout(attempt.forcedTimer);
+    }
     if (attempt.cleanup) {
       attempt.cleanup();
     } else {
@@ -277,6 +281,7 @@ export default function UniversalShareBar({
       cleanup: null,
       timer: null,
       secondaryTimer: null,
+      forcedTimer: null,
       handleVisibilityChange: null,
       handleBlur: null,
     };
@@ -289,15 +294,10 @@ export default function UniversalShareBar({
     if (!href) return;
     const trigger = () => {
       try {
-        const anchor = document.createElement("a");
-        anchor.href = href;
-        anchor.style.display = "none";
-        document.body.appendChild(anchor);
-        anchor.click();
-        document.body.removeChild(anchor);
+        window.location.href = href;
       } catch (_error) {
         try {
-          window.location.href = href;
+          window.location.assign(href);
         } catch (_assignError) {
           // ignore
         }
@@ -340,13 +340,17 @@ export default function UniversalShareBar({
           // ignore
         }
       }
-    }, 8000);
+    }, 9000);
 
-    launchWhatsAppDesktop(whatsappDeepLink);
+    launchWhatsAppDesktop(whatsappDeepLink, 0);
 
     const secondaryTimer = window.setTimeout(() => {
       launchWhatsAppDesktop(`whatsapp://send/?text=${encodedShareText}`, 0);
-    }, 400);
+    }, 600);
+
+    const forcedTimer = window.setTimeout(() => {
+      launchWhatsAppDesktop(whatsappDeepLink, 0);
+    }, 1400);
 
     whatsappDesktopAttemptRef.current = {
       cleanup: () => {
@@ -355,6 +359,7 @@ export default function UniversalShareBar({
       },
       timer,
       secondaryTimer,
+      forcedTimer,
       handleVisibilityChange,
       handleBlur,
     };
