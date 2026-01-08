@@ -15,23 +15,6 @@ const SITE_ORIGIN = (() => {
 })();
 const FALLBACK_CARD = "https://dummyimage.com/600x900/312e81/ffffff.png&text=AheadTerra+Tarot";
 
-function appendCacheBuster(url, cacheToken) {
-  if (!url || !cacheToken) return url;
-  try {
-    const parsed = new URL(url);
-    parsed.searchParams.set("cb", cacheToken);
-    return parsed.toString();
-  } catch (_error) {
-    try {
-      const fallbackParsed = new URL(url, SITE_ORIGIN);
-      fallbackParsed.searchParams.set("cb", cacheToken);
-      return fallbackParsed.toString();
-    } catch (_errorNested) {
-      return url;
-    }
-  }
-}
-
 function decodeSharePayload(value) {
   if (typeof value !== "string" || !value) return null;
   try {
@@ -180,8 +163,7 @@ export function generateMetadata({ searchParams }) {
     "Reveal the meaning behind this tarot pull with AheadTerra."
   );
   const rawImage = safeUrl(parsed.image);
-  const cacheBusterToken = stripControlExact(parsed.cacheBuster, 40, "");
-  const cardImageProxy = appendCacheBuster(normalizeShareImage(rawImage) || FALLBACK_CARD, cacheBusterToken);
+  const cardImageProxy = normalizeShareImage(rawImage) || FALLBACK_CARD;
   const canonical = buildCanonical(parsed, searchParams);
   const stamp = stripControlExact(parsed.stamp, 80, "");
   const ogParams = new URLSearchParams();
@@ -216,7 +198,7 @@ export function generateMetadata({ searchParams }) {
     ogParams.set("b", cacheBuster);
   }
   const ogImageUrl = `${SITE_BASE}/tarot/share/og${ogParams.toString() ? `?${ogParams.toString()}` : ""}`;
-  const primaryImage = appendCacheBuster(cardImageProxy || FALLBACK_IMAGE, cacheBusterToken) || FALLBACK_IMAGE;
+  const primaryImage = cardImageProxy || FALLBACK_IMAGE;
   const ogImages = [
     {
       url: primaryImage,
@@ -251,8 +233,7 @@ export function generateMetadata({ searchParams }) {
 export default function TarotSharePage({ searchParams }) {
   const parsed = parseShareParams(searchParams);
   const rawImage = safeUrl(parsed.image);
-  const cacheBusterToken = stripControlExact(parsed.cacheBuster, 40, "");
-  const cardImage = appendCacheBuster(normalizeShareImage(rawImage) || FALLBACK_CARD, cacheBusterToken);
+  const cardImage = normalizeShareImage(rawImage) || FALLBACK_CARD;
   const cardName = stripControl(parsed.title, 160, "AheadTerra Tarot Insight");
   const description = stripControl(parsed.description, 320, "A new tarot message is ready for you.");
   const imageUrl = cardImage || FALLBACK_IMAGE;
