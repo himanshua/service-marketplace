@@ -1,27 +1,60 @@
 import PickACardTarotClient from "./PickACardTarotClient";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const TAROT_OG_IMAGE = `${SITE_URL}/images/reading.jpg`;
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Pick a Card Tarot – AheadTerra",
   description:
     "Shuffle a digital tarot deck for a rapid one-card draw or upgrade into a ten-card planning spread inside this AheadTerra beta.",
-  keywords: ["tarot", "digital tarot", "aheadterra", "card reading", "planning"],
+  keywords: [
+    "tarot",
+    "digital tarot",
+    "aheadterra",
+    "card reading",
+    "planning",
+    "one card tarot",
+    "ten card spread",
+    "online tarot reading",
+  ],
+  category: "Spirituality",
+  authors: [{ name: "AheadTerra" }],
+  alternates: {
+    canonical: "/tarot",
+  },
   openGraph: {
     title: "Pick a Card Tarot – AheadTerra",
     description:
       "Draw a rapid insight card or unlock a full ten-card spread with PayPal inside this AheadTerra interactive tarot beta.",
-    url: "https://aheadterra.com/tarot",
+    url: "/tarot",
     siteName: "AheadTerra",
     type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: TAROT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: "Pick a card tarot spread inside the AheadTerra app",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Pick a Card Tarot – AheadTerra",
     description:
       "Shuffle a digital tarot deck anytime and unlock premium spreads with PayPal in the AheadTerra beta.",
+    images: [TAROT_OG_IMAGE],
+    creator: "@aheadterra",
   },
   robots: {
     index: true,
     follow: true,
+  },
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.png",
   },
 };
 

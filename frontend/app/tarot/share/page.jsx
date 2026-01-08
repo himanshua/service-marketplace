@@ -170,6 +170,15 @@ export function generateMetadata({ searchParams }) {
   const posture = stripControl(parsed.posture, 40, "");
   const spread = stripControlExact(parsed.spread, 40, "quick");
   const cardSlug = stripControlExact(parsed.card, 120, "");
+  const keywords = [
+    "tarot",
+    "tarot reading",
+    "digital tarot",
+    "aheadterra",
+    spread ? `${spread} tarot spread` : null,
+    theme ? `${theme} tarot meaning` : null,
+    cardSlug ? `${cardSlug} tarot card` : null,
+  ].filter(Boolean);
   const ogPayload = {
     t: composedTitle,
     d: description,
@@ -210,8 +219,10 @@ export function generateMetadata({ searchParams }) {
   ];
 
   return {
+    metadataBase: new URL(SITE_BASE),
     title: composedTitle,
     description,
+    keywords,
     alternates: { canonical },
     openGraph: {
       title: composedTitle,
@@ -226,6 +237,10 @@ export function generateMetadata({ searchParams }) {
       description,
       images: [primaryImage],
       creator: "@aheadterra",
+    },
+    robots: {
+      index: true,
+      follow: true,
     },
   };
 }

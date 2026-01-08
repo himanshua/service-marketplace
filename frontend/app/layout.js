@@ -7,6 +7,7 @@ import SessionSyncProvider from "./SessionSyncProvider";
 import VisitorWidget from "./components/VisitorWidget";
 import ClientVisitLogger from "./ClientVisitLogger";
 import Header from "../components/Header";
+import Script from "next/script";
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
@@ -65,6 +66,18 @@ export default function RootLayout({ children }) {
 
     {/* Title */}
     <title>Terra – Psychic & Jyotishvidya Readings</title>
+    <Script
+      src="https://www.googletagmanager.com/gtag/js?id=G-JX0YXZTKJF"
+      strategy="afterInteractive"
+    />
+    <Script id="gtag-init" strategy="afterInteractive">
+      {`
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-JX0YXZTKJF');
+      `}
+    </Script>
     </head>
 
       <body>
