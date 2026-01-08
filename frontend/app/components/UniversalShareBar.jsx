@@ -284,7 +284,8 @@ export default function UniversalShareBar({
     if (platformKey === "whatsapp") {
       const shareText = `${shareTitle} ${targetUrl}`.trim();
       const encodedShareText = encodeURIComponent(shareText);
-      const whatsappDeepLink = `whatsapp://send?text=${encodedShareText}`;
+      const whatsappPrimaryLink = `whatsapp://send/?text=${encodedShareText}`;
+      const whatsappSecondaryLink = `whatsapp://send?text=${encodedShareText}`;
       const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedShareText}`;
       const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
 
@@ -293,7 +294,7 @@ export default function UniversalShareBar({
           window.location.href = whatsappWebUrl;
         }, 900);
 
-        window.location.href = whatsappDeepLink;
+        window.location.href = whatsappPrimaryLink;
 
         window.setTimeout(() => {
           window.clearTimeout(fallbackTimer);
@@ -330,11 +331,11 @@ export default function UniversalShareBar({
           choiceKey: shareKey,
           payloadSnapshot: payload,
         });
-      }, 5200);
+      }, 8200);
 
       const finalizer = window.setTimeout(() => {
         clearDesktopWhatsappAttempt();
-      }, 15000);
+      }, 18000);
 
       desktopWhatsappRef.current = {
         timer: fallbackTimer,
@@ -344,12 +345,35 @@ export default function UniversalShareBar({
         handleFocus,
       };
 
-      const anchor = document.createElement("a");
-      anchor.href = whatsappDeepLink;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
+      let navigated = false;
+      try {
+        window.location.assign(whatsappPrimaryLink);
+        navigated = true;
+      } catch (_error) {
+        navigated = false;
+      }
+
+      if (!navigated) {
+        const anchor = document.createElement("a");
+        anchor.href = whatsappPrimaryLink;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+      }
+
+      window.setTimeout(() => {
+        try {
+          window.location.assign(whatsappSecondaryLink);
+        } catch (_error) {
+          const anchorRetry = document.createElement("a");
+          anchorRetry.href = whatsappSecondaryLink;
+          anchorRetry.style.display = "none";
+          document.body.appendChild(anchorRetry);
+          anchorRetry.click();
+          anchorRetry.remove();
+        }
+      }, 920);
 
       window.setTimeout(() => {
         clearDesktopWhatsappAttempt();
