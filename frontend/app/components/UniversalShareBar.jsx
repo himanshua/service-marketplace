@@ -400,6 +400,7 @@ export default function UniversalShareBar({
       previewImageUrl,
       ogUrl: ogPreviewUrl,
     });
+    warmPromise.catch(() => {});
 
     if (platformKey === "whatsapp") {
       const shareText = `${shareTitle} ${targetUrl}`.trim();
@@ -407,8 +408,6 @@ export default function UniversalShareBar({
       const whatsappDeepLink = `whatsapp://send?text=${encodedShareText}`;
       const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedShareText}`;
       const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
-
-      await warmPromise.catch(() => {});
 
       if (isMobileDevice) {
         const fallbackTimer = window.setTimeout(() => {
@@ -427,7 +426,6 @@ export default function UniversalShareBar({
       return;
     }
 
-    warmPromise.catch(() => {});
     window.open(shareHref, "_blank", "noopener,noreferrer");
   };
 
