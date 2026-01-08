@@ -334,7 +334,12 @@ export default function UniversalShareBar({
     if (payload.copy) {
       attemptCopy(payload.copy);
     }
-    const targetUrl = payload.url || `${shareBaseUrl}/${shareKey}`;
+    const baseTargetUrl = payload.url || `${shareBaseUrl}/${shareKey}`;
+    const appendCacheBuster = (url) => {
+      const param = `wa_sh=${Date.now().toString(36)}`;
+      return url.includes("?") ? `${url}&${param}` : `${url}?${param}`;
+    };
+    const targetUrl = platformKey === "whatsapp" ? appendCacheBuster(baseTargetUrl) : baseTargetUrl;
     const shareTitle = payload.title || payload.label || "AheadTerra";
     const shareHref = platform.buildUrl({
       url: targetUrl,
