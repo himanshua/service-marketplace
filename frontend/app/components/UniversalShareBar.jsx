@@ -234,7 +234,7 @@ export default function UniversalShareBar({
       const whatsappDeepLink = `whatsapp://send?text=${encodedShareText}`;
       const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedShareText}`;
       const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
-      const launchWebShare = () => window.open(whatsappWebUrl, "_blank", "noopener,noreferrer");
+      const launchWebShare = () => window.open(`https://web.whatsapp.com/send?text=${encodedShareText}`, "_blank", "noopener,noreferrer");
 
       if (isMobileDevice) {
         const fallbackTimer = window.setTimeout(() => {
@@ -250,35 +250,38 @@ export default function UniversalShareBar({
       }
 
       let fallbackTimer = null;
+      const cancelFallback = () => {
+        if (fallbackTimer) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        window.removeEventListener("blur", handleBlur);
+      };
+
       const handleVisibilityChange = () => {
         if (document.visibilityState === "hidden") {
-          if (fallbackTimer) {
-            window.clearTimeout(fallbackTimer);
-          }
-          document.removeEventListener("visibilitychange", handleVisibilityChange);
+          cancelFallback();
         }
       };
 
+      const handleBlur = () => {
+        cancelFallback();
+      };
+
       document.addEventListener("visibilitychange", handleVisibilityChange);
+      window.addEventListener("blur", handleBlur);
 
       fallbackTimer = window.setTimeout(() => {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        cancelFallback();
         launchWebShare();
-      }, 1200);
+      }, 2600);
 
-      const anchor = document.createElement("a");
-      anchor.href = whatsappDeepLink;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
+      window.location.assign(whatsappDeepLink);
 
       window.setTimeout(() => {
-        if (fallbackTimer) {
-          window.clearTimeout(fallbackTimer);
-        }
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-      }, 4000);
+        cancelFallback();
+      }, 6000);
 
       return;
     }
