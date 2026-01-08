@@ -153,7 +153,6 @@ export default function UniversalShareBar({
     cleanup: null,
     timer: null,
     secondaryTimer: null,
-    forcedTimer: null,
     handleVisibilityChange: null,
     handleBlur: null,
   });
@@ -264,9 +263,6 @@ export default function UniversalShareBar({
     if (attempt.secondaryTimer) {
       window.clearTimeout(attempt.secondaryTimer);
     }
-    if (attempt.forcedTimer) {
-      window.clearTimeout(attempt.forcedTimer);
-    }
     if (attempt.cleanup) {
       attempt.cleanup();
     } else {
@@ -281,7 +277,6 @@ export default function UniversalShareBar({
       cleanup: null,
       timer: null,
       secondaryTimer: null,
-      forcedTimer: null,
       handleVisibilityChange: null,
       handleBlur: null,
     };
@@ -290,22 +285,24 @@ export default function UniversalShareBar({
     }
   };
 
-  const launchWhatsAppDesktop = (href) => {
+  const launchWhatsAppDesktop = (href, delayMs = 0) => {
     if (!href) return;
-    try {
-      const anchor = document.createElement("a");
-      anchor.href = href;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-    } catch (_error) {
+    window.setTimeout(() => {
       try {
-        window.location.assign(href);
-      } catch (_assignError) {
-        // ignore
+        const anchor = document.createElement("a");
+        anchor.href = href;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+      } catch (_error) {
+        try {
+          window.location.assign(href);
+        } catch (_assignError) {
+          // ignore
+        }
       }
-    }
+    }, delayMs);
   };
 
   const triggerDesktopWhatsApp = (encodedShareText, shareText) => {
@@ -330,23 +327,19 @@ export default function UniversalShareBar({
       try {
         window.open(`https://wa.me/?text=${encodedShareText}&app_absent=0`, "_blank", "noopener,noreferrer");
       } catch (_error) {
-        // ignore
+        try {
+          window.location.href = `https://wa.me/?text=${encodedShareText}&app_absent=0`;
+        } catch (_hrefError) {
+          // ignore
+        }
       }
-    }, 6500);
+    }, 8000);
 
     launchWhatsAppDesktop(whatsappDeepLink);
 
     const secondaryTimer = window.setTimeout(() => {
-      launchWhatsAppDesktop(`whatsapp://send/?text=${encodedShareText}`);
-    }, 550);
-
-    const forcedTimer = window.setTimeout(() => {
-      try {
-        window.location.assign(whatsappDeepLink);
-      } catch (_error) {
-        // ignore
-      }
-    }, 1600);
+      launchWhatsAppDesktop(`whatsapp://send/?text=${encodedShareText}`, 0);
+    }, 400);
 
     whatsappDesktopAttemptRef.current = {
       cleanup: () => {
@@ -355,7 +348,6 @@ export default function UniversalShareBar({
       },
       timer,
       secondaryTimer,
-      forcedTimer,
       handleVisibilityChange,
       handleBlur,
     };
