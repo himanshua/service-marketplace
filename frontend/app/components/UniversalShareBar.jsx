@@ -222,10 +222,67 @@ export default function UniversalShareBar({
       attemptCopy(payload.copy);
     }
     const targetUrl = payload.url || `${shareBaseUrl}/${shareKey}`;
+    const shareTitle = payload.title || payload.label || "AheadTerra";
     const shareHref = platform.buildUrl({
       url: targetUrl,
-      title: payload.title || payload.label || "AheadTerra",
+      title: shareTitle,
     });
+
+    if (platformKey === "whatsapp") {
+      const shareText = `${shareTitle} ${targetUrl}`.trim();
+      const encodedShareText = encodeURIComponent(shareText);
+      const whatsappDeepLink = `whatsapp://send?text=${encodedShareText}`;
+      const whatsappWebUrl = `https://api.whatsapp.com/send?text=${encodedShareText}`;
+      const isMobileDevice = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
+      const launchWebShare = () => window.open(whatsappWebUrl, "_blank", "noopener,noreferrer");
+
+      if (isMobileDevice) {
+        const fallbackTimer = window.setTimeout(() => {
+          window.location.href = whatsappWebUrl;
+        }, 900);
+
+        window.location.href = whatsappDeepLink;
+
+        window.setTimeout(() => {
+          window.clearTimeout(fallbackTimer);
+        }, 2000);
+        return;
+      }
+
+      let fallbackTimer = null;
+      const handleVisibilityChange = () => {
+        if (document.visibilityState === "hidden") {
+          if (fallbackTimer) {
+            window.clearTimeout(fallbackTimer);
+          }
+          document.removeEventListener("visibilitychange", handleVisibilityChange);
+        }
+      };
+
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+
+      fallbackTimer = window.setTimeout(() => {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        launchWebShare();
+      }, 1200);
+
+      const anchor = document.createElement("a");
+      anchor.href = whatsappDeepLink;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+
+      window.setTimeout(() => {
+        if (fallbackTimer) {
+          window.clearTimeout(fallbackTimer);
+        }
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }, 4000);
+
+      return;
+    }
+
     window.open(shareHref, "_blank", "noopener,noreferrer");
   };
 
