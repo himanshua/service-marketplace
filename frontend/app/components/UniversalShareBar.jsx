@@ -249,12 +249,18 @@ export default function UniversalShareBar({
 
       let fallbackTimer = null;
 
+      const cleanupListeners = () => {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        window.removeEventListener("blur", handleBlur);
+        window.removeEventListener("focus", handleFocus);
+      };
+
       const cancelFallback = () => {
         if (fallbackTimer) {
           window.clearTimeout(fallbackTimer);
+          fallbackTimer = null;
         }
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-        window.removeEventListener("blur", handleBlur);
+        cleanupListeners();
       };
 
       const handleVisibilityChange = () => {
@@ -267,13 +273,23 @@ export default function UniversalShareBar({
         cancelFallback();
       };
 
+      const handleFocus = () => {
+        if (!document.hidden) {
+          cancelFallback();
+        }
+      };
+
       document.addEventListener("visibilitychange", handleVisibilityChange);
       window.addEventListener("blur", handleBlur);
+      window.addEventListener("focus", handleFocus);
 
       fallbackTimer = window.setTimeout(() => {
-        cancelFallback();
-        window.open(`https://web.whatsapp.com/send?text=${encodedShareText}`, "_blank", "noopener,noreferrer");
-      }, 1400);
+        cleanupListeners();
+        const shouldOpenWeb = document.visibilityState === "visible" && document.hasFocus();
+        if (shouldOpenWeb) {
+          window.open(`https://web.whatsapp.com/send?text=${encodedShareText}`, "_blank", "noopener,noreferrer");
+        }
+      }, 5200);
 
       const anchor = document.createElement("a");
       anchor.href = whatsappDeepLink;
@@ -284,7 +300,7 @@ export default function UniversalShareBar({
 
       window.setTimeout(() => {
         cancelFallback();
-      }, 4500);
+      }, 8000);
 
       return;
     }
