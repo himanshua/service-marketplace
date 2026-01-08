@@ -325,12 +325,15 @@ export default function UniversalShareBar({
       window.addEventListener("focus", handleFocus);
 
       const fallbackTimer = window.setTimeout(() => {
+        const browserStillActive = document.visibilityState === "visible" && document.hasFocus();
         clearDesktopWhatsappAttempt(false);
-        setDesktopWhatsappFallback({
-          encodedText: encodedShareText,
-          choiceKey: shareKey,
-          payloadSnapshot: payload,
-        });
+        if (browserStillActive) {
+          setDesktopWhatsappFallback({
+            encodedText: encodedShareText,
+            choiceKey: shareKey,
+            payloadSnapshot: payload,
+          });
+        }
       }, 8200);
 
       const finalizer = window.setTimeout(() => {
