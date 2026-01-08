@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
@@ -149,14 +149,6 @@ export default function UniversalShareBar({
   const [pendingPlatform, setPendingPlatform] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState("");
-  const [whatsappFallback, setWhatsAppFallback] = useState(null);
-  const whatsappDesktopAttemptRef = useRef({
-    cleanup: null,
-    timer: null,
-    secondaryTimer: null,
-    handleVisibilityChange: null,
-    handleBlur: null,
-  });
 
   const normalizedChoices = useMemo(
     () =>
@@ -221,112 +213,6 @@ export default function UniversalShareBar({
       setCopyFeedback("Copy failed. Use Ctrl+C to paste manually.");
     }
   };
-
-  const clearWhatsAppDesktopAttempt = (shouldResetFallback = true) => {
-    const attempt = whatsappDesktopAttemptRef.current;
-    if (attempt.timer) {
-      window.clearTimeout(attempt.timer);
-    }
-    if (attempt.secondaryTimer) {
-      window.clearTimeout(attempt.secondaryTimer);
-    }
-    if (attempt.cleanup) {
-      attempt.cleanup();
-    } else {
-      if (attempt.handleVisibilityChange) {
-        document.removeEventListener("visibilitychange", attempt.handleVisibilityChange);
-      }
-      if (attempt.handleBlur) {
-        window.removeEventListener("blur", attempt.handleBlur);
-      }
-    }
-    whatsappDesktopAttemptRef.current = {
-      cleanup: null,
-      timer: null,
-      secondaryTimer: null,
-      handleVisibilityChange: null,
-      handleBlur: null,
-    };
-    if (shouldResetFallback) {
-      setWhatsAppFallback(null);
-    }
-  };
-
-  const openWhatsAppProtocol = (href) => {
-    try {
-      const iframe = document.createElement("iframe");
-      iframe.style.display = "none";
-      iframe.src = href;
-      document.body.appendChild(iframe);
-      window.setTimeout(() => {
-        if (iframe.parentNode) {
-          iframe.parentNode.removeChild(iframe);
-        }
-      }, 1800);
-    } catch (_error) {
-      window.location.assign(href);
-    }
-  };
-
-  const triggerDesktopWhatsApp = (encodedShareText, shareText) => {
-    clearWhatsAppDesktopAttempt();
-    const whatsappDeepLink = `whatsapp://send?text=${encodedShareText}`;
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        clearWhatsAppDesktopAttempt();
-      }
-    };
-
-    const handleBlur = () => {
-      clearWhatsAppDesktopAttempt();
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("blur", handleBlur);
-
-    const timer = window.setTimeout(() => {
-      clearWhatsAppDesktopAttempt(false);
-      setWhatsAppFallback({
-        encodedText: encodedShareText,
-        shareText,
-        webUrl: `https://wa.me/?text=${encodedShareText}&app_absent=0`,
-      });
-    }, 4200);
-
-    openWhatsAppProtocol(whatsappDeepLink);
-
-    const secondaryTimer = window.setTimeout(() => {
-      openWhatsAppProtocol(`whatsapp://send/?text=${encodedShareText}`);
-    }, 900);
-
-    whatsappDesktopAttemptRef.current = {
-      cleanup: () => {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-        window.removeEventListener("blur", handleBlur);
-      },
-      timer,
-      secondaryTimer,
-      handleVisibilityChange,
-      handleBlur,
-    };
-  };
-
-  const handleOpenWebWhatsApp = () => {
-    if (!whatsappFallback) return;
-    window.open(whatsappFallback.webUrl, "_blank", "noopener,noreferrer");
-    setWhatsAppFallback(null);
-  };
-
-  const handleRetryDesktopWhatsApp = () => {
-    if (!whatsappFallback) return;
-    triggerDesktopWhatsApp(whatsappFallback.encodedText, whatsappFallback.shareText);
-  };
-
-  useEffect(() => () => {
-    clearWhatsAppDesktopAttempt();
-  }, []);
-
   const openShare = (platformKey, shareKey) => {
     const platform = platformMeta[platformKey];
     const payload = shareImages[shareKey];
@@ -361,7 +247,45 @@ export default function UniversalShareBar({
         return;
       }
 
-      triggerDesktopWhatsApp(encodedShareText, shareText);
+      let fallbackTimer = null;
+
+      const cancelFallback = () => {
+        if (fallbackTimer) {
+          window.clearTimeout(fallbackTimer);
+        }
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        window.removeEventListener("blur", handleBlur);
+      };
+
+      const handleVisibilityChange = () => {
+        if (document.visibilityState === "hidden") {
+          cancelFallback();
+        }
+      };
+
+      const handleBlur = () => {
+        cancelFallback();
+      };
+
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+      window.addEventListener("blur", handleBlur);
+
+      fallbackTimer = window.setTimeout(() => {
+        cancelFallback();
+        window.open(`https://web.whatsapp.com/send?text=${encodedShareText}`, "_blank", "noopener,noreferrer");
+      }, 1400);
+
+      const anchor = document.createElement("a");
+      anchor.href = whatsappDeepLink;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+
+      window.setTimeout(() => {
+        cancelFallback();
+      }, 4500);
+
       return;
     }
 
@@ -435,24 +359,6 @@ export default function UniversalShareBar({
 
       {showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
       {copyFeedback && <span style={styles.feedbackText}>{copyFeedback}</span>}
-      {whatsappFallback && (
-        <div style={styles.whatsappFallbackBox}>
-          <span style={styles.whatsappFallbackMessage}>
-            WhatsApp Desktop did not respond. Chrome usually shows an Open WhatsApp prompt near the address bar—choose it if you see it.
-          </span>
-          <div style={styles.whatsappFallbackActions}>
-            <button type="button" style={styles.fallbackActionBtn} onClick={handleRetryDesktopWhatsApp}>
-              Try again
-            </button>
-            <button type="button" style={styles.fallbackActionBtn} onClick={handleOpenWebWhatsApp}>
-              Open Web WhatsApp
-            </button>
-            <button type="button" style={styles.dismissFallbackBtn} onClick={() => setWhatsAppFallback(null)}>
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
 
       {pendingPlatform && (
         <div style={styles.backdrop} onClick={() => setPendingPlatform(null)}>
@@ -612,40 +518,5 @@ const styles = {
     fontSize: 12,
     fontWeight: 600,
     cursor: "pointer",
-  },
-  whatsappFallbackBox: {
-    marginTop: 6,
-    padding: "10px 12px",
-    borderRadius: 8,
-    background: "#fef3c7",
-    border: "1px solid #f59e0b",
-    color: "#92400e",
-    fontSize: 12,
-    display: "flex",
-    flexDirection: "column",
-    gap: 8,
-    alignItems: "flex-start",
-  },
-  whatsappFallbackMessage: { fontWeight: 600 },
-  whatsappFallbackActions: { display: "flex", gap: 8, flexWrap: "wrap" },
-  fallbackActionBtn: {
-    border: "1px solid #f59e0b",
-    background: "#fff7ed",
-    color: "#b45309",
-    borderRadius: 999,
-    padding: "4px 10px",
-    fontSize: 12,
-    fontWeight: 600,
-    cursor: "pointer",
-  },
-  dismissFallbackBtn: {
-    border: "none",
-    background: "transparent",
-    color: "#92400e",
-    fontSize: 12,
-    fontWeight: 600,
-    cursor: "pointer",
-    textDecoration: "underline",
-    padding: 0,
   },
 };
