@@ -287,7 +287,7 @@ export default function UniversalShareBar({
 
   const launchWhatsAppDesktop = (href, delayMs = 0) => {
     if (!href) return;
-    window.setTimeout(() => {
+    const trigger = () => {
       try {
         const anchor = document.createElement("a");
         anchor.href = href;
@@ -297,12 +297,19 @@ export default function UniversalShareBar({
         document.body.removeChild(anchor);
       } catch (_error) {
         try {
-          window.location.assign(href);
+          window.location.href = href;
         } catch (_assignError) {
           // ignore
         }
       }
-    }, delayMs);
+    };
+
+    if (delayMs > 0) {
+      window.setTimeout(trigger, delayMs);
+      return;
+    }
+
+    trigger();
   };
 
   const triggerDesktopWhatsApp = (encodedShareText, shareText) => {
