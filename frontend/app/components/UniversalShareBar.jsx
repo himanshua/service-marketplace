@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
@@ -149,6 +149,14 @@ export default function UniversalShareBar({
   const [pendingPlatform, setPendingPlatform] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState("");
+  const [desktopWhatsappFallback, setDesktopWhatsappFallback] = useState(null);
+  const desktopWhatsappRef = useRef({
+    timer: null,
+    finalizer: null,
+    handleVisibilityChange: null,
+    handleBlur: null,
+    handleFocus: null,
+  });
 
   const normalizedChoices = useMemo(
     () =>
@@ -213,9 +221,55 @@ export default function UniversalShareBar({
       setCopyFeedback("Copy failed. Use Ctrl+C to paste manually.");
     }
   };
-  const openShare = (platformKey, shareKey) => {
+  const clearDesktopWhatsappAttempt = (shouldClearMessage = true) => {
+    const current = desktopWhatsappRef.current;
+    if (current.timer) {
+      window.clearTimeout(current.timer);
+    }
+    if (current.finalizer) {
+      window.clearTimeout(current.finalizer);
+    }
+    if (current.handleVisibilityChange) {
+      document.removeEventListener("visibilitychange", current.handleVisibilityChange);
+    }
+    if (current.handleBlur) {
+      window.removeEventListener("blur", current.handleBlur);
+    }
+    if (current.handleFocus) {
+      window.removeEventListener("focus", current.handleFocus);
+    }
+    desktopWhatsappRef.current = {
+      timer: null,
+      finalizer: null,
+      handleVisibilityChange: null,
+      handleBlur: null,
+      handleFocus: null,
+    };
+    if (shouldClearMessage) {
+      setDesktopWhatsappFallback(null);
+    }
+  };
+
+  useEffect(() => () => {
+    clearDesktopWhatsappAttempt();
+  }, []);
+
+  const handleOpenWebWhatsapp = () => {
+    if (!desktopWhatsappFallback) return;
+    window.open(`https://web.whatsapp.com/send?text=${desktopWhatsappFallback.encodedText}`, "_blank", "noopener,noreferrer");
+    setDesktopWhatsappFallback(null);
+  };
+
+  const handleRetryDesktopWhatsapp = () => {
+    if (!desktopWhatsappFallback) return;
+    setDesktopWhatsappFallback(null);
+    clearDesktopWhatsappAttempt();
+    openShare("whatsapp", desktopWhatsappFallback.choiceKey, desktopWhatsappFallback.payloadSnapshot);
+  };
+
+  const openShare = (platformKey, shareKey, payloadSnapshot) => {
     const platform = platformMeta[platformKey];
-    const payload = shareImages[shareKey];
+    const payload = payloadSnapshot || shareImages[shareKey];
     if (!platform || !payload) return;
     if (payload.copy) {
       attemptCopy(payload.copy);
@@ -247,35 +301,21 @@ export default function UniversalShareBar({
         return;
       }
 
-      let fallbackTimer = null;
-
-      const cleanupListeners = () => {
-        document.removeEventListener("visibilitychange", handleVisibilityChange);
-        window.removeEventListener("blur", handleBlur);
-        window.removeEventListener("focus", handleFocus);
-      };
-
-      const cancelFallback = () => {
-        if (fallbackTimer) {
-          window.clearTimeout(fallbackTimer);
-          fallbackTimer = null;
-        }
-        cleanupListeners();
-      };
+      clearDesktopWhatsappAttempt();
 
       const handleVisibilityChange = () => {
         if (document.visibilityState === "hidden") {
-          cancelFallback();
+          clearDesktopWhatsappAttempt();
         }
       };
 
       const handleBlur = () => {
-        cancelFallback();
+        clearDesktopWhatsappAttempt();
       };
 
       const handleFocus = () => {
         if (!document.hidden) {
-          cancelFallback();
+          clearDesktopWhatsappAttempt();
         }
       };
 
@@ -283,13 +323,26 @@ export default function UniversalShareBar({
       window.addEventListener("blur", handleBlur);
       window.addEventListener("focus", handleFocus);
 
-      fallbackTimer = window.setTimeout(() => {
-        cleanupListeners();
-        const shouldOpenWeb = document.visibilityState === "visible" && document.hasFocus();
-        if (shouldOpenWeb) {
-          window.open(`https://web.whatsapp.com/send?text=${encodedShareText}`, "_blank", "noopener,noreferrer");
-        }
+      const fallbackTimer = window.setTimeout(() => {
+        clearDesktopWhatsappAttempt(false);
+        setDesktopWhatsappFallback({
+          encodedText: encodedShareText,
+          choiceKey: shareKey,
+          payloadSnapshot: payload,
+        });
       }, 5200);
+
+      const finalizer = window.setTimeout(() => {
+        clearDesktopWhatsappAttempt();
+      }, 15000);
+
+      desktopWhatsappRef.current = {
+        timer: fallbackTimer,
+        finalizer,
+        handleVisibilityChange,
+        handleBlur,
+        handleFocus,
+      };
 
       const anchor = document.createElement("a");
       anchor.href = whatsappDeepLink;
@@ -299,8 +352,8 @@ export default function UniversalShareBar({
       document.body.removeChild(anchor);
 
       window.setTimeout(() => {
-        cancelFallback();
-      }, 8000);
+        clearDesktopWhatsappAttempt();
+      }, 18000);
 
       return;
     }
@@ -375,6 +428,24 @@ export default function UniversalShareBar({
 
       {showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
       {copyFeedback && <span style={styles.feedbackText}>{copyFeedback}</span>}
+      {desktopWhatsappFallback && (
+        <div style={styles.whatsappFallbackBox}>
+          <span style={styles.whatsappFallbackMessage}>
+            WhatsApp did not launch automatically. Choose “Try again” to relaunch the desktop app or “Open Web WhatsApp” instead.
+          </span>
+          <div style={styles.whatsappFallbackActions}>
+            <button type="button" style={styles.fallbackActionBtn} onClick={handleRetryDesktopWhatsapp}>
+              Try again
+            </button>
+            <button type="button" style={styles.fallbackActionBtn} onClick={handleOpenWebWhatsapp}>
+              Open Web WhatsApp
+            </button>
+            <button type="button" style={styles.dismissFallbackBtn} onClick={() => setDesktopWhatsappFallback(null)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {pendingPlatform && (
         <div style={styles.backdrop} onClick={() => setPendingPlatform(null)}>
@@ -534,5 +605,40 @@ const styles = {
     fontSize: 12,
     fontWeight: 600,
     cursor: "pointer",
+  },
+  whatsappFallbackBox: {
+    marginTop: 6,
+    padding: "10px 12px",
+    borderRadius: 8,
+    background: "#fef3c7",
+    border: "1px solid #f59e0b",
+    color: "#92400e",
+    fontSize: 12,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+    alignItems: "flex-start",
+  },
+  whatsappFallbackMessage: { fontWeight: 600, lineHeight: 1.4 },
+  whatsappFallbackActions: { display: "flex", gap: 8, flexWrap: "wrap" },
+  fallbackActionBtn: {
+    border: "1px solid #f59e0b",
+    background: "#fff7ed",
+    color: "#b45309",
+    borderRadius: 999,
+    padding: "4px 10px",
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+  dismissFallbackBtn: {
+    border: "none",
+    background: "transparent",
+    color: "#92400e",
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: "pointer",
+    textDecoration: "underline",
+    padding: 0,
   },
 };
