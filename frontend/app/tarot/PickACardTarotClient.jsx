@@ -1017,7 +1017,7 @@ export default function PickACardTarotClient() {
                         <div
                           style={{
                             width: "100%",
-                            aspectRatio: "3 / 5",
+                            aspectRatio: "3 / 5.75",
                             borderRadius: 16,
                             overflow: "hidden",
                             boxShadow: "0 10px 28px rgba(0,0,0,0.18)",
@@ -1054,7 +1054,7 @@ export default function PickACardTarotClient() {
                                 background: "#f9fafb",
                                 borderRadius: 16,
                                 border: "1px solid rgba(209,213,219,0.6)",
-                                height: 220,
+                                height: 253,
                               }
                             : {
                                 width: "100%",
@@ -1066,7 +1066,7 @@ export default function PickACardTarotClient() {
                                 background: "#f9fafb",
                                 borderRadius: 16,
                                 border: "1px solid rgba(209,213,219,0.6)",
-                                height: 210,
+                                height: 242,
                               }
                         }
                       >
