@@ -980,26 +980,36 @@ export default function PickACardTarotClient() {
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: isCompactLayout
-                        ? "minmax(120px, 0.42fr) minmax(0, 0.58fr)"
-                        : "minmax(140px, 0.32fr) minmax(0, 0.68fr)",
-                      gap: isCompactLayout ? 14 : 20,
+                      gap: isCompactLayout ? 12 : 20,
                       alignItems: "stretch",
+                      ...(isCompactLayout
+                        ? {
+                            gridTemplateColumns: "1fr",
+                            gridTemplateRows: "minmax(0, auto) minmax(0, auto)",
+                          }
+                        : {
+                            gridTemplateColumns: "minmax(140px, 0.32fr) minmax(0, 0.68fr)",
+                          }),
                     }}
                   >
                     {card.imageUrl ? (
                       <div
                         style={{
                           width: "100%",
-                          maxWidth: isCompactLayout ? 190 : 165,
+                          maxWidth: isCompactLayout ? "min(240px, 80vw)" : 165,
                           minWidth: 108,
                           display: "flex",
                           justifyContent: "center",
+                          alignItems: "center",
+                          margin: isCompactLayout ? "0 auto" : 0,
+                          height: isCompactLayout ? "70vh" : "auto",
                         }}
                       >
                         <div
                           style={{
-                            width: "100%",
+                            width: isCompactLayout ? "auto" : "100%",
+                            height: isCompactLayout ? "100%" : "auto",
+                            maxHeight: "100%",
                             aspectRatio: "3 / 5",
                             borderRadius: 16,
                             overflow: "hidden",
@@ -1026,7 +1036,7 @@ export default function PickACardTarotClient() {
                       <div
                         style={{
                           width: "100%",
-                          maxWidth: isCompactLayout ? 190 : 165,
+                          maxWidth: isCompactLayout ? "min(240px, 80vw)" : 165,
                           minWidth: 108,
                           display: "flex",
                           alignItems: "center",
@@ -1034,7 +1044,8 @@ export default function PickACardTarotClient() {
                           background: "#f9fafb",
                           borderRadius: 16,
                           border: "1px solid rgba(209,213,219,0.6)",
-                          height: isCompactLayout ? 240 : 210,
+                          height: isCompactLayout ? "70vh" : 210,
+                          margin: isCompactLayout ? "0 auto" : 0,
                         }}
                       >
                         <span aria-hidden="true" style={{ fontSize: "2rem" }}>{getCardEmoji(card)}</span>
@@ -1046,6 +1057,7 @@ export default function PickACardTarotClient() {
                         flexDirection: "column",
                         gap: 12,
                         textAlign: "left",
+                        marginTop: isCompactLayout ? 4 : 0,
                       }}
                     >
                       <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
