@@ -754,13 +754,11 @@ export default function PickACardTarotClient() {
     <main
       style={{
         minHeight: "100vh",
-        padding: "24px 16px 70px",
+        padding: "24px clamp(12px, 3vw, 48px) 70px",
         background: "radial-gradient(circle at top, #eef2ff 0%, #f8fafc 45%, #ffffff 100%)",
-        display: "flex",
-        justifyContent: "center",
       }}
     >
-      <div style={{ width: "100%", maxWidth: 960, margin: "0 auto" }}>
+      <div style={{ width: "100%", maxWidth: "min(1160px, 96vw)", margin: "0 auto" }}>
         <header style={{ marginBottom: 16 }}>
           <div
             style={{
@@ -787,7 +785,7 @@ export default function PickACardTarotClient() {
           </div>
           <p
             style={{
-              maxWidth: 660,
+              maxWidth: "min(820px, 92vw)",
               margin: "0",
               color: "#374151",
               lineHeight: 1.5,
@@ -798,7 +796,7 @@ export default function PickACardTarotClient() {
           </p>
           <p
             style={{
-              maxWidth: 660,
+              maxWidth: "min(820px, 92vw)",
               margin: "6px 0 0",
               color: "#4338ca",
               lineHeight: 1.5,
@@ -809,7 +807,7 @@ export default function PickACardTarotClient() {
           </p>
           <p
             style={{
-              maxWidth: 660,
+              maxWidth: "min(820px, 92vw)",
               margin: "4px 0 0",
               color: "#6b21a8",
               lineHeight: 1.5,
@@ -824,11 +822,11 @@ export default function PickACardTarotClient() {
           style={{
             background: "rgba(255,255,255,0.82)",
             borderRadius: 20,
-            padding: "20px 18px",
+            padding: "20px clamp(14px, 2.4vw, 24px)",
             boxShadow: "0 18px 48px rgba(99, 102, 241, 0.1)",
             border: "1px solid rgba(129, 140, 248, 0.14)",
             backdropFilter: "blur(6px)",
-            maxWidth: 960,
+            maxWidth: "min(1100px, 96vw)",
             margin: "0 auto",
           }}
         >
@@ -1136,7 +1134,7 @@ export default function PickACardTarotClient() {
 
           <KeywordsHighlight cards={cards} />
 
-          <div style={{ margin: "20px auto 22px", maxWidth: 900 }} ref={unlockSectionRef}>
+          <div style={{ margin: "20px auto 22px", maxWidth: "min(1020px, 94vw)" }} ref={unlockSectionRef}>
             <div
               style={{
                 display: "grid",
@@ -1261,7 +1259,7 @@ export default function PickACardTarotClient() {
               alignItems: "center",
             }}
           >
-            <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: 620 }}>
+            <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: "min(760px, 92vw)" }}>
               Keep notes in your journal or share reflections inside AheadTerra's feedback space. This beta will evolve with custom spreads and card art—send ideas and I will weave them into the next release.
             </p>
             <Link
