@@ -268,10 +268,12 @@ export default function PickACardTarotClient() {
   const [showThemePicker, setShowThemePicker] = useState(false);
   const [activeTheme, setActiveTheme] = useState(null);
   const [shareBaseUrl, setShareBaseUrl] = useState("https://aheadterra.com");
+  const [shouldAutoScrollResults, setShouldAutoScrollResults] = useState(false);
 
   const paypalContainerRef = useRef(null);
   const unlockSectionRef = useRef(null);
   const sessionTokenInputRef = useRef(null);
+  const resultsSectionRef = useRef(null);
 
   const drawCards = useCallback(
     async (key, overrideSessionToken, options = {}) => {
@@ -303,8 +305,10 @@ export default function PickACardTarotClient() {
       setStatusMessage("");
       if (spread === "quick") {
         setActiveTheme(themeKey ? TAROT_THEME_LOOKUP[themeKey] || null : null);
+        setShouldAutoScrollResults(true);
       } else {
         setActiveTheme(null);
+        setShouldAutoScrollResults(false);
       }
 
       try {
@@ -327,6 +331,7 @@ export default function PickACardTarotClient() {
             setActiveTheme(null);
           }
           setErrorMessage(payload?.message || "Unable to reach the tarot deck. Please try again soon.");
+          setShouldAutoScrollResults(false);
           return;
         }
 
@@ -353,6 +358,7 @@ export default function PickACardTarotClient() {
           setActiveTheme(null);
         }
         setErrorMessage("Deck is offline right now. Retry in a moment.");
+        setShouldAutoScrollResults(false);
       } finally {
         setShuffling(false);
       }
@@ -368,6 +374,19 @@ export default function PickACardTarotClient() {
     setErrorMessage("");
     setActiveTheme(null);
   }, []);
+
+  useEffect(() => {
+    if (!shouldAutoScrollResults || shuffling || cards.length === 0) {
+      return;
+    }
+    const target = resultsSectionRef.current;
+    if (target) {
+      window.requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    setShouldAutoScrollResults(false);
+  }, [cards, shuffling, shouldAutoScrollResults]);
 
   useEffect(() => {
     if (!PAYPAL_CLIENT_ID) {
@@ -902,6 +921,7 @@ export default function PickACardTarotClient() {
           </div>
 
           <div
+            ref={resultsSectionRef}
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
