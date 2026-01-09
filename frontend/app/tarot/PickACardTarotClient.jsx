@@ -221,7 +221,7 @@ function KeywordsHighlight({ cards }) {
     <div
       style={{
         marginTop: 16,
-        padding: "12px 16px",
+        padding: "10px 14px",
         borderRadius: 10,
         background: "#f3f4f6",
         color: "#111827",
@@ -229,25 +229,12 @@ function KeywordsHighlight({ cards }) {
         lineHeight: 1.5,
       }}
     >
-      <strong style={{ fontSize: "0.9rem", letterSpacing: "0.08em" }}>Themes in play:</strong>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-        {mergedKeywords.map((keyword) => (
-          <span
-            key={keyword}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "6px 12px",
-              borderRadius: 999,
-              background: "#e0e7ff",
-              color: "#3730a3",
-              fontSize: "0.85rem",
-            }}
-          >
-            {keyword}
-          </span>
-        ))}
-      </div>
+      <p style={{ margin: 0, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <strong style={{ fontSize: "0.9rem", letterSpacing: "0.08em" }}>Themes in play:</strong>
+        <span style={{ display: "inline", color: "#3730a3", fontSize: "0.9rem" }}>
+          {mergedKeywords.join(" · ")}
+        </span>
+      </p>
     </div>
   );
 }
@@ -992,22 +979,22 @@ export default function PickACardTarotClient() {
                 >
                   <div
                     style={{
-                      display: "flex",
-                      flexDirection: isCompactLayout ? "column" : "row",
-                      gap: isCompactLayout ? 16 : 20,
-                      alignItems: isCompactLayout ? "center" : "flex-start",
+                      display: "grid",
+                      gridTemplateColumns: isCompactLayout
+                        ? "minmax(120px, 0.42fr) minmax(0, 0.58fr)"
+                        : "minmax(140px, 0.32fr) minmax(0, 0.68fr)",
+                      gap: isCompactLayout ? 14 : 20,
+                      alignItems: "stretch",
                     }}
                   >
                     {card.imageUrl ? (
                       <div
                         style={{
-                          flex: isCompactLayout ? "0 0 auto" : "0 0 28%",
-                          minWidth: isCompactLayout ? 0 : 108,
-                          maxWidth: isCompactLayout ? 240 : 165,
-                          width: isCompactLayout ? "70%" : undefined,
+                          width: "100%",
+                          maxWidth: isCompactLayout ? 190 : 165,
+                          minWidth: 108,
                           display: "flex",
                           justifyContent: "center",
-                          margin: isCompactLayout ? "0 auto" : 0,
                         }}
                       >
                         <div
@@ -1038,18 +1025,16 @@ export default function PickACardTarotClient() {
                     ) : (
                       <div
                         style={{
-                          flex: isCompactLayout ? "0 0 auto" : "0 0 28%",
-                          minWidth: isCompactLayout ? 0 : 108,
-                          maxWidth: isCompactLayout ? 240 : 165,
-                          width: isCompactLayout ? "70%" : undefined,
+                          width: "100%",
+                          maxWidth: isCompactLayout ? 190 : 165,
+                          minWidth: 108,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
                           background: "#f9fafb",
                           borderRadius: 16,
                           border: "1px solid rgba(209,213,219,0.6)",
-                          height: isCompactLayout ? 260 : 210,
-                          margin: isCompactLayout ? "0 auto" : 0,
+                          height: isCompactLayout ? 240 : 210,
                         }}
                       >
                         <span aria-hidden="true" style={{ fontSize: "2rem" }}>{getCardEmoji(card)}</span>
@@ -1057,12 +1042,10 @@ export default function PickACardTarotClient() {
                     )}
                     <div
                       style={{
-                        flex: "1 1 0",
                         display: "flex",
                         flexDirection: "column",
                         gap: 12,
-                        alignItems: isCompactLayout ? "center" : "flex-start",
-                        textAlign: isCompactLayout ? "center" : "left",
+                        textAlign: "left",
                       }}
                     >
                       <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
@@ -1085,7 +1068,7 @@ export default function PickACardTarotClient() {
                           display: "flex",
                           flexWrap: "wrap",
                           gap: 10,
-                          justifyContent: isCompactLayout ? "center" : "flex-start",
+                          justifyContent: "flex-start",
                         }}
                       >
                         <span
@@ -1139,7 +1122,7 @@ export default function PickACardTarotClient() {
                           </span>
                         )}
                       </div>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: isCompactLayout ? 520 : "100%" }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         <p style={{ color: "#111827", fontSize: "1rem", lineHeight: 1.65, margin: 0 }}>{card.interpretation}</p>
                         {card.interpretationTranslations?.es && (
                           <p style={{ color: "#312e81", fontSize: "0.92rem", lineHeight: 1.55, margin: 0 }}>
