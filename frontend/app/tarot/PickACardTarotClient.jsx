@@ -760,7 +760,7 @@ export default function PickACardTarotClient() {
         justifyContent: "center",
       }}
     >
-      <div style={{ width: "100%", maxWidth: 1040 }}>
+      <div style={{ width: "100%", maxWidth: 960, margin: "0 auto" }}>
         <header style={{ marginBottom: 16 }}>
           <div
             style={{
@@ -787,7 +787,7 @@ export default function PickACardTarotClient() {
           </div>
           <p
             style={{
-              maxWidth: 720,
+              maxWidth: 660,
               margin: "0",
               color: "#374151",
               lineHeight: 1.5,
@@ -798,7 +798,7 @@ export default function PickACardTarotClient() {
           </p>
           <p
             style={{
-              maxWidth: 720,
+              maxWidth: 660,
               margin: "6px 0 0",
               color: "#4338ca",
               lineHeight: 1.5,
@@ -809,7 +809,7 @@ export default function PickACardTarotClient() {
           </p>
           <p
             style={{
-              maxWidth: 720,
+              maxWidth: 660,
               margin: "4px 0 0",
               color: "#6b21a8",
               lineHeight: 1.5,
@@ -828,6 +828,8 @@ export default function PickACardTarotClient() {
             boxShadow: "0 18px 48px rgba(99, 102, 241, 0.1)",
             border: "1px solid rgba(129, 140, 248, 0.14)",
             backdropFilter: "blur(6px)",
+            maxWidth: 960,
+            margin: "0 auto",
           }}
         >
           <div
@@ -1134,7 +1136,7 @@ export default function PickACardTarotClient() {
 
           <KeywordsHighlight cards={cards} />
 
-          <div style={{ margin: "20px auto 22px", maxWidth: 940 }} ref={unlockSectionRef}>
+          <div style={{ margin: "20px auto 22px", maxWidth: 900 }} ref={unlockSectionRef}>
             <div
               style={{
                 display: "grid",
@@ -1259,7 +1261,7 @@ export default function PickACardTarotClient() {
               alignItems: "center",
             }}
           >
-            <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: 680 }}>
+            <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: 620 }}>
               Keep notes in your journal or share reflections inside AheadTerra's feedback space. This beta will evolve with custom spreads and card art—send ideas and I will weave them into the next release.
             </p>
             <Link
@@ -1281,9 +1283,9 @@ export default function PickACardTarotClient() {
               <span aria-hidden="true">→</span>
             </Link>
           </footer>
-        </section>
+          <section
       </div>
-      {showThemePicker && (
+              maxWidth: 520,
         <div
           role="dialog"
           aria-modal="true"
