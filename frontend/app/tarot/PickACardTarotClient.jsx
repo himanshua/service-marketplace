@@ -1075,16 +1075,10 @@ export default function PickACardTarotClient() {
                     )}
                     <div
                       style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 12,
+                        display: isCompactLayout ? "block" : "flex",
+                        flexDirection: isCompactLayout ? undefined : "column",
+                        gap: isCompactLayout ? undefined : 12,
                         textAlign: "left",
-                        ...(isCompactLayout
-                          ? {
-                              overflow: "hidden",
-                              display: "block",
-                            }
-                          : {}),
                       }}
                     >
                       <span style={{ color: "#6b7280", fontSize: "0.76rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
