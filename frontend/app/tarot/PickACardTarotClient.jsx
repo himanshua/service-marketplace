@@ -447,6 +447,11 @@ export default function PickACardTarotClient() {
     setShowThemePicker(false);
   }, []);
 
+  const handleRepeatCurrentSpread = useCallback(() => {
+    const nextSpreadKey = spreadKey || "quick";
+    drawCards(nextSpreadKey);
+  }, [drawCards, spreadKey]);
+
   useEffect(() => {
     if (!PAYPAL_SDK_URL || typeof window === "undefined") return;
     const scriptId = "aheadterra-tarot-paypal-sdk";
@@ -754,11 +759,11 @@ export default function PickACardTarotClient() {
     <main
       style={{
         minHeight: "100vh",
-        padding: "24px clamp(12px, 3vw, 48px) 70px",
+        padding: "24px clamp(10px, 3vw, 56px) 70px",
         background: "radial-gradient(circle at top, #eef2ff 0%, #f8fafc 45%, #ffffff 100%)",
       }}
     >
-      <div style={{ width: "100%", maxWidth: "min(1160px, 96vw)", margin: "0 auto" }}>
+      <div style={{ width: "100%", maxWidth: "min(1240px, 98vw)", margin: "0 auto" }}>
         <header style={{ marginBottom: 16 }}>
           <div
             style={{
@@ -785,7 +790,7 @@ export default function PickACardTarotClient() {
           </div>
           <p
             style={{
-              maxWidth: "min(820px, 92vw)",
+              maxWidth: "min(880px, 95vw)",
               margin: "0",
               color: "#374151",
               lineHeight: 1.5,
@@ -796,7 +801,7 @@ export default function PickACardTarotClient() {
           </p>
           <p
             style={{
-              maxWidth: "min(820px, 92vw)",
+              maxWidth: "min(880px, 95vw)",
               margin: "6px 0 0",
               color: "#4338ca",
               lineHeight: 1.5,
@@ -807,7 +812,7 @@ export default function PickACardTarotClient() {
           </p>
           <p
             style={{
-              maxWidth: "min(820px, 92vw)",
+              maxWidth: "min(880px, 95vw)",
               margin: "4px 0 0",
               color: "#6b21a8",
               lineHeight: 1.5,
@@ -822,11 +827,11 @@ export default function PickACardTarotClient() {
           style={{
             background: "rgba(255,255,255,0.82)",
             borderRadius: 20,
-            padding: "20px clamp(14px, 2.4vw, 24px)",
+            padding: "20px clamp(14px, 2vw, 28px)",
             boxShadow: "0 18px 48px rgba(99, 102, 241, 0.1)",
             border: "1px solid rgba(129, 140, 248, 0.14)",
             backdropFilter: "blur(6px)",
-            maxWidth: "min(1100px, 96vw)",
+            maxWidth: "min(1180px, 98vw)",
             margin: "0 auto",
           }}
         >
@@ -1134,7 +1139,76 @@ export default function PickACardTarotClient() {
 
           <KeywordsHighlight cards={cards} />
 
-          <div style={{ margin: "20px auto 22px", maxWidth: "min(1020px, 94vw)" }} ref={unlockSectionRef}>
+          {(cards.length > 0 || shuffling) && (
+            <div
+              style={{
+                margin: "24px auto 12px",
+                padding: "18px clamp(14px, 3vw, 26px)",
+                borderRadius: 20,
+                background: "rgba(248,250,252,0.96)",
+                border: "1px solid rgba(148, 163, 184, 0.4)",
+                boxShadow: "0 20px 44px rgba(30, 41, 59, 0.16)",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 12,
+                justifyContent: "center",
+                alignItems: "stretch",
+                maxWidth: "min(880px, 96vw)",
+              }}
+            >
+              <button
+                type="button"
+                onClick={openQuickThemePicker}
+                disabled={shuffling}
+                style={{
+                  ...buttonStyle(true),
+                  flex: "1 1 180px",
+                  minWidth: 0,
+                }}
+              >
+                Quick Draw
+                <span style={buttonSubtext}>Pick focus theme</span>
+              </button>
+              <button
+                type="button"
+                onClick={resetSpread}
+                disabled={shuffling || cards.length === 0}
+                style={{
+                  ...buttonStyle(false),
+                  flex: "1 1 180px",
+                  minWidth: 0,
+                  background: "#f8fafc",
+                  border: "1px solid rgba(148, 163, 184, 0.55)",
+                  color: "#1e293b",
+                  boxShadow: "0 12px 28px rgba(148, 163, 184, 0.18)",
+                }}
+              >
+                One card reset
+                <span style={buttonSubtext}>Clear the table</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleRepeatCurrentSpread}
+                disabled={shuffling || cards.length === 0}
+                style={{
+                  ...buttonStyle(false),
+                  flex: "1 1 180px",
+                  minWidth: 0,
+                  background: "linear-gradient(135deg, rgba(79,70,229,0.12), rgba(59,130,246,0.18))",
+                  border: "1px solid rgba(79, 70, 229, 0.28)",
+                  color: "#312e81",
+                  boxShadow: "0 14px 32px rgba(79, 70, 229, 0.18)",
+                }}
+              >
+                One more time
+                <span style={buttonSubtext}>
+                  {spreadKey === "full" ? "Repeat full spread" : "Reshuffle quick draw"}
+                </span>
+              </button>
+            </div>
+          )}
+
+          <div style={{ margin: "20px auto 22px", maxWidth: "min(1100px, 96vw)" }} ref={unlockSectionRef}>
             <div
               style={{
                 display: "grid",
@@ -1259,7 +1333,7 @@ export default function PickACardTarotClient() {
               alignItems: "center",
             }}
           >
-            <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: "min(760px, 92vw)" }}>
+            <p style={{ color: "#4b5563", fontSize: "0.9rem", textAlign: "center", maxWidth: "min(840px, 94vw)" }}>
               Keep notes in your journal or share reflections inside AheadTerra's feedback space. This beta will evolve with custom spreads and card art—send ideas and I will weave them into the next release.
             </p>
             <Link
