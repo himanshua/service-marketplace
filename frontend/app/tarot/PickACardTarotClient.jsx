@@ -999,7 +999,7 @@ export default function PickACardTarotClient() {
                           isCompactLayout
                             ? {
                                 float: "left",
-                                width: "min(46%, 180px)",
+                                width: "min(36%, 150px)",
                                 marginRight: 14,
                                 marginBottom: 10,
                                 display: "flex",
@@ -1017,7 +1017,7 @@ export default function PickACardTarotClient() {
                         <div
                           style={{
                             width: "100%",
-                            aspectRatio: "3 / 5.75",
+                            aspectRatio: "3 / 5",
                             borderRadius: 16,
                             overflow: "hidden",
                             boxShadow: "0 10px 28px rgba(0,0,0,0.18)",
@@ -1045,7 +1045,7 @@ export default function PickACardTarotClient() {
                           isCompactLayout
                             ? {
                                 float: "left",
-                                width: "min(46%, 180px)",
+                                width: "min(36%, 150px)",
                                 marginRight: 14,
                                 marginBottom: 10,
                                 display: "flex",
@@ -1054,7 +1054,7 @@ export default function PickACardTarotClient() {
                                 background: "#f9fafb",
                                 borderRadius: 16,
                                 border: "1px solid rgba(209,213,219,0.6)",
-                                height: 253,
+                                height: 165,
                               }
                             : {
                                 width: "100%",
@@ -1066,7 +1066,7 @@ export default function PickACardTarotClient() {
                                 background: "#f9fafb",
                                 borderRadius: 16,
                                 border: "1px solid rgba(209,213,219,0.6)",
-                                height: 242,
+                                height: 210,
                               }
                         }
                       >
