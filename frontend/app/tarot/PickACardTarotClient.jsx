@@ -1283,9 +1283,9 @@ export default function PickACardTarotClient() {
               <span aria-hidden="true">→</span>
             </Link>
           </footer>
-          <section
+        </section>
       </div>
-              maxWidth: 520,
+      {showThemePicker && (
         <div
           role="dialog"
           aria-modal="true"
@@ -1303,7 +1303,7 @@ export default function PickACardTarotClient() {
           <div
             style={{
               width: "100%",
-              maxWidth: 560,
+              maxWidth: 520,
               maxHeight: "90vh",
               overflowY: "auto",
               background: "#ffffff",
