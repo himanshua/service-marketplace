@@ -16,17 +16,14 @@ jobs:
         with:
           node-version: 18
 
-      - name: Install frontend deps
-        working-directory: frontend
+      - name: Install deps (root workspace)
         run: npm ci
 
       - name: Run frontend build
-        working-directory: frontend
-        run: npm run build
+        run: npm run --workspace=frontend build
 
       - name: Run frontend tests
-        working-directory: frontend
-        run: npm test || true
+        run: npm run --workspace=frontend test || true
 
   deploy:
     name: Deploy to Vercel and submit sitemap
@@ -40,8 +37,7 @@ jobs:
         with:
           node-version: 18
 
-      - name: Install frontend deps
-        working-directory: frontend
+      - name: Install deps (root workspace)
         run: npm ci
 
       - name: Deploy to Vercel
@@ -50,13 +46,11 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           npx vercel --prod --token "$VERCEL_TOKEN" --confirm
-
       - name: Submit sitemap to Google
-        working-directory: frontend
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           SITEMAP_SITE_URL: https://aheadterra.com
           SITEMAP_URL: https://aheadterra.com/sitemap.xml
-        run: node ./scripts/submit-sitemap.mjs
+        run: node ./frontend/scripts/submit-sitemap.mjs
