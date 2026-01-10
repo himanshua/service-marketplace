@@ -18,7 +18,7 @@ const STATIC_ROUTES = [
   "/share",
   "/chat",
   "/createpage",
-  // admin routes removed: not public/indexable
+  // admin routes removed: not public/indexable1
 ];
 
 function readNumberedRoutes(relativeDir) {
