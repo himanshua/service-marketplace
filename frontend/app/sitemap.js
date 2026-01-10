@@ -8,7 +8,6 @@ const STATIC_ROUTES = [
   "/",
   "/services",
   "/services/create",
-  "/profile",
   "/login",
   "/signup",
   "/tarot",
@@ -19,8 +18,7 @@ const STATIC_ROUTES = [
   "/share",
   "/chat",
   "/createpage",
-  "/admin",
-  "/admin/services",
+  // admin routes removed: not public/indexable
 ];
 
 function readNumberedRoutes(relativeDir) {
@@ -58,11 +56,6 @@ const SERVICE_DETAIL_SLUGS = [
   "clairvoyant-session",
   "vedic-astrology",
   "tarot-consultation",
-];
-
-const USER_DETAIL_SLUGS = [
-  "himanshu-tiwari",
-  "astrobhai",
 ];
 
 function buildEntry(path, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
@@ -125,14 +118,6 @@ export default function sitemap() {
     })
   );
 
-  const userDetailEntries = USER_DETAIL_SLUGS.map((slug) =>
-    buildEntry(`/admin/users/${slug}`, {
-      priority: 0.5,
-      changeFrequency: "monthly",
-      lastModified: now,
-    })
-  );
-
   return [
     ...staticEntries,
     ...rootNumberEntries,
@@ -140,6 +125,6 @@ export default function sitemap() {
     ...tarotShareEntries,
     ...tarotPageEntries,
     ...serviceDetailEntries,
-    ...userDetailEntries,
+    // admin/user detail entries intentionally omitted
   ];
 }
