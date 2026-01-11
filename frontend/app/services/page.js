@@ -99,6 +99,7 @@ export default function ServicesPage() {
                   <h3>{service.title}</h3>
                   <p>{service.description}</p>
                   <p>Price: ${service.price}</p>
+                  <p style={{ fontWeight: 600 }}>Estimated delivery: {service.estimatedDays ? `${service.estimatedDays} days` : "2–3 days"}</p>
                   <p>Category: {service.category}</p>
                   <p>Provider: {service.provider.name} ({service.provider.email})</p>
                   {userRole === "useradmin" && (
@@ -106,7 +107,14 @@ export default function ServicesPage() {
                       <Link href={`/admin/providers/${service.provider._id}/image`}>Add / Update Image</Link>
                     </p>
                   )}
-                  <Link href={`/services/${service._id}`}>View Details</Link>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
+                    <Link href={`/services/${service._id}`}>
+                      <button style={{ background: "#0b74de", color: "#fff", padding: "10px 14px", borderRadius: 8, border: "none", cursor: "pointer" }}>
+                        Order Now
+                      </button>
+                    </Link>
+                    <Link href={`/services/${service._id}`}>View Details</Link>
+                  </div>
                   {" | "}
                   {user && (
                     <Link href={`/chat?expertId=${service.provider._id}&serviceTitle=${encodeURIComponent(service.title)}`}>
