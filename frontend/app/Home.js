@@ -874,7 +874,7 @@ export default function Home() {
 
             <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fffefc)", boxShadow: "0 4px 18px rgba(0,0,0,0.04)", border: "1px solid #efeef6" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>etra4</div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>Petra4</div>
                 <div style={{ fontSize: 13, color: "#666" }}>CY — Cyprus</div>
               </div>
               <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;Excellent service, thanks&rdquo;</div>
