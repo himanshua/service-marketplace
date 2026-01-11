@@ -1,4 +1,5 @@
 import PickACardTarotClient from "./PickACardTarotClient";
+import FAQAccordion from "../components/FAQAccordion";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 const TAROT_OG_IMAGE = `${SITE_URL}/images/reading.jpg`;
@@ -92,94 +93,50 @@ export default function PickACardTarotPage() {
           exploration. Our digital readings are designed to help you reflect, plan, and take meaningful next steps.
         </p>
       </section>
-      <section style={{ marginTop: 22, color: '#111827' }}>
-        <h2 style={{ fontSize: '1.15rem', margin: '10px 0' }}>Frequently asked questions</h2>
-        <div style={{ display: 'grid', gap: 12 }}>
-          <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Is this a free tarot reading?</summary>
-            <div style={{ marginTop: 8 }}>
-              <p style={{ margin: 0 }}>
-                The quick one-card draw is free. The full ten-card planning spread requires a paid session code
-                (purchase via PayPal) to unlock detailed guidance and long-form interpretations.
-              </p>
-            </div>
-          </details>
+      {(() => {
+        const FAQ_ITEMS = [
+          {
+            question: "Is this a free tarot reading?",
+            answer:
+              "The quick one-card draw is free. The full ten-card planning spread requires a paid session code (purchase via PayPal) to unlock detailed guidance and long-form interpretations.",
+          },
+          {
+            question: "How accurate are the readings?",
+            answer:
+              "Tarot readings are reflective tools that surface themes and possibilities — accuracy depends on how you reflect on the insight and apply it to your life. Use readings as a prompt for thoughtful action.",
+          },
+          {
+            question: "Is my data private?",
+            answer:
+              "We do not share your private readings. Session codes and email are used only for unlocking features and sending receipts; see our privacy page for full details.",
+          },
+          {
+            question: "How should I interpret reversed cards?",
+            answer:
+              "Reversed cards may indicate internalized energy, a blocked expression of the upright meaning, or a reminder to look inward. Read the brief interpretation and consider how it maps to your situation.",
+          },
+        ];
 
-          <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>How accurate are the readings?</summary>
-            <div style={{ marginTop: 8 }}>
-              <p style={{ margin: 0 }}>
-                Tarot readings are reflective tools that surface themes and possibilities — accuracy depends on how
-                you reflect on the insight and apply it to your life. Use readings as a prompt for thoughtful action.
-              </p>
-            </div>
-          </details>
-
-          <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Is my data private?</summary>
-            <div style={{ marginTop: 8 }}>
-              <p style={{ margin: 0 }}>
-                We do not share your private readings. Session codes and email are used only for unlocking features
-                and sending receipts; see our privacy page for full details.
-              </p>
-            </div>
-          </details>
-
-          <details>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>How should I interpret reversed cards?</summary>
-            <div style={{ marginTop: 8 }}>
-              <p style={{ margin: 0 }}>
-                Reversed cards may indicate internalized energy, a blocked expression of the upright meaning, or a
-                reminder to look inward. Read the brief interpretation and consider how it maps to your situation.
-              </p>
-            </div>
-          </details>
-        </div>
-      </section>
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: [
-              {
-                "@type": "Question",
-                name: "Is this a free tarot reading?",
-                acceptedAnswer: {
-                  "@type": "Answer",
-                  text: "The quick one-card draw is free. The full ten-card planning spread requires a paid session code (purchase via PayPal) to unlock detailed guidance and long-form interpretations.",
-                },
-              },
-              {
-                "@type": "Question",
-                name: "How accurate are the readings?",
-                acceptedAnswer: {
-                  "@type": "Answer",
-                  text: "Tarot readings are reflective tools that surface themes and possibilities — accuracy depends on how you reflect on the insight and apply it to your life. Use readings as a prompt for thoughtful action.",
-                },
-              },
-              {
-                "@type": "Question",
-                name: "Is my data private?",
-                acceptedAnswer: {
-                  "@type": "Answer",
-                  text: "We do not share your private readings. Session codes and email are used only for unlocking features and sending receipts; see our privacy page for full details.",
-                },
-              },
-              {
-                "@type": "Question",
-                name: "How should I interpret reversed cards?",
-                acceptedAnswer: {
-                  "@type": "Answer",
-                  text: "Reversed cards may indicate internalized energy, a blocked expression of the upright meaning, or a reminder to look inward. Read the brief interpretation and consider how it maps to your situation.",
-                },
-              },
-            ],
-          }),
-        }}
-      />
+        return (
+          <>
+            <FAQAccordion items={FAQ_ITEMS} />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{
+                __html: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: FAQ_ITEMS.map((it) => ({
+                    "@type": "Question",
+                    name: it.question,
+                    acceptedAnswer: { "@type": "Answer", text: it.answer },
+                  })),
+                }),
+              }}
+            />
+          </>
+        );
+      })()}
     </>
   );
 }
