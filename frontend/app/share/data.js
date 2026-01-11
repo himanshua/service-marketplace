@@ -264,4 +264,23 @@ export const shareItems = {
     slug: "ashtam-bhava-2",
   },
  
+  // Top page sections: include Reviews and FAQ so the universal share bar can reference them
+  reviews: {
+    label: "Testimonials",
+    title: "Client Testimonials – AheadTerra",
+    description: "Read client reviews and experiences with AheadTerra services.",
+    image: "https://aheadterra.com/images/testimonials1.jpg",
+    body: "Real client highlights and reviews from Fiverr.",
+    slug: "reviews",
+  },
+
+  faq: {
+    label: "FAQ",
+    title: "AheadTerra FAQ",
+    description: "Frequently asked questions about services, ordering, and delivery.",
+    image: "https://aheadterra.com/images/faq-og.jpg",
+    body: "Common questions and answers about AheadTerra.",
+    slug: "faq",
+  },
+
 };
