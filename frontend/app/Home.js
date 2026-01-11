@@ -829,14 +829,14 @@ export default function Home() {
 </HomeRow>
 
         {/* Top Reviews — real Fiverr highlights */}
-        <HomeRow label="Top Reviews" imgSrc="/images/testimonials.jpg" imgAlt="Reviews" id="top-reviews">
+        <HomeRow label="Voices of Gratitude" imgSrc="/images/testimonials1.jpg" imgAlt="Reviews" id="top-reviews">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
             <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fbfbff)", boxShadow: "0 4px 18px rgba(0,0,0,0.06)", border: "1px solid #e6e9ef" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>siavashsefidvas <span style={{ fontWeight: 600, fontSize: 12, color: "#1976d2", marginLeft: 8 }}>(Repeat Client)</span></div>
                 <div style={{ fontSize: 13, color: "#666" }}>IE — Ireland</div>
               </div>
-              <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;Himan has always been cooperative.&rdquo;</div>
+              <div style={{ fontSize: 15, color: "#020202ff", marginBottom: 10 }}>&ldquo;Himan has always been cooperative.&rdquo;</div>
               <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#444", alignItems: "center" }}>
                 <div><strong>Price:</strong> Up to US$50</div>
                 <div><strong>Duration:</strong> 4 days</div>
