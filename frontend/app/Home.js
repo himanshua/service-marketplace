@@ -829,7 +829,7 @@ export default function Home() {
 </HomeRow>
 
         {/* Top Reviews — real Fiverr highlights */}
-        <HomeRow label="Voices of Gratitude" imgSrc="/images/testimonials1.jpg" imgAlt="Reviews" id="top-reviews">
+        <HomeRow label="Voices of Gratitude <br> Testimonials/Client Experiences" imgSrc="/images/testimonials1.jpg" imgAlt="Reviews" id="top-reviews">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
             <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fbfbff)", boxShadow: "0 4px 18px rgba(0,0,0,0.06)", border: "1px solid #e6e9ef" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
