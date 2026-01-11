@@ -8,6 +8,7 @@ import "./profile/profile.css";
 import "./globals.css";
 import UniversalShareBar from "./components/UniversalShareBar";
 import { shareItems } from "./share/data";
+import FAQAccordion from "./components/FAQAccordion";
 
 const shareChoices = Object.keys(shareItems);
 
@@ -481,6 +482,51 @@ export default function Home() {
             Aum Hreem Hraum Suryayeh Namah, Aum Hreem Shreem Chandraya Namah, Aum Eim Hreem Shreem Mangalayeh Namah, Aum Aim Streem Bam Budhayeh Namah, Aum Hreem Brahm Brihaspatayeh Namah, Aum Hreem Shreem Shukrayeh Namah, Aum Hreem Shreem Sam Sanneshcharayeh Namah, Aum Eim Hreem Rahuvey Namah, Aum Eim Hreem Ketuvey Namah.
           </p>
         </HomeRow>
+
+      {(() => {
+        const FAQ_ITEMS = [
+          {
+            question: "Is this a free tarot reading?",
+            answer:
+              "The quick one-card draw is free. The full ten-card planning spread requires a paid session code (purchase via PayPal) to unlock detailed guidance and long-form interpretations.",
+          },
+          {
+            question: "How accurate are the readings?",
+            answer:
+              "Tarot readings are reflective tools that surface themes and possibilities — accuracy depends on how you reflect on the insight and apply it to your life. Use readings as a prompt for thoughtful action.",
+          },
+          {
+            question: "Is my data private?",
+            answer:
+              "We do not share your private readings. Session codes and email are used only for unlocking features and sending receipts; see our privacy page for full details.",
+          },
+          {
+            question: "How should I interpret reversed cards?",
+            answer:
+              "Reversed cards may indicate internalized energy, a blocked expression of the upright meaning, or a reminder to look inward. Read the brief interpretation and consider how it maps to your situation.",
+          },
+        ];
+
+        return (
+          <>
+            <FAQAccordion items={FAQ_ITEMS} />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{
+                __html: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: FAQ_ITEMS.map((it) => ({
+                    "@type": "Question",
+                    name: it.question,
+                    acceptedAnswer: { "@type": "Answer", text: it.answer },
+                  })),
+                }),
+              }}
+            />
+          </>
+        );
+      })()}
 
 <HomeRow
   imgSrc="/images/Destiny.jpg"
