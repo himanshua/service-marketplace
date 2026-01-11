@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"; // React hooks
 import { useParams, useRouter } from "next/navigation"; // Hooks to get URL params and router
 import Link from "next/link"; // Next.js link
+import Head from "next/head"; // Add head metadata in client component
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"; // API base URL
 
@@ -71,7 +72,25 @@ export default function ServiceDetailPage() {
   if (err) return <main style={{ padding: 20, color: "crimson" }}>{err}</main>; // Error
 
   return (
-    <main style={{ padding: 20, maxWidth: 600, margin: "40px auto" }}>
+    <>
+      <Head>
+        <title>{service.title} — AheadTerra Services</title>
+        <meta name="description" content={(service.description || "").slice(0, 155)} />
+        <meta property="og:title" content={`${service.title} — AheadTerra`} />
+        <meta property="og:description" content={(service.description || "").slice(0, 155)} />
+        <meta property="og:type" content="article" />
+        <link rel="canonical" href={`${process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com"}/services/${service._id}`} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: service.title,
+          description: service.description,
+          provider: { "@type": "Person", name: service.provider?.name || "AheadTerra" },
+          offers: { "@type": "Offer", price: service.price, priceCurrency: "USD" }
+        }) }} />
+      </Head>
+
+      <main style={{ padding: 20, maxWidth: 600, margin: "40px auto" }}>
       <Link href="/services">← Back to Services</Link> {/* Back link */}
       <h1>{service.title}</h1> {/* Service title */}
       <p>{service.description}</p> {/* Description */}
@@ -100,5 +119,6 @@ export default function ServiceDetailPage() {
         </>
       )}
     </main>
+    </>
   );
 }
