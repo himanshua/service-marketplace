@@ -1690,7 +1690,7 @@ Believe in yourself - success is within your reach!
     ];
 
     return (
-      <HomeRow label="Frequently Asked Questions" imgSrc="/images/faq1.jpg" imgAlt="FAQ" id="faq-section">
+      <HomeRow label="Frequently Asked Questions" imgSrc="/images/faq1.jpeg" imgAlt="FAQ" id="faq-section">
         <FAQAccordion items={FAQ_ITEMS} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ_ITEMS.map((it) => ({ "@type": "Question", name: it.question, acceptedAnswer: { "@type": "Answer", text: it.answer } })) }) }} />
       </HomeRow>
