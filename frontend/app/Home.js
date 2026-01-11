@@ -483,50 +483,7 @@ export default function Home() {
           </p>
         </HomeRow>
 
-      {(() => {
-        const FAQ_ITEMS = [
-          {
-            question: "Is this a free tarot reading?",
-            answer:
-              "The quick one-card draw is free. The full ten-card planning spread requires a paid session code (purchase via PayPal) to unlock detailed guidance and long-form interpretations.",
-          },
-          {
-            question: "How accurate are the readings?",
-            answer:
-              "Tarot readings are reflective tools that surface themes and possibilities — accuracy depends on how you reflect on the insight and apply it to your life. Use readings as a prompt for thoughtful action.",
-          },
-          {
-            question: "Is my data private?",
-            answer:
-              "We do not share your private readings. Session codes and email are used only for unlocking features and sending receipts; see our privacy page for full details.",
-          },
-          {
-            question: "How should I interpret reversed cards?",
-            answer:
-              "Reversed cards may indicate internalized energy, a blocked expression of the upright meaning, or a reminder to look inward. Read the brief interpretation and consider how it maps to your situation.",
-          },
-        ];
-
-        return (
-          <>
-            <FAQAccordion items={FAQ_ITEMS} />
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{
-                __html: JSON.stringify({
-                  "@context": "https://schema.org",
-                  "@type": "FAQPage",
-                  mainEntity: FAQ_ITEMS.map((it) => ({
-                    "@type": "Question",
-                    name: it.question,
-                    acceptedAnswer: { "@type": "Answer", text: it.answer },
-                  })),
-                }),
-              }}
-            />
-          </>
-        );
-      })()}
+      
 
 <HomeRow
   imgSrc="/images/Destiny.jpg"
@@ -1728,6 +1685,82 @@ Believe in yourself - success is within your reach!
   </div>
 </HomeRow>
       </div>
+
+      {/* Full AheadTerra FAQ at end of Home page */}
+      {(() => {
+        const FAQ_ITEMS = [
+          {
+            question: "Are AheadTerra readings free?",
+            answer:
+              "Some tools and one-card draws on AheadTerra are free. Full, long-form readings and premium spreads require payment; details appear on the specific service page and during checkout.",
+          },
+          {
+            question: "How do I order a reading?",
+            answer:
+              "Visit the Services page, choose a reading type, and follow the checkout steps. You'll receive confirmation and delivery details by email. For guidance, see the How to Order page.",
+          },
+          {
+            question: "What payment methods do you accept?",
+            answer:
+              "We accept PayPal for most services; some offerings may support card payments via PayPal checkout. Receipts are emailed after successful payment.",
+          },
+          {
+            question: "Is my personal data private?",
+            answer:
+              "Yes. We only use your email and session data to deliver readings, receipts, and service updates. We do not sell your private data — read the full Privacy Policy for details.",
+          },
+          {
+            question: "How long until I receive my reading?",
+            answer:
+              "Delivery times vary by service and queue. Typical turnarounds are shown on each service page; you'll receive an estimated delivery date after purchase.",
+          },
+          {
+            question: "Can I request revisions or follow-ups?",
+            answer:
+              "Yes — many services include follow-up clarifications. Check the specific service description for revision policies and any limits.",
+          },
+          {
+            question: "Do you offer refunds?",
+            answer:
+              "Refund policies depend on the selected service. Contact us via email for assistance; we'll review requests per the Terms & Conditions.",
+          },
+          {
+            question: "How do session codes work?",
+            answer:
+              "Session codes unlock premium features or longer spreads. After purchase you'll receive the code by email, which can be applied during the interactive session.",
+          },
+          {
+            question: "Who provides the readings?",
+            answer:
+              "Readings and content on AheadTerra are authored and delivered by Himanshu Tiwari. Biographical notes and credentials are available on the Home page.",
+          },
+          {
+            question: "How can I contact support?",
+            answer:
+              "Email us at himanshu@aheadterra.com for questions about orders, privacy, or site issues. For urgent matters mention your order ID in the message.",
+          },
+        ];
+
+        return (
+          <>
+            <FAQAccordion items={FAQ_ITEMS} />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{
+                __html: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: FAQ_ITEMS.map((it) => ({
+                    "@type": "Question",
+                    name: it.question,
+                    acceptedAnswer: { "@type": "Answer", text: it.answer },
+                  })),
+                }),
+              }}
+            />
+          </>
+        );
+      })()}
 
       {!loggedInUser && showSignupReminder && (
         <div
