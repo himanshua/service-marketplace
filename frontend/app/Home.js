@@ -829,7 +829,27 @@ export default function Home() {
 </HomeRow>
 
         {/* Top Reviews — real Fiverr highlights */}
-        <HomeRow label="Voices of Gratitude <br /> Testimonials/Client Experiences" imgSrc="/images/testimonials1.jpg" imgAlt="Reviews" id="top-reviews">
+        <HomeRow label={
+    <>
+      Voices of Gratitude <br />
+      Testimonials / Client Experiences
+    </>
+  } imgSrc="/images/testimonials1.jpg" imgAlt="Reviews" id="top-reviews">
+          <div style={{ display: "flex", justifyContent: "flex-end", padding: 8 }}>
+            <UniversalShareBar
+              shareChoices={["reviews"]}
+              shareImages={{
+                reviews: {
+                  label: "AheadTerra Reviews",
+                  image: "https://aheadterra.com/images/testimonials1.jpg",
+                  title: "AheadTerra — Client Reviews",
+                  url: "https://aheadterra.com/#top-reviews",
+                  copy: "Check out AheadTerra client reviews: https://aheadterra.com/#top-reviews",
+                },
+              }}
+              shareBaseUrl="https://aheadterra.com"
+            />
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
             <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fbfbff)", boxShadow: "0 4px 18px rgba(0,0,0,0.06)", border: "1px solid #e6e9ef" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -1770,6 +1790,21 @@ Believe in yourself - success is within your reach!
 
     return (
       <HomeRow label="Frequently Asked Questions" imgSrc="/images/faq1.jpeg" imgAlt="FAQ" id="faq-section">
+        <div style={{ display: "flex", justifyContent: "flex-end", padding: 8 }}>
+          <UniversalShareBar
+            shareChoices={["faq"]}
+            shareImages={{
+              faq: {
+                label: "AheadTerra FAQ",
+                image: "https://aheadterra.com/images/faq1.jpeg",
+                title: "AheadTerra — FAQ",
+                url: "https://aheadterra.com/#faq-section",
+                copy: "Frequently Asked Questions about AheadTerra services: https://aheadterra.com/#faq-section",
+              },
+            }}
+            shareBaseUrl="https://aheadterra.com"
+          />
+        </div>
         <FAQAccordion items={FAQ_ITEMS} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ_ITEMS.map((it) => ({ "@type": "Question", name: it.question, acceptedAnswer: { "@type": "Answer", text: it.answer } })) }) }} />
       </HomeRow>
