@@ -9,6 +9,7 @@ import "./globals.css";
 import UniversalShareBar from "./components/UniversalShareBar";
 import { shareItems } from "./share/data";
 import FAQAccordion from "./components/FAQAccordion";
+import Testimonial from "./components/Testimonial";
 
 const shareChoices = Object.keys(shareItems);
 
@@ -826,6 +827,22 @@ export default function Home() {
     </p>
   </div>
 </HomeRow>
+
+        {/* Top Reviews quick section */}
+        <HomeRow label="Top Reviews" imgSrc="/images/bestsellers.jpeg" imgAlt="Reviews" id="top-reviews">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+            <Testimonial author="Priya R." text="The reading was clear, accurate, and helped me decide my next steps." rating={5} date="Jan 2026" />
+            <Testimonial author="Marcus L." text="Quick delivery and helpful follow-up — highly recommended." rating={5} date="Dec 2025" />
+            <Testimonial author="Aisha K." text="Deep insights and practical advice. Worth the price." rating={5} date="Nov 2025" />
+            <Testimonial author="S. Patel" text="Very personalized and compassionate reading." rating={5} date="Oct 2025" />
+            <Testimonial author="J. Gomez" text="Accurate timing and excellent guidance — thank you!" rating={5} date="Sep 2025" />
+          </div>
+          <div style={{ marginTop: 12, textAlign: "center" }}>
+            <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", fontWeight: 600 }}>
+              View all 250 reviews on Fiverr
+            </a>
+          </div>
+        </HomeRow>
  
 <HomeRow
   imgSrc="/images/Naseeb.JPG"

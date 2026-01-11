@@ -102,6 +102,9 @@ export default function ServicesPage() {
                   <p style={{ fontWeight: 600 }}>Estimated delivery: {service.estimatedDays ? `${service.estimatedDays} days` : "2–3 days"}</p>
                   <p>Category: {service.category}</p>
                   <p>Provider: {service.provider.name} ({service.provider.email})</p>
+                  <div style={{ marginTop: 8, padding: 10, background: "#fbfbfb", borderRadius: 8, fontStyle: "italic", color: "#333" }}>
+                    “Insightful and prompt — the reading helped me make the right decision.” — R. K.
+                  </div>
                   {userRole === "useradmin" && (
                     <p>
                       <Link href={`/admin/providers/${service.provider._id}/image`}>Add / Update Image</Link>
