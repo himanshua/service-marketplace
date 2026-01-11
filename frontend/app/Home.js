@@ -828,9 +828,9 @@ export default function Home() {
   </div>
 </HomeRow>
 
-        {/* Top Reviews — replaced with real Fiverr highlight */}
-        <HomeRow label="Top Review" imgSrc="/images/bestsellers.jpeg" imgAlt="Reviews" id="top-reviews">
-          <div style={{ display: "flex", gap: 12, alignItems: "stretch", flexDirection: "column" }}>
+        {/* Top Reviews — real Fiverr highlights */}
+        <HomeRow label="Top Reviews" imgSrc="/images/bestsellers.jpeg" imgAlt="Reviews" id="top-reviews">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
             <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fbfbff)", boxShadow: "0 4px 18px rgba(0,0,0,0.06)", border: "1px solid #e6e9ef" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                 <div style={{ fontWeight: 700, fontSize: 16 }}>siavashsefidvas <span style={{ fontWeight: 600, fontSize: 12, color: "#1976d2", marginLeft: 8 }}>(Repeat Client)</span></div>
@@ -843,11 +843,66 @@ export default function Home() {
                 <div><strong>Gig:</strong> Astrology &amp; Horoscope</div>
               </div>
             </div>
-            <div style={{ textAlign: "center", marginTop: 8 }}>
-              <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", fontWeight: 600 }}>
-                View all 250 reviews on Fiverr
-              </a>
+
+            <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fffefb)", boxShadow: "0 4px 18px rgba(0,0,0,0.04)", border: "1px solid #efe9df" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>sherryghaderi</div>
+                <div style={{ fontSize: 13, color: "#666" }}>DE — Germany</div>
+              </div>
+              <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;Everything was fine 🙏&rdquo;</div>
+              <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#444", alignItems: "center" }}>
+                <div><strong>Price:</strong> Up to US$50</div>
+                <div><strong>Duration:</strong> 1 day</div>
+                <div><strong>Gig:</strong> Numerology</div>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 12, color: "#888" }}>5 • 9 months ago</div>
             </div>
+
+            <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fffefc)", boxShadow: "0 4px 18px rgba(0,0,0,0.04)", border: "1px solid #e9efe9" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>natsukisato <span style={{ fontWeight: 600, fontSize: 12, color: "#1976d2", marginLeft: 8 }}>(Repeat Client)</span></div>
+                <div style={{ fontSize: 13, color: "#666" }}>JP — Japan</div>
+              </div>
+              <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;He responded quickly this time as well.&rdquo;</div>
+              <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#444", alignItems: "center" }}>
+                <div><strong>Price:</strong> Up to US$50</div>
+                <div><strong>Duration:</strong> 4 days</div>
+                <div><strong>Gig:</strong> Astrology &amp; Horoscope</div>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 12, color: "#888" }}>5 • 1 year ago</div>
+            </div>
+
+            <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fffefc)", boxShadow: "0 4px 18px rgba(0,0,0,0.04)", border: "1px solid #efeef6" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>etra4</div>
+                <div style={{ fontSize: 13, color: "#666" }}>CY — Cyprus</div>
+              </div>
+              <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;Excellent service, thanks&rdquo;</div>
+              <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#444", alignItems: "center" }}>
+                <div><strong>Price:</strong> Up to US$50</div>
+                <div><strong>Duration:</strong> 4 days</div>
+                <div><strong>Gig:</strong> (not specified)</div>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 12, color: "#888" }}>5 • 1 year ago</div>
+            </div>
+            <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fffefc)", boxShadow: "0 4px 18px rgba(0,0,0,0.04)", border: "1px solid #efeef6" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>kabbalahscribe <span style={{ fontWeight: 600, fontSize: 12, color: "#1976d2", marginLeft: 8 }}>(Repeat Client)</span></div>
+                <div style={{ fontSize: 13, color: "#666" }}>US — United States</div>
+              </div>
+              <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;Always a delight to work with this astrologer and so will continue to seek his advice.&rdquo;</div>
+              <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#444", alignItems: "center" }}>
+                <div><strong>Price:</strong> Up to US$50</div>
+                <div><strong>Duration:</strong> 3 days</div>
+                <div><strong>Gig:</strong> Astrology &amp; Horoscope</div>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 12, color: "#888" }}>5 • 1 year ago</div>
+            </div>
+          </div>
+          <div style={{ textAlign: "center", marginTop: 12 }}>
+            <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", fontWeight: 600 }}>
+              View all 250 reviews on Fiverr
+            </a>
           </div>
         </HomeRow>
  
