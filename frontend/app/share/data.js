@@ -278,7 +278,7 @@ export const shareItems = {
     label: "FAQ",
     title: "AheadTerra FAQ",
     description: "Frequently asked questions about services, ordering, and delivery.",
-    image: "/images/faq1.jpg",
+    image: "/images/faq1.jpeg",
     body: "Common questions and answers about AheadTerra.",
     slug: "faq",
   },
