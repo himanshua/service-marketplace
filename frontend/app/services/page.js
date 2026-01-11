@@ -102,8 +102,11 @@ export default function ServicesPage() {
                   <p style={{ fontWeight: 600 }}>Estimated delivery: {service.estimatedDays ? `${service.estimatedDays} days` : "2–3 days"}</p>
                   <p>Category: {service.category}</p>
                   <p>Provider: {service.provider.name} ({service.provider.email})</p>
-                  <div style={{ marginTop: 8, padding: 10, background: "#fbfbfb", borderRadius: 8, fontStyle: "italic", color: "#333" }}>
-                    “Insightful and prompt — the reading helped me make the right decision.” — R. K.
+                  {/* Placeholder testimonials removed — link to Fiverr reviews */}
+                  <div style={{ marginTop: 8 }}>
+                    <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", fontWeight: 600 }}>
+                      Read customer reviews on Fiverr
+                    </a>
                   </div>
                   {userRole === "useradmin" && (
                     <p>

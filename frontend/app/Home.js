@@ -828,19 +828,26 @@ export default function Home() {
   </div>
 </HomeRow>
 
-        {/* Top Reviews quick section */}
-        <HomeRow label="Top Reviews" imgSrc="/images/bestsellers.jpeg" imgAlt="Reviews" id="top-reviews">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-            <Testimonial author="Priya R." text="The reading was clear, accurate, and helped me decide my next steps." rating={5} date="Jan 2026" />
-            <Testimonial author="Marcus L." text="Quick delivery and helpful follow-up — highly recommended." rating={5} date="Dec 2025" />
-            <Testimonial author="Aisha K." text="Deep insights and practical advice. Worth the price." rating={5} date="Nov 2025" />
-            <Testimonial author="S. Patel" text="Very personalized and compassionate reading." rating={5} date="Oct 2025" />
-            <Testimonial author="J. Gomez" text="Accurate timing and excellent guidance — thank you!" rating={5} date="Sep 2025" />
-          </div>
-          <div style={{ marginTop: 12, textAlign: "center" }}>
-            <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", fontWeight: 600 }}>
-              View all 250 reviews on Fiverr
-            </a>
+        {/* Top Reviews — replaced with real Fiverr highlight */}
+        <HomeRow label="Top Review" imgSrc="/images/bestsellers.jpeg" imgAlt="Reviews" id="top-reviews">
+          <div style={{ display: "flex", gap: 12, alignItems: "stretch", flexDirection: "column" }}>
+            <div style={{ padding: 18, borderRadius: 10, background: "linear-gradient(180deg,#fff,#fbfbff)", boxShadow: "0 4px 18px rgba(0,0,0,0.06)", border: "1px solid #e6e9ef" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>siavashsefidvas <span style={{ fontWeight: 600, fontSize: 12, color: "#1976d2", marginLeft: 8 }}>(Repeat Client)</span></div>
+                <div style={{ fontSize: 13, color: "#666" }}>IE — Ireland</div>
+              </div>
+              <div style={{ fontSize: 15, color: "#222", marginBottom: 10 }}>&ldquo;Himan has always been cooperative.&rdquo;</div>
+              <div style={{ display: "flex", gap: 16, fontSize: 13, color: "#444", alignItems: "center" }}>
+                <div><strong>Price:</strong> Up to US$50</div>
+                <div><strong>Duration:</strong> 4 days</div>
+                <div><strong>Gig:</strong> Astrology &amp; Horoscope</div>
+              </div>
+            </div>
+            <div style={{ textAlign: "center", marginTop: 8 }}>
+              <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", fontWeight: 600 }}>
+                View all 250 reviews on Fiverr
+              </a>
+            </div>
           </div>
         </HomeRow>
  
