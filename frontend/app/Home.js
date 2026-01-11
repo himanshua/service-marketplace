@@ -1742,7 +1742,12 @@ Believe in yourself - success is within your reach!
         ];
 
         return (
-          <>
+          <HomeRow
+            label="Frequently Asked Questions"
+            imgSrc="/images/reading.jpg"
+            imgAlt="FAQ"
+            id="faq-section"
+          >
             <FAQAccordion items={FAQ_ITEMS} />
             <script
               type="application/ld+json"
@@ -1758,7 +1763,7 @@ Believe in yourself - success is within your reach!
                 }),
               }}
             />
-          </>
+          </HomeRow>
         );
       })()}
 
