@@ -17,6 +17,13 @@ export const metadata = {
     "one card tarot",
     "ten card spread",
     "online tarot reading",
+    "daily tarot reading",
+    "free tarot reading online",
+    "virtual tarot",
+    "tarot for love",
+    "career tarot reading",
+    "tarot spread for decisions",
+    "pick a card reading",
   ],
   category: "Spirituality",
   authors: [{ name: "AheadTerra" }],
@@ -59,5 +66,33 @@ export const metadata = {
 };
 
 export default function PickACardTarotPage() {
-  return <PickACardTarotClient />;
+  const seoJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "Pick a Card Tarot – AheadTerra",
+    url: "https://aheadterra.com/tarot",
+    description:
+      "Shuffle a digital tarot deck for a rapid one-card draw or unlock a ten-card planning spread. Interactive online tarot readings for daily insight, relationships, career and life decisions.",
+    potentialAction: {
+      "@type": "ReadAction",
+      target: ["https://aheadterra.com/tarot"],
+    },
+  };
+  return (
+    <>
+      <PickACardTarotClient />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(seoJsonLd) }}
+      />
+      <section style={{ marginTop: 18, color: '#374151', fontSize: '0.95rem', lineHeight: 1.6 }}>
+        <p>
+          AheadTerra's interactive tarot lets you draw a quick one-card insight or unlock a full ten-card planning
+          spread. Use it for daily tarot readings, relationship guidance, career decisions, and deeper spiritual
+          exploration. Our digital readings are designed to help you reflect, plan, and take meaningful next steps.
+        </p>
+      </section>
+    </>
+  );
 }
+
