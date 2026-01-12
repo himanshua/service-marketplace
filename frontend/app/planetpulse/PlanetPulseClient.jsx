@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react'
 import UniversalShareBar from '../components/UniversalShareBar.jsx'
-import { shareItems } from '../share/data'
 
 function getFocusForYear(birthYear) {
   const now = new Date().getFullYear()
@@ -46,6 +45,21 @@ export default function PlanetPulseClient() {
   const [error, setError] = useState('')
   const [activeRange, setActiveRange] = useState(null)
   const selectRef = useRef(null)
+  // Build share URLs for this page — prefer client origin, fallback to aheadterra.com
+  const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com'
+  const sharePageUrl = `${origin}/planetpulse`
+  const shareImageUrl = `${origin}/images/focus1.png`
+  const planetShareChoices = ['planetpulse-focus']
+  const planetShareImages = {
+    'planetpulse-focus': {
+      label: 'Your 2026 Focus',
+      title: 'Your 2026 Focus',
+      description: 'One clear focus — no mysticism. Reveal your focus for 2026.',
+      image: shareImageUrl,
+      url: sharePageUrl,
+      copy: result ? `${result.title} — ${result.action} ${sharePageUrl}` : `Discover your 2026 focus: ${sharePageUrl}`,
+    },
+  }
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -100,7 +114,7 @@ export default function PlanetPulseClient() {
   return (
     <div style={{ position: 'relative', display: 'flex', gap: 24, alignItems: 'flex-start', maxWidth: 1100, width: '100%', margin: '0 auto', padding: 16 }}>
       <div style={{ position: 'absolute', top: '10%', right: 16, zIndex: 50 }}>
-        <UniversalShareBar shareChoices={Object.keys(shareItems)} shareImages={shareItems} shareBaseUrl="https://aheadterra.com/share" />
+        <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
       </div>
       <aside style={{ flex: '0 0 360px' }}>
         <figure style={{ margin: 0 }}>
