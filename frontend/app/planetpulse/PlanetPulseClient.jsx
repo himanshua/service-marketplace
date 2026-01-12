@@ -55,13 +55,19 @@ export default function PlanetPulseClient() {
       <form onSubmit={handleSubmit} className="" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ color: '#374151' }}>Birth year</span>
-          <input
+          <select
             aria-label="birth-year"
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            placeholder="e.g. 1988"
-            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #e5e7eb', width: 120 }}
-          />
+            style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #e5e7eb', width: 160 }}
+          >
+            <option value="">Select year</option>
+            {Array.from({ length: 2026 - 1925 + 1 }, (_, i) => 1925 + i).map((y) => (
+              <option key={y} value={String(y)}>
+                {y}
+              </option>
+            ))}
+          </select>
         </label>
         <button type="submit" className="profile-btn">
           Reveal
