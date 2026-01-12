@@ -26,6 +26,18 @@ function getFocusForYear(birthYear) {
   return { age, ...mapping[index] }
 }
 
+const PLANET_MATURITY = [
+  { name: 'Jupiter', start: 15, end: 20, note: "May bring opportunities for education, family growth (marriage/children), or increases in wealth." },
+  { name: 'Sun', start: 21, end: 22, note: "May bring career advancement and uncovering life path." },
+  { name: 'Moon', start: 23, end: 24, note: "May bring a residential move or changes in home life." },
+  { name: 'Venus', start: 25, end: 27, note: "May bring romantic relationships or marriage; can increase wealth depending on placement." },
+  { name: 'Mars', start: 28, end: 31, note: "May bring opportunities for land acquisition or property purchase; younger siblings may see growth." },
+  { name: 'Mercury', start: 32, end: 35, note: "May further learning, education, and expand friendship circles and networks." },
+  { name: 'Saturn', start: 36, end: 39, note: "May bring career development, new career paths, security and stability." },
+  { name: 'North Node (Rahu)', start: 42, end: 47, note: "May bring sudden events that cause forced change in life circumstances in the chart area affected." },
+  { name: 'South Node (Ketu)', start: 48, end: 54, note: "May bring sudden events that cause forced change in life circumstances in the chart area affected." },
+]
+
 export default function PlanetPulseClient() {
   const [year, setYear] = useState('')
   const [result, setResult] = useState(null)
@@ -136,6 +148,21 @@ export default function PlanetPulseClient() {
           <h2 style={{ margin: '0 0 8px 0' }}>{result.title}</h2>
           <p style={{ margin: '0 0 12px 0', color: '#374151' }}>Age: {result.age}</p>
           <p style={{ margin: '0 0 12px 0' }}>{result.action}</p>
+
+          <div style={{ marginTop: 12 }}>
+            <h3 style={{ margin: '0 0 8px 0' }}>Maturing Influences</h3>
+            <p style={{ margin: '0 0 8px 0', color: '#374151' }}>Based on your age, the following planetary maturities may be relevant:</p>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {PLANET_MATURITY.filter(p => result.age >= p.start && result.age <= p.end).map((p) => (
+                <li key={p.name} style={{ marginBottom: 8 }}>
+                  <strong>{p.name}:</strong> {p.note}
+                </li>
+              ))}
+              {PLANET_MATURITY.filter(p => result.age >= p.start && result.age <= p.end).length === 0 && (
+                <li>No planetary maturity ages match your current age range.</li>
+              )}
+            </ul>
+          </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <a href="#" onClick={(e)=>{e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(result.action)}}
                className="profile-btn profile-btn-outline" style={{ textDecoration: 'none', color: '#111827', border: '1px solid #e5e7eb', padding: '8px 10px' }}>
