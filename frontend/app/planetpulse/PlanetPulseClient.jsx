@@ -56,6 +56,15 @@ export default function PlanetPulseClient() {
 
     const r = getFocusForYear(n)
     setResult(r)
+    // fetch maturity notes from API
+    fetch(`/api/maturity/for-age?age=${r.age}`).then((res) => res.json()).then((items) => {
+      r.maturities = items
+      setResult({ ...r })
+    }).catch(() => {
+      // fallback: no maturities
+      r.maturities = []
+      setResult({ ...r })
+    })
   }
 
   function clear() {
@@ -153,12 +162,13 @@ export default function PlanetPulseClient() {
             <h3 style={{ margin: '0 0 8px 0' }}>Maturing Influences</h3>
             <p style={{ margin: '0 0 8px 0', color: '#374151' }}>Based on your age, the following planetary maturities may be relevant:</p>
             <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {PLANET_MATURITY.filter(p => result.age >= p.start && result.age <= p.end).map((p) => (
-                <li key={p.name} style={{ marginBottom: 8 }}>
-                  <strong>{p.name}:</strong> {p.note}
-                </li>
-              ))}
-              {PLANET_MATURITY.filter(p => result.age >= p.start && result.age <= p.end).length === 0 && (
+              {(result.maturities && result.maturities.length > 0) ? (
+                result.maturities.map((p) => (
+                  <li key={p._id || p.name} style={{ marginBottom: 8 }}>
+                    <strong>{p.name}:</strong> {p.note}
+                  </li>
+                ))
+              ) : (
                 <li>No planetary maturity ages match your current age range.</li>
               )}
             </ul>
