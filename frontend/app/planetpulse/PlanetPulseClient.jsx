@@ -99,7 +99,7 @@ export default function PlanetPulseClient() {
   }
   return (
     <div style={{ position: 'relative', display: 'flex', gap: 24, alignItems: 'flex-start', maxWidth: 1100, width: '100%', margin: '0 auto', padding: 16 }}>
-      <div style={{ position: 'absolute', top: 16, right: 16, zIndex: 50 }}>
+      <div style={{ position: 'absolute', top: '15%', right: 16, zIndex: 50 }}>
         <UniversalShareBar shareChoices={Object.keys(shareItems)} shareImages={shareItems} shareBaseUrl="https://aheadterra.com/share" />
       </div>
       <aside style={{ flex: '0 0 360px' }}>
