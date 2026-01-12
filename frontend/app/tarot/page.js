@@ -119,7 +119,21 @@ export default function PickACardTarotPage() {
 
         return (
           <>
-            <FAQAccordion items={FAQ_ITEMS} includeJsonLd={true} />
+            <FAQAccordion items={FAQ_ITEMS} />
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{
+                __html: JSON.stringify({
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: FAQ_ITEMS.map((it) => ({
+                    "@type": "Question",
+                    name: it.question,
+                    acceptedAnswer: { "@type": "Answer", text: it.answer },
+                  })),
+                }),
+              }}
+            />
           </>
         );
       })()}
