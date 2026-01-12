@@ -56,8 +56,12 @@ export default function PlanetPulseClient() {
 
     const r = getFocusForYear(n)
     setResult(r)
-    // fetch maturity notes from API (API returns { value: [...], Count })
-    fetch(`/api/maturity/for-age?age=${r.age}`)
+    // Build API URL — prefer NEXT_PUBLIC_API_BASE if set (for deployed backend)
+    const apiBase = process.env.NEXT_PUBLIC_API_BASE || ''
+    const endpoint = `/api/maturity/for-age?age=${r.age}`
+    const url = apiBase ? `${apiBase.replace(/\/$/, '')}${endpoint}` : endpoint
+
+    fetch(url)
       .then((res) => res.json())
       .then((items) => {
         const maturities = Array.isArray(items)
