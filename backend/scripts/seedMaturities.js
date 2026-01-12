@@ -11,15 +11,15 @@ if (!mongoUri) {
 }
 
 const seedData = [
-  { name: 'Jupiter', start: 0, end: 12, note: 'Early growth — focus on learning, mentors, and curiosity.' },
-  { name: 'Moon', start: 13, end: 19, note: 'Emotional development — focus on relationships and self-awareness.' },
-  { name: 'Saturn', start: 20, end: 29, note: 'Forming structure — focus on skills, discipline, and career foundations.' },
-  { name: 'Sun', start: 30, end: 39, note: 'Identity & leadership — focus on confidence, visibility, and responsibility.' },
-  { name: 'Venus', start: 40, end: 49, note: 'Values & partnerships — focus on stable relationships and enjoyment.' },
-  { name: 'Mars', start: 50, end: 59, note: 'Drive & action — focus on productivity, health, and clear goals.' },
-  { name: 'Mercury', start: 60, end: 69, note: 'Communication & wisdom — focus on teaching, writing, and reflection.' },
-  { name: 'Rahu', start: 70, end: 79, note: 'New perspectives — focus on exploration and unexpected opportunities.' },
-  { name: 'Ketu', start: 80, end: 120, note: 'Reflection & simplification — focus on legacy, letting go, and insight.' },
+  { name: 'Jupiter', start: 15, end: 20, note: 'Jupiter’s maturity age may result in opportunities for education, family growth (via marriage or childbirth) or increase in wealth.' },
+  { name: 'Sun', start: 21, end: 22, note: 'Sun’s maturity age may result in career advancement, uncovering life path.' },
+  { name: 'Moon', start: 23, end: 24, note: 'Moon’s maturity age may result in a residential move.' },
+  { name: 'Venus', start: 25, end: 27, note: 'Venus’s maturity age may result in a romantic relationship or even marriage. Venus can increase wealth depending on chart placement.' },
+  { name: 'Mars', start: 28, end: 31, note: 'Mars maturity age may result in opportunities for land acquisition or property purchase. Younger brothers can experience growth opportunities depending on chart placement.' },
+  { name: 'Mercury', start: 32, end: 35, note: 'Mercury’s maturity age may result in furthering learning, education. It can increase friendship circles and networks.' },
+  { name: 'Saturn', start: 36, end: 39, note: 'Saturn’s maturity age may result in opportunities for career development, including a new career path, leading to security and stability in life.' },
+  { name: 'Rahu', start: 42, end: 47, note: 'New perspectives — focus on exploration and unexpected opportunities.' },
+  { name: 'Ketu', start: 48, end: 54, note: 'Ketu’s maturity age may result in sudden events that bring forced change in life circumstances. Depending on placement in chart, that area of life will be impacted.' },
 ]
 
 async function seed() {
