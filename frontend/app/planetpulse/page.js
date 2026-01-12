@@ -10,15 +10,15 @@ export const metadata = {
 
 export default function PlanetPulsePage() {
   return (
-    <main style={{ minHeight: '80vh', padding: '24px', maxWidth: 960, margin: '0 auto' }}>
+    <main className="home-main" style={{ maxWidth: 960, margin: '24px auto' }}>
       <header style={{ marginBottom: 18 }}>
-        <h1 style={{ fontSize: '2rem', margin: 0 }}>Your Focus Area Right Now</h1>
+        <h1>Your Focus Area Right Now</h1>
         <p style={{ marginTop: 8, color: '#374151' }}>
           Select your birth year to reveal a single area to focus on this year and one practical action to take.
         </p>
       </header>
 
-      <section>
+      <section className="home-content-col">
         <PlanetPulseClient />
       </section>
     </main>

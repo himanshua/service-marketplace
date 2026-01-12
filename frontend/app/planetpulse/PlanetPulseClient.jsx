@@ -51,8 +51,8 @@ export default function PlanetPulseClient() {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    <div className="" style={{ display: 'grid', gap: 16 }}>
+      <form onSubmit={handleSubmit} className="" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ color: '#374151' }}>Birth year</span>
           <input
@@ -63,10 +63,10 @@ export default function PlanetPulseClient() {
             style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #e5e7eb', width: 120 }}
           />
         </label>
-        <button type="submit" style={{ padding: '8px 12px', borderRadius: 6, background: '#111827', color: '#fff', border: 'none' }}>
+        <button type="submit" className="profile-btn">
           Reveal
         </button>
-        <button type="button" onClick={clear} style={{ padding: '8px 12px', borderRadius: 6, border: '1px solid #e5e7eb', background: '#fff' }}>
+        <button type="button" onClick={clear} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
           Clear
         </button>
       </form>
@@ -74,17 +74,17 @@ export default function PlanetPulseClient() {
       {error && <div style={{ color: '#b91c1c' }}>{error}</div>}
 
       {result && (
-        <article style={{ border: '1px solid #e6e9ef', borderRadius: 8, padding: 16, background: '#fff' }}>
+        <article className="faq-item">
           <h2 style={{ margin: '0 0 8px 0' }}>{result.title}</h2>
           <p style={{ margin: '0 0 12px 0', color: '#374151' }}>Age: {result.age}</p>
           <p style={{ margin: '0 0 12px 0' }}>{result.action}</p>
           <div style={{ display: 'flex', gap: 8 }}>
             <a href="#" onClick={(e)=>{e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(result.action)}}
-               style={{ textDecoration: 'none', color: '#111827', border: '1px solid #e5e7eb', padding: '8px 10px', borderRadius: 6 }}>
+               className="profile-btn profile-btn-outline" style={{ textDecoration: 'none', color: '#111827', border: '1px solid #e5e7eb', padding: '8px 10px' }}>
               Copy Action
             </a>
             <a href="#" onClick={(e)=>{e.preventDefault(); alert('Try scheduling this action into your calendar for next week.') }}
-               style={{ textDecoration: 'none', color: '#fff', background: '#111827', padding: '8px 10px', borderRadius: 6 }}>
+               className="profile-btn" style={{ textDecoration: 'none' }}>
               Schedule It
             </a>
           </div>
