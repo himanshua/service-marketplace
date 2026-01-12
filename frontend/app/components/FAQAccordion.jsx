@@ -2,8 +2,18 @@
 
 import React from "react";
 
-export default function FAQAccordion({ items = [] }) {
+export default function FAQAccordion({ items = [], includeJsonLd = false }) {
   if (!Array.isArray(items) || items.length === 0) return null;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((it) => ({
+      "@type": "Question",
+      name: it.question,
+      acceptedAnswer: { "@type": "Answer", text: it.answer },
+    })),
+  };
 
   return (
     <section className="faq-accordion" aria-label="FAQ">
@@ -18,6 +28,12 @@ export default function FAQAccordion({ items = [] }) {
           </details>
         ))}
       </div>
+      {includeJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
     </section>
   );
 }
