@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { MongoClient } from 'mongodb'
 
 const mongoUri = process.env.MONGO_URI
