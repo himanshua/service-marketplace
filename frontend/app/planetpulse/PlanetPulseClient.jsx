@@ -118,6 +118,9 @@ export default function PlanetPulseClient() {
     
     
     <div className="home-container">
+      <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 1200 }}>
+        <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
+      </div>
       <div>
         <div className="home-image-col" style={{ width: 320, flex: '0 0 320px' }}>
           <figure style={{ margin: 0 }}>
@@ -128,9 +131,6 @@ export default function PlanetPulseClient() {
         <div className="home-content-col" style={{ padding: 16, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8 }}>
           <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
             <div style={{ position: 'relative', paddingTop: 12 }}>
-              <div style={{ position: 'absolute', top: "8px", right: 8, zIndex: 60, marginTop: 0 }}>
-                <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
-              </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
                 <button type="button" onClick={() => chooseRange(1925, 1950)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
