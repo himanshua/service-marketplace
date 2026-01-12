@@ -2,7 +2,7 @@ export default function Head() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "PlanetPulse — Your Focus Area",
+    name: "Your 2026 Focus",
     description:
       "Select your birth year to reveal a single, practical focus and one next step you can act on this year.",
     url: "https://aheadterra.com/planetpulse",
@@ -10,7 +10,7 @@ export default function Head() {
 
   return (
     <>
-      <title>PlanetPulse — Your Focus Area</title>
+      <title>Your 2026 Focus</title>
       <meta name="description" content="Select your birth year to reveal a single, practical focus and one next step you can act on this year." />
       <script
         type="application/ld+json"

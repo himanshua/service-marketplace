@@ -592,7 +592,7 @@ export default function Home() {
       <li>
         <strong>
           <Link href="/planetpulse" style={{ color: "#0d47a1", textDecoration: "underline" }}>
-            ⚡ PlanetPulse — Your Focus Area
+            ⚡ Your 2026 Focus
           </Link>
         </strong>
         {" "}

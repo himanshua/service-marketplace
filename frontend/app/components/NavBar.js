@@ -128,7 +128,7 @@ export default function NavBar() {
             style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
             onClick={() => setMenuOpen(false)}
           >
-            PlanetPulse
+            Your 2026 Focus
           </Link>
           <Link
             href="/standards"
