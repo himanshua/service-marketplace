@@ -118,7 +118,7 @@ export default function PlanetPulseClient() {
     
     
     <div className="home-container">
-      <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 1200 }}>
+      <div style={{ position: 'fixed', top: '10%', right: 12, zIndex: 1200 }}>
         <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
       </div>
       <div>
