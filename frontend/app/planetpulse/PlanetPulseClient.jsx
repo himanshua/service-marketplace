@@ -126,9 +126,9 @@ export default function PlanetPulseClient() {
         </div>
 
         <div className="home-content-col">
-          <main style={{ display: 'grid', gap: 16 }}>
+          <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
             <div style={{ position: 'relative', paddingTop: 12 }}>
-              <div style={{ position: 'absolute', top: "-12%", right: 8, zIndex: 60, marginTop: 0 }}>
+              <div style={{ position: 'absolute', top: "8px", right: 8, zIndex: 60, marginTop: 0 }}>
                 <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
