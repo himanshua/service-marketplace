@@ -52,6 +52,22 @@ export default function PlanetPulseClient() {
 
   return (
     <div className="" style={{ display: 'grid', gap: 16 }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
+        <button type="button" onClick={() => setYear('1938')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+          1925–1950
+        </button>
+        <button type="button" onClick={() => setYear('1965')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+          1951–1980
+        </button>
+        <button type="button" onClick={() => setYear('1990')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+          1981–2000
+        </button>
+        <button type="button" onClick={() => setYear('2014')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+          2001–2026
+        </button>
+      </div>
+
       <form onSubmit={handleSubmit} className="" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ color: '#374151' }}>Birth year</span>
