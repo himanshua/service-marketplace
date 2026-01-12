@@ -112,10 +112,7 @@ export default function PlanetPulseClient() {
     }, 50)
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', maxWidth: 1100, width: '100%', margin: '16px auto', padding: '0 16px', gap: 16 }}>
-    <div style={{ marginLeft: 'auto', marginTop: 0 }}>
-            <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
-          </div>
+   
 
     
     
@@ -125,11 +122,15 @@ export default function PlanetPulseClient() {
           <img src="/images/focus1.png" alt="Your 2026 Focus" style={{ width: '100%', height: 'auto', borderRadius: 12, display: 'block' }} />
         </figure>
       </aside>
-</div>
+
        
 
       <main style={{ flex: 1, display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative' }}>
+          <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 60, marginTop: 0 }}>
+            <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
             <button type="button" onClick={() => chooseRange(1925, 1950)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
@@ -237,6 +238,7 @@ export default function PlanetPulseClient() {
         <footer style={{ color: '#6b7280', fontSize: 13 }}>
           One clear focus — no mysticism. Small, practical next step you can take right now.
         </footer>
+        </div>
       </main>
     </div>
   )
