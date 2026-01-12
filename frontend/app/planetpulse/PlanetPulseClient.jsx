@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useRef } from 'react'
+import UniversalShareBar from '../components/UniversalShareBar.jsx'
+import { shareItems } from '../share/data'
 
 function getFocusForYear(birthYear) {
   const now = new Date().getFullYear()
@@ -104,20 +106,25 @@ export default function PlanetPulseClient() {
       </aside>
 
       <main style={{ flex: 1, display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
-          <button type="button" onClick={() => chooseRange(1925, 1950)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
-            1925–1950
-          </button>
-          <button type="button" onClick={() => chooseRange(1951, 1980)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
-            1951–1980
-          </button>
-          <button type="button" onClick={() => chooseRange(1981, 2000)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
-            1981–2000
-          </button>
-          <button type="button" onClick={() => chooseRange(2001, 2026)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
-            2001–2026
-          </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
+            <button type="button" onClick={() => chooseRange(1925, 1950)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+              1925–1950
+            </button>
+            <button type="button" onClick={() => chooseRange(1951, 1980)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+              1951–1980
+            </button>
+            <button type="button" onClick={() => chooseRange(1981, 2000)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+              1981–2000
+            </button>
+            <button type="button" onClick={() => chooseRange(2001, 2026)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+              2001–2026
+            </button>
+          </div>
+          <div style={{ marginLeft: 'auto' }}>
+            <UniversalShareBar shareChoices={Object.keys(shareItems)} shareImages={shareItems} shareBaseUrl="https://aheadterra.com/share" />
+          </div>
         </div>
 
         {activeRange && (
@@ -197,6 +204,10 @@ export default function PlanetPulseClient() {
               <a href="#" onClick={(e)=>{e.preventDefault(); alert('Try scheduling this action into your calendar for next week.') }}
                  className="profile-btn" style={{ textDecoration: 'none' }}>
                 Schedule It
+              </a>
+              <a href="https://aheadterra.com/how-to-order" target="_blank" rel="noopener noreferrer"
+                 className="profile-btn profile-btn-outline" style={{ textDecoration: 'none', color: '#111827', border: '1px solid #e5e7eb', padding: '8px 10px' }}>
+                Want to know more
               </a>
             </div>
           </article>
