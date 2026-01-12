@@ -119,13 +119,13 @@ export default function PlanetPulseClient() {
     
     <div className="home-container">
       <div>
-        <div className="home-image-col">
+        <div className="home-image-col" style={{ width: 320, flex: '0 0 320px' }}>
           <figure style={{ margin: 0 }}>
-            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" style={{ borderRadius: 12 }} />
+            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" style={{ borderRadius: 12, width: '100%', maxHeight: 360, objectFit: 'cover', display: 'block' }} />
           </figure>
         </div>
 
-        <div className="home-content-col">
+        <div className="home-content-col" style={{ padding: 16, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8 }}>
           <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
             <div style={{ position: 'relative', paddingTop: 12 }}>
               <div style={{ position: 'absolute', top: "8px", right: 8, zIndex: 60, marginTop: 0 }}>
