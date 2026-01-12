@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 
 function getFocusForYear(birthYear) {
   const now = new Date().getFullYear()
@@ -30,6 +30,8 @@ export default function PlanetPulseClient() {
   const [year, setYear] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [activeRange, setActiveRange] = useState(null)
+  const selectRef = useRef(null)
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -50,28 +52,62 @@ export default function PlanetPulseClient() {
     setError('')
   }
 
+  function chooseRange(start, end) {
+    setActiveRange({ start, end })
+    setYear('')
+    // focus select to the start after render
+    setTimeout(() => {
+      if (selectRef.current) {
+        selectRef.current.focus()
+        const idx = start - 1925 + 1 // account for empty option
+        if (selectRef.current.options && selectRef.current.options.length > idx) selectRef.current.selectedIndex = idx
+      }
+    }, 50)
+  }
+
   return (
     <div className="" style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
-        <button type="button" onClick={() => setYear('1938')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+        <button type="button" onClick={() => chooseRange(1925, 1950)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
           1925–1950
         </button>
-        <button type="button" onClick={() => setYear('1965')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+        <button type="button" onClick={() => chooseRange(1951, 1980)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
           1951–1980
         </button>
-        <button type="button" onClick={() => setYear('1990')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+        <button type="button" onClick={() => chooseRange(1981, 2000)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
           1981–2000
         </button>
-        <button type="button" onClick={() => setYear('2014')} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
+        <button type="button" onClick={() => chooseRange(2001, 2026)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
           2001–2026
         </button>
       </div>
+
+      {activeRange && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '8px 4px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+          {Array.from({ length: activeRange.end - activeRange.start + 1 }, (_, i) => activeRange.start + i).map((y) => (
+            <button
+              key={y}
+              type="button"
+              onClick={() => { setYear(String(y)); setActiveRange(null); }}
+              className={year === String(y) ? 'profile-btn' : 'profile-btn profile-btn-outline'}
+              style={{ background: year === String(y) ? undefined : '#fff', color: '#111827', border: '1px solid #e5e7eb' }}
+            >
+              {y}
+            </button>
+          ))}
+          <button type="button" onClick={() => setActiveRange(null)} className="profile-btn profile-btn-outline" style={{ marginLeft: 'auto', background: '#fff', color: '#111827' }}>
+            Close
+          </button>
+        </div>
+      )}
+
 
       <form onSubmit={handleSubmit} className="" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <span style={{ color: '#374151' }}>Birth year</span>
           <select
+            ref={selectRef}
             aria-label="birth-year"
             value={year}
             onChange={(e) => setYear(e.target.value)}
