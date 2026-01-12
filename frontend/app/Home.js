@@ -579,7 +579,7 @@ export default function Home() {
         <strong>Applied Topics:</strong> In progress — transits, dashas, yogas, tarot spreads, numerology methods, and how they interface with everyday decisions.
       </li>
     </ol>
-    <ol style={{ margin: "18px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
+      <ol style={{ margin: "18px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
       <li>
         <strong>
           <Link href="/tarot" style={{ color: "#0d47a1", textDecoration: "underline" }}>
@@ -589,14 +589,78 @@ export default function Home() {
         {" "}
         — Grab this for a rapid digital draw, then expand into a full spread whenever you need extra insight.
       </li>
-      <li><strong>👶 Baby Name Numerology</strong> — In progress beta; explore this option to weigh new names for vibration, strengths, and supportive qualities.</li>
-      <li><strong>🏢 Business / Brand Name Check</strong> — In progress beta; use this to test how a brand identity lines up with growth, trust, and memorability.</li>
-      <li><strong>✨ Username Numerology</strong> — In progress beta; tap this tool to paste any handle or social ID and read its energetic signal.</li>
-      <li><strong>🔢 Quick Numerology Calculator</strong> — In progress beta; choose this when you want life path, destiny, and soul urge numbers explained in seconds.</li>
-      <li><strong>📬 Personal Day Message (Email)</strong> — In progress beta; opt in here to receive a concise daily email framing each day’s opportunity and tone.</li>
-      <li><strong>🕊️ Angel Numbers Explained</strong> — In progress beta; open this guide to decode repeating numbers like 111, 222, or 404 with concise interpretations.</li>
-      <li><strong>🧭 Tarot for Decision-Making</strong> — In progress beta; select this to access structured spreads for career, business, or relationships when the stakes feel high.</li>
-      <li><strong>📝 Guided Reading Requests</strong> — In progress beta; start here to follow step-by-step ordering with timelines, sample questions, and contact details.</li>
+      <li>
+        <strong>
+          <Link href="/baby-name" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            👶 Baby Name Numerology
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; explore this option to weigh new names for vibration, strengths, and supportive qualities.
+      </li>
+      <li>
+        <strong>
+          <Link href="/brand-check" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            🏢 Business / Brand Name Check
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; use this to test how a brand identity lines up with growth, trust, and memorability.
+      </li>
+      <li>
+        <strong>
+          <Link href="/username-numerology" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            ✨ Username Numerology
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; tap this tool to paste any handle or social ID and read its energetic signal.
+      </li>
+      <li>
+        <strong>
+          <Link href="/numerology/calculator" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            🔢 Quick Numerology Calculator
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; choose this when you want life path, destiny, and soul urge numbers explained in seconds.
+      </li>
+      <li>
+        <strong>
+          <Link href="/personal-day" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            📬 Personal Day Message (Email)
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; opt in here to receive a concise daily email framing each day’s opportunity and tone.
+      </li>
+      <li>
+        <strong>
+          <Link href="/angel-numbers" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            🕊️ Angel Numbers Explained
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; open this guide to decode repeating numbers like 111, 222, or 404 with concise interpretations.
+      </li>
+      <li>
+        <strong>
+          <Link href="/tarot" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            🧭 Tarot for Decision-Making
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; select this to access structured spreads for career, business, or relationships when the stakes feel high.
+      </li>
+      <li>
+        <strong>
+          <Link href="/how-to-order" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            📝 Guided Reading Requests
+          </Link>
+        </strong>
+        {" "}
+        — In progress beta; start here to follow step-by-step ordering with timelines, sample questions, and contact details.
+      </li>
     </ol>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
       Standards notice: All content initiatives and app experiments remain works in progress and are subject to AheadTerra terms of service and privacy policy updates scheduled for 2026 publication. Review the latest status on our
