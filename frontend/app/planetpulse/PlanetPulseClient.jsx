@@ -56,15 +56,21 @@ export default function PlanetPulseClient() {
 
     const r = getFocusForYear(n)
     setResult(r)
-    // fetch maturity notes from API
-    fetch(`/api/maturity/for-age?age=${r.age}`).then((res) => res.json()).then((items) => {
-      r.maturities = items
-      setResult({ ...r })
-    }).catch(() => {
-      // fallback: no maturities
-      r.maturities = []
-      setResult({ ...r })
-    })
+    // fetch maturity notes from API (API returns { value: [...], Count })
+    fetch(`/api/maturity/for-age?age=${r.age}`)
+      .then((res) => res.json())
+      .then((items) => {
+        const maturities = Array.isArray(items)
+          ? items
+          : (items && Array.isArray(items.value) ? items.value : [])
+        r.maturities = maturities
+        setResult({ ...r })
+      })
+      .catch(() => {
+        // fallback: no maturities
+        r.maturities = []
+        setResult({ ...r })
+      })
   }
 
   function clear() {
