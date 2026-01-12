@@ -117,7 +117,7 @@ export default function PlanetPulseClient() {
     
     
     <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', maxWidth: 1100, width: '100%', margin: '0 auto', padding: 16 }}>
-      <aside style={{ flex: '0 0 360px' }}>
+      <aside style={{ flex: '0 0 306px' }}>
         <figure style={{ margin: 0 }}>
           <img src="/images/focus1.png" alt="Your 2026 Focus" style={{ width: '100%', height: 'auto', borderRadius: 12, display: 'block' }} />
         </figure>

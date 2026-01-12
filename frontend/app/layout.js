@@ -31,21 +31,14 @@ export const metadata = {
     description: "Discover Terra and connect with the best online psychic.",
     url: "https://aheadterra.com",
     siteName: "Terra",
-    images: [
-      {
-        url: "/images/himanshu-tiwari-og.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Himanshu Tiwari – Terra Psychic Reading",
-      },
-    ],
+    // Removed default images so route-level `head.js` can provide page-specific OG images
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Terra – Psychic & Jyotishvidya Readings",
     description: "Discover Terra and connect with the best online psychic.",
-    images: ["/images/himanshu-tiwari-og.jpg"],
+    // No global twitter image; pages should set `twitter:image` when needed
   },
 };
 
