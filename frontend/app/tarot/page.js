@@ -82,10 +82,6 @@ export default function PickACardTarotPage() {
   return (
     <>
       <PickACardTarotClient />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(seoJsonLd) }}
-      />
       <section style={{ marginTop: 18, color: '#374151', fontSize: '0.95rem', lineHeight: 1.6 }}>
         <p>
           AheadTerra's interactive tarot lets you draw a quick one-card insight or unlock a full ten-card planning
@@ -117,25 +113,7 @@ export default function PickACardTarotPage() {
           },
         ];
 
-        return (
-          <>
-            <FAQAccordion items={FAQ_ITEMS} />
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{
-                __html: JSON.stringify({
-                  "@context": "https://schema.org",
-                  "@type": "FAQPage",
-                  mainEntity: FAQ_ITEMS.map((it) => ({
-                    "@type": "Question",
-                    name: it.question,
-                    acceptedAnswer: { "@type": "Answer", text: it.answer },
-                  })),
-                }),
-              }}
-            />
-          </>
-        );
+        return <FAQAccordion items={FAQ_ITEMS} />;
       })()}
     </>
   );
