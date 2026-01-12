@@ -98,6 +98,9 @@ export default function PlanetPulseClient() {
 
   return (
     <div className="" style={{ display: 'grid', gap: 16 }}>
+      <figure style={{ margin: 0 }}>
+        <img src="/images/focus1.png" alt="Your 2026 Focus" style={{ width: '100%', maxWidth: 720, borderRadius: 12, display: 'block' }} />
+      </figure>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ color: '#374151', fontWeight: 600 }}>Quick ranges:</span>
         <button type="button" onClick={() => chooseRange(1925, 1950)} className="profile-btn profile-btn-outline" style={{ background: '#fff', color: '#111827', border: '1px solid #e5e7eb' }}>
