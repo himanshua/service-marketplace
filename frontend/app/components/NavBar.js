@@ -117,6 +117,13 @@ export default function NavBar() {
             Pick a Card Tarot
           </Link>
           <Link
+            href="/how-to-order"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            How to Order
+          </Link>
+          <Link
             href="/standards"
             style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
             onClick={() => setMenuOpen(false)}
