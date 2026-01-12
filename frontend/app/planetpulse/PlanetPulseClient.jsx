@@ -112,10 +112,7 @@ export default function PlanetPulseClient() {
     }, 50)
   }
   return (
-    <div style={{ position: 'relative', display: 'flex', gap: 24, alignItems: 'flex-start', maxWidth: 1100, width: '100%', margin: '0 auto', padding: 16 }}>
-      <div style={{ position: 'absolute', top: '10%', right: 16, zIndex: 50 }}>
-        <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
-      </div>
+    <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', maxWidth: 1100, width: '100%', margin: '0 auto', padding: 16 }}>
       <aside style={{ flex: '0 0 360px' }}>
         <figure style={{ margin: 0 }}>
           <img src="/images/focus1.png" alt="Your 2026 Focus" style={{ width: '100%', height: 'auto', borderRadius: 12, display: 'block' }} />
@@ -139,7 +136,9 @@ export default function PlanetPulseClient() {
               2001–2026
             </button>
           </div>
-          
+          <div style={{ marginLeft: 'auto' }}>
+            <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
+          </div>
         </div>
 
         {activeRange && (
