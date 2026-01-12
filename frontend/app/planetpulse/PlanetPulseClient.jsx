@@ -125,9 +125,7 @@ export default function PlanetPulseClient() {
               2001–2026
             </button>
           </div>
-          <div style={{ marginLeft: 'auto' }}>
-            <UniversalShareBar shareChoices={Object.keys(shareItems)} shareImages={shareItems} shareBaseUrl="https://aheadterra.com/share" />
-          </div>
+          
         </div>
 
         {activeRange && (
