@@ -591,6 +591,15 @@ export default function Home() {
       </li>
       <li>
         <strong>
+          <Link href="/planetpulse" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            ⚡ PlanetPulse — Your Focus Area
+          </Link>
+        </strong>
+        {" "}
+        — Reveal a single practical focus for the year and one clear action to take now.
+      </li>
+      <li>
+        <strong>
           <Link href="/baby-name" style={{ color: "#0d47a1", textDecoration: "underline" }}>
             👶 Baby Name Numerology
           </Link>
