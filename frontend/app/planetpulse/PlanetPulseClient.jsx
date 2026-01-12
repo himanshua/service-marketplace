@@ -136,7 +136,7 @@ export default function PlanetPulseClient() {
               2001–2026
             </button>
           </div>
-          <div style={{ marginLeft: 'auto' }}>
+          <div style={{ marginLeft: 'auto', marginTop: 0 }}>
             <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
           </div>
         </div>
