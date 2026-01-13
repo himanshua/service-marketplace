@@ -140,13 +140,16 @@ export default function PlanetPulseClient() {
   return (
     <div className="home-container" style={{ flexDirection: 'column', padding: 0, width: '100%', maxWidth: '100%', margin: 0, border: 'none', boxShadow: 'none' }}>
       <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start' }}>
-        {showImage && (
-          <div className="home-image-col" style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}>
+        <div className="home-image-col" style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}>
+          {/* Keep the image container in the DOM to preserve layout order during hydration. Show placeholder until hydrated wide-screen. */}
+          {showImage ? (
             <figure style={{ margin: 0 }}>
               <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={420} height={0} loading="eager" style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }} />
             </figure>
-          </div>
-        )}
+          ) : (
+            <div style={{ width: '100%', maxWidth: 420, height: 0, minHeight: 0 }} aria-hidden="true" />
+          )}
+        </div>
 
         <div style={{ flex: '1 1 520px', padding: '24px 32px', background: 'transparent' }}>
           <h1 style={{ marginBottom: 8 }}>Your {formatUST(new Date())} — Horoscope just by your Year of birth</h1>
