@@ -135,14 +135,8 @@ export default function PlanetPulseClient() {
   }
   return (
     <div className="home-container" style={{ flexDirection: 'column', padding: 0, width: '100%', maxWidth: '100%', margin: 0, border: 'none', boxShadow: 'none' }}>
-      <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start' }}>
-        <div className="home-image-col" style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}>
-          <figure style={{ margin: 0 }}>
-            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={420} height={0} loading="eager" style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }} />
-          </figure>
-        </div>
-
-        <div style={{ flex: '1 1 520px', padding: '24px 32px', background: 'transparent' }}>
+      <section style={{ width: '100%', background: '#fff' }}>
+        <div style={{ width: '100%', maxWidth: 920, margin: '0 auto', padding: '24px 20px' }}>
           <h1 style={{ marginBottom: 8 }}>Your {formatUST(new Date())} — Horoscope just by your Year of birth</h1>
           <p style={{ marginBottom: 12, color: '#385072', lineHeight: 1.6 }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
