@@ -25,6 +25,15 @@ async function submit() {
     const oauth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET);
     oauth2Client.setCredentials({ refresh_token: REFRESH_TOKEN });
 
+    // Log the authenticated account email to help debug permission issues
+    try {
+      const oauth2 = google.oauth2({ version: 'v2', auth: oauth2Client });
+      const me = await oauth2.userinfo.get();
+      console.log('Authenticated Google account:', me.data.email || me.data.id || JSON.stringify(me.data));
+    } catch (infoErr) {
+      console.warn('Unable to fetch authenticated user info:', infoErr.message || infoErr);
+    }
+
     const webmasters = google.webmasters({ version: 'v3', auth: oauth2Client });
 
     console.log('Submitting sitemap:', SITEMAP_URL, 'for site:', SITE_URL);
