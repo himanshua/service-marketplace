@@ -123,20 +123,17 @@ export default function PlanetPulseClient() {
     }, 50)
   }
   return (
-    <div className="home-container" style={{ minHeight: 480, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 16, padding: '0 16px' }}>
-      <header style={{ textAlign: 'left', width: '100%', maxWidth: 960 }}>
-        <h1 style={{ margin: 0 }}>Your 2026 Focus</h1>
-        <p style={{ margin: '8px 0 0 0', color: '#6b7280' }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
-      </header>
-
-      <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: isNarrow ? 'column' : 'row-reverse', gap: 16, alignItems: 'flex-start', justifyContent: 'space-between', alignSelf: 'stretch' }}>
-        <div className="home-image-col" style={{ width: 320, alignSelf: isNarrow ? 'center' : 'flex-start', flex: '0 0 320px', overflow: 'visible' }}>
+    <div className="home-container" style={{ flexDirection: 'column', padding: 0 }}>
+      <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 260, background: '#f9f9f9', borderBottom: '2px solid #bdbdbd' }}>
+        <div className="home-image-col" style={{ flex: '0 0 360px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start' }}>
           <figure style={{ margin: 0 }}>
-            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ borderRadius: 12, width: 320, maxWidth: 320, maxHeight: 360, objectFit: 'cover', display: 'block', visibility: 'visible' }} />
+            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ width: '100%', maxWidth: 320, height: 220, objectFit: 'cover', borderRadius: 12 }} />
           </figure>
         </div>
 
-        <div className="home-content-col" style={{ padding: 16, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8, flex: isNarrow ? undefined : 1, minWidth: 320 }}>
+        <div style={{ flex: '1 1 320px', padding: '24px 32px', borderLeft: '2px solid #dfe4f0', background: '#fff' }}>
+          <h1 style={{ marginBottom: 8 }}>Your 2026 Focus</h1>
+          <p style={{ marginBottom: 12, color: '#385072', lineHeight: 1.6 }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
           <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
             <div style={{ position: 'relative', paddingTop: 12 }}>
