@@ -3,6 +3,17 @@
 import { useState, useRef, useEffect } from 'react'
 import UniversalShareBar from '../components/UniversalShareBar.jsx'
 
+function formatUST(date = new Date()) {
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+  const d = date.getUTCDate().toString().padStart(2,'0')
+  const m = MON[date.getUTCMonth()] || ''
+  const y = date.getUTCFullYear()
+  const hh = String(date.getUTCHours()).padStart(2,'0')
+  const mm = String(date.getUTCMinutes()).padStart(2,'0')
+  const ss = String(date.getUTCSeconds()).padStart(2,'0')
+  return `${d} ${m} ${y} ${hh}:${mm}:${ss} UST`
+}
+
 function getFocusForYear(birthYear) {
   const now = new Date().getFullYear()
   const age = Math.max(0, now - birthYear)
@@ -132,7 +143,7 @@ export default function PlanetPulseClient() {
         </div>
 
         <div style={{ flex: '1 1 520px', padding: '24px 32px', background: 'transparent' }}>
-          <h1 style={{ marginBottom: 8 }}>Your 2026 Focus</h1>
+          <h1 style={{ marginBottom: 8 }}>Your {formatUST(new Date())} — Horoscope just by your Year of birth</h1>
           <p style={{ marginBottom: 12, color: '#385072', lineHeight: 1.6 }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
           <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
