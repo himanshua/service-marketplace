@@ -57,6 +57,27 @@ export const shareItems = {
     image: "https://aheadterra.com/images/12-house4.JPG",
     body: "Learn about the 12 houses in Jyotish.",
   },
+  // explicit numeric page share entries
+  "10": {
+    label: "First House – Lagna",
+    title: "First House (Lagna) – AheadTerra",
+    description: "Embodied identity, vitality, complexion, and the first impression you cast.",
+    image: "https://aheadterra.com/images/First.png",
+    ogImage: "https://aheadterra.com/images/First.png",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "10",
+  },
+  "11": {
+    label: "Second House – Dhana",
+    title: "Second House (Dhana) – AheadTerra",
+    description: "Wealth, family, voice, possessions, values, and communication.",
+    image: "https://aheadterra.com/images/Raghuvansh.jpg",
+    ogImage: "https://aheadterra.com/images/Raghuvansh.jpg",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "11",
+  },
   planets9: {
     label: "Nine Graha",
     title: "Nine Graha – AheadTerra",
