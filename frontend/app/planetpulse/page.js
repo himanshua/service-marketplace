@@ -1,9 +1,25 @@
 import PlanetPulseClient from './PlanetPulseClient'
 
+const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://aheadterra.com'
+
 export const metadata = {
+  metadataBase: new URL(SITE_BASE),
   title: 'Your 2026 Focus',
-  description:
-    'Select your birth year to reveal a single, practical focus and one next step you can act on this year.',
+  description: 'Select your birth year to reveal a single, practical focus and one next step you can act on this year.',
+  openGraph: {
+    title: 'Your 2026 Focus',
+    description: 'Select your birth year to reveal a single, practical focus and one next step you can act on this year.',
+    url: `${SITE_BASE}/planetpulse`,
+    images: [
+      {
+        url: `${SITE_BASE}/images/focus1.png`,
+        width: 1200,
+        height: 630,
+        alt: 'Your 2026 Focus',
+      },
+    ],
+    type: 'article',
+  },
 }
 
 export default function PlanetPulsePage() {
