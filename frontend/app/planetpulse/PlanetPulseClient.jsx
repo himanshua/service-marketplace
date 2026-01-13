@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import UniversalShareBar from '../components/UniversalShareBar.jsx'
 
 function getFocusForYear(birthYear) {
@@ -45,6 +45,16 @@ export default function PlanetPulseClient() {
   const [error, setError] = useState('')
   const [activeRange, setActiveRange] = useState(null)
   const selectRef = useRef(null)
+  const [isNarrow, setIsNarrow] = useState(false)
+
+  useEffect(() => {
+    function update() {
+      setIsNarrow(typeof window !== 'undefined' ? window.innerWidth < 720 : false)
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
   // Build share URLs for this page — prefer client origin, fallback to aheadterra.com
   const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com'
   // Use the dedicated share page so social crawlers pick up the explicit OG image
@@ -119,14 +129,14 @@ export default function PlanetPulseClient() {
         <p style={{ margin: '8px 0 0 0', color: '#6b7280' }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
       </header>
 
-      <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="home-image-col" style={{ width: 320, alignSelf: 'center', flex: '0 0 320px' }}>
+      <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: isNarrow ? 'column' : 'row-reverse', gap: 16, alignItems: 'flex-start' }}>
+        <div className="home-image-col" style={{ width: 320, alignSelf: isNarrow ? 'center' : 'flex-start', flex: '0 0 320px' }}>
           <figure style={{ margin: 0 }}>
             <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ borderRadius: 12, width: 320, maxWidth: 320, maxHeight: 360, objectFit: 'cover', display: 'block' }} />
           </figure>
         </div>
 
-        <div className="home-content-col" style={{ padding: 16, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8 }}>
+        <div className="home-content-col" style={{ padding: 16, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8, flex: isNarrow ? undefined : 1, minWidth: 320 }}>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
           <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
             <div style={{ position: 'relative', paddingTop: 12 }}>
