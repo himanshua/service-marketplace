@@ -113,13 +113,14 @@ export default function PlanetPulseClient() {
     }, 50)
   }
   return (
-   
+    <div className="home-container" style={{ minHeight: 480, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+      <header style={{ textAlign: 'center', width: '100%', maxWidth: 960 }}>
+        <h1 style={{ margin: 0 }}>Your 2026 Focus</h1>
+        <p style={{ margin: '8px 0 0 0', color: '#6b7280' }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
+      </header>
 
-    
-    
-    <div className="home-container">
-      <div>
-        <div className="home-image-col" style={{ width: 320, flex: '0 0 320px' }}>
+      <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="home-image-col" style={{ width: 320, alignSelf: 'center', flex: '0 0 320px' }}>
           <figure style={{ margin: 0 }}>
             <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ borderRadius: 12, width: 320, maxWidth: 320, maxHeight: 360, objectFit: 'cover', display: 'block' }} />
           </figure>
