@@ -244,7 +244,7 @@ export default function PlanetPulseClient() {
             </div>
           </main>
         </div>
-      </div>
+      </section>
     </div>
   )
 }
