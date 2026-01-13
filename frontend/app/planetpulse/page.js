@@ -27,7 +27,7 @@ export default function PlanetPulsePage() {
   const day = now.getUTCDate()
   const monthShort = now.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })
   const yearTwo = String(now.getUTCFullYear()).slice(-2)
-  const dateStr = `${day} ${monthShort} ${yearTwo} GMT`
+  const dateStr = `${day} ${monthShort} ${yearTwo} UTC`
 
   return (
     <main className="home-main" style={{ maxWidth: 960, margin: '24px auto' }}>
