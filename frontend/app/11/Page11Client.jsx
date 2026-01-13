@@ -1,9 +1,27 @@
 "use client";
 
+import { useMemo } from 'react';
 import "../globals.css";
 import "../profile/profile.css";
+import UniversalShareBar from '../components/UniversalShareBar.jsx';
 
 export default function Page11Client() {
+  const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com';
+  const sharePageUrl = `${origin}/share/11`;
+  const shareImageUrl = `${origin}/images/Raghuvansh.jpg`;
+  const pageShareChoices = ['page-share'];
+  const pageShareImages = useMemo(() => ({
+    'page-share': {
+      label: '2nd House – Dhana',
+      title: '2nd House – Dhana / Kutumb Bhava',
+      description: 'Wealth, family, voice, possessions, values, and communication.',
+      image: shareImageUrl,
+      url: sharePageUrl,
+      copy: `Explore the Second House: ${sharePageUrl}`,
+    },
+  }), [shareImageUrl, sharePageUrl]);
+
+  return (
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
@@ -56,6 +74,7 @@ export default function Page11Client() {
               justifyContent: "center",
             }}
           >
+            <UniversalShareBar shareChoices={pageShareChoices} shareImages={pageShareImages} shareBaseUrl={sharePageUrl} />
             <h1>Second House (Dhana) in Astrology: Kutumbha-Bhava / कुटुम्भ-भाव</h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
               The Second House is about धन (wealth), कुटुम्ब (family), and वाणी (speech). It reveals savings, lineage, values, face/voice,

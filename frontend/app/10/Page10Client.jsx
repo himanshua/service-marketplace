@@ -1,9 +1,27 @@
 "use client";
 
+import { useMemo } from 'react';
 import "../globals.css";
 import "../profile/profile.css";
+import UniversalShareBar from '../components/UniversalShareBar.jsx';
 
 export default function Page10Client() {
+  const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com';
+  const sharePageUrl = `${origin}/share/10`;
+  const shareImageUrl = `${origin}/images/First.png`;
+  const pageShareChoices = ['page-share'];
+  const pageShareImages = useMemo(() => ({
+    'page-share': {
+      label: 'First House (Lagna)',
+      title: 'First House – Lagna / Tanu Bhava',
+      description: 'Embodied identity, vitality, complexion, and the first impression you cast.',
+      image: shareImageUrl,
+      url: sharePageUrl,
+      copy: `Learn about the First House and your Swa-Bhava: ${sharePageUrl}`,
+    },
+  }), [shareImageUrl, sharePageUrl]);
+
+  return (
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
@@ -55,6 +73,7 @@ export default function Page10Client() {
               justifyContent: "center",
             }}
           >
+            <UniversalShareBar shareChoices={pageShareChoices} shareImages={pageShareImages} shareBaseUrl={sharePageUrl} />
             <h1>First House (Lagna) in Astrology: Swa-Bhava or स्व-भाव or Self-Bhava </h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
               The First House (Lagna) in astrology shows your Swa-Bhava — your nature, and identity (स्वभाव, व्यक्तित्व), and character.
