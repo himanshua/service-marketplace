@@ -14,7 +14,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
       - name: Install deps (root workspace)
         run: npm ci
@@ -35,17 +35,10 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
-
-      - name: Install deps (root workspace)
-        run: npm ci
-
-      - name: Deploy to Vercel
-        working-directory: frontend
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          node-version: 20
+      - name: Skip Vercel CLI deploy (Git integration handles deploys)
         run: |
-          npx vercel --prod --token "$VERCEL_TOKEN" --confirm
+          echo "Skipping npx vercel — repository is connected to Vercel via Git integration."
       - name: Submit sitemap to Google
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
