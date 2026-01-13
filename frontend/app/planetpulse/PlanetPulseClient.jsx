@@ -123,15 +123,15 @@ export default function PlanetPulseClient() {
     }, 50)
   }
   return (
-    <div className="home-container" style={{ flexDirection: 'column', padding: 0 }}>
-      <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 260, background: '#f9f9f9', borderBottom: '2px solid #bdbdbd' }}>
-        <div className="home-image-col" style={{ flex: '0 0 360px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start' }}>
+    <div className="home-container" style={{ flexDirection: 'column', padding: 0, width: '100%', maxWidth: '100%', margin: 0, border: 'none', boxShadow: 'none' }}>
+      <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start' }}>
+        <div className="home-image-col" style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}>
           <figure style={{ margin: 0 }}>
-            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ width: '100%', maxWidth: 320, height: 220, objectFit: 'cover', borderRadius: 12 }} />
+            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={420} height={0} loading="eager" style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }} />
           </figure>
         </div>
 
-        <div style={{ flex: '1 1 320px', padding: '24px 32px', borderLeft: '2px solid #dfe4f0', background: '#fff' }}>
+        <div style={{ flex: '1 1 520px', padding: '24px 32px', background: 'transparent' }}>
           <h1 style={{ marginBottom: 8 }}>Your 2026 Focus</h1>
           <p style={{ marginBottom: 12, color: '#385072', lineHeight: 1.6 }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
