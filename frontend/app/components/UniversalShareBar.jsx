@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
@@ -418,7 +419,28 @@ export default function UniversalShareBar({
     return () => window.clearTimeout(timer);
   }, [copyFeedback]);
 
-  return (
+  // Render the share bar into a fixed portal attached to document.body so
+  // it remains fixed to the viewport and is not affected by transformed parents.
+  const [portalEl, setPortalEl] = useState(null);
+
+  useEffect(() => {
+    const el = document.createElement("div");
+    el.setAttribute("data-universal-share-root", "");
+    Object.assign(el.style, {
+      position: "fixed",
+      top: "10%",
+      right: "12px",
+      zIndex: 1200,
+      pointerEvents: "auto",
+    });
+    document.body.appendChild(el);
+    setPortalEl(el);
+    return () => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    };
+  }, []);
+
+  const content = (
     <div style={styles.wrapper}>
       <div style={styles.iconRow}>
         {sharePlatforms.map(({ key, label, color }) => (
@@ -549,6 +571,12 @@ export default function UniversalShareBar({
       )}
     </div>
   );
+
+  if (portalEl) {
+    return createPortal(content, portalEl);
+  }
+
+  return content;
 }
 
 const styles = {

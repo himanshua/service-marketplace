@@ -118,9 +118,6 @@ export default function PlanetPulseClient() {
     
     
     <div className="home-container">
-      <div style={{ position: 'fixed', top: '10%', right: 12, zIndex: 1200 }}>
-        <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
-      </div>
       <div>
         <div className="home-image-col" style={{ width: 320, flex: '0 0 320px' }}>
           <figure style={{ margin: 0 }}>
@@ -129,6 +126,7 @@ export default function PlanetPulseClient() {
         </div>
 
         <div className="home-content-col" style={{ padding: 16, backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 8 }}>
+          <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
           <main style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
             <div style={{ position: 'relative', paddingTop: 12 }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
