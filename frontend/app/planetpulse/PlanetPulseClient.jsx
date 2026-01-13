@@ -57,11 +57,15 @@ export default function PlanetPulseClient() {
   const [activeRange, setActiveRange] = useState(null)
   const selectRef = useRef(null)
   const [isNarrow, setIsNarrow] = useState(false)
+  const [showImage, setShowImage] = useState(false)
 
   useEffect(() => {
     function update() {
-      setIsNarrow(typeof window !== 'undefined' ? window.innerWidth < 720 : false)
+      const w = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 0
+      setIsNarrow(w < 720)
+      setShowImage(w >= 720)
     }
+    // run on mount (keeps image hidden during initial paint)
     update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
@@ -136,11 +140,13 @@ export default function PlanetPulseClient() {
   return (
     <div className="home-container" style={{ flexDirection: 'column', padding: 0, width: '100%', maxWidth: '100%', margin: 0, border: 'none', boxShadow: 'none' }}>
       <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start' }}>
-        <div className="home-image-col" style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}>
-          <figure style={{ margin: 0 }}>
-            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={420} height={0} loading="eager" style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }} />
-          </figure>
-        </div>
+        {showImage && (
+          <div className="home-image-col" style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}>
+            <figure style={{ margin: 0 }}>
+              <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={420} height={0} loading="eager" style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }} />
+            </figure>
+          </div>
+        )}
 
         <div style={{ flex: '1 1 520px', padding: '24px 32px', background: 'transparent' }}>
           <h1 style={{ marginBottom: 8 }}>Your {formatUST(new Date())} — Horoscope just by your Year of birth</h1>
