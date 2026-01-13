@@ -174,7 +174,7 @@ export default function UniversalShareBar({
     []
   );
 
-  const attemptCopy = (text) => {
+  const attemptCopy = (text, successMessage = "Caption copied to clipboard.") => {
     if (!text) return;
     const fallbackCopy = () => {
       try {
@@ -194,7 +194,7 @@ export default function UniversalShareBar({
           selection.addRange(selected);
         }
         if (successful) {
-          setCopyFeedback("Caption copied to clipboard.");
+          setCopyFeedback(successMessage);
         }
         return successful;
       } catch (_error) {
@@ -206,7 +206,7 @@ export default function UniversalShareBar({
       navigator.clipboard
         .writeText(text)
         .then(() => {
-          setCopyFeedback("Caption copied to clipboard.");
+          setCopyFeedback(successMessage);
         })
         .catch(() => {
           const ok = fallbackCopy();
@@ -467,6 +467,27 @@ export default function UniversalShareBar({
             {platformIcons[key]}
           </button>
         ))}
+        <button
+          type="button"
+          aria-label="Copy link"
+          title="Copy link"
+          style={{
+            ...styles.iconBtn,
+            backgroundColor: '#6b7280',
+            width: 36,
+            height: 36,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+          onClick={() => {
+            const first = normalizedChoices[0];
+            const link = first ? (shareImages[first]?.url || `${shareBaseUrl}/${first}`) : shareBaseUrl;
+            attemptCopy(link, 'Link copied to clipboard.');
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M10.59 13.41a1 1 0 010-1.41L13.17 9.42a3 3 0 014.24 0 3 3 0 010 4.24l-1.83 1.83" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M13.41 10.59a1 1 0 011.41 0L15.83 11a3 3 0 010 4.24l-1.83 1.83a3 3 0 01-4.24 0 3 3 0 010-4.24" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        </button>
       </div>
 
       {showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
@@ -548,6 +569,16 @@ export default function UniversalShareBar({
                         Copy caption
                       </button>
                     )}
+                    <button
+                      type="button"
+                      style={styles.copyLinkButton}
+                      onClick={() => {
+                        const link = data.url || `${shareBaseUrl}/${choiceKey}`;
+                        attemptCopy(link, 'Link copied to clipboard.');
+                      }}
+                    >
+                      Copy link
+                    </button>
                   </div>
                 );
               })}
@@ -649,6 +680,16 @@ const styles = {
     border: "1px solid #cbd5f5",
     background: "#edf2ff",
     color: "#1e3a8a",
+    borderRadius: 999,
+    padding: "6px 12px",
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+  copyLinkButton: {
+    border: "1px solid #d1d5db",
+    background: "#fff",
+    color: "#111827",
     borderRadius: 999,
     padding: "6px 12px",
     fontSize: 12,
