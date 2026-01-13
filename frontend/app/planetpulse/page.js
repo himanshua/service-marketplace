@@ -32,7 +32,7 @@ export default function PlanetPulsePage() {
   return (
     <main className="home-main" style={{ maxWidth: 960, margin: '24px auto' }}>
       <header style={{ marginBottom: 18 }}>
-        <h1>Your 2026 Focus — {dateStr}</h1>
+        <h1>Your 2026 Focus Areas for Today — {dateStr}</h1>
         <p style={{ marginTop: 8, color: '#374151' }}>
           Select your birth year to reveal a single area to focus on this year and one practical action to take.
         </p>
