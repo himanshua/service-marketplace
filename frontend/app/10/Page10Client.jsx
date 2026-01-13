@@ -22,7 +22,6 @@ export default function Page10Client() {
   }), [shareImageUrl, sharePageUrl]);
 
   return (
-  return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <section
