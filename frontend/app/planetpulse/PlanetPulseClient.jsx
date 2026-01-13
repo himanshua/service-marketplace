@@ -121,7 +121,7 @@ export default function PlanetPulseClient() {
       <div>
         <div className="home-image-col" style={{ width: 320, flex: '0 0 320px' }}>
           <figure style={{ margin: 0 }}>
-            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ borderRadius: 12, width: '100%', maxHeight: 360, objectFit: 'cover', display: 'block' }} />
+            <img src="/images/focus1.png" alt="Your 2026 Focus" className="home-hero-image" width={320} height={360} loading="eager" style={{ borderRadius: 12, width: 320, maxWidth: 320, maxHeight: 360, objectFit: 'cover', display: 'block' }} />
           </figure>
         </div>
 
