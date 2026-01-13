@@ -1,6 +1,4 @@
-import dynamic from 'next/dynamic'
-
-const PlanetPulseClient = dynamic(() => import('./PlanetPulseClient'), { ssr: false })
+import PlanetPulseClient from './PlanetPulseClient'
 
 export const metadata = {
   title: 'Your 2026 Focus',
