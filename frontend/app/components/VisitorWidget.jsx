@@ -1,18 +1,23 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 
-const formatGMT = (iso) =>
-  iso
-    ? new Date(iso).toLocaleString("en-GB", {
-        timeZone: "UTC",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      }) + " GMT"
-    : "—";
+const formatUTC = (iso) => {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    const pad = (n) => String(n).padStart(2, "0");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const day = pad(d.getUTCDate());
+    const month = months[d.getUTCMonth()];
+    const year = d.getUTCFullYear();
+    const hour = pad(d.getUTCHours());
+    const minute = pad(d.getUTCMinutes());
+    const second = pad(d.getUTCSeconds());
+    return `${day} ${month} ${year}, ${hour}:${minute}:${second} UTC`;
+  } catch (e) {
+    return "—";
+  }
+};
 
 export default function VisitorWidget() {
   const [visitors, setVisitors] = useState([]);
@@ -149,7 +154,7 @@ export default function VisitorWidget() {
               <div style={{ fontSize: 10, color: "#6b7483" }}>
                 {[visit.region, visit.country].filter(Boolean).join(", ") || "Unknown Region"}
               </div>
-              <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatGMT(visit.createdAt)}</div>
+              <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
             </div>
           </li>
         ))}
