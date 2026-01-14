@@ -60,11 +60,27 @@ export default function VisitorWidget() {
       };
 
       // prefer server-provided brand+model, then deviceModel, then brand, then deviceLabel, then client hint model
-      if (v && v.deviceBrand && v.deviceModel) return normalize(`${v.deviceBrand} ${v.deviceModel}`, v.parsed || null);
-      if (v && v.deviceModel) return normalize(v.deviceModel, v.parsed || null);
-      if (v && v.deviceBrand) return normalize(v.deviceBrand, v.parsed || null);
+      if (v && v.deviceBrand && v.deviceModel) {
+        let out = normalize(`${v.deviceBrand} ${v.deviceModel}`, v.parsed || null);
+        if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
+        return out;
+      }
+      if (v && v.deviceModel) {
+        let out = normalize(v.deviceModel, v.parsed || null);
+        if (v.deviceBrand) out = `${normalize(v.deviceBrand)} ${out}`;
+        if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
+        return out;
+      }
+      if (v && v.deviceBrand) {
+        let out = normalize(v.deviceBrand, v.parsed || null);
+        // if deviceLabel exists and looks like a model, include it after the brand
+        if (v.deviceLabel && typeof v.deviceLabel === 'string' && v.deviceLabel.trim() && !out.toLowerCase().includes(v.deviceLabel.toLowerCase())) {
+          out = `${out} ${normalize(v.deviceLabel, v.parsed || null)}`;
+        }
+        if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
+        return out;
+      }
       if (v && v.deviceLabel) {
-        // deviceLabel may contain a model; try to extract a brand-like token from it
         const lbl = normalize(v.deviceLabel, v.parsed || null);
         // if label contains known brand words, return the brand only
         const low = (lbl || '').toLowerCase();
@@ -76,7 +92,6 @@ export default function VisitorWidget() {
         if (/redmi|xiaomi|mi |poco/.test(low)) return 'Xiaomi';
         if (/lenovo/.test(low)) return 'Lenovo';
         if (/hp|hewlett-packard/.test(low)) return 'HP';
-        // otherwise return the normalized deviceLabel (model)
         return lbl;
       }
       // prefer structured client hint model
