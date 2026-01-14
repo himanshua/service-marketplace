@@ -62,9 +62,35 @@ export async function POST(request) {
       engine: parsed.engine || null,
       ua: uaString
     };
-    // Create convenience label
-    const deviceModel = (body.uaData && body.uaData.model) || parsed.device?.model || parsed.os?.name || parsed.browser?.name || null;
-    payload.deviceLabel = deviceModel ? String(deviceModel) : null;
+    // Create convenience label with refined rules:
+    // 1) client hint model
+    // 2) parsed device vendor + model
+    // 3) parsed device model
+    // 4) parsed OS name/version
+    // 5) parsed browser
+    let deviceLabel = null;
+    if (body.uaData && body.uaData.model) deviceLabel = String(body.uaData.model);
+    else if (parsed.device && (parsed.device.vendor || parsed.device.model)) {
+      const vendor = parsed.device.vendor ? parsed.device.vendor : '';
+      const model = parsed.device.model ? parsed.device.model : '';
+      deviceLabel = `${vendor} ${model}`.trim();
+    } else if (parsed.device && parsed.device.model) deviceLabel = String(parsed.device.model);
+    else if (parsed.os && parsed.os.name) deviceLabel = parsed.os.version ? `${parsed.os.name} ${parsed.os.version}` : parsed.os.name;
+    else if (parsed.browser && parsed.browser.name) deviceLabel = parsed.browser.name;
+
+    // Normalize label: strip obvious build tokens and long uppercase codes
+    if (deviceLabel) {
+      // remove 'Build/...' suffixes
+      deviceLabel = deviceLabel.replace(/\s*Build\/.+$/i, '');
+      // collapse multiple spaces
+      deviceLabel = deviceLabel.replace(/\s+/g, ' ').trim();
+      // if label is an opaque uppercase token (like 23076RN4BI), fallback to OS name if available
+      if (/^[A-Z0-9]{6,}$/.test(deviceLabel.replace(/\s+/g, ''))) {
+        if (parsed.os && parsed.os.name) deviceLabel = parsed.os.name;
+        else deviceLabel = 'Other';
+      }
+    }
+    payload.deviceLabel = deviceLabel || null;
   } catch (e) {
     // ignore
   }
