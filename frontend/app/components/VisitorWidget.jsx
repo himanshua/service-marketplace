@@ -47,6 +47,10 @@ export default function VisitorWidget() {
 
   function extractBrandModel(v) {
     try {
+      const isKish = (s) => {
+        if (!s) return false;
+        try { return /^k(\b|\s|\d)/i.test(String(s).trim()); } catch (e) { return false; }
+      };
       const normalize = (lbl, parsed) => {
         if (!lbl) return null;
         let s = String(lbl).replace(/\s*Build\/.+$/i, '').replace(/\s+/g, ' ').trim();
@@ -84,12 +88,8 @@ export default function VisitorWidget() {
 
         // Only combine brand+model when model looks model-like or clearly references the brand
         if (isModelLike(modelRaw, brand)) {
-          // If model is ambiguous 'K' or very short and brand is Android/missing, suppress it so UI shows nothing
-          try {
-            if (/^k(\b|\s|\d)/i.test(modelRaw) && (/^android$/i.test(brand) || !brand || modelRaw.trim().length <= 3)) {
-              return null;
-            }
-          } catch (e) {}
+          // Suppress any model that starts with 'K' to avoid confusing entries like 'K 3'
+          if (isKish(modelRaw) || isKish(model)) return null;
           let out = `${brand} ${model}`.trim();
           if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
           return out;
@@ -101,7 +101,9 @@ export default function VisitorWidget() {
         return out;
       }
       if (v && v.deviceModel) {
-        let out = normalize(v.deviceModel, v.parsed || null);
+        const rawModel = String(v.deviceModel || '');
+        if (isKish(rawModel)) return null;
+        let out = normalize(rawModel, v.parsed || null);
         if (v.deviceBrand && !out.toLowerCase().includes((v.deviceBrand || '').toLowerCase())) out = `${normalize(v.deviceBrand)} ${out}`;
         if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
         return out;
@@ -116,7 +118,9 @@ export default function VisitorWidget() {
         return out;
       }
       if (v && v.deviceLabel) {
-        const lbl = normalize(v.deviceLabel, v.parsed || null);
+        const rawLbl = String(v.deviceLabel || '');
+        if (isKish(rawLbl)) return null;
+        const lbl = normalize(rawLbl, v.parsed || null);
         // if label contains known brand words, return the brand only
         const low = (lbl || '').toLowerCase();
         if (/dell|inspiron|xps/.test(low)) return 'Dell';
@@ -143,13 +147,17 @@ export default function VisitorWidget() {
             if (/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/.test(low)) continue;
             // if contains model keywords or digits, return it
               if (/\b(moto|moto g|sm-|pixel|oneplus|redmi|mi |huawei|iphone|ipad|galaxy|note|infinix|itel|oppo|vivo|lenovo|dell|hp|xps|inspiron)\b/i.test(low) || /\d/.test(low)) {
-                const cand = p.split(/\s+build\//i)[0].trim();
-                return normalize(cand, v && v.parsed ? v.parsed : null);
+                    const cand = p.split(/\s+build\//i)[0].trim();
+                    if (isKish(cand)) continue;
+                    return normalize(cand, v && v.parsed ? v.parsed : null);
             }
           }
           // as a fallback take the longest non-generic segment
-          const candidate = parts.filter(p => !/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/i.test(p)).sort((a,b)=>b.length-a.length)[0];
-          if (candidate && candidate.length > 2) return normalize(candidate.split(/\s+build\//i)[0].trim(), v && v.parsed ? v.parsed : null);
+              const candidate = parts.filter(p => !/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/i.test(p)).sort((a,b)=>b.length-a.length)[0];
+              if (candidate && candidate.length > 2) {
+                const cand = candidate.split(/\s+build\//i)[0].trim();
+                if (!isKish(cand)) return normalize(cand, v && v.parsed ? v.parsed : null);
+              }
         }
       }
       // check brands provided by userAgentData
