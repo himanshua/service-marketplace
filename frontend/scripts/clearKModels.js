@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// clearKModels.js
+// Usage: node scripts/clearKModels.js [--dry] [--uri <mongoUri>] [--db <dbName>]
+
+async function main(){
+  const argv = process.argv.slice(2);
+  let dry = false; let uri = process.env.MONGODB_URI || null; let db = process.env.MONGODB_DB || null;
+  for (let i=0;i<argv.length;i++){
+    const a = argv[i];
+    if (a === '--dry') dry = true;
+    else if (a === '--uri' && argv[i+1]) { uri = argv[i+1]; i++; }
+    else if (a === '--db' && argv[i+1]) { db = argv[i+1]; i++; }
+  }
+
+  if (uri) process.env.MONGODB_URI = uri;
+  if (db) process.env.MONGODB_DB = db;
+
+  if (!process.env.MONGODB_URI || !process.env.MONGODB_DB) {
+    console.error('Missing MONGODB_URI or MONGODB_DB. Set env or pass --uri/--db');
+    process.exit(2);
+  }
+
+  try {
+    const { MongoClient } = await import('mongodb');
+    const client = new MongoClient(process.env.MONGODB_URI);
+    await client.connect();
+    const database = client.db(process.env.MONGODB_DB);
+    const col = database.collection('visitors');
+
+    const filter = { $or: [ { deviceModel: { $regex: '^k(\\b|\\s|\\d)', $options: 'i' } }, { deviceLabel: { $regex: '^k(\\b|\\s|\\d)', $options: 'i' } } ] };
+
+    if (dry) {
+      const count = await col.countDocuments(filter);
+      console.log('DRY: matching documents:', count);
+      const samples = await col.find(filter, { projection: { deviceBrand:1, deviceModel:1, deviceLabel:1, userAgent:1, postal:1, _locality:1 } }).limit(10).toArray();
+      samples.forEach(s => console.log('DRY SAMPLE:', s._id.toString(), '-', s.deviceBrand||'-', '-', s.deviceModel||'-', '-', s.deviceLabel||'-', '-', s.postal||'-', s._locality||'-', (s.userAgent||'').slice(0,120).replace(/\n/g,' ')));
+    } else {
+      const res = await col.updateMany(filter, { $unset: { deviceModel: 1, deviceLabel: 1 } });
+      console.log('modified', res.modifiedCount);
+    }
+
+    await client.close();
+    process.exit(0);
+  } catch (e) {
+    console.error(e && e.stack ? e.stack : e);
+    process.exit(1);
+  }
+}
+
+main();
