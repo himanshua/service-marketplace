@@ -87,6 +87,23 @@ export default function VisitorWidget() {
     // eslint-disable-next-line
   }, [dragging]);
 
+  function getLocationString(visit) {
+    try {
+      const postal = (visit.postal || "").toString();
+      const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
+      const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
+      const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
+      const parts = [];
+      if (postal) parts.push(postal);
+      else if (latlon) parts.push(latlon);
+      if (visit.region) parts.push(visit.region);
+      if (visit.country) parts.push(visit.country);
+      return parts.filter(Boolean).join(", ") || "Unknown Region";
+    } catch (e) {
+      return "Unknown Region";
+    }
+  }
+
   if (!visible) return null;
 
   const list = visitors.length
@@ -152,7 +169,7 @@ export default function VisitorWidget() {
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 600, fontSize: 12 }}>{visit.city || "Unknown City"}</div>
               <div style={{ fontSize: 10, color: "#6b7483" }}>
-                {[visit.region, visit.country].filter(Boolean).join(", ") || "Unknown Region"}
+                {getLocationString(visit)}
               </div>
               <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
             </div>
