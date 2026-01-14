@@ -151,7 +151,7 @@ export default function VisitorWidget() {
         }
       } else if (visit.city) {
         // Prefer showing postal with city when no explicit place name
-        if (postal) parts.push(`${postal} ${visit.city}`);
+        if (postal) parts.push(`${postal}, ${visit.city}`);
         else parts.push(visit.city);
       } else if (postal) parts.push(postal);
       else if (latlon) parts.push(latlon);
