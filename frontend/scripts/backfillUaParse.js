@@ -50,7 +50,7 @@ import UAParser from 'ua-parser-js';
       const raw = s.toString();
       const low = raw.toLowerCase();
       const has = (re) => re.test(low);
-      if (has(/\b(samsung|galaxy|sm-)\b/)) return 'Samsung';
+      if (has(/\b(samsung|galaxy)\b/) || /sm-[a-z0-9]/i.test(low)) return 'Samsung';
       if (has(/\b(oneplus)\b/)) return 'OnePlus';
       if (has(/\b(pixel|google)\b/)) return 'Google';
       if (has(/\b(redmi|xiaomi|poco|mi)\b/)) return 'Xiaomi';
@@ -106,12 +106,49 @@ import UAParser from 'ua-parser-js';
         // ignore
       }
 
-      const updateDoc = { parsed, deviceLabel: deviceLabel || null, deviceBrand: deviceBrand || null };
+      // derive deviceModel and deviceCategory
+      let deviceModelField = null;
+      let deviceCategory = null;
+      try {
+        if (doc.uaData && doc.uaData.model) deviceModelField = String(doc.uaData.model);
+        else if (parsed.device && parsed.device.model) deviceModelField = String(parsed.device.model);
+        else if (deviceLabel) deviceModelField = deviceLabel;
+
+        if (parsed.device && parsed.device.type) {
+          const t = (parsed.device.type || '').toLowerCase();
+          if (t === 'mobile' || t === 'tablet') deviceCategory = 'mobile';
+          else deviceCategory = t || 'unknown';
+        } else {
+          const uaLow = (ua || '').toLowerCase();
+          if (/windows nt|macintosh|mac os|linux/.test(uaLow)) deviceCategory = 'pc';
+          else if (/iphone|ipad|android|mobile/.test(uaLow)) deviceCategory = 'mobile';
+          else deviceCategory = 'unknown';
+        }
+      } catch (e) {
+        deviceModelField = deviceLabel || null;
+        deviceCategory = null;
+      }
+
+      // If brand not detected but OS indicates Apple, preserve Apple as brand and try to set model
+      if (!deviceBrand && parsed && parsed.os && /iphone|ipad|ios|mac os|macintosh/i.test(parsed.os.name || '')) {
+        deviceBrand = 'Apple';
+        if (!deviceModelField && parsed.device && parsed.device.model) deviceModelField = parsed.device.model;
+        if (!deviceModelField && parsed.os && parsed.os.name) deviceModelField = parsed.os.name;
+      }
+
+      // If deviceBrand indicates LG but UA looks like desktop, mark as PC
+      if (deviceBrand && /lg/i.test(deviceBrand)) {
+        const uaLow = (ua || '').toLowerCase();
+        if (/windows nt|macintosh|mac os|linux/.test(uaLow)) deviceCategory = 'pc';
+      }
+
+      const updateDoc = { parsed, deviceLabel: deviceLabel || null, deviceBrand: deviceBrand || null, deviceModel: deviceModelField || null, deviceCategory: deviceCategory || null };
       // If recompute mode, only update when deviceBrand has changed
       let shouldUpdate = true;
       if (recompute) {
         const old = doc.deviceBrand || null;
-        const neu = deviceBrand || null;
+        // If newly derived brand is null, preserve the old brand (don't erase existing values)
+        const neu = (deviceBrand !== null && deviceBrand !== undefined) ? deviceBrand : old;
         shouldUpdate = (old !== neu);
       }
 

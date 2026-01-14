@@ -100,7 +100,7 @@ export async function POST(request) {
           const low = raw.toLowerCase();
           // helper to match whole words or common prefixes
           const has = (re) => re.test(low);
-          if (has(/\b(samsung|galaxy|sm-)\b/)) return 'Samsung';
+          if (has(/\b(samsung|galaxy)\b/) || /sm-[a-z0-9]/i.test(low)) return 'Samsung';
           if (has(/\b(oneplus)\b/)) return 'OnePlus';
           if (has(/\b(pixel|google)\b/)) return 'Google';
           if (has(/\b(redmi|xiaomi|poco|mi)\b/)) return 'Xiaomi';
@@ -134,7 +134,49 @@ export async function POST(request) {
         }
         if (!deviceBrand && deviceLabel) deviceBrand = pickFromString(deviceLabel, parsed, payload.userAgent) || null;
         if (!deviceBrand && payload.userAgent) deviceBrand = pickFromString(payload.userAgent, parsed, payload.userAgent) || null;
-      payload.deviceBrand = deviceBrand || null;
+      
+      // Derive deviceModel and deviceCategory and attach to payload
+      try {
+        // deviceModel: prefer client hint, then parsed.device.model, then deviceLabel
+        let deviceModel = null;
+        if (body.uaData && body.uaData.model) deviceModel = String(body.uaData.model);
+        else if (parsed.device && parsed.device.model) deviceModel = String(parsed.device.model);
+        else if (deviceLabel) deviceModel = deviceLabel;
+
+        // deviceCategory: prefer parsed.device.type, else infer from UA/os
+        let deviceCategory = null; // 'mobile'|'tablet'|'pc'|'unknown'
+        if (parsed.device && parsed.device.type) {
+          const t = (parsed.device.type || '').toLowerCase();
+          if (t === 'mobile' || t === 'tablet') deviceCategory = 'mobile';
+          else deviceCategory = t || 'unknown';
+        } else {
+          const uaLow = (payload.userAgent || '').toLowerCase();
+          if (/windows nt|macintosh|mac os|linux/.test(uaLow)) deviceCategory = 'pc';
+          else if (/iphone|ipad|android|mobile/.test(uaLow)) deviceCategory = 'mobile';
+          else deviceCategory = 'unknown';
+        }
+
+        // If brand not detected but OS indicates Apple, preserve Apple as brand
+        if (!deviceBrand && parsed && parsed.os && /iphone|ipad|ios|mac os|macintosh/i.test(parsed.os.name || '')) {
+          deviceBrand = 'Apple';
+          if (!deviceModel && parsed.device && parsed.device.model) deviceModel = parsed.device.model;
+          if (!deviceModel && parsed.os && parsed.os.name) deviceModel = parsed.os.name;
+        }
+
+        // Special-case: if vendor is LG and UA/OS looks like desktop, mark as PC
+        if (deviceBrand && /lg/i.test(deviceBrand)) {
+          const uaLow = (payload.userAgent || '').toLowerCase();
+          if (/windows nt|macintosh|mac os|linux/.test(uaLow)) deviceCategory = 'pc';
+        }
+
+        payload.deviceBrand = deviceBrand || null;
+        payload.deviceModel = deviceModel || null;
+        payload.deviceCategory = deviceCategory || null;
+      } catch (e) {
+        payload.deviceBrand = deviceBrand || null;
+        payload.deviceModel = null;
+        payload.deviceCategory = null;
+      }
     } catch (e) {
       payload.deviceBrand = null;
     }
