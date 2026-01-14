@@ -289,19 +289,15 @@ export default function VisitorWidget() {
       </button>
       <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors</h4>
       <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{totalRecent} total • {uniqueCount} shown • Today: {totalToday} total, {uniqueToday} shown</div>
-      {todayGroups && todayGroups.length > 0 && (
-        <div style={{ marginBottom: 8 }}>
-          <div style={{ fontSize: 12, color: '#334155', marginBottom: 6, fontWeight: 600 }}>Top cities today</div>
-          <ul style={{ margin: 0, paddingLeft: 14, color: '#475569', fontSize: 12 }}>
-            {todayGroups.slice(0, 8).map((g, i) => (
-              <li key={`${g.city}-${g.postal}-${i}`} style={{ marginBottom: 4 }}>
-                <span style={{ fontWeight: 600 }}>{g.city || g._locality || (g.postal || g.country)}</span>
-                {g.postal ? ` (${g.postal})` : ''}, {g.region ? `${g.region}, ` : ''}{g.country} — {g.count}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {/* show per-location counts inline; prepare lookup map */}
+      { /* todayGroups will be used to append counts next to each rendered location */ }
+      {/* build a quick lookup for todayGroups by city|postal|region|country */}
+      const groupLookup = (todayGroups || []).reduce((acc, g) => {
+        const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
+        acc[key] = g.count || 0;
+        return acc;
+      }, {});
+
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {list.map((visit) => (
           <li key={visit._id} style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -319,7 +315,12 @@ export default function VisitorWidget() {
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 600, fontSize: 12 }}>{visit._locality || visit.city || "Unknown City"}</div>
               <div style={{ fontSize: 10, color: "#6b7483" }}>
-                {getSecondaryLocationString(visit)}
+                {(() => {
+                  const primary = getLocationString(visit);
+                  const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
+                  const count = groupLookup[key] || 0;
+                  return count ? `${primary} - ${count}` : primary;
+                })()}
               </div>
               <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
             </div>
