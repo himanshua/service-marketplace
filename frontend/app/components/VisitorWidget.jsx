@@ -26,6 +26,7 @@ export default function VisitorWidget() {
   const [totalToday, setTotalToday] = useState(0);
   const [uniqueToday, setUniqueToday] = useState(0);
   const [visible, setVisible] = useState(true);
+  const [rawMode, setRawMode] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
   const [dragging, setDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
@@ -36,7 +37,8 @@ export default function VisitorWidget() {
 }, []);
   useEffect(() => {
     let mounted = true;
-    fetch("/api/visitors")
+    const url = `/api/visitors${rawMode ? '?raw=1' : ''}`;
+    fetch(url)
       .then((res) => res.json())
       .then(async (data) => {
         const list = data.visitors || [];
@@ -56,7 +58,7 @@ export default function VisitorWidget() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [rawMode]);
 
   useEffect(() => {
     const update = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
@@ -310,6 +312,20 @@ export default function VisitorWidget() {
         ))}
       </ul>
       <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+        <button
+          onClick={() => setRawMode((s) => !s)}
+          style={{
+            border: '1px solid #ccd3dd',
+            borderRadius: 8,
+            padding: '6px 8px',
+            background: rawMode ? '#eef6ff' : '#fff',
+            color: '#41506a',
+            cursor: 'pointer',
+            fontSize: 12,
+          }}
+        >
+          {rawMode ? 'Raw: ON' : 'Raw: OFF'}
+        </button>
         <button
           onClick={() => setShowRaw((s) => !s)}
           style={{
