@@ -106,11 +106,15 @@ export default function VisitorWidget() {
       const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
       const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
       const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
-      // Prefer explicit city, then enriched locality (from postal), then postal/latlon
+      // Prefer place name (from zippopotam), then city, else postal or lat/lon
       const parts = [];
-      if (visit.city) parts.push(visit.city);
-      else if (visit._locality) parts.push(visit._locality);
-      else if (postal) parts.push(postal);
+      if (visit._locality) {
+        parts.push(visit._locality);
+      } else if (visit.city) {
+        // Prefer showing postal with city when no explicit place name
+        if (postal) parts.push(`${postal} ${visit.city}`);
+        else parts.push(visit.city);
+      } else if (postal) parts.push(postal);
       else if (latlon) parts.push(latlon);
       if (visit.region) parts.push(visit.region);
       if (visit.country) parts.push(visit.country);
@@ -127,9 +131,9 @@ export default function VisitorWidget() {
       const region = visit.region || "";
       const country = visit.country || "";
       const parts = [];
-      // Show locality if it's different from city
-      if (locality && locality !== visit.city) {
-        parts.push(postal ? `${locality} (${postal})` : locality);
+      // If we showed a place name as primary, show city (with postal) as secondary when different
+      if (locality && visit.city && locality !== visit.city) {
+        parts.push(postal ? `${visit.city} (${postal})` : visit.city);
       } else if (postal) {
         parts.push(postal);
       }
@@ -141,7 +145,7 @@ export default function VisitorWidget() {
     }
   }
 
-  async function fetchLocality(postal, countryCode) {
+  async function fetchLocality(postal, countryCode, cityGuess) {
     if (!postal) return "";
     try {
       const key = `visitor_postal_locality:${countryCode || ""}:${postal}`;
@@ -155,7 +159,15 @@ export default function VisitorWidget() {
         return "";
       }
       const json = await res.json();
-      const place = (json.places && json.places[0] && (json.places[0]['place name'] || json.places[0]['place'])) || "";
+      const places = Array.isArray(json.places) ? json.places.map((p) => p['place name'] || p['place'] || "").filter(Boolean) : [];
+      let place = "";
+      if (places.length === 1) place = places[0];
+      else if (places.length > 1) {
+        // prefer a place name that's different from the city guess, else pick the most specific (longest)
+        const diff = (cityGuess || "").toLowerCase();
+        const notCity = places.find((p) => p.toLowerCase() !== diff);
+        place = notCity || places.sort((a, b) => b.length - a.length)[0];
+      }
       sessionStorage.setItem(key, place);
       return place || "";
     } catch (e) {
@@ -169,18 +181,21 @@ export default function VisitorWidget() {
     list.forEach((v) => {
       const postal = (v.postal || "").toString();
       const cc = v.countryCode || "";
-      if (!v.city && postal) {
-        combos.set(`${cc}::${postal}`, { postal, cc });
+      // include city so fetchLocality can prefer a place name different from the city
+      if (postal) {
+        combos.set(`${cc}::${postal}`, { postal, cc, city: v.city || "" });
       }
     });
     if (combos.size === 0) return;
-    const promises = Array.from(combos.values()).map(({ postal, cc }) => fetchLocality(postal, cc).then((loc) => ({ postal, cc, loc })));
+    const promises = Array.from(combos.values()).map(({ postal, cc, city }) => fetchLocality(postal, cc, city).then((loc) => ({ postal, cc, loc })));
     const results = await Promise.all(promises);
     const map = new Map(results.map((r) => [`${r.cc}::${r.postal}`, r.loc]));
     setVisitors((prev) => prev.map((v) => {
       const key = `${v.countryCode || ""}::${(v.postal || "").toString()}`;
-      if (!v.city && map.has(key) && map.get(key)) {
-        return { ...v, _locality: map.get(key) };
+      const found = map.has(key) ? map.get(key) : "";
+      if (found) {
+        // always prefer explicit place name from postal lookup when available
+        return { ...v, _locality: found };
       }
       return v;
     }));
