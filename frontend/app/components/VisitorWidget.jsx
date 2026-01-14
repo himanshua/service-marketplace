@@ -31,10 +31,23 @@ export default function VisitorWidget() {
   setPos({ x: window.innerWidth / 1.7, y: 24 });
 }, []);
   useEffect(() => {
+    let mounted = true;
     fetch("/api/visitors")
       .then((res) => res.json())
-      .then((data) => setVisitors(data.visitors || []))
+      .then(async (data) => {
+        const list = data.visitors || [];
+        if (!mounted) return;
+        setVisitors(list);
+        try {
+          await enrichLocalities(list);
+        } catch (e) {
+          // ignore enrichment errors
+        }
+      })
       .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -93,8 +106,11 @@ export default function VisitorWidget() {
       const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
       const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
       const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
+      // Prefer explicit city, then enriched locality (from postal), then postal/latlon
       const parts = [];
-      if (postal) parts.push(postal);
+      if (visit.city) parts.push(visit.city);
+      else if (visit._locality) parts.push(visit._locality);
+      else if (postal) parts.push(postal);
       else if (latlon) parts.push(latlon);
       if (visit.region) parts.push(visit.region);
       if (visit.country) parts.push(visit.country);
@@ -102,6 +118,51 @@ export default function VisitorWidget() {
     } catch (e) {
       return "Unknown Region";
     }
+  }
+
+  async function fetchLocality(postal, countryCode) {
+    if (!postal) return "";
+    try {
+      const key = `visitor_postal_locality:${countryCode || ""}:${postal}`;
+      const cached = sessionStorage.getItem(key);
+      if (cached) return cached;
+      const cc = (countryCode || "").toLowerCase();
+      const url = `https://api.zippopotam.us/${cc}/${encodeURIComponent(postal)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        sessionStorage.setItem(key, "");
+        return "";
+      }
+      const json = await res.json();
+      const place = (json.places && json.places[0] && (json.places[0]['place name'] || json.places[0]['place'])) || "";
+      sessionStorage.setItem(key, place);
+      return place || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  async function enrichLocalities(list) {
+    if (!Array.isArray(list) || list.length === 0) return;
+    const combos = new Map();
+    list.forEach((v) => {
+      const postal = (v.postal || "").toString();
+      const cc = v.countryCode || "";
+      if (!v.city && postal) {
+        combos.set(`${cc}::${postal}`, { postal, cc });
+      }
+    });
+    if (combos.size === 0) return;
+    const promises = Array.from(combos.values()).map(({ postal, cc }) => fetchLocality(postal, cc).then((loc) => ({ postal, cc, loc })));
+    const results = await Promise.all(promises);
+    const map = new Map(results.map((r) => [`${r.cc}::${r.postal}`, r.loc]));
+    setVisitors((prev) => prev.map((v) => {
+      const key = `${v.countryCode || ""}::${(v.postal || "").toString()}`;
+      if (!v.city && map.has(key) && map.get(key)) {
+        return { ...v, _locality: map.get(key) };
+      }
+      return v;
+    }));
   }
 
   if (!visible) return null;
