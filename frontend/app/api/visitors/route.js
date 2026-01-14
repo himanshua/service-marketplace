@@ -86,5 +86,42 @@ export async function GET() {
     if (unique.length === 10) break;
   }
 
-  return NextResponse.json({ visitors: unique });
+  // Enrich the returned visitor objects with a transient `_locality`
+  // derived from zippopotam when possible so the client shows place names
+  async function serverFetchLocality(postal, countryCode, cityGuess) {
+    if (!postal || !countryCode) return "";
+    try {
+      const cc = (countryCode || "").toLowerCase();
+      const zurl = `https://api.zippopotam.us/${cc}/${encodeURIComponent(postal)}`;
+      const zres = await fetch(zurl, { headers: { "User-Agent": "ServiceMarketplace/1.0" }, cache: "no-store" });
+      if (!zres || !zres.ok) return "";
+      const zj = await zres.json();
+      const places = Array.isArray(zj.places) ? zj.places.map((p) => p["place name"] || p.place || "").filter(Boolean) : [];
+      if (places.length === 0) return "";
+      if (places.length === 1) return places[0];
+      const diff = (cityGuess || "").toLowerCase();
+      const nonCity = places.filter((p) => p.toLowerCase() !== diff);
+      const plausible = nonCity.filter((p) => !/\b[A-Za-z]\b/.test(p));
+      const candidates = plausible.length ? plausible : nonCity.length ? nonCity : places;
+      return candidates.sort((a, b) => b.length - a.length)[0] || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  const enriched = await Promise.all(unique.map(async (v) => {
+    try {
+      const postal = (v.postal || "").toString();
+      const cc = (v.countryCode || "").toString();
+      if (postal && cc) {
+        const loc = await serverFetchLocality(postal, cc, v.city || "");
+        if (loc) return { ...v, _locality: loc };
+      }
+    } catch (e) {
+      // ignore
+    }
+    return v;
+  }));
+
+  return NextResponse.json({ visitors: enriched });
 }
