@@ -184,9 +184,30 @@ export default function VisitorWidget() {
     const combos = new Map();
     list.forEach((v) => {
       const postal = (v.postal || "").toString();
-      const cc = v.countryCode || "";
+      // normalize country code: prefer two-letter code, else try a small name->code map
+      const rawCc = (v.countryCode || "").toString();
+      const countryName = (v.country || "").toString();
+      const smallMap = {
+        india: "in",
+        "united states": "us",
+        usa: "us",
+        us: "us",
+        "united kingdom": "gb",
+        uk: "gb",
+        canada: "ca",
+        australia: "au",
+        germany: "de",
+        france: "fr",
+        spain: "es",
+      };
+      let cc = rawCc.toLowerCase();
+      if (!cc && countryName) {
+        const key = countryName.toLowerCase();
+        if (smallMap[key]) cc = smallMap[key];
+        else if (countryName.length === 2) cc = countryName.toLowerCase();
+      }
       // include city so fetchLocality can prefer a place name different from the city
-      if (postal) {
+      if (postal && cc) {
         combos.set(`${cc}::${postal}`, { postal, cc, city: v.city || "" });
       }
     });
