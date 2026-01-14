@@ -438,6 +438,7 @@ export default function UniversalShareBar({
         bottom: "8px",
         zIndex: 1200,
         pointerEvents: "auto",
+        transform: "translateY(0.5vh)",
       });
       // Ensure the nav is a positioning context
       try {
@@ -456,6 +457,7 @@ export default function UniversalShareBar({
         right: "12px",
         zIndex: 1200,
         pointerEvents: "auto",
+        transform: "translateY(0.5vh)",
       });
       document.body.appendChild(el);
     }
