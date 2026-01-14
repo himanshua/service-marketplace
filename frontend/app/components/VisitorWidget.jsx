@@ -232,6 +232,8 @@ export default function VisitorWidget() {
     ? visitors
     : [{ _id: "placeholder", country: "— No visitors yet —", city: "Check back soon", region: "", createdAt: null, countryCode: "" }];
 
+  const [showRaw, setShowRaw] = useState(false);
+
   // Calculate reduced top and maxHeight
   const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
   const reducedMaxHeight = viewport.height ? viewport.height * 0.80 - 38 : undefined;
@@ -298,6 +300,27 @@ export default function VisitorWidget() {
           </li>
         ))}
       </ul>
+      <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+        <button
+          onClick={() => setShowRaw((s) => !s)}
+          style={{
+            border: '1px solid #ccd3dd',
+            borderRadius: 8,
+            padding: '6px 8px',
+            background: '#fff',
+            color: '#41506a',
+            cursor: 'pointer',
+            fontSize: 12,
+          }}
+        >
+          {showRaw ? 'Hide raw' : 'Show raw'}
+        </button>
+      </div>
+      {showRaw && (
+        <pre style={{ marginTop: 8, maxHeight: 200, overflow: 'auto', background: '#f6f8fa', padding: 8, borderRadius: 6 }}>
+          {JSON.stringify(list.slice(0, 6), null, 2)}
+        </pre>
+      )}
       <button
         onClick={() => setVisible(false)}
         style={{
