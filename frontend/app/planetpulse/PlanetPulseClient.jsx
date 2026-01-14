@@ -70,8 +70,8 @@ export default function PlanetPulseClient() {
   }, [])
   // Build share URLs for this page — prefer client origin, fallback to aheadterra.com
   const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com'
-  // Use the dedicated share page so social crawlers pick up the explicit OG image
-  const sharePageUrl = `${origin}/share/planetpulse`
+  // Use the page URL so social share opens the actual page
+  const sharePageUrl = `${origin}/planetpulse`
   const shareImageUrl = `${origin}/images/focus1.png`
   const planetShareChoices = ['planetpulse-focus']
   const planetShareImages = {

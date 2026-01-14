@@ -478,7 +478,7 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <h2>{shareItems[heroShareKey]?.label}</h2>
+         /^ <h2>Beej Mantra</h2>
           <p>
             Aum Hreem Hraum Suryayeh Namah, Aum Hreem Shreem Chandraya Namah, Aum Eim Hreem Shreem Mangalayeh Namah, Aum Aim Streem Bam Budhayeh Namah, Aum Hreem Brahm Brihaspatayeh Namah, Aum Hreem Shreem Shukrayeh Namah, Aum Hreem Shreem Sam Sanneshcharayeh Namah, Aum Eim Hreem Rahuvey Namah, Aum Eim Hreem Ketuvey Namah.
           </p>
@@ -1209,13 +1209,7 @@ Believe in yourself - success is within your reach!
   </h2>
   <p>Houses 1 to 12</p>
   <ol>
-    <li>
-      <a href="https://aheadterra.com/10" target="_self" rel="noopener noreferrer">
-        1st House – Lagna / Tanu Bhava - The First House is about your own Identity (स्वभाव). 
-
-      </a>
-      – It shows your identity. Tanu Bhava or First Bhava is Swa Bhava — The way you are naturally. It explains your look, personality, how you begin things, and the direction your life wants to go. 
-      </li>
+    
       <li>
       <a href="https://aheadterra.com/11" target="_self" rel="noopener noreferrer">
        2nd House – Dhana / Kutumb Bhava – The Second House is about your wealth, family, and voice (धन, कुटुम्ब, वाणी).
