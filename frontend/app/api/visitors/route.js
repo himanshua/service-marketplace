@@ -33,6 +33,21 @@ export async function POST(request) {
     createdAt,
     createdAtIST: createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
   };
+  // If city is missing but we have a postal code, try a quick lookup
+  if (!payload.city && payload.postal) {
+    try {
+      const cc = (payload.countryCode || "").toLowerCase();
+      const zurl = `https://api.zippopotam.us/${cc || "us"}/${encodeURIComponent(payload.postal)}`;
+      const zres = await fetch(zurl, { headers: { "User-Agent": "ServiceMarketplace/1.0" }, cache: "no-store" });
+      if (zres && zres.ok) {
+        const zj = await zres.json();
+        const place = zj?.places && zj.places[0] && (zj.places[0]["place name"] || zj.places[0]["place"]) ;
+        if (place) payload.city = place;
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
   if (!payload.city && !payload.country) return NextResponse.json({ ok: true });
 
   const col = await getVisitorsCollection();
