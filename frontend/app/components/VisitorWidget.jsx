@@ -49,6 +49,26 @@ export default function VisitorWidget() {
     try {
       // prefer structured client hint model
       if (v && v.uaData && v.uaData.model) return v.uaData.model;
+      // attempt to parse model from the user-agent parenthetical first (e.g. "Linux; Android 13; moto g82 5G Build/...")
+      const uaStr = (v && (v.ua || v.userAgent || v.userAgentString || '')) ? (v.ua || v.userAgent || v.userAgentString) : '';
+      if (uaStr) {
+        const par = uaStr.toString().match(/\(([^)]+)\)/);
+        if (par && par[1]) {
+          const parts = par[1].split(';').map((s) => s.trim()).filter(Boolean);
+          // prefer parts that look like device model (contain digits or known model words)
+          for (const p of parts) {
+            const low = p.toLowerCase();
+            if (/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/.test(low)) continue;
+            // if contains model keywords or digits, return it
+            if (/\b(moto|moto g|sm-|pixel|oneplus|redmi|mi |huawei|iphone|ipad|galaxy|note|infinix|itel|oppo|vivo|lenovo|dell|hp|xps|inspiron)\b/i.test(low) || /\d/.test(low)) {
+              return p.split(/\s+build\//i)[0].trim();
+            }
+          }
+          // as a fallback take the longest non-generic segment
+          const candidate = parts.filter(p => !/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/i.test(p)).sort((a,b)=>b.length-a.length)[0];
+          if (candidate && candidate.length > 2) return candidate.split(/\s+build\//i)[0].trim();
+        }
+      }
       // check brands provided by userAgentData
       if (v && v.uaData && Array.isArray(v.uaData.brands)) {
         for (const b of v.uaData.brands) {
