@@ -291,7 +291,7 @@ export default function VisitorWidget() {
               <div style={{ width: 20, height: 15, borderRadius: 4, background: "#e0e6ef" }} />
             )}
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, fontSize: 12 }}>{visit.city || visit._locality || "Unknown City"}</div>
+              <div style={{ fontWeight: 600, fontSize: 12 }}>{visit._locality || visit.city || "Unknown City"}</div>
               <div style={{ fontSize: 10, color: "#6b7483" }}>
                 {getSecondaryLocationString(visit)}
               </div>
