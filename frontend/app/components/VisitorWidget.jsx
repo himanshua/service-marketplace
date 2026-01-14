@@ -120,6 +120,27 @@ export default function VisitorWidget() {
     }
   }
 
+  function getSecondaryLocationString(visit) {
+    try {
+      const postal = (visit.postal || "").toString();
+      const locality = visit._locality || "";
+      const region = visit.region || "";
+      const country = visit.country || "";
+      const parts = [];
+      // Show locality if it's different from city
+      if (locality && locality !== visit.city) {
+        parts.push(postal ? `${locality} (${postal})` : locality);
+      } else if (postal) {
+        parts.push(postal);
+      }
+      if (region) parts.push(region);
+      if (country) parts.push(country);
+      return parts.filter(Boolean).join(", ") || "Unknown Region";
+    } catch (e) {
+      return "Unknown Region";
+    }
+  }
+
   async function fetchLocality(postal, countryCode) {
     if (!postal) return "";
     try {
@@ -228,9 +249,9 @@ export default function VisitorWidget() {
               <div style={{ width: 20, height: 15, borderRadius: 4, background: "#e0e6ef" }} />
             )}
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, fontSize: 12 }}>{visit.city || "Unknown City"}</div>
+              <div style={{ fontWeight: 600, fontSize: 12 }}>{visit.city || visit._locality || "Unknown City"}</div>
               <div style={{ fontSize: 10, color: "#6b7483" }}>
-                {getLocationString(visit)}
+                {getSecondaryLocationString(visit)}
               </div>
               <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
             </div>
