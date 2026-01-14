@@ -59,7 +59,9 @@ export default function VisitorWidget() {
         return s;
       };
 
-      // prefer a server-provided high-level brand first, then deviceLabel, then client hint model
+      // prefer server-provided brand+model, then deviceModel, then brand, then deviceLabel, then client hint model
+      if (v && v.deviceBrand && v.deviceModel) return normalize(`${v.deviceBrand} ${v.deviceModel}`, v.parsed || null);
+      if (v && v.deviceModel) return normalize(v.deviceModel, v.parsed || null);
       if (v && v.deviceBrand) return normalize(v.deviceBrand, v.parsed || null);
       if (v && v.deviceLabel) {
         // deviceLabel may contain a model; try to extract a brand-like token from it
@@ -174,11 +176,12 @@ export default function VisitorWidget() {
               acc[key] = (acc[key] || 0) + 1;
               return acc;
             }, {});
-            // build brand/model counts per location
+                  // build brand/model counts per location
             const brandMap = {};
             for (const g of raw) {
               const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
-              const label = extractBrandModel(g) || 'Other';
+                    let label = extractBrandModel(g) || 'Other';
+                    if (g.deviceCategory === 'pc') label = `${label} (PC)`;
               brandMap[key] = brandMap[key] || {};
               brandMap[key][label] = (brandMap[key][label] || 0) + 1;
             }
