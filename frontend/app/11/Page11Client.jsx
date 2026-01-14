@@ -7,7 +7,7 @@ import UniversalShareBar from '../components/UniversalShareBar.jsx';
 
 export default function Page11Client() {
   const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com';
-  const sharePageUrl = `${origin}/share/11`;
+  const sharePageUrl = `${origin}/11`;
   const shareImageUrl = `${origin}/images/Raghuvansh.jpg`;
   const pageShareChoices = ['page-share'];
   const pageShareImages = useMemo(() => ({
