@@ -1,12 +1,21 @@
 // filepath: c:\Users\Dell\Documents\ServiceMarketplace\frontend\app\api\visitors\route.js
 import { NextResponse } from "next/server";
 import { getVisitorsCollection } from "@/lib/mongo";
+import UAParser from 'ua-parser-js';
 
 const geoUrl = (ip) => (ip ? `https://ipapi.co/${ip}/json/` : "https://ipapi.co/json/");
 
 export async function POST(request) {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const ip = forwarded || request.ip || "";
+
+  // try to parse JSON body for client-sent device info
+  let body = {};
+  try {
+    body = await request.json();
+  } catch (e) {
+    body = {};
+  }
 
   const res = await fetch(geoUrl(ip), {
     headers: { "User-Agent": "ServiceMarketplace/1.0" },
@@ -27,12 +36,38 @@ export async function POST(request) {
     timezone: data.timezone || "",
     postal: data.postal || "",
     ip,
-    userAgent: request.headers.get("user-agent") || "",
+    userAgent: (body.ua && typeof body.ua === 'string') ? body.ua : (request.headers.get("user-agent") || ""),
+    uaData: body.uaData || null,
+    deviceId: body.deviceId || null,
+    platform: body.platform || null,
+    screenSize: body.screenSize || null,
+    deviceMemory: body.deviceMemory || null,
+    hwConcurrency: body.hwConcurrency || null,
+    touchPoints: body.touchPoints || null,
     referrer: request.headers.get("referer") || "",
     path: request.nextUrl.pathname,
     createdAt,
     createdAtIST: createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
   };
+
+  // parse UA server-side for normalized labels
+  try {
+    const uaString = payload.userAgent || '';
+    const parser = new UAParser(uaString);
+    const parsed = parser.getResult();
+    payload.parsed = {
+      browser: parsed.browser || null,
+      os: parsed.os || null,
+      device: parsed.device || null,
+      engine: parsed.engine || null,
+      ua: uaString
+    };
+    // Create convenience label
+    const deviceModel = (body.uaData && body.uaData.model) || parsed.device?.model || parsed.os?.name || parsed.browser?.name || null;
+    payload.deviceLabel = deviceModel ? String(deviceModel) : null;
+  } catch (e) {
+    // ignore
+  }
   // If city is missing but we have a postal code, try a quick lookup
   if (!payload.city && payload.postal) {
     try {
