@@ -26,6 +26,7 @@ export default function VisitorWidget() {
   const [totalToday, setTotalToday] = useState(0);
   const [uniqueToday, setUniqueToday] = useState(0);
   const [groupLookup, setGroupLookup] = useState({});
+  const [brandLookup, setBrandLookup] = useState({});
   const [visible, setVisible] = useState(true);
   const [rawMode, setRawMode] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
@@ -43,6 +44,34 @@ export default function VisitorWidget() {
   }, []);
 
   const allowRaw = (process.env.NODE_ENV !== 'production') || process.env.NEXT_PUBLIC_SHOW_RAW === '1';
+
+  function extractBrandModel(v) {
+    try {
+      // prefer structured client hint model
+      if (v && v.uaData && v.uaData.model) return v.uaData.model;
+      const src = (v && (v.ua || v.userAgent || v.userAgentString || '')) || '';
+      const s = src.toString().toLowerCase();
+      if (!s) return null;
+      if (s.includes('inspiron')) return 'Dell Inspiron';
+      if (s.includes('dell')) return 'Dell';
+      if (s.includes('galaxy')) return 'Samsung Galaxy';
+      if (s.includes('samsung')) return 'Samsung';
+      if (s.includes('iphone')) return 'iPhone';
+      if (s.includes('ipad')) return 'iPad';
+      if (s.includes('macintosh') || s.includes('mac os')) return 'Mac';
+      if (s.includes('pixel')) return 'Google Pixel';
+      if (s.includes('oneplus')) return 'OnePlus';
+      if (s.includes('xiaomi') || s.includes('mi ')) return 'Xiaomi';
+      if (s.includes('lenovo')) return 'Lenovo';
+      if (s.includes('hp')) return 'HP';
+      if (s.includes('asus')) return 'Asus';
+      if (s.includes('sony')) return 'Sony';
+      if (s.includes('huawei')) return 'Huawei';
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
 
   useEffect(() => {
   setPos({ x: window.innerWidth / 1.7, y: 24 });
@@ -71,7 +100,16 @@ export default function VisitorWidget() {
               acc[key] = (acc[key] || 0) + 1;
               return acc;
             }, {});
+            // build brand/model counts per location
+            const brandMap = {};
+            for (const g of raw) {
+              const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
+              const label = extractBrandModel(g) || 'Other';
+              brandMap[key] = brandMap[key] || {};
+              brandMap[key][label] = (brandMap[key][label] || 0) + 1;
+            }
             setGroupLookup(lookup);
+            setBrandLookup(brandMap);
           })
           .catch(() => {});
         try {
@@ -339,7 +377,12 @@ export default function VisitorWidget() {
                         const primary = getLocationString(visit);
                         const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
                         const count = groupLookup[key] || 0;
-                        return count ? `${primary} - ${count}` : primary;
+                        const brands = brandLookup[key] || {};
+                        const brandEntries = Object.entries(brands).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
+                        let label = primary;
+                        if (count) label += ` - ${count}`;
+                        if (brandEntries) label += ` — ${brandEntries}`;
+                        return label;
                       })()}</div>
                       <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
             </div>
