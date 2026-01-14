@@ -41,11 +41,12 @@ export async function POST(request) {
   return NextResponse.json({ ok: true });
 }
 
+export async function GET() {
   const col = await getVisitorsCollection();
   // Return the most recent 10 visits (no deduplication) so the widget
   // reflects actual latest activity rather than a reduced set by city.
   const recent = await col.find({}).sort({ createdAt: -1 }).limit(10).toArray();
 
   return NextResponse.json({ visitors: recent });
-  return NextResponse.json({ visitors: unique });
+ 
 }
