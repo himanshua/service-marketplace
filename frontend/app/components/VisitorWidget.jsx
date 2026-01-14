@@ -302,14 +302,7 @@ export default function VisitorWidget() {
       </button>
       <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors</h4>
       <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{totalRecent} total • {uniqueCount} shown • Today: {totalToday} total, {uniqueToday} shown</div>
-      {/* show per-location counts inline; prepare lookup map */}
-      { /* todayGroups will be used to append counts next to each rendered location */ }
-      {/* build a quick lookup for todayGroups by city|postal|region|country */}
-      const groupLookup = (todayGroups || []).reduce((acc, g) => {
-        const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
-        acc[key] = g.count || 0;
-        return acc;
-      }, {});
+      {/* groupLookup populated from raw recent visitors via separate fetch */}
 
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {list.map((visit) => (
