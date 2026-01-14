@@ -78,7 +78,9 @@ export async function GET() {
 
     if (!city && !country && !locationId) continue;
 
-    const key = `${city}-${country}-${locationId}-${ua}`;
+    // Do not include userAgent in the dedupe key so the same postal/city
+    // pair won't repeat just because the device/UA changed.
+    const key = `${city}-${country}-${locationId}`;
     if (!key || seen.has(key)) continue;
 
     seen.add(key);
