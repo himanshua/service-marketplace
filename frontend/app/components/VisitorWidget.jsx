@@ -245,6 +245,12 @@ export default function VisitorWidget() {
     : [{ _id: "placeholder", country: "— No visitors yet —", city: "Check back soon", region: "", createdAt: null, countryCode: "" }];
 
   const [showRaw, setShowRaw] = useState(false);
+  // build a quick lookup for todayGroups by postal|city|region|country (move outside JSX)
+  const groupLookup = (todayGroups || []).reduce((acc, g) => {
+    const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
+    acc[key] = g.count || 0;
+    return acc;
+  }, {});
 
   // Calculate reduced top and maxHeight
   const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
@@ -313,16 +319,13 @@ export default function VisitorWidget() {
               <div style={{ width: 20, height: 15, borderRadius: 4, background: "#e0e6ef" }} />
             )}
             <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, fontSize: 12 }}>{visit._locality || visit.city || "Unknown City"}</div>
-              <div style={{ fontSize: 10, color: "#6b7483" }}>
-                {(() => {
-                  const primary = getLocationString(visit);
-                  const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
-                  const count = groupLookup[key] || 0;
-                  return count ? `${primary} - ${count}` : primary;
-                })()}
-              </div>
-              <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
+                      <div style={{ fontWeight: 600, fontSize: 12 }}>{(() => {
+                        const primary = getLocationString(visit);
+                        const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
+                        const count = groupLookup[key] || 0;
+                        return count ? `${primary} - ${count}` : primary;
+                      })()}</div>
+                      <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
             </div>
           </li>
         ))}
