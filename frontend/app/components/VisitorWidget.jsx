@@ -42,6 +42,8 @@ export default function VisitorWidget() {
     };
   }, []);
 
+  const allowRaw = (process.env.NODE_ENV !== 'production') || process.env.NEXT_PUBLIC_SHOW_RAW === '1';
+
   useEffect(() => {
   setPos({ x: window.innerWidth / 1.7, y: 24 });
 }, []);
@@ -341,40 +343,44 @@ export default function VisitorWidget() {
           </li>
         ))}
       </ul>
-      <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-        <button
-          onClick={() => setRawMode((s) => !s)}
-          style={{
-            border: '1px solid #ccd3dd',
-            borderRadius: 8,
-            padding: '6px 8px',
-            background: rawMode ? '#eef6ff' : '#fff',
-            color: '#41506a',
-            cursor: 'pointer',
-            fontSize: 12,
-          }}
-        >
-          {rawMode ? 'Raw: ON' : 'Raw: OFF'}
-        </button>
-        <button
-          onClick={() => setShowRaw((s) => !s)}
-          style={{
-            border: '1px solid #ccd3dd',
-            borderRadius: 8,
-            padding: '6px 8px',
-            background: '#fff',
-            color: '#41506a',
-            cursor: 'pointer',
-            fontSize: 12,
-          }}
-        >
-          {showRaw ? 'Hide raw' : 'Show raw'}
-        </button>
-      </div>
-      {showRaw && (
-        <pre style={{ marginTop: 8, maxHeight: 200, overflow: 'auto', background: '#f6f8fa', padding: 8, borderRadius: 6 }}>
-          {JSON.stringify(list.slice(0, 6), null, 2)}
-        </pre>
+      {allowRaw && (
+        <>
+          <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+            <button
+              onClick={() => setRawMode((s) => !s)}
+              style={{
+                border: '1px solid #ccd3dd',
+                borderRadius: 8,
+                padding: '6px 8px',
+                background: rawMode ? '#eef6ff' : '#fff',
+                color: '#41506a',
+                cursor: 'pointer',
+                fontSize: 12,
+              }}
+            >
+              {rawMode ? 'Raw: ON' : 'Raw: OFF'}
+            </button>
+            <button
+              onClick={() => setShowRaw((s) => !s)}
+              style={{
+                border: '1px solid #ccd3dd',
+                borderRadius: 8,
+                padding: '6px 8px',
+                background: '#fff',
+                color: '#41506a',
+                cursor: 'pointer',
+                fontSize: 12,
+              }}
+            >
+              {showRaw ? 'Hide raw' : 'Show raw'}
+            </button>
+          </div>
+          {showRaw && (
+            <pre style={{ marginTop: 8, maxHeight: 200, overflow: 'auto', background: '#f6f8fa', padding: 8, borderRadius: 6 }}>
+              {JSON.stringify(list.slice(0, 6), null, 2)}
+            </pre>
+          )}
+        </>
       )}
       <button
         onClick={() => setVisible(false)}
