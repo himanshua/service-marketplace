@@ -28,10 +28,19 @@ export default function VisitorWidget() {
   const [groupLookup, setGroupLookup] = useState({});
   const [visible, setVisible] = useState(true);
   const [rawMode, setRawMode] = useState(false);
+  const [showRaw, setShowRaw] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
   const [dragging, setDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
+
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
   setPos({ x: window.innerWidth / 1.7, y: 24 });
@@ -53,6 +62,7 @@ export default function VisitorWidget() {
         fetch('/api/visitors?raw=1')
           .then((r) => r.json())
           .then((rawData) => {
+            if (!mounted || !isMountedRef.current) return;
             const raw = rawData.visitors || [];
             const lookup = raw.reduce((acc, g) => {
               const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
@@ -239,15 +249,17 @@ export default function VisitorWidget() {
     const promises = Array.from(combos.values()).map(({ postal, cc, city }) => fetchLocality(postal, cc, city).then((loc) => ({ postal, cc, loc })));
     const results = await Promise.all(promises);
     const map = new Map(results.map((r) => [`${r.cc}::${r.postal}`, r.loc]));
-    setVisitors((prev) => prev.map((v) => {
-      const key = `${v.countryCode || ""}::${(v.postal || "").toString()}`;
-      const found = map.has(key) ? map.get(key) : "";
-      if (found) {
-        // always prefer explicit place name from postal lookup when available
-        return { ...v, _locality: found };
-      }
-      return v;
-    }));
+    if (isMountedRef.current) {
+      setVisitors((prev) => prev.map((v) => {
+        const key = `${v.countryCode || ""}::${(v.postal || "").toString()}`;
+        const found = map.has(key) ? map.get(key) : "";
+        if (found) {
+          // always prefer explicit place name from postal lookup when available
+          return { ...v, _locality: found };
+        }
+        return v;
+      }));
+    }
   }
 
   if (!visible) return null;
@@ -256,7 +268,6 @@ export default function VisitorWidget() {
     ? visitors
     : [{ _id: "placeholder", country: "— No visitors yet —", city: "Check back soon", region: "", createdAt: null, countryCode: "" }];
 
-  const [showRaw, setShowRaw] = useState(false);
   // groupLookup populated from raw recent visitors via separate fetch
 
   // Calculate reduced top and maxHeight
