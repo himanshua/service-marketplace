@@ -25,6 +25,7 @@ export default function VisitorWidget() {
   const [uniqueCount, setUniqueCount] = useState(0);
   const [totalToday, setTotalToday] = useState(0);
   const [uniqueToday, setUniqueToday] = useState(0);
+  const [todayGroups, setTodayGroups] = useState([]);
   const [visible, setVisible] = useState(true);
   const [rawMode, setRawMode] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
@@ -48,6 +49,7 @@ export default function VisitorWidget() {
         setUniqueCount(Number(data.uniqueCount || list.length || 0));
         setTotalToday(Number(data.totalToday || 0));
         setUniqueToday(Number(data.uniqueToday || 0));
+        setTodayGroups(Array.isArray(data.todayGroups) ? data.todayGroups : []);
         try {
           await enrichLocalities(list);
         } catch (e) {
@@ -287,6 +289,19 @@ export default function VisitorWidget() {
       </button>
       <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors</h4>
       <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{totalRecent} total • {uniqueCount} shown • Today: {totalToday} total, {uniqueToday} shown</div>
+      {todayGroups && todayGroups.length > 0 && (
+        <div style={{ marginBottom: 8 }}>
+          <div style={{ fontSize: 12, color: '#334155', marginBottom: 6, fontWeight: 600 }}>Top cities today</div>
+          <ul style={{ margin: 0, paddingLeft: 14, color: '#475569', fontSize: 12 }}>
+            {todayGroups.slice(0, 8).map((g, i) => (
+              <li key={`${g.city}-${g.postal}-${i}`} style={{ marginBottom: 4 }}>
+                <span style={{ fontWeight: 600 }}>{g.city || g._locality || (g.postal || g.country)}</span>
+                {g.postal ? ` (${g.postal})` : ''}, {g.region ? `${g.region}, ` : ''}{g.country} — {g.count}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {list.map((visit) => (
           <li key={visit._id} style={{ display: "flex", gap: 8, marginBottom: 8 }}>

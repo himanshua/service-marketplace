@@ -168,5 +168,37 @@ export async function GET(request) {
     uniqueToday = 0;
   }
 
-  return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length, totalToday, uniqueToday });
+  // Build grouped counts for today by city/postal/region/country
+  let todayGroups = [];
+  try {
+    const pipeline = [
+      { $match: { createdAt: { $gte: startOfDay, $lte: endOfDay } } },
+      { $group: {
+        _id: {
+          city: { $ifNull: ["$city", ""] },
+          postal: { $ifNull: ["$postal", ""] },
+          region: { $ifNull: ["$region", ""] },
+          country: { $ifNull: ["$country", ""] },
+          countryCode: { $ifNull: ["$countryCode", ""] }
+        },
+        count: { $sum: 1 },
+        sample: { $first: "$createdAt" }
+      } },
+      { $sort: { count: -1, sample: -1 } },
+      { $limit: 50 }
+    ];
+    const agg = await col.aggregate(pipeline).toArray();
+    todayGroups = agg.map((g) => ({
+      city: g._id.city || "",
+      postal: g._id.postal || "",
+      region: g._id.region || "",
+      country: g._id.country || "",
+      countryCode: g._id.countryCode || "",
+      count: g.count || 0
+    }));
+  } catch (e) {
+    todayGroups = [];
+  }
+
+  return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length, totalToday, uniqueToday, todayGroups });
 }
