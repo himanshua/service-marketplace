@@ -45,7 +45,7 @@ export default function NavBar() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "calc(16px + 1.5vh) 24px",
+          padding: "calc(16px + 2vh) 24px",
           borderBottom: "1px solid #e5e7eb",
           background: "#ffffffd9",
           backdropFilter: "blur(6px)",
