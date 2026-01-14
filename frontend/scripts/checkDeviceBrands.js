@@ -2,14 +2,23 @@
 // checkDeviceBrands.js
 // Usage: node scripts/checkDeviceBrands.js [--sample 10]
 
-import 'dotenv/config';
 import { MongoClient } from 'mongodb';
+
+// try to auto-load .env if dotenv is available
+try {
+  const dotenv = await import('dotenv');
+  if (dotenv && typeof dotenv.config === 'function') dotenv.config();
+} catch (e) {
+  // ignore if dotenv not installed
+}
 
 async function main(){
   const argv = process.argv.slice(2);
   let sample = 10;
+  let postal = null;
   for(let i=0;i<argv.length;i++){
     if (argv[i]==='--sample' && argv[i+1]) { sample = parseInt(argv[i+1],10) || 10; i++; }
+    if (argv[i]==='--postal' && argv[i+1]) { postal = argv[i+1]; i++; }
   }
 
   const uri = process.env.MONGODB_URI;
@@ -25,14 +34,16 @@ async function main(){
   const col = db.collection('visitors');
 
   console.log('Counting documents by deviceBrand...');
+  const match = postal ? { postal: postal } : {};
   const agg = [
+    { $match: match },
     { $group: { _id: { $ifNull: ['$deviceBrand','<<NULL>>'] }, count: { $sum: 1 } } },
     { $sort: { count: -1 } }
   ];
   const rows = await col.aggregate(agg).toArray();
   rows.forEach(r => console.log(r._id, r.count));
 
-  const appleCount = await col.countDocuments({ deviceBrand: 'Apple' });
+  const appleCount = await col.countDocuments(Object.assign({}, match, { deviceBrand: 'Apple' }));
   console.log('\nDocuments with deviceBrand === Apple:', appleCount);
 
   if (appleCount > 0){
