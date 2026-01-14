@@ -84,6 +84,12 @@ export default function VisitorWidget() {
 
         // Only combine brand+model when model looks model-like or clearly references the brand
         if (isModelLike(modelRaw, brand)) {
+          // If model is ambiguous 'K' or very short and brand is Android/missing, suppress it so UI shows nothing
+          try {
+            if (/^k(\b|\s|\d)/i.test(modelRaw) && (/^android$/i.test(brand) || !brand || modelRaw.trim().length <= 3)) {
+              return null;
+            }
+          } catch (e) {}
           let out = `${brand} ${model}`.trim();
           if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
           return out;
@@ -224,11 +230,14 @@ export default function VisitorWidget() {
             const brandMap = {};
             for (const g of raw) {
               const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
-                    let label = extractBrandModel(g) || 'Other';
-                    if (g.deviceCategory === 'pc') label = `${label} (PC)`;
               brandMap[key] = brandMap[key] || {};
               brandMap[key][label] = (brandMap[key][label] || 0) + 1;
             }
+                      let label = extractBrandModel(g) || '';
+                      if (g.deviceCategory === 'pc' && label) label = `${label} (PC)`;
+                if (!label || !String(label).trim()) continue; // skip ambiguous/blank labels
+                brandMap[key] = brandMap[key] || {};
+                brandMap[key][label] = (brandMap[key][label] || 0) + 1;
             setGroupLookup(lookup);
             setBrandLookup(brandMap);
           })
@@ -500,7 +509,7 @@ export default function VisitorWidget() {
                         const count = groupLookup[key] || 0;
                         const brands = brandLookup[key] || {};
                         const entries = Object.entries(brands).sort((a, b) => b[1] - a[1]);
-                        const brandEntries = entries.slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
+                        const brandEntries = entries.filter(([k]) => k && String(k).trim()).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
                         let label = primary;
                         if (count) label += ` - ${count}`;
                         if (brandEntries) {
