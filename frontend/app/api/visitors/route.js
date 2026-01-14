@@ -56,12 +56,16 @@ export async function POST(request) {
   return NextResponse.json({ ok: true });
 }
 
-export async function GET() {
+export async function GET(request) {
   const col = await getVisitorsCollection();
   // Fetch a larger recent window and reduce to unique entries by
   // city+country+postal/latlon+userAgent so the same city will appear
   // again only when from a different pin/location or device.
   const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
+
+  const rawParam = request && request.nextUrl && request.nextUrl.searchParams.get && request.nextUrl.searchParams.get('raw');
+  const rawRequested = rawParam === '1' || rawParam === 'true';
+  const rawCount = Array.isArray(recent) ? recent.length : 0;
 
   const seen = new Set();
   const unique = [];
@@ -86,6 +90,11 @@ export async function GET() {
     seen.add(key);
     unique.push(visit);
     if (unique.length === 10) break;
+  }
+
+  // If raw requested, return recent list immediately with counts (no dedupe/enrichment)
+  if (rawRequested) {
+    return NextResponse.json({ visitors: recent, totalRecent: rawCount, uniqueCount: rawCount });
   }
 
   // Enrich the returned visitor objects with a transient `_locality`
@@ -125,5 +134,5 @@ export async function GET() {
     return v;
   }));
 
-  return NextResponse.json({ visitors: enriched });
+  return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length });
 }
