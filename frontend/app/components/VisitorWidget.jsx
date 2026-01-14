@@ -163,10 +163,14 @@ export default function VisitorWidget() {
       let place = "";
       if (places.length === 1) place = places[0];
       else if (places.length > 1) {
-        // prefer a place name that's different from the city guess, else pick the most specific (longest)
+        // Prefer a place name that's different from the city guess.
+        // Filter out short/initial-like names (e.g. "H E School", "U I C Mills")
         const diff = (cityGuess || "").toLowerCase();
-        const notCity = places.find((p) => p.toLowerCase() !== diff);
-        place = notCity || places.sort((a, b) => b.length - a.length)[0];
+        const nonCity = places.filter((p) => p.toLowerCase() !== diff);
+        const plausible = nonCity.filter((p) => !/\b[A-Za-z]\b/.test(p));
+        const candidates = plausible.length ? plausible : nonCity.length ? nonCity : places;
+        // pick the most specific (longest) from candidates
+        place = candidates.sort((a, b) => b.length - a.length)[0];
       }
       sessionStorage.setItem(key, place);
       return place || "";
