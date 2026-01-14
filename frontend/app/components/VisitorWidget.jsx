@@ -25,7 +25,7 @@ export default function VisitorWidget() {
   const [uniqueCount, setUniqueCount] = useState(0);
   const [totalToday, setTotalToday] = useState(0);
   const [uniqueToday, setUniqueToday] = useState(0);
-  const [todayGroups, setTodayGroups] = useState([]);
+  const [groupLookup, setGroupLookup] = useState({});
   const [visible, setVisible] = useState(true);
   const [rawMode, setRawMode] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
@@ -49,7 +49,19 @@ export default function VisitorWidget() {
         setUniqueCount(Number(data.uniqueCount || list.length || 0));
         setTotalToday(Number(data.totalToday || 0));
         setUniqueToday(Number(data.uniqueToday || 0));
-        setTodayGroups(Array.isArray(data.todayGroups) ? data.todayGroups : []);
+        // compute per-location counts by fetching raw recent visitors
+        fetch('/api/visitors?raw=1')
+          .then((r) => r.json())
+          .then((rawData) => {
+            const raw = rawData.visitors || [];
+            const lookup = raw.reduce((acc, g) => {
+              const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
+              acc[key] = (acc[key] || 0) + 1;
+              return acc;
+            }, {});
+            setGroupLookup(lookup);
+          })
+          .catch(() => {});
         try {
           await enrichLocalities(list);
         } catch (e) {
@@ -245,12 +257,7 @@ export default function VisitorWidget() {
     : [{ _id: "placeholder", country: "— No visitors yet —", city: "Check back soon", region: "", createdAt: null, countryCode: "" }];
 
   const [showRaw, setShowRaw] = useState(false);
-  // build a quick lookup for todayGroups by postal|city|region|country (move outside JSX)
-  const groupLookup = (todayGroups || []).reduce((acc, g) => {
-    const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
-    acc[key] = g.count || 0;
-    return acc;
-  }, {});
+  // groupLookup populated from raw recent visitors via separate fetch
 
   // Calculate reduced top and maxHeight
   const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
