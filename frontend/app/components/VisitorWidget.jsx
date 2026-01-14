@@ -47,26 +47,44 @@ export default function VisitorWidget() {
 
   function extractBrandModel(v) {
     try {
+      const normalize = (lbl, parsed) => {
+        if (!lbl) return null;
+        let s = String(lbl).replace(/\s*Build\/.+$/i, '').replace(/\s+/g, ' ').trim();
+        // opaque uppercase tokens like 23076RN4BI -> fallback to OS or Other
+        const compact = s.replace(/\s+/g, '');
+        if (/^[A-Z0-9]{5,}$/.test(compact)) {
+          if (parsed && parsed.os && parsed.os.name) return parsed.os.name;
+          return 'Other';
+        }
+        return s;
+      };
+
+      // if server provided a parsed/deviceLabel, prefer it
+      if (v && v.deviceLabel) {
+        // v.parsed may be present to help normalize
+        return normalize(v.deviceLabel, v.parsed || null);
+      }
       // prefer structured client hint model
       if (v && v.uaData && v.uaData.model) return v.uaData.model;
       // attempt to parse model from the user-agent parenthetical first (e.g. "Linux; Android 13; moto g82 5G Build/...")
       const uaStr = (v && (v.ua || v.userAgent || v.userAgentString || '')) ? (v.ua || v.userAgent || v.userAgentString) : '';
       if (uaStr) {
         const par = uaStr.toString().match(/\(([^)]+)\)/);
-        if (par && par[1]) {
+          if (par && par[1]) {
           const parts = par[1].split(';').map((s) => s.trim()).filter(Boolean);
           // prefer parts that look like device model (contain digits or known model words)
           for (const p of parts) {
             const low = p.toLowerCase();
             if (/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/.test(low)) continue;
             // if contains model keywords or digits, return it
-            if (/\b(moto|moto g|sm-|pixel|oneplus|redmi|mi |huawei|iphone|ipad|galaxy|note|infinix|itel|oppo|vivo|lenovo|dell|hp|xps|inspiron)\b/i.test(low) || /\d/.test(low)) {
-              return p.split(/\s+build\//i)[0].trim();
+              if (/\b(moto|moto g|sm-|pixel|oneplus|redmi|mi |huawei|iphone|ipad|galaxy|note|infinix|itel|oppo|vivo|lenovo|dell|hp|xps|inspiron)\b/i.test(low) || /\d/.test(low)) {
+                const cand = p.split(/\s+build\//i)[0].trim();
+                return normalize(cand, v && v.parsed ? v.parsed : null);
             }
           }
           // as a fallback take the longest non-generic segment
           const candidate = parts.filter(p => !/android|linux|windows|cpu|arm|intel|mozilla|applewebkit/i.test(p)).sort((a,b)=>b.length-a.length)[0];
-          if (candidate && candidate.length > 2) return candidate.split(/\s+build\//i)[0].trim();
+          if (candidate && candidate.length > 2) return normalize(candidate.split(/\s+build\//i)[0].trim(), v && v.parsed ? v.parsed : null);
         }
       }
       // check brands provided by userAgentData
