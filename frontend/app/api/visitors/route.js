@@ -90,7 +90,54 @@ export async function POST(request) {
         else deviceLabel = 'Other';
       }
     }
+    // Keep the refined deviceLabel and also derive a higher-level brand for grouping
     payload.deviceLabel = deviceLabel || null;
+    try {
+      let deviceBrand = null;
+        const pickFromString = (s, parsedLocal, uaStr) => {
+          if (!s) return null;
+          const raw = s.toString();
+          const low = raw.toLowerCase();
+          // helper to match whole words or common prefixes
+          const has = (re) => re.test(low);
+          if (has(/\b(samsung|galaxy|sm-)\b/)) return 'Samsung';
+          if (has(/\b(oneplus)\b/)) return 'OnePlus';
+          if (has(/\b(pixel|google)\b/)) return 'Google';
+          if (has(/\b(redmi|xiaomi|poco|mi)\b/)) return 'Xiaomi';
+          if (has(/\b(huawei|honor)\b/)) return 'Huawei';
+          if (has(/\b(moto|motorola)\b/)) return 'Motorola';
+          if (has(/\b(lenovo)\b/)) return 'Lenovo';
+          if (has(/\b(dell|inspiron|xps)\b/)) return 'Dell';
+          if (has(/\b(hp|hewlett-packard)\b/)) return 'HP';
+          if (has(/\b(asus)\b/)) return 'Asus';
+          if (has(/\b(sony)\b/)) return 'Sony';
+          if (has(/\b(oppo)\b/)) return 'Oppo';
+          if (has(/\b(vivo)\b/)) return 'Vivo';
+          if (has(/\b(realme)\b/)) return 'Realme';
+          // Apple should only match when device evidence exists (iPhone/iPad/Mac), not from AppleWebKit tokens
+          if (has(/\b(iphone|ipad|macintosh|mac os)\b/)) return 'Apple';
+          if (has(/\b(apple)\b/)) {
+            // allow 'Apple' only when parsed indicates Apple device or UA contains iPhone/iPad/Mac
+            if (parsedLocal && parsedLocal.device && (parsedLocal.device.vendor === 'Apple' || /iphone|ipad|macintosh/i.test(uaStr || ''))) return 'Apple';
+          }
+          return null;
+        };
+        if (body.uaData && Array.isArray(body.uaData.brands) && body.uaData.brands.length) {
+          for (const b of body.uaData.brands) {
+            const brandStr = (b && (b.brand || b)) ? (b.brand || b).toString() : '';
+            const cand = pickFromString(brandStr, parsed, payload.userAgent);
+            if (cand) { deviceBrand = cand; break; }
+          }
+        }
+        if (!deviceBrand && parsed && parsed.device && parsed.device.vendor) {
+          deviceBrand = pickFromString(parsed.device.vendor, parsed, payload.userAgent) || parsed.device.vendor;
+        }
+        if (!deviceBrand && deviceLabel) deviceBrand = pickFromString(deviceLabel, parsed, payload.userAgent) || null;
+        if (!deviceBrand && payload.userAgent) deviceBrand = pickFromString(payload.userAgent, parsed, payload.userAgent) || null;
+      payload.deviceBrand = deviceBrand || null;
+    } catch (e) {
+      payload.deviceBrand = null;
+    }
   } catch (e) {
     // ignore
   }

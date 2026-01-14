@@ -59,10 +59,23 @@ export default function VisitorWidget() {
         return s;
       };
 
-      // if server provided a parsed/deviceLabel, prefer it
+      // prefer a server-provided high-level brand first, then deviceLabel, then client hint model
+      if (v && v.deviceBrand) return normalize(v.deviceBrand, v.parsed || null);
       if (v && v.deviceLabel) {
-        // v.parsed may be present to help normalize
-        return normalize(v.deviceLabel, v.parsed || null);
+        // deviceLabel may contain a model; try to extract a brand-like token from it
+        const lbl = normalize(v.deviceLabel, v.parsed || null);
+        // if label contains known brand words, return the brand only
+        const low = (lbl || '').toLowerCase();
+        if (/dell|inspiron|xps/.test(low)) return 'Dell';
+        if (/samsung|galaxy|sm-/.test(low)) return 'Samsung';
+        if (/iphone|ipad|apple/.test(low)) return 'Apple';
+        if (/pixel|google/.test(low)) return 'Google';
+        if (/oneplus/.test(low)) return 'OnePlus';
+        if (/redmi|xiaomi|mi |poco/.test(low)) return 'Xiaomi';
+        if (/lenovo/.test(low)) return 'Lenovo';
+        if (/hp|hewlett-packard/.test(low)) return 'HP';
+        // otherwise return the normalized deviceLabel (model)
+        return lbl;
       }
       // prefer structured client hint model
       if (v && v.uaData && v.uaData.model) return v.uaData.model;
