@@ -24,8 +24,8 @@ async function main(){
   await client.connect();
   const col = client.db(db).collection('visitors');
 
-  // Filter: deviceBrand missing/null and parsed.os.name exists and non-empty
-  const filter = { $and: [ { $or: [ { deviceBrand: null }, { deviceBrand: { $exists: false } } ] }, { 'parsed.os.name': { $exists: true, $ne: null, $ne: '' } } ] };
+  // Filter: deviceBrand missing/null and parsed.os.name exists as a non-empty string
+  const filter = { $and: [ { $or: [ { deviceBrand: null }, { deviceBrand: { $exists: false } } ] }, { 'parsed.os.name': { $type: 'string', $ne: '' } } ] };
 
   if (dry) {
     const count = await col.countDocuments(filter);
