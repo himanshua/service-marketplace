@@ -41,14 +41,16 @@ export async function POST(request) {
   return NextResponse.json({ ok: true });
 }
 
+export async function GET() {
   const col = await getVisitorsCollection();
   // Fetch a larger recent window and reduce to unique entries by
-  // city+countryCode+userAgent so the same city will appear again
-  // only when the visit came from a different device (userAgent).
+  // city+country+postal/latlon+userAgent so the same city will appear
+  // again only when from a different pin/location or device.
   const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
 
   const seen = new Set();
   const unique = [];
+  for (const visit of recent) {
     const city = (visit.city || "").toLowerCase();
     const country = (visit.countryCode || "").toLowerCase();
     const postal = (visit.postal || "").toLowerCase();
@@ -58,16 +60,16 @@ export async function POST(request) {
     const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
     const locationId = postal || latlon || "";
     const ua = (visit.userAgent || "").slice(0, 120).replace(/\s+/g, " ");
+
     if (!city && !country && !locationId) continue;
+
     const key = `${city}-${country}-${locationId}-${ua}`;
-    const key = `${city}-${country}-${ua}`;
     if (!key || seen.has(key)) continue;
+
     seen.add(key);
     unique.push(visit);
     if (unique.length === 10) break;
   }
 
   return NextResponse.json({ visitors: unique });
-  return NextResponse.json({ visitors: recent });
- 
 }
