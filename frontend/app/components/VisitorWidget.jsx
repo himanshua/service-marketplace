@@ -49,24 +49,47 @@ export default function VisitorWidget() {
     try {
       // prefer structured client hint model
       if (v && v.uaData && v.uaData.model) return v.uaData.model;
+      // check brands provided by userAgentData
+      if (v && v.uaData && Array.isArray(v.uaData.brands)) {
+        for (const b of v.uaData.brands) {
+          const brand = (b && (b.brand || b)) ? (b.brand || b).toString().toLowerCase() : '';
+          if (!brand) continue;
+          if (brand.includes('samsung')) return 'Samsung';
+          if (brand.includes('google')) return 'Google';
+          if (brand.includes('apple')) return 'Apple';
+          if (brand.includes('dell')) return 'Dell';
+          if (brand.includes('xiaomi') || brand.includes('mi')) return 'Xiaomi';
+          if (brand.includes('huawei')) return 'Huawei';
+        }
+      }
       const src = (v && (v.ua || v.userAgent || v.userAgentString || '')) || '';
       const s = src.toString().toLowerCase();
-      if (!s) return null;
-      if (s.includes('inspiron')) return 'Dell Inspiron';
-      if (s.includes('dell')) return 'Dell';
-      if (s.includes('galaxy')) return 'Samsung Galaxy';
-      if (s.includes('samsung')) return 'Samsung';
-      if (s.includes('iphone')) return 'iPhone';
-      if (s.includes('ipad')) return 'iPad';
-      if (s.includes('macintosh') || s.includes('mac os')) return 'Mac';
-      if (s.includes('pixel')) return 'Google Pixel';
-      if (s.includes('oneplus')) return 'OnePlus';
-      if (s.includes('xiaomi') || s.includes('mi ')) return 'Xiaomi';
-      if (s.includes('lenovo')) return 'Lenovo';
-      if (s.includes('hp')) return 'HP';
-      if (s.includes('asus')) return 'Asus';
-      if (s.includes('sony')) return 'Sony';
-      if (s.includes('huawei')) return 'Huawei';
+      if (!s) {
+        // fallback to platform string
+        const pf = (v && v.platform) ? v.platform.toString().toLowerCase() : '';
+        if (pf.includes('mac')) return 'Mac';
+        if (pf.includes('win')) return 'Windows';
+        if (pf.includes('android')) return 'Android';
+        if (pf.includes('linux')) return 'Linux';
+        return null;
+      }
+      // device model / brand heuristics
+      if (/inspiron|xps/.test(s)) return 'Dell Inspiron';
+      if (/dell/.test(s)) return 'Dell';
+      if (/sm-|samsung|galaxy/.test(s)) return 'Samsung';
+      if (/iphone|ipad/.test(s)) return 'Apple';
+      if (/pixel/.test(s)) return 'Google Pixel';
+      if (/oneplus/.test(s)) return 'OnePlus';
+      if (/mi |redmi|xiaomi/.test(s)) return 'Xiaomi';
+      if (/lenovo/.test(s)) return 'Lenovo';
+      if (/hp|hewlett-packard/.test(s)) return 'HP';
+      if (/asus/.test(s)) return 'Asus';
+      if (/sony/.test(s)) return 'Sony';
+      if (/huawei|honor/.test(s)) return 'Huawei';
+      if (/macintosh|mac os/.test(s)) return 'Mac';
+      if (/windows nt/.test(s)) return 'Windows';
+      if (/android/.test(s)) return 'Android';
+      if (/linux/.test(s)) return 'Linux';
       return null;
     } catch (e) {
       return null;
@@ -378,10 +401,16 @@ export default function VisitorWidget() {
                         const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
                         const count = groupLookup[key] || 0;
                         const brands = brandLookup[key] || {};
-                        const brandEntries = Object.entries(brands).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
+                        const entries = Object.entries(brands).sort((a, b) => b[1] - a[1]);
+                        const brandEntries = entries.slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
                         let label = primary;
                         if (count) label += ` - ${count}`;
-                        if (brandEntries) label += ` — ${brandEntries}`;
+                        if (brandEntries) {
+                          label += ` — ${brandEntries}`;
+                        } else if (count) {
+                          // no specific brands found; show Other with count
+                          label += ` — Other ${count}`;
+                        }
                         return label;
                       })()}</div>
                       <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
