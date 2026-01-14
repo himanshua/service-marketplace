@@ -7,11 +7,13 @@ async function main(){
   let dry = false;
   let uri = process.env.MONGODB_URI || null;
   let db = process.env.MONGODB_DB || null;
+  let aggressive = false;
   for (let i=0;i<argv.length;i++){
     const a = argv[i];
     if (a === '--dry') dry = true;
     else if (a === '--uri' && argv[i+1]) { uri = argv[i+1]; i++; }
     else if (a === '--db' && argv[i+1]) { db = argv[i+1]; i++; }
+    else if (a === '--aggressive') { aggressive = true; }
   }
 
   if (uri) process.env.MONGODB_URI = uri;
@@ -29,13 +31,17 @@ async function main(){
     const database = client.db(process.env.MONGODB_DB);
     const col = database.collection('visitors');
 
-    // Two clearing rules:
-    // 1) deviceBrand === 'Apple' but UA indicates Windows
-    // 2) deviceBrand === 'Apple' but deviceModel is likely bogus: single-letter 'K' or starts with 'K'
+    // Clearing rules:
+    // A) deviceBrand === 'Apple' but UA indicates Windows
+    // B) deviceBrand === 'Apple' but deviceModel is likely bogus: single-letter 'K' or starts with 'K'
+    // C) (aggressive) deviceBrand === 'Apple' but UA contains no Apple evidence (iphone/ipad/ipod/mac/os/ios)
     const ruleWindows = { deviceBrand: 'Apple', userAgent: /windows/i };
     const ruleKmodel = { deviceBrand: 'Apple', deviceModel: { $regex: /^k(\b|\s|\d)/i } };
+    const ruleNoAppleUA = { deviceBrand: 'Apple', userAgent: { $not: /iphone|ipad|ipod|macintosh|mac os|ios/i } };
 
-    const combined = { $or: [ruleWindows, ruleKmodel] };
+    const ors = [ruleWindows, ruleKmodel];
+    if (aggressive) ors.push(ruleNoAppleUA);
+    const combined = { $or: ors };
 
     if (dry) {
       const count = await col.countDocuments(combined);
