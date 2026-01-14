@@ -426,14 +426,40 @@ export default function UniversalShareBar({
   useEffect(() => {
     const el = document.createElement("div");
     el.setAttribute("data-universal-share-root", "");
-    Object.assign(el.style, {
-      position: "fixed",
-      top: "10%",
-      right: "12px",
-      zIndex: 1200,
-      pointerEvents: "auto",
-    });
-    document.body.appendChild(el);
+
+    // Try to mount inside the main site nav so the share bar appears
+    // pinned to the header's bottom-right. Fall back to a fixed viewport
+    // position attached to document.body when the nav isn't present.
+    const nav = document.getElementById("site-nav");
+    if (nav) {
+      Object.assign(el.style, {
+        position: "absolute",
+        right: "12px",
+        bottom: "8px",
+        zIndex: 1200,
+        pointerEvents: "auto",
+      });
+      // Ensure the nav is a positioning context
+      try {
+        const current = nav.style.position || window.getComputedStyle(nav).position;
+        if (!current || current === "static") {
+          nav.style.position = "relative";
+        }
+      } catch (e) {
+        // ignore
+      }
+      nav.appendChild(el);
+    } else {
+      Object.assign(el.style, {
+        position: "fixed",
+        top: "10%",
+        right: "12px",
+        zIndex: 1200,
+        pointerEvents: "auto",
+      });
+      document.body.appendChild(el);
+    }
+
     setPortalEl(el);
     return () => {
       if (el.parentNode) el.parentNode.removeChild(el);

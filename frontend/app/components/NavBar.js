@@ -37,6 +37,7 @@ export default function NavBar() {
   return (
     <>
       <nav
+        id="site-nav"
         style={{
           position: "sticky",
           top: 0,
@@ -44,7 +45,7 @@ export default function NavBar() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "12px 24px",
+          padding: "16px 24px",
           borderBottom: "1px solid #e5e7eb",
           background: "#ffffffd9",
           backdropFilter: "blur(6px)",
