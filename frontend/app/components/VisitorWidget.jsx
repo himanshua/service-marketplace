@@ -23,6 +23,8 @@ export default function VisitorWidget() {
   const [visitors, setVisitors] = useState([]);
   const [totalRecent, setTotalRecent] = useState(0);
   const [uniqueCount, setUniqueCount] = useState(0);
+  const [totalToday, setTotalToday] = useState(0);
+  const [uniqueToday, setUniqueToday] = useState(0);
   const [visible, setVisible] = useState(true);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
   const [dragging, setDragging] = useState(false);
@@ -42,6 +44,8 @@ export default function VisitorWidget() {
         setVisitors(list);
         setTotalRecent(Number(data.totalRecent || list.length || 0));
         setUniqueCount(Number(data.uniqueCount || list.length || 0));
+        setTotalToday(Number(data.totalToday || 0));
+        setUniqueToday(Number(data.uniqueToday || 0));
         try {
           await enrichLocalities(list);
         } catch (e) {
@@ -280,7 +284,7 @@ export default function VisitorWidget() {
         ×
       </button>
       <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors</h4>
-      <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{totalRecent} total • {uniqueCount} shown</div>
+      <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>{totalRecent} total • {uniqueCount} shown • Today: {totalToday} total, {uniqueToday} shown</div>
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {list.map((visit) => (
           <li key={visit._id} style={{ display: "flex", gap: 8, marginBottom: 8 }}>

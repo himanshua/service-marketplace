@@ -66,6 +66,16 @@ export async function GET(request) {
   const rawParam = request && request.nextUrl && request.nextUrl.searchParams.get && request.nextUrl.searchParams.get('raw');
   const rawRequested = rawParam === '1' || rawParam === 'true';
   const rawCount = Array.isArray(recent) ? recent.length : 0;
+  // Compute counts for today (server local date)
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  let totalToday = 0;
+  try {
+    totalToday = await col.countDocuments({ createdAt: { $gte: startOfDay, $lte: endOfDay } });
+  } catch (e) {
+    totalToday = 0;
+  }
 
   const seen = new Set();
   const unique = [];
@@ -134,5 +144,29 @@ export async function GET(request) {
     return v;
   }));
 
-  return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length });
+  // Calculate today's unique (deduped) count from recent records within today's date
+  let uniqueToday = 0;
+  try {
+    const seenToday = new Set();
+    for (const visit of recent) {
+      const created = visit.createdAt ? new Date(visit.createdAt) : null;
+      if (!created) continue;
+      if (created < startOfDay || created > endOfDay) continue;
+      const city = (visit.city || "").toLowerCase();
+      const country = (visit.countryCode || "").toLowerCase();
+      const postal = (visit.postal || "").toLowerCase();
+      const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
+      const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
+      const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
+      const locationId = postal || latlon || "";
+      const key = `${city}-${country}-${locationId}`;
+      if (!key || seenToday.has(key)) continue;
+      seenToday.add(key);
+      uniqueToday += 1;
+    }
+  } catch (e) {
+    uniqueToday = 0;
+  }
+
+  return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length, totalToday, uniqueToday });
 }
