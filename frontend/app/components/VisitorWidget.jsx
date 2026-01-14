@@ -146,6 +146,9 @@ export default function VisitorWidget() {
       const parts = [];
       if (visit._locality) {
         parts.push(visit._locality);
+        if (visit.city && visit.city !== visit._locality) {
+          parts.push(visit.city);
+        }
       } else if (visit.city) {
         // Prefer showing postal with city when no explicit place name
         if (postal) parts.push(`${postal} ${visit.city}`);
