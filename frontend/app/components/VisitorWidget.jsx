@@ -61,13 +61,42 @@ export default function VisitorWidget() {
 
       // prefer server-provided brand+model, then deviceModel, then brand, then deviceLabel, then client hint model
       if (v && v.deviceBrand && v.deviceModel) {
-        let out = normalize(`${v.deviceBrand} ${v.deviceModel}`, v.parsed || null);
+        const brand = normalize(v.deviceBrand, v.parsed || null);
+        const modelRaw = String(v.deviceModel || '');
+        const model = normalize(modelRaw, v.parsed || null);
+        const isOsName = (s) => /\b(windows|linux|android|ios|mac(?:intosh| os)?)\b/i.test(s);
+        const isModelLike = (s, brandStr) => {
+          if (!s) return false;
+          if (isOsName(s)) return false;
+          if (/\d/.test(s)) return true; // models usually contain numbers
+          if (brandStr && new RegExp(brandStr.replace(/[-\\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'i').test(s)) return true;
+          if (/\b(moto|pixel|galaxy|inspiron|xps|oneplus|redmi|mi|iphone|ipad|thinkpad|ideapad)\b/i.test(s)) return true;
+          if (s.length > 6) return true; // longer strings are more likely model names
+          return false;
+        };
+
+        // If model looks like an OS name, show model (e.g. Windows) with category instead of prefixing brand
+        if (isOsName(model)) {
+          let out = model.charAt(0).toUpperCase() + model.slice(1);
+          if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
+          return out;
+        }
+
+        // Only combine brand+model when model looks model-like or clearly references the brand
+        if (isModelLike(modelRaw, brand)) {
+          let out = `${brand} ${model}`.trim();
+          if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
+          return out;
+        }
+
+        // Otherwise, prefer brand and optionally add PC tag
+        let out = brand;
         if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
         return out;
       }
       if (v && v.deviceModel) {
         let out = normalize(v.deviceModel, v.parsed || null);
-        if (v.deviceBrand) out = `${normalize(v.deviceBrand)} ${out}`;
+        if (v.deviceBrand && !out.toLowerCase().includes((v.deviceBrand || '').toLowerCase())) out = `${normalize(v.deviceBrand)} ${out}`;
         if (v.deviceCategory === 'pc' && !/\(PC\)$/.test(out)) out = `${out} (PC)`;
         return out;
       }
