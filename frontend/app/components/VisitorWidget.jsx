@@ -239,7 +239,6 @@ export default function VisitorWidget() {
             for (const g of raw) {
               const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
               let label = extractBrandModel(g) || '';
-              if (g.deviceCategory === 'pc' && label) label = `${label} (PC)`;
               if (!label || !String(label).trim()) continue; // skip ambiguous/blank labels
               brandMap[key] = brandMap[key] || {};
               brandMap[key][label] = (brandMap[key][label] || 0) + 1;
