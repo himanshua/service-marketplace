@@ -69,28 +69,34 @@ export default function PlanetPulseClient() {
     return () => window.removeEventListener('resize', update)
   }, [])
 
-  // One-time safe auto-reload fallback: some browsers show a wrong initial layout
-  // on first visit (CSS or hydration timing). If the hero image is unexpectedly
-  // wide on mount, reload once to allow cached CSS/hydration to stabilize.
+  // Client-side DOM correction: some browsers initially render the hero image
+  // on the right due to CSS/hydration timing. Instead of reloading, fix the DOM
+  // ordering and flex sizes once on mount so the initial visible layout matches
+  // the intended design (image left, content right).
   useEffect(() => {
-    try {
-      if (typeof window === 'undefined') return
-      if (sessionStorage.getItem('planetpulse_reloaded')) return
-      // small delay to allow initial layout to settle
-      const t = setTimeout(() => {
-        const img = document.querySelector('.home-hero-image')
-        if (!img) return
-        const width = img.clientWidth || 0
-        // if image is larger than expected max (indicates layout glitch), reload once
-        if (width > 520) {
-          try { sessionStorage.setItem('planetpulse_reloaded', '1') } catch (e) {}
-          window.location.reload()
+    if (typeof window === 'undefined') return
+    const t = setTimeout(() => {
+      try {
+        const imgCol = document.querySelector('.home-image-col')
+        const textCol = imgCol ? imgCol.nextElementSibling : document.querySelector('.home-image-col + div')
+        if (!imgCol || !textCol) return
+        const imgRect = imgCol.getBoundingClientRect()
+        const textRect = textCol.getBoundingClientRect()
+        // If image is positioned to the right of the text, correct ordering
+        if (imgRect.left > textRect.left) {
+          imgCol.style.order = '0'
+          textCol.style.order = '1'
+          imgCol.style.flex = '0 0 420px'
+          imgCol.style.minWidth = '320px'
+          textCol.style.flex = '1 1 520px'
+          // add a diagnostic class so we can observe corrections in devtools
+          try { imgCol.classList.add('planetpulse-corrected') } catch (e) {}
         }
-      }, 250)
-      return () => clearTimeout(t)
-    } catch (e) {
-      // ignore
-    }
+      } catch (e) {
+        // ignore errors — avoid crashing client UI
+      }
+    }, 120)
+    return () => clearTimeout(t)
   }, [])
   // Build share URLs for this page — prefer client origin, fallback to aheadterra.com
   const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com'
@@ -160,11 +166,11 @@ export default function PlanetPulseClient() {
     }, 50)
   }
   return (
-    <div className="home-container" style={{ flexDirection: 'column', padding: 0, width: '100%', maxWidth: '100%', margin: 0, border: 'none', boxShadow: 'none' }}>
-      <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start' }}>
+    <div className="home-container" style={{ flexDirection: 'column', padding: 0, width: '90%', maxWidth: '1200px', margin: '0 auto', border: 'none', boxShadow: 'none' }}>
+      <section style={{ display: 'flex', flexWrap: isNarrow ? 'wrap' : 'nowrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start', gap: isNarrow ? 12 : 24, padding: isNarrow ? '8px 0' : '12px 0' }}>
         <div
           className="home-image-col"
-          style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}
+          style={isNarrow ? { order: 0, flex: '0 0 100%', padding: 8, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 0 } : { order: 0, flex: '0 0 480px', padding: 8, display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}
         >
           <figure style={{ margin: 0, width: '100%', display: 'flex', justifyContent: 'center' }}>
             <img
@@ -172,12 +178,12 @@ export default function PlanetPulseClient() {
               alt="Your 2026 Focus"
               className="home-hero-image"
               loading="eager"
-              style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }}
+              style={isNarrow ? { width: '100%', maxWidth: '100%', height: 'auto', objectFit: 'contain', borderRadius: 12 } : { width: '100%', maxWidth: 520, height: 'auto', objectFit: 'contain', borderRadius: 12 }}
             />
           </figure>
         </div>
 
-        <div style={{ flex: '1 1 520px', padding: '24px 32px', background: 'transparent' }}>
+        <div style={isNarrow ? { order: 1, flex: '1 1 100%', padding: '12px 8px', background: 'transparent' } : { order: 1, flex: '1 1 calc(100% - 480px)', padding: '20px 16px', background: 'transparent' }}>
           <h1 style={{ marginBottom: 8 }}>Your {formatUST(new Date())} — Horoscope just by your Year of birth</h1>
           <p style={{ marginBottom: 12, color: '#385072', lineHeight: 1.6 }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
