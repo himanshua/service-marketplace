@@ -36,6 +36,9 @@ export default function PlanetPulsePage() {
         <p style={{ marginTop: 8, color: '#374151' }}>
           Select your birth year to reveal a single area to focus on this year and one practical action to take.
         </p>
+        <div style={{ textAlign: 'center', marginTop: 12 }}>
+          <img src="/images/focus1.png" alt="focus" style={{ width: 160, height: 'auto', borderRadius: 6 }} />
+        </div>
       </header>
 
       <section className="home-content-col">
