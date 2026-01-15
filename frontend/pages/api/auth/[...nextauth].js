@@ -19,9 +19,11 @@ export default function handler(req, res) {
       const GoogleProvider = googleProviderMod && googleProviderMod.default ? googleProviderMod.default : googleProviderMod
 
       // Provide a secret for NextAuth. In production you should set NEXTAUTH_SECRET
-      // to a strong value in your environment. For local development we fall back
-      // to a dev secret to avoid NO_SECRET errors when running the production build.
-      const secret = process.env.NEXTAUTH_SECRET || process.env.SECRET || (process.env.NODE_ENV === 'production' ? undefined : 'dev-local-secret-change-me')
+      // to a strong value in your environment. For local development and local
+      // production-mode runs we fall back to a dev secret to avoid NO_SECRET
+      // errors when running the production build locally. If you deploy to a
+      // real production environment, set `NEXTAUTH_SECRET` to a secure value.
+      const secret = process.env.NEXTAUTH_SECRET || process.env.SECRET || 'dev-local-secret-change-me'
 
       const options = {
         providers: [

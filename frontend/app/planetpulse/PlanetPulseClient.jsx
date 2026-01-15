@@ -92,6 +92,28 @@ export default function PlanetPulseClient() {
           // add a diagnostic class so we can observe corrections in devtools
           try { imgCol.classList.add('planetpulse-corrected') } catch (e) {}
         }
+        // Ensure header and text content are visible and not obscured by image
+        try {
+          const header = document.querySelector('.home-main header') || document.querySelector('main header')
+          if (header) {
+            header.style.position = header.style.position || 'relative'
+            header.style.zIndex = '2'
+            header.style.display = header.style.display || 'block'
+            header.style.visibility = 'visible'
+          }
+          // lower image z-index so header/text remain visible
+          imgCol.style.zIndex = imgCol.style.zIndex || '0'
+          textCol.style.zIndex = '1'
+        } catch (e) {}
+        // If text column appears collapsed (width 0), try forcing visibility
+        try {
+          const tcRect = textCol.getBoundingClientRect()
+          if (tcRect.width === 0 || tcRect.height === 0) {
+            textCol.style.minWidth = '280px'
+            textCol.style.display = 'block'
+            textCol.style.visibility = 'visible'
+          }
+        } catch (e) {}
       } catch (e) {
         // ignore errors — avoid crashing client UI
       }
@@ -170,7 +192,7 @@ export default function PlanetPulseClient() {
       <section style={{ display: 'flex', flexWrap: isNarrow ? 'wrap' : 'nowrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start', gap: isNarrow ? 12 : 24, padding: isNarrow ? '8px 0' : '12px 0' }}>
         <div
           className="home-image-col"
-          style={isNarrow ? { order: 0, flex: '0 0 100%', padding: 8, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 0 } : { order: 0, flex: '0 0 480px', padding: 8, display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}
+          style={isNarrow ? { order: 0, flex: '0 0 100%', padding: 8, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 0 } : { order: 0, flex: '0 0 60%', padding: 8, display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 360 }}
         >
           <figure style={{ margin: 0, width: '100%', display: 'flex', justifyContent: 'center' }}>
             <img
@@ -183,7 +205,7 @@ export default function PlanetPulseClient() {
           </figure>
         </div>
 
-        <div style={isNarrow ? { order: 1, flex: '1 1 100%', padding: '12px 8px', background: 'transparent' } : { order: 1, flex: '1 1 calc(100% - 480px)', padding: '20px 16px', background: 'transparent' }}>
+        <div style={isNarrow ? { order: 1, flex: '1 1 100%', padding: '12px 8px', background: 'transparent' } : { order: 1, flex: '1 1 40%', padding: '20px 16px', background: 'transparent' }}>
           <h1 style={{ marginBottom: 8 }}>Your {formatUST(new Date())} — Horoscope just by your Year of birth</h1>
           <p style={{ marginBottom: 12, color: '#385072', lineHeight: 1.6 }}>Select your birth year to reveal a single area to focus on this year and one practical action to take.</p>
           <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
