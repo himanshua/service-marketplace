@@ -129,6 +129,9 @@ export default function PlanetPulseClient() {
           <button type="button" onClick={() => setActiveRange(null)} className="profile-btn profile-btn-outline" style={{ marginLeft: 'auto', background: '#fff', color: '#111827' }}>
             Close
           </button>
+          <div style={{ width: '100%', textAlign: 'center', marginTop: 8 }}>
+            <img src="/images/focus1.png" alt="focus small" style={{ width: 160, height: 'auto', borderRadius: 6 }} />
+          </div>
         </div>
       )}
       {error && <div style={{ color: '#b91c1c' }}>{error}</div>}
