@@ -64,9 +64,6 @@ export default function PlanetPulsePage() {
           </form>
 
           <div id="pp-form-message" style={{ color: '#6b7280', fontSize: 13, marginTop: 8 }}>One clear focus — no mysticism. Small, practical next step you can take right now.</div>
-          <div style={{ textAlign: 'center', marginTop: 8 }}>
-            <img src="/images/focus1.png" alt="focus small" style={{ width: 160, height: 'auto', borderRadius: 6 }} />
-          </div>
         </div>
 
         <PlanetPulseClient />
