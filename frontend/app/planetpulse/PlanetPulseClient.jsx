@@ -140,7 +140,7 @@ export default function PlanetPulseClient() {
       <section style={{ display: 'flex', flexWrap: 'wrap', minHeight: 300, background: '#fff', width: '100%', maxWidth: '100%', alignItems: 'flex-start' }}>
         <div
           className="home-image-col"
-          style={isNarrow ? { flex: '1 1 100%', padding: '12px 16px', display: 'flex', justifyContent: 'center', background: 'transparent', borderRight: 'none', order: -1 } : { flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}
+          style={{ flex: '0 0 420px', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-start', background: 'transparent', borderRight: 'none', minWidth: 320 }}
         >
           <figure style={{ margin: 0, width: '100%', display: 'flex', justifyContent: 'center' }}>
             <img
@@ -148,7 +148,7 @@ export default function PlanetPulseClient() {
               alt="Your 2026 Focus"
               className="home-hero-image"
               loading="eager"
-              style={{ width: isNarrow ? '100%' : '100%', maxWidth: isNarrow ? '600px' : 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }}
+              style={{ width: '100%', maxWidth: 420, height: 'auto', objectFit: 'contain', borderRadius: 12 }}
             />
           </figure>
         </div>
