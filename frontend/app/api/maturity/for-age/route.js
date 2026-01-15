@@ -5,7 +5,7 @@ import { MongoClient } from 'mongodb'
 const mongoUri = process.env.MONGO_URI
 
 async function getClient() {
-  if (!mongoUri) throw new Error('MONGO_URI not set')
+  if (!mongoUri) return null
   const client = new MongoClient(mongoUri)
   await client.connect()
   return client
@@ -21,6 +21,13 @@ export async function GET(req) {
     }
 
     const client = await getClient()
+    if (!client) {
+      // No Mongo configured in this environment — return empty list instead of error.
+      return new Response(JSON.stringify({ value: [], Count: 0 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
     const db = client.db()
     const col = db.collection('maturities')
     const docs = await col.find({ start: { $lte: age }, end: { $gte: age } }).toArray()

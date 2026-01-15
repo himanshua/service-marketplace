@@ -37,6 +37,9 @@ export default function SharePlanetPulse() {
       <p style={{ marginTop: 18 }}>
         <a href="/planetpulse" style={{ color: '#fff', background: '#6b46c1', padding: '10px 14px', borderRadius: 8, textDecoration: 'none', fontWeight: 700 }}>View the interactive page</a>
       </p>
+      <div style={{ marginTop: 18, textAlign: 'center' }}>
+        <img src="/images/focus1.png" alt="focus thumbnail" style={{ width: 120, height: 'auto', borderRadius: 6, opacity: 0.95 }} />
+      </div>
     </main>
   );
 }
