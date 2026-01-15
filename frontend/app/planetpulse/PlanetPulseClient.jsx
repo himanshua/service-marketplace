@@ -26,6 +26,7 @@ function getFocusForYear(birthYear) {
 export default function PlanetPulseClient() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [activeRange, setActiveRange] = useState(null)
 
   const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com'
   const sharePageUrl = `${origin}/planetpulse`
@@ -83,7 +84,11 @@ export default function PlanetPulseClient() {
     function handleRangeClick(e) {
       const btn = e.currentTarget
       const start = btn && btn.getAttribute && parseInt(btn.getAttribute('data-start'), 10)
-      if (!start) return
+      const end = btn && btn.getAttribute && parseInt(btn.getAttribute('data-end'), 10)
+      if (!start || !end) return
+      // open client-side active range UI
+      setActiveRange({ start, end })
+      // also set the select to the start for keyboard users
       if (yearSelect) {
         yearSelect.value = String(start)
         yearSelect.focus()
@@ -104,6 +109,28 @@ export default function PlanetPulseClient() {
   return (
     <div id="pp-client-root" style={{ marginTop: 8 }}>
       <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
+      {activeRange && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '8px 4px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, marginTop: 8 }}>
+          {Array.from({ length: activeRange.end - activeRange.start + 1 }, (_, i) => activeRange.start + i).map((y) => (
+            <button
+              key={y}
+              type="button"
+              onClick={() => {
+                const sel = document.getElementById('pp-year')
+                if (sel) sel.value = String(y)
+                setActiveRange(null)
+              }}
+              className={typeof window !== 'undefined' && window.document && document.getElementById('pp-year') && document.getElementById('pp-year').value === String(y) ? 'profile-btn' : 'profile-btn profile-btn-outline'}
+              style={{ background: String(typeof window !== 'undefined' && document.getElementById('pp-year') && document.getElementById('pp-year').value) === String(y) ? undefined : '#fff', color: '#111827', border: '1px solid #e5e7eb' }}
+            >
+              {y}
+            </button>
+          ))}
+          <button type="button" onClick={() => setActiveRange(null)} className="profile-btn profile-btn-outline" style={{ marginLeft: 'auto', background: '#fff', color: '#111827' }}>
+            Close
+          </button>
+        </div>
+      )}
       {error && <div style={{ color: '#b91c1c' }}>{error}</div>}
       {result && (
         <article className="faq-item">
