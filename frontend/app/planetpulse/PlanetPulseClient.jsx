@@ -68,6 +68,30 @@ export default function PlanetPulseClient() {
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
+
+  // One-time safe auto-reload fallback: some browsers show a wrong initial layout
+  // on first visit (CSS or hydration timing). If the hero image is unexpectedly
+  // wide on mount, reload once to allow cached CSS/hydration to stabilize.
+  useEffect(() => {
+    try {
+      if (typeof window === 'undefined') return
+      if (sessionStorage.getItem('planetpulse_reloaded')) return
+      // small delay to allow initial layout to settle
+      const t = setTimeout(() => {
+        const img = document.querySelector('.home-hero-image')
+        if (!img) return
+        const width = img.clientWidth || 0
+        // if image is larger than expected max (indicates layout glitch), reload once
+        if (width > 520) {
+          try { sessionStorage.setItem('planetpulse_reloaded', '1') } catch (e) {}
+          window.location.reload()
+        }
+      }, 250)
+      return () => clearTimeout(t)
+    } catch (e) {
+      // ignore
+    }
+  }, [])
   // Build share URLs for this page — prefer client origin, fallback to aheadterra.com
   const origin = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : 'https://aheadterra.com'
   // Use the page URL so social share opens the actual page
