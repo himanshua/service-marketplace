@@ -30,7 +30,19 @@ export default function PlanetPulsePage() {
   const dateStr = `${day} ${monthShort} ${yearTwo} UTC`
 
   return (
-    <main className="home-main" style={{ maxWidth: 960, margin: '24px auto', alignItems: 'flex-start', minHeight: 'auto' }}>
+    <main
+      className="home-main"
+      style={{
+        maxWidth: 960,
+        margin: '24px auto',
+        alignItems: 'flex-start',
+        minHeight: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'flex-start',
+        width: '100%',
+      }}
+    >
       <header style={{ marginBottom: 18 }}>
         <h1>Your 2026 Focus Areas for Today — {dateStr}</h1>
         <p style={{ marginTop: 8, color: '#374151' }}>
@@ -41,7 +53,7 @@ export default function PlanetPulsePage() {
         </div>
       </header>
 
-      <section className="home-content-col">
+      <section className="home-content-col" style={{ width: '100%' }}>
         {/* Server-rendered controls so they appear immediately on first load */}
         <div id="pp-controls" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
