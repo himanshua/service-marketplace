@@ -435,7 +435,7 @@ export default function UniversalShareBar({
       Object.assign(el.style, {
         position: "absolute",
         right: "12px",
-        bottom: "8px",
+        top: "30%",
         zIndex: 1200,
         pointerEvents: "auto",
         transform: "translateY(0.5vh)",
@@ -453,7 +453,7 @@ export default function UniversalShareBar({
     } else {
       Object.assign(el.style, {
         position: "fixed",
-        top: "10%",
+        top: "30%",
         right: "12px",
         zIndex: 1200,
         pointerEvents: "auto",
@@ -639,8 +639,8 @@ export default function UniversalShareBar({
 }
 
 const styles = {
-  wrapper: { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 },
-  iconRow: { display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" },
+  wrapper: { display: "flex", flexDirection: "column", alignItems: "center", gap: 6 },
+  iconRow: { display: "flex", flexDirection: "column", gap: 6, justifyContent: "center", alignItems: "center" },
   iconBtn: {
     border: "none",
     color: "#fff",
