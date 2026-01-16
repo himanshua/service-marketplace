@@ -435,7 +435,7 @@ export default function UniversalShareBar({
       Object.assign(el.style, {
         position: "absolute",
         right: "12px",
-        top: "55%",
+        top: "65%",
         zIndex: 1200,
         pointerEvents: "auto",
         transform: "translateY(0.5vh)",
@@ -453,7 +453,7 @@ export default function UniversalShareBar({
     } else {
       Object.assign(el.style, {
         position: "fixed",
-        top: "55%",
+        top: "65%",
         right: "12px",
         zIndex: 1200,
         pointerEvents: "auto",
