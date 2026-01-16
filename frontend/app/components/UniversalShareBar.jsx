@@ -431,11 +431,11 @@ export default function UniversalShareBar({
     // pinned to the header's bottom-right. Fall back to a fixed viewport
     // position attached to document.body when the nav isn't present.
     const nav = document.getElementById("site-nav");
-    if (nav) {
+      if (nav) {
       Object.assign(el.style, {
         position: "absolute",
         right: "12px",
-        top: "30%",
+        top: "40%",
         zIndex: 1200,
         pointerEvents: "auto",
         transform: "translateY(0.5vh)",
@@ -453,7 +453,7 @@ export default function UniversalShareBar({
     } else {
       Object.assign(el.style, {
         position: "fixed",
-        top: "30%",
+        top: "40%",
         right: "12px",
         zIndex: 1200,
         pointerEvents: "auto",
