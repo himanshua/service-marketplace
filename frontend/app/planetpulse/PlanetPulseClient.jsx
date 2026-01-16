@@ -111,21 +111,38 @@ export default function PlanetPulseClient() {
       <UniversalShareBar shareChoices={planetShareChoices} shareImages={planetShareImages} shareBaseUrl={sharePageUrl} />
       {activeRange && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', padding: '8px 4px', background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, marginTop: 8 }}>
-          {Array.from({ length: activeRange.end - activeRange.start + 1 }, (_, i) => activeRange.start + i).map((y) => (
-            <button
-              key={y}
-              type="button"
-              onClick={() => {
-                const sel = document.getElementById('pp-year')
-                if (sel) sel.value = String(y)
-                setActiveRange(null)
-              }}
-              className={typeof window !== 'undefined' && window.document && document.getElementById('pp-year') && document.getElementById('pp-year').value === String(y) ? 'profile-btn' : 'profile-btn profile-btn-outline'}
-              style={{ background: String(typeof window !== 'undefined' && document.getElementById('pp-year') && document.getElementById('pp-year').value) === String(y) ? undefined : '#fff', color: '#111827', border: '1px solid #e5e7eb' }}
-            >
-              {y}
-            </button>
-          ))}
+          {Array.from({ length: activeRange.end - activeRange.start + 1 }, (_, i) => activeRange.start + i).map((y) => {
+            const isSelected = typeof window !== 'undefined' && window.document && document.getElementById('pp-year') && document.getElementById('pp-year').value === String(y)
+            const yearBtnStyle = {
+              background: isSelected ? '#1f3f82' : '#fff',
+              color: isSelected ? '#fff' : '#0b4ea6',
+              border: '1px solid #e5e7eb',
+              padding: '10px 20px',
+              minWidth: 84,
+              height: 48,
+              borderRadius: 28,
+              fontSize: 16,
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: isSelected ? '0 6px 14px rgba(31,63,130,0.18)' : 'none',
+            }
+
+            return (
+              <button
+                key={y}
+                type="button"
+                onClick={() => {
+                  const sel = document.getElementById('pp-year')
+                  if (sel) sel.value = String(y)
+                  setActiveRange(null)
+                }}
+                className={isSelected ? 'profile-btn' : 'profile-btn profile-btn-outline'}
+                style={yearBtnStyle}
+              >
+                {y}
+              </button>
+            )
+          })}
           <button type="button" onClick={() => setActiveRange(null)} className="profile-btn profile-btn-outline" style={{ marginLeft: 'auto', background: '#fff', color: '#111827' }}>
             Close
           </button>
