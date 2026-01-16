@@ -92,7 +92,8 @@ export default function NavBar() {
             cursor: "pointer",
             outline: "none",
             color: "#1f2937",
-            fontSize: "1.5rem",
+            fontSize: "1.8rem",
+            padding: 8,
           }}
         >
           {menuOpen ? '\u2715' : '\u2630'}
@@ -102,6 +103,25 @@ export default function NavBar() {
         <div
           className={`navbar-menu${menuOpen ? " open" : ""}`}
          >
+          {menuOpen && (
+            <button
+              aria-label="Close menu"
+              onClick={() => setMenuOpen(false)}
+              style={{
+                position: 'absolute',
+                top: 8,
+                right: 8,
+                background: 'none',
+                border: 'none',
+                fontSize: '1.6rem',
+                cursor: 'pointer',
+                color: '#1f2937',
+                padding: 6,
+              }}
+            >
+              ×
+            </button>
+          )}
           
         
           <Link
