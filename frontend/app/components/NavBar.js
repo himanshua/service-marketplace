@@ -85,7 +85,7 @@ export default function NavBar() {
         <button
           className="navbar-hamburger"
           onClick={() => setMenuOpen((open) => !open)}
-          aria-label="Toggle menu"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
           style={{
             background: "none",
             border: "none",
@@ -95,7 +95,8 @@ export default function NavBar() {
             fontSize: "1.5rem",
           }}
         >
-          &#9776; {/* Hamburger icon */}
+          {menuOpen ? '\u2715' : '\u2630'}
+          {/* × when open, ☰ when closed */}
         </button>
 
         <div
