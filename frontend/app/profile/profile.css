@@ -197,7 +197,7 @@
 }
 
 .home-content-col {
-  flex: 2 1 700px;
+  flex: 2 1 0;
   min-width: 0;
   padding-left: 24px;
   display: flex;
