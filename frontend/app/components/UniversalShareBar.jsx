@@ -427,40 +427,19 @@ export default function UniversalShareBar({
     const el = document.createElement("div");
     el.setAttribute("data-universal-share-root", "");
 
-    // Try to mount inside the main site nav so the share bar appears
-    // pinned to the header's bottom-right. Fall back to a fixed viewport
-    // position attached to document.body when the nav isn't present.
-    const nav = document.getElementById("site-nav");
-      if (nav) {
-      Object.assign(el.style, {
-        position: "absolute",
-        right: "12px",
-        top: "65%",
-        zIndex: 1200,
-        pointerEvents: "auto",
-        transform: "translateY(0.5vh)",
-      });
-      // Ensure the nav is a positioning context
-      try {
-        const current = nav.style.position || window.getComputedStyle(nav).position;
-        if (!current || current === "static") {
-          nav.style.position = "relative";
-        }
-      } catch (e) {
-        // ignore
-      }
-      nav.appendChild(el);
-    } else {
-      Object.assign(el.style, {
-        position: "fixed",
-        top: "65%",
-        right: "12px",
-        zIndex: 1200,
-        pointerEvents: "auto",
-        transform: "translateY(0.5vh)",
-      });
-      document.body.appendChild(el);
-    }
+    // Mount into document.body as a full-viewport portal so fixed
+    // children (like the backdrop) are positioned relative to the
+    // viewport and won't be clipped by transformed/overflowing parents.
+    Object.assign(el.style, {
+      position: "fixed",
+      inset: 0,
+      zIndex: 1200,
+      // Allow pointer events to pass through the portal container
+      // so underlying page UI (like the signup reminder) remains clickable.
+      pointerEvents: "none",
+    });
+
+    document.body.appendChild(el);
 
     setPortalEl(el);
     return () => {
@@ -639,7 +618,17 @@ export default function UniversalShareBar({
 }
 
 const styles = {
-  wrapper: { display: "flex", flexDirection: "column", alignItems: "center", gap: 6 },
+  wrapper: {
+    position: "fixed",
+    right: 12,
+    top: "55%",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 6,
+    pointerEvents: "auto",
+    zIndex: 1250,
+  },
   iconRow: { display: "flex", flexDirection: "column", gap: 6, justifyContent: "center", alignItems: "center" },
   iconBtn: {
     border: "none",
