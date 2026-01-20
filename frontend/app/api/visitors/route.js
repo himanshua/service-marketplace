@@ -212,9 +212,16 @@ export async function GET(request) {
   // city+country+postal/latlon+userAgent so the same city will appear
   // again only when from a different pin/location or device.
   const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
-
   const rawParam = request && request.nextUrl && request.nextUrl.searchParams.get && request.nextUrl.searchParams.get('raw');
   const rawRequested = rawParam === '1' || rawParam === 'true';
+  const rawCount = Array.isArray(recent) ? recent.length : 0;
+  // Compute the true total number of visitor records in the collection
+  let totalCount = 0;
+  try {
+    totalCount = await col.countDocuments({});
+  } catch (e) {
+    totalCount = rawCount;
+  }
   const rawCount = Array.isArray(recent) ? recent.length : 0;
   // Compute counts for today (server local date)
   const now = new Date();
@@ -252,9 +259,9 @@ export async function GET(request) {
     if (unique.length === 10) break;
   }
 
-  // If raw requested, return recent list immediately with counts (no dedupe/enrichment)
   if (rawRequested) {
     return NextResponse.json({ visitors: recent, totalRecent: rawCount, uniqueCount: rawCount });
+  }
   }
 
   // Enrich the returned visitor objects with a transient `_locality`
@@ -317,6 +324,6 @@ export async function GET(request) {
   } catch (e) {
     uniqueToday = 0;
   }
-
+  return NextResponse.json({ visitors: enriched, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday });
   return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length, totalToday, uniqueToday });
 }
