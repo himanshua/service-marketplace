@@ -504,12 +504,12 @@ export default function Home() {
     Terra is a school<br />
     All planets are schools<br />
     <a
-      href="https://astromnc.blogspot.com/2025"
+      href="https://astromnc.blogspot.com/2026/01/all-2026-annual-horoscope-astromnc.html"
       target="_blank"
       rel="noopener noreferrer"
       style={{ color: "#1976d2", textDecoration: "underline" }}
     >
-    https://astromnc.blogspot.com/2026/01/all-2026-annual-horoscope-astromnc.html
+    2026 Horoscope Predictions: Annual Rashifal for All 12 Zodiac Signs
     </a>
   </p>
   <div style={{ marginTop: 24 }}>
