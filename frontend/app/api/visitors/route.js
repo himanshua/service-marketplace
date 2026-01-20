@@ -205,24 +205,24 @@ export async function POST(request) {
 
   return NextResponse.json({ ok: true });
 }
-
 export async function GET(request) {
   const col = await getVisitorsCollection();
-  // Fetch a larger recent window and reduce to unique entries by
-  // city+country+postal/latlon+userAgent so the same city will appear
-  // again only when from a different pin/location or device.
+
+  // Fetch a larger recent window (most recent 500) for UI listing and dedupe.
   const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
+
   const rawParam = request && request.nextUrl && request.nextUrl.searchParams.get && request.nextUrl.searchParams.get('raw');
   const rawRequested = rawParam === '1' || rawParam === 'true';
   const rawCount = Array.isArray(recent) ? recent.length : 0;
-  // Compute the true total number of visitor records in the collection
-  let totalCount = 0;
+
+  // Compute the true total number of visitor records in the collection.
+  let totalCount = rawCount;
   try {
     totalCount = await col.countDocuments({});
   } catch (e) {
     totalCount = rawCount;
   }
-  const rawCount = Array.isArray(recent) ? recent.length : 0;
+
   // Compute counts for today (server local date)
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
@@ -234,6 +234,7 @@ export async function GET(request) {
     totalToday = 0;
   }
 
+  // Build unique (deduped) list from recent records
   const seen = new Set();
   const unique = [];
   for (const visit of recent) {
@@ -242,15 +243,11 @@ export async function GET(request) {
     const postal = (visit.postal || "").toLowerCase();
     const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
     const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
-    // Use postal (pin) when available; otherwise fall back to rounded lat/lon
     const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
     const locationId = postal || latlon || "";
-    const ua = (visit.userAgent || "").slice(0, 120).replace(/\s+/g, " ");
 
     if (!city && !country && !locationId) continue;
 
-    // Do not include userAgent in the dedupe key so the same postal/city
-    // pair won't repeat just because the device/UA changed.
     const key = `${city}-${country}-${locationId}`;
     if (!key || seen.has(key)) continue;
 
@@ -261,7 +258,6 @@ export async function GET(request) {
 
   if (rawRequested) {
     return NextResponse.json({ visitors: recent, totalRecent: rawCount, uniqueCount: rawCount });
-  }
   }
 
   // Enrich the returned visitor objects with a transient `_locality`
@@ -323,6 +319,8 @@ export async function GET(request) {
     }
   } catch (e) {
     uniqueToday = 0;
+  }
+
   return NextResponse.json({ visitors: enriched, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday });
-  return NextResponse.json({ visitors: enriched, totalRecent: rawCount, uniqueCount: unique.length, totalToday, uniqueToday });
+}
 }
