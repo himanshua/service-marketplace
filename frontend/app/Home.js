@@ -509,7 +509,7 @@ export default function Home() {
       rel="noopener noreferrer"
       style={{ color: "#1976d2", textDecoration: "underline" }}
     >
-      2026 Rashifal (In Progress)
+    https://astromnc.blogspot.com/2026/01/all-2026-annual-horoscope-astromnc.html
     </a>
   </p>
   <div style={{ marginTop: 24 }}>
