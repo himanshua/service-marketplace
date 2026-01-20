@@ -320,7 +320,6 @@ export async function GET(request) {
   } catch (e) {
     uniqueToday = 0;
   }
-
-  return NextResponse.json({ visitors: enriched, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday });
+return NextResponse.json({ visitors: enriched, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday });
 }
 }
