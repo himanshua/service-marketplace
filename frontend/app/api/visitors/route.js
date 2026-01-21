@@ -148,7 +148,78 @@ export async function GET(request) {
       uniqueToday = 0;
     }
 
-    return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday });
+    // Aggregations: counts by location (postal/city/country) and by device/brand
+    let countsByLocation = [];
+    let countsByDevice = [];
+    try {
+      countsByLocation = await col
+        .aggregate([
+          {
+            $match: {
+              $or: [
+                { postal: { $exists: true, $ne: null, $ne: "" } },
+                { city: { $exists: true, $ne: null, $ne: "" } }
+              ]
+            }
+          },
+          {
+            $project: {
+              postalLower: { $toLower: { $ifNull: ["$postal", ""] } },
+              cityLower: { $toLower: { $ifNull: ["$city", ""] } },
+              countryLower: { $toLower: { $ifNull: ["$country", ""] } }
+            }
+          },
+          {
+            $addFields: {
+              key: {
+                $cond: [
+                  { $ne: ["$postalLower", ""] },
+                  "$postalLower",
+                  { $concat: ["$cityLower", "::", "$countryLower"] }
+                ]
+              }
+            }
+          },
+          { $group: { _id: "$key", count: { $sum: 1 }, postal: { $first: "$postalLower" }, city: { $first: "$cityLower" }, country: { $first: "$countryLower" } } },
+          { $sort: { count: -1 } },
+          { $limit: 200 }
+        ])
+        .toArray();
+
+      countsByDevice = await col
+        .aggregate([
+          {
+            $project: {
+              brandFirst: {
+                $cond: [
+                  { $gt: [{ $size: { $ifNull: ["$uaData.brands", []] } }, 0] },
+                  { $toLower: { $ifNull: ["$uaData.brands.0.brand", ""] } },
+                  null
+                ]
+              },
+              platformLower: { $toLower: { $ifNull: ["$platform", ""] } },
+              uaShort: { $toLower: { $substrCP: [{ $ifNull: ["$userAgent", ""] }, 0, 64] } }
+            }
+          },
+          {
+            $addFields: {
+              deviceKey: {
+                $cond: [{ $ifNull: ["$brandFirst", false] }, "$brandFirst", { $cond: [{ $ne: ["$platformLower", ""] }, "$platformLower", "$uaShort"] }]
+              }
+            }
+          },
+          { $group: { _id: "$deviceKey", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 200 }
+        ])
+        .toArray();
+    } catch (e) {
+      console.error("visitors aggregation error:", e && e.stack ? e.stack : e);
+      countsByLocation = [];
+      countsByDevice = [];
+    }
+
+    return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
   } catch (err) {
     console.error("visitors GET error:", err && err.stack ? err.stack : err);
     return NextResponse.json({ error: String(err) }, { status: 500 });
