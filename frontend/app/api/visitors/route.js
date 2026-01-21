@@ -39,6 +39,36 @@ export async function POST(request) {
       meta: body.meta || null,
     };
 
+    // If we have an IP but no resolved city/country, try a lightweight GeoIP lookup
+    async function tryEnrichFromIP(ip) {
+      if (!ip) return {};
+      try {
+        const res = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, { headers: { "User-Agent": "ServiceMarketplace/1.0" }, cache: "no-store" });
+        if (!res || !res.ok) return {};
+        const j = await res.json();
+        return {
+          city: j.city || null,
+          country: j.country_name || j.country_name || j.country || null,
+          countryCode: j.country || j.country_code || null,
+          postal: j.postal || j.postal_code || null,
+          latitude: (j.latitude || j.lat) ? Number(j.latitude || j.lat) : null,
+          longitude: (j.longitude || j.lon) ? Number(j.longitude || j.lon) : null,
+        };
+      } catch (e) {
+        return {};
+      }
+    }
+
+    if (payload.ip && !payload.city && !payload.country) {
+      const geo = await tryEnrichFromIP(payload.ip).catch(() => ({}));
+      if (geo.city) payload.city = geo.city;
+      if (geo.country) payload.country = geo.country;
+      if (geo.countryCode) payload.countryCode = geo.countryCode;
+      if (geo.postal) payload.postal = geo.postal;
+      if (geo.latitude) payload.latitude = geo.latitude;
+      if (geo.longitude) payload.longitude = geo.longitude;
+    }
+
     await col.insertOne(payload);
     return NextResponse.json({ ok: true });
   } catch (err) {
