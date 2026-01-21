@@ -11,16 +11,30 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const col = await getVisitorsCollection();
 
+    // Prefer fields provided by the client, but fall back to request headers
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const ipHeader = forwarded || request.headers.get("x-real-ip") || null;
+    const uaHeader = request.headers.get("user-agent") || null;
+
     const payload = {
-      // allow the client to provide these fields; otherwise null
-      ip: body.ip || null,
+      ip: body.ip || ipHeader || null,
       city: body.city || null,
       country: body.country || null,
       countryCode: body.countryCode || null,
       postal: body.postal || null,
       latitude: body.latitude || null,
       longitude: body.longitude || null,
-      userAgent: body.userAgent || null,
+      // Client sends `ua` and `uaData` fields from the browser logger
+      userAgent: body.ua || body.userAgent || uaHeader || null,
+      deviceId: body.deviceId || null,
+      uaData: body.uaData || null,
+      platform: body.platform || null,
+      languages: body.languages || null,
+      timezone: body.timezone || null,
+      screenSize: body.screenSize || null,
+      hwConcurrency: body.hwConcurrency || null,
+      deviceMemory: body.deviceMemory || null,
+      touchPoints: body.touchPoints || null,
       createdAt: body.createdAt ? new Date(body.createdAt) : new Date(),
       meta: body.meta || null,
     };
