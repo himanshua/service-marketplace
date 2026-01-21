@@ -152,6 +152,7 @@ export async function GET(request) {
     let countsByLocation = [];
     let countsByDevice = [];
     try {
+      // Normalize postal/city/country (trim + lowercase) to collapse variants.
       countsByLocation = await col
         .aggregate([
           {
@@ -164,47 +165,39 @@ export async function GET(request) {
           },
           {
             $project: {
-              postalLower: { $toLower: { $ifNull: ["$postal", ""] } },
-              cityLower: { $toLower: { $ifNull: ["$city", ""] } },
-              countryLower: { $toLower: { $ifNull: ["$country", ""] } }
+              postalNorm: { $trim: { input: { $toLower: { $ifNull: ["$postal", ""] } } } },
+              cityNorm: { $trim: { input: { $toLower: { $ifNull: ["$city", ""] } } } },
+              countryNorm: { $trim: { input: { $toLower: { $ifNull: ["$country", ""] } } } }
             }
           },
           {
             $addFields: {
               key: {
-                $cond: [
-                  { $ne: ["$postalLower", ""] },
-                  "$postalLower",
-                  { $concat: ["$cityLower", "::", "$countryLower"] }
-                ]
+                $cond: [{ $ne: ["$postalNorm", ""] }, "$postalNorm", { $concat: ["$cityNorm", "::", "$countryNorm"] }]
               }
             }
           },
-          { $group: { _id: "$key", count: { $sum: 1 }, postal: { $first: "$postalLower" }, city: { $first: "$cityLower" }, country: { $first: "$countryLower" } } },
+          { $group: { _id: "$key", count: { $sum: 1 }, postal: { $first: "$postalNorm" }, city: { $first: "$cityNorm" }, country: { $first: "$countryNorm" } } },
           { $sort: { count: -1 } },
           { $limit: 200 }
         ])
         .toArray();
 
+      // Normalize device key: prefer uaData.model or brands[0].brand, else platform, else UA snippet.
       countsByDevice = await col
         .aggregate([
           {
             $project: {
-              brandFirst: {
-                $cond: [
-                  { $gt: [{ $size: { $ifNull: ["$uaData.brands", []] } }, 0] },
-                  { $toLower: { $ifNull: ["$uaData.brands.0.brand", ""] } },
-                  null
-                ]
-              },
-              platformLower: { $toLower: { $ifNull: ["$platform", ""] } },
-              uaShort: { $toLower: { $substrCP: [{ $ifNull: ["$userAgent", ""] }, 0, 64] } }
+              modelNorm: { $trim: { input: { $toLower: { $ifNull: ["$uaData.model", ""] } } } },
+              brand0: { $trim: { input: { $toLower: { $ifNull: ["$uaData.brands.0.brand", ""] } } } },
+              platformNorm: { $trim: { input: { $toLower: { $ifNull: ["$platform", ""] } } } },
+              uaShort: { $trim: { input: { $toLower: { $substrCP: [{ $ifNull: ["$userAgent", ""] }, 0, 64] } } } }
             }
           },
           {
             $addFields: {
               deviceKey: {
-                $cond: [{ $ifNull: ["$brandFirst", false] }, "$brandFirst", { $cond: [{ $ne: ["$platformLower", ""] }, "$platformLower", "$uaShort"] }]
+                $cond: [{ $ne: ["$modelNorm", ""] }, "$modelNorm", { $cond: [{ $ne: ["$brand0", ""] }, "$brand0", { $cond: [{ $ne: ["$platformNorm", ""] }, "$platformNorm", "$uaShort"] } ] } ]
               }
             }
           },
