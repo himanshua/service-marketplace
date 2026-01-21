@@ -152,105 +152,134 @@ export async function GET(request) {
     let countsByLocation = [];
     let countsByDevice = [];
     try {
-      // Normalize postal/city/country (trim + lowercase) to collapse variants.
-      countsByLocation = await col
-        .aggregate([
-          {
-            $match: {
-              $or: [
-                { postal: { $exists: true, $ne: null, $ne: "" } },
-                { city: { $exists: true, $ne: null, $ne: "" } }
-              ]
-            }
-          },
-          {
-            $project: {
-              // If postal contains a comma (e.g. '226010, Lucknow'), take the first part
-              postalRaw: { $arrayElemAt: [{ $split: [{ $ifNull: ["$postal", ""] }, ","] }, 0] },
-              cityRaw: { $ifNull: ["$city", ""] },
-              countryRaw: { $ifNull: ["$country", ""] },
-              latitude: 1,
-              longitude: 1
-            }
-          },
-          {
-            $project: {
-              postalNorm: {
-                $toLower: {
-                  $trim: {
-                    input: { $ifNull: ["$postalRaw", ""] }
-                  }
-                }
-              },
-              cityNorm: { $toLower: { $trim: { input: { $ifNull: ["$cityRaw", ""] } } } },
-              countryNorm: { $toLower: { $trim: { input: { $ifNull: ["$countryRaw", ""] } } } },
-              latitude: 1,
-              longitude: 1
-            }
-          },
-          {
-            $project: {
-              postalNorm: { $regexReplace: { input: "$postalNorm", regex: "[^a-z0-9]", replacement: "" } },
-              cityNorm: { $regexReplace: { input: "$cityNorm", regex: "[^a-z0-9 ]", replacement: " " } },
-              countryNorm: { $regexReplace: { input: "$countryNorm", regex: "[^a-z0-9 ]", replacement: " " } },
-              latitude: 1,
-              longitude: 1
-            }
-          },
-          {
-            $addFields: {
-              latRounded: { $cond: [{ $ifNull: ["$latitude", false] }, { $round: ["$latitude", 2] }, null] },
-              lonRounded: { $cond: [{ $ifNull: ["$longitude", false] }, { $round: ["$longitude", 2] }, null] }
-            }
-          },
-          {
-            $addFields: {
-              key: {
-                $cond: [
-                  { $ne: ["$postalNorm", ""] },
-                  "$postalNorm",
-                  {
-                    $cond: [
-                      { $and: [{ $ne: ["$latRounded", null] }, { $ne: ["$lonRounded", null] }] },
-                      { $concat: [{ $toString: "$latRounded" }, ":", { $toString: "$lonRounded" }] },
-                      { $concat: ["$cityNorm", "::", "$countryNorm"] }
-                    ]
-                  }
-                ]
-              }
-            }
-          },
-          { $group: { _id: "$key", count: { $sum: 1 }, postal: { $first: "$postalNorm" }, city: { $first: "$cityNorm" }, country: { $first: "$countryNorm" } } },
-          { $sort: { count: -1 } },
-          { $limit: 200 }
-        ])
-        .toArray();
+      // Compute location counts by iterating the entire collection in JS. This
+      // avoids server-side aggregation operators that may be unavailable on
+      // older MongoDB versions and ensures counts reflect the full DB.
+      const locMap = new Map();
+      // include fields needed for device/brand extraction and region
+      const cur = col.find({}, { projection: { postal: 1, city: 1, country: 1, region: 1, latitude: 1, longitude: 1, uaData: 1, deviceModel: 1, deviceBrand: 1, userAgent: 1, platform: 1 } });
+      const normalizeLabel = (val) => {
+        if (!val && val !== 0) return "";
+        try {
+          let s = String(val || "").trim();
+          if (!s) return "";
+          s = s.replace(/\s+/g, " ");
+          return s;
+        } catch (e) {
+          return "";
+        }
+      };
 
-      // Normalize device key: prefer uaData.model or brands[0].brand, else platform, else UA snippet.
-      countsByDevice = await col
-        .aggregate([
-          {
-            $project: {
-              modelNorm: { $trim: { input: { $toLower: { $ifNull: ["$uaData.model", ""] } } } },
-              brand0: { $trim: { input: { $toLower: { $ifNull: ["$uaData.brands.0.brand", ""] } } } },
-              platformNorm: { $trim: { input: { $toLower: { $ifNull: ["$platform", ""] } } } },
-              uaShort: { $trim: { input: { $toLower: { $substrCP: [{ $ifNull: ["$userAgent", ""] }, 0, 64] } } } }
-            }
-          },
-          {
-            $addFields: {
-              deviceKey: {
-                $cond: [{ $ne: ["$modelNorm", ""] }, "$modelNorm", { $cond: [{ $ne: ["$brand0", ""] }, "$brand0", { $cond: [{ $ne: ["$platformNorm", ""] }, "$platformNorm", "$uaShort"] } ] } ]
-              }
-            }
-          },
-          { $group: { _id: "$deviceKey", count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 200 }
-        ])
-        .toArray();
+      const tryExtractFromUA = (ua) => {
+        try {
+          if (!ua) return "";
+          const m = String(ua).match(/\(([^)]+)\)/);
+          if (!m || !m[1]) return "";
+          const parts = m[1].split(';').map(s => s.trim()).filter(Boolean);
+          // prefer parts that contain digits or known model words
+          for (const p of parts) {
+            const low = p.toLowerCase();
+            if (/android|linux|windows|cpu|intel|arm|mozilla|applewebkit/.test(low)) continue;
+            if (/\b(moto|pixel|sm-|oneplus|redmi|mi |iphone|ipad|galaxy|note|nexus|huawei|oppo|vivo|lenovo)\b/i.test(p) || /\d/.test(p)) return p.split(/\s+build\//i)[0].trim();
+          }
+          // fallback to longest non-generic segment
+          const candidate = parts.filter(p => !/android|linux|windows|cpu|intel|arm|mozilla|applewebkit/i.test(p)).sort((a,b)=>b.length-a.length)[0];
+          return candidate ? candidate.split(/\s+build\//i)[0].trim() : "";
+        } catch (e) { return ""; }
+      };
+
+      await cur.forEach((v) => {
+        let postal = v.postal != null ? String(v.postal) : "";
+        if (postal.includes(",")) postal = postal.split(",")[0];
+        postal = postal.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+        const hasLatLon = v.latitude != null && v.longitude != null;
+        const latLonKey = hasLatLon ? `${Number(v.latitude).toFixed(2)}:${Number(v.longitude).toFixed(2)}` : null;
+
+        const city = v.city != null ? String(v.city).trim().toLowerCase().replace(/[^a-z0-9 ]/g, " ") : "";
+        const country = v.country != null ? String(v.country).trim().toLowerCase().replace(/[^a-z0-9 ]/g, " ") : "";
+
+        let key = "";
+        if (postal) key = postal;
+        else if (latLonKey) key = latLonKey;
+        else key = `${city}::${country}`;
+
+        const e = locMap.get(key) || { key, postal: postal || null, city: v.city || null, country: v.country || null, count: 0, brands: {} };
+        e.count += 1;
+
+        // simple label extraction: prefer uaData.model, then first brand, then deviceModel/deviceBrand, then platform, then short UA
+        let label = "";
+        try {
+          if (v.uaData && v.uaData.model) label = normalizeLabel(v.uaData.model);
+          else if (v.uaData && Array.isArray(v.uaData.brands) && v.uaData.brands.length && (v.uaData.brands[0].brand || v.uaData.brands[0])) label = normalizeLabel(v.uaData.brands[0].brand || v.uaData.brands[0]);
+          else if (v.parsed && v.parsed.device && (v.parsed.device.model || v.parsed.device.vendor)) {
+            label = normalizeLabel(`${v.parsed.device.vendor || ''} ${v.parsed.device.model || ''}`.trim());
+          } else if (v.deviceModel) label = normalizeLabel(v.deviceModel);
+          else if (v.deviceBrand) label = normalizeLabel(v.deviceBrand);
+          else if (v.deviceLabel) label = normalizeLabel(v.deviceLabel);
+          else if (v.platform) label = normalizeLabel(v.platform);
+          else {
+            // try to extract something sensible from the UA parenthetical
+            const fromUa = tryExtractFromUA(v.userAgent || v.userAgentString || "");
+            if (fromUa) label = normalizeLabel(fromUa);
+            else if (v.userAgent) label = normalizeLabel(String(v.userAgent).substring(0, 64));
+          }
+        } catch (e) {
+          label = "";
+        }
+        if (label) {
+          e.brands[label] = (e.brands[label] || 0) + 1;
+        }
+        locMap.set(key, e);
+      });
+      countsByLocation = Array.from(locMap.values()).sort((a, b) => b.count - a.count).slice(0, 200);
+
+      // convert brand objects into sorted arrays for each location
+      countsByLocation = countsByLocation.map((c) => {
+        const brandsObj = c.brands || {};
+        const brandsArr = Object.entries(brandsObj).map(([label, cnt]) => ({ label, count: cnt })).sort((a, b) => b.count - a.count);
+        return { ...c, brands: brandsArr };
+      });
+
+      // Device counts can be collected from the recent window (optional)
+      const devMap = new Map();
+      for (const v of recent) {
+        const uaData = v.uaData || {};
+        let model = uaData.model || "";
+        if (!model && Array.isArray(uaData.brands) && uaData.brands.length) model = uaData.brands[0].brand || "";
+        model = model ? String(model).trim().toLowerCase().replace(/[^a-z0-9 ]/g, " ") : "";
+        let platform = v.platform ? String(v.platform).trim().toLowerCase().replace(/[^a-z0-9 ]/g, " ") : "";
+        let uaShort = v.userAgent ? String(v.userAgent).substring(0, 64).toLowerCase() : "";
+        const dkey = model || platform || uaShort || "unknown";
+        const de = devMap.get(dkey) || { key: dkey, count: 0 };
+        de.count += 1;
+        devMap.set(dkey, de);
+      }
+      countsByDevice = Array.from(devMap.values()).sort((a, b) => b.count - a.count).slice(0, 200);
+
+      // Attach per-location counts to the unique visitor entries so the widget
+      // can show "postal, city, country - COUNT" next to each entry.
+      for (const u of unique) {
+        try {
+          let postal = u.postal != null ? String(u.postal) : "";
+          if (postal.includes(",")) postal = postal.split(",")[0];
+          postal = postal.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+          const hasLatLon = u.latitude != null && u.longitude != null;
+          const latLonKey = hasLatLon ? `${Number(u.latitude).toFixed(2)}:${Number(u.longitude).toFixed(2)}` : null;
+          const city = u.city != null ? String(u.city).trim().toLowerCase().replace(/[^a-z0-9 ]/g, " ") : "";
+          const country = u.country != null ? String(u.country).trim().toLowerCase().replace(/[^a-z0-9 ]/g, " ") : "";
+          let key = "";
+          if (postal) key = postal;
+          else if (latLonKey) key = latLonKey;
+          else key = `${city}::${country}`;
+          const entry = locMap.get(key);
+          u.locationCount = entry ? entry.count : 1;
+        } catch (e) {
+          u.locationCount = 1;
+        }
+      }
     } catch (e) {
-      console.error("visitors aggregation error:", e && e.stack ? e.stack : e);
+      console.error("visitors aggregation JS error:", e && e.stack ? e.stack : e);
       countsByLocation = [];
       countsByDevice = [];
     }

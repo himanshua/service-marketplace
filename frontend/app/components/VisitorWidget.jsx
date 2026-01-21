@@ -223,30 +223,34 @@ export default function VisitorWidget() {
         setUniqueCount(Number(data.uniqueCount || list.length || 0));
         setTotalToday(Number(data.totalToday || 0));
         setUniqueToday(Number(data.uniqueToday || 0));
-        // compute per-location counts by fetching raw recent visitors
-        fetch('/api/visitors?raw=1')
-          .then((r) => r.json())
-          .then((rawData) => {
-            if (!mounted || !isMountedRef.current) return;
-            const raw = rawData.visitors || [];
-            const lookup = raw.reduce((acc, g) => {
-              const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
-              acc[key] = (acc[key] || 0) + 1;
-              return acc;
-            }, {});
-                  // build brand/model counts per location
-            const brandMap = {};
-            for (const g of raw) {
-              const key = `${(g.postal||"").toString().toLowerCase()}::${(g.city||"").toString().toLowerCase()}::${(g.region||"").toString().toLowerCase()}::${(g.country||"").toString().toLowerCase()}`;
-              let label = extractBrandModel(g) || '';
-              if (!label || !String(label).trim()) continue; // skip ambiguous/blank labels
-              brandMap[key] = brandMap[key] || {};
-              brandMap[key][label] = (brandMap[key][label] || 0) + 1;
+        // Build group and brand lookups from server-provided aggregation when available
+        try {
+          const locations = data.countsByLocation || [];
+          const lookup = {};
+          const brandMap = {};
+          for (const c of locations) {
+            const postal = (c.postal || "")?.toString().toLowerCase();
+            const city = (c.city || "")?.toString().toLowerCase();
+            const region = (c.region || "")?.toString().toLowerCase();
+            const country = (c.country || "")?.toString().toLowerCase();
+            const key = `${postal}::${city}::${region}::${country}`;
+            lookup[key] = c.count || 0;
+            // build brand summary string from server brands array
+            if (Array.isArray(c.brands) && c.brands.length) {
+              brandMap[key] = c.brands.map((b) => `${b.label} ${b.count}`).join(", ");
+            } else {
+              brandMap[key] = "";
             }
-            setGroupLookup(lookup);
-            setBrandLookup(brandMap);
-          })
-          .catch(() => {});
+            // also expose a city-only fallback key (no postal/region)
+            const cityKey = `::${city}::${region}::${country}`;
+            if (!lookup[cityKey]) lookup[cityKey] = lookup[key];
+            if (!brandMap[cityKey]) brandMap[cityKey] = brandMap[key];
+          }
+          setGroupLookup(lookup);
+          setBrandLookup(brandMap);
+        } catch (e) {
+          // ignore
+        }
         try {
           await enrichLocalities(list);
         } catch (e) {
@@ -511,10 +515,16 @@ export default function VisitorWidget() {
                       <div style={{ fontWeight: 600, fontSize: 12 }}>{(() => {
                         const primary = getLocationString(visit);
                         const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
-                        const count = groupLookup[key] || 0;
-                        const brands = brandLookup[key] || {};
-                        const entries = Object.entries(brands).sort((a, b) => b[1] - a[1]);
-                        const brandEntries = entries.filter(([k]) => k && String(k).trim()).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
+                        // Prefer server-calculated locationCount (covers full DB); fall back to groupLookup built from recent raw data
+                        const count = typeof visit.locationCount === 'number' ? visit.locationCount : (groupLookup[key] || 0);
+                        const brandsRaw = brandLookup[key] || {};
+                        let brandEntries = "";
+                        if (typeof brandsRaw === 'string') {
+                          brandEntries = brandsRaw;
+                        } else {
+                          const entries = Object.entries(brandsRaw || {}).sort((a, b) => b[1] - a[1]);
+                          brandEntries = entries.filter(([k]) => k && String(k).trim()).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(", ");
+                        }
                         let label = primary;
                         if (count) label += ` - ${count}`;
                         if (brandEntries) {
