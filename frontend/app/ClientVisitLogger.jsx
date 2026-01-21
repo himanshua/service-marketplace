@@ -3,7 +3,13 @@ import { useEffect } from "react";
 
 export default function ClientVisitLogger() {
   useEffect(() => {
-    if (sessionStorage.getItem("aheadterra_visit_logged")) return;
+    let alreadyLogged = false;
+    try {
+      alreadyLogged = !!sessionStorage.getItem("aheadterra_visit_logged");
+    } catch (e) {
+      alreadyLogged = false;
+    }
+    if (alreadyLogged) return;
     (async () => {
       try {
         const key = 'visitor_device_id';
@@ -35,11 +41,11 @@ export default function ClientVisitLogger() {
 
         const payload = { deviceId, ua, uaData, platform, languages, timezone, screenSize, hwConcurrency, deviceMemory, touchPoints };
         await fetch('/api/visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        sessionStorage.setItem('aheadterra_visit_logged', '1');
+        try { sessionStorage.setItem('aheadterra_visit_logged', '1'); } catch (e) {}
       } catch (e) {
         // fallback to simple POST
         fetch('/api/visitors', { method: 'POST' }).catch(() => {});
-        sessionStorage.setItem('aheadterra_visit_logged', '1');
+        try { sessionStorage.setItem('aheadterra_visit_logged', '1'); } catch (e) {}
       }
     })();
   }, []);
