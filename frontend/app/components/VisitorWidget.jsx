@@ -30,6 +30,9 @@ export default function VisitorWidget() {
   const [visible, setVisible] = useState(true);
   const [rawMode, setRawMode] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [historyList, setHistoryList] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
   const [dragging, setDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
@@ -262,6 +265,24 @@ export default function VisitorWidget() {
       mounted = false;
     };
   }, [rawMode]);
+
+  async function loadHistory(limit = 500) {
+    setHistoryLoading(true);
+    try {
+      const res = await fetch(`/api/visitors?raw=1&limit=${limit}`);
+      if (!res.ok) {
+        setHistoryList([]);
+        setHistoryLoading(false);
+        return;
+      }
+      const data = await res.json();
+      const list = Array.isArray(data.visitors) ? data.visitors : [];
+      setHistoryList(list);
+    } catch (e) {
+      setHistoryList([]);
+    }
+    setHistoryLoading(false);
+  }
 
   useEffect(() => {
     const update = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
@@ -542,6 +563,42 @@ export default function VisitorWidget() {
       </ul>
       {allowRaw && (
         <>
+          <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
+            <button
+              onClick={() => {
+                const next = !showHistory;
+                setShowHistory(next);
+                if (next && historyList.length === 0) loadHistory(500);
+              }}
+              style={{
+                border: '1px solid #ccd3dd',
+                borderRadius: 8,
+                padding: '6px 8px',
+                background: showHistory ? '#eef6ff' : '#fff',
+                color: '#41506a',
+                cursor: 'pointer',
+                fontSize: 12,
+              }}
+            >
+              {showHistory ? (historyLoading ? 'Loading...' : 'Hide history') : 'View history'}
+            </button>
+          </div>
+          {showHistory && (
+            <div style={{ marginTop: 8, maxHeight: 260, overflow: 'auto', border: '1px solid #eef2f7', padding: 8, borderRadius: 8, background: '#ffffff' }}>
+              {historyLoading ? (
+                <div style={{ fontSize: 12, color: '#6b7a8c' }}>Loading history…</div>
+              ) : (
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  {historyList.slice(0, 500).map((h, idx) => (
+                    <li key={h._id ? `${h._id}` : `h-${idx}`} style={{ padding: '6px 0', borderBottom: '1px solid #f1f4f8', fontSize: 12 }}>
+                      <div style={{ fontWeight: 600 }}>{getLocationString(h)}{h.createdAt ? ` — ${formatUTC(h.createdAt)}` : ''}</div>
+                      <div style={{ color: '#7b8899', fontSize: 11, marginTop: 4 }}>{h.userAgent ? String(h.userAgent).slice(0, 140) : ''}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
             <button
               onClick={() => setRawMode((s) => !s)}

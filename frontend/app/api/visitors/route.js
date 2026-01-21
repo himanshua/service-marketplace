@@ -79,9 +79,24 @@ export async function POST(request) {
 
 export async function GET(request) {
   try {
-    const col = await getVisitorsCollection();
 
-    // recent listing (most recent 500)
+    // support a raw/history mode (for dev or when NEXT_PUBLIC_SHOW_RAW=1)
+    const url = new URL(request.url);
+    const searchParams = url.searchParams;
+    const rawRequested = searchParams.get("raw") === "1" || searchParams.get("raw") === "true";
+    const requestedLimit = Math.min(Math.max(parseInt(searchParams.get("limit") || "500", 10) || 500, 1), 5000);
+    const allowRaw = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SHOW_RAW === '1';
+
+    // recent listing (most recent N, default 500)
+    const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
+    let rawRecent = null;
+    if (rawRequested && allowRaw) {
+      try {
+        rawRecent = await col.find({}).sort({ createdAt: -1 }).limit(requestedLimit).toArray();
+      } catch (e) {
+        rawRecent = null;
+      }
+    }
     const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
 
     // accurate total count
@@ -283,7 +298,11 @@ export async function GET(request) {
       countsByLocation = [];
       countsByDevice = [];
     }
-
+    // If raw was requested and allowed, return the raw recent list in `visitors`.
+    if (rawRecent) {
+      return NextResponse.json({ visitors: rawRecent, totalRecent: totalCount, raw: true, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
+    }
+    return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
     return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
   } catch (err) {
     console.error("visitors GET error:", err && err.stack ? err.stack : err);
