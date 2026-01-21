@@ -166,26 +166,57 @@ export async function GET(request) {
           {
             $project: {
               // If postal contains a comma (e.g. '226010, Lucknow'), take the first part
+              postalRaw: { $arrayElemAt: [{ $split: [{ $ifNull: ["$postal", ""] }, ","] }, 0] },
+              cityRaw: { $ifNull: ["$city", ""] },
+              countryRaw: { $ifNull: ["$country", ""] },
+              latitude: 1,
+              longitude: 1
+            }
+          },
+          {
+            $project: {
               postalNorm: {
-                $trim: {
-                  input: {
-                    $toLower: {
-                      $ifNull: [
-                        { $arrayElemAt: [{ $split: [{ $ifNull: ["$postal", ""] }, ","] }, 0] },
-                        ""
-                      ]
-                    }
+                $toLower: {
+                  $trim: {
+                    input: { $ifNull: ["$postalRaw", ""] }
                   }
                 }
               },
-              cityNorm: { $trim: { input: { $toLower: { $ifNull: ["$city", ""] } } } },
-              countryNorm: { $trim: { input: { $toLower: { $ifNull: ["$country", ""] } } } }
+              cityNorm: { $toLower: { $trim: { input: { $ifNull: ["$cityRaw", ""] } } } },
+              countryNorm: { $toLower: { $trim: { input: { $ifNull: ["$countryRaw", ""] } } } },
+              latitude: 1,
+              longitude: 1
+            }
+          },
+          {
+            $project: {
+              postalNorm: { $regexReplace: { input: "$postalNorm", regex: "[^a-z0-9]", replacement: "" } },
+              cityNorm: { $regexReplace: { input: "$cityNorm", regex: "[^a-z0-9 ]", replacement: " " } },
+              countryNorm: { $regexReplace: { input: "$countryNorm", regex: "[^a-z0-9 ]", replacement: " " } },
+              latitude: 1,
+              longitude: 1
+            }
+          },
+          {
+            $addFields: {
+              latRounded: { $cond: [{ $ifNull: ["$latitude", false] }, { $round: ["$latitude", 2] }, null] },
+              lonRounded: { $cond: [{ $ifNull: ["$longitude", false] }, { $round: ["$longitude", 2] }, null] }
             }
           },
           {
             $addFields: {
               key: {
-                $cond: [{ $ne: ["$postalNorm", ""] }, "$postalNorm", { $concat: ["$cityNorm", "::", "$countryNorm"] }]
+                $cond: [
+                  { $ne: ["$postalNorm", ""] },
+                  "$postalNorm",
+                  {
+                    $cond: [
+                      { $and: [{ $ne: ["$latRounded", null] }, { $ne: ["$lonRounded", null] }] },
+                      { $concat: [{ $toString: "$latRounded" }, ":", { $toString: "$lonRounded" }] },
+                      { $concat: ["$cityNorm", "::", "$countryNorm"] }
+                    ]
+                  }
+                ]
               }
             }
           },
