@@ -165,7 +165,19 @@ export async function GET(request) {
           },
           {
             $project: {
-              postalNorm: { $trim: { input: { $toLower: { $ifNull: ["$postal", ""] } } } },
+              // If postal contains a comma (e.g. '226010, Lucknow'), take the first part
+              postalNorm: {
+                $trim: {
+                  input: {
+                    $toLower: {
+                      $ifNull: [
+                        { $arrayElemAt: [{ $split: [{ $ifNull: ["$postal", ""] }, ","] }, 0] },
+                        ""
+                      ]
+                    }
+                  }
+                }
+              },
               cityNorm: { $trim: { input: { $toLower: { $ifNull: ["$city", ""] } } } },
               countryNorm: { $trim: { input: { $toLower: { $ifNull: ["$country", ""] } } } }
             }
