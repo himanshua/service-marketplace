@@ -1012,7 +1012,7 @@ Believe in yourself - success is within your reach!
 </HomeRow>
 
 <HomeRow
-  imgSrc="/images/himanshu-tiwari-og.jpg"
+  imgSrc="/images/himanshu-tiwari1.jpg"
   imgAlt="Himanshu Tiwari"
   id="himanshu-section"
 >
@@ -1431,7 +1431,7 @@ Believe in yourself - success is within your reach!
 </HomeRow>
 <HomeRow
   label="Who is Himanshu Tiwari"
-  imgSrc="/images/himanshu-tiwari-og.jpg"
+  imgSrc="/images/himanshu-tiwari1.jpg"
   imgAlt="Who is Himanshu Tiwari"
   id="who-himanshu-section"
   imgStyle={{
