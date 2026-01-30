@@ -78,7 +78,7 @@ export async function POST(request) {
 }
 
 export async function GET(request) {
-  try {
+    const col = await getVisitorsCollection();
 
     // support a raw/history mode (for dev or when NEXT_PUBLIC_SHOW_RAW=1)
     const url = new URL(request.url);
@@ -88,7 +88,6 @@ export async function GET(request) {
     const allowRaw = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_SHOW_RAW === '1';
 
     // recent listing (most recent N, default 500)
-    const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
     let rawRecent = null;
     if (rawRequested && allowRaw) {
       try {
@@ -97,6 +96,7 @@ export async function GET(request) {
         rawRecent = null;
       }
     }
+    const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
     const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
 
     // accurate total count
