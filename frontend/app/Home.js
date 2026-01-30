@@ -1437,9 +1437,9 @@ Believe in yourself - success is within your reach!
   id="who-himanshu-section"
   imgStyle={{
     width: "100%",
-    maxWidth: 442, // 340 * 1.3 ≈ 442
-    height: 390,   // 300 * 1.3 = 390
-    maxHeight: 286, // 220 * 1.3 ≈ 286
+    maxWidth: 546,
+    height: '416px',
+    maxHeight: '416px',
     objectFit: "contain",
     borderRadius: "12px",
     background: "#fff",
