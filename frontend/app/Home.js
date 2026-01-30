@@ -1012,7 +1012,7 @@ Believe in yourself - success is within your reach!
 </HomeRow>
 
 <HomeRow
-  imgSrc="/images/himanshu-tiwari1.jpg"
+  imgSrc="/images/Himanshu-Tiwari1.jpg"
   imgAlt="Himanshu Tiwari"
   id="himanshu-section"
 >
