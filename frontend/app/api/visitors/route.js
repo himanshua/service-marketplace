@@ -94,7 +94,7 @@ export async function GET(request) {
         rawRecent = await col.find({}).sort({ createdAt: -1 }).limit(requestedLimit).toArray();
       } catch (e) {
         rawRecent = null;
-      }
+    }
     const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
     const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
 
