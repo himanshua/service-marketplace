@@ -295,12 +295,12 @@ export async function GET(request) {
     } catch (e) {
       console.error("visitors aggregation JS error:", e && e.stack ? e.stack : e);
       countsByLocation = [];
-      countsByDevice = [];
-    // If raw was requested and allowed, return the raw recent list in `visitors`.
-    if (rawRecent) {
-      return NextResponse.json({ visitors: rawRecent, totalRecent: totalCount, raw: true, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
-    }
-    return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
+      }
+      // If raw was requested and allowed, return the raw recent list in `visitors`.
+      if (rawRecent) {
+        return NextResponse.json({ visitors: rawRecent, totalRecent: totalCount, raw: true, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
+      }
+      return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
     return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
   } catch (err) {
     console.error("visitors GET error:", err && err.stack ? err.stack : err);
