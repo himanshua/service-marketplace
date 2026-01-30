@@ -291,10 +291,10 @@ export async function GET(request) {
         } catch (e) {
           u.locationCount = 1;
         }
-      }
-    } catch (e) {
-      console.error("visitors aggregation JS error:", e && e.stack ? e.stack : e);
-      countsByLocation = [];
+      } catch (e) {
+        console.error("visitors aggregation JS error:", e && e.stack ? e.stack : e);
+        countsByLocation = [];
+        countsByDevice = [];
       }
       // If raw was requested and allowed, return the raw recent list in `visitors`.
       if (rawRecent) {
