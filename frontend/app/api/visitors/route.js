@@ -76,8 +76,8 @@ export async function POST(request) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
 }
-
 export async function GET(request) {
+  try {
     const col = await getVisitorsCollection();
 
     // support a raw/history mode (for dev or when NEXT_PUBLIC_SHOW_RAW=1)
@@ -94,8 +94,8 @@ export async function GET(request) {
         rawRecent = await col.find({}).sort({ createdAt: -1 }).limit(requestedLimit).toArray();
       } catch (e) {
         rawRecent = null;
+      }
     }
-    const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
     const recent = await col.find({}).sort({ createdAt: -1 }).limit(500).toArray();
 
     // accurate total count
@@ -233,7 +233,6 @@ export async function GET(request) {
           else if (v.deviceLabel) label = normalizeLabel(v.deviceLabel);
           else if (v.platform) label = normalizeLabel(v.platform);
           else {
-            // try to extract something sensible from the UA parenthetical
             const fromUa = tryExtractFromUA(v.userAgent || v.userAgentString || "");
             if (fromUa) label = normalizeLabel(fromUa);
             else if (v.userAgent) label = normalizeLabel(String(v.userAgent).substring(0, 64));
@@ -290,6 +289,7 @@ export async function GET(request) {
           u.locationCount = entry ? entry.count : 1;
         } catch (e) {
           u.locationCount = 1;
+        }
       }
     } catch (e) {
       console.error("visitors aggregation JS error:", e && e.stack ? e.stack : e);
@@ -303,9 +303,9 @@ export async function GET(request) {
     }
 
     return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
-    return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
   } catch (err) {
     console.error("visitors GET error:", err && err.stack ? err.stack : err);
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
+}
 }
