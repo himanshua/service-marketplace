@@ -1014,7 +1014,7 @@ Believe in yourself - success is within your reach!
 <HomeRow
   imgSrc="/images/Himanshu-Tiwari1.jpg"
   imgAlt="Himanshu Tiwari"
-  style={{ height: '300px', width: 'auto', objectFit: 'cover' }}
+  imgStyle={{ height: '416px', maxHeight: '416px', width: '100%', maxWidth: 546, objectFit: 'cover' }}
   id="himanshu-section"
 >
   <h1 className="home-title" id="himanshu-section">
