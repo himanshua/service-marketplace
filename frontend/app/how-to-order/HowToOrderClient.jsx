@@ -113,7 +113,7 @@ export default function HowToOrderClient() {
             margin: '0 auto',
           }}
         >
-          <div style={{ display: "flex", justifyContent: "flex-end", width: "100%", marginBottom: 12 }}>
+          <div style={{ display: "flex", justifyContent: "flex-start", width: "100%", marginBottom: 12 }}>
             <img
               src="/images/reading.jpg"
               alt="How to order"
@@ -125,7 +125,8 @@ export default function HowToOrderClient() {
                 objectFit: "contain",
                 background: "#fff",
                 display: "block",
-                alignSelf: 'flex-end',
+                float: 'left',
+                marginRight: 12,
               }}
             />
           </div>
