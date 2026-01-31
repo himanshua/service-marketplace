@@ -98,7 +98,22 @@ export default function HowToOrderClient() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <HomeRow imgSrc="images/reading.jpg" imgAlt="How to order">
+        <HomeRow imgSrc="/images/Himanshu-Tiwari1.jpg" imgAlt="Himanshu Tiwari">
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+            <img
+              src="/images/reading.jpg"
+              alt="How to order"
+              style={{
+                width: 160,
+                maxWidth: "40%",
+                height: "auto",
+                borderRadius: 12,
+                objectFit: "contain",
+                background: "#fff",
+                display: "block",
+              }}
+            />
+          </div>
           <h1 style={{ marginBottom: 8 }}>Request your Jyotishavidya Reading</h1>
           <p style={{ color: "#385072", lineHeight: 1.6 }}>
             Follow the steps, complete the payment, and receive your Jyotish Vidya reading through Dropbox, email, and on dashboard/home page of your AheadTerra account.
