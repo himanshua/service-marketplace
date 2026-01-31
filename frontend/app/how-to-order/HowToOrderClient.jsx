@@ -98,8 +98,22 @@ export default function HowToOrderClient() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <HomeRow imgSrc="/images/Himanshu-Tiwari1.jpg" imgAlt="Himanshu Tiwari">
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+        <HomeRow
+          imgSrc="/images/Himanshu-Tiwari1.jpg"
+          imgAlt="Himanshu Tiwari"
+          imgStyle={{
+            width: "100%",
+            maxWidth: 546,
+            height: '416px',
+            maxHeight: '416px',
+            objectFit: 'contain',
+            borderRadius: '12px',
+            background: '#fff',
+            display: 'block',
+            margin: '0 auto',
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "flex-end", width: "100%", marginBottom: 12 }}>
             <img
               src="/images/reading.jpg"
               alt="How to order"
@@ -111,6 +125,7 @@ export default function HowToOrderClient() {
                 objectFit: "contain",
                 background: "#fff",
                 display: "block",
+                alignSelf: 'flex-end',
               }}
             />
           </div>
