@@ -97,6 +97,10 @@ export default function Page19Client() {
   const travelGalleryItems = useMemo(
     () => [
       {
+        src: "/images/Travel1.jpg",
+        alt: "Himanshu Tiwari — private car booking contact in Lucknow",
+      },
+      {
         src: "/images/Travel5.jpg",
         alt: "Lucknow Airport (Amausi/LKO) private car pickup",
       },
@@ -767,13 +771,13 @@ export default function Page19Client() {
 
                 <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <img
-                    src="/images/Travel6.jpg"
-                    alt="Toyota Glanza car"
+                    src="/images/Travel1.jpg"
+                    alt="Himanshu Tiwari — private car booking contact"
                     style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
                   />
                   <img
-                    src="/images/Travel10.jpg"
-                    alt="Cafe meet-up / waiting point"
+                    src="/images/Travel6.jpg"
+                    alt="Toyota Glanza car"
                     style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
                   />
                 </div>
