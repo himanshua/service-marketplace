@@ -817,6 +817,57 @@ export default function Page19Client() {
                 <li><strong>Outstation:</strong> comfortable long-journey travel (single day or multi-day)</li>
               </ul>
             </div>
+
+            <div style={{ marginTop: 14, padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
+              <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>How to Book (Ola/Uber Style — but Private Car)</h2>
+              <p style={{ margin: "0 0 10px 0", color: "#274153", lineHeight: 1.7 }}>
+                This website works like an app-style booking flow: you share your pickup and drop, select a car, and then I confirm the driver & price.
+                It’s a <strong>private ride</strong> (Toyota Glanza + partner cars), so you get direct coordination on WhatsApp and faster confirmations.
+              </p>
+              <ol style={{ marginLeft: 18, color: "#1f2a44", lineHeight: 1.7, marginTop: 0, marginBottom: 0 }}>
+                <li><strong>Select trip type:</strong> Airport / Local / Outstation / Corporate</li>
+                <li><strong>Choose vehicle:</strong> Toyota Glanza (my car) or partner Sedan/SUV</li>
+                <li><strong>Enter details:</strong> pickup, drop, date/time, passengers (optional)</li>
+                <li><strong>Submit Enquiry:</strong> I’ll reply on WhatsApp/call with availability</li>
+                <li><strong>Confirm & ride:</strong> driver details + meeting point shared for LKO pickup</li>
+              </ol>
+              <p style={{ margin: "10px 0 0 0", fontSize: 14, color: "#4a6071", lineHeight: 1.7 }}>
+                For outstation routes like <strong>Lucknow to Varanasi</strong>, <strong>Lucknow to Kanpur</strong>, <strong>Lucknow to Gorakhpur</strong> and
+                <strong> Lucknow to Ayodhya</strong>, pricing depends on distance, tolls, waiting time and trip duration.
+              </p>
+            </div>
+
+            <div style={{ marginTop: 14, padding: 14, border: "1px solid #d1d9de", borderRadius: 12, background: "#fff" }}>
+              <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>FAQ — Lucknow Airport Taxi & Outstation Car</h2>
+
+              <div style={{ color: "#274153", lineHeight: 1.7 }}>
+                <p style={{ margin: "0 0 10px 0" }}>
+                  <strong>Q: Is this a taxi at Lucknow Airport (Amausi / LKO)?</strong>
+                  <br />
+                  A: It’s a <strong>pre-booked private car</strong>. You share your landing time and pickup point, and I confirm the car/driver and meeting details.
+                </p>
+                <p style={{ margin: "0 0 10px 0" }}>
+                  <strong>Q: Can you do late-night / early-morning drops?</strong>
+                  <br />
+                  A: Yes, depending on availability. Mention your flight time and I’ll confirm.
+                </p>
+                <p style={{ margin: "0 0 10px 0" }}>
+                  <strong>Q: What details should I enter for fastest confirmation?</strong>
+                  <br />
+                  A: Pickup, drop, date/time, passengers, and luggage. For airport pickup, also share flight number (optional).
+                </p>
+                <p style={{ margin: "0 0 10px 0" }}>
+                  <strong>Q: Do you cover outstation routes across Uttar Pradesh?</strong>
+                  <br />
+                  A: Yes — common routes include Lucknow ↔ Varanasi, Kanpur, Gorakhpur, Ayodhya and Prayagraj. Multi-day trips are also possible.
+                </p>
+                <p style={{ margin: 0 }}>
+                  <strong>Q: Can I book a private guide with a private car?</strong>
+                  <br />
+                  A: Yes. For local sightseeing or family travel, you can request guide support (optional) while booking.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
       </div>
