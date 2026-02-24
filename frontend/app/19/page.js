@@ -1,15 +1,15 @@
 export const metadata = {
-  title: "Ninth House (Navam Bhava) & Travel | Lucknow Airport Private Car Service | Himanshu Tiwari",
+  title: "Ninth House (Navam Bhava) — Travel & Fortune | Lucknow Airport Private Car Booking | Himanshu Tiwari",
   description:
-    "Ninth House (Navam Bhava / नवम भाव) relates to travel and long journeys. Book Lucknow Airport (Amausi / LKO) pickup & drop, local sightseeing and outstation trips with a private car (Toyota Glanza). Key person: Himanshu Tiwari. WhatsApp +91 9336254564.",
+    "Ninth House (Navam Bhava / नवम भाव) relates to dharma, fortune, and long journeys. Read the Navam Bhava guide and book Lucknow Airport (Amausi / LKO) pickup & drop, local sightseeing, and outstation trips with a private car (Toyota Glanza). Key person: Himanshu Tiwari. WhatsApp +91 9336254564.",
   openGraph: {
-    title: "Ninth House (Navam Bhava) & Travel | Lucknow Private Car Booking",
+    title: "Ninth House (Navam Bhava) — Travel & Journeys | Lucknow Private Car Booking",
     description:
-      "Navam Bhava (9th house) is linked with travel. Book Lucknow Airport (Amausi / LKO) pickup/drop, local travel and outstation trips with a private car. WhatsApp +91 9336254564.",
+      "Navam Bhava (9th house) is linked with long journeys, fortune, and guidance. Read the 9th house page and book Lucknow Airport (Amausi / LKO) pickup/drop, local travel and outstation trips. WhatsApp +91 9336254564.",
     url: "https://aheadterra.com/19",
     images: [
       {
-        url: "https://aheadterra.com/images/Travel10.jpg",
+        url: "https://aheadterra.com/images/navam.jpg",
         width: 1200,
         height: 630,
       },
@@ -17,10 +17,10 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ninth House (Navam Bhava) & Travel | Lucknow Private Car",
+    title: "Ninth House (Navam Bhava) — Travel | Lucknow Private Car",
     description:
-      "Navam Bhava (9th house) relates to travel. Book Lucknow Airport (Amausi / LKO) pickup/drop + outstation trips. Toyota Glanza. WhatsApp +91 9336254564.",
-    images: ["https://aheadterra.com/images/Travel10.jpg"],
+      "Navam Bhava (9th house) relates to travel and long journeys. Book Lucknow Airport (Amausi / LKO) pickup/drop + outstation trips. Toyota Glanza. WhatsApp +91 9336254564.",
+    images: ["https://aheadterra.com/images/navam.jpg"],
   },
   keywords: [
     "Ninth House",
