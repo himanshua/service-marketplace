@@ -41,6 +41,8 @@ export const metadata = {
     "Lucknow to Prayagraj car",
     "Lucknow to Kanpur car",
     "Lucknow to Delhi car",
+    "Lucknow to Gorakhpur car",
+    "Lucknow to Gorakhpur taxi",
     "Lucknow, Uttar Pradesh, India",
     "Amausi, Lucknow, Uttar Pradesh, India",
     "Charbagh, Lucknow, Uttar Pradesh, India",

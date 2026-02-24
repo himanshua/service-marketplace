@@ -788,6 +788,35 @@ export default function Page19Client() {
                 </div>
               </div>
             </div>
+
+            <div style={{ marginTop: 18, padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
+              <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Popular Routes from Lucknow (LKO) — Uttar Pradesh</h2>
+              <p style={{ margin: "0 0 10px 0", color: "#274153", lineHeight: 1.7 }}>
+                Lucknow (Amausi / <strong>LKO</strong>) is one of the key travel hubs in Uttar Pradesh. If you’re landing at LKO,
+                you can use a private car for quick city drops, family visits, or long outstation journeys across UP.
+              </p>
+              <ul style={{ marginLeft: 18, color: "#1f2a44", lineHeight: 1.7, marginTop: 0, marginBottom: 0 }}>
+                <li><strong>Lucknow ↔ Varanasi:</strong> temple / ghats visits, family travel, multi-day trips</li>
+                <li><strong>Lucknow ↔ Kanpur:</strong> business travel, same-day meetings, station pickup/drop</li>
+                <li><strong>Lucknow ↔ Gorakhpur:</strong> eastern UP travel, family routes, long drives</li>
+                <li><strong>Lucknow ↔ Ayodhya:</strong> pilgrimage, Ram Mandir visits, day trip or overnight</li>
+                <li><strong>Lucknow ↔ Prayagraj:</strong> sangam visits, events, student travel</li>
+              </ul>
+            </div>
+
+            <div style={{ marginTop: 14, padding: 14, border: "1px solid #d1d9de", borderRadius: 12, background: "#fff" }}>
+              <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Local Lucknow Coverage (Quick Drops)</h2>
+              <p style={{ margin: "0 0 10px 0", color: "#274153", lineHeight: 1.7 }}>
+                Common areas: Hazratganj, Gomti Nagar, Charbagh Railway Station, Alambagh, Indira Nagar and nearby hotels.
+                If you’re unsure, just type your location in the <strong>Drop Location</strong> box and I’ll confirm the route.
+              </p>
+              <ul style={{ marginLeft: 18, color: "#1f2a44", lineHeight: 1.7, marginTop: 0, marginBottom: 0 }}>
+                <li><strong>Airport pickup:</strong> meet, luggage help, direct drop (hotel/home/office)</li>
+                <li><strong>Airport drop:</strong> on-time drop for flights (early morning & late night available)</li>
+                <li><strong>Local sightseeing:</strong> flexible stops + optional guide support</li>
+                <li><strong>Outstation:</strong> comfortable long-journey travel (single day or multi-day)</li>
+              </ul>
+            </div>
           </div>
         </section>
       </div>
