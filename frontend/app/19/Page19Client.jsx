@@ -838,6 +838,9 @@ export default function Page19Client() {
                 <li><strong>Lucknow ↔ Gorakhpur:</strong> eastern UP travel, family routes, long drives</li>
                 <li><strong>Lucknow ↔ Ayodhya:</strong> pilgrimage, Ram Mandir visits, day trip or overnight</li>
                 <li><strong>Lucknow ↔ Prayagraj:</strong> sangam visits, events, student travel</li>
+                <li><strong>Lucknow ↔ Agra (Taj Mahal):</strong> Taj Mahal tour, Agra Fort (full-day / multi-day trip)</li>
+                <li><strong>Lucknow ↔ Mathura / Vrindavan:</strong> Krishna temple circuit, family spiritual tour</li>
+                <li><strong>Lucknow ↔ Delhi NCR:</strong> airport/hotel/business travel, comfortable long drive</li>
               </ul>
             </div>
 
