@@ -905,6 +905,42 @@ export default function Page19Client() {
                 </p>
               </div>
             </div>
+
+            <div style={{ marginTop: 14, padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
+              <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Uttar Pradesh Tours & North India Tourist Places from Lucknow</h2>
+              <p style={{ margin: "0 0 10px 0", color: "#274153", lineHeight: 1.7 }}>
+                If you search for <strong>Lucknow tour travel</strong>, <strong>Ayodhya tour</strong>, <strong>Uttar Pradesh travel</strong> or
+                <strong> Taj Mahal Agra</strong>, you can book a private car directly from this page. I provide airport pickup/drop (LKO), local Lucknow sightseeing,
+                and comfortable outstation tours with a clean car and professional coordination.
+              </p>
+              <ul style={{ marginLeft: 18, color: "#1f2a44", lineHeight: 1.7, marginTop: 0, marginBottom: 0 }}>
+                <li><strong>Lucknow ↔ Ayodhya:</strong> Ram Mandir, darshan, day trip / overnight</li>
+                <li><strong>Lucknow ↔ Varanasi:</strong> Kashi Vishwanath, ghats, family pilgrimage travel</li>
+                <li><strong>Lucknow ↔ Prayagraj:</strong> Sangam visit, events, student travel</li>
+                <li><strong>Lucknow ↔ Gorakhpur:</strong> eastern UP routes, family travel, long drives</li>
+                <li><strong>Lucknow ↔ Kanpur:</strong> meetings, station pickup/drop, same-day business trips</li>
+                <li><strong>Lucknow ↔ Agra (Taj Mahal):</strong> Taj Mahal tour, Agra Fort (plan as a full-day or multi-day trip)</li>
+                <li><strong>Lucknow ↔ Mathura / Vrindavan:</strong> Krishna temple circuit (custom stops)</li>
+                <li><strong>Lucknow ↔ Delhi NCR:</strong> airport / hotel / business travel (custom itinerary)</li>
+              </ul>
+              <p style={{ margin: "10px 0 0 0", fontSize: 14, color: "#4a6071", lineHeight: 1.7 }}>
+                For multi-day tours, you can share your plan and I’ll help you finalize the route, pickup time, and vehicle type.
+              </p>
+            </div>
+
+            <div style={{ marginTop: 14, padding: 14, border: "1px solid #d1d9de", borderRadius: 12, background: "#fff" }}>
+              <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Service Quality (5-Star Experience Focus)</h2>
+              <p style={{ margin: "0 0 10px 0", color: "#274153", lineHeight: 1.7 }}>
+                I aim to deliver a <strong>5-star experience</strong> for every ride — clean car, polite behavior, safe driving, and on-time coordination.
+                Share your trip details, and I’ll confirm the best option from my Toyota Glanza or partner cars.
+              </p>
+              <ul style={{ marginLeft: 18, color: "#1f2a44", lineHeight: 1.7, marginTop: 0, marginBottom: 0 }}>
+                <li><strong>On-time pickup:</strong> airport, station, hotel, or home pickup with clear meeting instructions</li>
+                <li><strong>Clean & comfortable:</strong> AC ride, luggage space, smooth driving</li>
+                <li><strong>Flexible itinerary:</strong> stops for food, washroom, temple visits, sightseeing</li>
+                <li><strong>Transparent coordination:</strong> WhatsApp updates, route confirmation, and availability checks</li>
+              </ul>
+            </div>
           </div>
         </section>
       </div>
