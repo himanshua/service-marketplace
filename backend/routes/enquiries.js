@@ -1,0 +1,170 @@
+import express from "express";
+import rateLimit from "express-rate-limit";
+import { getMailer } from "../utils/mailer.js";
+
+const router = express.Router();
+
+const enquiryLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+const PHONE_REGEX = /^[+()\-\s\d]{7,20}$/;
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+/**
+ * @swagger
+ * /api/enquiries:
+ *   post:
+ *     summary: Send a private car service enquiry email
+ *     description: Sends an enquiry to the site operator via SMTP.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string }
+ *               phone: { type: string }
+ *               email: { type: string }
+ *               pickup: { type: string }
+ *               drop: { type: string }
+ *               date: { type: string }
+ *               time: { type: string }
+ *               tripType: { type: string }
+ *               passengers: { type: string }
+ *               message: { type: string }
+ *               sourceUrl: { type: string }
+ *     responses:
+ *       200:
+ *         description: Enquiry accepted.
+ */
+router.post("/", enquiryLimiter, async (req, res, next) => {
+  try {
+    const {
+      name,
+      phone,
+      email,
+      pickup,
+      drop,
+      date,
+      time,
+      tripType,
+      vehicle,
+      passengers,
+      message,
+      sourceUrl,
+    } = req.body || {};
+
+    const cleanName = String(name || "").trim();
+    const cleanPhone = String(phone || "").trim();
+    const cleanEmail = String(email || "").trim();
+    const cleanPickup = String(pickup || "").trim();
+    const cleanDrop = String(drop || "").trim();
+    const cleanDate = String(date || "").trim();
+    const cleanTime = String(time || "").trim();
+    const cleanTripType = String(tripType || "").trim();
+    const cleanVehicle = String(vehicle || "").trim();
+    const cleanPassengers = String(passengers || "").trim();
+    const cleanMessage = String(message || "").trim();
+    const cleanSourceUrl = String(sourceUrl || "").trim();
+
+    if (!cleanName || cleanName.length < 2) {
+      return res.status(400).json({ message: "Please add your name." });
+    }
+    if (!cleanPhone || !PHONE_REGEX.test(cleanPhone)) {
+      return res.status(400).json({ message: "Please add a valid phone/WhatsApp number." });
+    }
+    if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+      return res.status(400).json({ message: "Please add a valid email (or leave it blank)." });
+    }
+    if (!cleanDrop || cleanDrop.length < 2) {
+      return res.status(400).json({ message: "Please add your drop location." });
+    }
+
+    const mailer = getMailer();
+    const from = mailer.defaultFrom;
+    const to = "himanshu@aheadterra.com";
+
+    const subject = `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
+
+    const textLines = [
+      "New private car service enquiry:",
+      "",
+      `Name: ${cleanName}`,
+      `Phone/WhatsApp: ${cleanPhone}`,
+      cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+      cleanTripType ? `Trip type: ${cleanTripType}` : null,
+      cleanVehicle ? `Vehicle: ${cleanVehicle}` : null,
+      cleanPickup ? `Pickup: ${cleanPickup}` : null,
+      `Drop: ${cleanDrop}`,
+      cleanDate ? `Date: ${cleanDate}` : null,
+      cleanTime ? `Time: ${cleanTime}` : null,
+      cleanPassengers ? `Passengers: ${cleanPassengers}` : null,
+      "",
+      cleanMessage ? `Message: ${cleanMessage}` : "Message: (not provided)",
+      "",
+      cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+    ].filter(Boolean);
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+        <h2 style="margin: 0 0 12px 0;">New private car service enquiry</h2>
+        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Trip type</td><td>${escapeHtml(cleanTripType || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Vehicle</td><td>${escapeHtml(cleanVehicle || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Pickup</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(cleanDrop)}</td></tr>
+          <tr><td style="font-weight: 700;">Date</td><td>${escapeHtml(cleanDate || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Time</td><td>${escapeHtml(cleanTime || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Passengers</td><td>${escapeHtml(cleanPassengers || "(not provided)")}</td></tr>
+        </table>
+        <div style="margin-top: 14px;">
+          <div style="font-weight: 700; margin-bottom: 6px;">Message</div>
+          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage || "(not provided)")}</div>
+        </div>
+        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+      </div>
+    `;
+
+    const mailPayload = {
+      from,
+      to,
+      subject,
+      text: textLines.join("\n"),
+      html,
+    };
+
+    if (cleanEmail) {
+      mailPayload.replyTo = cleanEmail;
+    }
+
+    await mailer.sendMail(mailPayload);
+
+    return res.json({ message: "Thanks! Your enquiry was sent. I will reply on WhatsApp or email." });
+  } catch (err) {
+    if (err?.message?.includes("SMTP credentials")) {
+      const error = new Error("Email delivery is not configured on the server yet.");
+      error.status = 503;
+      return next(error);
+    }
+    return next(err);
+  }
+});
+
+export default router;

@@ -11,6 +11,7 @@ import paypalRoutes from "./routes/paypal.js";
 import feedbackRoutes from "./routes/feedback.js";
 import tarotRoutes from "./routes/tarot.js";
 import maturityRoutes from "./routes/maturity.js";
+import enquiriesRoutes from "./routes/enquiries.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -103,6 +104,9 @@ console.log("Tarot routes mounted at /api/tarot");
 
 app.use('/api/maturity', maturityRoutes);
 console.log('Maturity routes mounted at /api/maturity');
+
+app.use('/api/enquiries', enquiriesRoutes);
+console.log('Enquiries routes mounted at /api/enquiries');
 
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({
