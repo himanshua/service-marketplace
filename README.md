@@ -74,6 +74,28 @@ Example:
 MONGODB_URI=mongodb://localhost:27017/servicemarketplace
 JWT_SECRET=change_me
 PORT=3001
+
+# SMTP (used for feedback + enquiries email)
+FEEDBACK_SMTP_HOST=smtp.example.com
+FEEDBACK_SMTP_PORT=587
+FEEDBACK_SMTP_SECURE=false
+FEEDBACK_SMTP_USER=you@example.com
+FEEDBACK_SMTP_PASS=your_app_password
+FEEDBACK_SMTP_FROM=you@example.com
+
+# WhatsApp notifications for enquiries (optional)
+# Choose one provider:
+WHATSAPP_PROVIDER=twilio
+WHATSAPP_NOTIFY_TO=9336254564
+
+# Twilio WhatsApp
+TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_AUTH_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+
+# Meta WhatsApp Cloud API (alternative to Twilio)
+META_WA_ACCESS_TOKEN=EAAG...
+META_WA_PHONE_NUMBER_ID=123456789012345
 ```
 
 (Do not commit real secrets.)

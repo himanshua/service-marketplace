@@ -1,0 +1,146 @@
+import fetch from "node-fetch";
+
+function normalizePhoneToE164India(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return null;
+
+  // If already includes country code 91
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+
+  // Typical Indian mobile
+  if (digits.length === 10) return `+91${digits}`;
+
+  // Fallback: best-effort E.164 with leading +
+  if (digits.length >= 7 && digits.length <= 15) return `+${digits}`;
+
+  return null;
+}
+
+function buildEnquiryWhatsAppText(enquiry) {
+  const lines = [
+    "New enquiry (AheadTerra /19)",
+    enquiry?.name ? `Name: ${enquiry.name}` : null,
+    enquiry?.phone ? `Phone: ${enquiry.phone}` : null,
+    enquiry?.tripType ? `Trip: ${enquiry.tripType}` : null,
+    enquiry?.vehicle ? `Vehicle: ${enquiry.vehicle}` : null,
+    enquiry?.pickup ? `Pickup: ${enquiry.pickup}` : null,
+    enquiry?.drop ? `Drop: ${enquiry.drop}` : null,
+    enquiry?.date ? `Date: ${enquiry.date}` : null,
+    enquiry?.time ? `Time: ${enquiry.time}` : null,
+    enquiry?.passengers ? `Passengers: ${enquiry.passengers}` : null,
+    enquiry?.message ? `Msg: ${enquiry.message}` : null,
+    enquiry?.sourceUrl ? `Source: ${enquiry.sourceUrl}` : null,
+  ].filter(Boolean);
+
+  const text = lines.join("\n");
+  return text.length > 3800 ? `${text.slice(0, 3790)}…` : text;
+}
+
+async function sendViaTwilio({ toE164, body }) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_WHATSAPP_FROM; // e.g. whatsapp:+14155238886 (sandbox) or your WA-enabled number
+
+  if (!sid || !token || !from) {
+    throw new Error("Twilio WhatsApp is not configured (missing TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_WHATSAPP_FROM).")
+  }
+
+  const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`;
+
+  const params = new URLSearchParams();
+  params.set("From", from);
+  params.set("To", `whatsapp:${toE164}`);
+  params.set("Body", body);
+
+  const auth = Buffer.from(`${sid}:${token}`).toString("base64");
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+
+  if (!res.ok) {
+    const details = await res.text().catch(() => "");
+    throw new Error(`Twilio WhatsApp send failed (${res.status}): ${details}`);
+  }
+
+  return res.json().catch(() => ({}));
+}
+
+async function sendViaMeta({ toE164, body }) {
+  const token = process.env.META_WA_ACCESS_TOKEN;
+  const phoneNumberId = process.env.META_WA_PHONE_NUMBER_ID;
+
+  if (!token || !phoneNumberId) {
+    throw new Error("Meta WhatsApp Cloud API is not configured (missing META_WA_ACCESS_TOKEN/META_WA_PHONE_NUMBER_ID).")
+  }
+
+  const url = `https://graph.facebook.com/v19.0/${encodeURIComponent(phoneNumberId)}/messages`;
+  const payload = {
+    messaging_product: "whatsapp",
+    to: toE164.replace("+", ""),
+    type: "text",
+    text: { body },
+  };
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const details = await res.text().catch(() => "");
+    throw new Error(`Meta WhatsApp send failed (${res.status}): ${details}`);
+  }
+
+  return res.json().catch(() => ({}));
+}
+
+/**
+ * Sends a WhatsApp notification for an enquiry.
+ *
+ * This is intentionally optional: if credentials are not configured, it will no-op.
+ *
+ * Env options:
+ * - WHATSAPP_PROVIDER=twilio|meta
+ * - WHATSAPP_NOTIFY_TO=9336254564 (or +919336254564)
+ *
+ * Twilio:
+ * - TWILIO_ACCOUNT_SID
+ * - TWILIO_AUTH_TOKEN
+ * - TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+ *
+ * Meta Cloud API:
+ * - META_WA_ACCESS_TOKEN
+ * - META_WA_PHONE_NUMBER_ID
+ */
+export async function notifyEnquiryOnWhatsApp(enquiry) {
+  const provider = (process.env.WHATSAPP_PROVIDER || "").trim().toLowerCase();
+  if (!provider) return { skipped: true, reason: "WHATSAPP_PROVIDER not set" };
+
+  const toRaw = process.env.WHATSAPP_NOTIFY_TO || "9336254564";
+  const toE164 = normalizePhoneToE164India(toRaw);
+  if (!toE164) return { skipped: true, reason: "Invalid WHATSAPP_NOTIFY_TO" };
+
+  const body = buildEnquiryWhatsAppText(enquiry);
+
+  if (provider === "twilio") {
+    await sendViaTwilio({ toE164, body });
+    return { sent: true, provider: "twilio" };
+  }
+
+  if (provider === "meta") {
+    await sendViaMeta({ toE164, body });
+    return { sent: true, provider: "meta" };
+  }
+
+  return { skipped: true, reason: `Unknown provider: ${provider}` };
+}

@@ -1,6 +1,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { getMailer } from "../utils/mailer.js";
+import { notifyEnquiryOnWhatsApp } from "../utils/whatsapp.js";
 
 const router = express.Router();
 
@@ -155,6 +156,25 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     }
 
     await mailer.sendMail(mailPayload);
+
+    notifyEnquiryOnWhatsApp({
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      tripType: cleanTripType,
+      vehicle: cleanVehicle,
+      pickup: cleanPickup,
+      drop: cleanDrop,
+      date: cleanDate,
+      time: cleanTime,
+      passengers: cleanPassengers,
+      message: cleanMessage,
+      sourceUrl: cleanSourceUrl,
+    }).catch((err) => {
+      console.error("WhatsApp notification failed", {
+        message: err?.message,
+      });
+    });
 
     return res.json({ message: "Thanks! Your enquiry was sent. I will reply on WhatsApp or email." });
   } catch (err) {
