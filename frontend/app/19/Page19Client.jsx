@@ -11,6 +11,8 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const WHATSAPP_NUMBER = "919336254564";
 const DISPLAY_PHONE = "+91 9336254564";
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;
+const SMS_E164 = "+919336254564";
+const SMS_LINK = `sms:${SMS_E164}`;
 
 function normalizeDateInput(raw) {
   const value = String(raw || "").trim();
@@ -54,6 +56,24 @@ function buildWhatsappBookingText(form) {
     form?.message ? `Notes: ${form.message}` : null,
   ].filter(Boolean);
   return lines.join("\n");
+}
+
+function buildSmsBookingText(form) {
+  const lines = [
+    "Booking request (Lucknow private car)",
+    form?.tripType ? `Trip: ${form.tripType}` : null,
+    form?.vehicle ? `Vehicle: ${form.vehicle}` : null,
+    form?.pickup ? `Pickup: ${form.pickup}` : null,
+    form?.drop ? `Drop: ${form.drop}` : null,
+    form?.date ? `Date: ${form.date}` : null,
+    form?.time ? `Time: ${form.time}` : null,
+    form?.passengers ? `Passengers: ${form.passengers}` : null,
+    form?.name ? `Name: ${form.name}` : null,
+    form?.phone ? `My number: ${form.phone}` : null,
+    form?.message ? `Notes: ${form.message}` : null,
+  ].filter(Boolean);
+  const text = lines.join("\n");
+  return text.length > 600 ? `${text.slice(0, 590)}…` : text;
 }
 
 export default function Page19Client() {
@@ -149,6 +169,11 @@ export default function Page19Client() {
   const whatsappBookingHref = useMemo(() => {
     const text = buildWhatsappBookingText(form);
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  }, [form]);
+
+  const smsBookingHref = useMemo(() => {
+    const body = buildSmsBookingText(form);
+    return `${SMS_LINK}?body=${encodeURIComponent(body)}`;
   }, [form]);
 
   const updateField = (key) => (event) => {
@@ -744,6 +769,9 @@ export default function Page19Client() {
                     >
                       WhatsApp Booking
                     </a>
+                    <a href={smsBookingHref} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                      SMS Booking
+                    </a>
                   </div>
                 </form>
               </div>
@@ -760,6 +788,11 @@ export default function Page19Client() {
                     rel="noopener noreferrer"
                     style={{ color: "#1976d2", textDecoration: "underline" }}
                   >
+                    {DISPLAY_PHONE}
+                  </a>
+                  <br />
+                  <strong>SMS:</strong>{" "}
+                  <a href={SMS_LINK} style={{ color: "#1976d2", textDecoration: "underline" }}>
                     {DISPLAY_PHONE}
                   </a>
                   <br />

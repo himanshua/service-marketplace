@@ -146,6 +146,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const mailPayload = {
       from,
       to,
+      cc: "himanshu.inperson@gmail.com",
       subject,
       text: textLines.join("\n"),
       html,
