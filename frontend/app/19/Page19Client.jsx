@@ -12,6 +12,33 @@ const WHATSAPP_NUMBER = "919336254564";
 const DISPLAY_PHONE = "+91 9336254564";
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;
 
+function normalizeDateInput(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+
+  // Accept: YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+  // Accept: DD/MM/YYYY or DD-MM-YYYY -> normalize to YYYY-MM-DD
+  const m = value.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) {
+    const day = m[1].padStart(2, "0");
+    const month = m[2].padStart(2, "0");
+    const year = m[3];
+    return `${year}-${month}-${day}`;
+  }
+
+  return value;
+}
+
+function isSupportedDateInput(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return true;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return true;
+  if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(value)) return true;
+  return false;
+}
+
 function buildWhatsappBookingText(form) {
   const lines = [
     "Hi Himanshu, I want to book a private car in Lucknow.",
@@ -134,6 +161,7 @@ export default function Page19Client() {
     const phone = form.phone.trim();
     const email = form.email.trim();
     const drop = form.drop.trim();
+    const normalizedDate = normalizeDateInput(form.date);
 
     if (!name) {
       setError("Please enter your name.");
@@ -147,6 +175,10 @@ export default function Page19Client() {
       setError("Please enter your drop location.");
       return;
     }
+    if (!isSupportedDateInput(form.date)) {
+      setError("Please enter date as YYYY-MM-DD or DD/MM/YYYY.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -156,6 +188,7 @@ export default function Page19Client() {
         phone,
         email,
         drop,
+        date: normalizedDate,
         sourceUrl: typeof window !== "undefined" ? window.location.href : "",
       };
 
@@ -604,9 +637,15 @@ export default function Page19Client() {
                       </label>
                       <input
                         id="enq-date"
-                        type="date"
+                        type="text"
                         value={form.date}
                         onChange={updateField("date")}
+                        onBlur={(e) => {
+                          const next = normalizeDateInput(e?.target?.value);
+                          if (next !== form.date) setForm((prev) => ({ ...prev, date: next }));
+                        }}
+                        inputMode="numeric"
+                        placeholder="DD/MM/YYYY or YYYY-MM-DD"
                         style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
                       />
                     </div>
