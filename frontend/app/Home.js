@@ -1210,8 +1210,14 @@ Believe in yourself - success is within your reach!
   </h2>
   <p>Houses 1 to 12</p>
   <ol>
-    
-      <li>
+    <li>
+      <a href="https://aheadterra.com/10" target="_self" rel="noopener noreferrer">
+        1st House – Lagna / Tanu Bhava – The First House is about your self, body, identity, and health (लग्न, तनु, स्वभाव).
+      </a>
+      – It shows your personality, vitality, appearance, confidence, and the first impression you create.
+      Lagna Bhava is the foundation of the chart — your nature (स्वभाव) and how you begin your life path.
+    </li>
+    <li>
       <a href="https://aheadterra.com/11" target="_self" rel="noopener noreferrer">
        2nd House – Dhana / Kutumb Bhava – The Second House is about your wealth, family, and voice (धन, कुटुम्ब, वाणी).
       </a>
