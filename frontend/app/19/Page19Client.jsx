@@ -144,6 +144,26 @@ export default function Page19Client() {
         src: "/images/Travel10.jpg",
         alt: "Lucknow travel meet-up point (cafe)",
       },
+      {
+        src: "/images/travel11.jpeg",
+        alt: "Lucknow private car — clean ride experience",
+      },
+      {
+        src: "/images/travel12.jpeg",
+        alt: "Lucknow airport pickup — private car photo",
+      },
+      {
+        src: "/images/travel13.jpeg",
+        alt: "Outstation trip from Lucknow — private car service",
+      },
+      {
+        src: "/images/travel14.jpeg",
+        alt: "Lucknow local travel — private car photo",
+      },
+      {
+        src: "/images/travel15.jpeg",
+        alt: "Budget-friendly private taxi in Lucknow — car photo",
+      },
     ],
     []
   );
@@ -520,6 +540,14 @@ export default function Page19Client() {
               For airport pickup/drop, local sightseeing, and outstation trips, you can book directly here. I’m the key contact person for my Toyota Glanza and
               2–3 partner cars via agency contacts.
             </p>
+
+            <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+              <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Your Local Ola/Uber — in Budget (Private Car)</h3>
+              <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
+                If you want an Ola/Uber-like experience but prefer a <strong>clean private car</strong> with direct coordination, this booking form is for you.
+                We focus on a clean car, polite behavior, and a comfortable ride for Lucknow airport pickup/drop and city/outstation travel.
+              </p>
+            </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 14 }}>
               {travelGalleryItems.map((item) => (
