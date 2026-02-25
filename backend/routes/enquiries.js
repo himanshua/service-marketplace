@@ -2,6 +2,8 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { getMailer } from "../utils/mailer.js";
 import { notifyEnquiryOnWhatsApp } from "../utils/whatsapp.js";
+import Enquiry from "../models/Enquiry.js";
+import { requireAuth, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -94,6 +96,31 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     if (!cleanDrop || cleanDrop.length < 2) {
       return res.status(400).json({ message: "Please add your drop location." });
     }
+
+    // Best-effort persistence (don't block email delivery if DB write fails)
+    Enquiry.create({
+      name: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail || undefined,
+      pickup: cleanPickup || undefined,
+      drop: cleanDrop,
+      date: cleanDate || undefined,
+      time: cleanTime || undefined,
+      tripType: cleanTripType || undefined,
+      vehicle: cleanVehicle || undefined,
+      passengers: cleanPassengers || undefined,
+      message: cleanMessage || undefined,
+      sourceUrl: cleanSourceUrl || undefined,
+      meta: {
+        ip: req.ip,
+        userAgent: req.get("user-agent") || undefined,
+        referer: req.get("referer") || undefined,
+      },
+    }).catch((err) => {
+      console.error("Enquiry DB save failed", {
+        message: err?.message,
+      });
+    });
 
     const mailer = getMailer();
     const from = mailer.defaultFrom;
@@ -261,6 +288,43 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       error.status = 503;
       return next(error);
     }
+    return next(err);
+  }
+});
+
+/**
+ * @swagger
+ * /api/enquiries/admin:
+ *   get:
+ *     summary: List stored enquiries (admin only)
+ *     description: Returns stored booking enquiries for admin review.
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: skip
+ *         schema: { type: integer }
+ *     responses:
+ *       200:
+ *         description: Enquiries returned.
+ */
+router.get("/admin", requireAuth, requireRole("useradmin"), async (req, res, next) => {
+  try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+    const skip = Math.max(parseInt(req.query.skip, 10) || 0, 0);
+
+    const [enquiries, total] = await Promise.all([
+      Enquiry.find({})
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Enquiry.countDocuments({}),
+    ]);
+
+    return res.json({ enquiries, total, limit, skip });
+  } catch (err) {
     return next(err);
   }
 });
