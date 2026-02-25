@@ -547,6 +547,12 @@ export default function Page19Client() {
                 If you want an Ola/Uber-like experience but prefer a <strong>clean private car</strong> with direct coordination, this booking form is for you.
                 We focus on a clean car, polite behavior, and a comfortable ride for Lucknow airport pickup/drop and city/outstation travel.
               </p>
+              <ul style={{ margin: "10px 0 0 18px", color: "#1f2a44", lineHeight: 1.7 }}>
+                <li><strong>Budget-friendly:</strong> practical pricing based on route, timing, and trip type</li>
+                <li><strong>Clean experience:</strong> tidy car, courteous behavior, and smooth coordination</li>
+                <li><strong>Family & business travel:</strong> airport drops, meetings, weddings, and tours</li>
+                <li><strong>Lucknow + Uttar Pradesh:</strong> local areas + outstation routes (Ayodhya, Kanpur, Varanasi, Prayagraj)</li>
+              </ul>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 14 }}>
