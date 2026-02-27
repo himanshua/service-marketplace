@@ -54,6 +54,10 @@ function buildWhatsappBookingText(form) {
     form?.name ? `Name: ${form.name}` : null,
     form?.phone ? `My WhatsApp/Mobile: ${form.phone}` : null,
     form?.message ? `Notes: ${form.message}` : null,
+    form?.muhurtaCheck ? `\n✨ MUHURTA CHECK REQUESTED:` : null,
+    form?.muhurtaCheck && form?.dob ? `DOB: ${form.dob}` : null,
+    form?.muhurtaCheck && form?.tob ? `Time: ${form.tob}` : null,
+    form?.muhurtaCheck && form?.pob ? `Place: ${form.pob}` : null,
   ].filter(Boolean);
   return lines.join("\n");
 }
@@ -180,6 +184,10 @@ export default function Page19Client() {
     vehicle: "Toyota Glanza (Himanshu)",
     passengers: "",
     message: "",
+    muhurtaCheck: false, // Add this new field!
+    dob: "",
+    tob: "",
+    pob: "",
   });
 
   const [submitting, setSubmitting] = useState(false);
@@ -737,7 +745,48 @@ export default function Page19Client() {
                       />
                     </div>
                   </div>
-
+<div style={{ marginBottom: 10 }}>
+  <label style={{ display: "flex", alignItems: "center", gap: "8px", fontWeight: 700, color: "#1f2a44", cursor: "pointer" }}>
+    <input
+      type="checkbox"
+      checked={form.muhurtaCheck}
+      onChange={(e) => setForm((prev) => ({ ...prev, muhurtaCheck: e.target.checked }))}
+      style={{ width: "18px", height: "18px" }}
+    />
+    ✨ Add a Jyotisha Muhurta check for auspicious travel timing (Free Add-on)
+  </label>
+  
+                    {/* THIS IS THE MAGIC PART: It only shows if muhurtaCheck is true! */}
+                    {form.muhurtaCheck && (
+                      <div style={{ marginTop: 12, padding: 14, border: "1px dashed #0d47a1", borderRadius: 10, background: "#f4f8ff" }}>
+                        <p style={{ margin: "0 0 10px 0", fontSize: 14, color: "#274153" }}>
+                          To calculate the safest and most auspicious travel window, please share your birth details:
+                        </p>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                          <input
+                            type="text"
+                            placeholder="DOB (DD/MM/YYYY)"
+                            value={form.dob}
+                            onChange={updateField("dob")}
+                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
+                          />
+                          <input
+                            type="time"
+                            value={form.tob}
+                            onChange={updateField("tob")}
+                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Birth City"
+                            value={form.pob}
+                            onChange={updateField("pob")}
+                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <div>
                     <label htmlFor="enq-message" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
                       Notes (optional)
