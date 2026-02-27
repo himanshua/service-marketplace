@@ -324,11 +324,14 @@ function InlineLeafletPicker({ onPick, onError }) {
         const container = document.getElementById(mapId);
         if (!container) return;
 
-        // Lucknow default view
+        // Default view: Lucknow (fallback if geolocation is denied/unavailable)
+        const fallbackCenter = [26.8467, 80.9462];
+        const fallbackZoom = 11;
+
         map = L.map(container, {
           zoomControl: true,
           attributionControl: true,
-        }).setView([26.8467, 80.9462], 11);
+        }).setView(fallbackCenter, fallbackZoom);
 
         layer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
@@ -336,12 +339,38 @@ function InlineLeafletPicker({ onPick, onError }) {
         });
         layer.addTo(map);
 
-        const marker = L.circleMarker([26.8467, 80.9462], {
+        const marker = L.circleMarker(fallbackCenter, {
           radius: 8,
           color: "#1976d2",
           weight: 3,
           fillOpacity: 0.2,
         }).addTo(map);
+
+        // If available/allowed, center the map on user's current location when opened.
+        try {
+          if (navigator?.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                const lat = pos?.coords?.latitude;
+                const lon = pos?.coords?.longitude;
+                if (typeof lat !== "number" || typeof lon !== "number") return;
+                marker.setLatLng([lat, lon]);
+                map.setView([lat, lon], 14);
+                try {
+                  map.invalidateSize?.();
+                } catch {
+                  // ignore
+                }
+              },
+              () => {
+                // Ignore (permission denied/timeouts) and keep fallback
+              },
+              { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+            );
+          }
+        } catch {
+          // ignore
+        }
 
         clickHandler = (e) => {
           const lat = e?.latlng?.lat;
