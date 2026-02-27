@@ -3,7 +3,7 @@
 import "../globals.css";
 import "../profile/profile.css";
 import UniversalShareBar from "../components/UniversalShareBar";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { shareItems } from "../share/data";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -13,6 +13,261 @@ const DISPLAY_PHONE = "+91 9336254564";
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;
 const SMS_E164 = "+919336254564";
 const SMS_LINK = `sms:${SMS_E164}`;
+
+const LUCKNOW_QUICK_PICKS = [
+  "Lucknow Airport (Amausi / LKO)",
+  "Charbagh Railway Station, Lucknow",
+  "Hazratganj, Lucknow",
+  "Gomti Nagar, Lucknow",
+  "Indira Nagar, Lucknow",
+  "Alambagh, Lucknow",
+];
+
+const UP_QUICK_PICKS = [
+  "Ayodhya, Uttar Pradesh",
+  "Varanasi, Uttar Pradesh",
+  "Kanpur, Uttar Pradesh",
+  "Prayagraj, Uttar Pradesh",
+  "Gorakhpur, Uttar Pradesh",
+  "Agra (Taj Mahal), Uttar Pradesh",
+  "Mathura, Uttar Pradesh",
+  "Vrindavan, Uttar Pradesh",
+  "Delhi NCR",
+];
+
+function openMapsHref(locationText) {
+  const value = String(locationText || "").trim();
+  if (!value) return "";
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
+}
+
+async function nominatimSearch(query, signal) {
+  const q = String(query || "").trim();
+  if (!q || q.length < 3) return [];
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return [];
+  const data = await res.json();
+  if (!Array.isArray(data)) return [];
+  return data
+    .map((item) => ({
+      placeId: String(item.place_id || ""),
+      displayName: String(item.display_name || "").trim(),
+    }))
+    .filter((x) => x.displayName);
+}
+
+async function nominatimReverse(lat, lon, signal) {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+    lat
+  )}&lon=${encodeURIComponent(lon)}`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return "";
+  const data = await res.json();
+  return String(data?.display_name || "").trim();
+}
+
+function LocationInput({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  required,
+  quickPicks = [],
+  showUseMyLocation,
+}) {
+  const [query, setQuery] = useState(String(value || ""));
+  const [suggestions, setSuggestions] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [geoError, setGeoError] = useState("");
+
+  useEffect(() => {
+    setQuery(String(value || ""));
+  }, [value]);
+
+  useEffect(() => {
+    const q = String(query || "").trim();
+    setGeoError("");
+    if (!open) return;
+    if (q.length < 3) {
+      setSuggestions([]);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      nominatimSearch(q, controller.signal)
+        .then((items) => setSuggestions(items))
+        .catch(() => setSuggestions([]))
+        .finally(() => setLoading(false));
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, open]);
+
+  const mapsHref = useMemo(() => openMapsHref(query), [query]);
+
+  const choose = (text) => {
+    const next = String(text || "").trim();
+    setQuery(next);
+    onChange(next);
+    setOpen(false);
+  };
+
+  const handleUseMyLocation = async () => {
+    setGeoError("");
+    if (!navigator?.geolocation) {
+      setGeoError("Location is not supported on this device/browser.");
+      return;
+    }
+    setLoading(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const lat = pos?.coords?.latitude;
+          const lon = pos?.coords?.longitude;
+          if (typeof lat !== "number" || typeof lon !== "number") throw new Error("Missing coordinates");
+          const controller = new AbortController();
+          const labelFromReverse = await nominatimReverse(lat, lon, controller.signal).catch(() => "");
+          choose(labelFromReverse || `Current location (${lat.toFixed(5)}, ${lon.toFixed(5)})`);
+        } catch {
+          setGeoError("Could not detect your location.");
+        } finally {
+          setLoading(false);
+        }
+      },
+      () => {
+        setGeoError("Permission denied for location.");
+        setLoading(false);
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+    );
+  };
+
+  return (
+    <div style={{ position: "relative" }}>
+      <label htmlFor={id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+        <span>
+          {label}
+          {required ? "*" : ""}
+        </span>
+        <span style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 700 }}>
+          {showUseMyLocation ? (
+            <button
+              type="button"
+              onClick={handleUseMyLocation}
+              style={{
+                padding: "4px 8px",
+                borderRadius: 999,
+                border: "1px solid #d1d9de",
+                background: "#fff",
+                cursor: "pointer",
+                color: "#0d47a1",
+              }}
+            >
+              Use my location
+            </button>
+          ) : null}
+          {mapsHref ? (
+            <a href={mapsHref} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>
+              Map
+            </a>
+          ) : (
+            <span style={{ color: "#9aa7b2" }}>Map</span>
+          )}
+        </span>
+      </label>
+
+      <input
+        id={id}
+        value={query}
+        onChange={(e) => {
+          const next = e?.target?.value ?? "";
+          setQuery(next);
+          onChange(next);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={placeholder}
+        autoComplete="off"
+        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+      />
+
+      {quickPicks?.length ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+          {quickPicks.map((pick) => (
+            <button
+              key={pick}
+              type="button"
+              onClick={() => choose(pick)}
+              style={{
+                padding: "6px 10px",
+                borderRadius: 999,
+                border: "1px solid #d1d9de",
+                background: "#fff",
+                cursor: "pointer",
+                fontWeight: 800,
+                color: "#1f2a44",
+              }}
+            >
+              {pick}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {geoError ? <div style={{ marginTop: 6, fontSize: 12, color: "crimson" }}>{geoError}</div> : null}
+
+      {open && (loading || suggestions.length > 0) ? (
+        <div
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            right: 0,
+            background: "#fff",
+            border: "1px solid #d1d9de",
+            borderRadius: 12,
+            marginTop: 8,
+            boxShadow: "0 10px 22px rgba(0,0,0,0.12)",
+            zIndex: 50,
+            overflow: "hidden",
+          }}
+        >
+          {loading ? (
+            <div style={{ padding: 10, color: "#4a6071" }}>Searching…</div>
+          ) : null}
+          {suggestions.map((s) => (
+            <div
+              key={s.placeId + s.displayName}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                choose(s.displayName);
+              }}
+              style={{
+                padding: "10px 12px",
+                cursor: "pointer",
+                borderTop: "1px solid #eef2f6",
+                color: "#1f2a44",
+                lineHeight: 1.4,
+              }}
+            >
+              {s.displayName}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function normalizeDateInput(raw) {
   const value = String(raw || "").trim();
@@ -676,28 +931,26 @@ export default function Page19Client() {
                   </div>
 
                   <div>
-                    <label htmlFor="enq-pickup" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
-                      Pickup
-                    </label>
-                    <input
+                    <LocationInput
                       id="enq-pickup"
+                      label="Pickup"
                       value={form.pickup}
-                      onChange={updateField("pickup")}
+                      onChange={(next) => setForm((prev) => ({ ...prev, pickup: next }))}
                       placeholder="Lucknow Airport (Amausi / LKO)"
-                      style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                      quickPicks={LUCKNOW_QUICK_PICKS}
+                      showUseMyLocation
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="enq-drop" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
-                      Drop Location*
-                    </label>
-                    <input
+                    <LocationInput
                       id="enq-drop"
+                      label="Drop Location"
+                      required
                       value={form.drop}
-                      onChange={updateField("drop")}
-                      placeholder="e.g. Hazratganj / Gomti Nagar / Ayodhya / Varanasi"
-                      style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                      onChange={(next) => setForm((prev) => ({ ...prev, drop: next }))}
+                      placeholder="Type your drop (e.g. Hazratganj / Gomti Nagar / Ayodhya / Varanasi)"
+                      quickPicks={[...LUCKNOW_QUICK_PICKS, ...UP_QUICK_PICKS]}
                     />
                   </div>
 
@@ -776,12 +1029,13 @@ export default function Page19Client() {
                             onChange={updateField("tob")}
                             style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
                           />
-                          <input
-                            type="text"
-                            placeholder="Birth City"
+                          <LocationInput
+                            id="enq-birth-city"
+                            label="Birth City"
                             value={form.pob}
-                            onChange={updateField("pob")}
-                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
+                            onChange={(next) => setForm((prev) => ({ ...prev, pob: next }))}
+                            placeholder="Type birth city (e.g. Lucknow, Kanpur, Delhi)"
+                            quickPicks={UP_QUICK_PICKS}
                           />
                         </div>
                       </div>
