@@ -1035,7 +1035,6 @@ export default function Page19Client() {
                             value={form.pob}
                             onChange={(next) => setForm((prev) => ({ ...prev, pob: next }))}
                             placeholder="Type birth city (e.g. Lucknow, Kanpur, Delhi)"
-                            quickPicks={UP_QUICK_PICKS}
                           />
                         </div>
                       </div>
