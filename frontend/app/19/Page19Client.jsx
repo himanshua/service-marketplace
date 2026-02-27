@@ -2,6 +2,7 @@
 
 import "../globals.css";
 import "../profile/profile.css";
+import "leaflet/dist/leaflet.css";
 import UniversalShareBar from "../components/UniversalShareBar";
 import React, { useEffect, useMemo, useState } from "react";
 import { shareItems } from "../share/data";
@@ -82,6 +83,7 @@ function LocationInput({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [geoError, setGeoError] = useState("");
+  const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
     setQuery(String(value || ""));
@@ -152,6 +154,20 @@ function LocationInput({
     );
   };
 
+  const handlePickFromMap = async (lat, lon) => {
+    setGeoError("");
+    setLoading(true);
+    try {
+      const controller = new AbortController();
+      const labelFromReverse = await nominatimReverse(lat, lon, controller.signal).catch(() => "");
+      choose(labelFromReverse || `Pinned location (${lat.toFixed(5)}, ${lon.toFixed(5)})`);
+    } catch {
+      setGeoError("Could not pick location from map.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div style={{ position: "relative" }}>
       <label htmlFor={id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
@@ -160,6 +176,20 @@ function LocationInput({
           {required ? "*" : ""}
         </span>
         <span style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 700 }}>
+          <button
+            type="button"
+            onClick={() => setMapOpen((v) => !v)}
+            style={{
+              padding: "4px 8px",
+              borderRadius: 999,
+              border: "1px solid #d1d9de",
+              background: "#fff",
+              cursor: "pointer",
+              color: "#0d47a1",
+            }}
+          >
+            {mapOpen ? "Hide map" : "Pick on map"}
+          </button>
           {showUseMyLocation ? (
             <button
               type="button"
@@ -200,6 +230,13 @@ function LocationInput({
         autoComplete="off"
         style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
       />
+
+      {mapOpen ? (
+        <InlineLeafletPicker
+          onPick={handlePickFromMap}
+          onError={(msg) => setGeoError(msg)}
+        />
+      ) : null}
 
       {quickPicks?.length ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
@@ -265,6 +302,88 @@ function LocationInput({
           ))}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function InlineLeafletPicker({ onPick, onError }) {
+  const mapId = useMemo(() => `leaflet-${Math.random().toString(16).slice(2)}`, []);
+
+  useEffect(() => {
+    let map;
+    let layer;
+    let clickHandler;
+    let canceled = false;
+
+    const init = async () => {
+      try {
+        const leafletModule = await import("leaflet");
+        const L = leafletModule?.default || leafletModule;
+        if (canceled) return;
+
+        const container = document.getElementById(mapId);
+        if (!container) return;
+
+        // Lucknow default view
+        map = L.map(container, {
+          zoomControl: true,
+          attributionControl: true,
+        }).setView([26.8467, 80.9462], 11);
+
+        layer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "© OpenStreetMap",
+        });
+        layer.addTo(map);
+
+        const marker = L.circleMarker([26.8467, 80.9462], {
+          radius: 8,
+          color: "#1976d2",
+          weight: 3,
+          fillOpacity: 0.2,
+        }).addTo(map);
+
+        clickHandler = (e) => {
+          const lat = e?.latlng?.lat;
+          const lon = e?.latlng?.lng;
+          if (typeof lat !== "number" || typeof lon !== "number") return;
+          marker.setLatLng([lat, lon]);
+          onPick?.(lat, lon);
+        };
+
+        map.on("click", clickHandler);
+
+        // If it rendered while hidden or layout was shifting, invalidate once.
+        setTimeout(() => {
+          try {
+            map?.invalidateSize?.();
+          } catch {
+            // ignore
+          }
+        }, 0);
+      } catch {
+        onError?.("Map failed to load. Please use typing/autocomplete instead.");
+      }
+    };
+
+    init();
+
+    return () => {
+      canceled = true;
+      try {
+        if (map && clickHandler) map.off("click", clickHandler);
+        if (layer && map) map.removeLayer(layer);
+        if (map) map.remove();
+      } catch {
+        // ignore cleanup errors
+      }
+    };
+  }, [mapId, onPick, onError]);
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div style={{ fontSize: 12, color: "#4a6071", marginBottom: 6 }}>Click on the map to pick a location (it will fill this field).</div>
+      <div id={mapId} style={{ height: 240, width: "100%", borderRadius: 12, border: "1px solid #d1d9de", overflow: "hidden" }} />
     </div>
   );
 }
