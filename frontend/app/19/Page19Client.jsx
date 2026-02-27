@@ -178,10 +178,10 @@ function LocationInput({
           ) : null}
           {mapsHref ? (
             <a href={mapsHref} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>
-              Map
+              Open in Maps
             </a>
           ) : (
-            <span style={{ color: "#9aa7b2" }}>Map</span>
+            <span style={{ color: "#9aa7b2" }}>Open in Maps</span>
           )}
         </span>
       </label>
@@ -1006,7 +1006,7 @@ export default function Page19Client() {
       onChange={(e) => setForm((prev) => ({ ...prev, muhurtaCheck: e.target.checked }))}
       style={{ width: "18px", height: "18px" }}
     />
-    ✨ Add a Jyotisha Muhurta check for auspicious travel timing (Free Add-on)
+    Add a Jyotisha Muhurta check for auspicious travel timing (Free Add-on)
   </label>
   
                     {/* THIS IS THE MAGIC PART: It only shows if muhurtaCheck is true! */}
