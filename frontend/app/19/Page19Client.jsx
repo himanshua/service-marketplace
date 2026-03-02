@@ -1487,9 +1487,9 @@ export default function Page19Client() {
                               </label>
                               <select
                                 id={`tour-cat-${pkg.id}`}
-                                value={String(req.category || "SUV")}
+                                value={String(req.category || "Hatchback (Toyota Glanza)")}
                                 onChange={(e) => {
-                                  const next = e?.target?.value ?? "SUV";
+                                  const next = e?.target?.value ?? "Hatchback (Toyota Glanza)";
                                   setTourRequestById((prev) => ({
                                     ...prev,
                                     [pkg.id]: { ...((prev && prev[pkg.id]) || {}), category: next },
@@ -1564,7 +1564,7 @@ export default function Page19Client() {
                               const partySize = String(req.partySize || "").trim();
                               const tourDate = String(req.tourDate || "").trim();
                               const startTime = String(req.startTime || "").trim();
-                              const category = String(req.category || "SUV").trim();
+                              const category = String(req.category || "Hatchback (Toyota Glanza)").trim();
                               const packageNotes = String(req.notes || "").trim();
 
                               setForm((prev) => ({
@@ -1585,7 +1585,7 @@ export default function Page19Client() {
                                   `TOUR REQUEST: ${pkg.title} (${pkg.durationLabel})`,
                                   "Duration: 1 day (extra days: additional payment)",
                                   `Transportation: Private Transportation`,
-                                  `Category: ${category || "SUV"}`,
+                                  `Category: ${category || "Hatchback (Toyota Glanza)"}`,
                                   partySize ? `Party size: ${partySize}` : null,
                                   tourDate ? `Tour date: ${tourDate}` : null,
                                   startTime ? `Start time: ${startTime}` : null,
