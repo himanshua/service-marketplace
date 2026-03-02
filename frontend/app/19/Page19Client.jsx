@@ -568,6 +568,18 @@ function addMinutes(date, minutes) {
   return d;
 }
 
+function roundMoney(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 100) / 100;
+}
+
+function formatUsdLine(amount) {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return "$ 0.00 USD";
+  return `$ ${n.toFixed(2)} USD`;
+}
+
 function TimeField({ id, label, value, onChange, required, presets = [], compact }) {
   const sizeStyle = compact
     ? { padding: 8, borderRadius: 8 }
@@ -812,6 +824,29 @@ export default function Page19Client() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const TOUR_DEPOSIT_PERCENT = 0.1;
+  const tourPackages = useMemo(
+    () => [
+      {
+        id: "tour-12h",
+        priceUsd: 128.4,
+        durationLabel: "12 hours",
+        title: "Private Tour (Full Day)",
+      },
+      {
+        id: "tour-10h",
+        priceUsd: 128.4,
+        durationLabel: "10 hours",
+        title: "Private Tour (10 Hours)",
+      },
+    ],
+    []
+  );
+
+  const [paypalBusyPackageId, setPaypalBusyPackageId] = useState("");
+  const [paypalNotice, setPaypalNotice] = useState("");
+  const [paypalError, setPaypalError] = useState("");
+
   const whatsappBookingHref = useMemo(() => {
     const text = buildWhatsappBookingText(form);
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
@@ -821,6 +856,158 @@ export default function Page19Client() {
     const body = buildSmsBookingText(form);
     return `${SMS_LINK}?body=${encodeURIComponent(body)}`;
   }, [form]);
+
+  const createTourDepositPayPalOrder = async (pkg) => {
+    if (typeof window === "undefined") throw new Error("PayPal checkout is only available in the browser.");
+    const deposit = roundMoney(Number(pkg?.priceUsd || 0) * TOUR_DEPOSIT_PERCENT);
+    if (!deposit) throw new Error("Deposit amount is invalid.");
+
+    const urlBase = new URL(window.location.href);
+    urlBase.searchParams.delete("token");
+    urlBase.searchParams.delete("PayerID");
+    urlBase.searchParams.delete("payerId");
+
+    const returnUrl = new URL(urlBase.toString());
+    returnUrl.searchParams.set("paypal", "success");
+    returnUrl.searchParams.set("package", String(pkg?.id || ""));
+    returnUrl.hash = "";
+
+    const cancelUrl = new URL(urlBase.toString());
+    cancelUrl.searchParams.set("paypal", "cancel");
+    cancelUrl.searchParams.set("package", String(pkg?.id || ""));
+    cancelUrl.hash = "";
+
+    const descriptionParts = [
+      "Tour booking deposit (10%)",
+      pkg?.title ? `Package: ${pkg.title}` : null,
+      form?.pickup ? `Pickup: ${String(form.pickup).trim()}` : null,
+      form?.drop ? `Drop: ${String(form.drop).trim()}` : null,
+      form?.date ? `Date: ${String(form.date).trim()}` : null,
+    ].filter(Boolean);
+
+    const payload = {
+      amount: deposit.toFixed(2),
+      currency: "USD",
+      intent: "CAPTURE",
+      description: descriptionParts.join(" | "),
+      returnUrl: returnUrl.toString(),
+      cancelUrl: cancelUrl.toString(),
+      metadata: {
+        product: "tour-deposit",
+        packageId: String(pkg?.id || ""),
+        packageTitle: String(pkg?.title || ""),
+        fullPriceUsd: String(Number(pkg?.priceUsd || 0).toFixed(2)),
+        depositPercent: String(TOUR_DEPOSIT_PERCENT),
+      },
+    };
+
+    const response = await fetch(`${API}/api/paypal/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const raw = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+
+    if (!response.ok || !data?.id) {
+      console.error("Create PayPal order failed:", { status: response.status, body: raw });
+      throw new Error(data?.error || `Unable to create a PayPal order right now (HTTP ${response.status}).`);
+    }
+
+    const approveUrl = Array.isArray(data?.links)
+      ? data.links.find((l) => l?.rel === "approve")?.href
+      : "";
+    if (!approveUrl) throw new Error("PayPal approval link not found.");
+
+    return { orderId: data.id, approveUrl };
+  };
+
+  const captureTourPayPalOrder = async (orderId) => {
+    const response = await fetch(`${API}/api/paypal/order/${encodeURIComponent(orderId)}/capture`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        metadata: {
+          product: "tour-deposit",
+          source: "page-19",
+        },
+      }),
+    });
+
+    const raw = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+
+    if (!response.ok || !data) {
+      console.error("Capture PayPal order failed:", { status: response.status, body: raw });
+      throw new Error(data?.error || `Unable to capture the PayPal order right now (HTTP ${response.status}).`);
+    }
+
+    return data;
+  };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const paypalState = params.get("paypal");
+    const token = params.get("token");
+
+    if (paypalState === "cancel") {
+      setPaypalNotice("Payment cancelled. You can still submit a booking request below.");
+      setPaypalError("");
+      params.delete("paypal");
+      params.delete("token");
+      params.delete("PayerID");
+      params.delete("payerId");
+      const cleaned =
+        window.location.pathname +
+        (params.toString() ? "?" + params.toString() : "") +
+        (window.location.hash || "");
+      window.history.replaceState({}, "", cleaned);
+      return;
+    }
+
+    if (!token) return;
+    let canceled = false;
+
+    (async () => {
+      try {
+        setPaypalError("");
+        setPaypalNotice("Finalizing your PayPal deposit…");
+        await captureTourPayPalOrder(token);
+        if (canceled) return;
+        setPaypalNotice("Deposit received. Thank you — please submit your booking details in the form below.");
+      } catch (err) {
+        if (canceled) return;
+        setPaypalError(err?.message || "Unable to finalize the PayPal payment.");
+        setPaypalNotice("");
+      } finally {
+        params.delete("paypal");
+        params.delete("token");
+        params.delete("PayerID");
+        params.delete("payerId");
+        const cleaned =
+          window.location.pathname +
+          (params.toString() ? "?" + params.toString() : "") +
+          (window.location.hash || "");
+        window.history.replaceState({}, "", cleaned);
+      }
+    })();
+
+    return () => {
+      canceled = true;
+    };
+  }, []);
 
   const updateField = (key) => (event) => {
     const value = event?.target?.value ?? "";
@@ -1236,6 +1423,92 @@ export default function Page19Client() {
               <div style={{ marginTop: 10, fontSize: 13, color: "#4a6071" }}>
                 Tip: In the booking form, select <strong>Outstation Trip</strong> and write your multi‑day plan (cities + dates + number of travelers) in <strong>Notes</strong>.
               </div>
+
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 8 }}>Sample Tour Packages (PayPal deposit)</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+                  {tourPackages.map((pkg) => {
+                    const deposit = roundMoney(Number(pkg.priceUsd) * TOUR_DEPOSIT_PERCENT);
+                    const busy = paypalBusyPackageId === pkg.id;
+                    return (
+                      <div key={pkg.id} style={{ padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                        <div style={{ fontSize: 22, fontWeight: 950, color: "#1f2a44" }}>{formatUsdLine(pkg.priceUsd)}</div>
+                        <div style={{ marginTop: 4, fontWeight: 900, color: "#0d366e" }}>Book with a 10% deposit ({formatUsdLine(deposit)})</div>
+
+                        <div style={{ marginTop: 10, color: "#1f2a44", lineHeight: 1.65 }}>
+                          <div style={{ fontWeight: 900 }}>{pkg.durationLabel}</div>
+                          <div>Private transportation</div>
+                          <div>Private tour for 1-2 people</div>
+                        </div>
+
+                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12, alignItems: "center" }}>
+                          <a
+                            href="#ride-form"
+                            style={{
+                              display: "inline-block",
+                              padding: "10px 12px",
+                              borderRadius: 10,
+                              border: "1px solid #0d47a1",
+                              background: "#0d47a1",
+                              color: "#fff",
+                              fontWeight: 900,
+                              textDecoration: "none",
+                            }}
+                          >
+                            Request Booking
+                          </a>
+
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                              setPaypalError("");
+                              setPaypalNotice("");
+                              setPaypalBusyPackageId(pkg.id);
+                              try {
+                                const { approveUrl } = await createTourDepositPayPalOrder(pkg);
+                                window.location.href = approveUrl;
+                              } catch (err) {
+                                setPaypalError(err?.message || "Unable to start PayPal checkout.");
+                              } finally {
+                                setPaypalBusyPackageId("");
+                              }
+                            }}
+                            style={{
+                              padding: "10px 12px",
+                              borderRadius: 10,
+                              border: "1px solid #d1d9de",
+                              background: "#fff",
+                              color: "#1f2a44",
+                              fontWeight: 950,
+                              cursor: busy ? "not-allowed" : "pointer",
+                            }}
+                          >
+                            {busy ? "Opening PayPal…" : "Pay 10% deposit (PayPal)"}
+                          </button>
+                        </div>
+
+                        <div style={{ marginTop: 10, fontSize: 13, color: "#4a6071" }}>
+                          <a href="/terms" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                            View our cancellation policy
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {paypalNotice ? (
+                  <div style={{ marginTop: 10, padding: 10, borderRadius: 10, border: "1px solid #d9e8ff", background: "#fff", color: "#274153" }}>
+                    {paypalNotice}
+                  </div>
+                ) : null}
+                {paypalError ? (
+                  <div style={{ marginTop: 10, padding: 10, borderRadius: 10, border: "1px solid #ffd1d1", background: "#fff5f5", color: "crimson" }}>
+                    {paypalError}
+                  </div>
+                ) : null}
+              </div>
             </div>
 
             <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
@@ -1270,7 +1543,7 @@ export default function Page19Client() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ width: "100%", padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
+              <div id="ride-form" style={{ width: "100%", padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
                 <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Book a Ride</h2>
 
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
