@@ -832,16 +832,26 @@ export default function Page19Client() {
         priceUsd: 128.4,
         durationLabel: "12 hours",
         title: "Private Tour (Full Day)",
+        enableDeposit: true,
       },
       {
         id: "tour-10h",
         priceUsd: 128.4,
         durationLabel: "10 hours",
         title: "Private Tour (10 Hours)",
+        enableDeposit: true,
+      },
+      {
+        id: "tour-4h",
+        durationLabel: "4 hours",
+        title: "Private Tour (4 Hours)",
+        enableDeposit: false,
       },
     ],
     []
   );
+
+  const [tourRequestById, setTourRequestById] = useState(() => ({}));
 
   const [paypalBusyPackageId, setPaypalBusyPackageId] = useState("");
   const [paypalNotice, setPaypalNotice] = useState("");
@@ -859,6 +869,7 @@ export default function Page19Client() {
 
   const createTourDepositPayPalOrder = async (pkg) => {
     if (typeof window === "undefined") throw new Error("PayPal checkout is only available in the browser.");
+    if (!pkg?.enableDeposit) throw new Error("This package is request-only. Submit a booking request first.");
     const deposit = roundMoney(Number(pkg?.priceUsd || 0) * TOUR_DEPOSIT_PERCENT);
     if (!deposit) throw new Error("Deposit amount is invalid.");
 
@@ -1430,10 +1441,20 @@ export default function Page19Client() {
                   {tourPackages.map((pkg) => {
                     const deposit = roundMoney(Number(pkg.priceUsd) * TOUR_DEPOSIT_PERCENT);
                     const busy = paypalBusyPackageId === pkg.id;
+                    const req = tourRequestById?.[pkg.id] || {};
                     return (
                       <div key={pkg.id} style={{ padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
-                        <div style={{ fontSize: 22, fontWeight: 950, color: "#1f2a44" }}>{formatUsdLine(pkg.priceUsd)}</div>
-                        <div style={{ marginTop: 4, fontWeight: 900, color: "#0d366e" }}>Book with a 10% deposit ({formatUsdLine(deposit)})</div>
+                        {typeof pkg.priceUsd === "number" ? (
+                          <div style={{ fontSize: 22, fontWeight: 950, color: "#1f2a44" }}>{formatUsdLine(pkg.priceUsd)}</div>
+                        ) : (
+                          <div style={{ fontSize: 22, fontWeight: 950, color: "#1f2a44" }}>Request Booking</div>
+                        )}
+
+                        {pkg.enableDeposit && typeof pkg.priceUsd === "number" ? (
+                          <div style={{ marginTop: 4, fontWeight: 900, color: "#0d366e" }}>Book with a 10% deposit ({formatUsdLine(deposit)})</div>
+                        ) : (
+                          <div style={{ marginTop: 4, fontWeight: 900, color: "#0d366e" }}>Request booking first (price confirmation on WhatsApp)</div>
+                        )}
 
                         <div style={{ marginTop: 10, color: "#1f2a44", lineHeight: 1.65 }}>
                           <div style={{ fontWeight: 900 }}>{pkg.durationLabel}</div>
@@ -1441,9 +1462,123 @@ export default function Page19Client() {
                           <div>Private tour for 1-2 people</div>
                         </div>
 
+                        <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                            <div>
+                              <label htmlFor={`tour-party-${pkg.id}`} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                                Your party size
+                              </label>
+                              <input
+                                id={`tour-party-${pkg.id}`}
+                                inputMode="numeric"
+                                value={String(req.partySize || "")}
+                                onChange={(e) => {
+                                  const next = e?.target?.value ?? "";
+                                  setTourRequestById((prev) => ({
+                                    ...prev,
+                                    [pkg.id]: { ...((prev && prev[pkg.id]) || {}), partySize: next },
+                                  }));
+                                }}
+                                placeholder="e.g. 2"
+                                style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor={`tour-cat-${pkg.id}`} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                                Category
+                              </label>
+                              <select
+                                id={`tour-cat-${pkg.id}`}
+                                value={String(req.category || "SUV")}
+                                onChange={(e) => {
+                                  const next = e?.target?.value ?? "SUV";
+                                  setTourRequestById((prev) => ({
+                                    ...prev,
+                                    [pkg.id]: { ...((prev && prev[pkg.id]) || {}), category: next },
+                                  }));
+                                }}
+                                style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                              >
+                                <option value="Sedan">Sedan</option>
+                                <option value="SUV">SUV</option>
+                                <option value="Van">Van</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                            <div>
+                              <DateField
+                                id={`tour-date-${pkg.id}`}
+                                label="Tour date"
+                                value={String(req.tourDate || "")}
+                                onChange={(next) => {
+                                  setTourRequestById((prev) => ({
+                                    ...prev,
+                                    [pkg.id]: { ...((prev && prev[pkg.id]) || {}), tourDate: next },
+                                  }));
+                                }}
+                                min={todayIso}
+                                compact
+                              />
+                            </div>
+                            <div>
+                              <TimeField
+                                id={`tour-time-${pkg.id}`}
+                                label="Start time"
+                                value={String(req.startTime || "")}
+                                onChange={(next) => {
+                                  setTourRequestById((prev) => ({
+                                    ...prev,
+                                    [pkg.id]: { ...((prev && prev[pkg.id]) || {}), startTime: next },
+                                  }));
+                                }}
+                                compact
+                              />
+                            </div>
+                          </div>
+                        </div>
+
                         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12, alignItems: "center" }}>
-                          <a
-                            href="#ride-form"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const partySize = String(req.partySize || "").trim();
+                              const tourDate = String(req.tourDate || "").trim();
+                              const startTime = String(req.startTime || "").trim();
+                              const category = String(req.category || "SUV").trim();
+
+                              setForm((prev) => ({
+                                ...prev,
+                                tripType: "Local Sightseeing",
+                                passengers: partySize || prev.passengers,
+                                date: tourDate || prev.date,
+                                time: startTime || prev.time,
+                                vehicle:
+                                  category === "SUV"
+                                    ? "SUV (Partner car)"
+                                    : category === "Sedan"
+                                      ? "Sedan (Partner car)"
+                                      : prev.vehicle,
+                                message: [
+                                  `TOUR REQUEST: ${pkg.title} (${pkg.durationLabel})`,
+                                  `Transportation: Private Transportation`,
+                                  `Category: ${category || "SUV"}`,
+                                  partySize ? `Party size: ${partySize}` : null,
+                                  tourDate ? `Tour date: ${tourDate}` : null,
+                                  startTime ? `Start time: ${startTime}` : null,
+                                  prev.message ? `Notes: ${prev.message}` : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join("\n"),
+                              }));
+
+                              try {
+                                document.getElementById("ride-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                              } catch {
+                                // ignore
+                              }
+                            }}
                             style={{
                               display: "inline-block",
                               padding: "10px 12px",
@@ -1453,39 +1588,42 @@ export default function Page19Client() {
                               color: "#fff",
                               fontWeight: 900,
                               textDecoration: "none",
+                              cursor: "pointer",
                             }}
                           >
                             Request Booking
-                          </a>
-
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={async () => {
-                              setPaypalError("");
-                              setPaypalNotice("");
-                              setPaypalBusyPackageId(pkg.id);
-                              try {
-                                const { approveUrl } = await createTourDepositPayPalOrder(pkg);
-                                window.location.href = approveUrl;
-                              } catch (err) {
-                                setPaypalError(err?.message || "Unable to start PayPal checkout.");
-                              } finally {
-                                setPaypalBusyPackageId("");
-                              }
-                            }}
-                            style={{
-                              padding: "10px 12px",
-                              borderRadius: 10,
-                              border: "1px solid #d1d9de",
-                              background: "#fff",
-                              color: "#1f2a44",
-                              fontWeight: 950,
-                              cursor: busy ? "not-allowed" : "pointer",
-                            }}
-                          >
-                            {busy ? "Opening PayPal…" : "Pay 10% deposit (PayPal)"}
                           </button>
+
+                          {pkg.enableDeposit ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setPaypalError("");
+                                setPaypalNotice("");
+                                setPaypalBusyPackageId(pkg.id);
+                                try {
+                                  const { approveUrl } = await createTourDepositPayPalOrder(pkg);
+                                  window.location.href = approveUrl;
+                                } catch (err) {
+                                  setPaypalError(err?.message || "Unable to start PayPal checkout.");
+                                } finally {
+                                  setPaypalBusyPackageId("");
+                                }
+                              }}
+                              style={{
+                                padding: "10px 12px",
+                                borderRadius: 10,
+                                border: "1px solid #d1d9de",
+                                background: "#fff",
+                                color: "#1f2a44",
+                                fontWeight: 950,
+                                cursor: busy ? "not-allowed" : "pointer",
+                              }}
+                            >
+                              {busy ? "Opening PayPal…" : "Pay 10% deposit (PayPal)"}
+                            </button>
+                          ) : null}
                         </div>
 
                         <div style={{ marginTop: 10, fontSize: 13, color: "#4a6071" }}>
@@ -1496,6 +1634,31 @@ export default function Page19Client() {
                       </div>
                     );
                   })}
+                </div>
+
+                <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                  <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 6 }}>Transportation Details</div>
+                  <div style={{ color: "#1f2a44", lineHeight: 1.75 }}>
+                    <div><strong>Type:</strong> Private Transportation / <strong>Category:</strong> Suv</div>
+                    <div>* Luxury A/C comfortable Car with a professional chauffeur.</div>
+                    <div>* Sedan type car up to 2 people.</div>
+                    <div>* SUV type car up to 4 people.</div>
+                    <div>* Van, more than 5 people.</div>
+                  </div>
+                </div>
+
+                <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                  <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 6 }}>What's included</div>
+                  <div style={{ color: "#1f2a44", lineHeight: 1.75 }}>
+                    <div><strong>Other:</strong> Luxury A/C comfortable car with a professional chauffeur.</div>
+                    <div>* Mineral water.</div>
+                    <div>* Toll tax</div>
+                    <div>* Parking & state tax of UP, RAJASTHAN, HARAYANA.</div>
+                    <div>* all the other applicable taxes.</div>
+                    <div>* Pick up and Drop at Airport.</div>
+                    <div>* Driver fees and allowance.</div>
+                    <div>* Wi-Fi in Car.</div>
+                  </div>
                 </div>
 
                 {paypalNotice ? (
