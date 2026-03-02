@@ -1179,6 +1179,50 @@ export default function Page19Client() {
             </p>
 
             <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+              <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Premium Multi‑Day Driver‑Guide (India & Nepal) — ToursByLocals / GoWithGuide Style</h3>
+              <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
+                If you’re an international traveler or planning a premium, multi‑day journey, I can work as your <strong>dedicated driver‑guide</strong> and help you
+                build a safe, precise itinerary across India and Nepal (subject to local rules and route feasibility).
+              </p>
+              <ul style={{ margin: "10px 0 0 18px", color: "#1f2a44", lineHeight: 1.7 }}>
+                <li><strong>High-end overland tours:</strong> multi-day planning, daily routing, hotel-to-hotel logistics</li>
+                <li><strong>Vehicle options:</strong> access to both <strong>white plate</strong> and <strong>commercial yellow plate</strong> vehicles (as needed)</li>
+                <li><strong>Experienced hill driving:</strong> mountain & hill routes (e.g., Nainital and Kathmandu region)</li>
+                <li><strong>Identity & compliance:</strong> Indian passport holder with a valid driver license; international guests welcome</li>
+                <li><strong>Safety-first support:</strong> government-vetted security licensing (availability depends on local laws and client needs)</li>
+              </ul>
+              <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "1fr", gap: 10 }}>
+                <div style={{ padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                  <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>My Bio (submitted to ToursByLocals — profile pending)</div>
+                  <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
+                    “Welcome to South Asia! I am a 43-year-old professional driver-guide specializing in high-end, multi-day overland tours across India and Nepal.
+                    With a background in computer engineering, I design and execute complex itineraries with absolute precision. Travel in the crisp comfort of my
+                    private Toyota Glanza from the streets of Mumbai and Delhi to the valleys of Kathmandu. As a government-vetted security license holder,
+                    providing a highly safe, reliable, and seamless journey is my top priority. Let's build your perfect expedition.”
+                  </p>
+                  <div style={{ marginTop: 8, fontSize: 13, color: "#4a6071" }}>
+                    Platform link: <a href="https://toursbylocals.com/become-a-tour-guide" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>toursbylocals.com/become-a-tour-guide</a>
+                  </div>
+                </div>
+
+                <div style={{ padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                  <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>My Bio (submitted to GoWithGuide — profile pending)</div>
+                  <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
+                    “Hello, I am Himanshu, based in Lucknow, Uttar Pradesh, India. I am available to personally guide your upcoming tour through India and Nepal.
+                    I offer comprehensive travel support, which includes acting as your dedicated guide, providing private transportation in my personal vehicle,
+                    and ensuring your utmost protection with licensed armed security. Thank you.”
+                  </p>
+                  <div style={{ marginTop: 8, fontSize: 13, color: "#4a6071" }}>
+                    Platform: GoWithGuide.com
+                  </div>
+                </div>
+              </div>
+              <div style={{ marginTop: 10, fontSize: 13, color: "#4a6071" }}>
+                <strong>Tier 1 platforms (premium & multi-day travel):</strong> ToursByLocals + GoWithGuide.com
+              </div>
+            </div>
+
+            <div style={{ marginTop: 10, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
               <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Your Local Ola/Uber — in Budget (Private Car)</h3>
               <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
                 If you want an Ola/Uber-like experience but prefer a <strong>clean private car</strong> with direct coordination, this booking form is for you.
