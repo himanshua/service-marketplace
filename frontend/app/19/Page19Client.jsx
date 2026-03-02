@@ -216,20 +216,60 @@ function LocationInput({
         </span>
       </label>
 
-      <input
-        id={id}
-        value={query}
-        onChange={(e) => {
-          const next = e?.target?.value ?? "";
-          setQuery(next);
-          onChange(next);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        placeholder={placeholder}
-        autoComplete="off"
-        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
-      />
+      <div style={{ position: "relative" }}>
+        <input
+          id={id}
+          value={query}
+          onChange={(e) => {
+            const next = e?.target?.value ?? "";
+            setQuery(next);
+            onChange(next);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          placeholder={placeholder}
+          autoComplete="off"
+          style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+        />
+
+        {open && (loading || suggestions.length > 0) ? (
+          <div
+            style={{
+              position: "absolute",
+              top: "100%",
+              left: 0,
+              right: 0,
+              background: "#fff",
+              border: "1px solid #d1d9de",
+              borderRadius: 12,
+              marginTop: 8,
+              boxShadow: "0 10px 22px rgba(0,0,0,0.12)",
+              zIndex: 50,
+              overflow: "hidden",
+            }}
+          >
+            {loading ? <div style={{ padding: 10, color: "#4a6071" }}>Searching…</div> : null}
+            {suggestions.map((s) => (
+              <div
+                key={s.placeId + s.displayName}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(s.displayName);
+                }}
+                style={{
+                  padding: "10px 12px",
+                  cursor: "pointer",
+                  borderTop: "1px solid #eef2f6",
+                  color: "#1f2a44",
+                  lineHeight: 1.4,
+                }}
+              >
+                {s.displayName}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       {mapOpen ? (
         <InlineLeafletPicker
@@ -262,46 +302,6 @@ function LocationInput({
       ) : null}
 
       {geoError ? <div style={{ marginTop: 6, fontSize: 12, color: "crimson" }}>{geoError}</div> : null}
-
-      {open && (loading || suggestions.length > 0) ? (
-        <div
-          style={{
-            position: "absolute",
-            top: "100%",
-            left: 0,
-            right: 0,
-            background: "#fff",
-            border: "1px solid #d1d9de",
-            borderRadius: 12,
-            marginTop: 8,
-            boxShadow: "0 10px 22px rgba(0,0,0,0.12)",
-            zIndex: 50,
-            overflow: "hidden",
-          }}
-        >
-          {loading ? (
-            <div style={{ padding: 10, color: "#4a6071" }}>Searching…</div>
-          ) : null}
-          {suggestions.map((s) => (
-            <div
-              key={s.placeId + s.displayName}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(s.displayName);
-              }}
-              style={{
-                padding: "10px 12px",
-                cursor: "pointer",
-                borderTop: "1px solid #eef2f6",
-                color: "#1f2a44",
-                lineHeight: 1.4,
-              }}
-            >
-              {s.displayName}
-            </div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -556,7 +556,7 @@ function TimeField({ id, label, value, onChange, required, presets = [], compact
         type="time"
         value={String(value || "")}
         onChange={(e) => onChange(e?.target?.value ?? "")}
-        style={{ width: "100%", border: "1px solid #d1d9de", ...sizeStyle }}
+        style={{ width: "100%", border: "1px solid #d1d9de", boxSizing: "border-box", height: compact ? 40 : 42, ...sizeStyle }}
       />
 
       {presets?.length ? (
@@ -1343,7 +1343,7 @@ export default function Page19Client() {
                             type="time"
                             value={form.tob}
                             onChange={updateField("tob")}
-                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
+                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de", boxSizing: "border-box", height: 40 }}
                           />
                           <LocationInput
                             id="enq-birth-city"
@@ -1458,12 +1458,12 @@ export default function Page19Client() {
                   <img
                     src="/images/Travel1.jpg"
                     alt="Himanshu Tiwari — private car booking contact"
-                    style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
+                    style={{ width: "100%", height: 200, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
                   />
                   <img
                     src="/images/Travel6.jpg"
                     alt="Toyota Glanza car"
-                    style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
+                    style={{ width: "100%", height: 200, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
                   />
                 </div>
 
