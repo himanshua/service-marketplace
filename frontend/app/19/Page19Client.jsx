@@ -1500,7 +1500,6 @@ export default function Page19Client() {
                                 <option value="Hatchback (Toyota Glanza)">Hatchback (Toyota Glanza)</option>
                                 <option value="Sedan">Sedan</option>
                                 <option value="SUV">SUV</option>
-                                <option value="Van">Van</option>
                               </select>
                             </div>
                           </div>
