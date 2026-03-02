@@ -436,6 +436,92 @@ function normalizeDateInput(raw) {
   return value;
 }
 
+function toLocalISODate(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function DateField({ id, label, value, onChange, required, min, max, presets = [], compact }) {
+  const normalizedValue = useMemo(() => {
+    const v = normalizeDateInput(value);
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "";
+  }, [value]);
+
+  const sizeStyle = compact
+    ? { padding: 8, borderRadius: 8 }
+    : { padding: 10, borderRadius: 10 };
+
+  return (
+    <div>
+      {label ? (
+        <label htmlFor={id} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+          {label}
+          {required ? "*" : ""}
+        </label>
+      ) : null}
+
+      <input
+        id={id}
+        type="date"
+        value={normalizedValue}
+        min={min || undefined}
+        max={max || undefined}
+        onChange={(e) => {
+          const next = normalizeDateInput(e?.target?.value);
+          onChange(next);
+        }}
+        onBlur={(e) => {
+          const next = normalizeDateInput(e?.target?.value);
+          if (next !== value) onChange(next);
+        }}
+        style={{ width: "100%", border: "1px solid #d1d9de", ...sizeStyle }}
+      />
+
+      {presets?.length ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+          {presets.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => onChange(p.value)}
+              style={{
+                padding: "6px 10px",
+                borderRadius: 999,
+                border: "1px solid #d1d9de",
+                background: "#fff",
+                cursor: "pointer",
+                fontWeight: 800,
+                color: "#1f2a44",
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            style={{
+              padding: "6px 10px",
+              borderRadius: 999,
+              border: "1px solid #d1d9de",
+              background: "#fff",
+              cursor: "pointer",
+              fontWeight: 800,
+              color: "#4a6071",
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function isSupportedDateInput(raw) {
   const value = String(raw || "").trim();
   if (!value) return true;
@@ -612,6 +698,9 @@ export default function Page19Client() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const todayIso = useMemo(() => toLocalISODate(new Date()), []);
+  const tomorrowIso = useMemo(() => toLocalISODate(new Date(Date.now() + 24 * 60 * 60 * 1000)), []);
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
@@ -636,7 +725,7 @@ export default function Page19Client() {
       return;
     }
     if (!isSupportedDateInput(form.date)) {
-      setError("Please enter date as YYYY-MM-DD or DD/MM/YYYY.");
+      setError("Please select a valid travel date.");
       return;
     }
 
@@ -1104,21 +1193,16 @@ export default function Page19Client() {
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
                     <div>
-                      <label htmlFor="enq-date" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
-                        Date
-                      </label>
-                      <input
+                      <DateField
                         id="enq-date"
-                        type="text"
+                        label="Date"
                         value={form.date}
-                        onChange={updateField("date")}
-                        onBlur={(e) => {
-                          const next = normalizeDateInput(e?.target?.value);
-                          if (next !== form.date) setForm((prev) => ({ ...prev, date: next }));
-                        }}
-                        inputMode="numeric"
-                        placeholder="DD/MM/YYYY or YYYY-MM-DD"
-                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                        onChange={(next) => setForm((prev) => ({ ...prev, date: next }))}
+                        min={todayIso}
+                        presets={[
+                          { label: "Today", value: todayIso },
+                          { label: "Tomorrow", value: tomorrowIso },
+                        ]}
                       />
                     </div>
                     <div>
@@ -1164,12 +1248,13 @@ export default function Page19Client() {
                           To calculate the safest and most auspicious travel window, please share your birth details:
                         </p>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                          <input
-                            type="text"
-                            placeholder="DOB (DD/MM/YYYY)"
+                          <DateField
+                            id="enq-dob"
+                            label="DOB"
                             value={form.dob}
-                            onChange={updateField("dob")}
-                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de" }}
+                            onChange={(next) => setForm((prev) => ({ ...prev, dob: next }))}
+                            max={todayIso}
+                            compact
                           />
                           <input
                             type="time"
