@@ -1497,6 +1497,7 @@ export default function Page19Client() {
                                 }}
                                 style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
                               >
+                                <option value="Hatchback (Toyota Glanza)">Hatchback (Toyota Glanza)</option>
                                 <option value="Sedan">Sedan</option>
                                 <option value="SUV">SUV</option>
                                 <option value="Van">Van</option>
@@ -1535,6 +1536,26 @@ export default function Page19Client() {
                               />
                             </div>
                           </div>
+
+                          <div>
+                            <label htmlFor={`tour-notes-${pkg.id}`} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                              Notes (days, places, special request)
+                            </label>
+                            <textarea
+                              id={`tour-notes-${pkg.id}`}
+                              value={String(req.notes || "")}
+                              onChange={(e) => {
+                                const next = e?.target?.value ?? "";
+                                setTourRequestById((prev) => ({
+                                  ...prev,
+                                  [pkg.id]: { ...((prev && prev[pkg.id]) || {}), notes: next },
+                                }));
+                              }}
+                              placeholder="Example: 3 days total (extra days payment). Delhi → Agra → Jaipur. Pickup hotel 9:00 AM."
+                              rows={2}
+                              style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                            />
+                          </div>
                         </div>
 
                         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12, alignItems: "center" }}>
@@ -1545,6 +1566,7 @@ export default function Page19Client() {
                               const tourDate = String(req.tourDate || "").trim();
                               const startTime = String(req.startTime || "").trim();
                               const category = String(req.category || "SUV").trim();
+                              const packageNotes = String(req.notes || "").trim();
 
                               setForm((prev) => ({
                                 ...prev,
@@ -1553,7 +1575,9 @@ export default function Page19Client() {
                                 date: tourDate || prev.date,
                                 time: startTime || prev.time,
                                 vehicle:
-                                  category === "SUV"
+                                  category === "Hatchback (Toyota Glanza)"
+                                    ? "Toyota Glanza (Himanshu)"
+                                    : category === "SUV"
                                     ? "SUV (Partner car)"
                                     : category === "Sedan"
                                       ? "Sedan (Partner car)"
@@ -1566,6 +1590,7 @@ export default function Page19Client() {
                                   partySize ? `Party size: ${partySize}` : null,
                                   tourDate ? `Tour date: ${tourDate}` : null,
                                   startTime ? `Start time: ${startTime}` : null,
+                                  packageNotes ? `Package notes: ${packageNotes}` : null,
                                   prev.message ? `Notes: ${prev.message}` : null,
                                 ]
                                   .filter(Boolean)
@@ -1640,6 +1665,7 @@ export default function Page19Client() {
                   <div style={{ color: "#1f2a44", lineHeight: 1.75 }}>
                     <div><strong>Type:</strong> Private Transportation / <strong>Category:</strong> Suv</div>
                     <div>* Luxury A/C comfortable Car with a professional chauffeur.</div>
+                    <div>* Hatchback (Toyota Glanza) up to 2 people.</div>
                     <div>* Sedan type car up to 2 people.</div>
                     <div>* SUV type car up to 4 people.</div>
                     <div>* Van, more than 5 people.</div>
