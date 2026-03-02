@@ -723,6 +723,14 @@ export default function Page19Client() {
         alt: "Himanshu Tiwari — private car booking contact in Lucknow",
       },
       {
+        src: "/images/Travel2.jpg",
+        alt: "Lucknow private car booking — travel photo 2",
+      },
+      {
+        src: "/images/Travel3.jpg",
+        alt: "Lucknow private car booking — travel photo 3",
+      },
+      {
         src: "/images/Travel5.jpg",
         alt: "Lucknow Airport (Amausi/LKO) private car pickup",
       },
