@@ -522,6 +522,84 @@ function DateField({ id, label, value, onChange, required, min, max, presets = [
   );
 }
 
+function toLocalHHMM(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function addMinutes(date, minutes) {
+  const d = date instanceof Date ? new Date(date.getTime()) : new Date(date);
+  if (Number.isNaN(d.getTime())) return new Date();
+  d.setMinutes(d.getMinutes() + Number(minutes || 0));
+  return d;
+}
+
+function TimeField({ id, label, value, onChange, required, presets = [], compact }) {
+  const sizeStyle = compact
+    ? { padding: 8, borderRadius: 8 }
+    : { padding: 10, borderRadius: 10 };
+
+  return (
+    <div>
+      {label ? (
+        <label htmlFor={id} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+          {label}
+          {required ? "*" : ""}
+        </label>
+      ) : null}
+
+      <input
+        id={id}
+        type="time"
+        value={String(value || "")}
+        onChange={(e) => onChange(e?.target?.value ?? "")}
+        style={{ width: "100%", border: "1px solid #d1d9de", ...sizeStyle }}
+      />
+
+      {presets?.length ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+          {presets.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => onChange(p.value)}
+              style={{
+                padding: "6px 10px",
+                borderRadius: 999,
+                border: "1px solid #d1d9de",
+                background: "#fff",
+                cursor: "pointer",
+                fontWeight: 800,
+                color: "#1f2a44",
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            style={{
+              padding: "6px 10px",
+              borderRadius: 999,
+              border: "1px solid #d1d9de",
+              background: "#fff",
+              cursor: "pointer",
+              fontWeight: 800,
+              color: "#4a6071",
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function isSupportedDateInput(raw) {
   const value = String(raw || "").trim();
   if (!value) return true;
@@ -700,6 +778,14 @@ export default function Page19Client() {
 
   const todayIso = useMemo(() => toLocalISODate(new Date()), []);
   const tomorrowIso = useMemo(() => toLocalISODate(new Date(Date.now() + 24 * 60 * 60 * 1000)), []);
+  const timePresets = useMemo(() => {
+    const now = new Date();
+    return [
+      { label: "Now", value: toLocalHHMM(now) },
+      { label: "+30 min", value: toLocalHHMM(addMinutes(now, 30)) },
+      { label: "+1 hr", value: toLocalHHMM(addMinutes(now, 60)) },
+    ];
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -1206,15 +1292,12 @@ export default function Page19Client() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="enq-time" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
-                        Time
-                      </label>
-                      <input
+                      <TimeField
                         id="enq-time"
-                        type="time"
+                        label="Time"
                         value={form.time}
-                        onChange={updateField("time")}
-                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                        onChange={(next) => setForm((prev) => ({ ...prev, time: next }))}
+                        presets={timePresets}
                       />
                     </div>
                     <div>
