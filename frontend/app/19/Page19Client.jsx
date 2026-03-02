@@ -1458,12 +1458,12 @@ export default function Page19Client() {
                   <img
                     src="/images/Travel1.jpg"
                     alt="Himanshu Tiwari — private car booking contact"
-                    style={{ width: "100%", height: 200, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
+                    style={{ width: "100%", height: 240, objectFit: "contain", background: "#fff", border: "1px solid #eef2f6", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
                   />
                   <img
                     src="/images/Travel6.jpg"
                     alt="Toyota Glanza car"
-                    style={{ width: "100%", height: 200, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
+                    style={{ width: "100%", height: 240, objectFit: "contain", background: "#fff", border: "1px solid #eef2f6", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
                   />
                 </div>
 
