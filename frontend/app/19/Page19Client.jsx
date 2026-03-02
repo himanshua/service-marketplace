@@ -15,6 +15,10 @@ const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;
 const SMS_E164 = "+919336254564";
 const SMS_LINK = `sms:${SMS_E164}`;
 
+const NOMINATIM_ACCEPT_LANGUAGE = "en";
+const NOMINATIM_CACHE_LIMIT = 60;
+const nominatimSearchCache = new Map();
+
 const LUCKNOW_QUICK_PICKS = [
   "Lucknow Airport (Amausi / LKO)",
   "Charbagh Railway Station, Lucknow",
@@ -45,24 +49,51 @@ function openMapsHref(locationText) {
 async function nominatimSearch(query, signal) {
   const q = String(query || "").trim();
   if (!q || q.length < 3) return [];
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&q=${encodeURIComponent(q)}`;
-  const res = await fetch(url, { signal });
+
+  const cacheKey = q.toLowerCase();
+  const cached = nominatimSearchCache.get(cacheKey);
+  if (cached) return cached;
+
+  // Smaller payload + English results for international readability.
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=${encodeURIComponent(
+    NOMINATIM_ACCEPT_LANGUAGE
+  )}&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, {
+    signal,
+    headers: {
+      "Accept-Language": NOMINATIM_ACCEPT_LANGUAGE,
+    },
+  });
   if (!res.ok) return [];
   const data = await res.json();
   if (!Array.isArray(data)) return [];
-  return data
+
+  const items = data
     .map((item) => ({
       placeId: String(item.place_id || ""),
       displayName: String(item.display_name || "").trim(),
     }))
     .filter((x) => x.displayName);
+
+  nominatimSearchCache.set(cacheKey, items);
+  if (nominatimSearchCache.size > NOMINATIM_CACHE_LIMIT) {
+    const firstKey = nominatimSearchCache.keys().next().value;
+    if (firstKey) nominatimSearchCache.delete(firstKey);
+  }
+
+  return items;
 }
 
 async function nominatimReverse(lat, lon, signal) {
-  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
-    lat
-  )}&lon=${encodeURIComponent(lon)}`;
-  const res = await fetch(url, { signal });
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=${encodeURIComponent(
+    NOMINATIM_ACCEPT_LANGUAGE
+  )}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
+  const res = await fetch(url, {
+    signal,
+    headers: {
+      "Accept-Language": NOMINATIM_ACCEPT_LANGUAGE,
+    },
+  });
   if (!res.ok) return "";
   const data = await res.json();
   return String(data?.display_name || "").trim();
@@ -1339,11 +1370,12 @@ export default function Page19Client() {
                             max={todayIso}
                             compact
                           />
-                          <input
-                            type="time"
+                          <TimeField
+                            id="enq-tob"
+                            label="Birth Time"
                             value={form.tob}
-                            onChange={updateField("tob")}
-                            style={{ width: "100%", padding: 8, borderRadius: 8, border: "1px solid #d1d9de", boxSizing: "border-box", height: 40 }}
+                            onChange={(next) => setForm((prev) => ({ ...prev, tob: next }))}
+                            compact
                           />
                           <LocationInput
                             id="enq-birth-city"
