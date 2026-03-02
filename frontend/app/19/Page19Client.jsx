@@ -828,24 +828,18 @@ export default function Page19Client() {
   const tourPackages = useMemo(
     () => [
       {
-        id: "tour-12h",
+        id: "tour-india-1day",
         priceUsd: 128.4,
-        durationLabel: "12 hours",
-        title: "Private Tour (Full Day)",
+        durationLabel: "1 day",
+        title: "India — One‑Day Private Tour",
         enableDeposit: true,
       },
       {
-        id: "tour-10h",
+        id: "tour-nepal-1day",
         priceUsd: 128.4,
-        durationLabel: "10 hours",
-        title: "Private Tour (10 Hours)",
+        durationLabel: "1 day",
+        title: "Nepal — One‑Day Private Tour",
         enableDeposit: true,
-      },
-      {
-        id: "tour-4h",
-        durationLabel: "4 hours",
-        title: "Private Tour (4 Hours)",
-        enableDeposit: false,
       },
     ],
     []
@@ -1411,7 +1405,7 @@ export default function Page19Client() {
                     <li>Mumbai • Udaipur • Jodhpur • Amritsar</li>
                     <li>Rishikesh • Haridwar • Nainital (hills)</li>
                   </ul>
-                  <a href="#book-ride" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                  <a href="#tour-packages" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
                     Book this tour (use booking form)
                   </a>
                 </div>
@@ -1425,7 +1419,7 @@ export default function Page19Client() {
                     <li>Chitwan National Park</li>
                     <li>Lumbini</li>
                   </ul>
-                  <a href="#book-ride" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                  <a href="#tour-packages" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
                     Book this tour (use booking form)
                   </a>
                 </div>
@@ -1435,8 +1429,11 @@ export default function Page19Client() {
                 Tip: In the booking form, select <strong>Outstation Trip</strong> and write your multi‑day plan (cities + dates + number of travelers) in <strong>Notes</strong>.
               </div>
 
-              <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
-                <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 8 }}>Sample Tour Packages (PayPal deposit)</div>
+              <div id="tour-packages" style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>Sample Tour Packages (PayPal deposit)</div>
+                <div style={{ fontSize: 13, color: "#4a6071", marginBottom: 10, lineHeight: 1.6 }}>
+                  Base price is for <strong>1 day</strong>. For multi‑day tours, each extra day is an additional payment (share your number of days in Notes and I’ll confirm the total).
+                </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
                   {tourPackages.map((pkg) => {
                     const deposit = roundMoney(Number(pkg.priceUsd) * TOUR_DEPOSIT_PERCENT);
@@ -1457,6 +1454,7 @@ export default function Page19Client() {
                         )}
 
                         <div style={{ marginTop: 10, color: "#1f2a44", lineHeight: 1.65 }}>
+                          <div style={{ fontWeight: 950, color: "#0d366e" }}>{pkg.title}</div>
                           <div style={{ fontWeight: 900 }}>{pkg.durationLabel}</div>
                           <div>Private transportation</div>
                           <div>Private tour for 1-2 people</div>
@@ -1562,6 +1560,7 @@ export default function Page19Client() {
                                       : prev.vehicle,
                                 message: [
                                   `TOUR REQUEST: ${pkg.title} (${pkg.durationLabel})`,
+                                  "Duration: 1 day (extra days: additional payment)",
                                   `Transportation: Private Transportation`,
                                   `Category: ${category || "SUV"}`,
                                   partySize ? `Party size: ${partySize}` : null,
