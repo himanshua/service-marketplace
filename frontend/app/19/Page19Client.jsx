@@ -770,6 +770,18 @@ export default function Page19Client() {
     []
   );
 
+  const keyPersonGalleryItems = useMemo(
+    () => [
+      { src: "/images/Travel1.jpg", alt: "Himanshu Tiwari — private car booking contact" },
+      { src: "/images/Travel6.jpg", alt: "Toyota Glanza car" },
+      { src: "/images/Travel5.jpg", alt: "Lucknow Airport (Amausi/LKO) private car pickup" },
+      { src: "/images/Travel7.jpg", alt: "Lucknow local sightseeing with private driver" },
+      { src: "/images/travel11.jpeg", alt: "Lucknow private car — clean ride experience" },
+      { src: "/images/travel15.jpeg", alt: "Budget-friendly private taxi in Lucknow — car photo" },
+    ],
+    []
+  );
+
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -1486,17 +1498,16 @@ export default function Page19Client() {
                   </a>
                 </p>
 
-                <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                  <img
-                    src="/images/Travel1.jpg"
-                    alt="Himanshu Tiwari — private car booking contact"
-                    style={{ width: "100%", height: 240, objectFit: "contain", background: "#fff", border: "1px solid #eef2f6", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
-                  />
-                  <img
-                    src="/images/Travel6.jpg"
-                    alt="Toyota Glanza car"
-                    style={{ width: "100%", height: 240, objectFit: "contain", background: "#fff", border: "1px solid #eef2f6", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
-                  />
+                <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
+                  {keyPersonGalleryItems.map((item) => (
+                    <img
+                      key={item.src}
+                      src={item.src}
+                      alt={item.alt}
+                      loading="lazy"
+                      style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 12, boxShadow: "0 10px 22px rgba(0,0,0,0.12)" }}
+                    />
+                  ))}
                 </div>
 
                 <div style={{ marginTop: 12, color: "#274153", lineHeight: 1.6 }}>
