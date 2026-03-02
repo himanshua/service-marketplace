@@ -1172,7 +1172,7 @@ export default function Page19Client() {
             <p>The 9th house shows how faith, study, and long journeys expand a life toward its highest meaning.</p>
 
             {/* App-style booking section appended below the original Navam Bhava article */}
-            <h2 style={{ marginTop: 26 }}>Book a Ride (Lucknow) — App Style</h2>
+            <h2 id="book-ride" style={{ marginTop: 26 }}>Book a Ride (Lucknow) — App Style</h2>
             <p style={{ color: "#274153", lineHeight: 1.7, marginTop: 0 }}>
               For airport pickup/drop, local sightseeing, and outstation trips, you can book directly here. I’m the key contact person for my Toyota Glanza and
               2–3 partner cars via agency contacts.
@@ -1202,6 +1202,39 @@ export default function Page19Client() {
                 <div style={{ marginTop: 8, fontSize: 13, color: "#4a6071" }}>
                   If you like marketplace-style experiences such as <strong>ToursByLocals</strong> or <strong>GoWithGuide</strong>, you can book the same style of premium service directly here.
                 </div>
+              </div>
+
+              <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+                <div style={{ padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                  <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>Tours — India (major cities & routes)</div>
+                  <ul style={{ margin: "0 0 10px 18px", color: "#1f2a44", lineHeight: 1.7 }}>
+                    <li>Delhi NCR • Agra (Taj Mahal) • Jaipur</li>
+                    <li>Lucknow • Ayodhya • Varanasi • Prayagraj</li>
+                    <li>Mumbai • Udaipur • Jodhpur • Amritsar</li>
+                    <li>Rishikesh • Haridwar • Nainital (hills)</li>
+                  </ul>
+                  <a href="#book-ride" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                    Book this tour (use booking form)
+                  </a>
+                </div>
+
+                <div style={{ padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                  <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>Tours — Nepal (major cities & places)</div>
+                  <ul style={{ margin: "0 0 10px 18px", color: "#1f2a44", lineHeight: 1.7 }}>
+                    <li>Kathmandu Valley (Kathmandu • Bhaktapur • Patan)</li>
+                    <li>Pokhara</li>
+                    <li>Nagarkot (sunrise viewpoints)</li>
+                    <li>Chitwan National Park</li>
+                    <li>Lumbini</li>
+                  </ul>
+                  <a href="#book-ride" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                    Book this tour (use booking form)
+                  </a>
+                </div>
+              </div>
+
+              <div style={{ marginTop: 10, fontSize: 13, color: "#4a6071" }}>
+                Tip: In the booking form, select <strong>Outstation Trip</strong> and write your multi‑day plan (cities + dates + number of travelers) in <strong>Notes</strong>.
               </div>
             </div>
 
