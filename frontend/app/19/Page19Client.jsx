@@ -1158,8 +1158,8 @@ export default function Page19Client() {
               ))}
             </div>
 
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <div style={{ flex: "1 1 360px", padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ width: "100%", padding: 14, border: "1px solid #d9e8ff", borderRadius: 12, background: "#f4f8ff" }}>
                 <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Book a Ride</h2>
 
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
@@ -1428,7 +1428,7 @@ export default function Page19Client() {
                 </form>
               </div>
 
-              <div style={{ flex: "1 1 260px", padding: 14, border: "1px solid #d1d9de", borderRadius: 12, background: "#fff" }}>
+              <div style={{ width: "100%", padding: 14, border: "1px solid #d1d9de", borderRadius: 12, background: "#fff" }}>
                 <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Key Person</h2>
                 <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>
                   <strong>Himanshu Tiwari</strong> (Lucknow)
