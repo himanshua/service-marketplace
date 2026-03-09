@@ -3,6 +3,7 @@
 import "../globals.css";
 import "../profile/profile.css";
 import React, { useMemo, useState } from "react";
+import { HomeRow } from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -146,30 +147,43 @@ export default function Page1Client() {
           </div>
         </section>
 
-        <section style={{ padding: "24px 18px", background: "#f9fbff" }}>
-          <div style={{ maxWidth: 980, margin: "0 auto" }}>
-            <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }} id="solar-installation">
-              Solar Panel Installation Service — Himanshu Tiwari
-            </h2>
-            <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
-              Sun (Surya) stands for <strong>power</strong>, <strong>energy</strong>, and <strong>visibility</strong>. If you want to reduce your electricity bill and
-              go renewable, I also provide <strong>solar panel installation</strong>.
-            </p>
-            <p style={{ margin: "10px 0 0 0", color: "#274153", lineHeight: 1.7 }}>
-              <strong>Office/base:</strong> {officeLocation}
-            </p>
+        <HomeRow
+          id="solar-installation"
+          imgSrc="/images/Sun.jpeg"
+          imgAlt="Solar panel installation service"
+          label="Solar Service"
+          leftContent={
+            <>
+              <h2 style={{ margin: "0 0 6px 0" }}>Solar Panel Installation</h2>
+              <p style={{ margin: 0, color: "#374045" }}>
+                <strong>Office/base:</strong> {officeLocation}
+              </p>
+              <p style={{ margin: "10px 0 0 0", color: "#374045" }}>
+                WhatsApp:{" "}
+                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2" }}>
+                  {DISPLAY_PHONE}
+                </a>
+              </p>
+            </>
+          }
+        >
+          <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }}>Solar Panel Installation Service — Himanshu Tiwari</h2>
+          <p style={{ margin: 0, color: "#274153", lineHeight: 1.7 }}>
+            Sun (Surya) stands for <strong>power</strong>, <strong>energy</strong>, and <strong>visibility</strong>. If you want to reduce your electricity bill and go renewable,
+            I also provide <strong>solar panel installation</strong>.
+          </p>
 
-            <ul style={{ margin: "10px 0 0 18px", color: "#1f2a44", lineHeight: 1.7 }}>
-              <li>Rooftop solar installation (home & small business)</li>
-              <li>Site visit & basic requirement discussion</li>
-              <li>Panel placement and wiring coordination</li>
-              <li>Timeline & budget planning</li>
-            </ul>
+          <ul style={{ margin: "10px 0 0 18px", color: "#1f2a44", lineHeight: 1.7 }}>
+            <li>Rooftop solar installation (home & small business)</li>
+            <li>Site visit & basic requirement discussion</li>
+            <li>Panel placement and wiring coordination</li>
+            <li>Timeline & budget planning</li>
+          </ul>
 
-            <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
-              <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 6 }}>Contact Form (Solar Panel Installation Enquiry)</div>
+          <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+            <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 6 }}>Contact Form (Solar Panel Installation Enquiry)</div>
 
-              <form onSubmit={submitSolarEnquiry} style={{ display: "grid", gap: 10 }}>
+            <form onSubmit={submitSolarEnquiry} style={{ display: "grid", gap: 10 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                   <div>
                     <label htmlFor="sp-name" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
@@ -311,9 +325,8 @@ export default function Page1Client() {
                   </a>
                 </div>
               </form>
-            </div>
           </div>
-        </section>
+        </HomeRow>
       </div>
     </main>
   );
