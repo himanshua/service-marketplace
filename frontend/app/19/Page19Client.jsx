@@ -1358,6 +1358,30 @@ export default function Page19Client() {
               <p style={{ marginTop: 16 }}>
                 <strong>Contact:</strong> <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
               </p>
+
+              <div style={{ marginTop: 16, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Travel Video</div>
+                <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                  <iframe
+                    title="AheadTerra travel video"
+                    src="https://drive.google.com/file/d/1oAFl3ANo0MDy109VMQ_6o_mDXTt5SE6Z/preview"
+                    allow="autoplay; encrypted-media"
+                    allowFullScreen
+                    style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                  />
+                </div>
+                <div style={{ marginTop: 8, fontSize: 13, color: "#4a6071" }}>
+                  If the video doesn’t load, open it here:{" "}
+                  <a
+                    href="https://drive.google.com/file/d/1oAFl3ANo0MDy109VMQ_6o_mDXTt5SE6Z/view"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    View on Google Drive
+                  </a>
+                </div>
+              </div>
             </div>
 
             <h3>Essence</h3>
@@ -1507,7 +1531,7 @@ export default function Page19Client() {
                           <div>
                             <LocationInput
                               id={`tour-start-${pkg.id}`}
-                              label="Your start location (pickup in India)"
+                              label="Your start location (pickup city/airport/hotel in India/Nepal)"
                               value={String(req.startLocation || "")}
                               onChange={(next) => {
                                 setTourRequestById((prev) => ({
