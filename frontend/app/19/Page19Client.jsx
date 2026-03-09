@@ -1504,6 +1504,25 @@ export default function Page19Client() {
                             </div>
                           </div>
 
+                          <div>
+                            <label htmlFor={`tour-start-${pkg.id}`} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                              Your start location (pickup in India)
+                            </label>
+                            <input
+                              id={`tour-start-${pkg.id}`}
+                              value={String(req.startLocation || "")}
+                              onChange={(e) => {
+                                const next = e?.target?.value ?? "";
+                                setTourRequestById((prev) => ({
+                                  ...prev,
+                                  [pkg.id]: { ...((prev && prev[pkg.id]) || {}), startLocation: next },
+                                }));
+                              }}
+                              placeholder="e.g. Lucknow Airport / hotel name / city"
+                              style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                            />
+                          </div>
+
                           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                             <div>
                               <DateField
@@ -1565,6 +1584,7 @@ export default function Page19Client() {
                               const tourDate = String(req.tourDate || "").trim();
                               const startTime = String(req.startTime || "").trim();
                               const category = String(req.category || "Hatchback (Toyota Glanza)").trim();
+                              const startLocation = String(req.startLocation || "").trim();
                               const packageNotes = String(req.notes || "").trim();
 
                               setForm((prev) => ({
@@ -1573,6 +1593,7 @@ export default function Page19Client() {
                                 passengers: partySize || prev.passengers,
                                 date: tourDate || prev.date,
                                 time: startTime || prev.time,
+                                pickup: startLocation || prev.pickup,
                                 vehicle:
                                   category === "Hatchback (Toyota Glanza)"
                                     ? "Toyota Glanza (Himanshu)"
@@ -1586,6 +1607,7 @@ export default function Page19Client() {
                                   "Duration: 1 day (extra days: additional payment)",
                                   `Transportation: Private Transportation`,
                                   `Category: ${category || "Hatchback (Toyota Glanza)"}`,
+                                  startLocation ? `Start location (India pickup): ${startLocation}` : null,
                                   partySize ? `Party size: ${partySize}` : null,
                                   tourDate ? `Tour date: ${tourDate}` : null,
                                   startTime ? `Start time: ${startTime}` : null,
