@@ -105,33 +105,43 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     }
 
     const isWebDev = cleanType === "webdev" || cleanType === "web" || cleanType === "dev";
-    const normalizedType = isWebDev ? "webdev" : "car";
+    const isSolar = cleanType === "solar" || cleanType === "solarpanel" || cleanType === "solar-panel" || cleanType === "solar_install";
+    const normalizedType = isWebDev ? "webdev" : isSolar ? "solar" : "car";
 
-    if (!isWebDev) {
+    if (normalizedType === "car") {
       if (!cleanDrop || cleanDrop.length < 2) {
         return res.status(400).json({ message: "Please add your drop location." });
       }
     } else {
       if (!cleanMessage || cleanMessage.length < 10) {
-        return res.status(400).json({ message: "Please describe your web development requirement (at least 10 characters)." });
+        const msg = normalizedType === "solar"
+          ? "Please describe your solar panel requirement (at least 10 characters)."
+          : "Please describe your web development requirement (at least 10 characters).";
+        return res.status(400).json({ message: msg });
       }
     }
 
     // Best-effort persistence (don't block email delivery if DB write fails)
+    const defaultDrop = normalizedType === "webdev"
+      ? "Web Development"
+      : normalizedType === "solar"
+        ? "Solar Panel Installation"
+        : undefined;
+
     Enquiry.create({
       enquiryType: normalizedType,
       name: cleanName,
       phone: cleanPhone,
       email: cleanEmail || undefined,
       pickup: cleanPickup || undefined,
-      drop: cleanDrop || (isWebDev ? "Web Development" : undefined),
+      drop: cleanDrop || defaultDrop,
       date: cleanDate || undefined,
       time: cleanTime || undefined,
       tripType: cleanTripType || undefined,
       vehicle: cleanVehicle || undefined,
       passengers: cleanPassengers || undefined,
       message: cleanMessage || undefined,
-      officeLocation: cleanOfficeLocation || (isWebDev ? "Lucknow, Uttar Pradesh, India" : undefined),
+      officeLocation: cleanOfficeLocation || (normalizedType !== "car" ? "Lucknow, Uttar Pradesh, India" : undefined),
       website: cleanWebsite || undefined,
       budget: cleanBudget || undefined,
       timeline: cleanTimeline || undefined,
@@ -151,11 +161,13 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const from = mailer.defaultFrom;
     const to = "himanshu@aheadterra.com";
 
-    const subject = isWebDev
+    const subject = normalizedType === "webdev"
       ? `New Web Development Enquiry — ${cleanName} (${cleanPhone})`
-      : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
+      : normalizedType === "solar"
+        ? `New Solar Panel Enquiry — ${cleanName} (${cleanPhone})`
+        : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
 
-    const textLines = isWebDev
+    const textLines = normalizedType === "webdev"
       ? [
           "New web development enquiry:",
           "",
@@ -171,6 +183,22 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           "",
           cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
         ].filter(Boolean)
+      : normalizedType === "solar"
+        ? [
+            "New solar panel enquiry:",
+            "",
+            `Name: ${cleanName}`,
+            `Phone/WhatsApp: ${cleanPhone}`,
+            cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+            cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
+            cleanPickup ? `Site address: ${cleanPickup}` : null,
+            cleanBudget ? `Budget: ${cleanBudget}` : null,
+            cleanTimeline ? `Timeline: ${cleanTimeline}` : null,
+            "",
+            `Requirement: ${cleanMessage}`,
+            "",
+            cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+          ].filter(Boolean)
       : [
           "New private car service enquiry:",
           "",
@@ -190,7 +218,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
         ].filter(Boolean);
 
-    const html = isWebDev
+    const html = normalizedType === "webdev"
       ? `
       <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
         <h2 style="margin: 0 0 12px 0;">New web development enquiry</h2>
@@ -200,6 +228,26 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Office/base</td><td>${escapeHtml(cleanOfficeLocation || "Lucknow, Uttar Pradesh, India")}</td></tr>
           <tr><td style="font-weight: 700;">Website</td><td>${escapeHtml(cleanWebsite || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Timeline</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
+        </table>
+        <div style="margin-top: 14px;">
+          <div style="font-weight: 700; margin-bottom: 6px;">Requirement</div>
+          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
+        </div>
+        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+      </div>
+    `
+      : normalizedType === "solar"
+        ? `
+      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+        <h2 style="margin: 0 0 12px 0;">New solar panel enquiry</h2>
+        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Office/base</td><td>${escapeHtml(cleanOfficeLocation || "Lucknow, Uttar Pradesh, India")}</td></tr>
+          <tr><td style="font-weight: 700;">Site address</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Timeline</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
         </table>
