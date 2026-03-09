@@ -28,7 +28,7 @@ export default function Page20Client() {
     },
     "20-house10-b": {
       label: "10th House – Dasham Bhava (Image 2)",
-      image: "https://aheadterra.com/images/Time.jpg",
+      image: "https://aheadterra.com/images/webdeveloper1.jpeg",
       description: "Time, discipline, responsibility — the public path of work.",
       slug: "dasham-bhava-2",
       url: sharePageBase + "/dasham-bhava-2",
@@ -140,7 +140,7 @@ export default function Page20Client() {
                 }}
               />
               <img
-                src="/images/Time.jpg"
+                src="/images/webdeveloper1.jpeg"
                 alt="Dasham Bhava – discipline, responsibility, and public life"
                 style={{
                   width: "100%",

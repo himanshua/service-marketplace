@@ -105,7 +105,7 @@ export const metadata = {
       { url: "https://aheadterra.com/images/Earth_flag.jpg", width: 1200, height: 630, alt: "AheadTerra Earth flag" },
       { url: "https://aheadterra.com/images/signup-reminder.jpg", width: 1200, height: 630, alt: "Join AheadTerra graphic" },
       { url: "https://aheadterra.com/images/reading.jpg", width: 1200, height: 630, alt: "Jyotishavidya reading instructions" },
-      { url: "https://aheadterra.com/images/Time.jpg", width: 1200, height: 630, alt: "Value of time message" },
+      { url: "https://aheadterra.com/images/webdeveloper1.jpeg", width: 1200, height: 630, alt: "Web development services" },
       { url: "https://aheadterra.com/images/person.jpg", width: 1200, height: 630, alt: "Become the person you seek" },
       { url: "https://aheadterra.com/images/career.jpg", width: 1200, height: 630, alt: "Career from Navamsha insight" },
       { url: "https://aheadterra.com/images/Himanshu-Tiwari.png", width: 1200, height: 630, alt: "Full-stack services poster" },
@@ -131,7 +131,7 @@ export const metadata = {
       "https://aheadterra.com/images/Earth_flag.jpg",
       "https://aheadterra.com/images/signup-reminder.jpg",
       "https://aheadterra.com/images/reading.jpg",
-      "https://aheadterra.com/images/Time.jpg",
+      "https://aheadterra.com/images/webdeveloper1.jpeg",
       "https://aheadterra.com/images/person.jpg",
       "https://aheadterra.com/images/career.jpg",
       "https://aheadterra.com/images/Himanshu-Tiwari.png",
@@ -1503,7 +1503,7 @@ Believe in yourself - success is within your reach!
   </p>
 </HomeRow>
 <HomeRow
-  imgSrc="/images/Time.jpg"
+  imgSrc="/images/webdeveloper1.jpeg"
   imgAlt="समय का महत्व समझें"
   id="time-section"
   leftContent={

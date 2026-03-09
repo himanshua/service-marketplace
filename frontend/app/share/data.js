@@ -110,7 +110,7 @@ export const shareItems = {
     label: "Value of Time",
     title: "समय का महत्व समझें",
     description: "Understand the value of time.",
-    image: "https://aheadterra.com/images/Time.jpg",
+    image: "https://aheadterra.com/images/webdeveloper1.jpeg",
     body: "Time is the most valuable resource.",
   },
   becomePerson: {
