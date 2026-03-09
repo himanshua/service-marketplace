@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import User from "../models/User.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
+import { sendAdminNewUserNotification, sendWelcomeEmail } from "../utils/mailer.js";
 
 const router = express.Router();
 const allowedRoles = ["usernormal", "userexpert", "useradmin"];
@@ -64,6 +65,20 @@ router.post("/signup", async (req, res) => {
       email,
       password, // hashed by model pre-save hook
       role: role || "usernormal"
+    });
+
+    // Best-effort email automation (do not fail signup if SMTP is down/missing)
+    Promise.all([
+      sendWelcomeEmail({ to: user.email, name: user.name }),
+      sendAdminNewUserNotification({
+        to: "himanshu@aheadterra.com",
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        userId: user._id?.toString?.(),
+      }),
+    ]).catch((err) => {
+      console.error("Signup email automation failed", err?.message || err);
     });
 
     const token = signToken(user);
@@ -213,6 +228,7 @@ router.post("/google-login", async (req, res) => {
     if (!email) return res.status(400).json({ error: "Email required" });
 
     let user = await User.findOne({ email });
+    let created = false;
     if (!user) {
       const randomPassword = Math.random().toString(36).slice(-8);
       const hashedPassword = await bcrypt.hash(randomPassword, 10);
@@ -222,6 +238,23 @@ router.post("/google-login", async (req, res) => {
         email,
         password: hashedPassword,
         role: "usernormal",
+      });
+
+      created = true;
+    }
+
+    if (created) {
+      Promise.all([
+        sendWelcomeEmail({ to: user.email, name: user.name }),
+        sendAdminNewUserNotification({
+          to: "himanshu@aheadterra.com",
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          userId: user._id?.toString?.(),
+        }),
+      ]).catch((err) => {
+        console.error("Google signup email automation failed", err?.message || err);
       });
     }
 

@@ -2,6 +2,15 @@ import nodemailer from "nodemailer";
 
 let transporter;
 
+export function canSendMail() {
+  const {
+    FEEDBACK_SMTP_HOST,
+    FEEDBACK_SMTP_USER,
+    FEEDBACK_SMTP_PASS,
+  } = process.env;
+  return Boolean(FEEDBACK_SMTP_HOST && FEEDBACK_SMTP_USER && FEEDBACK_SMTP_PASS);
+}
+
 export function getMailer() {
   if (transporter) return transporter;
 
@@ -40,6 +49,59 @@ export function getMailer() {
   transporter.defaultFrom = FEEDBACK_SMTP_FROM || FEEDBACK_SMTP_USER;
 
   return transporter;
+}
+
+export async function sendWelcomeEmail({ to, name }) {
+  if (!to) return;
+  if (!canSendMail()) return;
+
+  const mailer = getMailer();
+  const from = mailer.defaultFrom;
+
+  const safeName = String(name || "there").trim() || "there";
+  const subject = "Welcome to AheadTerra";
+  const text = `Namaste ${safeName},\n\nThanks for registering on aheadterra.com.\n\nIf you need any help, reply to this email (Himanshu) or WhatsApp +91 9336254564.\n\n— AheadTerra`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a44;">
+      <p>Namaste ${safeName},</p>
+      <p>Thanks for registering on <a href="https://aheadterra.com" style="color:#0d47a1;">aheadterra.com</a>.</p>
+      <p>If you need any help, just reply to this email (Himanshu) or WhatsApp <strong>+91 9336254564</strong>.</p>
+      <p style="margin-top: 18px;">— AheadTerra</p>
+    </div>
+  `;
+
+  await mailer.sendMail({ from, to, subject, text, html });
+}
+
+export async function sendAdminNewUserNotification({ to, name, email, role, userId }) {
+  if (!to) return;
+  if (!canSendMail()) return;
+
+  const mailer = getMailer();
+  const from = mailer.defaultFrom;
+
+  const subject = `New user signup — ${String(name || "").trim() || "(no name)"}`;
+  const text = [
+    "A new user registered:",
+    `Name: ${String(name || "").trim() || "(not provided)"}`,
+    `Email: ${String(email || "").trim() || "(not provided)"}`,
+    `Role: ${String(role || "").trim() || "usernormal"}`,
+    userId ? `UserId: ${userId}` : null,
+  ].filter(Boolean).join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New user registered</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight:700; width: 120px;">Name</td><td>${String(name || "").trim() || "(not provided)"}</td></tr>
+        <tr><td style="font-weight:700;">Email</td><td>${String(email || "").trim() || "(not provided)"}</td></tr>
+        <tr><td style="font-weight:700;">Role</td><td>${String(role || "").trim() || "usernormal"}</td></tr>
+        ${userId ? `<tr><td style="font-weight:700;">UserId</td><td>${userId}</td></tr>` : ""}
+      </table>
+    </div>
+  `;
+
+  await mailer.sendMail({ from, to, subject, text, html });
 }
 
 export async function sendFeedbackCode({ to, code }) {
