@@ -1,0 +1,51 @@
+export const metadata = {
+  title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development by Himanshu Tiwari",
+  description:
+    "Tenth House (Dasham Bhava / दशम भाव) relates to karma, career, status, and public reputation. Read a practical 10th house guide and contact Himanshu Tiwari for professional web development services (Next.js/React, Node.js, MongoDB). WhatsApp +91 9336254564.",
+  openGraph: {
+    title: "Tenth House (Dasham Bhava) — Career & Karma | Himanshu Tiwari",
+    description:
+      "Dasham Bhava (10th house) is linked to career, achievements, authority, and public image. Also available: web development services by Himanshu Tiwari. WhatsApp +91 9336254564.",
+    url: "https://aheadterra.com/20",
+    images: [
+      {
+        url: "https://aheadterra.com/images/career.jpg",
+        width: 1200,
+        height: 630,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tenth House (Dasham Bhava) — Career & Karma",
+    description:
+      "Dasham Bhava (10th house) relates to karma and career. Read the 10th house guide and contact Himanshu Tiwari for web development services. WhatsApp +91 9336254564.",
+    images: ["https://aheadterra.com/images/career.jpg"],
+  },
+  keywords: [
+    "Tenth House",
+    "10th House",
+    "Dasham Bhava",
+    "दशम भाव",
+    "Karma Bhava",
+    "career astrology",
+    "profession astrology",
+    "public image",
+    "status and authority",
+    "web development",
+    "Next.js developer",
+    "React developer",
+    "Node.js developer",
+    "Express backend",
+    "MongoDB",
+    "Himanshu Tiwari",
+    "Lucknow",
+    "India",
+  ],
+};
+
+import Page20Client from "./Page20Client";
+
+export default function Page() {
+  return <Page20Client />;
+}

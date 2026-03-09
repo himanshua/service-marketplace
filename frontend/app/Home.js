@@ -1274,7 +1274,7 @@ Believe in yourself - success is within your reach!
       – Governs fortune, dharma, and higher learning.
     </li>
     <li>
-      <a href="https://barbarapijan.com/bpa/Bhava/10karma_bhava.htm" target="_blank" rel="noopener noreferrer">
+      <a href="https://aheadterra.com/20" target="_self" rel="noopener noreferrer">
         10th House – Karma Bhava
       </a>
       – Governs career, status, and achievements.
