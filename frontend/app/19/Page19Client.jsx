@@ -1505,21 +1505,20 @@ export default function Page19Client() {
                           </div>
 
                           <div>
-                            <label htmlFor={`tour-start-${pkg.id}`} style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
-                              Your start location (pickup in India)
-                            </label>
-                            <input
+                            <LocationInput
                               id={`tour-start-${pkg.id}`}
+                              label="Your start location (pickup in India)"
                               value={String(req.startLocation || "")}
-                              onChange={(e) => {
-                                const next = e?.target?.value ?? "";
+                              onChange={(next) => {
                                 setTourRequestById((prev) => ({
                                   ...prev,
                                   [pkg.id]: { ...((prev && prev[pkg.id]) || {}), startLocation: next },
                                 }));
                               }}
-                              placeholder="e.g. Lucknow Airport / hotel name / city"
-                              style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                              placeholder="Type your pickup city / airport / hotel"
+                              required={false}
+                              quickPicks={[...LUCKNOW_QUICK_PICKS, ...UP_QUICK_PICKS]}
+                              showUseMyLocation
                             />
                           </div>
 
