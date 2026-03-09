@@ -1,11 +1,11 @@
 export const metadata = {
-  title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development by Himanshu Tiwari",
+  title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development Company (Lucknow, UP, India) — Himanshu Tiwari",
   description:
-    "Tenth House (Dasham Bhava / दशम भाव) relates to karma, career, status, and public reputation. Read a practical 10th house guide and contact Himanshu Tiwari for professional web development services (Next.js/React, Node.js, MongoDB). WhatsApp +91 9336254564.",
+    "Tenth House (Dasham Bhava / दशम भाव) relates to karma, career, status, and public reputation. Read a practical 10th house guide and contact Himanshu Tiwari (Lucknow, Uttar Pradesh, India) for web development services: Next.js/React, Node.js/Express, MongoDB. WhatsApp +91 9336254564.",
   openGraph: {
-    title: "Tenth House (Dasham Bhava) — Career & Karma | Himanshu Tiwari",
+    title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow) — Himanshu Tiwari",
     description:
-      "Dasham Bhava (10th house) is linked to career, achievements, authority, and public image. Also available: web development services by Himanshu Tiwari. WhatsApp +91 9336254564.",
+      "Dasham Bhava (10th house) is linked to career, achievements, authority, and public image. Also available: web development services in Lucknow, Uttar Pradesh, India by Himanshu Tiwari. WhatsApp +91 9336254564.",
     url: "https://aheadterra.com/20",
     images: [
       {
@@ -17,9 +17,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tenth House (Dasham Bhava) — Career & Karma",
+    title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow)",
     description:
-      "Dasham Bhava (10th house) relates to karma and career. Read the 10th house guide and contact Himanshu Tiwari for web development services. WhatsApp +91 9336254564.",
+      "Dasham Bhava (10th house) relates to karma and career. Read the 10th house guide and contact Himanshu Tiwari (Lucknow, UP, India) for web development services. WhatsApp +91 9336254564.",
     images: ["https://aheadterra.com/images/career.jpg"],
   },
   keywords: [
@@ -33,13 +33,23 @@ export const metadata = {
     "public image",
     "status and authority",
     "web development",
+    "web development Lucknow",
+    "website developer Lucknow",
+    "web development company Lucknow",
+    "software company Lucknow",
     "Next.js developer",
+    "Next.js developer Lucknow",
     "React developer",
+    "React developer Lucknow",
     "Node.js developer",
+    "Node.js developer Lucknow",
     "Express backend",
     "MongoDB",
+    "MERN developer",
+    "full stack developer Lucknow",
     "Himanshu Tiwari",
     "Lucknow",
+    "Uttar Pradesh",
     "India",
   ],
 };

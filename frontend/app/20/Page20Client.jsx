@@ -3,7 +3,9 @@
 import "../globals.css";
 import "../profile/profile.css";
 import UniversalShareBar from "../components/UniversalShareBar";
-import React from "react";
+import React, { useMemo, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const WHATSAPP_NUMBER = "919336254564";
 const DISPLAY_PHONE = "+91 9336254564";
@@ -12,6 +14,7 @@ const SMS_E164 = "+919336254564";
 const SMS_LINK = `sms:${SMS_E164}`;
 
 export default function Page20Client() {
+  const officeLocation = "Lucknow, Uttar Pradesh, India";
   const shareChoices = ["20-house10-a", "20-house10-b"];
   const shareBaseUrl = "https://aheadterra.com/20";
   const sharePageBase = "https://aheadterra.com/share";
@@ -31,6 +34,74 @@ export default function Page20Client() {
       url: sharePageBase + "/dasham-bhava-2",
     },
   };
+
+  const [webForm, setWebForm] = useState({
+    name: "",
+    phone: "",
+    email: "",
+    website: "",
+    budget: "",
+    timeline: "",
+    message: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const updateWebField = (key) => (e) => {
+    const value = e?.target?.value ?? "";
+    setWebForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const sourceUrl = useMemo(() => {
+    try {
+      return typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/20";
+    } catch {
+      return "https://aheadterra.com/20";
+    }
+  }, []);
+
+  async function submitWebDevEnquiry(event) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const payload = {
+        enquiryType: "webdev",
+        name: String(webForm.name || "").trim(),
+        phone: String(webForm.phone || "").trim(),
+        email: String(webForm.email || "").trim(),
+        website: String(webForm.website || "").trim(),
+        budget: String(webForm.budget || "").trim(),
+        timeline: String(webForm.timeline || "").trim(),
+        message: String(webForm.message || "").trim(),
+        officeLocation,
+        sourceUrl,
+      };
+
+      const response = await fetch(`${API}/api/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data?.message || "Unable to send your enquiry right now. Please WhatsApp me.");
+        return;
+      }
+
+      setNotice(data?.message || "Thanks! Your enquiry was sent.");
+      setWebForm({ name: "", phone: "", email: "", website: "", budget: "", timeline: "", message: "" });
+    } catch (err) {
+      console.error("Web-dev enquiry submit failed", err);
+      setError("Unable to send your enquiry right now. Please WhatsApp me.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <main className="profile-main home-main">
@@ -147,6 +218,9 @@ export default function Page20Client() {
                 The 10th house is about <strong>career</strong> and <strong>work outcomes</strong>. If you want to grow your business or personal brand online, I also
                 provide professional <strong>web development</strong> services.
               </p>
+              <p style={{ margin: "10px 0 0 0", color: "#274153", lineHeight: 1.7 }}>
+                <strong>Office/base:</strong> {officeLocation}
+              </p>
               <ul style={{ margin: "10px 0 0 18px", color: "#1f2a44", lineHeight: 1.7 }}>
                 <li>Website & landing pages (fast, mobile-first)</li>
                 <li>Next.js / React frontends</li>
@@ -154,6 +228,149 @@ export default function Page20Client() {
                 <li>MongoDB integration and admin dashboards</li>
                 <li>SEO basics, analytics, and performance improvements</li>
               </ul>
+
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 6 }}>Contact Form (Web Development Enquiry)</div>
+                <form onSubmit={submitWebDevEnquiry} style={{ display: "grid", gap: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div>
+                      <label htmlFor="wd-name" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                        Your Name*
+                      </label>
+                      <input
+                        id="wd-name"
+                        value={webForm.name}
+                        onChange={updateWebField("name")}
+                        placeholder="Full name"
+                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                        autoComplete="name"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="wd-phone" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                        Mobile / WhatsApp*
+                      </label>
+                      <input
+                        id="wd-phone"
+                        value={webForm.phone}
+                        onChange={updateWebField("phone")}
+                        placeholder="e.g. +91 93xxxxxxx"
+                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                        autoComplete="tel"
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div>
+                      <label htmlFor="wd-email" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                        Email (optional)
+                      </label>
+                      <input
+                        id="wd-email"
+                        type="email"
+                        value={webForm.email}
+                        onChange={updateWebField("email")}
+                        placeholder="you@example.com"
+                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                        autoComplete="email"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="wd-website" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                        Website / App link (optional)
+                      </label>
+                      <input
+                        id="wd-website"
+                        value={webForm.website}
+                        onChange={updateWebField("website")}
+                        placeholder="https://..."
+                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <div>
+                      <label htmlFor="wd-budget" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                        Budget (optional)
+                      </label>
+                      <input
+                        id="wd-budget"
+                        value={webForm.budget}
+                        onChange={updateWebField("budget")}
+                        placeholder="e.g. ₹25,000 or $500"
+                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="wd-timeline" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                        Timeline (optional)
+                      </label>
+                      <input
+                        id="wd-timeline"
+                        value={webForm.timeline}
+                        onChange={updateWebField("timeline")}
+                        placeholder="e.g. 2 weeks"
+                        style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="wd-message" style={{ display: "block", fontWeight: 700, marginBottom: 6, color: "#1f2a44" }}>
+                      What do you want to build?*
+                    </label>
+                    <textarea
+                      id="wd-message"
+                      value={webForm.message}
+                      onChange={updateWebField("message")}
+                      placeholder="Example: I need a business website with 5 pages + contact form + SEO."
+                      rows={3}
+                      style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071" }}>
+                      Tip: Mention pages, features, domain/hosting, and your preferred timeline.
+                    </div>
+                  </div>
+
+                  {error ? (
+                    <div style={{ background: "#fff3f3", border: "1px solid #ffd2d2", color: "#7a0b0b", padding: 10, borderRadius: 10 }}>
+                      {error}
+                    </div>
+                  ) : null}
+                  {notice ? (
+                    <div style={{ background: "#f0fff4", border: "1px solid #c8f0d4", color: "#14532d", padding: 10, borderRadius: 10 }}>
+                      {notice}
+                    </div>
+                  ) : null}
+
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      style={{
+                        padding: "10px 14px",
+                        borderRadius: 10,
+                        border: "1px solid #0d47a1",
+                        background: submitting ? "#d9e8ff" : "#0d47a1",
+                        color: submitting ? "#0d47a1" : "#fff",
+                        fontWeight: 800,
+                        cursor: submitting ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {submitting ? "Sending…" : "Send Enquiry"}
+                    </button>
+                    <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                      WhatsApp
+                    </a>
+                    <a href={SMS_LINK} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                      SMS
+                    </a>
+                  </div>
+                </form>
+              </div>
+
               <p style={{ margin: "10px 0 0 0", color: "#274153", lineHeight: 1.7 }}>
                 <strong>Email:</strong> <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
                 <br />

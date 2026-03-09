@@ -2,6 +2,12 @@ import mongoose from "mongoose";
 
 const enquirySchema = new mongoose.Schema(
   {
+    enquiryType: {
+      type: String,
+      trim: true,
+      maxlength: 40,
+      default: "car",
+    },
     name: {
       type: String,
       required: true,
@@ -27,9 +33,28 @@ const enquirySchema = new mongoose.Schema(
     },
     drop: {
       type: String,
-      required: true,
       trim: true,
       maxlength: 300,
+    },
+    officeLocation: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+    website: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+    budget: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+    timeline: {
+      type: String,
+      trim: true,
+      maxlength: 120,
     },
     date: {
       type: String,
@@ -82,6 +107,7 @@ const enquirySchema = new mongoose.Schema(
 );
 
 enquirySchema.index({ createdAt: -1 });
+enquirySchema.index({ enquiryType: 1, createdAt: -1 });
 enquirySchema.index({ phone: 1, createdAt: -1 });
 enquirySchema.index({ status: 1, createdAt: -1 });
 

@@ -115,9 +115,14 @@ export default function AdminEnquiriesClient() {
           <thead>
             <tr>
               <th>Created</th>
+              <th>Type</th>
               <th>Name</th>
               <th>Phone</th>
               <th>Email</th>
+              <th>Office</th>
+              <th>Website</th>
+              <th>Budget</th>
+              <th>Timeline</th>
               <th>Trip</th>
               <th>Vehicle</th>
               <th>Pickup</th>
@@ -133,6 +138,7 @@ export default function AdminEnquiriesClient() {
             {enquiries.map((enq) => (
               <tr key={enq._id}>
                 <td>{formatDateTime(enq.createdAt)}</td>
+                <td>{enq.enquiryType || "car"}</td>
                 <td>{enq.name}</td>
                 <td>
                   {enq.phone ? (
@@ -148,6 +154,10 @@ export default function AdminEnquiriesClient() {
                   )}
                 </td>
                 <td>{enq.email || ""}</td>
+                <td>{enq.officeLocation || ""}</td>
+                <td style={{ maxWidth: 240, overflowWrap: "anywhere" }}>{enq.website || ""}</td>
+                <td>{enq.budget || ""}</td>
+                <td>{enq.timeline || ""}</td>
                 <td>{enq.tripType || ""}</td>
                 <td>{enq.vehicle || ""}</td>
                 <td>{enq.pickup || ""}</td>
