@@ -213,9 +213,10 @@ router.post("/update", requireDriverPin, async (req, res, next) => {
           heading: Number.isFinite(heading) ? heading : undefined,
           speed: Number.isFinite(speed) ? speed : undefined,
           clientTimestamp: Number.isFinite(clientTimestamp) ? clientTimestamp : undefined,
+          updatedAt: new Date(),
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true, timestamps: true }
     );
 
     // Best-effort reverse geocode (so users see locality/city/pincode on /19).

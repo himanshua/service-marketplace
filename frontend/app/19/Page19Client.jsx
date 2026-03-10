@@ -898,9 +898,11 @@ export default function Page19Client() {
   const [driverShareError, setDriverShareError] = useState("");
   const [driverShareNotice, setDriverShareNotice] = useState("");
   const [driverLastSentAt, setDriverLastSentAt] = useState(0);
+  const [wakeLockError, setWakeLockError] = useState("");
   const watchIdRef = useRef(null);
   const lastSentAtRef = useRef(0);
   const sendTimerRef = useRef(null);
+  const wakeLockRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1032,6 +1034,10 @@ export default function Page19Client() {
         clearInterval(sendTimerRef.current);
         sendTimerRef.current = null;
       }
+      if (wakeLockRef.current) {
+        wakeLockRef.current.release?.().catch(() => {});
+        wakeLockRef.current = null;
+      }
       const id = watchIdRef.current;
       if (id !== null && id !== undefined && typeof navigator !== "undefined" && navigator.geolocation) {
         navigator.geolocation.clearWatch(id);
@@ -1081,6 +1087,7 @@ export default function Page19Client() {
   async function startDriverSharing() {
     setDriverShareError("");
     setDriverShareNotice("");
+    setWakeLockError("");
 
     const pin = String(driverPin || "").trim();
     if (!pin) {
@@ -1119,6 +1126,15 @@ export default function Page19Client() {
       });
       watchIdRef.current = id;
 
+      // Keep screen awake when possible (helps prevent background throttling on mobile).
+      try {
+        if (typeof navigator !== "undefined" && navigator.wakeLock?.request) {
+          wakeLockRef.current = await navigator.wakeLock.request("screen");
+        }
+      } catch (err) {
+        setWakeLockError("Tip: keep screen ON for live updates (phone may pause GPS in background).");
+      }
+
       // 2) Also force-send at least once per minute (even if stationary).
       const tick = () => {
         try {
@@ -1128,7 +1144,7 @@ export default function Page19Client() {
         }
       };
       tick();
-      sendTimerRef.current = setInterval(tick, 60000);
+      sendTimerRef.current = setInterval(tick, 45000);
 
       setDriverShareNotice("Waiting for GPS…");
     } catch (err) {
@@ -1137,6 +1153,24 @@ export default function Page19Client() {
       setDriverSharing(false);
     }
   }
+
+  useEffect(() => {
+    // If tab becomes visible again, attempt to re-acquire Wake Lock.
+    const handler = async () => {
+      if (!driverSharing) return;
+      try {
+        if (!wakeLockRef.current && typeof navigator !== "undefined" && navigator.wakeLock?.request) {
+          wakeLockRef.current = await navigator.wakeLock.request("screen");
+        }
+      } catch {
+        // ignore
+      }
+    };
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handler);
+      return () => document.removeEventListener("visibilitychange", handler);
+    }
+  }, [driverSharing]);
 
   useEffect(() => {
     return () => {
@@ -1836,6 +1870,9 @@ export default function Page19Client() {
                             <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071" }}>
                               Last sent: <strong>{formatAge(Date.now() - driverLastSentAt)}</strong>
                             </div>
+                          ) : null}
+                          {wakeLockError ? (
+                            <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071" }}>{wakeLockError}</div>
                           ) : null}
                         </div>
                       ) : null}
