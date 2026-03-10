@@ -5,6 +5,52 @@ const router = express.Router();
 
 const DEFAULT_KEY = "aheadterra-cab";
 
+async function reverseGeocodeNominatim(lat, lng) {
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=en&lat=${encodeURIComponent(
+      latitude
+    )}&lon=${encodeURIComponent(longitude)}`;
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "Accept-Language": "en",
+        // Nominatim usage policy prefers identifying UA/contact. This is server-side only.
+        "User-Agent": "AheadTerraCabTracking/1.0 (contact: himanshu@aheadterra.com)",
+      },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const address = data?.address || {};
+    const locality = String(
+      address.suburb ||
+        address.neighbourhood ||
+        address.city_district ||
+        address.residential ||
+        address.quarter ||
+        address.hamlet ||
+        ""
+    ).trim();
+    const city = String(address.city || address.town || address.village || "").trim();
+    const postcode = String(address.postcode || "").trim();
+    const state = String(address.state || "").trim();
+    const country = String(address.country || "").trim();
+    const displayName = String(data?.display_name || "").trim();
+
+    return { displayName, locality, city, postcode, state, country };
+  } catch (err) {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function requireDriverPin(req, res, next) {
   const expected = String(process.env.CAB_LOCATION_PIN || "").trim();
   if (!expected) {
@@ -59,6 +105,18 @@ router.post("/update", requireDriverPin, async (req, res, next) => {
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
+    // Best-effort reverse geocode (so users see locality/city/pincode on /19).
+    const place = await reverseGeocodeNominatim(lat, lng);
+    if (place) {
+      doc.placeDisplayName = place.displayName || doc.placeDisplayName;
+      doc.placeLocality = place.locality || doc.placeLocality;
+      doc.placeCity = place.city || doc.placeCity;
+      doc.placePostcode = place.postcode || doc.placePostcode;
+      doc.placeState = place.state || doc.placeState;
+      doc.placeCountry = place.country || doc.placeCountry;
+      await doc.save();
+    }
+
     return res.json({ ok: true, location: doc });
   } catch (err) {
     next(err);
@@ -67,6 +125,7 @@ router.post("/update", requireDriverPin, async (req, res, next) => {
 
 router.get("/latest", requireViewTokenIfConfigured, async (req, res, next) => {
   try {
+    res.set("Cache-Control", "no-store");
     const doc = await CabLocation.findOne({ key: DEFAULT_KEY }).lean();
     if (!doc) {
       return res.status(404).json({ message: "No cab location available yet" });
@@ -84,6 +143,13 @@ router.get("/latest", requireViewTokenIfConfigured, async (req, res, next) => {
         speed: doc.speed,
         updatedAt: doc.updatedAt,
         ageMs,
+
+        placeDisplayName: doc.placeDisplayName,
+        placeLocality: doc.placeLocality,
+        placeCity: doc.placeCity,
+        placePostcode: doc.placePostcode,
+        placeState: doc.placeState,
+        placeCountry: doc.placeCountry,
       },
     });
   } catch (err) {

@@ -38,6 +38,37 @@ const cabLocationSchema = new mongoose.Schema(
     clientTimestamp: {
       type: Number,
     },
+
+    placeDisplayName: {
+      type: String,
+      trim: true,
+      maxlength: 1200,
+    },
+    placeLocality: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+    placeCity: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+    placePostcode: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+    },
+    placeState: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
+    placeCountry: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+    },
   },
   { timestamps: { createdAt: true, updatedAt: true } }
 );

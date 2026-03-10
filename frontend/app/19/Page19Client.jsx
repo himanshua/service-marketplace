@@ -18,7 +18,6 @@ const SMS_LINK = `sms:${SMS_E164}`;
 const NOMINATIM_ACCEPT_LANGUAGE = "en";
 const NOMINATIM_CACHE_LIMIT = 60;
 const nominatimSearchCache = new Map();
-const nominatimReverseCache = new Map();
 
 const LUCKNOW_QUICK_PICKS = [
   "Lucknow Airport (Amausi / LKO)",
@@ -149,61 +148,6 @@ async function nominatimReverse(lat, lon, signal) {
   if (!res.ok) return "";
   const data = await res.json();
   return String(data?.display_name || "").trim();
-}
-
-async function nominatimReverseDetails(lat, lon, signal) {
-  const latitude = Number(lat);
-  const longitude = Number(lon);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-
-  const cacheKey = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
-  const cached = nominatimReverseCache.get(cacheKey);
-  if (cached) return cached;
-
-  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=${encodeURIComponent(
-    NOMINATIM_ACCEPT_LANGUAGE
-  )}&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`;
-  const res = await fetch(url, {
-    signal,
-    headers: {
-      "Accept-Language": NOMINATIM_ACCEPT_LANGUAGE,
-    },
-  });
-  if (!res.ok) return null;
-
-  const data = await res.json();
-  const address = data?.address || {};
-  const locality = String(
-    address.suburb ||
-      address.neighbourhood ||
-      address.city_district ||
-      address.residential ||
-      address.quarter ||
-      address.hamlet ||
-      ""
-  ).trim();
-  const city = String(address.city || address.town || address.village || "").trim();
-  const postcode = String(address.postcode || "").trim();
-  const state = String(address.state || "").trim();
-  const country = String(address.country || "").trim();
-  const displayName = String(data?.display_name || "").trim();
-
-  const details = {
-    displayName,
-    locality,
-    city,
-    postcode,
-    state,
-    country,
-  };
-
-  nominatimReverseCache.set(cacheKey, details);
-  if (nominatimReverseCache.size > NOMINATIM_CACHE_LIMIT) {
-    const firstKey = nominatimReverseCache.keys().next().value;
-    if (firstKey) nominatimReverseCache.delete(firstKey);
-  }
-
-  return details;
 }
 
 function formatCabLocationLine(place) {
@@ -953,8 +897,10 @@ export default function Page19Client() {
   const [driverSharing, setDriverSharing] = useState(false);
   const [driverShareError, setDriverShareError] = useState("");
   const [driverShareNotice, setDriverShareNotice] = useState("");
+  const [driverLastSentAt, setDriverLastSentAt] = useState(0);
   const watchIdRef = useRef(null);
   const lastSentAtRef = useRef(0);
+  const sendTimerRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -963,7 +909,7 @@ export default function Page19Client() {
     async function loadLatestCabLocation() {
       try {
         setCabLocationError("");
-        const res = await fetch(`${API}/api/cab-location/latest`);
+        const res = await fetch(`${API}/api/cab-location/latest`, { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           if (!cancelled) setCabLocation(null);
@@ -987,36 +933,37 @@ export default function Page19Client() {
   }, []);
 
   useEffect(() => {
-    if (!cabLocation?.lat || !cabLocation?.lng) {
+    if (!cabLocation) {
       setCabPlace(null);
       setCabPlaceError("");
       return;
     }
 
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function loadCabPlace() {
-      try {
-        setCabPlaceError("");
-        const details = await nominatimReverseDetails(cabLocation.lat, cabLocation.lng, controller.signal);
-        if (cancelled) return;
-        setCabPlace(details);
-      } catch (err) {
-        if (cancelled) return;
-        console.error("Failed to reverse-geocode cab location", err);
-        setCabPlace(null);
-        setCabPlaceError("Location name unavailable.");
-      }
-    }
-
-    loadCabPlace();
-
-    return () => {
-      cancelled = true;
-      controller.abort();
+    const place = {
+      displayName: cabLocation.placeDisplayName,
+      locality: cabLocation.placeLocality,
+      city: cabLocation.placeCity,
+      postcode: cabLocation.placePostcode,
+      state: cabLocation.placeState,
+      country: cabLocation.placeCountry,
     };
-  }, [cabLocation?.lat, cabLocation?.lng]);
+
+    const hasAny = Object.values(place).some((v) => String(v || "").trim());
+    if (hasAny) {
+      setCabPlace(place);
+      setCabPlaceError("");
+    } else {
+      setCabPlace(null);
+      setCabPlaceError("Location name will appear after next GPS update.");
+    }
+  }, [
+    cabLocation?.placeDisplayName,
+    cabLocation?.placeLocality,
+    cabLocation?.placeCity,
+    cabLocation?.placePostcode,
+    cabLocation?.placeState,
+    cabLocation?.placeCountry,
+  ]);
 
   useEffect(() => {
     if (!cabMapContainerRef.current) return;
@@ -1081,6 +1028,10 @@ export default function Page19Client() {
 
   function stopDriverSharing() {
     try {
+      if (sendTimerRef.current) {
+        clearInterval(sendTimerRef.current);
+        sendTimerRef.current = null;
+      }
       const id = watchIdRef.current;
       if (id !== null && id !== undefined && typeof navigator !== "undefined" && navigator.geolocation) {
         navigator.geolocation.clearWatch(id);
@@ -1098,7 +1049,8 @@ export default function Page19Client() {
     if (!coords) return;
 
     const now = Date.now();
-    if (now - (lastSentAtRef.current || 0) < 30000) return;
+    // Allow frequent updates but avoid spamming the backend.
+    if (now - (lastSentAtRef.current || 0) < 10000) return;
     lastSentAtRef.current = now;
 
     const payload = {
@@ -1123,6 +1075,7 @@ export default function Page19Client() {
       throw new Error(data?.message || "Failed to update cab location");
     }
     if (data?.location) setCabLocation(data.location);
+    setDriverLastSentAt(Date.now());
   }
 
   async function startDriverSharing() {
@@ -1158,12 +1111,25 @@ export default function Page19Client() {
     };
 
     try {
+      // 1) Watch for movement updates.
       const id = navigator.geolocation.watchPosition(onSuccess, onError, {
         enableHighAccuracy: true,
         maximumAge: 10000,
         timeout: 20000,
       });
       watchIdRef.current = id;
+
+      // 2) Also force-send at least once per minute (even if stationary).
+      const tick = () => {
+        try {
+          navigator.geolocation.getCurrentPosition(onSuccess, onError, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+        } catch (err) {
+          console.error("getCurrentPosition failed", err);
+        }
+      };
+      tick();
+      sendTimerRef.current = setInterval(tick, 60000);
+
       setDriverShareNotice("Waiting for GPS…");
     } catch (err) {
       console.error("watchPosition failed", err);
@@ -1866,6 +1832,11 @@ export default function Page19Client() {
                       {driverShareNotice ? (
                         <div style={{ background: "#f4f8ff", border: "1px solid #d9e8ff", color: "#0d366e", padding: 10, borderRadius: 10 }}>
                           {driverShareNotice}
+                          {driverLastSentAt ? (
+                            <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071" }}>
+                              Last sent: <strong>{formatAge(Date.now() - driverLastSentAt)}</strong>
+                            </div>
+                          ) : null}
                         </div>
                       ) : null}
 
