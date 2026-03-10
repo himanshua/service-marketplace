@@ -197,6 +197,50 @@ async function reverseGeocodeGoogle(lat, lng) {
 
       locality = parts.join(", ");
 
+      // If we still didn't capture a broader parent area, try extracting it from formatted_address.
+      // Example formatted_address: "Sector B, Bargawan, LDA Colony, Lucknow, Uttar Pradesh 226012, India"
+      if (displayName && area2 && !parent) {
+        const segs = displayName
+          .split(",")
+          .map((s) => String(s || "").trim())
+          .filter(Boolean);
+
+        const lower = (s) => String(s || "").trim().toLowerCase();
+        const cityIdx = city ? segs.findIndex((s) => lower(s) === lower(city)) : -1;
+        const head = cityIdx > 0 ? segs.slice(0, cityIdx) : segs;
+
+        // Remove obvious non-locality tokens.
+        const cleaned = head.filter((s) => {
+          const ls = lower(s);
+          if (country && ls === lower(country)) return false;
+          if (state && ls === lower(state)) return false;
+          if (city && ls === lower(city)) return false;
+          if (postcode && ls.includes(String(postcode).toLowerCase())) return false;
+          return true;
+        });
+
+        // Find a parent candidate (anything beyond micro/area2).
+        const microKey = micro ? lower(micro) : "";
+        const area2Key = area2 ? lower(area2) : "";
+        const candidates = cleaned.filter((s) => {
+          const ls = lower(s);
+          if (microKey && ls === microKey) return false;
+          if (area2Key && ls === area2Key) return false;
+          return true;
+        });
+
+        const parentCandidate = candidates.length ? candidates[candidates.length - 1] : "";
+        if (parentCandidate) {
+          // Rebuild with parentCandidate first.
+          const rebuilt = [];
+          rebuilt.push(parentCandidate);
+          if (micro && isGenericMicro) rebuilt.push(`${area2} (${micro})`);
+          else if (area2) rebuilt.push(area2);
+          if (route) rebuilt.push(`near ${route}`);
+          locality = rebuilt.join(", ");
+        }
+      }
+
       if (locality && city && locality.toLowerCase() === city.toLowerCase()) {
         locality = "";
       }
