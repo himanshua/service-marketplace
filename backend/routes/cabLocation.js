@@ -88,7 +88,12 @@ async function reverseGeocodeNominatim(lat, lng) {
 }
 
 async function reverseGeocodeGoogle(lat, lng) {
-  const apiKey = String(process.env.GOOGLE_MAPS_API_KEY || "").trim();
+  const apiKey = String(
+    process.env.GOOGLE_MAPS_API_KEY ||
+      process.env.GOOGLE_API_KEY ||
+      process.env.GOOGLE_GEOCODING_API_KEY ||
+      ""
+  ).trim();
   if (!apiKey) return null;
 
   const latitude = Number(lat);
@@ -107,27 +112,51 @@ async function reverseGeocodeGoogle(lat, lng) {
     const data = await res.json();
     if (data?.status !== "OK" || !Array.isArray(data?.results) || !data.results.length) return null;
 
-    const best = data.results[0];
-    const comps = Array.isArray(best?.address_components) ? best.address_components : [];
-    const get = (type) => {
-      const comp = comps.find((c) => Array.isArray(c?.types) && c.types.includes(type));
-      return String(comp?.long_name || "").trim();
+    const extract = (result) => {
+      const comps = Array.isArray(result?.address_components) ? result.address_components : [];
+      const get = (type) => {
+        const comp = comps.find((c) => Array.isArray(c?.types) && c.types.includes(type));
+        return String(comp?.long_name || "").trim();
+      };
+
+      let locality = pickFirstNonEmpty(
+        get("sublocality_level_3"),
+        get("sublocality_level_2"),
+        get("sublocality_level_1"),
+        get("sublocality"),
+        get("neighborhood"),
+        get("colloquial_area"),
+        get("premise"),
+        get("point_of_interest"),
+        get("establishment"),
+        get("route")
+      );
+
+      const city = pickFirstNonEmpty(get("locality"), get("administrative_area_level_3"), get("administrative_area_level_2"));
+      const state = get("administrative_area_level_1");
+      const postcode = get("postal_code");
+      const country = get("country");
+      const displayName = String(result?.formatted_address || "").trim();
+
+      if (locality && city && locality.toLowerCase() === city.toLowerCase()) {
+        locality = "";
+      }
+
+      return { displayName, locality, city, postcode, state, country };
     };
 
-    const locality = pickFirstNonEmpty(
-      get("sublocality_level_1"),
-      get("sublocality"),
-      get("neighborhood"),
-      get("route"),
-      get("premise")
-    );
-    const city = pickFirstNonEmpty(get("locality"), get("administrative_area_level_2"));
-    const state = get("administrative_area_level_1");
-    const postcode = get("postal_code");
-    const country = get("country");
-    const displayName = String(best?.formatted_address || "").trim();
+    // Prefer a result that actually contains sublocality/neighborhood.
+    const results = data.results;
+    let chosen = extract(results[0]);
+    for (const r of results) {
+      const e = extract(r);
+      if (String(e.locality || "").trim()) {
+        chosen = e;
+        break;
+      }
+    }
 
-    return { displayName, locality, city, postcode, state, country };
+    return chosen;
   } catch {
     return null;
   } finally {
@@ -138,7 +167,23 @@ async function reverseGeocodeGoogle(lat, lng) {
 async function reverseGeocode(lat, lng) {
   // Prefer Google when configured (more accurate locality in many cases).
   const google = await reverseGeocodeGoogle(lat, lng);
-  if (google) return google;
+  if (google) {
+    // If Google doesn't provide a useful locality, try merging Nominatim's area label.
+    if (!String(google.locality || "").trim()) {
+      const osm = await reverseGeocodeNominatim(lat, lng);
+      if (osm) {
+        return {
+          displayName: google.displayName || osm.displayName,
+          locality: osm.locality || google.locality,
+          city: google.city || osm.city,
+          postcode: google.postcode || osm.postcode,
+          state: google.state || osm.state,
+          country: google.country || osm.country,
+        };
+      }
+    }
+    return google;
+  }
   return reverseGeocodeNominatim(lat, lng);
 }
 

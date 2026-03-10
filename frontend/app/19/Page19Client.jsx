@@ -152,9 +152,20 @@ async function nominatimReverse(lat, lon, signal) {
 
 function formatCabLocationLine(place) {
   if (!place) return "";
-  const parts = [place.locality, place.city, place.state, place.postcode, place.country]
+  const raw = [place.locality, place.city, place.state, place.postcode, place.country]
     .map((x) => String(x || "").trim())
     .filter(Boolean);
+
+  // Remove duplicates like "Lucknow, Lucknow" (case-insensitive) while preserving order.
+  const parts = [];
+  const seen = new Set();
+  for (const p of raw) {
+    const key = p.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    parts.push(p);
+  }
+
   if (parts.length) return parts.join(", ");
   return String(place.displayName || "").trim();
 }
@@ -907,9 +918,12 @@ export default function Page19Client() {
   useEffect(() => {
     let cancelled = false;
     let intervalId;
+    let inFlight = false;
 
     async function loadLatestCabLocation() {
       try {
+        if (inFlight) return;
+        inFlight = true;
         setCabLocationError("");
         const res = await fetch(`${API}/api/cab-location/latest`, { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
@@ -922,11 +936,13 @@ export default function Page19Client() {
       } catch (err) {
         console.error("Failed to load cab location", err);
         if (!cancelled) setCabLocationError("Cab location unavailable right now.");
+      } finally {
+        inFlight = false;
       }
     }
 
     loadLatestCabLocation();
-    intervalId = setInterval(loadLatestCabLocation, 30000);
+    intervalId = setInterval(loadLatestCabLocation, 15000);
 
     return () => {
       cancelled = true;
@@ -1144,7 +1160,8 @@ export default function Page19Client() {
         }
       };
       tick();
-      sendTimerRef.current = setInterval(tick, 45000);
+      // More aggressive tick helps keep "Last update" under ~1 minute while driver page is active.
+      sendTimerRef.current = setInterval(tick, 30000);
 
       setDriverShareNotice("Waiting for GPS…");
     } catch (err) {
@@ -1161,6 +1178,18 @@ export default function Page19Client() {
       try {
         if (!wakeLockRef.current && typeof navigator !== "undefined" && navigator.wakeLock?.request) {
           wakeLockRef.current = await navigator.wakeLock.request("screen");
+        }
+        // Also force a GPS send when returning to the tab.
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              sendCabLocation(pos).catch(() => {});
+            },
+            () => {},
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+          );
+        } catch {
+          // ignore
         }
       } catch {
         // ignore
