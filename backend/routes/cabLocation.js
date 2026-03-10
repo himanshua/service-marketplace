@@ -146,6 +146,7 @@ async function reverseGeocodeGoogle(lat, lng) {
       };
 
       const route = get("route");
+      const isUnnamedRoute = route ? /\bunnamed\b/i.test(route) : false;
 
       // Common Google patterns (Lucknow):
       // - sublocality_level_1: broader area (e.g., "LDA Colony")
@@ -188,7 +189,7 @@ async function reverseGeocodeGoogle(lat, lng) {
       }
 
       // Append "near <route>" when route adds helpful context.
-      if (route) {
+      if (route && !isUnnamedRoute) {
         const alreadyMentionsRoute = parts.some((p) => String(p).toLowerCase().includes(route.toLowerCase()));
         if (!alreadyMentionsRoute && !eq(route, city) && !eq(route, state)) {
           parts.push(`near ${route}`);
@@ -236,7 +237,7 @@ async function reverseGeocodeGoogle(lat, lng) {
           rebuilt.push(parentCandidate);
           if (micro && isGenericMicro) rebuilt.push(`${area2} (${micro})`);
           else if (area2) rebuilt.push(area2);
-          if (route) rebuilt.push(`near ${route}`);
+          if (route && !isUnnamedRoute) rebuilt.push(`near ${route}`);
           locality = rebuilt.join(", ");
         }
       }
