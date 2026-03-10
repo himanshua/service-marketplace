@@ -173,7 +173,16 @@ async function nominatimReverseDetails(lat, lon, signal) {
 
   const data = await res.json();
   const address = data?.address || {};
-  const city = String(address.city || address.town || address.village || address.county || "").trim();
+  const locality = String(
+    address.suburb ||
+      address.neighbourhood ||
+      address.city_district ||
+      address.residential ||
+      address.quarter ||
+      address.hamlet ||
+      ""
+  ).trim();
+  const city = String(address.city || address.town || address.village || "").trim();
   const postcode = String(address.postcode || "").trim();
   const state = String(address.state || "").trim();
   const country = String(address.country || "").trim();
@@ -181,6 +190,7 @@ async function nominatimReverseDetails(lat, lon, signal) {
 
   const details = {
     displayName,
+    locality,
     city,
     postcode,
     state,
@@ -194,6 +204,15 @@ async function nominatimReverseDetails(lat, lon, signal) {
   }
 
   return details;
+}
+
+function formatCabLocationLine(place) {
+  if (!place) return "";
+  const parts = [place.locality, place.city, place.state, place.postcode, place.country]
+    .map((x) => String(x || "").trim())
+    .filter(Boolean);
+  if (parts.length) return parts.join(", ");
+  return String(place.displayName || "").trim();
 }
 
 function LocationInput({
@@ -1750,10 +1769,8 @@ export default function Page19Client() {
 
                     <div style={{ marginTop: 8, fontSize: 13, color: "#274153", lineHeight: 1.5 }}>
                       <div>
-                        <strong>Location:</strong> {cabPlace?.displayName || cabPlaceError || "Loading location name…"}
-                      </div>
-                      <div style={{ marginTop: 4, color: "#4a6071" }}>
-                        <strong>City:</strong> {cabPlace?.city || "—"} &nbsp;|&nbsp; <strong>Pincode:</strong> {cabPlace?.postcode || "—"}
+                        <strong>Your cab Location:</strong>{" "}
+                        {cabPlace ? formatCabLocationLine(cabPlace) : cabPlaceError || "Loading location name…"}
                       </div>
                     </div>
 
