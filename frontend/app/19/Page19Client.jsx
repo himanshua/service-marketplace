@@ -4,7 +4,7 @@ import "../globals.css";
 import "../profile/profile.css";
 import "leaflet/dist/leaflet.css";
 import UniversalShareBar from "../components/UniversalShareBar";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { shareItems } from "../share/data";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -44,6 +44,31 @@ function openMapsHref(locationText) {
   const value = String(locationText || "").trim();
   if (!value) return "";
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
+}
+
+function formatAge(ageMs) {
+  if (!Number.isFinite(ageMs)) return "";
+  const seconds = Math.floor(ageMs / 1000);
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}h ago`;
+}
+
+function osmEmbedSrc(lat, lng) {
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return "";
+
+  const delta = 0.01; // ~1km-ish depending on latitude
+  const left = longitude - delta;
+  const right = longitude + delta;
+  const top = latitude + delta;
+  const bottom = latitude - delta;
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(
+    `${left},${bottom},${right},${top}`
+  )}&layer=mapnik&marker=${encodeURIComponent(`${latitude},${longitude}`)}`;
 }
 
 async function nominatimSearch(query, signal) {
@@ -824,6 +849,145 @@ export default function Page19Client() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const [cabLocation, setCabLocation] = useState(null);
+  const [cabLocationError, setCabLocationError] = useState("");
+  const [driverPin, setDriverPin] = useState("");
+  const [driverModeOpen, setDriverModeOpen] = useState(false);
+  const [driverSharing, setDriverSharing] = useState(false);
+  const [driverShareError, setDriverShareError] = useState("");
+  const [driverShareNotice, setDriverShareNotice] = useState("");
+  const watchIdRef = useRef(null);
+  const lastSentAtRef = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    let intervalId;
+
+    async function loadLatestCabLocation() {
+      try {
+        setCabLocationError("");
+        const res = await fetch(`${API}/api/cab-location/latest`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (!cancelled) setCabLocation(null);
+          if (!cancelled) setCabLocationError(data?.message || "Cab location unavailable right now.");
+          return;
+        }
+        if (!cancelled) setCabLocation(data?.location || null);
+      } catch (err) {
+        console.error("Failed to load cab location", err);
+        if (!cancelled) setCabLocationError("Cab location unavailable right now.");
+      }
+    }
+
+    loadLatestCabLocation();
+    intervalId = setInterval(loadLatestCabLocation, 30000);
+
+    return () => {
+      cancelled = true;
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, []);
+
+  function stopDriverSharing() {
+    try {
+      const id = watchIdRef.current;
+      if (id !== null && id !== undefined && typeof navigator !== "undefined" && navigator.geolocation) {
+        navigator.geolocation.clearWatch(id);
+      }
+    } catch (err) {
+      console.error("stopDriverSharing failed", err);
+    } finally {
+      watchIdRef.current = null;
+      setDriverSharing(false);
+    }
+  }
+
+  async function sendCabLocation(position) {
+    const coords = position?.coords;
+    if (!coords) return;
+
+    const now = Date.now();
+    if (now - (lastSentAtRef.current || 0) < 30000) return;
+    lastSentAtRef.current = now;
+
+    const payload = {
+      lat: coords.latitude,
+      lng: coords.longitude,
+      accuracy: coords.accuracy,
+      heading: coords.heading,
+      speed: coords.speed,
+      clientTimestamp: position?.timestamp,
+    };
+
+    const res = await fetch(`${API}/api/cab-location/update`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-cab-pin": String(driverPin || "").trim(),
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || "Failed to update cab location");
+    }
+    if (data?.location) setCabLocation(data.location);
+  }
+
+  async function startDriverSharing() {
+    setDriverShareError("");
+    setDriverShareNotice("");
+
+    const pin = String(driverPin || "").trim();
+    if (!pin) {
+      setDriverShareError("Enter your driver PIN to start.");
+      return;
+    }
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setDriverShareError("GPS not available in this browser.");
+      return;
+    }
+
+    lastSentAtRef.current = 0;
+    setDriverSharing(true);
+
+    const onSuccess = async (pos) => {
+      try {
+        await sendCabLocation(pos);
+        setDriverShareNotice("Sharing live location…");
+      } catch (err) {
+        console.error("Driver location update failed", err);
+        setDriverShareError("Unable to send GPS update. Check PIN/network.");
+      }
+    };
+
+    const onError = (err) => {
+      console.error("Geolocation error", err);
+      setDriverShareError(err?.message || "Location permission denied.");
+    };
+
+    try {
+      const id = navigator.geolocation.watchPosition(onSuccess, onError, {
+        enableHighAccuracy: true,
+        maximumAge: 10000,
+        timeout: 20000,
+      });
+      watchIdRef.current = id;
+      setDriverShareNotice("Waiting for GPS…");
+    } catch (err) {
+      console.error("watchPosition failed", err);
+      setDriverShareError("Unable to start GPS sharing.");
+      setDriverSharing(false);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      stopDriverSharing();
+    };
+  }, []);
+
   const TOUR_DEPOSIT_PERCENT = 0.1;
   const tourPackages = useMemo(
     () => [
@@ -1380,6 +1544,143 @@ export default function Page19Client() {
                   >
                     View on Google Drive
                   </a>
+                </div>
+              </div>
+
+              <div style={{ marginTop: 16, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Live Cab Location (Track & Book)</div>
+                <p style={{ margin: 0, color: "#274153" }}>
+                  You can check my cab’s latest location and then book me on WhatsApp/call.
+                </p>
+
+                {cabLocation ? (
+                  <>
+                    <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                      <div style={{ fontSize: 13, color: "#4a6071" }}>
+                        Last update: <strong>{formatAge(cabLocation?.ageMs)}</strong>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps?q=${encodeURIComponent(`${cabLocation.lat},${cabLocation.lng}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Open in Google Maps
+                      </a>
+                      <a
+                        href={WHATSAPP_LINK}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Book on WhatsApp
+                      </a>
+                    </div>
+
+                    <div style={{ marginTop: 10, width: "100%", height: 320, borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Cab live location map"
+                        src={osmEmbedSrc(cabLocation.lat, cabLocation.lng)}
+                        style={{ width: "100%", height: "100%", border: 0 }}
+                        loading="lazy"
+                      />
+                    </div>
+                    <div style={{ marginTop: 8, fontSize: 12, color: "#4a6071" }}>
+                      GPS accuracy: {cabLocation?.accuracy ? `${Math.round(Number(cabLocation.accuracy))}m` : "—"}
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ marginTop: 8, fontSize: 13, color: "#4a6071" }}>
+                    {cabLocationError || "Cab location will appear here when driver sharing is ON."}
+                  </div>
+                )}
+
+                <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed #d1d9de" }}>
+                  <button
+                    type="button"
+                    onClick={() => setDriverModeOpen((v) => !v)}
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #0d47a1",
+                      background: "#f4f8ff",
+                      color: "#0d47a1",
+                      fontWeight: 900,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {driverModeOpen ? "Hide Driver Mode" : "Driver Mode (PIN)"}
+                  </button>
+
+                  {driverModeOpen ? (
+                    <div style={{ marginTop: 10, display: "grid", gap: 10 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "end" }}>
+                        <div>
+                          <label htmlFor="cab-pin" style={{ display: "block", fontWeight: 800, marginBottom: 6, color: "#1f2a44" }}>
+                            Driver PIN
+                          </label>
+                          <input
+                            id="cab-pin"
+                            value={driverPin}
+                            onChange={(e) => setDriverPin(e.target.value)}
+                            placeholder="Enter PIN"
+                            style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid #d1d9de" }}
+                          />
+                        </div>
+
+                        {driverSharing ? (
+                          <button
+                            type="button"
+                            onClick={stopDriverSharing}
+                            style={{
+                              padding: "10px 14px",
+                              borderRadius: 10,
+                              border: "1px solid #7a0b0b",
+                              background: "#fff3f3",
+                              color: "#7a0b0b",
+                              fontWeight: 900,
+                              cursor: "pointer",
+                              height: 42,
+                            }}
+                          >
+                            Stop Sharing
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={startDriverSharing}
+                            style={{
+                              padding: "10px 14px",
+                              borderRadius: 10,
+                              border: "1px solid #0d47a1",
+                              background: "#0d47a1",
+                              color: "#fff",
+                              fontWeight: 900,
+                              cursor: "pointer",
+                              height: 42,
+                            }}
+                          >
+                            Start Sharing
+                          </button>
+                        )}
+                      </div>
+
+                      {driverShareError ? (
+                        <div style={{ background: "#fff3f3", border: "1px solid #ffd2d2", color: "#7a0b0b", padding: 10, borderRadius: 10 }}>
+                          {driverShareError}
+                        </div>
+                      ) : null}
+                      {driverShareNotice ? (
+                        <div style={{ background: "#f4f8ff", border: "1px solid #d9e8ff", color: "#0d366e", padding: 10, borderRadius: 10 }}>
+                          {driverShareNotice}
+                        </div>
+                      ) : null}
+
+                      <div style={{ fontSize: 12, color: "#4a6071" }}>
+                        Note: Your phone must keep this page open and location permission allowed. Some mobiles pause GPS in background.
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>

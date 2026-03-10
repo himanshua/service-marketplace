@@ -12,6 +12,7 @@ import feedbackRoutes from "./routes/feedback.js";
 import tarotRoutes from "./routes/tarot.js";
 import maturityRoutes from "./routes/maturity.js";
 import enquiriesRoutes from "./routes/enquiries.js";
+import cabLocationRoutes from "./routes/cabLocation.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -107,6 +108,9 @@ console.log('Maturity routes mounted at /api/maturity');
 
 app.use('/api/enquiries', enquiriesRoutes);
 console.log('Enquiries routes mounted at /api/enquiries');
+
+app.use('/api/cab-location', cabLocationRoutes);
+console.log('Cab location routes mounted at /api/cab-location');
 
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({
