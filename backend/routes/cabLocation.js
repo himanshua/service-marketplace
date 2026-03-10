@@ -6,6 +6,14 @@ const router = express.Router();
 
 const DEFAULT_KEY = "aheadterra-cab";
 
+function pickFirstNonEmpty(...values) {
+  for (const v of values) {
+    const s = String(v || "").trim();
+    if (s) return s;
+  }
+  return "";
+}
+
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
   const R = 6371000;
@@ -79,23 +87,78 @@ async function reverseGeocodeNominatim(lat, lng) {
   }
 }
 
-function shouldRefreshPlace(doc, lat, lng) {
-  if (!doc?.placeDisplayName) return true;
+async function reverseGeocodeGoogle(lat, lng) {
+  const apiKey = String(process.env.GOOGLE_MAPS_API_KEY || "").trim();
+  if (!apiKey) return null;
 
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(
+      `${latitude},${longitude}`
+    )}&key=${encodeURIComponent(apiKey)}&language=en`;
+
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.status !== "OK" || !Array.isArray(data?.results) || !data.results.length) return null;
+
+    const best = data.results[0];
+    const comps = Array.isArray(best?.address_components) ? best.address_components : [];
+    const get = (type) => {
+      const comp = comps.find((c) => Array.isArray(c?.types) && c.types.includes(type));
+      return String(comp?.long_name || "").trim();
+    };
+
+    const locality = pickFirstNonEmpty(
+      get("sublocality_level_1"),
+      get("sublocality"),
+      get("neighborhood"),
+      get("route"),
+      get("premise")
+    );
+    const city = pickFirstNonEmpty(get("locality"), get("administrative_area_level_2"));
+    const state = get("administrative_area_level_1");
+    const postcode = get("postal_code");
+    const country = get("country");
+    const displayName = String(best?.formatted_address || "").trim();
+
+    return { displayName, locality, city, postcode, state, country };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function reverseGeocode(lat, lng) {
+  // Prefer Google when configured (more accurate locality in many cases).
+  const google = await reverseGeocodeGoogle(lat, lng);
+  if (google) return google;
+  return reverseGeocodeNominatim(lat, lng);
+}
+
+function shouldRefreshPlace(doc, lat, lng) {
+  // With a single driver updating ~once/minute, it's safe to refresh place every update.
+  // Still avoid hammering if updates arrive faster than expected.
   const now = Date.now();
-  const lastAt = doc.placeUpdatedAt ? new Date(doc.placeUpdatedAt).getTime() : 0;
+  const lastAt = doc?.placeUpdatedAt ? new Date(doc.placeUpdatedAt).getTime() : 0;
   const ageMs = Math.max(0, now - lastAt);
 
-  // If we are missing locality/area name, try again sooner.
-  if (!String(doc.placeLocality || "").trim() && ageMs > 2 * 60 * 1000) return true;
+  if (!doc?.placeDisplayName) return true;
+  if (!String(doc.placeLocality || "").trim()) return true;
 
-  // Update place occasionally even if stationary (keeps locality accurate if the first lookup was partial).
-  if (ageMs > 10 * 60 * 1000) return true; // 10 minutes
+  // Default: refresh at least once per minute.
+  if (ageMs >= 55 * 1000) return true;
 
-  // If moved enough since last geocode, refresh sooner.
+  // Or if the cab moved a decent distance.
   if (Number.isFinite(doc.placeLat) && Number.isFinite(doc.placeLng)) {
     const moved = haversineMeters(Number(doc.placeLat), Number(doc.placeLng), Number(lat), Number(lng));
-    if (moved > 500 && ageMs > 2 * 60 * 1000) return true; // moved >500m and last lookup older than 2 minutes
+    if (moved > 80) return true;
   }
 
   return false;
@@ -157,7 +220,7 @@ router.post("/update", requireDriverPin, async (req, res, next) => {
 
     // Best-effort reverse geocode (so users see locality/city/pincode on /19).
     if (shouldRefreshPlace(doc, lat, lng)) {
-      const place = await reverseGeocodeNominatim(lat, lng);
+      const place = await reverseGeocode(lat, lng);
       if (place) {
         doc.placeDisplayName = place.displayName || doc.placeDisplayName;
         doc.placeLocality = place.locality || doc.placeLocality;
