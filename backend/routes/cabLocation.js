@@ -1,9 +1,22 @@
 import express from "express";
 import CabLocation from "../models/CabLocation.js";
+import fetch from "node-fetch";
 
 const router = express.Router();
 
 const DEFAULT_KEY = "aheadterra-cab";
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
 
 async function reverseGeocodeNominatim(lat, lng) {
   const latitude = Number(lat);
@@ -49,6 +62,25 @@ async function reverseGeocodeNominatim(lat, lng) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function shouldRefreshPlace(doc, lat, lng) {
+  if (!doc?.placeDisplayName) return true;
+
+  const now = Date.now();
+  const lastAt = doc.placeUpdatedAt ? new Date(doc.placeUpdatedAt).getTime() : 0;
+  const ageMs = Math.max(0, now - lastAt);
+
+  // Update place occasionally even if stationary (keeps locality accurate if the first lookup was partial).
+  if (ageMs > 10 * 60 * 1000) return true; // 10 minutes
+
+  // If moved enough since last geocode, refresh sooner.
+  if (Number.isFinite(doc.placeLat) && Number.isFinite(doc.placeLng)) {
+    const moved = haversineMeters(Number(doc.placeLat), Number(doc.placeLng), Number(lat), Number(lng));
+    if (moved > 500 && ageMs > 2 * 60 * 1000) return true; // moved >500m and last lookup older than 2 minutes
+  }
+
+  return false;
 }
 
 function requireDriverPin(req, res, next) {
@@ -106,15 +138,20 @@ router.post("/update", requireDriverPin, async (req, res, next) => {
     );
 
     // Best-effort reverse geocode (so users see locality/city/pincode on /19).
-    const place = await reverseGeocodeNominatim(lat, lng);
-    if (place) {
-      doc.placeDisplayName = place.displayName || doc.placeDisplayName;
-      doc.placeLocality = place.locality || doc.placeLocality;
-      doc.placeCity = place.city || doc.placeCity;
-      doc.placePostcode = place.postcode || doc.placePostcode;
-      doc.placeState = place.state || doc.placeState;
-      doc.placeCountry = place.country || doc.placeCountry;
-      await doc.save();
+    if (shouldRefreshPlace(doc, lat, lng)) {
+      const place = await reverseGeocodeNominatim(lat, lng);
+      if (place) {
+        doc.placeDisplayName = place.displayName || doc.placeDisplayName;
+        doc.placeLocality = place.locality || doc.placeLocality;
+        doc.placeCity = place.city || doc.placeCity;
+        doc.placePostcode = place.postcode || doc.placePostcode;
+        doc.placeState = place.state || doc.placeState;
+        doc.placeCountry = place.country || doc.placeCountry;
+        doc.placeLat = lat;
+        doc.placeLng = lng;
+        doc.placeUpdatedAt = new Date();
+        await doc.save();
+      }
     }
 
     return res.json({ ok: true, location: doc });
