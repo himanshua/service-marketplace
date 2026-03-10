@@ -26,7 +26,7 @@ async function reverseGeocodeNominatim(lat, lng) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=en&lat=${encodeURIComponent(
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat=${encodeURIComponent(
       latitude
     )}&lon=${encodeURIComponent(longitude)}`;
 
@@ -41,20 +41,35 @@ async function reverseGeocodeNominatim(lat, lng) {
     if (!res.ok) return null;
     const data = await res.json();
     const address = data?.address || {};
-    const locality = String(
-      address.suburb ||
-        address.neighbourhood ||
-        address.city_district ||
-        address.residential ||
-        address.quarter ||
-        address.hamlet ||
-        ""
-    ).trim();
     const city = String(address.city || address.town || address.village || "").trim();
+    const road = String(address.road || "").trim();
+    const neighbourhood = String(address.neighbourhood || "").trim();
+    const suburb = String(address.suburb || "").trim();
+    const cityDistrict = String(address.city_district || "").trim();
+    const residential = String(address.residential || "").trim();
+    const quarter = String(address.quarter || "").trim();
+    const hamlet = String(address.hamlet || "").trim();
+    const stateDistrict = String(address.state_district || address.county || "").trim();
+    const landmark = String(address.amenity || address.shop || address.leisure || address.tourism || "").trim();
+
+    // Prefer area-style labels a customer understands.
+    const localityCandidate = suburb || neighbourhood || cityDistrict || residential || quarter || hamlet || landmark || road || stateDistrict;
+
+    const displayName = String(data?.display_name || "").trim();
+    let locality = String(localityCandidate || "").trim();
+
+    // If Nominatim didn't give an explicit locality but display_name has one,
+    // use the first segment when it is not the city itself.
+    if (!locality && displayName) {
+      const first = String(displayName.split(",")[0] || "").trim();
+      if (first && (!city || first.toLowerCase() !== city.toLowerCase())) {
+        locality = first;
+      }
+    }
+
     const postcode = String(address.postcode || "").trim();
     const state = String(address.state || "").trim();
     const country = String(address.country || "").trim();
-    const displayName = String(data?.display_name || "").trim();
 
     return { displayName, locality, city, postcode, state, country };
   } catch (err) {
@@ -70,6 +85,9 @@ function shouldRefreshPlace(doc, lat, lng) {
   const now = Date.now();
   const lastAt = doc.placeUpdatedAt ? new Date(doc.placeUpdatedAt).getTime() : 0;
   const ageMs = Math.max(0, now - lastAt);
+
+  // If we are missing locality/area name, try again sooner.
+  if (!String(doc.placeLocality || "").trim() && ageMs > 2 * 60 * 1000) return true;
 
   // Update place occasionally even if stationary (keeps locality accurate if the first lookup was partial).
   if (ageMs > 10 * 60 * 1000) return true; // 10 minutes
