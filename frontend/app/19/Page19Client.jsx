@@ -18,6 +18,7 @@ const SMS_LINK = `sms:${SMS_E164}`;
 const NOMINATIM_ACCEPT_LANGUAGE = "en";
 const NOMINATIM_CACHE_LIMIT = 60;
 const nominatimSearchCache = new Map();
+const nominatimReverseCache = new Map();
 
 const LUCKNOW_QUICK_PICKS = [
   "Lucknow Airport (Amausi / LKO)",
@@ -122,6 +123,51 @@ async function nominatimReverse(lat, lon, signal) {
   if (!res.ok) return "";
   const data = await res.json();
   return String(data?.display_name || "").trim();
+}
+
+async function nominatimReverseDetails(lat, lon, signal) {
+  const latitude = Number(lat);
+  const longitude = Number(lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+
+  const cacheKey = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+  const cached = nominatimReverseCache.get(cacheKey);
+  if (cached) return cached;
+
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=${encodeURIComponent(
+    NOMINATIM_ACCEPT_LANGUAGE
+  )}&lat=${encodeURIComponent(latitude)}&lon=${encodeURIComponent(longitude)}`;
+  const res = await fetch(url, {
+    signal,
+    headers: {
+      "Accept-Language": NOMINATIM_ACCEPT_LANGUAGE,
+    },
+  });
+  if (!res.ok) return null;
+
+  const data = await res.json();
+  const address = data?.address || {};
+  const city = String(address.city || address.town || address.village || address.county || "").trim();
+  const postcode = String(address.postcode || "").trim();
+  const state = String(address.state || "").trim();
+  const country = String(address.country || "").trim();
+  const displayName = String(data?.display_name || "").trim();
+
+  const details = {
+    displayName,
+    city,
+    postcode,
+    state,
+    country,
+  };
+
+  nominatimReverseCache.set(cacheKey, details);
+  if (nominatimReverseCache.size > NOMINATIM_CACHE_LIMIT) {
+    const firstKey = nominatimReverseCache.keys().next().value;
+    if (firstKey) nominatimReverseCache.delete(firstKey);
+  }
+
+  return details;
 }
 
 function LocationInput({
@@ -851,6 +897,8 @@ export default function Page19Client() {
 
   const [cabLocation, setCabLocation] = useState(null);
   const [cabLocationError, setCabLocationError] = useState("");
+  const [cabPlace, setCabPlace] = useState(null);
+  const [cabPlaceError, setCabPlaceError] = useState("");
   const [driverPin, setDriverPin] = useState("");
   const [driverModeOpen, setDriverModeOpen] = useState(false);
   const [driverSharing, setDriverSharing] = useState(false);
@@ -888,6 +936,38 @@ export default function Page19Client() {
       if (intervalId) clearInterval(intervalId);
     };
   }, []);
+
+  useEffect(() => {
+    if (!cabLocation?.lat || !cabLocation?.lng) {
+      setCabPlace(null);
+      setCabPlaceError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadCabPlace() {
+      try {
+        setCabPlaceError("");
+        const details = await nominatimReverseDetails(cabLocation.lat, cabLocation.lng, controller.signal);
+        if (cancelled) return;
+        setCabPlace(details);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Failed to reverse-geocode cab location", err);
+        setCabPlace(null);
+        setCabPlaceError("Location name unavailable.");
+      }
+    }
+
+    loadCabPlace();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [cabLocation?.lat, cabLocation?.lng]);
 
   function stopDriverSharing() {
     try {
@@ -1575,6 +1655,15 @@ export default function Page19Client() {
                       >
                         Book on WhatsApp
                       </a>
+                    </div>
+
+                    <div style={{ marginTop: 8, fontSize: 13, color: "#274153", lineHeight: 1.5 }}>
+                      <div>
+                        <strong>Location:</strong> {cabPlace?.displayName || cabPlaceError || "Loading location name…"}
+                      </div>
+                      <div style={{ marginTop: 4, color: "#4a6071" }}>
+                        <strong>City:</strong> {cabPlace?.city || "—"} &nbsp;|&nbsp; <strong>Pincode:</strong> {cabPlace?.postcode || "—"}
+                      </div>
                     </div>
 
                     <div style={{ marginTop: 10, width: "100%", height: 320, borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
