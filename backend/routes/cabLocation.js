@@ -145,24 +145,39 @@ async function reverseGeocodeGoogle(lat, lng) {
         return String(comp?.long_name || "").trim();
       };
 
-      let locality = pickFirstNonEmpty(
+      const micro = pickFirstNonEmpty(
         get("sublocality_level_3"),
-        get("sublocality_level_2"),
-        get("sublocality_level_1"),
-        get("sublocality"),
-        get("neighborhood"),
-        get("colloquial_area"),
         get("premise"),
         get("point_of_interest"),
         get("establishment"),
         get("route")
       );
 
+      const area = pickFirstNonEmpty(
+        get("sublocality_level_2"),
+        get("sublocality_level_1"),
+        get("sublocality"),
+        get("neighborhood"),
+        get("colloquial_area")
+      );
+
+      let locality = pickFirstNonEmpty(micro, area);
+
       const city = pickFirstNonEmpty(get("locality"), get("administrative_area_level_3"), get("administrative_area_level_2"));
       const state = get("administrative_area_level_1");
       const postcode = get("postal_code");
       const country = get("country");
       const displayName = String(result?.formatted_address || "").trim();
+
+      // If locality is something generic like "Sector B", include the parent area.
+      if (micro && area) {
+        const microKey = micro.toLowerCase();
+        const areaKey = area.toLowerCase();
+        const isGenericMicro = /^(sector|block|phase|ward|pocket)\b/i.test(micro);
+        if (isGenericMicro && microKey !== areaKey && !microKey.includes(areaKey)) {
+          locality = `${area} (${micro})`;
+        }
+      }
 
       if (locality && city && locality.toLowerCase() === city.toLowerCase()) {
         locality = "";
