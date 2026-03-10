@@ -145,23 +145,17 @@ async function reverseGeocodeGoogle(lat, lng) {
         return String(comp?.long_name || "").trim();
       };
 
-      const micro = pickFirstNonEmpty(
-        get("sublocality_level_3"),
-        get("premise"),
-        get("point_of_interest"),
-        get("establishment"),
-        get("route")
-      );
+      const route = get("route");
 
-      const area = pickFirstNonEmpty(
-        get("sublocality_level_2"),
-        get("sublocality_level_1"),
-        get("sublocality"),
-        get("neighborhood"),
-        get("colloquial_area")
-      );
+      // Common Google patterns (Lucknow):
+      // - sublocality_level_1: broader area (e.g., "LDA Colony")
+      // - sublocality_level_2: smaller area (e.g., "Bargawan")
+      // - sublocality_level_3: micro (sometimes "Sector B" / "Block A")
+      const micro = pickFirstNonEmpty(get("sublocality_level_3"), get("premise"), get("point_of_interest"), get("establishment"));
+      const area2 = pickFirstNonEmpty(get("sublocality_level_2"), get("sublocality"));
+      const parent = pickFirstNonEmpty(get("sublocality_level_1"), get("neighborhood"), get("colloquial_area"));
 
-      let locality = pickFirstNonEmpty(micro, area);
+      let locality = pickFirstNonEmpty(area2, parent, micro);
 
       const city = pickFirstNonEmpty(get("locality"), get("administrative_area_level_3"), get("administrative_area_level_2"));
       const state = get("administrative_area_level_1");
@@ -169,15 +163,39 @@ async function reverseGeocodeGoogle(lat, lng) {
       const country = get("country");
       const displayName = String(result?.formatted_address || "").trim();
 
-      // If locality is something generic like "Sector B", include the parent area.
-      if (micro && area) {
-        const microKey = micro.toLowerCase();
-        const areaKey = area.toLowerCase();
-        const isGenericMicro = /^(sector|block|phase|ward|pocket)\b/i.test(micro);
-        if (isGenericMicro && microKey !== areaKey && !microKey.includes(areaKey)) {
-          locality = `${area} (${micro})`;
+      // Build a richer, human-friendly locality string:
+      // - If micro is generic (Sector/Block/Phase), show it in parentheses under the smaller area.
+      // - If parent exists, prefix it.
+      const isGenericMicro = micro ? /^(sector|block|phase|ward|pocket)\b/i.test(micro) : false;
+      const norm = (s) => String(s || "").trim();
+      const eq = (a, b) => norm(a).toLowerCase() === norm(b).toLowerCase();
+
+      const parts = [];
+      if (parent && !eq(parent, area2)) parts.push(parent);
+
+      if (area2) {
+        if (micro && isGenericMicro && !eq(micro, area2)) {
+          parts.push(`${area2} (${micro})`);
+        } else if (micro && !isGenericMicro && !eq(micro, area2)) {
+          // If micro looks like a named place rather than "Sector", include it as a separate detail.
+          parts.push(area2);
+          parts.push(micro);
+        } else {
+          parts.push(area2);
+        }
+      } else if (micro) {
+        parts.push(micro);
+      }
+
+      // Append "near <route>" when route adds helpful context.
+      if (route) {
+        const alreadyMentionsRoute = parts.some((p) => String(p).toLowerCase().includes(route.toLowerCase()));
+        if (!alreadyMentionsRoute && !eq(route, city) && !eq(route, state)) {
+          parts.push(`near ${route}`);
         }
       }
+
+      locality = parts.join(", ");
 
       if (locality && city && locality.toLowerCase() === city.toLowerCase()) {
         locality = "";
@@ -186,14 +204,27 @@ async function reverseGeocodeGoogle(lat, lng) {
       return { displayName, locality, city, postcode, state, country };
     };
 
-    // Prefer a result that actually contains sublocality/neighborhood.
+    // Pick the richest result (more components -> better locality).
     const results = data.results;
     let chosen = extract(results[0]);
+    let bestScore = 0;
+    const score = (e) => {
+      let s = 0;
+      if (String(e?.locality || "").trim()) s += 4;
+      if (String(e?.postcode || "").trim()) s += 1;
+      if (String(e?.city || "").trim()) s += 1;
+      if (String(e?.displayName || "").trim()) s += 1;
+      // Bonus for extra context like "near" in locality string.
+      if (String(e?.locality || "").toLowerCase().includes("near ")) s += 1;
+      return s;
+    };
+
     for (const r of results) {
       const e = extract(r);
-      if (String(e.locality || "").trim()) {
+      const s = score(e);
+      if (s > bestScore) {
+        bestScore = s;
         chosen = e;
-        break;
       }
     }
 
