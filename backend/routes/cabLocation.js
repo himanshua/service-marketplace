@@ -61,10 +61,29 @@ async function reverseGeocodeNominatim(lat, lng) {
     const landmark = String(address.amenity || address.shop || address.leisure || address.tourism || "").trim();
 
     // Prefer area-style labels a customer understands.
-    const localityCandidate = suburb || neighbourhood || cityDistrict || residential || quarter || hamlet || landmark || road || stateDistrict;
+    // Avoid using the district/county when it is the same as city (prevents "Lucknow, Lucknow").
+    const candidates = [
+      suburb,
+      neighbourhood,
+      cityDistrict,
+      residential,
+      quarter,
+      hamlet,
+      landmark,
+      road,
+      stateDistrict,
+    ].filter((x) => String(x || "").trim());
 
     const displayName = String(data?.display_name || "").trim();
-    let locality = String(localityCandidate || "").trim();
+    let locality = "";
+
+    for (const c of candidates) {
+      const s = String(c || "").trim();
+      if (!s) continue;
+      if (city && s.toLowerCase() === city.toLowerCase()) continue;
+      locality = s;
+      break;
+    }
 
     // If Nominatim didn't give an explicit locality but display_name has one,
     // use the first segment when it is not the city itself.
@@ -110,7 +129,14 @@ async function reverseGeocodeGoogle(lat, lng) {
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return null;
     const data = await res.json();
-    if (data?.status !== "OK" || !Array.isArray(data?.results) || !data.results.length) return null;
+    if (data?.status !== "OK" || !Array.isArray(data?.results) || !data.results.length) {
+      const status = String(data?.status || "");
+      const message = String(data?.error_message || "");
+      if (status) {
+        console.warn("[cab-location] Google geocode failed", { status, message });
+      }
+      return null;
+    }
 
     const extract = (result) => {
       const comps = Array.isArray(result?.address_components) ? result.address_components : [];
