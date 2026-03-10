@@ -72,6 +72,32 @@ function osmEmbedSrc(lat, lng) {
   )}&layer=mapnik&marker=${encodeURIComponent(`${latitude},${longitude}`)}`;
 }
 
+function createCarIcon(L) {
+  const svg = `
+    <svg width="34" height="34" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0d47a1" />
+          <stop offset="1" stop-color="#1976d2" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="white" stroke="#0d47a1" stroke-width="4" />
+      <path d="M18 37c0-6 2-12 5-16 2-3 5-4 9-4h0c4 0 7 1 9 4 3 4 5 10 5 16v6H18v-6z" fill="url(#g)"/>
+      <rect x="22" y="26" width="20" height="8" rx="2" fill="#e3f2fd" opacity="0.95"/>
+      <circle cx="24" cy="44" r="5" fill="#111827" />
+      <circle cx="40" cy="44" r="5" fill="#111827" />
+      <rect x="16" y="36" width="32" height="6" rx="3" fill="#0b2a52" opacity="0.9"/>
+    </svg>
+  `.trim();
+
+  return L.divIcon({
+    className: "cab-car-icon",
+    html: svg,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+  });
+}
+
 async function nominatimSearch(query, signal) {
   const q = String(query || "").trim();
   if (!q || q.length < 3) return [];
@@ -899,6 +925,10 @@ export default function Page19Client() {
   const [cabLocationError, setCabLocationError] = useState("");
   const [cabPlace, setCabPlace] = useState(null);
   const [cabPlaceError, setCabPlaceError] = useState("");
+
+  const cabMapContainerRef = useRef(null);
+  const cabLeafletMapRef = useRef(null);
+  const cabMarkerRef = useRef(null);
   const [driverPin, setDriverPin] = useState("");
   const [driverModeOpen, setDriverModeOpen] = useState(false);
   const [driverSharing, setDriverSharing] = useState(false);
@@ -968,6 +998,67 @@ export default function Page19Client() {
       controller.abort();
     };
   }, [cabLocation?.lat, cabLocation?.lng]);
+
+  useEffect(() => {
+    if (!cabMapContainerRef.current) return;
+    if (!cabLocation?.lat || !cabLocation?.lng) return;
+
+    const lat = Number(cabLocation.lat);
+    const lng = Number(cabLocation.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const mod = await import("leaflet");
+        const L = mod?.default || mod;
+        if (cancelled) return;
+
+        if (!cabLeafletMapRef.current) {
+          const map = L.map(cabMapContainerRef.current, {
+            zoomControl: true,
+            attributionControl: true,
+          }).setView([lat, lng], 14);
+
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "© OpenStreetMap",
+          }).addTo(map);
+
+          const marker = L.marker([lat, lng], { icon: createCarIcon(L) }).addTo(map);
+          cabLeafletMapRef.current = map;
+          cabMarkerRef.current = marker;
+        } else {
+          const map = cabLeafletMapRef.current;
+          const marker = cabMarkerRef.current;
+          if (marker) marker.setLatLng([lat, lng]);
+          map.setView([lat, lng], map.getZoom(), { animate: true });
+        }
+      } catch (err) {
+        console.error("Failed to load Leaflet map", err);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      // keep map alive; cleaned up on unmount
+    };
+  }, [cabLocation?.lat, cabLocation?.lng]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        if (cabLeafletMapRef.current) {
+          cabLeafletMapRef.current.remove();
+          cabLeafletMapRef.current = null;
+        }
+        cabMarkerRef.current = null;
+      } catch (err) {
+        console.error("Leaflet map cleanup failed", err);
+      }
+    };
+  }, []);
 
   function stopDriverSharing() {
     try {
@@ -1628,7 +1719,7 @@ export default function Page19Client() {
               </div>
 
               <div style={{ marginTop: 16, padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
-                <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Live Cab Location (Track & Book)</div>
+                <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Your Live Cab Location (Track & Book)</div>
                 <p style={{ margin: 0, color: "#274153" }}>
                   You can check my cab’s latest location and then book me on WhatsApp/call.
                 </p>
@@ -1666,14 +1757,10 @@ export default function Page19Client() {
                       </div>
                     </div>
 
-                    <div style={{ marginTop: 10, width: "100%", height: 320, borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
-                      <iframe
-                        title="Cab live location map"
-                        src={osmEmbedSrc(cabLocation.lat, cabLocation.lng)}
-                        style={{ width: "100%", height: "100%", border: 0 }}
-                        loading="lazy"
-                      />
-                    </div>
+                    <div
+                      ref={cabMapContainerRef}
+                      style={{ marginTop: 10, width: "100%", height: 320, borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}
+                    />
                     <div style={{ marginTop: 8, fontSize: 12, color: "#4a6071" }}>
                       GPS accuracy: {cabLocation?.accuracy ? `${Math.round(Number(cabLocation.accuracy))}m` : "—"}
                     </div>
