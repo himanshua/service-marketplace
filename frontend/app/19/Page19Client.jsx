@@ -1741,6 +1741,61 @@ export default function Page19Client() {
                 </p>
               </div>
 
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Ayodhya — Outstation Taxi (Ram Mandir Visit)</h3>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Need a private cab from <strong>Lucknow to Ayodhya</strong> for a comfortable family pilgrimage? Many travelers plan a day trip or overnight stay
+                  for temple visits and the Sarayu river area.
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
+                  Pickup from Lucknow / <strong>LKO Airport</strong> / Charbagh, flexible stop planning, and return drop as per your schedule.
+                </p>
+              </div>
+
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Varanasi (Kashi) — Outstation Taxi (Ghats & Temple Tour)</h3>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Planning <strong>Lucknow to Varanasi</strong> (Kashi) for ghats, darshan, or family travel? This route is ideal as a 2–3 day plan with relaxed
+                  driving and city drop options.
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
+                  Private car booking with AC comfort, safe driving, and trip timing based on your itinerary.
+                </p>
+              </div>
+
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Prayagraj (Allahabad) — Outstation Taxi (Sangam Visit)</h3>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Book a <strong>Lucknow to Prayagraj</strong> private cab for Sangam visits, events, exams, or family travel. Same‑day round trips are possible
+                  depending on your schedule.
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
+                  Door-to-door pickup and flexible waiting time for key stops.
+                </p>
+              </div>
+
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Chitrakoot — Outstation Taxi (Heritage & Pilgrimage)</h3>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Looking for a calm <strong>Lucknow to Chitrakoot</strong> trip? Many visitors plan an overnight stay for temple/ghat visits and a peaceful
+                  heritage travel experience.
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
+                  Ideal for families and elders: smooth driving, rest stops, and flexible return plan.
+                </p>
+              </div>
+
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Vindhyachal (Mirzapur) — Outstation Taxi (Temple Visit)</h3>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Need a <strong>Lucknow to Vindhyachal</strong> cab for temple visits in the Mirzapur side? Many travelers combine Vindhyachal with nearby
+                  Prayagraj / Varanasi travel as well.
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
+                  Share your pickup and plan — I’ll suggest a comfortable schedule and confirm availability.
+                </p>
+              </div>
+
               <ul>
                 <li>Private Chauffeur Service</li>
                 <li>Airport Pickup and Drop</li>
@@ -2655,6 +2710,8 @@ export default function Page19Client() {
                 <li><strong>Lucknow ↔ Gorakhpur:</strong> eastern UP travel, family routes, long drives</li>
                 <li><strong>Lucknow ↔ Ayodhya:</strong> pilgrimage, Ram Mandir visits, day trip or overnight</li>
                 <li><strong>Lucknow ↔ Prayagraj:</strong> sangam visits, events, student travel</li>
+                <li><strong>Lucknow ↔ Chitrakoot:</strong> heritage + pilgrimage route, peaceful overnight plans</li>
+                <li><strong>Lucknow ↔ Vindhyachal (Mirzapur):</strong> temple visit trip, can combine with Prayagraj/Varanasi</li>
                 <li><strong>Lucknow ↔ Agra (Taj Mahal):</strong> Taj Mahal tour, Agra Fort (full-day / multi-day trip)</li>
                 <li><strong>Lucknow ↔ Mathura / Vrindavan:</strong> Krishna temple circuit, family spiritual tour</li>
                 <li><strong>Lucknow ↔ Delhi NCR:</strong> airport/hotel/business travel, comfortable long drive</li>

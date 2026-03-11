@@ -1,7 +1,7 @@
 export const metadata = {
   title: "Ninth House (Navam Bhava) — Travel & Fortune | Lucknow Driver-Guide & Private Car Booking | India & Nepal Multi-Day Tours",
   description:
-    "Ninth House (Navam Bhava / नवम भाव) relates to dharma, fortune, and long journeys. Read the Navam Bhava guide and book Lucknow Airport (Amausi / LKO) pickup & drop, local sightseeing, and outstation trips across Uttar Pradesh (Ayodhya, Varanasi, Prayagraj, Gorakhpur, Kanpur) and North India tours like Agra (Taj Mahal). Also available: premium multi-day driver-guide travel support for India & Nepal trips (itinerary planning + private car). Key person: Himanshu Tiwari. WhatsApp +91 9336254564.",
+    "Ninth House (Navam Bhava / नवम भाव) relates to dharma, fortune, and long journeys. Read the Navam Bhava guide and book Lucknow Airport (Amausi / LKO) pickup & drop, local sightseeing, and outstation trips across Uttar Pradesh (Ayodhya, Varanasi, Prayagraj, Chitrakoot, Vindhyachal, Gorakhpur, Kanpur) and North India tours like Agra (Taj Mahal). Also available: premium multi-day driver-guide travel support for India & Nepal trips (itinerary planning + private car). Key person: Himanshu Tiwari. WhatsApp +91 9336254564.",
   alternates: {
     canonical: "https://aheadterra.com/19",
   },
@@ -101,6 +101,15 @@ export const metadata = {
     "Varanasi tour from Lucknow",
     "Lucknow to Prayagraj taxi",
     "Lucknow to Prayagraj car",
+    "Lucknow to Chitrakoot taxi",
+    "Lucknow to Chitrakoot cab",
+    "Lucknow to Chitrakoot car",
+    "Chitrakoot tour from Lucknow",
+    "Lucknow to Vindhyachal taxi",
+    "Lucknow to Vindhyachal cab",
+    "Lucknow to Vindhyachal car",
+    "Vindhyachal tour from Lucknow",
+    "Vindhyachal Mirzapur taxi",
     "Lucknow to Kanpur car",
     "Lucknow to Kanpur taxi",
     "Lucknow to Delhi car",
@@ -178,6 +187,11 @@ const jsonLd = {
         "Airport Pickup/Drop",
         "Local sightseeing",
         "Outstation taxi",
+        "Lucknow to Ayodhya taxi",
+        "Lucknow to Varanasi taxi",
+        "Lucknow to Prayagraj taxi",
+        "Lucknow to Chitrakoot taxi",
+        "Lucknow to Vindhyachal (Mirzapur) taxi",
         "Lucknow to Naimisharanya (Neemsar) taxi",
         "Multi-day private tour driver",
       ],
@@ -231,6 +245,14 @@ const jsonLd = {
           acceptedAnswer: {
             "@type": "Answer",
             text: "Yes. You can book a private cab from Lucknow to Naimisharanya (Neemsar / Nimsar) on the Sitapur Road side as a same-day round trip or with waiting.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can I book Lucknow to Chitrakoot or Vindhyachal taxi?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Private outstation cab booking is available from Lucknow to Chitrakoot and to Vindhyachal (Mirzapur). Share your pickup, date/time and plan (same-day or overnight) and we’ll confirm availability and pricing.",
           },
         },
         {
