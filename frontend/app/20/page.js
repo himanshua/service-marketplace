@@ -2,11 +2,28 @@ export const metadata = {
   title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development Company (Lucknow, UP, India) — Himanshu Tiwari",
   description:
     "Tenth House (Dasham Bhava / दशम भाव) relates to karma, career, status, and public reputation. Read a practical 10th house guide and contact Himanshu Tiwari (Lucknow, Uttar Pradesh, India) for web development services: Next.js/React, Node.js/Express, MongoDB. WhatsApp +91 9336254564.",
+  alternates: {
+    canonical: "https://aheadterra.com/20",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow) — Himanshu Tiwari",
     description:
       "Dasham Bhava (10th house) is linked to career, achievements, authority, and public image. Also available: web development services in Lucknow, Uttar Pradesh, India by Himanshu Tiwari. WhatsApp +91 9336254564.",
     url: "https://aheadterra.com/20",
+    siteName: "AheadTerra",
+    locale: "en_IN",
+    type: "website",
     images: [
       {
         url: "https://aheadterra.com/images/career.jpg",

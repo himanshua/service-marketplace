@@ -6,11 +6,28 @@ export const metadata = {
   title: "Sun (Surya) — Confidence & Power | Solar Panel Installation (Lucknow, UP, India) — Himanshu Tiwari",
   description:
     "Learn Sun (Surya) meanings in astrology: confidence, leadership, authority, and vitality. Also available: solar panel installation service in Lucknow, Uttar Pradesh, India by Himanshu Tiwari. WhatsApp +91 9336254564.",
+  alternates: {
+    canonical: "https://aheadterra.com/1",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     title: "Sun (Surya) — Astrology | Solar Panel Installation (Lucknow) — Himanshu Tiwari",
     description:
       "Sun (Surya) represents confidence, leadership and authority. Contact Himanshu Tiwari in Lucknow, Uttar Pradesh, India for solar panel installation. WhatsApp +91 9336254564.",
     url: "https://aheadterra.com/1",
+    siteName: "AheadTerra",
+    locale: "en_IN",
+    type: "website",
     images: [
       {
         url: "https://aheadterra.com/images/Sun.jpeg",
