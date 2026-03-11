@@ -90,6 +90,12 @@ export const metadata = {
     "Lucknow to Ayodhya taxi",
     "Lucknow to Ayodhya car",
     "Ayodhya tour from Lucknow",
+    "Lucknow to Naimisharanya",
+    "Lucknow to Neemsar",
+    "Lucknow to Nimsar",
+    "Naimisharanya taxi",
+    "Neemsar cab",
+    "Naimisharanya Sitapur Road",
     "Lucknow to Varanasi taxi",
     "Lucknow to Varanasi car",
     "Varanasi tour from Lucknow",
@@ -172,6 +178,7 @@ const jsonLd = {
         "Airport Pickup/Drop",
         "Local sightseeing",
         "Outstation taxi",
+        "Lucknow to Naimisharanya (Neemsar) taxi",
         "Multi-day private tour driver",
       ],
       provider: {
@@ -216,6 +223,14 @@ const jsonLd = {
           acceptedAnswer: {
             "@type": "Answer",
             text: "Yes. Outstation trips from Lucknow are available for Uttar Pradesh and North India routes (for example Ayodhya, Varanasi, Prayagraj, Kanpur, Agra).",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can I book Lucknow to Naimisharanya (Neemsar / Nimsar)?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. You can book a private cab from Lucknow to Naimisharanya (Neemsar / Nimsar) on the Sitapur Road side as a same-day round trip or with waiting.",
           },
         },
         {

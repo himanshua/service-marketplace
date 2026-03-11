@@ -1724,6 +1724,23 @@ export default function Page19Client() {
                 The 9th house is the domain of travel, learning, and long journeys. As your professional travel coach, I offer chauffeur-driven car services for
                 personalized tours, family trips, corporate travel, airport transfers, and outstation journeys in India.
               </p>
+
+              <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
+                <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Naimisharanya (Neemsar / Nimsar) — Outstation Taxi</h3>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Planning a spiritual trip from <strong>Lucknow to Naimisharanya</strong> (also called <strong>Neemsar</strong> / <strong>Nimsar</strong>)? It is
+                  a famous pilgrimage place on the <strong>Sitapur Road</strong> side.
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Many devotees visit for temple darshan and the sacred atmosphere. In local tradition, it is also remembered as a place of sages’ tapasya
+                  (spiritual practice) — often spoken of as an <em>invisible</em> presence. (These are traditional beliefs shared by pilgrims.)
+                </p>
+                <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
+                  Book a same‑day round trip or an overnight plan: pickup from Lucknow city / <strong>LKO Airport</strong> / Charbagh, comfortable AC ride, flexible
+                  waiting, and safe return.
+                </p>
+              </div>
+
               <ul>
                 <li>Private Chauffeur Service</li>
                 <li>Airport Pickup and Drop</li>
@@ -2632,6 +2649,7 @@ export default function Page19Client() {
                 you can use a private car for quick city drops, family visits, or long outstation journeys across UP.
               </p>
               <ul style={{ marginLeft: 18, color: "#1f2a44", lineHeight: 1.7, marginTop: 0, marginBottom: 0 }}>
+                <li><strong>Lucknow ↔ Naimisharanya (Neemsar / Nimsar):</strong> Sitapur Road spiritual trip, peaceful pilgrimage vibes</li>
                 <li><strong>Lucknow ↔ Varanasi:</strong> temple / ghats visits, family travel, multi-day trips</li>
                 <li><strong>Lucknow ↔ Kanpur:</strong> business travel, same-day meetings, station pickup/drop</li>
                 <li><strong>Lucknow ↔ Gorakhpur:</strong> eastern UP travel, family routes, long drives</li>
