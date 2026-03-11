@@ -1727,13 +1727,24 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Naimisharanya (Neemsar / Nimsar) — Outstation Taxi</h3>
+                <img
+                  src="/images/Travel8.jpg"
+                  alt="Lucknow to Naimisharanya (Neemsar / Nimsar) taxi — private car booking"
+                  loading="lazy"
+                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
+                />
                 <p style={{ margin: "0 0 8px 0" }}>
                   Planning a spiritual trip from <strong>Lucknow to Naimisharanya</strong> (also called <strong>Neemsar</strong> / <strong>Nimsar</strong>)? It is
                   a famous pilgrimage place on the <strong>Sitapur Road</strong> side.
                 </p>
                 <p style={{ margin: "0 0 8px 0" }}>
-                  Many devotees visit for temple darshan and the sacred atmosphere. In local tradition, it is also remembered as a place of sages’ tapasya
-                  (spiritual practice) — often spoken of as an <em>invisible</em> presence. (These are traditional beliefs shared by pilgrims.)
+                  Many devotees visit for temple darshan and the sacred atmosphere. In local tradition, it is remembered as a place of sages’ tapasya
+                  (spiritual practice) and also linked to stories of <strong>Lord Vishnu’s Sudarshan Chakra</strong> (Vishnu Chakra) — as pilgrims commonly share.
+                  (These are traditional beliefs.)
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  If you want a smooth plan, we usually suggest an <strong>early morning start</strong> from Lucknow, comfortable breaks on the way, and enough
+                  waiting time for darshan + prasad before returning.
                 </p>
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Book a same‑day round trip or an overnight plan: pickup from Lucknow city / <strong>LKO Airport</strong> / Charbagh, comfortable AC ride, flexible
@@ -1743,9 +1754,19 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Ayodhya — Outstation Taxi (Ram Mandir Visit)</h3>
+                <img
+                  src="/images/Rama.JPG"
+                  alt="Lucknow to Ayodhya cab — Ram Mandir visit private taxi"
+                  loading="lazy"
+                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
+                />
                 <p style={{ margin: "0 0 8px 0" }}>
-                  Need a private cab from <strong>Lucknow to Ayodhya</strong> for a comfortable family pilgrimage? Many travelers plan a day trip or overnight stay
-                  for temple visits and the Sarayu river area.
+                  Need a private cab from <strong>Lucknow to Ayodhya</strong> for a comfortable family pilgrimage? Ayodhya is traditionally revered as the
+                  <strong> city of Lord Rama</strong>, and many travelers plan darshan + time at the <strong>Saryu ghats</strong>.
+                  A day trip is possible, but an overnight plan often feels more relaxed.
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  For elders and families, a private car helps: you can start early, avoid rush, keep water/snacks, and stop as needed.
                 </p>
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Pickup from Lucknow / <strong>LKO Airport</strong> / Charbagh, flexible stop planning, and return drop as per your schedule.
@@ -1754,9 +1775,19 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Varanasi (Kashi) — Outstation Taxi (Ghats & Temple Tour)</h3>
+                <img
+                  src="/images/Travel10.jpg"
+                  alt="Lucknow to Varanasi (Kashi) taxi — ghats and temple tour private car"
+                  loading="lazy"
+                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
+                />
                 <p style={{ margin: "0 0 8px 0" }}>
-                  Planning <strong>Lucknow to Varanasi</strong> (Kashi) for ghats, darshan, or family travel? This route is ideal as a 2–3 day plan with relaxed
-                  driving and city drop options.
+                  Planning <strong>Lucknow to Varanasi</strong> (Kashi) for ghats, darshan, or family travel? Kashi is traditionally called the
+                  <strong> city of Lord Shiva</strong>, famous for the Ganga ghats and temple visits.
+                  This route is ideal as a <strong>2–3 day plan</strong> with relaxed driving and flexible city drop options.
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  Common plans include <strong>Ganga Aarti</strong>, temple darshan, and local movement inside the city (traffic can be dense, so timing matters).
                 </p>
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Private car booking with AC comfort, safe driving, and trip timing based on your itinerary.
@@ -1765,9 +1796,19 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Prayagraj (Allahabad) — Outstation Taxi (Sangam Visit)</h3>
+                <img
+                  src="/images/Travel2.jpg"
+                  alt="Lucknow to Prayagraj (Allahabad) taxi — Triveni Sangam visit private cab"
+                  loading="lazy"
+                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
+                />
                 <p style={{ margin: "0 0 8px 0" }}>
-                  Book a <strong>Lucknow to Prayagraj</strong> private cab for Sangam visits, events, exams, or family travel. Same‑day round trips are possible
-                  depending on your schedule.
+                  Book a <strong>Lucknow to Prayagraj</strong> private cab for <strong>Triveni Sangam</strong> visits, events, exams, or family travel. Prayagraj is
+                  traditionally known for the Sangam of holy rivers and is often visited for a spiritual dip and temple visits.
+                  Same‑day round trips are possible depending on your schedule.
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  During big event seasons, roads can get busier — a pre-booked private car helps you manage timing and comfort.
                 </p>
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Door-to-door pickup and flexible waiting time for key stops.
@@ -1776,9 +1817,19 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Chitrakoot — Outstation Taxi (Heritage & Pilgrimage)</h3>
+                <img
+                  src="/images/Raghuvansh.jpg"
+                  alt="Lucknow to Chitrakoot cab — heritage and pilgrimage private taxi"
+                  loading="lazy"
+                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
+                />
                 <p style={{ margin: "0 0 8px 0" }}>
-                  Looking for a calm <strong>Lucknow to Chitrakoot</strong> trip? Many visitors plan an overnight stay for temple/ghat visits and a peaceful
-                  heritage travel experience.
+                  Looking for a calm <strong>Lucknow to Chitrakoot</strong> trip? Chitrakoot is traditionally linked with the
+                  <strong> Ram Van Gaman</strong> journey and is visited for temples, ghats, and parikrama-style pilgrim walks.
+                  Many visitors plan an overnight stay for a peaceful heritage travel experience.
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  A private car is helpful here because you can pace the trip, take breaks, and keep the return flexible.
                 </p>
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Ideal for families and elders: smooth driving, rest stops, and flexible return plan.
@@ -1787,9 +1838,19 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Vindhyachal (Mirzapur) — Outstation Taxi (Temple Visit)</h3>
+                <img
+                  src="/images/Travel9.jpg"
+                  alt="Lucknow to Vindhyachal (Mirzapur) taxi — temple visit private cab"
+                  loading="lazy"
+                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
+                />
                 <p style={{ margin: "0 0 8px 0" }}>
-                  Need a <strong>Lucknow to Vindhyachal</strong> cab for temple visits in the Mirzapur side? Many travelers combine Vindhyachal with nearby
-                  Prayagraj / Varanasi travel as well.
+                  Need a <strong>Lucknow to Vindhyachal</strong> cab for temple visits in the Mirzapur side? Vindhyachal is traditionally associated with
+                  <strong> Shakti worship</strong> and is visited for temple darshan and peaceful hill-side vibes.
+                  Many travelers combine Vindhyachal with nearby Prayagraj / Varanasi travel as well.
+                </p>
+                <p style={{ margin: "0 0 8px 0" }}>
+                  If you share your preferred darshan timing, I’ll help you plan a comfortable start time and breaks.
                 </p>
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Share your pickup and plan — I’ll suggest a comfortable schedule and confirm availability.
