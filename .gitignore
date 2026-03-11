@@ -67,6 +67,10 @@ junit.xml
 .tmp/
 .temp/
 
+# Temporary files created during content enrichment
+frontend/tmp_*.json
+frontend/tmp_*.txt
+
 # Local databases / secrets
 *.sqlite
 *.db

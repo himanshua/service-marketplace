@@ -19,6 +19,22 @@ const NOMINATIM_ACCEPT_LANGUAGE = "en";
 const NOMINATIM_CACHE_LIMIT = 60;
 const nominatimSearchCache = new Map();
 
+function stripHtml(input) {
+  return String(input || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const ROUTE_YOUTUBE_EMBEDS = {
+  naimisharanya: "",
+  ayodhya: "",
+  varanasi: "",
+  prayagraj: "",
+  chitrakoot: "",
+  vindhyachal: "",
+};
+
 const LUCKNOW_QUICK_PICKS = [
   "Lucknow Airport (Amausi / LKO)",
   "Charbagh Railway Station, Lucknow",
@@ -1727,12 +1743,44 @@ export default function Page19Client() {
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Naimisharanya (Neemsar / Nimsar) — Outstation Taxi</h3>
-                <img
-                  src="/images/Travel8.jpg"
-                  alt="Lucknow to Naimisharanya (Neemsar / Nimsar) taxi — private car booking"
-                  loading="lazy"
-                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
+                  <img
+                    src="/images/Travel8.jpg"
+                    alt="Lucknow to Naimisharanya (Neemsar / Nimsar) taxi — private car booking"
+                    loading="lazy"
+                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                  />
+                  <div>
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/6/62/Naimisharanya_%28Neemsar%29_05.jpg"
+                      alt="Naimisharanya (Neemsar) — destination photo"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
+                      Destination photo: {" "}
+                      <a
+                        href="https://commons.wikimedia.org/wiki/File:Naimisharanya_(Neemsar)_05.jpg"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Wikimedia Commons
+                      </a>
+                      {" "}• License:{" "}
+                      <a
+                        href="http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        CC0
+                      </a>
+                      {" "}• Credit: Kshitij Vats 001
+                    </div>
+                  </div>
+                </div>
                 <p style={{ margin: "0 0 8px 0" }}>
                   Planning a spiritual trip from <strong>Lucknow to Naimisharanya</strong> (also called <strong>Neemsar</strong> / <strong>Nimsar</strong>)? It is
                   a famous pilgrimage place on the <strong>Sitapur Road</strong> side.
@@ -1750,16 +1798,82 @@ export default function Page19Client() {
                   Book a same‑day round trip or an overnight plan: pickup from Lucknow city / <strong>LKO Airport</strong> / Charbagh, comfortable AC ride, flexible
                   waiting, and safe return.
                 </p>
+
+                <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                  <a
+                    href={openMapsHref("Naimisharanya Neemsar Nimsar")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Open in Google Maps
+                  </a>
+                  <a
+                    href="https://en.wikipedia.org/wiki/Naimisharanya"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Read more (Wikipedia)
+                  </a>
+                </div>
+
+                {ROUTE_YOUTUBE_EMBEDS.naimisharanya ? (
+                  <div style={{ marginTop: 12, padding: 10, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                    <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Naimisharanya Video</div>
+                    <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Naimisharanya video"
+                        src={ROUTE_YOUTUBE_EMBEDS.naimisharanya}
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Ayodhya — Outstation Taxi (Ram Mandir Visit)</h3>
-                <img
-                  src="/images/Rama.JPG"
-                  alt="Lucknow to Ayodhya cab — Ram Mandir visit private taxi"
-                  loading="lazy"
-                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
+                  <img
+                    src="/images/Rama.JPG"
+                    alt="Lucknow to Ayodhya cab — Ram Mandir visit private taxi"
+                    loading="lazy"
+                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                  />
+                  <div>
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/d/df/Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
+                      alt="Ayodhya Ram Mandir — destination photo"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
+                      Destination photo: {" "}
+                      <a
+                        href="https://commons.wikimedia.org/wiki/File:Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Wikimedia Commons
+                      </a>
+                      {" "}• License:{" "}
+                      <a
+                        href="https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        GODL-India
+                      </a>
+                      {" "}• Credit: {stripHtml("Prime Minister's Office")}
+                    </div>
+                  </div>
+                </div>
                 <p style={{ margin: "0 0 8px 0" }}>
                   Need a private cab from <strong>Lucknow to Ayodhya</strong> for a comfortable family pilgrimage? Ayodhya is traditionally revered as the
                   <strong> city of Lord Rama</strong>, and many travelers plan darshan + time at the <strong>Saryu ghats</strong>.
@@ -1771,16 +1885,82 @@ export default function Page19Client() {
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Pickup from Lucknow / <strong>LKO Airport</strong> / Charbagh, flexible stop planning, and return drop as per your schedule.
                 </p>
+
+                <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                  <a
+                    href={openMapsHref("Ayodhya Ram Mandir")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Open in Google Maps
+                  </a>
+                  <a
+                    href="https://en.wikipedia.org/wiki/Ayodhya"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Read more (Wikipedia)
+                  </a>
+                </div>
+
+                {ROUTE_YOUTUBE_EMBEDS.ayodhya ? (
+                  <div style={{ marginTop: 12, padding: 10, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                    <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Ayodhya Video</div>
+                    <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Ayodhya video"
+                        src={ROUTE_YOUTUBE_EMBEDS.ayodhya}
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Varanasi (Kashi) — Outstation Taxi (Ghats & Temple Tour)</h3>
-                <img
-                  src="/images/Travel10.jpg"
-                  alt="Lucknow to Varanasi (Kashi) taxi — ghats and temple tour private car"
-                  loading="lazy"
-                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
+                  <img
+                    src="/images/Travel10.jpg"
+                    alt="Lucknow to Varanasi (Kashi) taxi — ghats and temple tour private car"
+                    loading="lazy"
+                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                  />
+                  <div>
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/5/52/20160628_021143293_iOS.jpg"
+                      alt="Varanasi (Kashi) — destination photo"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
+                      Destination photo: {" "}
+                      <a
+                        href="https://commons.wikimedia.org/wiki/File:20160628_021143293_iOS.jpg"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Wikimedia Commons
+                      </a>
+                      {" "}• License:{" "}
+                      <a
+                        href="https://creativecommons.org/licenses/by-sa/4.0"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        CC BY-SA 4.0
+                      </a>
+                      {" "}• Credit: {stripHtml("Unstable.atom")}
+                    </div>
+                  </div>
+                </div>
                 <p style={{ margin: "0 0 8px 0" }}>
                   Planning <strong>Lucknow to Varanasi</strong> (Kashi) for ghats, darshan, or family travel? Kashi is traditionally called the
                   <strong> city of Lord Shiva</strong>, famous for the Ganga ghats and temple visits.
@@ -1792,16 +1972,82 @@ export default function Page19Client() {
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Private car booking with AC comfort, safe driving, and trip timing based on your itinerary.
                 </p>
+
+                <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                  <a
+                    href={openMapsHref("Varanasi Kashi Vishwanath Temple")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Open in Google Maps
+                  </a>
+                  <a
+                    href="https://en.wikipedia.org/wiki/Varanasi"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Read more (Wikipedia)
+                  </a>
+                </div>
+
+                {ROUTE_YOUTUBE_EMBEDS.varanasi ? (
+                  <div style={{ marginTop: 12, padding: 10, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                    <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Varanasi Video</div>
+                    <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Varanasi video"
+                        src={ROUTE_YOUTUBE_EMBEDS.varanasi}
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Prayagraj (Allahabad) — Outstation Taxi (Sangam Visit)</h3>
-                <img
-                  src="/images/Travel2.jpg"
-                  alt="Lucknow to Prayagraj (Allahabad) taxi — Triveni Sangam visit private cab"
-                  loading="lazy"
-                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
+                  <img
+                    src="/images/Travel2.jpg"
+                    alt="Lucknow to Prayagraj (Allahabad) taxi — Triveni Sangam visit private cab"
+                    loading="lazy"
+                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                  />
+                  <div>
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/0/06/Akbar_Fort_Allahabad.jpg"
+                      alt="Prayagraj (Allahabad) — destination photo"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
+                      Destination photo: {" "}
+                      <a
+                        href="https://commons.wikimedia.org/wiki/File:Akbar_Fort_Allahabad.jpg"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Wikimedia Commons
+                      </a>
+                      {" "}• License:{" "}
+                      <a
+                        href="https://creativecommons.org/licenses/by-sa/4.0"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        CC BY-SA 4.0
+                      </a>
+                      {" "}• Credit: {stripHtml("Vyomtripathi")}
+                    </div>
+                  </div>
+                </div>
                 <p style={{ margin: "0 0 8px 0" }}>
                   Book a <strong>Lucknow to Prayagraj</strong> private cab for <strong>Triveni Sangam</strong> visits, events, exams, or family travel. Prayagraj is
                   traditionally known for the Sangam of holy rivers and is often visited for a spiritual dip and temple visits.
@@ -1813,16 +2059,82 @@ export default function Page19Client() {
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Door-to-door pickup and flexible waiting time for key stops.
                 </p>
+
+                <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                  <a
+                    href={openMapsHref("Triveni Sangam Prayagraj")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Open in Google Maps
+                  </a>
+                  <a
+                    href="https://en.wikipedia.org/wiki/Prayagraj"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Read more (Wikipedia)
+                  </a>
+                </div>
+
+                {ROUTE_YOUTUBE_EMBEDS.prayagraj ? (
+                  <div style={{ marginTop: 12, padding: 10, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                    <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Prayagraj Video</div>
+                    <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Prayagraj video"
+                        src={ROUTE_YOUTUBE_EMBEDS.prayagraj}
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Chitrakoot — Outstation Taxi (Heritage & Pilgrimage)</h3>
-                <img
-                  src="/images/Raghuvansh.jpg"
-                  alt="Lucknow to Chitrakoot cab — heritage and pilgrimage private taxi"
-                  loading="lazy"
-                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
+                  <img
+                    src="/images/Raghuvansh.jpg"
+                    alt="Lucknow to Chitrakoot cab — heritage and pilgrimage private taxi"
+                    loading="lazy"
+                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                  />
+                  <div>
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/e/e2/Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
+                      alt="Chitrakoot — Mandakini river ghats destination photo"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
+                      Destination photo: {" "}
+                      <a
+                        href="https://commons.wikimedia.org/wiki/File:Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Wikimedia Commons
+                      </a>
+                      {" "}• License:{" "}
+                      <a
+                        href="https://creativecommons.org/licenses/by/2.0"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        CC BY 2.0
+                      </a>
+                      {" "}• Credit: Bob K
+                    </div>
+                  </div>
+                </div>
                 <p style={{ margin: "0 0 8px 0" }}>
                   Looking for a calm <strong>Lucknow to Chitrakoot</strong> trip? Chitrakoot is traditionally linked with the
                   <strong> Ram Van Gaman</strong> journey and is visited for temples, ghats, and parikrama-style pilgrim walks.
@@ -1834,16 +2146,82 @@ export default function Page19Client() {
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Ideal for families and elders: smooth driving, rest stops, and flexible return plan.
                 </p>
+
+                <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                  <a
+                    href={openMapsHref("Chitrakoot Uttar Pradesh")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Open in Google Maps
+                  </a>
+                  <a
+                    href="https://en.wikipedia.org/wiki/Chitrakoot,_Uttar_Pradesh"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Read more (Wikipedia)
+                  </a>
+                </div>
+
+                {ROUTE_YOUTUBE_EMBEDS.chitrakoot ? (
+                  <div style={{ marginTop: 12, padding: 10, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                    <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Chitrakoot Video</div>
+                    <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Chitrakoot video"
+                        src={ROUTE_YOUTUBE_EMBEDS.chitrakoot}
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Vindhyachal (Mirzapur) — Outstation Taxi (Temple Visit)</h3>
-                <img
-                  src="/images/Travel9.jpg"
-                  alt="Lucknow to Vindhyachal (Mirzapur) taxi — temple visit private cab"
-                  loading="lazy"
-                  style={{ width: "100%", height: "auto", borderRadius: 12, border: "1px solid #e5e7eb", margin: "8px 0 10px 0" }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
+                  <img
+                    src="/images/Travel9.jpg"
+                    alt="Lucknow to Vindhyachal (Mirzapur) taxi — temple visit private cab"
+                    loading="lazy"
+                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                  />
+                  <div>
+                    <img
+                      src="https://upload.wikimedia.org/wikipedia/commons/2/24/Maa_Vindhyavasini_temple%2C_Vindhyachal.jpg"
+                      alt="Vindhyachal (Mirzapur) — Maa Vindhyavasini temple destination photo"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
+                      Destination photo: {" "}
+                      <a
+                        href="https://commons.wikimedia.org/wiki/File:Maa_Vindhyavasini_temple,_Vindhyachal.jpg"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Wikimedia Commons
+                      </a>
+                      {" "}• License:{" "}
+                      <a
+                        href="https://creativecommons.org/licenses/by-sa/3.0"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        CC BY-SA 3.0
+                      </a>
+                      {" "}• Credit: {stripHtml("Godric_ki_Kothri")}
+                    </div>
+                  </div>
+                </div>
                 <p style={{ margin: "0 0 8px 0" }}>
                   Need a <strong>Lucknow to Vindhyachal</strong> cab for temple visits in the Mirzapur side? Vindhyachal is traditionally associated with
                   <strong> Shakti worship</strong> and is visited for temple darshan and peaceful hill-side vibes.
@@ -1855,6 +2233,40 @@ export default function Page19Client() {
                 <p style={{ margin: 0, fontSize: 14, color: "#4a6071" }}>
                   Share your pickup and plan — I’ll suggest a comfortable schedule and confirm availability.
                 </p>
+
+                <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                  <a
+                    href={openMapsHref("Vindhyachal Temple Mirzapur")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Open in Google Maps
+                  </a>
+                  <a
+                    href="https://en.wikipedia.org/wiki/Vindhyachal"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                  >
+                    Read more (Wikipedia)
+                  </a>
+                </div>
+
+                {ROUTE_YOUTUBE_EMBEDS.vindhyachal ? (
+                  <div style={{ marginTop: 12, padding: 10, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
+                    <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Vindhyachal Video</div>
+                    <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", borderRadius: 12, overflow: "hidden", border: "1px solid #e5e7eb" }}>
+                      <iframe
+                        title="Vindhyachal video"
+                        src={ROUTE_YOUTUBE_EMBEDS.vindhyachal}
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 }}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <ul>
