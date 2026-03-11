@@ -154,7 +154,12 @@ const jsonLd = {
     {
       "@type": "TaxiService",
       "@id": "https://aheadterra.com/19#taxi",
-      name: "Lucknow Private Cab & Driver-Guide — Himanshu Tiwari",
+      name: "AheadTerra Cab — Lucknow Private Cab & Driver-Guide",
+      brand: {
+        "@type": "Brand",
+        name: "AheadTerra Cab",
+      },
+      alternateName: ["AheadTerra Cab Lucknow", "Lucknow Cab - AheadTerra"],
       url: "https://aheadterra.com/19",
       telephone: "+91 9336254564",
       areaServed: [
