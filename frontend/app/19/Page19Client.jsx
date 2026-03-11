@@ -26,6 +26,8 @@ function stripHtml(input) {
     .trim();
 }
 
+const ROUTE_THUMB_HEIGHT = 220;
+
 const ROUTE_YOUTUBE_EMBEDS = {
   naimisharanya: "",
   ayodhya: "",
@@ -1744,20 +1746,36 @@ export default function Page19Client() {
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Naimisharanya (Neemsar / Nimsar) — Outstation Taxi</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
-                  <img
-                    src="/images/Travel8.jpg"
-                    alt="Lucknow to Naimisharanya (Neemsar / Nimsar) taxi — private car booking"
-                    loading="lazy"
-                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
-                  />
-                  <div>
+                  <a
+                    href="/images/Travel8.jpg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", textDecoration: "none" }}
+                    title="Open full image"
+                  >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/6/62/Naimisharanya_%28Neemsar%29_05.jpg"
-                      alt="Naimisharanya (Neemsar) — destination photo"
+                      src="/images/Travel8.jpg"
+                      alt="Lucknow to Naimisharanya (Neemsar / Nimsar) taxi — private car booking"
                       loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                      style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
                     />
+                  </a>
+                  <div>
+                    <a
+                      href="https://upload.wikimedia.org/wikipedia/commons/6/62/Naimisharanya_%28Neemsar%29_05.jpg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "block", textDecoration: "none" }}
+                      title="Open full image"
+                    >
+                      <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/6/62/Naimisharanya_%28Neemsar%29_05.jpg"
+                        alt="Naimisharanya (Neemsar) — destination photo"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
+                      />
+                    </a>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
                       Destination photo: {" "}
                       <a
@@ -1837,20 +1855,36 @@ export default function Page19Client() {
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Ayodhya — Outstation Taxi (Ram Mandir Visit)</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
-                  <img
-                    src="/images/Rama.JPG"
-                    alt="Lucknow to Ayodhya cab — Ram Mandir visit private taxi"
-                    loading="lazy"
-                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
-                  />
-                  <div>
+                  <a
+                    href="/images/Rama.JPG"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", textDecoration: "none" }}
+                    title="Open full image"
+                  >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/d/df/Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
-                      alt="Ayodhya Ram Mandir — destination photo"
+                      src="/images/Rama.JPG"
+                      alt="Lucknow to Ayodhya cab — Ram Mandir visit private taxi"
                       loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                      style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
                     />
+                  </a>
+                  <div>
+                    <a
+                      href="https://upload.wikimedia.org/wikipedia/commons/d/df/Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "block", textDecoration: "none" }}
+                      title="Open full image"
+                    >
+                      <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/d/df/Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
+                        alt="Ayodhya Ram Mandir — destination photo"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
+                      />
+                    </a>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
                       Destination photo: {" "}
                       <a
@@ -1924,20 +1958,36 @@ export default function Page19Client() {
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Varanasi (Kashi) — Outstation Taxi (Ghats & Temple Tour)</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
-                  <img
-                    src="/images/Travel10.jpg"
-                    alt="Lucknow to Varanasi (Kashi) taxi — ghats and temple tour private car"
-                    loading="lazy"
-                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
-                  />
-                  <div>
+                  <a
+                    href="/images/Travel10.jpg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", textDecoration: "none" }}
+                    title="Open full image"
+                  >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/5/52/20160628_021143293_iOS.jpg"
-                      alt="Varanasi (Kashi) — destination photo"
+                      src="/images/Travel10.jpg"
+                      alt="Lucknow to Varanasi (Kashi) taxi — ghats and temple tour private car"
                       loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                      style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
                     />
+                  </a>
+                  <div>
+                    <a
+                      href="https://upload.wikimedia.org/wikipedia/commons/5/52/20160628_021143293_iOS.jpg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "block", textDecoration: "none" }}
+                      title="Open full image"
+                    >
+                      <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/5/52/20160628_021143293_iOS.jpg"
+                        alt="Varanasi (Kashi) — destination photo"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
+                      />
+                    </a>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
                       Destination photo: {" "}
                       <a
@@ -2011,20 +2061,36 @@ export default function Page19Client() {
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Prayagraj (Allahabad) — Outstation Taxi (Sangam Visit)</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
-                  <img
-                    src="/images/Travel2.jpg"
-                    alt="Lucknow to Prayagraj (Allahabad) taxi — Triveni Sangam visit private cab"
-                    loading="lazy"
-                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
-                  />
-                  <div>
+                  <a
+                    href="/images/Travel2.jpg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", textDecoration: "none" }}
+                    title="Open full image"
+                  >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/0/06/Akbar_Fort_Allahabad.jpg"
-                      alt="Prayagraj (Allahabad) — destination photo"
+                      src="/images/Travel2.jpg"
+                      alt="Lucknow to Prayagraj (Allahabad) taxi — Triveni Sangam visit private cab"
                       loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                      style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
                     />
+                  </a>
+                  <div>
+                    <a
+                      href="https://upload.wikimedia.org/wikipedia/commons/0/06/Akbar_Fort_Allahabad.jpg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "block", textDecoration: "none" }}
+                      title="Open full image"
+                    >
+                      <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/0/06/Akbar_Fort_Allahabad.jpg"
+                        alt="Prayagraj (Allahabad) — destination photo"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
+                      />
+                    </a>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
                       Destination photo: {" "}
                       <a
@@ -2098,20 +2164,36 @@ export default function Page19Client() {
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Chitrakoot — Outstation Taxi (Heritage & Pilgrimage)</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
-                  <img
-                    src="/images/Raghuvansh.jpg"
-                    alt="Lucknow to Chitrakoot cab — heritage and pilgrimage private taxi"
-                    loading="lazy"
-                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
-                  />
-                  <div>
+                  <a
+                    href="/images/Raghuvansh.jpg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", textDecoration: "none" }}
+                    title="Open full image"
+                  >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/e/e2/Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
-                      alt="Chitrakoot — Mandakini river ghats destination photo"
+                      src="/images/Raghuvansh.jpg"
+                      alt="Lucknow to Chitrakoot cab — heritage and pilgrimage private taxi"
                       loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                      style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
                     />
+                  </a>
+                  <div>
+                    <a
+                      href="https://upload.wikimedia.org/wikipedia/commons/e/e2/Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "block", textDecoration: "none" }}
+                      title="Open full image"
+                    >
+                      <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/e/e2/Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
+                        alt="Chitrakoot — Mandakini river ghats destination photo"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
+                      />
+                    </a>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
                       Destination photo: {" "}
                       <a
@@ -2185,20 +2267,36 @@ export default function Page19Client() {
               <div style={{ marginTop: 14, padding: 12, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Vindhyachal (Mirzapur) — Outstation Taxi (Temple Visit)</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
-                  <img
-                    src="/images/Travel9.jpg"
-                    alt="Lucknow to Vindhyachal (Mirzapur) taxi — temple visit private cab"
-                    loading="lazy"
-                    style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
-                  />
-                  <div>
+                  <a
+                    href="/images/Travel9.jpg"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", textDecoration: "none" }}
+                    title="Open full image"
+                  >
                     <img
-                      src="https://upload.wikimedia.org/wikipedia/commons/2/24/Maa_Vindhyavasini_temple%2C_Vindhyachal.jpg"
-                      alt="Vindhyachal (Mirzapur) — Maa Vindhyavasini temple destination photo"
+                      src="/images/Travel9.jpg"
+                      alt="Lucknow to Vindhyachal (Mirzapur) taxi — temple visit private cab"
                       loading="lazy"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb" }}
+                      style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
                     />
+                  </a>
+                  <div>
+                    <a
+                      href="https://upload.wikimedia.org/wikipedia/commons/2/24/Maa_Vindhyavasini_temple%2C_Vindhyachal.jpg"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "block", textDecoration: "none" }}
+                      title="Open full image"
+                    >
+                      <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/2/24/Maa_Vindhyavasini_temple%2C_Vindhyachal.jpg"
+                        alt="Vindhyachal (Mirzapur) — Maa Vindhyavasini temple destination photo"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
+                      />
+                    </a>
                     <div style={{ marginTop: 6, fontSize: 12, color: "#4a6071", lineHeight: 1.5 }}>
                       Destination photo: {" "}
                       <a
