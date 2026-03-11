@@ -134,6 +134,103 @@ export const metadata = {
 
 import Page19Client from "./Page19Client";
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://aheadterra.com/19#webpage",
+      url: "https://aheadterra.com/19",
+      name: "Ninth House (Navam Bhava) — Travel & Fortune | Lucknow Driver-Guide & Private Car Booking",
+      description:
+        "Ninth House (Navam Bhava) relates to dharma, fortune, and long journeys. Book Lucknow Airport pickup/drop, local sightseeing, and outstation trips, plus premium multi-day driver-guide support.",
+      inLanguage: "en-IN",
+      isPartOf: { "@id": "https://aheadterra.com/#website" },
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: "https://aheadterra.com/images/navam.jpg",
+      },
+    },
+    {
+      "@type": "TaxiService",
+      "@id": "https://aheadterra.com/19#taxi",
+      name: "Lucknow Private Cab & Driver-Guide — Himanshu Tiwari",
+      url: "https://aheadterra.com/19",
+      telephone: "+91 9336254564",
+      areaServed: [
+        { "@type": "City", name: "Lucknow" },
+        { "@type": "State", name: "Uttar Pradesh" },
+        { "@type": "Country", name: "India" },
+      ],
+      availableLanguage: ["en", "hi"],
+      serviceType: [
+        "Airport Pickup/Drop",
+        "Local sightseeing",
+        "Outstation taxi",
+        "Multi-day private tour driver",
+      ],
+      provider: {
+        "@type": "Person",
+        name: "Himanshu Tiwari",
+        telephone: "+91 9336254564",
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aheadterra.com/19#breadcrumbs",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: "https://aheadterra.com/",
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Ninth House (Navam Bhava)",
+          item: "https://aheadterra.com/19",
+        },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aheadterra.com/19#faq",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "Do you provide Lucknow Airport (LKO) pickup and drop?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. You can book Lucknow Airport (Amausi / LKO) pickup and drop, plus local and outstation trips from Lucknow.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Do you do outstation trips from Lucknow?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Outstation trips from Lucknow are available for Uttar Pradesh and North India routes (for example Ayodhya, Varanasi, Prayagraj, Kanpur, Agra).",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "How can I contact and book quickly?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Use the WhatsApp booking option on the page or contact +91 9336254564.",
+          },
+        },
+      ],
+    },
+  ],
+};
+
 export default function Page() {
-  return <Page19Client />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <Page19Client />
+    </>
+  );
 }

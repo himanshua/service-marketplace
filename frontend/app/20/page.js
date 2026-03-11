@@ -73,6 +73,78 @@ export const metadata = {
 
 import Page20Client from "./Page20Client";
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://aheadterra.com/20#webpage",
+      url: "https://aheadterra.com/20",
+      name: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow)",
+      description:
+        "Tenth House (Dasham Bhava) relates to career and public reputation. Also available: web development services in Lucknow by Himanshu Tiwari.",
+      inLanguage: "en-IN",
+      isPartOf: { "@id": "https://aheadterra.com/#website" },
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: "https://aheadterra.com/images/career.jpg",
+      },
+    },
+    {
+      "@type": "ProfessionalService",
+      "@id": "https://aheadterra.com/20#webdev",
+      name: "Web Development Services — Himanshu Tiwari (Lucknow)",
+      url: "https://aheadterra.com/20",
+      telephone: "+91 9336254564",
+      areaServed: [
+        { "@type": "City", name: "Lucknow" },
+        { "@type": "State", name: "Uttar Pradesh" },
+        { "@type": "Country", name: "India" },
+      ],
+      serviceType: ["Web development", "Next.js / React", "Node.js / Express", "MongoDB"],
+      provider: {
+        "@type": "Person",
+        name: "Himanshu Tiwari",
+        telephone: "+91 9336254564",
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aheadterra.com/20#breadcrumbs",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
+        { "@type": "ListItem", position: 2, name: "Tenth House (Dasham Bhava)", item: "https://aheadterra.com/20" },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aheadterra.com/20#faq",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "Do you build websites in Next.js/React?",
+          acceptedAnswer: { "@type": "Answer", text: "Yes. Next.js/React development is available, along with backend APIs and database integration." },
+        },
+        {
+          "@type": "Question",
+          name: "Where are you based?",
+          acceptedAnswer: { "@type": "Answer", text: "Lucknow, Uttar Pradesh, India." },
+        },
+        {
+          "@type": "Question",
+          name: "How can I contact you for a web development quote?",
+          acceptedAnswer: { "@type": "Answer", text: "Use the contact form on the page or WhatsApp +91 9336254564." },
+        },
+      ],
+    },
+  ],
+};
+
 export default function Page() {
-  return <Page20Client />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <Page20Client />
+    </>
+  );
 }

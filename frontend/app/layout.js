@@ -89,6 +89,19 @@ export default function RootLayout({ children }) {
     </head>
 
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              "@id": "https://aheadterra.com/#website",
+              url: "https://aheadterra.com/",
+              name: "AheadTerra",
+              inLanguage: "en-IN",
+            }),
+          }}
+        />
         <ClientProvider>
           <NavBar />
           <SessionSyncProvider>{children}</SessionSyncProvider>

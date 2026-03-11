@@ -2,6 +2,68 @@ import "../globals.css";
 import "../profile/profile.css";
 import Page1Client from "./Page1Client";
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://aheadterra.com/1#webpage",
+      url: "https://aheadterra.com/1",
+      name: "Sun (Surya) — Confidence & Power | Solar Panel Installation (Lucknow)",
+      description:
+        "Sun (Surya) in astrology relates to confidence, authority, and vitality. Also available: solar panel installation service in Lucknow by Himanshu Tiwari.",
+      inLanguage: "en-IN",
+      isPartOf: { "@id": "https://aheadterra.com/#website" },
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: "https://aheadterra.com/images/Sun.jpeg",
+      },
+    },
+    {
+      "@type": "LocalBusiness",
+      "@id": "https://aheadterra.com/1#solar",
+      name: "Solar Panel Installation — Himanshu Tiwari (Lucknow)",
+      url: "https://aheadterra.com/1",
+      telephone: "+91 9336254564",
+      areaServed: [
+        { "@type": "City", name: "Lucknow" },
+        { "@type": "State", name: "Uttar Pradesh" },
+        { "@type": "Country", name: "India" },
+      ],
+      serviceType: ["Solar panel installation", "Rooftop solar"],
+      provider: {
+        "@type": "Person",
+        name: "Himanshu Tiwari",
+        telephone: "+91 9336254564",
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://aheadterra.com/1#breadcrumbs",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
+        { "@type": "ListItem", position: 2, name: "Sun (Surya)", item: "https://aheadterra.com/1" },
+      ],
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://aheadterra.com/1#faq",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "Do you provide solar panel installation in Lucknow?",
+          acceptedAnswer: { "@type": "Answer", text: "Yes. Solar panel installation service is available in Lucknow, Uttar Pradesh, India." },
+        },
+        {
+          "@type": "Question",
+          name: "How can I request a solar quote?",
+          acceptedAnswer: { "@type": "Answer", text: "Use the contact form on the page or WhatsApp +91 9336254564." },
+        },
+      ],
+    },
+  ],
+};
+
 export const metadata = {
   title: "Sun (Surya) — Confidence & Power | Solar Panel Installation (Lucknow, UP, India) — Himanshu Tiwari",
   description:
@@ -65,5 +127,10 @@ export const metadata = {
 };
 
 export default function Page1() {
-  return <Page1Client />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <Page1Client />
+    </>
+  );
 }
