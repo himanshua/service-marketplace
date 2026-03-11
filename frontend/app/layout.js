@@ -13,6 +13,24 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "Terra – Psychic & Jyotishvidya Readings",
   description: "Get your unique reading from Himanshu Tiwari! Connect now.",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  authors: [{ name: "Himanshu Tiwari" }],
+  creator: "Himanshu Tiwari",
+  publisher: "AheadTerra",
+  keywords: ["psychic", "jyotishvidya", "readings", "astrology", "tarot", "Himanshu Tiwari", "Terra"],
   icons: {
     icon: [
       { url: "/favicon.ico", type: "image/x-icon", sizes: "16x16" },
@@ -56,9 +74,6 @@ export default function RootLayout({ children }) {
     <meta name="geo.position" content="37.0902;-95.7129" />
     <meta name="ICBM" content="37.0902, -95.7129" />
     <meta httpEquiv="Content-Language" content="en-us" />
-
-    {/* Title */}
-    <title>Terra – Psychic & Jyotishvidya Readings</title>
     <Script
       src="https://www.googletagmanager.com/gtag/js?id=G-JX0YXZTKJF"
       strategy="afterInteractive"
