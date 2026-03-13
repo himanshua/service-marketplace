@@ -132,20 +132,40 @@ export default function AstrobhaiClient() {
               margin: "0 auto",
             }}
           >
-            <a href="/images/astrobhai.JPG" target="_blank" rel="noopener noreferrer" title="Open full image">
-              <img
-                src="/images/astrobhai.JPG"
-                alt="Astrobhai — Himanshu Tiwari"
-                style={{
-                  width: 180,
-                  height: 180,
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                  border: "1px solid #e5e7eb",
-                  cursor: "zoom-in",
-                }}
-              />
-            </a>
+            <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
+              <a href="/images/VID-1.mp4" target="_blank" rel="noopener noreferrer" title="Play video">
+                <img
+                  src="/images/astrobhai.JPG"
+                  alt="Astrobhai — Himanshu Tiwari"
+                  style={{
+                    width: 180,
+                    height: 180,
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "1px solid #e5e7eb",
+                    cursor: "pointer",
+                  }}
+                />
+              </a>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                <a
+                  href="/images/VID-1.mp4"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800, fontSize: 14 }}
+                >
+                  Play video
+                </a>
+                <a
+                  href="/images/astrobhai.JPG"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800, fontSize: 14 }}
+                >
+                  Open photo
+                </a>
+              </div>
+            </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <h1 style={{ margin: 0, fontSize: 44, letterSpacing: "0.01em" }}>Astrobhai</h1>
