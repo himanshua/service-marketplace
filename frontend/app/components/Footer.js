@@ -7,7 +7,7 @@ export default function Footer() {
 
   // Optional board images (e.g. GST certificate / company board photos)
   // Defaults match files currently in `public/images/`.
-  const boardImage1 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_1 || "/images/Terra1.jfif").trim();
+  const boardImage1 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_1 || "/images/Terra.jfif").trim();
   const boardImage2 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_2 || "/images/Terra2.jpg").trim();
   const boardImage3 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_3 || "").trim();
   const boardImages = [boardImage1, boardImage2, boardImage3].filter(Boolean);
