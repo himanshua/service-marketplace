@@ -5,11 +5,28 @@ import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import "../profile/profile.css";
 import "../globals.css";
-import { REVIEWS } from "./reviews";
+import { NEBULA_REVIEW_SAMPLES, REVIEWS } from "./reviews";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const NEBULA_PROFILE_URL = "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955";
 const FIVERR_PROFILE_URL = "https://www.fiverr.com/himanshutiwari";
+
+function anonymizeReviewerName(rawName) {
+  const name = String(rawName || "").trim();
+  if (!name) return "Anonymous";
+  if (name.length <= 2) return name;
+  if (name.includes(" ")) {
+    const parts = name.split(/\s+/g).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}. ${parts[parts.length - 1][0]}.`;
+    return `${name[0]}.`;
+  }
+  if (/\d/.test(name) || /[_-]/.test(name)) {
+    const head = name.slice(0, 2);
+    const tail = name.slice(-2);
+    return `${head}…${tail}`;
+  }
+  return `${name[0]}.`;
+}
 
 export default function AstrobhaiClient() {
   const { data: session, status } = useSession();
@@ -321,6 +338,64 @@ export default function AstrobhaiClient() {
               </div>
               <div style={{ marginTop: 12, color: "#4a6071" }}>
                 Want to start now? Scroll down to <a href="#start-chat" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>Ask your question</a>.
+              </div>
+            </div>
+
+            <div style={{ marginTop: 22 }}>
+              <h2 style={{ margin: 0 }}>What my clients say</h2>
+              <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                <div style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
+                  <div style={{ fontSize: 30, fontWeight: 950, color: "#1f2a44" }}>4.9</div>
+                  <div style={{ color: "#4a6071", fontWeight: 900 }}>
+                    Based on{" "}
+                    <a
+                      href={NEBULA_PROFILE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 900 }}
+                    >
+                      324 reviews
+                    </a>
+                  </div>
+                </div>
+                <a
+                  href={NEBULA_PROFILE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "10px 14px",
+                    borderRadius: 999,
+                    background: "#fff",
+                    color: "#0d47a1",
+                    textDecoration: "none",
+                    fontWeight: 900,
+                    border: "1px solid #cbd6e2",
+                  }}
+                >
+                  Read on Nebula
+                </a>
+              </div>
+
+              <div style={{ marginTop: 12, color: "#4a6071", lineHeight: 1.65 }}>
+                Recent ratings (names anonymized):
+              </div>
+
+              <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                {(Array.isArray(NEBULA_REVIEW_SAMPLES) ? NEBULA_REVIEW_SAMPLES : []).slice(0, 20).map((r, idx) => (
+                  <div
+                    key={`${r?.name || "r"}-${r?.date || ""}-${idx}`}
+                    style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "12px 12px", background: "#fff" }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
+                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{anonymizeReviewerName(r?.name)}</div>
+                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{r?.rating ? String(r.rating) : ""}</div>
+                    </div>
+                    <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>{r?.date || ""}</div>
+                  </div>
+                ))}
               </div>
             </div>
 

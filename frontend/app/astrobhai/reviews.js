@@ -1,1 +1,28 @@
+// Reviews shown directly on AheadTerra should only include ones you have permission to repost.
+// Add them to REVIEWS (optionally with rating and date).
 export const REVIEWS = [];
+
+// Public-facing “What my clients say” preview list.
+// Kept as name/rating/date only (no review text) to avoid republishing third-party content.
+export const NEBULA_REVIEW_SAMPLES = [
+	{ name: "Elif", rating: 5, date: "Dec 12, 2025" },
+	{ name: "Farah", rating: 5, date: "Nov 10, 2025" },
+	{ name: "Gursimratpreet Kaur", rating: 5, date: "Oct 13, 2025" },
+	{ name: "Tyion", rating: 5, date: "Sep 18, 2025" },
+	{ name: "IS", rating: 5, date: "Sep 11, 2025" },
+	{ name: "Chandni", rating: 1, date: "Jul 20, 2025" },
+	{ name: "Christina", rating: 2, date: "Jul 13, 2025" },
+	{ name: "Christina", rating: 3, date: "Jul 13, 2025" },
+	{ name: "M", rating: 5, date: "Jul 10, 2025" },
+	{ name: "IS", rating: 5, date: "Jul 8, 2025" },
+	{ name: "Jew", rating: 5, date: "Jun 28, 2025" },
+	{ name: "J81shortie", rating: 4, date: "Jun 28, 2025" },
+	{ name: "Jew", rating: 5, date: "Jun 27, 2025" },
+	{ name: "J81shortie", rating: 4, date: "Jun 23, 2025" },
+	{ name: "Jew", rating: 5, date: "Jun 23, 2025" },
+	{ name: "Jew", rating: 5, date: "Jun 21, 2025" },
+	{ name: "Jew", rating: 5, date: "Jun 15, 2025" },
+	{ name: "Holly_beavo", rating: 5, date: "Jun 14, 2025" },
+	{ name: "Carol", rating: 5, date: "Jun 14, 2025" },
+	{ name: "jalashley88", rating: 5, date: "Jun 8, 2025" },
+];
