@@ -30,7 +30,7 @@ export const metadata = {
   authors: [{ name: "Himanshu Tiwari" }],
   creator: "Himanshu Tiwari",
   publisher: "AheadTerra",
-  keywords: ["psychic", "jyotishvidya", "readings", "astrology", "tarot", "Himanshu Tiwari", "Terra"],
+  keywords: ["psychic", "jyotishvidya", "readings", "astrology", "tarot", "Himanshu Tiwari", "Astrobhai", "Nebula psychic", "Nebula horoscope", "asknebula", "Terra"],
   icons: {
     icon: [
       { url: "/favicon.ico", type: "image/x-icon", sizes: "16x16" },
@@ -68,7 +68,7 @@ export default function RootLayout({ children }) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="author" content="Himanshu Tiwari" />
     <meta name="publisher" content="astrobhai" />
-    <meta name="keywords" content="psychic, jyotishvidya, readings, astrology, tarot, USA, Himanshu Tiwari, Terra" />
+    <meta name="keywords" content="psychic, jyotishvidya, readings, astrology, tarot, astrobhai, nebula psychic, nebula horoscope, asknebula, USA, Himanshu Tiwari, Terra" />
     <meta name="geo.region" content="US" />
     <meta name="geo.placename" content="United States" />
     <meta name="geo.position" content="37.0902;-95.7129" />

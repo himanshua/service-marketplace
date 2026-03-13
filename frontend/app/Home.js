@@ -22,10 +22,14 @@ const REMINDER_SNOOZE_DELAY = 60000;
 export const metadata = {
   title: "AheadTerra – Psychic & Jyotishvidya Readings",
   description:
-    "Beej Mantra meditations, Jyotishashastra lessons, Himanshu Tiwari’s services, 12 Houses, 9 Planets, Nakshatra wheel, and Fiverr best-sellers—everything on AheadTerra.",
+    "Beej Mantra meditations, Jyotishashastra lessons, Himanshu Tiwari’s services, 12 Houses, 9 Planets, Nakshatra wheel, Fiverr best-sellers, and Astrobhai (former Nebula psychic)—everything on AheadTerra.",
   keywords: [
     "AheadTerra",
     "Himanshu Tiwari",
+    "Astrobhai",
+    "Nebula psychic",
+    "Nebula horoscope",
+    "asknebula",
     "Jyotishavidya readings",
     "Beej mantra",
     "12 houses astrology",
@@ -427,6 +431,55 @@ export default function Home() {
           <h2>Beej Mantra</h2>
           <p>
             Aum Hreem Hraum Suryayeh Namah, Aum Hreem Shreem Chandraya Namah, Aum Eim Hreem Shreem Mangalayeh Namah, Aum Aim Streem Bam Budhayeh Namah, Aum Hreem Brahm Brihaspatayeh Namah, Aum Hreem Shreem Shukrayeh Namah, Aum Hreem Shreem Sam Sanneshcharayeh Namah, Aum Eim Hreem Rahuvey Namah, Aum Eim Hreem Ketuvey Namah.
+          </p>
+        </HomeRow>
+
+        <HomeRow imgSrc="/images/astrobhai.JPG" imgAlt="Astrobhai is now Himanshu Tiwari" id="astrobhai-section">
+          <h2 style={{ marginTop: 0 }}>Astrobhai is now Himanshu Tiwari</h2>
+          <p style={{ color: "#1f2a44", lineHeight: 1.7 }}>
+            If you chatted with <strong>Astrobhai</strong> on Nebula, you can now connect with me directly on AheadTerra.
+            Use this page if you searched: <strong>Astrobhai Nebula psychic</strong>.
+          </p>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
+            <Link
+              href="/astrobhai"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "12px 18px",
+                borderRadius: 999,
+                background: "#0d47a1",
+                color: "#fff",
+                textDecoration: "none",
+                fontWeight: 900,
+                border: "1px solid #0d47a1",
+              }}
+            >
+              Start chat with Astrobhai
+            </Link>
+            <a
+              href="https://www.fiverr.com/himanshutiwari"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "12px 18px",
+                borderRadius: 999,
+                background: "#fff",
+                color: "#0d47a1",
+                textDecoration: "none",
+                fontWeight: 900,
+                border: "1px solid #cbd6e2",
+              }}
+            >
+              Fiverr profile
+            </a>
+          </div>
+          <p style={{ marginTop: 10, fontSize: 14, color: "#4a6071", lineHeight: 1.6 }}>
+            Note: AheadTerra is independent and not affiliated with or endorsed by Nebula.
           </p>
         </HomeRow>
 

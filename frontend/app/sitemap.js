@@ -6,6 +6,8 @@ const BASE_URL = "https://aheadterra.com";
 
 const STATIC_ROUTES = [
   "/",
+  "/astrobhai",
+  "/nebulahoroscope",
   "/services",
   "/services/create",
   "/login",

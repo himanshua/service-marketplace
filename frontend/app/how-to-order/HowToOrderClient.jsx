@@ -131,6 +131,16 @@ export default function HowToOrderClient() {
             />
           </div>
           <h1 style={{ marginBottom: 8 }}>Request your Jyotishavidya Reading</h1>
+          <section style={{ marginTop: 12, border: "1px solid #d9e8ff", borderRadius: 12, padding: 14, background: "#f4f8ff" }}>
+            <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>Nebula clients</div>
+            <div style={{ color: "#1f2a44", lineHeight: 1.65 }}>
+              If you knew me as <strong>Astrobhai</strong> on Nebula, you can now chat with me directly here: {" "}
+              <a href="/astrobhai" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>
+                aheadterra.com/astrobhai
+              </a>
+              .
+            </div>
+          </section>
           <p style={{ color: "#385072", lineHeight: 1.6 }}>
             Follow the steps, complete the payment, and receive your Jyotish Vidya reading through Dropbox, email, and on dashboard/home page of your AheadTerra account.
           </p>

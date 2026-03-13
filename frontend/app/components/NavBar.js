@@ -134,6 +134,13 @@ export default function NavBar() {
             Home
           </Link>
           <Link
+            href="/astrobhai"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Astrobhai
+          </Link>
+          <Link
             href="/tarot"
             style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
             onClick={() => setMenuOpen(false)}

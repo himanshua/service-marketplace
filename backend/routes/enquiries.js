@@ -97,16 +97,27 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     if (!cleanName || cleanName.length < 2) {
       return res.status(400).json({ message: "Please add your name." });
     }
-    if (!cleanPhone || !PHONE_REGEX.test(cleanPhone)) {
-      return res.status(400).json({ message: "Please add a valid phone/WhatsApp number." });
-    }
-    if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
-      return res.status(400).json({ message: "Please add a valid email (or leave it blank)." });
-    }
 
     const isWebDev = cleanType === "webdev" || cleanType === "web" || cleanType === "dev";
     const isSolar = cleanType === "solar" || cleanType === "solarpanel" || cleanType === "solar-panel" || cleanType === "solar_install";
-    const normalizedType = isWebDev ? "webdev" : isSolar ? "solar" : "car";
+    const isPsychic = cleanType === "psychic" || cleanType === "astrobhai" || cleanType === "nebula" || cleanType === "chat";
+    const normalizedType = isWebDev ? "webdev" : isSolar ? "solar" : isPsychic ? "psychic" : "car";
+
+    if (normalizedType !== "psychic") {
+      if (!cleanPhone || !PHONE_REGEX.test(cleanPhone)) {
+        return res.status(400).json({ message: "Please add a valid phone/WhatsApp number." });
+      }
+      if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+        return res.status(400).json({ message: "Please add a valid email (or leave it blank)." });
+      }
+    } else {
+      if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
+        return res.status(400).json({ message: "Please add a valid email address." });
+      }
+      if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
+        return res.status(400).json({ message: "Please add a valid phone/WhatsApp number (or leave it blank)." });
+      }
+    }
 
     if (normalizedType === "car") {
       if (!cleanDrop || cleanDrop.length < 2) {
@@ -116,7 +127,9 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       if (!cleanMessage || cleanMessage.length < 10) {
         const msg = normalizedType === "solar"
           ? "Please describe your solar panel requirement (at least 10 characters)."
-          : "Please describe your web development requirement (at least 10 characters).";
+          : normalizedType === "psychic"
+            ? "Please write your question (at least 10 characters)."
+            : "Please describe your web development requirement (at least 10 characters).";
         return res.status(400).json({ message: msg });
       }
     }
@@ -126,12 +139,14 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       ? "Web Development"
       : normalizedType === "solar"
         ? "Solar Panel Installation"
+        : normalizedType === "psychic"
+          ? "Astrobhai Psychic Chat"
         : undefined;
 
     Enquiry.create({
       enquiryType: normalizedType,
       name: cleanName,
-      phone: cleanPhone,
+      phone: cleanPhone || undefined,
       email: cleanEmail || undefined,
       pickup: cleanPickup || undefined,
       drop: cleanDrop || defaultDrop,
@@ -165,7 +180,9 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       ? `New Web Development Enquiry — ${cleanName} (${cleanPhone})`
       : normalizedType === "solar"
         ? `New Solar Panel Enquiry — ${cleanName} (${cleanPhone})`
-        : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
+        : normalizedType === "psychic"
+          ? `New Psychic Chat (Astrobhai) — ${cleanName} (${cleanEmail})`
+          : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
 
     const textLines = normalizedType === "webdev"
       ? [
@@ -199,6 +216,18 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
             "",
             cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
           ].filter(Boolean)
+        : normalizedType === "psychic"
+          ? [
+              "New psychic chat lead (Astrobhai):",
+              "",
+              `Name: ${cleanName}`,
+              cleanPhone ? `Phone/WhatsApp: ${cleanPhone}` : "Phone/WhatsApp: (not provided)",
+              `Email: ${cleanEmail}`,
+              "",
+              `Question: ${cleanMessage}`,
+              "",
+              cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+            ].filter(Boolean)
       : [
           "New private car service enquiry:",
           "",
@@ -258,6 +287,22 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
       </div>
     `
+        : normalizedType === "psychic"
+          ? `
+      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+        <h2 style="margin: 0 0 12px 0;">New psychic chat lead (Astrobhai)</h2>
+        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail)}</td></tr>
+          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone || "(not provided)")}</td></tr>
+        </table>
+        <div style="margin-top: 14px;">
+          <div style="font-weight: 700; margin-bottom: 6px;">Question</div>
+          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
+        </div>
+        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+      </div>
+    `
       : `
       <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
         <h2 style="margin: 0 0 12px 0;">New private car service enquiry</h2>
@@ -296,7 +341,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
 
     await mailer.sendMail(mailPayload);
 
-    if (cleanEmail && !isWebDev) {
+    if (cleanEmail && !isWebDev && normalizedType !== "psychic") {
       const customerSubject = "Thanks — we received your booking enquiry";
       const customerTextLines = [
         `Hi ${cleanName},`,
@@ -392,7 +437,11 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       });
     });
 
-    return res.json({ message: "Thanks! Your enquiry was sent. I will reply on WhatsApp or email." });
+    const responseMessage = normalizedType === "psychic"
+      ? "Thanks! Your question was sent. I will reply by email."
+      : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email.";
+
+    return res.json({ message: responseMessage });
   } catch (err) {
     if (err?.message?.includes("SMTP credentials")) {
       const error = new Error("Email delivery is not configured on the server yet.");
