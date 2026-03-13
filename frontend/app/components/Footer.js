@@ -1,6 +1,10 @@
 import Link from "next/link";
 
 export default function Footer() {
+  const companyBoard = String(process.env.NEXT_PUBLIC_COMPANY_BOARD || "").trim();
+  const gstin = String(process.env.NEXT_PUBLIC_GSTIN || "").trim();
+  const showBusinessLine = Boolean(companyBoard || gstin);
+
   return (
     <footer
       style={{
@@ -28,6 +32,23 @@ export default function Footer() {
           {" "}
           <a href="mailto:himanshu@aheadterra.com" style={{ color: "#f5b342" }}>[Contact]</a>
         </div>
+
+        {showBusinessLine ? (
+          <div style={{ fontSize: "0.9rem", lineHeight: 1.6, color: "#f2f2f2" }}>
+            {companyBoard ? (
+              <>
+                <span style={{ fontWeight: 800 }}>Business:</span> {companyBoard}
+              </>
+            ) : null}
+            {companyBoard && gstin ? " • " : null}
+            {gstin ? (
+              <>
+                <span style={{ fontWeight: 800 }}>GSTIN:</span> {gstin}
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
         <nav
           style={{
             display: "flex",
