@@ -5,6 +5,14 @@ export default function Footer() {
   const gstin = String(process.env.NEXT_PUBLIC_GSTIN || "").trim();
   const showBusinessLine = Boolean(companyBoard || gstin);
 
+  // Optional board images (e.g. GST certificate / company board photos)
+  // Defaults match files currently in `public/images/`.
+  const boardImage1 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_1 || "/images/Terra1.jfif").trim();
+  const boardImage2 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_2 || "/images/Terra2.jpg").trim();
+  const boardImage3 = String(process.env.NEXT_PUBLIC_COMPANY_BOARD_IMAGE_3 || "").trim();
+  const boardImages = [boardImage1, boardImage2, boardImage3].filter(Boolean);
+  const showBoardImages = boardImages.length > 0;
+
   return (
     <footer
       style={{
@@ -46,6 +54,28 @@ export default function Footer() {
                 <span style={{ fontWeight: 800 }}>GSTIN:</span> {gstin}
               </>
             ) : null}
+          </div>
+        ) : null}
+
+        {showBoardImages ? (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+            {boardImages.map((src) => (
+              <a
+                key={src}
+                href={src}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#f5b342", textDecoration: "underline" }}
+              >
+                <img
+                  src={src}
+                  alt="Company board"
+                  loading="lazy"
+                  style={{ height: 56, width: "auto", maxWidth: 260, objectFit: "contain", borderRadius: 8, border: "1px solid #2a2a2a", background: "#0f0f0f" }}
+                />
+                <span style={{ fontWeight: 800, fontSize: 13 }}>Open board</span>
+              </a>
+            ))}
           </div>
         ) : null}
 
