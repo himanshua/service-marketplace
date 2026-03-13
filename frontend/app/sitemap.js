@@ -8,6 +8,7 @@ const STATIC_ROUTES = [
   "/",
   "/astrobhai",
   "/cab",
+  "/hotels",
   "/nebulahoroscope",
   "/services",
   "/services/create",

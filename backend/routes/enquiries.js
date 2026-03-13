@@ -101,7 +101,16 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const isWebDev = cleanType === "webdev" || cleanType === "web" || cleanType === "dev";
     const isSolar = cleanType === "solar" || cleanType === "solarpanel" || cleanType === "solar-panel" || cleanType === "solar_install";
     const isPsychic = cleanType === "psychic" || cleanType === "astrobhai" || cleanType === "nebula" || cleanType === "chat";
-    const normalizedType = isWebDev ? "webdev" : isSolar ? "solar" : isPsychic ? "psychic" : "car";
+    const isHotel = cleanType === "hotel" || cleanType === "hotels" || cleanType === "stay" || cleanType === "room";
+    const normalizedType = isWebDev
+      ? "webdev"
+      : isSolar
+        ? "solar"
+        : isPsychic
+          ? "psychic"
+          : isHotel
+            ? "hotel"
+            : "car";
 
     if (normalizedType !== "psychic") {
       if (!cleanPhone || !PHONE_REGEX.test(cleanPhone)) {
@@ -123,6 +132,13 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       if (!cleanDrop || cleanDrop.length < 2) {
         return res.status(400).json({ message: "Please add your drop location." });
       }
+    } else if (normalizedType === "hotel") {
+      if (!cleanTimeline || cleanTimeline.length < 4) {
+        return res.status(400).json({ message: "Please add your check-in date." });
+      }
+      if (!cleanMessage || cleanMessage.length < 10) {
+        return res.status(400).json({ message: "Please add your hotel requirement (at least 10 characters)." });
+      }
     } else {
       if (!cleanMessage || cleanMessage.length < 10) {
         const msg = normalizedType === "solar"
@@ -141,7 +157,11 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         ? "Solar Panel Installation"
         : normalizedType === "psychic"
           ? "Astrobhai Psychic Chat"
-        : undefined;
+          : normalizedType === "hotel"
+            ? "Hotel Booking"
+            : undefined;
+
+    const displayDrop = cleanDrop || defaultDrop;
 
     Enquiry.create({
       enquiryType: normalizedType,
@@ -149,7 +169,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       phone: cleanPhone || undefined,
       email: cleanEmail || undefined,
       pickup: cleanPickup || undefined,
-      drop: cleanDrop || defaultDrop,
+      drop: displayDrop,
       date: cleanDate || undefined,
       time: cleanTime || undefined,
       tripType: cleanTripType || undefined,
@@ -182,7 +202,9 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         ? `New Solar Panel Enquiry — ${cleanName} (${cleanPhone})`
         : normalizedType === "psychic"
           ? `New Psychic Chat (Astrobhai) — ${cleanName} (${cleanEmail})`
-          : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
+          : normalizedType === "hotel"
+            ? `New Hotel Booking Request — ${cleanName} (${cleanPhone})`
+            : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
 
     const textLines = normalizedType === "webdev"
       ? [
@@ -228,6 +250,20 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
               "",
               cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
             ].filter(Boolean)
+          : normalizedType === "hotel"
+            ? [
+                "New hotel booking request:",
+                "",
+                `Name: ${cleanName}`,
+                `Phone/WhatsApp: ${cleanPhone}`,
+                cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+                cleanTimeline ? `Check-in: ${cleanTimeline}` : null,
+                cleanBudget ? `Budget: ${cleanBudget}` : null,
+                "",
+                `Details: ${cleanMessage}`,
+                "",
+                cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+              ].filter(Boolean)
       : [
           "New private car service enquiry:",
           "",
@@ -237,7 +273,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           cleanTripType ? `Trip type: ${cleanTripType}` : null,
           cleanVehicle ? `Vehicle: ${cleanVehicle}` : null,
           cleanPickup ? `Pickup: ${cleanPickup}` : null,
-          `Drop: ${cleanDrop}`,
+          `Drop: ${displayDrop || "(not provided)"}`,
           cleanDate ? `Date: ${cleanDate}` : null,
           cleanTime ? `Time: ${cleanTime}` : null,
           cleanPassengers ? `Passengers: ${cleanPassengers}` : null,
@@ -303,6 +339,24 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
       </div>
     `
+        : normalizedType === "hotel"
+          ? `
+      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+        <h2 style="margin: 0 0 12px 0;">New hotel booking request</h2>
+        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Check-in</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
+          <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
+        </table>
+        <div style="margin-top: 14px;">
+          <div style="font-weight: 700; margin-bottom: 6px;">Details</div>
+          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
+        </div>
+        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+      </div>
+    `
       : `
       <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
         <h2 style="margin: 0 0 12px 0;">New private car service enquiry</h2>
@@ -313,7 +367,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           <tr><td style="font-weight: 700;">Trip type</td><td>${escapeHtml(cleanTripType || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Vehicle</td><td>${escapeHtml(cleanVehicle || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Pickup</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(cleanDrop)}</td></tr>
+          <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(displayDrop || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Date</td><td>${escapeHtml(cleanDate || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Time</td><td>${escapeHtml(cleanTime || "(not provided)")}</td></tr>
           <tr><td style="font-weight: 700;">Passengers</td><td>${escapeHtml(cleanPassengers || "(not provided)")}</td></tr>
@@ -342,31 +396,83 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     await mailer.sendMail(mailPayload);
 
     if (cleanEmail && !isWebDev && normalizedType !== "psychic") {
-      const customerSubject = "Thanks — we received your booking enquiry";
-      const customerTextLines = [
-        `Hi ${cleanName},`,
-        "",
-        "Thanks for your enquiry. We have received your booking request and will contact you soon on WhatsApp/call.",
-        "",
-        "Your details:",
-        cleanTripType ? `Trip type: ${cleanTripType}` : null,
-        cleanVehicle ? `Vehicle: ${cleanVehicle}` : null,
-        cleanPickup ? `Pickup: ${cleanPickup}` : null,
-        cleanDrop ? `Drop: ${cleanDrop}` : null,
-        cleanDate ? `Date: ${cleanDate}` : null,
-        cleanTime ? `Time: ${cleanTime}` : null,
-        cleanPassengers ? `Passengers: ${cleanPassengers}` : null,
-        cleanMessage ? `Notes: ${cleanMessage}` : null,
-        "",
-        "Contact Himanshu Tiwari:",
-        "WhatsApp: +91 9336254564",
-        "Email: himanshu@aheadterra.com",
-        cleanSourceUrl ? `Page: ${cleanSourceUrl}` : null,
-        "",
-        "— AheadTerra",
-      ].filter(Boolean);
+      const isHotelConfirmation = normalizedType === "hotel";
+      const customerSubject = isHotelConfirmation
+        ? "Thanks — we received your hotel booking request"
+        : "Thanks — we received your booking enquiry";
 
-      const customerHtml = `
+      const customerTextLines = isHotelConfirmation
+        ? [
+            `Hi ${cleanName},`,
+            "",
+            "Thanks for your request. We have received your hotel booking requirement and will contact you soon on WhatsApp/call.",
+            "",
+            "Your details:",
+            cleanTimeline ? `Check-in: ${cleanTimeline}` : null,
+            cleanBudget ? `Budget: ${cleanBudget}` : null,
+            cleanMessage ? `Details: ${cleanMessage}` : null,
+            "",
+            "Contact Himanshu Tiwari:",
+            "WhatsApp: +91 9336254564",
+            "Email: himanshu@aheadterra.com",
+            cleanSourceUrl ? `Page: ${cleanSourceUrl}` : null,
+            "",
+            "— AheadTerra",
+          ].filter(Boolean)
+        : [
+            `Hi ${cleanName},`,
+            "",
+            "Thanks for your enquiry. We have received your booking request and will contact you soon on WhatsApp/call.",
+            "",
+            "Your details:",
+            cleanTripType ? `Trip type: ${cleanTripType}` : null,
+            cleanVehicle ? `Vehicle: ${cleanVehicle}` : null,
+            cleanPickup ? `Pickup: ${cleanPickup}` : null,
+            displayDrop ? `Drop: ${displayDrop}` : null,
+            cleanDate ? `Date: ${cleanDate}` : null,
+            cleanTime ? `Time: ${cleanTime}` : null,
+            cleanPassengers ? `Passengers: ${cleanPassengers}` : null,
+            cleanMessage ? `Notes: ${cleanMessage}` : null,
+            "",
+            "Contact Himanshu Tiwari:",
+            "WhatsApp: +91 9336254564",
+            "Email: himanshu@aheadterra.com",
+            cleanSourceUrl ? `Page: ${cleanSourceUrl}` : null,
+            "",
+            "— AheadTerra",
+          ].filter(Boolean);
+
+      const customerHtml = isHotelConfirmation
+        ? `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a44;">
+          <h2 style="margin: 0 0 10px 0;">Thanks — we received your hotel booking request</h2>
+          <p style="margin: 0 0 10px 0;">Hi ${escapeHtml(cleanName)},</p>
+          <p style="margin: 0 0 12px 0;">Thanks for your request. We have received your hotel booking requirement and will contact you soon on WhatsApp/call.</p>
+          <div style="background: #f4f8ff; border: 1px solid #d9e8ff; border-radius: 10px; padding: 12px 12px;">
+            <div style="font-weight: 700; margin-bottom: 8px;">Your details</div>
+            <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+              <tr><td style="font-weight: 700; width: 160px;">Check-in</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
+              <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
+            </table>
+            <div style="margin-top: 10px;">
+              <div style="font-weight: 700; margin-bottom: 6px;">Details</div>
+              <div style="white-space: pre-wrap; background: #ffffff; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(
+                cleanMessage || "(not provided)"
+              )}</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <div style="font-weight: 700; margin-bottom: 6px;">Contact</div>
+            <div>Himanshu Tiwari</div>
+            <div>WhatsApp: <a href="https://wa.me/919336254564" style="color: #0d47a1;">+91 9336254564</a></div>
+            <div>Email: <a href="mailto:himanshu@aheadterra.com" style="color: #0d47a1;">himanshu@aheadterra.com</a></div>
+          </div>
+          ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Page: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+          <p style="margin-top: 14px; color: #4a6071;">— AheadTerra</p>
+        </div>
+      `
+        : `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a44;">
           <h2 style="margin: 0 0 10px 0;">Thanks — we received your booking enquiry</h2>
           <p style="margin: 0 0 10px 0;">Hi ${escapeHtml(cleanName)},</p>
@@ -377,7 +483,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
               <tr><td style="font-weight: 700; width: 160px;">Trip type</td><td>${escapeHtml(cleanTripType || "(not provided)")}</td></tr>
               <tr><td style="font-weight: 700;">Vehicle</td><td>${escapeHtml(cleanVehicle || "(not provided)")}</td></tr>
               <tr><td style="font-weight: 700;">Pickup</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
-              <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(cleanDrop)}</td></tr>
+              <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(displayDrop || "(not provided)")}</td></tr>
               <tr><td style="font-weight: 700;">Date</td><td>${escapeHtml(cleanDate || "(not provided)")}</td></tr>
               <tr><td style="font-weight: 700;">Time</td><td>${escapeHtml(cleanTime || "(not provided)")}</td></tr>
               <tr><td style="font-weight: 700;">Passengers</td><td>${escapeHtml(cleanPassengers || "(not provided)")}</td></tr>
@@ -425,7 +531,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       tripType: cleanTripType,
       vehicle: cleanVehicle,
       pickup: cleanPickup,
-      drop: cleanDrop,
+      drop: displayDrop,
       date: cleanDate,
       time: cleanTime,
       passengers: cleanPassengers,
