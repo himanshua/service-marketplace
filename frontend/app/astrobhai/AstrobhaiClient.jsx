@@ -5,7 +5,7 @@ import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import "../profile/profile.css";
 import "../globals.css";
-import { NEBULA_REVIEW_SAMPLES, REVIEWS } from "./reviews";
+import { FIVERR_REVIEW_SAMPLES, NEBULA_REVIEW_SAMPLES, REVIEWS } from "./reviews";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const NEBULA_PROFILE_URL = "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955";
@@ -26,6 +26,12 @@ function anonymizeReviewerName(rawName) {
     return `${head}…${tail}`;
   }
   return `${name[0]}.`;
+}
+
+function formatRating(value) {
+  const n = Number(value);
+  if (Number.isFinite(n)) return n % 1 === 0 ? String(n.toFixed(0)) : String(n.toFixed(1));
+  return "";
 }
 
 export default function AstrobhaiClient() {
@@ -362,7 +368,72 @@ export default function AstrobhaiClient() {
             </div>
 
             <div style={{ marginTop: 22 }}>
-              <h2 style={{ margin: 0 }}>What my clients say</h2>
+              <h2 style={{ margin: 0 }}>What my Fiverr clients say</h2>
+              <div style={{ marginTop: 10, color: "#4a6071", lineHeight: 1.65 }}>
+                Fiverr reviews are shown first.
+              </div>
+              <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                <div style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
+                  <div style={{ fontSize: 30, fontWeight: 950, color: "#1f2a44" }}>286</div>
+                  <div style={{ color: "#4a6071", fontWeight: 900 }}>
+                    total reviews on{" "}
+                    <a
+                      href={FIVERR_PROFILE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 900 }}
+                    >
+                      Fiverr
+                    </a>
+                  </div>
+                </div>
+                <a
+                  href={FIVERR_PROFILE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "10px 14px",
+                    borderRadius: 999,
+                    background: "#fff",
+                    color: "#0d47a1",
+                    textDecoration: "none",
+                    fontWeight: 900,
+                    border: "1px solid #cbd6e2",
+                  }}
+                >
+                  Read on Fiverr
+                </a>
+              </div>
+
+              <div style={{ marginTop: 12, color: "#4a6071", lineHeight: 1.65 }}>
+                Recent ratings (names anonymized):
+              </div>
+
+              <div style={{ marginTop: 10, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                {(Array.isArray(FIVERR_REVIEW_SAMPLES) ? FIVERR_REVIEW_SAMPLES : []).slice(0, 20).map((r, idx) => (
+                  <div
+                    key={`${r?.name || "r"}-${r?.date || ""}-${idx}`}
+                    style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "12px 12px", background: "#fff" }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
+                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{anonymizeReviewerName(r?.name)}</div>
+                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{formatRating(r?.rating)}</div>
+                    </div>
+                    <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>
+                      {r?.country ? `${r.country}${r.repeatClient ? " • Repeat client" : ""}` : r?.repeatClient ? "Repeat client" : ""}
+                    </div>
+                    <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>{r?.date || ""}</div>
+                    {r?.gig ? <div style={{ marginTop: 6, color: "#4a6071" }}>gig: {r.gig}</div> : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ marginTop: 22 }}>
+              <h2 style={{ margin: 0 }}>What my Nebula clients say</h2>
               <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
                 <div style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
                   <div style={{ fontSize: 30, fontWeight: 950, color: "#1f2a44" }}>4.9</div>
@@ -411,7 +482,7 @@ export default function AstrobhaiClient() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
                       <div style={{ fontWeight: 950, color: "#1f2a44" }}>{anonymizeReviewerName(r?.name)}</div>
-                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{r?.rating ? String(r.rating) : ""}</div>
+                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{formatRating(r?.rating)}</div>
                     </div>
                     <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>{r?.date || ""}</div>
                   </div>

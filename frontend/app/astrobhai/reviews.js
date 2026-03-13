@@ -26,3 +26,15 @@ export const NEBULA_REVIEW_SAMPLES = [
 	{ name: "Carol", rating: 5, date: "Jun 14, 2025" },
 	{ name: "jalashley88", rating: 5, date: "Jun 8, 2025" },
 ];
+
+// Fiverr review preview list.
+// Keep it lightweight and anonymized (no direct quotes) unless you explicitly want to repost full text.
+export const FIVERR_REVIEW_SAMPLES = [
+	{ name: "bedisimar", rating: 4.3, date: "2 weeks ago", country: "Canada", repeatClient: true, gig: "Astrology & Horoscope" },
+	{ name: "assangar", rating: 5, date: "3 weeks ago", country: "United Kingdom", repeatClient: true, gig: "Astrology & Horoscope" },
+	{ name: "assangar", rating: 5, date: "1 month ago", country: "United Kingdom", repeatClient: true, gig: "Astrology & Horoscope" },
+	{ name: "rn_2442", rating: 5, date: "1 month ago", country: "United States", repeatClient: true, gig: "Astrology & Horoscope" },
+	{ name: "rn_2442", rating: 5, date: "1 month ago", country: "United States", repeatClient: true, gig: "Astrology & Horoscope" },
+	{ name: "rn_2442", rating: 5, date: "1 month ago", country: "United States", repeatClient: false, gig: "Astrology & Horoscope" },
+	{ name: "siavashsefidvas", rating: 5, date: "", country: "", repeatClient: false, gig: "" },
+];
