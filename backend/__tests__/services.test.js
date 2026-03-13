@@ -20,7 +20,7 @@ describe("POST /api/services", () => {
   });
 
   it("should create a service with valid authentication", async () => {
-    const token = jwt.sign({ id: new mongoose.Types.ObjectId() }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: new mongoose.Types.ObjectId(), role: "useradmin" }, process.env.JWT_SECRET, {
       expiresIn: "1h",
     });
 
