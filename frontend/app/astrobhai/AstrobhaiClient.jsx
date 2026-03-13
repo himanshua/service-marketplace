@@ -140,6 +140,21 @@ export default function AstrobhaiClient() {
                     alignItems: "center",
                     padding: "6px 12px",
                     borderRadius: 999,
+                    background: "#fff",
+                    border: "1px solid #cbd6e2",
+                    color: "#4a6071",
+                    fontWeight: 800,
+                    fontSize: 14,
+                  }}
+                >
+                  Offline
+                </span>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    padding: "6px 12px",
+                    borderRadius: 999,
                     background: "#e7f7ef",
                     border: "1px solid #b7e4c7",
                     color: "#1b4332",
@@ -147,7 +162,7 @@ export default function AstrobhaiClient() {
                     fontSize: 14,
                   }}
                 >
-                  Online
+                  Love &amp; Relationship expert
                 </span>
                 <span style={{ color: "#4a6071", fontSize: 14 }}>
                   Formerly on Nebula (asknebula.com) as <strong>Astrobhai</strong>
@@ -200,6 +215,99 @@ export default function AstrobhaiClient() {
                 >
                   Fiverr profile
                 </a>
+                <a
+                  href="https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "12px 18px",
+                    borderRadius: 999,
+                    background: "#fff",
+                    color: "#0d47a1",
+                    textDecoration: "none",
+                    fontWeight: 900,
+                    border: "1px solid #cbd6e2",
+                  }}
+                >
+                  Nebula link
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section style={{ padding: "22px 20px", background: "#fff" }}>
+          <div style={{ maxWidth: 980, margin: "0 auto" }}>
+            <h2 style={{ marginTop: 0 }}>Bio</h2>
+            <div style={{ color: "#1f2a44", lineHeight: 1.75, maxWidth: 900 }}>
+              <p style={{ marginTop: 0 }}>
+                My name is Himanshu, and I work with astrology as a way to help you understand yourself and the direction your life is taking. When questions about relationships, work, business, or finances start to feel overwhelming, gaining a clearer view of your patterns can bring a sense of steadiness and confidence.
+              </p>
+              <p>
+                Over the years, I have explored thousands of birth charts and combined astrology with tarot and numerology to look at timing, tendencies, and personal strengths. I approach each reading with the intention of making insight practical, so what we uncover feels relevant to your real-life choices rather than abstract ideas.
+              </p>
+              <p>
+                I see astrology as a language that helps you recognize how your inner nature interacts with your circumstances. During a reading, we focus on awareness and understanding, so you can make decisions that feel thoughtful, aligned, and true to you.
+              </p>
+              <p style={{ marginBottom: 0 }}>
+                This work is meant to support clarity and self-trust. When you feel ready to look at your situation with a wider perspective and move forward with more confidence, you are welcome to explore a reading with me.
+              </p>
+            </div>
+
+            <div style={{ marginTop: 18, padding: "12px 14px", borderRadius: 12, border: "1px solid #cbd6e2", background: "#fff" }}>
+              <div style={{ fontWeight: 950, color: "#1f2a44" }}>&ldquo;I am here to help you.&rdquo;</div>
+              <div style={{ marginTop: 6, color: "#4a6071" }}>Astrobhai — now Himanshu Tiwari</div>
+            </div>
+
+            <div
+              style={{
+                marginTop: 18,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 12,
+              }}
+            >
+              <div style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "14px 14px", background: "#fff" }}>
+                <div style={{ fontSize: 34, fontWeight: 950, color: "#1f2a44" }}>9208</div>
+                <div style={{ color: "#4a6071", fontWeight: 800 }}>consultations done</div>
+              </div>
+              <div style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "14px 14px", background: "#fff" }}>
+                <div style={{ fontSize: 34, fontWeight: 950, color: "#1f2a44" }}>15</div>
+                <div style={{ color: "#4a6071", fontWeight: 800 }}>years of experience</div>
+              </div>
+              <div style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "14px 14px", background: "#fff" }}>
+                <div style={{ fontSize: 34, fontWeight: 950, color: "#1f2a44" }}>4.9</div>
+                <div style={{ color: "#4a6071", fontWeight: 800 }}>Based on 324 reviews</div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: 18 }}>
+              <h2 style={{ margin: 0 }}>Expertise</h2>
+              <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10 }}>
+                {["Numerology", "Psychic", "Occult readings", "Spirituality"].map((item) => (
+                  <span
+                    key={item}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      padding: "8px 12px",
+                      borderRadius: 999,
+                      background: "#fff",
+                      border: "1px solid #cbd6e2",
+                      color: "#1f2a44",
+                      fontWeight: 900,
+                      fontSize: 14,
+                    }}
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+              <div style={{ marginTop: 12, color: "#4a6071" }}>
+                Want to start now? Scroll down to <a href="#start-chat" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>Ask your question</a>.
               </div>
             </div>
           </div>
