@@ -237,10 +237,11 @@ export default function VisitorWidget() {
           const brandMap = {};
           for (const c of locations) {
             const postal = (c.postal || "")?.toString().toLowerCase();
+            const locality = (c.locality || "")?.toString().toLowerCase();
             const city = (c.city || "")?.toString().toLowerCase();
             const region = (c.region || "")?.toString().toLowerCase();
             const country = (c.country || "")?.toString().toLowerCase();
-            const key = `${postal}::${city}::${region}::${country}`;
+            const key = `${postal}::${locality}::${city}::${region}::${country}`;
             lookup[key] = c.count || 0;
             // build brand summary string from server brands array
             if (Array.isArray(c.brands) && c.brands.length) {
@@ -249,7 +250,7 @@ export default function VisitorWidget() {
               brandMap[key] = "";
             }
             // also expose a city-only fallback key (no postal/region)
-            const cityKey = `::${city}::${region}::${country}`;
+            const cityKey = `::${locality}::${city}::${region}::${country}`;
             if (!lookup[cityKey]) lookup[cityKey] = lookup[key];
             if (!brandMap[cityKey]) brandMap[cityKey] = brandMap[key];
           }
@@ -344,23 +345,22 @@ export default function VisitorWidget() {
       const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
       const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
       const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
+      if (visit.formattedAddress) return String(visit.formattedAddress);
       const locality = visit.locality || visit._locality || "";
       // Prefer fine-grained locality, then city, else postal or lat/lon
       const parts = [];
       if (locality) {
-        // Keep postal first when available: "201002, Indirapuram"
-        if (postal) parts.push(postal);
+        // Match /19-style ordering: locality, city, region, postal, country
         parts.push(locality);
         if (visit.city && visit.city !== locality) {
           parts.push(visit.city);
         }
       } else if (visit.city) {
-        // Prefer showing postal with city when no explicit place name
-        if (postal) parts.push(`${postal}, ${visit.city}`);
-        else parts.push(visit.city);
+        parts.push(visit.city);
       } else if (postal) parts.push(postal);
       else if (latlon) parts.push(latlon);
       if (visit.region) parts.push(visit.region);
+      if (postal && !parts.some((p) => String(p).includes(postal))) parts.push(postal);
       if (visit.country) parts.push(visit.country);
       return parts.filter(Boolean).join(", ") || "Unknown Region";
     } catch (e) {
@@ -544,7 +544,7 @@ export default function VisitorWidget() {
             <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600, fontSize: 12 }}>{(() => {
                         const primary = getLocationString(visit);
-                        const key = `${(visit.postal||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
+                        const key = `${(visit.postal||"").toString().toLowerCase()}::${((visit.locality||visit._locality)||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
                         // Prefer server-calculated locationCount (covers full DB); fall back to groupLookup built from recent raw data
                         const count = typeof visit.locationCount === 'number' ? visit.locationCount : (groupLookup[key] || 0);
                         const brandsRaw = brandLookup[key] || {};

@@ -89,17 +89,52 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
     return null;
   };
 
-  const best = data.results.find((r) => getComponent(r.address_components, "country")) || data.results[0];
+  const hasAny = (components, types) => {
+    if (!Array.isArray(types)) return false;
+    for (const t of types) {
+      if (getComponent(components, t)) return true;
+    }
+    return false;
+  };
+
+  // Prefer the most detailed result that has sublocality/neighborhood info.
+  const preferTypes = [
+    "premise",
+    "neighborhood",
+    "sublocality_level_5",
+    "sublocality_level_4",
+    "sublocality_level_3",
+    "sublocality_level_2",
+    "sublocality_level_1",
+    "sublocality",
+  ];
+
+  const best =
+    data.results.find((r) => hasAny(r.address_components, preferTypes)) ||
+    data.results.find((r) => getComponent(r.address_components, "locality")) ||
+    data.results.find((r) => getComponent(r.address_components, "country")) ||
+    data.results[0];
   if (!best) return {};
 
   const comps = best.address_components || [];
-  // Fine-grained locality (neighborhood / sublocality). This is what you want
-  // for outputs like "Indirapuram".
-  const subLocality =
-    getComponent(comps, "sublocality_level_1") ||
-    getComponent(comps, "sublocality") ||
-    getComponent(comps, "neighborhood") ||
-    getComponent(comps, "premise");
+  // Fine-grained locality: collect multiple sublocality levels to get strings
+  // like "LDA Colony, Bargawan (Sector B)".
+  const subParts = [];
+  const pushPart = (s) => {
+    const v = asTrimmedString(s);
+    if (!v) return;
+    if (!subParts.includes(v)) subParts.push(v);
+  };
+
+  pushPart(getComponent(comps, "premise")?.long_name);
+  pushPart(getComponent(comps, "neighborhood")?.long_name);
+  // Add the smallest areas first, then broader ones.
+  pushPart(getComponent(comps, "sublocality_level_5")?.long_name);
+  pushPart(getComponent(comps, "sublocality_level_4")?.long_name);
+  pushPart(getComponent(comps, "sublocality_level_3")?.long_name);
+  pushPart(getComponent(comps, "sublocality_level_2")?.long_name);
+  pushPart(getComponent(comps, "sublocality_level_1")?.long_name);
+  pushPart(getComponent(comps, "sublocality")?.long_name);
 
   // City-level locality (Ghaziabad / etc)
   const cityLocality =
@@ -111,7 +146,8 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
   const postal = getComponent(comps, "postal_code");
 
   return {
-    locality: subLocality?.long_name || null,
+    formattedAddress: best.formatted_address || null,
+    locality: subParts.length ? subParts.join(", ") : null,
     city: cityLocality?.long_name || null,
     region: region?.long_name || null,
     country: country?.long_name || null,
@@ -152,6 +188,7 @@ export async function POST(request) {
     const payload = {
       ip: body.ip || ipHeader || null,
       locality: body.locality || null,
+      formattedAddress: body.formattedAddress || null,
       city: body.city || null,
       region: body.region || null,
       country: body.country || null,
@@ -193,9 +230,16 @@ export async function POST(request) {
       GOOGLE_GEOCODING_API_KEY &&
       Number.isFinite(lat) &&
       Number.isFinite(lon) &&
-      (!payload.locality || !payload.city || !payload.region || !payload.country || !payload.countryCode || !payload.postal)
+      (!payload.formattedAddress ||
+        !payload.locality ||
+        !payload.city ||
+        !payload.region ||
+        !payload.country ||
+        !payload.countryCode ||
+        !payload.postal)
     ) {
       const geo = await tryEnrichFromGoogleGeocoding(lat, lon).catch(() => ({}));
+      if (!payload.formattedAddress && geo.formattedAddress) payload.formattedAddress = geo.formattedAddress;
       if (!payload.locality && geo.locality) payload.locality = geo.locality;
       if (!payload.city && geo.city) payload.city = geo.city;
       if (!payload.region && geo.region) payload.region = geo.region;
@@ -254,15 +298,17 @@ export async function GET(request) {
     const locationMap = new Map();
     for (const v of recent) {
       const postalNorm = normalizePostal(v?.postal);
+      const localityNorm = normalizeCityRegionCountry(v?.locality);
       const cityNorm = normalizeCityRegionCountry(v?.city);
       const regionNorm = normalizeCityRegionCountry(v?.region);
       const countryNorm = normalizeCityRegionCountry(v?.country);
-      if (!postalNorm && !cityNorm && !regionNorm && !countryNorm) continue;
+      if (!postalNorm && !localityNorm && !cityNorm && !regionNorm && !countryNorm) continue;
 
-      const key = `${postalNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
+      const key = `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
       const existing = locationMap.get(key) || {
         key,
         postal: v?.postal || null,
+        locality: v?.locality || null,
         city: v?.city || null,
         region: v?.region || null,
         country: v?.country || null,
@@ -293,12 +339,13 @@ export async function GET(request) {
     const unique = [];
     for (const v of recent) {
       const postalNorm = normalizePostal(v?.postal);
+      const localityNorm = normalizeCityRegionCountry(v?.locality);
       const cityNorm = normalizeCityRegionCountry(v?.city);
       const regionNorm = normalizeCityRegionCountry(v?.region);
       const countryNorm = normalizeCityRegionCountry(v?.country);
-      if (!postalNorm && !cityNorm && !regionNorm && !countryNorm) continue;
+      if (!postalNorm && !localityNorm && !cityNorm && !regionNorm && !countryNorm) continue;
 
-      const key = `${postalNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
+      const key = `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const count = locationMap.get(key)?.count || 1;
@@ -315,11 +362,12 @@ export async function GET(request) {
         if (!created) continue;
         if (created < startOfDay || created > endOfDay) continue;
         const postalNorm = normalizePostal(v?.postal);
+        const localityNorm = normalizeCityRegionCountry(v?.locality);
         const cityNorm = normalizeCityRegionCountry(v?.city);
         const regionNorm = normalizeCityRegionCountry(v?.region);
         const countryNorm = normalizeCityRegionCountry(v?.country);
-        const key = `${postalNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
-        if (key === "::::") continue;
+        const key = `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
+        if (key === ":::::") continue;
         if (seenToday.has(key)) continue;
         seenToday.add(key);
         uniqueToday += 1;
