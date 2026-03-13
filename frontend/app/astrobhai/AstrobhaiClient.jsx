@@ -5,6 +5,7 @@ import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import "../profile/profile.css";
 import "../globals.css";
+import { REVIEWS } from "./reviews";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
@@ -309,6 +310,84 @@ export default function AstrobhaiClient() {
               <div style={{ marginTop: 12, color: "#4a6071" }}>
                 Want to start now? Scroll down to <a href="#start-chat" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>Ask your question</a>.
               </div>
+            </div>
+
+            <div style={{ marginTop: 22 }}>
+              <h2 style={{ margin: 0 }}>Reviews</h2>
+              <div style={{ marginTop: 10, color: "#4a6071", lineHeight: 1.65 }}>
+                Reviews shown here are ones shared with permission.
+              </div>
+
+              {Array.isArray(REVIEWS) && REVIEWS.length > 0 ? (
+                <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
+                  {REVIEWS.slice(0, 12).map((review, idx) => (
+                    <div
+                      key={`${review?.name || "review"}-${idx}`}
+                      style={{
+                        border: "1px solid #cbd6e2",
+                        borderRadius: 12,
+                        padding: "14px 14px",
+                        background: "#fff",
+                      }}
+                    >
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
+                        <div style={{ fontWeight: 950, color: "#1f2a44" }}>{review?.name || "Anonymous"}</div>
+                        {review?.rating ? (
+                          <div style={{ color: "#4a6071", fontWeight: 900 }}>
+                            {Number(review.rating).toFixed(1)} / 5
+                          </div>
+                        ) : null}
+                      </div>
+                      {review?.text ? (
+                        <div style={{ marginTop: 8, color: "#1f2a44", whiteSpace: "pre-wrap", lineHeight: 1.65 }}>
+                          {review.text}
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 12 }}>
+                  <a
+                    href="https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "10px 14px",
+                      borderRadius: 999,
+                      background: "#fff",
+                      color: "#0d47a1",
+                      textDecoration: "none",
+                      fontWeight: 900,
+                      border: "1px solid #cbd6e2",
+                    }}
+                  >
+                    See reviews on Nebula
+                  </a>
+                  <a
+                    href="https://www.fiverr.com/himanshutiwari"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "10px 14px",
+                      borderRadius: 999,
+                      background: "#fff",
+                      color: "#0d47a1",
+                      textDecoration: "none",
+                      fontWeight: 900,
+                      border: "1px solid #cbd6e2",
+                    }}
+                  >
+                    See reviews on Fiverr
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </section>
