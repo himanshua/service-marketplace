@@ -1,22 +1,22 @@
 import CabLiveClient from "./CabLiveClient";
 
 export const metadata = {
-  title: "Live Cab Location — Car Rental Lucknow, Kanpur | AheadTerra",
+  title: "Your Car Live Location — Lucknow Outstation | AheadTerra",
   description:
-    "Track the live cab location and book instantly on WhatsApp. Car rental & cab booking for Lucknow, Kanpur, Ayodhya, Varanasi, Agra, Prayagraj — local, airport pickup/drop, and outstation trips.",
+    "Track your car live location and book instantly on WhatsApp. Lucknow outstation car, nearby cities travel, airport pickup/drop and local rides.",
   keywords: [
-    "car rental lucknow",
-    "cab rental lucknow",
-    "taxi service lucknow",
-    "outstation cab lucknow",
-    "airport pickup lucknow",
-    "car rental kanpur",
-    "cab booking kanpur",
-    "lucknow to kanpur cab",
-    "lucknow to agra cab",
-    "lucknow to varanasi cab",
-    "ayodhya cab",
-    "prayagraj cab",
+    "your car",
+    "your car live location",
+    "car lucknow",
+    "lucknow outstation car",
+    "outstation car lucknow",
+    "car booking lucknow",
+    "lucknow nearby cities car",
+    "lucknow to kanpur car",
+    "lucknow to ayodhya car",
+    "lucknow to varanasi car",
+    "lucknow to agra car",
+    "lucknow to prayagraj car",
   ],
   alternates: {
     canonical: "/cab",
@@ -26,8 +26,8 @@ export const metadata = {
     follow: true,
   },
   openGraph: {
-    title: "Live Cab Location — Track & Book (Lucknow / Kanpur)",
-    description: "Track the live cab location and book instantly on WhatsApp. Car rental & cab booking for Lucknow, Kanpur and nearby routes.",
+    title: "Your Car Live Location — Track & Book (Lucknow)",
+    description: "Track your car live location and book instantly on WhatsApp. Lucknow outstation and nearby cities.",
     url: "https://aheadterra.com/cab",
     type: "website",
   },
