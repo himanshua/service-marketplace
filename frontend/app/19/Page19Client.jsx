@@ -74,6 +74,25 @@ function formatAge(ageMs) {
   return `${hours}h ago`;
 }
 
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function formatDistance(meters) {
+  if (!Number.isFinite(meters)) return "";
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  const km = meters / 1000;
+  return `${km.toFixed(km < 10 ? 2 : 1)} km`;
+}
+
 function osmEmbedSrc(lat, lng) {
   const latitude = Number(lat);
   const longitude = Number(lng);
@@ -185,7 +204,14 @@ function formatCabLocationLine(place) {
   }
 
   if (parts.length) return parts.join(", ");
-  return String(place.displayName || "").trim();
+
+  const display = String(place.displayName || "").trim();
+  // If geocoder returns a plus-code prefix (e.g. "QWX3+548, ..."), strip it.
+  if (/^[A-Z0-9]{3,8}\+[A-Z0-9]{2,8}\b/i.test(display)) {
+    const idx = display.indexOf(",");
+    return idx === -1 ? display : display.slice(idx + 1).trim();
+  }
+  return display;
 }
 
 function LocationInput({
@@ -918,6 +944,11 @@ export default function Page19Client() {
   const [cabPlace, setCabPlace] = useState(null);
   const [cabPlaceError, setCabPlaceError] = useState("");
 
+  const [customerGeo, setCustomerGeo] = useState(null);
+  const [customerGeoError, setCustomerGeoError] = useState("");
+  const [distanceToCabMeters, setDistanceToCabMeters] = useState(null);
+  const [distanceComputedAt, setDistanceComputedAt] = useState(0);
+
   const cabMapContainerRef = useRef(null);
   const cabLeafletMapRef = useRef(null);
   const cabMarkerRef = useRef(null);
@@ -1047,6 +1078,48 @@ export default function Page19Client() {
       // keep map alive; cleaned up on unmount
     };
   }, [cabLocation?.lat, cabLocation?.lng]);
+
+  useEffect(() => {
+    const cabLat = Number(cabLocation?.lat);
+    const cabLng = Number(cabLocation?.lng);
+    const youLat = Number(customerGeo?.lat);
+    const youLng = Number(customerGeo?.lng);
+    if (!Number.isFinite(cabLat) || !Number.isFinite(cabLng) || !Number.isFinite(youLat) || !Number.isFinite(youLng)) {
+      setDistanceToCabMeters(null);
+      return;
+    }
+    setDistanceToCabMeters(haversineMeters(youLat, youLng, cabLat, cabLng));
+    setDistanceComputedAt(Date.now());
+  }, [cabLocation?.lat, cabLocation?.lng, customerGeo?.lat, customerGeo?.lng]);
+
+  const requestCustomerLocation = () => {
+    setCustomerGeoError("");
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setCustomerGeoError("Location is not supported on this device/browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        try {
+          const lat = pos?.coords?.latitude;
+          const lng = pos?.coords?.longitude;
+          if (typeof lat !== "number" || typeof lng !== "number") throw new Error("Missing coordinates");
+          setCustomerGeo({
+            lat,
+            lng,
+            accuracy: pos?.coords?.accuracy,
+            timestamp: pos?.timestamp,
+          });
+        } catch (e) {
+          setCustomerGeoError("Unable to read your GPS location.");
+        }
+      },
+      (err) => {
+        setCustomerGeoError(err?.message || "Location permission denied.");
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  };
 
   useEffect(() => {
     return () => {
@@ -2444,6 +2517,38 @@ export default function Page19Client() {
                         <strong>Your cab Location:</strong>{" "}
                         {cabPlace ? formatCabLocationLine(cabPlace) : cabPlaceError || "Loading location name…"}
                       </div>
+
+                      <div style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                        <div>
+                          <strong>Distance to cab:</strong>{" "}
+                          {distanceToCabMeters !== null ? formatDistance(distanceToCabMeters) : "—"}
+                          {customerGeo?.accuracy ? (
+                            <span style={{ color: "#4a6071" }}>{` (your GPS ±${Math.round(Number(customerGeo.accuracy))}m)`}</span>
+                          ) : null}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={requestCustomerLocation}
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: 10,
+                            border: "1px solid #0d47a1",
+                            background: "#f4f8ff",
+                            color: "#0d47a1",
+                            fontWeight: 900,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {customerGeo ? "Refresh my location" : "Use my location"}
+                        </button>
+
+                        {distanceComputedAt ? (
+                          <div style={{ fontSize: 12, color: "#4a6071" }}>{`Updated ${formatAge(Date.now() - distanceComputedAt)}`}</div>
+                        ) : null}
+                      </div>
+
+                      {customerGeoError ? <div style={{ marginTop: 4, fontSize: 12, color: "#7a0b0b" }}>{customerGeoError}</div> : null}
                     </div>
 
                     <div

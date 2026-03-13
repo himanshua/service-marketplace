@@ -14,6 +14,22 @@ function pickFirstNonEmpty(...values) {
   return "";
 }
 
+function isPlusCodeAddress(addr) {
+  const s = String(addr || "").trim();
+  if (!s) return false;
+  // e.g. "QWX3+548, Sector B, ..." (plus codes)
+  return /^[A-Z0-9]{3,8}\+[A-Z0-9]{2,8}\b/i.test(s);
+}
+
+function stripPlusCodePrefix(addr) {
+  const s = String(addr || "").trim();
+  if (!s) return "";
+  if (!isPlusCodeAddress(s)) return s;
+  const idx = s.indexOf(",");
+  if (idx === -1) return s;
+  return s.slice(idx + 1).trim();
+}
+
 function haversineMeters(lat1, lon1, lat2, lon2) {
   const toRad = (deg) => (deg * Math.PI) / 180;
   const R = 6371000;
@@ -162,7 +178,9 @@ async function reverseGeocodeGoogle(lat, lng) {
       const state = get("administrative_area_level_1");
       const postcode = get("postal_code");
       const country = get("country");
-      const displayName = String(result?.formatted_address || "").trim();
+      const rawDisplayName = String(result?.formatted_address || "").trim();
+      const plusCode = isPlusCodeAddress(rawDisplayName);
+      const displayName = stripPlusCodePrefix(rawDisplayName);
 
       // Build a richer, human-friendly locality string:
       // - If micro is generic (Sector/Block/Phase), show it in parentheses under the smaller area.
@@ -246,7 +264,7 @@ async function reverseGeocodeGoogle(lat, lng) {
         locality = "";
       }
 
-      return { displayName, locality, city, postcode, state, country };
+      return { displayName, locality, city, postcode, state, country, _plusCode: plusCode };
     };
 
     // Pick the richest result (more components -> better locality).
@@ -261,6 +279,8 @@ async function reverseGeocodeGoogle(lat, lng) {
       if (String(e?.displayName || "").trim()) s += 1;
       // Bonus for extra context like "near" in locality string.
       if (String(e?.locality || "").toLowerCase().includes("near ")) s += 1;
+      // Prefer results that aren't plus-code based.
+      if (e?._plusCode) s -= 2;
       return s;
     };
 
