@@ -93,6 +93,19 @@ function formatDistance(meters) {
   return `${km.toFixed(km < 10 ? 2 : 1)} km`;
 }
 
+function formatEtaFromDistance(meters, speedKmh) {
+  const distM = Number(meters);
+  const sp = Number(speedKmh);
+  if (!Number.isFinite(distM) || !Number.isFinite(sp) || sp <= 0) return "";
+  const mps = (sp * 1000) / 3600;
+  const seconds = distM / mps;
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = minutes / 60;
+  return `${hours.toFixed(hours < 3 ? 1 : 0)} h`;
+}
+
 function osmEmbedSrc(lat, lng) {
   const latitude = Number(lat);
   const longitude = Number(lng);
@@ -2526,6 +2539,12 @@ export default function Page19Client() {
                             <span style={{ color: "#4a6071" }}>{` (your GPS ±${Math.round(Number(customerGeo.accuracy))}m)`}</span>
                           ) : null}
                         </div>
+
+                        {distanceToCabMeters !== null ? (
+                          <div style={{ color: "#4a6071", fontSize: 13 }}>
+                            <strong>ETA (approx):</strong> {formatEtaFromDistance(distanceToCabMeters, 25) || "—"}
+                          </div>
+                        ) : null}
 
                         <button
                           type="button"
