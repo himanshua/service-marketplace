@@ -198,14 +198,14 @@ export default function AstrobhaiClient() {
                     alignItems: "center",
                     padding: "6px 12px",
                     borderRadius: 999,
-                    background: "#fff",
-                    border: "1px solid #cbd6e2",
-                    color: "#4a6071",
+                    background: "#e7f7ef",
+                    border: "1px solid #b7e4c7",
+                    color: "#1b4332",
                     fontWeight: 800,
                     fontSize: 14,
                   }}
                 >
-                  Offline
+                  Online
                 </span>
                 <span
                   style={{
