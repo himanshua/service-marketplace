@@ -104,8 +104,6 @@ export async function GET(request) {
       totalCount = await col.countDocuments({});
     } catch (e) {
       totalCount = Array.isArray(recent) ? recent.length : 0;
-    }
-
     // compute today's totals
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
@@ -115,6 +113,25 @@ export async function GET(request) {
       totalToday = await col.countDocuments({ createdAt: { $gte: startOfDay, $lte: endOfDay } });
     } catch (e) {
       totalToday = 0;
+    }
+
+    // last 24 hours totals (more intuitive than "today")
+    const startLast24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    let totalLast24h = 0;
+    try {
+      totalLast24h = await col.countDocuments({ createdAt: { $gte: startLast24h, $lte: now } });
+    } catch (e) {
+      totalLast24h = 0;
+    }
+
+    // unique devices in last 24h (based on client-side stable deviceId)
+    let uniqueDevicesLast24h = 0;
+    try {
+      const ids = await col.distinct("deviceId", { createdAt: { $gte: startLast24h, $lte: now }, deviceId: { $ne: null } });
+      uniqueDevicesLast24h = Array.isArray(ids) ? ids.filter(Boolean).length : 0;
+    } catch (e) {
+      uniqueDevicesLast24h = 0;
+    }
     }
 
     // dedupe recent into unique list (by city/country/postal or lat/lon)
@@ -296,12 +313,32 @@ export async function GET(request) {
       countsByLocation = [];
       countsByDevice = [];
     }
-
     // If raw was requested and allowed, return the raw recent list in `visitors`.
     if (rawRecent) {
-      return NextResponse.json({ visitors: rawRecent, totalRecent: totalCount, raw: true, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
+      return NextResponse.json({
+        visitors: rawRecent,
+        totalRecent: totalCount,
+        raw: true,
+        uniqueCount: unique.length,
+        totalToday,
+        uniqueToday,
+        totalLast24h,
+        uniqueDevicesLast24h,
+        countsByLocation,
+        countsByDevice,
+      });
     }
-
+      return NextResponse.json({
+        visitors: unique,
+        totalRecent: totalCount,
+        uniqueCount: unique.length,
+        totalToday,
+        uniqueToday,
+        totalLast24h,
+        uniqueDevicesLast24h,
+        countsByLocation,
+        countsByDevice,
+      });
     return NextResponse.json({ visitors: unique, totalRecent: totalCount, uniqueCount: unique.length, totalToday, uniqueToday, countsByLocation, countsByDevice });
   } catch (err) {
     console.error("visitors GET error:", err && err.stack ? err.stack : err);
