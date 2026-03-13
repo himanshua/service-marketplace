@@ -418,6 +418,7 @@ export default function VisitorWidget() {
 
       const rawFormatted = visit.formattedAddress ? String(visit.formattedAddress) : "";
       const formatted = stripPlusCodePrefix(rawFormatted);
+      const formattedNorm = normalizePlacePart(formatted);
       const localityRaw = visit.locality || visit._locality || "";
       const locality = prettyLocality(localityRaw, visit) || localityRaw;
 
@@ -432,6 +433,11 @@ export default function VisitorWidget() {
       const geoSource = visit?.meta && typeof visit.meta === "object" ? normalizePlacePart(visit.meta.geoSource) : "";
       const hasBrowserGeo = geoSource === "browser" && Number.isFinite(lat) && Number.isFinite(lon);
       const localityLooksDetailed = typeof locality === "string" && (locality.includes("(") || locality.split(",").filter(Boolean).length >= 3);
+
+      const formattedContains = (valueNorm) => {
+        if (!formattedNorm || !valueNorm) return false;
+        return formattedNorm.includes(valueNorm);
+      };
 
       // Prefer fine-grained locality, then city, else postal or lat/lon
       const parts = [];
@@ -448,8 +454,12 @@ export default function VisitorWidget() {
           if (!hasBrowserGeo || !localityLooksDetailed) {
             if (!cityAlreadyInLocality) parts.push(city);
           } else {
-            // With browser GPS + detailed locality, avoid mixing with potentially-wrong IP city.
-            if (cityAlreadyInLocality) parts.push(city);
+            // With browser GPS + detailed locality, only include city if it matches formattedAddress (Google).
+            const cityTrusted = cityAlreadyInLocality || formattedContains(cityNorm);
+            if (cityTrusted && !cityAlreadyInLocality) parts.push(city);
+            if (cityTrusted && cityAlreadyInLocality) {
+              // no-op (already covered by locality), keep output short
+            }
           }
         }
       } else if (city) {
@@ -462,12 +472,18 @@ export default function VisitorWidget() {
         parts.push(latlon);
       }
 
-      if (region && (!hasBrowserGeo || !localityLooksDetailed)) {
+      if (region) {
+        if (hasBrowserGeo && localityLooksDetailed) {
+          // Only include state/region if it matches formattedAddress (Google)
+          const regionTrusted = formattedContains(regionNorm) || (regionNorm && localityNorm && localityNorm.includes(regionNorm));
+          if (regionTrusted) parts.push(region);
+        } else {
         const regionAlreadyShown =
           (regionNorm && localityNorm && localityNorm.includes(regionNorm)) ||
           (regionNorm && cityNorm && cityNorm.includes(regionNorm)) ||
           (regionNorm && countryNorm && regionNorm === countryNorm);
         if (!regionAlreadyShown) parts.push(region);
+        }
       }
 
       if (postal && (!hasBrowserGeo || !localityLooksDetailed)) {
