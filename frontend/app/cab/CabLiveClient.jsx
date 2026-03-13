@@ -100,6 +100,8 @@ export default function CabLiveClient() {
   const [cabPlace, setCabPlace] = useState(null);
   const [cabPlaceError, setCabPlaceError] = useState("");
 
+  const [leafletStatus, setLeafletStatus] = useState("loading");
+
   const [customerGeo, setCustomerGeo] = useState(null);
   const [customerGeoError, setCustomerGeoError] = useState("");
   const [distanceToCabMeters, setDistanceToCabMeters] = useState(null);
@@ -134,8 +136,10 @@ export default function CabLiveClient() {
         const mod = await import("leaflet");
         if (cancelled) return;
         leafletRef.current = mod.default || mod;
+        setLeafletStatus("ready");
       } catch {
         // If Leaflet fails to load for some reason, the rest of the page still works.
+        if (!cancelled) setLeafletStatus("failed");
       }
     }
 
@@ -147,6 +151,7 @@ export default function CabLiveClient() {
   }, []);
 
   useEffect(() => {
+    if (leafletStatus !== "ready") return;
     const L = leafletRef.current;
     if (!L) return;
     if (!mapElRef.current) return;
@@ -176,7 +181,7 @@ export default function CabLiveClient() {
       youMarkerRef.current = null;
       lineRef.current = null;
     };
-  }, []);
+  }, [leafletStatus]);
 
   useEffect(() => {
     const L = leafletRef.current;
@@ -204,13 +209,13 @@ export default function CabLiveClient() {
             white-space:nowrap;
           ">${label}</div>
         `,
-        iconSize: [1, 1],
-        iconAnchor: [0, 0],
+        iconSize: [72, 28],
+        iconAnchor: [36, 14],
       });
 
     if (Number.isFinite(cabLat) && Number.isFinite(cabLng)) {
       if (!cabMarkerRef.current) {
-        cabMarkerRef.current = L.marker([cabLat, cabLng], { icon: mkIcon("CAB") }).addTo(map);
+        cabMarkerRef.current = L.marker([cabLat, cabLng], { icon: mkIcon("DRIVER") }).addTo(map);
       } else {
         cabMarkerRef.current.setLatLng([cabLat, cabLng]);
       }
@@ -496,7 +501,23 @@ export default function CabLiveClient() {
                   }}
                 >
                   <div style={{ padding: 10, fontWeight: 900, color: "#1f2a44" }}>Live map</div>
-                  <div style={{ width: "100%", height: 420 }} ref={mapElRef} />
+                  <div style={{ width: "100%", height: 420, position: "relative" }} ref={mapElRef}>
+                    {leafletStatus === "failed" ? (
+                      <div
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          display: "grid",
+                          placeItems: "center",
+                          padding: 16,
+                          color: "#4a6071",
+                          textAlign: "center",
+                        }}
+                      >
+                        Map unavailable right now. Use “Driver mode (Navigate)” to open Google Maps.
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 
