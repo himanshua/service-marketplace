@@ -419,7 +419,7 @@ export default function AstrobhaiClient() {
                     style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "12px 12px", background: "#fff" }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
-                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{anonymizeReviewerName(r?.name)}</div>
+                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{String(r?.name || "") || "Anonymous"}</div>
                       <div style={{ fontWeight: 950, color: "#1f2a44" }}>{formatRating(r?.rating)}</div>
                     </div>
                     <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>
@@ -427,6 +427,11 @@ export default function AstrobhaiClient() {
                     </div>
                     <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>{r?.date || ""}</div>
                     {r?.gig ? <div style={{ marginTop: 6, color: "#4a6071" }}>gig: {r.gig}</div> : null}
+                    {r?.text ? (
+                      <div style={{ marginTop: 10, color: "#1f2a44", whiteSpace: "pre-wrap", lineHeight: 1.65 }}>
+                        {r.text}
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>
