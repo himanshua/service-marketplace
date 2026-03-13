@@ -75,12 +75,23 @@ function formatCabLocationLine(place) {
   return display;
 }
 
-function googleMapEmbedSrc(lat, lng) {
+function googleMapsOpenUrl(lat, lng) {
   const latitude = Number(lat);
   const longitude = Number(lng);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return "";
-  // No API key required; uses the public q= embed.
-  return `https://www.google.com/maps?q=${encodeURIComponent(`${latitude},${longitude}`)}&output=embed`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(`${latitude},${longitude}`)}`;
+}
+
+function googleMapsDriverModeUrl({ originLat, originLng, destLat, destLng }) {
+  const oLat = Number(originLat);
+  const oLng = Number(originLng);
+  const dLat = Number(destLat);
+  const dLng = Number(destLng);
+  if (!Number.isFinite(dLat) || !Number.isFinite(dLng)) return "";
+
+  const params = new URLSearchParams({ api: "1", destination: `${dLat},${dLng}`, travelmode: "driving" });
+  if (Number.isFinite(oLat) && Number.isFinite(oLng)) params.set("origin", `${oLat},${oLng}`);
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 export default function CabLiveClient() {
@@ -94,10 +105,170 @@ export default function CabLiveClient() {
   const [distanceToCabMeters, setDistanceToCabMeters] = useState(null);
   const [distanceComputedAt, setDistanceComputedAt] = useState(0);
 
-  const mapSrc = useMemo(() => {
-    if (!cabLocation?.lat || !cabLocation?.lng) return "";
-    return googleMapEmbedSrc(cabLocation.lat, cabLocation.lng);
+  const mapElRef = useRef(null);
+  const leafletRef = useRef(null);
+  const mapRef = useRef(null);
+  const cabMarkerRef = useRef(null);
+  const youMarkerRef = useRef(null);
+  const lineRef = useRef(null);
+
+  const openMapUrl = useMemo(() => {
+    return googleMapsOpenUrl(cabLocation?.lat, cabLocation?.lng);
   }, [cabLocation?.lat, cabLocation?.lng]);
+
+  const driverModeUrl = useMemo(() => {
+    return googleMapsDriverModeUrl({
+      originLat: customerGeo?.lat,
+      originLng: customerGeo?.lng,
+      destLat: cabLocation?.lat,
+      destLng: cabLocation?.lng,
+    });
+  }, [customerGeo?.lat, customerGeo?.lng, cabLocation?.lat, cabLocation?.lng]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function ensureLeaflet() {
+      try {
+        if (leafletRef.current) return;
+        const mod = await import("leaflet");
+        if (cancelled) return;
+        leafletRef.current = mod.default || mod;
+      } catch {
+        // If Leaflet fails to load for some reason, the rest of the page still works.
+      }
+    }
+
+    ensureLeaflet();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const L = leafletRef.current;
+    if (!L) return;
+    if (!mapElRef.current) return;
+    if (mapRef.current) return;
+
+    const map = L.map(mapElRef.current, {
+      zoomControl: true,
+      attributionControl: true,
+    });
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap",
+    }).addTo(map);
+
+    map.setView([26.8467, 80.9462], 12); // Lucknow (fallback)
+    mapRef.current = map;
+
+    return () => {
+      try {
+        map.remove();
+      } catch {
+        // ignore
+      }
+      mapRef.current = null;
+      cabMarkerRef.current = null;
+      youMarkerRef.current = null;
+      lineRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map) return;
+
+    const cabLat = Number(cabLocation?.lat);
+    const cabLng = Number(cabLocation?.lng);
+    const youLat = Number(customerGeo?.lat);
+    const youLng = Number(customerGeo?.lng);
+
+    const mkIcon = (label) =>
+      L.divIcon({
+        className: "",
+        html: `
+          <div style="
+            padding:6px 10px;
+            border-radius:999px;
+            border:2px solid #0d47a1;
+            background:#ffffff;
+            color:#0d47a1;
+            font-weight:900;
+            font-size:12px;
+            line-height:1;
+            white-space:nowrap;
+          ">${label}</div>
+        `,
+        iconSize: [1, 1],
+        iconAnchor: [0, 0],
+      });
+
+    if (Number.isFinite(cabLat) && Number.isFinite(cabLng)) {
+      if (!cabMarkerRef.current) {
+        cabMarkerRef.current = L.marker([cabLat, cabLng], { icon: mkIcon("CAB") }).addTo(map);
+      } else {
+        cabMarkerRef.current.setLatLng([cabLat, cabLng]);
+      }
+    } else if (cabMarkerRef.current) {
+      try {
+        map.removeLayer(cabMarkerRef.current);
+      } catch {
+        // ignore
+      }
+      cabMarkerRef.current = null;
+    }
+
+    if (Number.isFinite(youLat) && Number.isFinite(youLng)) {
+      if (!youMarkerRef.current) {
+        youMarkerRef.current = L.marker([youLat, youLng], { icon: mkIcon("YOU") }).addTo(map);
+      } else {
+        youMarkerRef.current.setLatLng([youLat, youLng]);
+      }
+    } else if (youMarkerRef.current) {
+      try {
+        map.removeLayer(youMarkerRef.current);
+      } catch {
+        // ignore
+      }
+      youMarkerRef.current = null;
+    }
+
+    const hasCab = Number.isFinite(cabLat) && Number.isFinite(cabLng);
+    const hasYou = Number.isFinite(youLat) && Number.isFinite(youLng);
+
+    if (hasCab && hasYou) {
+      const pts = [
+        [youLat, youLng],
+        [cabLat, cabLng],
+      ];
+      if (!lineRef.current) {
+        lineRef.current = L.polyline(pts, { color: "#0d47a1", weight: 4, opacity: 0.7 }).addTo(map);
+      } else {
+        lineRef.current.setLatLngs(pts);
+      }
+
+      const bounds = L.latLngBounds(pts);
+      map.fitBounds(bounds, { padding: [36, 36] });
+    } else {
+      if (lineRef.current) {
+        try {
+          map.removeLayer(lineRef.current);
+        } catch {
+          // ignore
+        }
+        lineRef.current = null;
+      }
+
+      if (hasCab) {
+        map.setView([cabLat, cabLng], 15);
+      }
+    }
+  }, [cabLocation?.lat, cabLocation?.lng, customerGeo?.lat, customerGeo?.lng]);
 
   useEffect(() => {
     let cancelled = false;
@@ -238,13 +409,23 @@ export default function CabLiveClient() {
                     Last update: <strong>{formatAge(cabLocation?.ageMs)}</strong>
                   </div>
                   <a
-                    href={`https://www.google.com/maps?q=${encodeURIComponent(`${cabLocation.lat},${cabLocation.lng}`)}`}
+                    href={driverModeUrl || openMapUrl || "#"}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
                   >
-                    Open in Google Maps
+                    Driver mode (Navigate)
                   </a>
+                  {openMapUrl ? (
+                    <a
+                      href={openMapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                    >
+                      Open map
+                    </a>
+                  ) : null}
                   <a
                     href={WHATSAPP_LINK}
                     target="_blank"
@@ -305,7 +486,7 @@ export default function CabLiveClient() {
                 </div>
               </div>
 
-              {mapSrc ? (
+              {cabLocation?.lat && cabLocation?.lng ? (
                 <div
                   style={{
                     background: "#fff",
@@ -315,16 +496,7 @@ export default function CabLiveClient() {
                   }}
                 >
                   <div style={{ padding: 10, fontWeight: 900, color: "#1f2a44" }}>Live map</div>
-                  <div style={{ width: "100%", height: 420 }}>
-                    <iframe
-                      title="Live cab map"
-                      src={mapSrc}
-                      style={{ width: "100%", height: "100%", border: 0 }}
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                      allowFullScreen
-                    />
-                  </div>
+                  <div style={{ width: "100%", height: 420 }} ref={mapElRef} />
                 </div>
               ) : null}
 
