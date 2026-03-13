@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import "../profile/profile.css";
@@ -12,16 +12,26 @@ export default function AstrobhaiClient() {
   const { data: session, status } = useSession();
   const isLoggedIn = status === "authenticated";
 
-  const defaultName = useMemo(() => (session?.user?.name ? String(session.user.name) : ""), [session]);
-  const defaultEmail = useMemo(() => (session?.user?.email ? String(session.user.email) : ""), [session]);
+  const sessionName = useMemo(() => (session?.user?.name ? String(session.user.name) : ""), [session]);
+  const sessionEmail = useMemo(() => (session?.user?.email ? String(session.user.email) : ""), [session]);
 
-  const [name, setName] = useState(defaultName);
-  const [email, setEmail] = useState(defaultEmail);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    if (sessionName) {
+      setName((current) => (String(current || "").trim() ? current : sessionName));
+    }
+    if (sessionEmail) {
+      setEmail((current) => (String(current || "").trim() ? current : sessionEmail));
+    }
+  }, [isLoggedIn, sessionName, sessionEmail]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -229,6 +239,9 @@ export default function AstrobhaiClient() {
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name</span>
                   <input
+                    name="name"
+                    autoComplete="name"
+                    type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your name"
@@ -244,6 +257,10 @@ export default function AstrobhaiClient() {
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (required)</span>
                   <input
+                    name="email"
+                    autoComplete="email"
+                    type="email"
+                    required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -260,6 +277,9 @@ export default function AstrobhaiClient() {
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ fontWeight: 800, color: "#1f2a44" }}>WhatsApp / phone (optional)</span>
                   <input
+                    name="tel"
+                    autoComplete="tel"
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 9336254564"
