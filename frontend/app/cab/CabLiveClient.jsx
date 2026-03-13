@@ -639,6 +639,16 @@ export default function CabLiveClient() {
                 </div>
               ) : null}
             </div>
+
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px dashed #d1d9de" }}>
+              <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 6 }}>Car rental & cab booking</div>
+              <div style={{ fontSize: 13, color: "#274153", lineHeight: 1.6 }}>
+                Car rental Lucknow, cab rental Lucknow, taxi service Lucknow, and outstation cab from Lucknow.
+              </div>
+              <div style={{ marginTop: 6, fontSize: 13, color: "#274153", lineHeight: 1.6 }}>
+                Service areas: Lucknow • Kanpur • Ayodhya • Varanasi • Agra • Prayagraj (airport pickup/drop, local rides, outstation travel).
+              </div>
+            </div>
           </div>
         </div>
       </section>
