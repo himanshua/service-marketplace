@@ -387,6 +387,7 @@ export async function GET(request) {
       uniqueDevicesLast24h,
       countsByLocation,
       countsByDevice,
+      googleGeocodingEnabled: Boolean(process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY),
     };
 
     return NextResponse.json(response);

@@ -4,28 +4,28 @@ import { useEffect } from "react";
 export default function ClientVisitLogger() {
   useEffect(() => {
     let alreadyLogged = false;
+    let alreadyLoggedGeo = false;
     try {
       alreadyLogged = !!sessionStorage.getItem("aheadterra_visit_logged");
+      alreadyLoggedGeo = !!sessionStorage.getItem("aheadterra_visit_logged_geo");
     } catch (e) {
       alreadyLogged = false;
+      alreadyLoggedGeo = false;
     }
-    if (alreadyLogged) return;
     (async () => {
       try {
-        const getGeoIfGranted = async () => {
+        const getGeoBestEffort = async () => {
           try {
             if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
-            // Avoid prompting users on page load. Only use GPS if permission is already granted.
+
+            // If the browser explicitly denies, don't prompt.
             if (navigator.permissions?.query) {
               try {
                 const status = await navigator.permissions.query({ name: 'geolocation' });
-                if (!status || status.state !== 'granted') return null;
+                if (status && status.state === 'denied') return null;
               } catch (e) {
-                // If Permissions API is blocked/unavailable, do not prompt.
-                return null;
+                // ignore
               }
-            } else {
-              return null;
             }
 
             const pos = await new Promise((resolve) => {
@@ -34,7 +34,7 @@ export default function ClientVisitLogger() {
                 if (done) return;
                 done = true;
                 resolve(null);
-              }, 2500);
+              }, 3500);
               try {
                 navigator.geolocation.getCurrentPosition(
                   (p) => {
@@ -49,7 +49,7 @@ export default function ClientVisitLogger() {
                     clearTimeout(t);
                     resolve(null);
                   },
-                  { enableHighAccuracy: true, timeout: 2000, maximumAge: 60000 }
+                  { enableHighAccuracy: true, timeout: 3000, maximumAge: 30000 }
                 );
               } catch (e) {
                 if (done) return;
@@ -100,7 +100,11 @@ export default function ClientVisitLogger() {
           }
         }
 
-        const geo = await getGeoIfGranted();
+        // For first-time logging, try to include GPS if available.
+        // If we've already logged in this tab, we still allow a one-time follow-up
+        // POST with GPS to improve locality (neighborhood-level).
+        const shouldTryGeo = !alreadyLoggedGeo;
+        const geo = shouldTryGeo ? await getGeoBestEffort() : null;
 
         const payload = {
           deviceId,
@@ -113,13 +117,28 @@ export default function ClientVisitLogger() {
           hwConcurrency,
           deviceMemory,
           touchPoints,
-          ...(geo ? { latitude: geo.latitude, longitude: geo.longitude, meta: { geoAccuracy: geo.accuracy, geoSource: 'browser' } } : {}),
+          ...(geo
+            ? {
+                latitude: geo.latitude,
+                longitude: geo.longitude,
+                meta: { geoAccuracy: geo.accuracy, geoSource: 'browser' },
+              }
+            : {}),
         };
-        await fetch('/api/visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        try { sessionStorage.setItem('aheadterra_visit_logged', '1'); } catch (e) {}
+
+        // If we already logged and we didn't get geo, don't post again.
+        if (!alreadyLogged || geo) {
+          await fetch('/api/visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        }
+        try {
+          sessionStorage.setItem('aheadterra_visit_logged', '1');
+          if (geo) sessionStorage.setItem('aheadterra_visit_logged_geo', '1');
+        } catch (e) {}
       } catch (e) {
         // fallback to simple POST
-        fetch('/api/visitors', { method: 'POST' }).catch(() => {});
+        if (!alreadyLogged) {
+          fetch('/api/visitors', { method: 'POST' }).catch(() => {});
+        }
         try { sessionStorage.setItem('aheadterra_visit_logged', '1'); } catch (e) {}
       }
     })();
