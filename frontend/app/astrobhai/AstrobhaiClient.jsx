@@ -34,6 +34,18 @@ function formatRating(value) {
   return "";
 }
 
+function formatStars(value, maxStars = 5) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return { text: "", label: "" };
+  const filled = Math.max(0, Math.min(maxStars, Math.round(n)));
+  const empty = Math.max(0, maxStars - filled);
+  const numeric = formatRating(n) || String(n);
+  return {
+    text: `${"⭐".repeat(filled)}${"☆".repeat(empty)}`,
+    label: `${numeric} out of ${maxStars} stars`,
+  };
+}
+
 export default function AstrobhaiClient() {
   const { data: session, status } = useSession();
   const isLoggedIn = status === "authenticated";
@@ -590,7 +602,16 @@ export default function AstrobhaiClient() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
                       <div style={{ fontWeight: 950, color: "#1f2a44" }}>{String(r?.name || "") || "Anonymous"}</div>
-                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{formatRating(r?.rating)}</div>
+                      <div style={{ display: "grid", justifyItems: "end", lineHeight: 1.1 }}>
+                        <span
+                          aria-label={formatStars(r?.rating).label}
+                          title={formatStars(r?.rating).label}
+                          style={{ fontWeight: 950, color: "#1f2a44" }}
+                        >
+                          {formatStars(r?.rating).text}
+                        </span>
+                        <span style={{ fontSize: 12, color: "#4a6071", fontWeight: 800 }}>{formatRating(r?.rating)}</span>
+                      </div>
                     </div>
                     <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>
                       {r?.country ? `${r.country}${r.repeatClient ? " • Repeat client" : ""}` : r?.repeatClient ? "Repeat client" : ""}
@@ -657,7 +678,16 @@ export default function AstrobhaiClient() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
                       <div style={{ fontWeight: 950, color: "#1f2a44" }}>{anonymizeReviewerName(r?.name)}</div>
-                      <div style={{ fontWeight: 950, color: "#1f2a44" }}>{formatRating(r?.rating)}</div>
+                      <div style={{ display: "grid", justifyItems: "end", lineHeight: 1.1 }}>
+                        <span
+                          aria-label={formatStars(r?.rating).label}
+                          title={formatStars(r?.rating).label}
+                          style={{ fontWeight: 950, color: "#1f2a44" }}
+                        >
+                          {formatStars(r?.rating).text}
+                        </span>
+                        <span style={{ fontSize: 12, color: "#4a6071", fontWeight: 800 }}>{formatRating(r?.rating)}</span>
+                      </div>
                     </div>
                     <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800 }}>{r?.date || ""}</div>
                   </div>
@@ -686,8 +716,15 @@ export default function AstrobhaiClient() {
                       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "baseline" }}>
                         <div style={{ fontWeight: 950, color: "#1f2a44" }}>{review?.name || "Anonymous"}</div>
                         {review?.rating ? (
-                          <div style={{ color: "#4a6071", fontWeight: 900 }}>
-                            {Number(review.rating).toFixed(1)} / 5
+                          <div style={{ display: "inline-flex", gap: 10, alignItems: "baseline" }}>
+                            <span
+                              aria-label={formatStars(review.rating).label}
+                              title={formatStars(review.rating).label}
+                              style={{ fontWeight: 950, color: "#1f2a44" }}
+                            >
+                              {formatStars(review.rating).text}
+                            </span>
+                            <span style={{ color: "#4a6071", fontWeight: 900 }}>{formatRating(review.rating)} / 5</span>
                           </div>
                         ) : null}
                       </div>
