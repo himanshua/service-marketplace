@@ -230,19 +230,14 @@ export default function AstrobhaiClient() {
                       fontWeight: 800,
                     }}
                   >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
-                      style={{ flex: "0 0 auto" }}
-                    >
-                      <path
-                        fill="currentColor"
-                        d="M12 10.2v3.9h5.45c-.22 1.41-1.62 4.14-5.45 4.14-3.28 0-5.95-2.72-5.95-6.07S8.72 6.2 12 6.2c1.87 0 3.12.8 3.84 1.5l2.62-2.52C16.86 3.66 14.66 2.5 12 2.5 6.99 2.5 2.9 6.59 2.9 11.6S6.99 20.7 12 20.7c6.1 0 8.05-4.28 8.05-6.5 0-.44-.05-.78-.11-1.11H12z"
-                      />
-                    </svg>
+                    <img
+                      src="https://developers.google.com/identity/images/g-logo.png"
+                      alt="Google"
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                      style={{ flex: "0 0 auto", display: "block" }}
+                    />
                     continue with Google
                   </button>
                   {" "}to auto-fill.
