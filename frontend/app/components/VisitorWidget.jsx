@@ -429,6 +429,10 @@ export default function VisitorWidget() {
       const regionNorm = normalizePlacePart(region);
       const countryNorm = normalizePlacePart(country);
 
+      const geoSource = visit?.meta && typeof visit.meta === "object" ? normalizePlacePart(visit.meta.geoSource) : "";
+      const hasBrowserGeo = geoSource === "browser" && Number.isFinite(lat) && Number.isFinite(lon);
+      const localityLooksDetailed = typeof locality === "string" && (locality.includes("(") || locality.split(",").filter(Boolean).length >= 3);
+
       // Prefer fine-grained locality, then city, else postal or lat/lon
       const parts = [];
 
@@ -441,7 +445,12 @@ export default function VisitorWidget() {
         parts.push(locality);
         if (city) {
           const cityAlreadyInLocality = cityNorm && localityNorm && (cityNorm === localityNorm || localityNorm.includes(cityNorm));
-          if (!cityAlreadyInLocality) parts.push(city);
+          if (!hasBrowserGeo || !localityLooksDetailed) {
+            if (!cityAlreadyInLocality) parts.push(city);
+          } else {
+            // With browser GPS + detailed locality, avoid mixing with potentially-wrong IP city.
+            if (cityAlreadyInLocality) parts.push(city);
+          }
         }
       } else if (city) {
         parts.push(city);
@@ -453,7 +462,7 @@ export default function VisitorWidget() {
         parts.push(latlon);
       }
 
-      if (region) {
+      if (region && (!hasBrowserGeo || !localityLooksDetailed)) {
         const regionAlreadyShown =
           (regionNorm && localityNorm && localityNorm.includes(regionNorm)) ||
           (regionNorm && cityNorm && cityNorm.includes(regionNorm)) ||
@@ -461,12 +470,12 @@ export default function VisitorWidget() {
         if (!regionAlreadyShown) parts.push(region);
       }
 
-      if (postal) {
+      if (postal && (!hasBrowserGeo || !localityLooksDetailed)) {
         const postalAlreadyShown = parts.some((p) => String(p).includes(postal));
         if (!postalAlreadyShown) parts.push(postal);
       }
 
-      if (country) {
+      if (country && (!hasBrowserGeo || !localityLooksDetailed)) {
         const countryAlreadyShown =
           (countryNorm && localityNorm && localityNorm.includes(countryNorm)) ||
           (countryNorm && cityNorm && cityNorm.includes(countryNorm)) ||

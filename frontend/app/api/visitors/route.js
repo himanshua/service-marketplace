@@ -321,6 +321,8 @@ export async function POST(request) {
     // Optional Google reverse geocoding (only fills missing fields)
     const lat = toFiniteNumber(payload.latitude);
     const lon = toFiniteNumber(payload.longitude);
+    const geoSource = payload?.meta && typeof payload.meta === "object" ? asTrimmedString(payload.meta.geoSource) : "";
+    const hasBrowserGeo = geoSource.toLowerCase() === "browser" && Number.isFinite(lat) && Number.isFinite(lon);
     if (
       GOOGLE_GEOCODING_API_KEY &&
       Number.isFinite(lat) &&
@@ -336,6 +338,18 @@ export async function POST(request) {
       const geo = await tryEnrichFromGoogleGeocoding(lat, lon).catch(() => ({}));
       if (!payload.formattedAddress && geo.formattedAddress) payload.formattedAddress = geo.formattedAddress;
       if (!payload.locality && geo.locality) payload.locality = geo.locality;
+
+      // If we have browser/GPS coordinates, Google geocoding is typically more reliable than IP city/region.
+      // Allow it to override conflicting IP-derived values to avoid mixed locations.
+      if (hasBrowserGeo) {
+        if (geo.locality) payload.locality = geo.locality;
+        if (geo.city) payload.city = geo.city;
+        if (geo.region) payload.region = geo.region;
+        if (geo.country) payload.country = geo.country;
+        if (geo.countryCode) payload.countryCode = geo.countryCode;
+        if (geo.postal) payload.postal = geo.postal;
+      }
+
       if (geo.city) {
         const currentCity = asTrimmedString(payload.city);
         const currentRegion = asTrimmedString(payload.region);
@@ -346,7 +360,7 @@ export async function POST(request) {
           isShortCodeLike(currentCity) ||
           normalizeCityRegionCountry(currentCity) === normalizeCityRegionCountry(currentRegion) ||
           normalizeCityRegionCountry(currentCity) === normalizeCityRegionCountry(currentCountry);
-        if (citySeemsBad) payload.city = geo.city;
+        if (!hasBrowserGeo && citySeemsBad) payload.city = geo.city;
       }
 
       if (geo.region) {
@@ -356,7 +370,7 @@ export async function POST(request) {
           !current ||
           isClearlyBadPlaceValue(current) ||
           (isShortCodeLike(current) && candidate && candidate.length >= 4);
-        if (shouldUpgrade) payload.region = geo.region;
+        if (!hasBrowserGeo && shouldUpgrade) payload.region = geo.region;
       }
 
       if (geo.country) {
@@ -366,7 +380,7 @@ export async function POST(request) {
           !current ||
           isClearlyBadPlaceValue(current) ||
           (isShortCodeLike(current) && candidate && candidate.length >= 4);
-        if (shouldUpgrade) payload.country = geo.country;
+        if (!hasBrowserGeo && shouldUpgrade) payload.country = geo.country;
       }
       if (!payload.countryCode && geo.countryCode) payload.countryCode = geo.countryCode;
       if (!payload.postal && geo.postal) payload.postal = geo.postal;
@@ -502,6 +516,73 @@ export async function GET(request) {
       const count = locationMap.get(key)?.count || 1;
       unique.push({ ...v, locationCount: count });
       if (unique.length >= 10) break;
+    }
+
+    // Best-effort repair for older mixed-location rows:
+    // if the record has browser GPS coordinates and Google geocoding is enabled,
+    // re-geocode a few entries and persist corrected city/region/country/postal.
+    if (GOOGLE_GEOCODING_API_KEY && unique.length) {
+      const repairCandidates = unique
+        .filter((v) => {
+          const lat = toFiniteNumber(v?.latitude);
+          const lon = toFiniteNumber(v?.longitude);
+          const source = v?.meta && typeof v.meta === "object" ? asTrimmedString(v.meta.geoSource).toLowerCase() : "";
+          return source === "browser" && Number.isFinite(lat) && Number.isFinite(lon);
+        })
+        .slice(0, 3);
+
+      if (repairCandidates.length) {
+        const repaired = [];
+        for (const v of repairCandidates) {
+          const lat = toFiniteNumber(v?.latitude);
+          const lon = toFiniteNumber(v?.longitude);
+          const geo = await tryEnrichFromGoogleGeocoding(lat, lon).catch(() => ({}));
+          if (!geo || (!geo.city && !geo.region && !geo.country && !geo.postal && !geo.locality && !geo.formattedAddress)) continue;
+
+          // update in-memory response object
+          repaired.push({ _id: v._id, geo });
+        }
+
+        if (repaired.length) {
+          // apply to response
+          for (const r of repaired) {
+            const idx = unique.findIndex((u) => String(u._id) === String(r._id));
+            if (idx === -1) continue;
+            const geo = r.geo || {};
+            unique[idx] = {
+              ...unique[idx],
+              formattedAddress: geo.formattedAddress || unique[idx].formattedAddress,
+              locality: geo.locality || unique[idx].locality,
+              city: geo.city || unique[idx].city,
+              region: geo.region || unique[idx].region,
+              country: geo.country || unique[idx].country,
+              countryCode: geo.countryCode || unique[idx].countryCode,
+              postal: geo.postal || unique[idx].postal,
+            };
+          }
+
+          // persist corrections (best effort)
+          try {
+            const ops = repaired.map((r) => {
+              const geo = r.geo || {};
+              const $set = {};
+              if (geo.formattedAddress) $set.formattedAddress = geo.formattedAddress;
+              if (geo.locality) $set.locality = geo.locality;
+              if (geo.city) $set.city = geo.city;
+              if (geo.region) $set.region = geo.region;
+              if (geo.country) $set.country = geo.country;
+              if (geo.countryCode) $set.countryCode = geo.countryCode;
+              if (geo.postal) $set.postal = geo.postal;
+              return Object.keys($set).length
+                ? { updateOne: { filter: { _id: r._id }, update: { $set } } }
+                : null;
+            }).filter(Boolean);
+            if (ops.length) await col.bulkWrite(ops, { ordered: false });
+          } catch {
+            // ignore persistence errors
+          }
+        }
+      }
     }
 
     // Unique today (dedupe by location key within today's window, from recent)
