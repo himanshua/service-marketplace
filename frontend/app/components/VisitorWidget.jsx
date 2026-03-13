@@ -344,11 +344,14 @@ export default function VisitorWidget() {
       const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
       const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
       const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
-      // Prefer place name (from zippopotam), then city, else postal or lat/lon
+      const locality = visit.locality || visit._locality || "";
+      // Prefer fine-grained locality, then city, else postal or lat/lon
       const parts = [];
-      if (visit._locality) {
-        parts.push(visit._locality);
-        if (visit.city && visit.city !== visit._locality) {
+      if (locality) {
+        // Keep postal first when available: "201002, Indirapuram"
+        if (postal) parts.push(postal);
+        parts.push(locality);
+        if (visit.city && visit.city !== locality) {
           parts.push(visit.city);
         }
       } else if (visit.city) {

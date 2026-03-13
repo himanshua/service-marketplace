@@ -93,7 +93,16 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
   if (!best) return {};
 
   const comps = best.address_components || [];
-  const locality =
+  // Fine-grained locality (neighborhood / sublocality). This is what you want
+  // for outputs like "Indirapuram".
+  const subLocality =
+    getComponent(comps, "sublocality_level_1") ||
+    getComponent(comps, "sublocality") ||
+    getComponent(comps, "neighborhood") ||
+    getComponent(comps, "premise");
+
+  // City-level locality (Ghaziabad / etc)
+  const cityLocality =
     getComponent(comps, "locality") ||
     getComponent(comps, "postal_town") ||
     getComponent(comps, "administrative_area_level_2");
@@ -102,7 +111,8 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
   const postal = getComponent(comps, "postal_code");
 
   return {
-    city: locality?.long_name || null,
+    locality: subLocality?.long_name || null,
+    city: cityLocality?.long_name || null,
     region: region?.long_name || null,
     country: country?.long_name || null,
     countryCode: country?.short_name || null,
@@ -141,6 +151,7 @@ export async function POST(request) {
 
     const payload = {
       ip: body.ip || ipHeader || null,
+      locality: body.locality || null,
       city: body.city || null,
       region: body.region || null,
       country: body.country || null,
@@ -182,9 +193,10 @@ export async function POST(request) {
       GOOGLE_GEOCODING_API_KEY &&
       Number.isFinite(lat) &&
       Number.isFinite(lon) &&
-      (!payload.city || !payload.region || !payload.country || !payload.countryCode || !payload.postal)
+      (!payload.locality || !payload.city || !payload.region || !payload.country || !payload.countryCode || !payload.postal)
     ) {
       const geo = await tryEnrichFromGoogleGeocoding(lat, lon).catch(() => ({}));
+      if (!payload.locality && geo.locality) payload.locality = geo.locality;
       if (!payload.city && geo.city) payload.city = geo.city;
       if (!payload.region && geo.region) payload.region = geo.region;
       if (!payload.country && geo.country) payload.country = geo.country;
