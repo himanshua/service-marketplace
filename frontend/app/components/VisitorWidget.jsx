@@ -356,7 +356,31 @@ export default function VisitorWidget() {
     return s.slice(idx + 1).trim();
   }
 
-  function prettyLocality(locality) {
+  function normalizePlacePart(value) {
+    if (value == null) return "";
+    try {
+      return String(value).toLowerCase().replace(/\s+/g, " ").trim();
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function uniquePlaceParts(parts) {
+    const out = [];
+    const seen = new Set();
+    for (const p of parts || []) {
+      const s = p == null ? "" : String(p).trim();
+      if (!s) continue;
+      const key = normalizePlacePart(s);
+      if (!key) continue;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(s);
+    }
+    return out;
+  }
+
+  function prettyLocality(locality, visit) {
     if (typeof locality !== "string") return "";
     const parts = locality
       .split(",")
@@ -364,8 +388,21 @@ export default function VisitorWidget() {
       .filter(Boolean);
     if (parts.length === 0) return "";
     if (parts.length === 1) return parts[0];
-    if (parts.length === 2) return `${parts[1]}, ${parts[0]}`;
+
+    // If the locality string already includes city/region/country,
+    // don't reorder it (otherwise we can swap city/state accidentally).
+    const city = normalizePlacePart(visit?.city);
+    const region = normalizePlacePart(visit?.region);
+    const country = normalizePlacePart(visit?.country);
+    const partNorms = parts.map((p) => normalizePlacePart(p));
+    const hasBroadPlace =
+      (city && partNorms.includes(city)) ||
+      (region && partNorms.includes(region)) ||
+      (country && partNorms.includes(country));
+    if (hasBroadPlace) return parts.join(", ");
+
     // Example: "Sector B, Bargawan, LDA Colony" -> "LDA Colony, Bargawan (Sector B)"
+    if (parts.length === 2) return `${parts[1]}, ${parts[0]}`;
     const narrowest = parts[0];
     const secondary = parts[parts.length - 2];
     const broadest = parts[parts.length - 1];
@@ -382,26 +419,62 @@ export default function VisitorWidget() {
       const rawFormatted = visit.formattedAddress ? String(visit.formattedAddress) : "";
       const formatted = stripPlusCodePrefix(rawFormatted);
       const localityRaw = visit.locality || visit._locality || "";
-      const locality = prettyLocality(localityRaw) || localityRaw;
+      const locality = prettyLocality(localityRaw, visit) || localityRaw;
+
+      const city = visit.city ? String(visit.city).trim() : "";
+      const region = visit.region ? String(visit.region).trim() : "";
+      const country = visit.country ? String(visit.country).trim() : "";
+      const localityNorm = normalizePlacePart(locality);
+      const cityNorm = normalizePlacePart(city);
+      const regionNorm = normalizePlacePart(region);
+      const countryNorm = normalizePlacePart(country);
 
       // Prefer fine-grained locality, then city, else postal or lat/lon
       const parts = [];
-      if (locality) {
+
+      const localityIsJunk =
+        (localityNorm && regionNorm && localityNorm === regionNorm) ||
+        (localityNorm && countryNorm && localityNorm === countryNorm);
+
+      if (locality && !localityIsJunk) {
         // Match /19-style ordering: locality, city, region, postal, country
         parts.push(locality);
-        if (visit.city && visit.city !== locality) {
-          parts.push(visit.city);
+        if (city) {
+          const cityAlreadyInLocality = cityNorm && localityNorm && (cityNorm === localityNorm || localityNorm.includes(cityNorm));
+          if (!cityAlreadyInLocality) parts.push(city);
         }
-      } else if (visit.city) {
-        parts.push(visit.city);
+      } else if (city) {
+        parts.push(city);
       } else if (formatted) {
         parts.push(formatted);
-      } else if (postal) parts.push(postal);
-      else if (latlon) parts.push(latlon);
-      if (visit.region) parts.push(visit.region);
-      if (postal && !parts.some((p) => String(p).includes(postal))) parts.push(postal);
-      if (visit.country) parts.push(visit.country);
-      return parts.filter(Boolean).join(", ") || "Unknown Region";
+      } else if (postal) {
+        parts.push(postal);
+      } else if (latlon) {
+        parts.push(latlon);
+      }
+
+      if (region) {
+        const regionAlreadyShown =
+          (regionNorm && localityNorm && localityNorm.includes(regionNorm)) ||
+          (regionNorm && cityNorm && cityNorm.includes(regionNorm)) ||
+          (regionNorm && countryNorm && regionNorm === countryNorm);
+        if (!regionAlreadyShown) parts.push(region);
+      }
+
+      if (postal) {
+        const postalAlreadyShown = parts.some((p) => String(p).includes(postal));
+        if (!postalAlreadyShown) parts.push(postal);
+      }
+
+      if (country) {
+        const countryAlreadyShown =
+          (countryNorm && localityNorm && localityNorm.includes(countryNorm)) ||
+          (countryNorm && cityNorm && cityNorm.includes(countryNorm)) ||
+          (countryNorm && regionNorm && regionNorm.includes(countryNorm));
+        if (!countryAlreadyShown) parts.push(country);
+      }
+
+      return uniquePlaceParts(parts).join(", ") || "Unknown Region";
     } catch (e) {
       return "Unknown Region";
     }

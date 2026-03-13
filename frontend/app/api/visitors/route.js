@@ -34,6 +34,21 @@ function toFiniteNumber(value) {
   return Number.isFinite(n) ? n : NaN;
 }
 
+function isShortCodeLike(value) {
+  const s = asTrimmedString(value);
+  if (!s) return false;
+  // Common for region/state abbreviations (CA, NY, UP, etc.)
+  return /^[A-Za-z]{2,3}$/.test(s);
+}
+
+function isClearlyBadPlaceValue(value) {
+  const s = normalizeCityRegionCountry(value);
+  if (!s) return true;
+  // Avoid treating generic placeholders as "real" places.
+  if (s === "unknown" || s === "na" || s === "n a" || s === "none" || s === "null") return true;
+  return false;
+}
+
 async function fetchJsonWithTimeout(url, timeoutMs, init) {
   const controller = new AbortController();
   const t = setTimeout(() => controller.abort(), timeoutMs);
@@ -321,9 +336,38 @@ export async function POST(request) {
       const geo = await tryEnrichFromGoogleGeocoding(lat, lon).catch(() => ({}));
       if (!payload.formattedAddress && geo.formattedAddress) payload.formattedAddress = geo.formattedAddress;
       if (!payload.locality && geo.locality) payload.locality = geo.locality;
-      if (!payload.city && geo.city) payload.city = geo.city;
-      if (!payload.region && geo.region) payload.region = geo.region;
-      if (!payload.country && geo.country) payload.country = geo.country;
+      if (geo.city) {
+        const currentCity = asTrimmedString(payload.city);
+        const currentRegion = asTrimmedString(payload.region);
+        const currentCountry = asTrimmedString(payload.country);
+        const citySeemsBad =
+          !currentCity ||
+          isClearlyBadPlaceValue(currentCity) ||
+          isShortCodeLike(currentCity) ||
+          normalizeCityRegionCountry(currentCity) === normalizeCityRegionCountry(currentRegion) ||
+          normalizeCityRegionCountry(currentCity) === normalizeCityRegionCountry(currentCountry);
+        if (citySeemsBad) payload.city = geo.city;
+      }
+
+      if (geo.region) {
+        const current = asTrimmedString(payload.region);
+        const candidate = asTrimmedString(geo.region);
+        const shouldUpgrade =
+          !current ||
+          isClearlyBadPlaceValue(current) ||
+          (isShortCodeLike(current) && candidate && candidate.length >= 4);
+        if (shouldUpgrade) payload.region = geo.region;
+      }
+
+      if (geo.country) {
+        const current = asTrimmedString(payload.country);
+        const candidate = asTrimmedString(geo.country);
+        const shouldUpgrade =
+          !current ||
+          isClearlyBadPlaceValue(current) ||
+          (isShortCodeLike(current) && candidate && candidate.length >= 4);
+        if (shouldUpgrade) payload.country = geo.country;
+      }
       if (!payload.countryCode && geo.countryCode) payload.countryCode = geo.countryCode;
       if (!payload.postal && geo.postal) payload.postal = geo.postal;
     }
