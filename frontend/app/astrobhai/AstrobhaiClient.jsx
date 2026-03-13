@@ -8,6 +8,8 @@ import "../globals.css";
 import { REVIEWS } from "./reviews";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
+const NEBULA_PROFILE_URL = "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955";
+const FIVERR_PROFILE_URL = "https://www.fiverr.com/himanshutiwari";
 
 export default function AstrobhaiClient() {
   const { data: session, status } = useSession();
@@ -198,7 +200,7 @@ export default function AstrobhaiClient() {
                   Start chat
                 </a>
                 <a
-                  href="https://www.fiverr.com/himanshutiwari"
+                  href={FIVERR_PROFILE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -217,7 +219,7 @@ export default function AstrobhaiClient() {
                   Fiverr profile
                 </a>
                 <a
-                  href="https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955"
+                  href={NEBULA_PROFILE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -233,7 +235,7 @@ export default function AstrobhaiClient() {
                     border: "1px solid #cbd6e2",
                   }}
                 >
-                  Nebula link
+                  Nebula profile
                 </a>
               </div>
             </div>
@@ -281,7 +283,17 @@ export default function AstrobhaiClient() {
               </div>
               <div style={{ border: "1px solid #cbd6e2", borderRadius: 12, padding: "14px 14px", background: "#fff" }}>
                 <div style={{ fontSize: 34, fontWeight: 950, color: "#1f2a44" }}>4.9</div>
-                <div style={{ color: "#4a6071", fontWeight: 800 }}>Based on 324 reviews</div>
+                  <div style={{ color: "#4a6071", fontWeight: 800 }}>
+                    Based on{" "}
+                    <a
+                      href={NEBULA_PROFILE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 900 }}
+                    >
+                      324 reviews
+                    </a>
+                  </div>
               </div>
             </div>
 
@@ -349,7 +361,7 @@ export default function AstrobhaiClient() {
               ) : (
                 <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 12 }}>
                   <a
-                    href="https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955"
+                    href={NEBULA_PROFILE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
@@ -368,7 +380,7 @@ export default function AstrobhaiClient() {
                     See reviews on Nebula
                   </a>
                   <a
-                    href="https://www.fiverr.com/himanshutiwari"
+                    href={FIVERR_PROFILE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
