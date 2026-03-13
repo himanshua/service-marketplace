@@ -210,6 +210,123 @@ export default function Page20Client() {
               simple: build one core skill, show up consistently, and choose work that matches your nature.
             </p>
 
+            <figure style={{ margin: "0 0 12px 0", textAlign: "center" }}>
+              <img
+                src="/images/Rama.JPG"
+                alt="Lord Rama - Tenth House example"
+                style={{
+                  width: "100%",
+                  maxWidth: 360,
+                  height: "auto",
+                  borderRadius: 12,
+                  boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
+                }}
+              />
+              <figcaption style={{ marginTop: 10, fontSize: 14, color: "#4a6071" }}>
+                The Tenth house governs karma, leadership, and public reputation.
+              </figcaption>
+            </figure>
+
+            <h2>Lord Rama’s Tenth House Note</h2>
+            <div style={{ color: "#274153", lineHeight: 1.6, marginBottom: 18 }}>
+              <p>
+                In traditional Jyotish framing, <strong>Lord Rama</strong> represents the ideal of righteous action (dharma in karma). This directly resonates with
+                the <strong>10th house</strong>, which shows what you are known for in the world: your work, responsibility, authority, and public standing.
+              </p>
+              <p>
+                <strong>Karma & Duty:</strong> The 10th house is the house of action. Rama’s life is remembered for choosing duty over comfort — the essence of a
+                strong karmic path.
+              </p>
+              <p>
+                <strong>Authority & Governance:</strong> The 10th connects to leadership and institutions. Rama’s kingship symbolizes ethical authority — power used
+                with restraint and accountability.
+              </p>
+              <p>
+                <strong>Public Reputation:</strong> The 10th house also rules reputation. Rama’s name became synonymous with integrity, showing how consistent
+                decisions build respect over time.
+              </p>
+              <p>
+                <strong>Legacy:</strong> The 10th house indicates long-term achievements. Rama’s story highlights how sustained discipline creates a legacy that outlives
+                temporary success.
+              </p>
+            </div>
+
+            <h2>📊 10th House Career Chart (Quick Reference)</h2>
+            <p style={{ color: "#274153", lineHeight: 1.6, marginTop: 0 }}>
+              Use this as a quick guide when a planet strongly influences your 10th house (by placement/aspects) or your 10th lord. Exact results depend on the full
+              birth chart.
+            </p>
+
+            <div
+              style={{
+                marginTop: 12,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: 10,
+              }}
+            >
+              {[
+                {
+                  title: "Sun",
+                  subtitle: "Authority • Leadership • Government",
+                  items: ["Management roles", "Administration/government", "Entrepreneurship", "Public-facing leadership"],
+                },
+                {
+                  title: "Moon",
+                  subtitle: "Public dealing • Care • Hospitality",
+                  items: ["Customer-centric careers", "Healthcare/support", "Hospitality/food", "Real estate/public relations"],
+                },
+                {
+                  title: "Mars",
+                  subtitle: "Action • Engineering • Defense",
+                  items: ["Engineering/technical work", "Police/defense", "Sports/fitness", "Operations & execution"],
+                },
+                {
+                  title: "Mercury",
+                  subtitle: "Communication • Business • Analytics",
+                  items: ["Sales/marketing", "Writing/teaching", "IT/software/analytics", "Trading/business"],
+                },
+                {
+                  title: "Jupiter",
+                  subtitle: "Guidance • Knowledge • Ethics",
+                  items: ["Teaching/training", "Law/advisory", "Finance/banking (ethics-driven)", "Counseling/mentorship"],
+                },
+                {
+                  title: "Venus",
+                  subtitle: "Creativity • Luxury • Relationships",
+                  items: ["Design/arts/media", "Beauty/fashion", "Branding", "Client relationship roles"],
+                },
+                {
+                  title: "Saturn",
+                  subtitle: "Discipline • Structure • Long-term work",
+                  items: ["Corporate/government service", "Compliance/audit", "Construction/industry", "Process & systems"],
+                },
+                {
+                  title: "Rahu",
+                  subtitle: "Mass influence • Tech • Foreign links",
+                  items: ["Technology/startups", "Digital marketing", "Foreign/MNC careers", "Unconventional professions"],
+                },
+              ].map((card) => (
+                <div
+                  key={card.title}
+                  style={{
+                    border: "1px solid #cbd6e2",
+                    borderRadius: 12,
+                    padding: "12px 12px",
+                    background: "#fff",
+                  }}
+                >
+                  <div style={{ fontWeight: 950, color: "#0d366e", fontSize: 16 }}>{card.title}</div>
+                  <div style={{ marginTop: 6, color: "#4a6071", fontWeight: 800, lineHeight: 1.4 }}>{card.subtitle}</div>
+                  <ul style={{ margin: "10px 0 0 18px", color: "#1f2a44", lineHeight: 1.6 }}>
+                    {card.items.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
             <div style={{ marginTop: 18, padding: 14, borderRadius: 12, border: "1px solid #d9e8ff", background: "#f4f8ff" }}>
               <h2 style={{ margin: "0 0 10px 0", color: "#0d366e" }} id="web-development">
                 Web Development Services — Himanshu Tiwari
