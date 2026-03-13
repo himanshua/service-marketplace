@@ -19,14 +19,22 @@ export default function ClientVisitLogger() {
             if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
 
             // If the browser explicitly denies, don't prompt.
+            let permissionState = 'unknown';
             if (navigator.permissions?.query) {
               try {
                 const status = await navigator.permissions.query({ name: 'geolocation' });
                 if (status && status.state === 'denied') return null;
+                if (status && status.state) permissionState = status.state;
               } catch (e) {
                 // ignore
               }
             }
+
+            // When permission is in "prompt" state, the user needs time to tap Allow.
+            // Use longer timeouts so we can capture GPS on first visit.
+            const overallTimeoutMs = permissionState === 'prompt' ? 22000 : 7000;
+            const geoTimeoutMs = permissionState === 'prompt' ? 20000 : 6000;
+            const maximumAgeMs = permissionState === 'prompt' ? 0 : 30000;
 
             const pos = await new Promise((resolve) => {
               let done = false;
@@ -34,7 +42,7 @@ export default function ClientVisitLogger() {
                 if (done) return;
                 done = true;
                 resolve(null);
-              }, 3500);
+              }, overallTimeoutMs);
               try {
                 navigator.geolocation.getCurrentPosition(
                   (p) => {
@@ -49,7 +57,7 @@ export default function ClientVisitLogger() {
                     clearTimeout(t);
                     resolve(null);
                   },
-                  { enableHighAccuracy: true, timeout: 3000, maximumAge: 30000 }
+                  { enableHighAccuracy: true, timeout: geoTimeoutMs, maximumAge: maximumAgeMs }
                 );
               } catch (e) {
                 if (done) return;
