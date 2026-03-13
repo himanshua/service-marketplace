@@ -349,31 +349,55 @@ export async function GET(request) {
     );
     const allowRaw = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_SHOW_RAW === "1";
 
-    const baseFilter = includeBots ? {} : { isBot: { $ne: true } };
+    // Legacy bot filtering: old rows may not have isBot yet, so also filter by UA signatures.
+    // Keep this regex conservative (avoid matching normal browsers).
+    const botUASignature = /(headlesschrome|puppeteer|playwright|selenium|cypress|lighthouse|pagespeed|phantomjs|slimerjs|bingpreview|facebookexternalhit|telegrambot|discordbot)/i;
+    const baseFilterMongo = includeBots
+      ? {}
+      : {
+          $and: [{ isBot: { $ne: true } }, { userAgent: { $not: botUASignature } }],
+        };
 
-    const recent = await col.find(baseFilter).sort({ createdAt: -1 }).limit(500).toArray();
+    const looksLikeBot = (v) => {
+      if (v?.isBot === true) return true;
+      const ua = asTrimmedString(v?.userAgent).toLowerCase();
+      if (botUASignature.test(ua)) return true;
+      const meta = v?.meta && typeof v.meta === "object" ? v.meta : null;
+      if (meta && meta.webdriver === true) return true;
+      const detected = detectBotFromPayload({ userAgent: v?.userAgent, meta: v?.meta });
+      return Boolean(detected?.isBot);
+    };
+
+    const filterBotsIfNeeded = (arr) => {
+      if (includeBots) return arr;
+      return Array.isArray(arr) ? arr.filter((v) => !looksLikeBot(v)) : [];
+    };
+
+    const recentAll = await col.find(baseFilterMongo).sort({ createdAt: -1 }).limit(500).toArray();
+    const recent = filterBotsIfNeeded(recentAll);
 
     let rawRecent = null;
     if (rawRequested && allowRaw) {
-      rawRecent = await col.find(baseFilter).sort({ createdAt: -1 }).limit(requestedLimit).toArray();
+      const rawAll = await col.find(baseFilterMongo).sort({ createdAt: -1 }).limit(requestedLimit).toArray();
+      rawRecent = filterBotsIfNeeded(rawAll);
     }
 
-    const totalRecent = await col.countDocuments(baseFilter).catch(() => 0);
+    const totalRecent = await col.countDocuments(baseFilterMongo).catch(() => 0);
 
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
     const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     const totalToday = await col
-      .countDocuments({ ...baseFilter, createdAt: { $gte: startOfDay, $lte: endOfDay } })
+      .countDocuments({ ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } })
       .catch(() => 0);
 
     const startLast24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const totalLast24h = await col
-      .countDocuments({ ...baseFilter, createdAt: { $gte: startLast24h, $lte: now } })
+      .countDocuments({ ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now } })
       .catch(() => 0);
 
     const uniqueDevicesLast24h = await col
-      .distinct("deviceId", { ...baseFilter, createdAt: { $gte: startLast24h, $lte: now }, deviceId: { $ne: null } })
+      .distinct("deviceId", { ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now }, deviceId: { $ne: null } })
       .then((ids) => (Array.isArray(ids) ? ids.filter(Boolean).length : 0))
       .catch(() => 0);
 
