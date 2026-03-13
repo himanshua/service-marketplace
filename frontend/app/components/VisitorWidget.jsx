@@ -339,14 +339,51 @@ export default function VisitorWidget() {
     // eslint-disable-next-line
   }, [dragging]);
 
+  function isPlusCodeAddress(addr) {
+    if (typeof addr !== "string") return false;
+    const s = addr.trim();
+    if (!s) return false;
+    return /^[A-Z0-9]{3,8}\+[A-Z0-9]{2,8}\b/.test(s.toUpperCase());
+  }
+
+  function stripPlusCodePrefix(addr) {
+    if (typeof addr !== "string") return "";
+    const s = addr.trim();
+    if (!s) return "";
+    if (!isPlusCodeAddress(s)) return s;
+    const idx = s.indexOf(",");
+    if (idx === -1) return s;
+    return s.slice(idx + 1).trim();
+  }
+
+  function prettyLocality(locality) {
+    if (typeof locality !== "string") return "";
+    const parts = locality
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return "";
+    if (parts.length === 1) return parts[0];
+    if (parts.length === 2) return `${parts[1]}, ${parts[0]}`;
+    // Example: "Sector B, Bargawan, LDA Colony" -> "LDA Colony, Bargawan (Sector B)"
+    const narrowest = parts[0];
+    const secondary = parts[parts.length - 2];
+    const broadest = parts[parts.length - 1];
+    return `${broadest}, ${secondary} (${narrowest})`;
+  }
+
   function getLocationString(visit) {
     try {
       const postal = (visit.postal || "").toString();
       const lat = typeof visit.latitude === "number" ? visit.latitude : parseFloat(visit.latitude);
       const lon = typeof visit.longitude === "number" ? visit.longitude : parseFloat(visit.longitude);
       const latlon = Number.isFinite(lat) && Number.isFinite(lon) ? `${lat.toFixed(3)}:${lon.toFixed(3)}` : "";
-      if (visit.formattedAddress) return String(visit.formattedAddress);
-      const locality = visit.locality || visit._locality || "";
+
+      const rawFormatted = visit.formattedAddress ? String(visit.formattedAddress) : "";
+      const formatted = stripPlusCodePrefix(rawFormatted);
+      const localityRaw = visit.locality || visit._locality || "";
+      const locality = prettyLocality(localityRaw) || localityRaw;
+
       // Prefer fine-grained locality, then city, else postal or lat/lon
       const parts = [];
       if (locality) {
@@ -357,6 +394,8 @@ export default function VisitorWidget() {
         }
       } else if (visit.city) {
         parts.push(visit.city);
+      } else if (formatted) {
+        parts.push(formatted);
       } else if (postal) parts.push(postal);
       else if (latlon) parts.push(latlon);
       if (visit.region) parts.push(visit.region);

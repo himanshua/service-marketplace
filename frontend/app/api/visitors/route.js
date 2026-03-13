@@ -97,6 +97,22 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
     return false;
   };
 
+  const isPlusCodeAddress = (addr) => {
+    const s = asTrimmedString(addr);
+    if (!s) return false;
+    // e.g. "QWX3+548, Sector B, ..." (plus codes)
+    return /^[A-Z0-9]{3,8}\+[A-Z0-9]{2,8}\b/.test(s.toUpperCase());
+  };
+
+  const stripPlusCodePrefix = (addr) => {
+    const s = asTrimmedString(addr);
+    if (!s) return null;
+    if (!isPlusCodeAddress(s)) return s;
+    const idx = s.indexOf(",");
+    if (idx === -1) return s;
+    return s.slice(idx + 1).trim();
+  };
+
   // Prefer the most detailed result that has sublocality/neighborhood info.
   const preferTypes = [
     "premise",
@@ -110,8 +126,11 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
   ];
 
   const best =
+    data.results.find((r) => hasAny(r.address_components, preferTypes) && !isPlusCodeAddress(r.formatted_address)) ||
     data.results.find((r) => hasAny(r.address_components, preferTypes)) ||
+    data.results.find((r) => getComponent(r.address_components, "locality") && !isPlusCodeAddress(r.formatted_address)) ||
     data.results.find((r) => getComponent(r.address_components, "locality")) ||
+    data.results.find((r) => getComponent(r.address_components, "country") && !isPlusCodeAddress(r.formatted_address)) ||
     data.results.find((r) => getComponent(r.address_components, "country")) ||
     data.results[0];
   if (!best) return {};
@@ -146,7 +165,7 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
   const postal = getComponent(comps, "postal_code");
 
   return {
-    formattedAddress: best.formatted_address || null,
+    formattedAddress: stripPlusCodePrefix(best.formatted_address) || null,
     locality: subParts.length ? subParts.join(", ") : null,
     city: cityLocality?.long_name || null,
     region: region?.long_name || null,
@@ -160,10 +179,18 @@ function extractDeviceLabel(v) {
   try {
     if (v?.uaData?.model) return asTrimmedString(v.uaData.model);
     if (Array.isArray(v?.uaData?.brands) && v.uaData.brands.length) {
-      const b = v.uaData.brands[0];
-      const brand = b?.brand || b;
-      const s = asTrimmedString(brand);
-      if (s) return s;
+      const brands = v.uaData.brands
+        .map((b) => asTrimmedString(b?.brand || b))
+        .filter(Boolean)
+        .filter((b) => !/not\s*a\s*brand/i.test(b));
+      // Prefer human brands over Chromium tokens
+      const prefer =
+        brands.find((b) => /google\s*chrome/i.test(b)) ||
+        brands.find((b) => /chrome/i.test(b) && !/chromium/i.test(b)) ||
+        brands.find((b) => /safari/i.test(b) && !/mobile\s*safari/i.test(b)) ||
+        brands.find((b) => !/chromium/i.test(b)) ||
+        brands[0];
+      if (prefer) return prefer;
     }
     if (v?.deviceBrand && v?.deviceModel) return `${asTrimmedString(v.deviceBrand)} ${asTrimmedString(v.deviceModel)}`.trim();
     if (v?.deviceModel) return asTrimmedString(v.deviceModel);
