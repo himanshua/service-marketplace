@@ -129,10 +129,19 @@ export default function ClientVisitLogger() {
             ? {
                 latitude: geo.latitude,
                 longitude: geo.longitude,
-                meta: { geoAccuracy: geo.accuracy, geoSource: 'browser' },
+                meta: {
+                  geoAccuracy: geo.accuracy,
+                  geoSource: 'browser',
+                  webdriver: typeof navigator !== 'undefined' ? navigator.webdriver === true : false,
+                },
               }
             : {}),
         };
+
+        // If there is no geo, still pass webdriver as a bot signal.
+        if (!payload.meta) {
+          payload.meta = { webdriver: typeof navigator !== 'undefined' ? navigator.webdriver === true : false };
+        }
 
         // If we already logged and we didn't get geo, don't post again.
         if (!alreadyLogged || geo) {
