@@ -12,10 +12,34 @@ import { google } from 'googleapis';
 const CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const REFRESH_TOKEN = process.env.GOOGLE_REFRESH_TOKEN;
-const rawSite = (process.env.SITEMAP_SITE_URL || 'https://aheadterra.com').replace(/\/$/, '');
-// Support either a full site URL (https://aheadterra.com) or a domain property (aheadterra.com)
-const SITE_URL = rawSite;
-const SITEMAP_URL = process.env.SITEMAP_URL || `${rawSite.replace(/^sc-domain:/, '')}/sitemap.xml`;
+const rawSiteInput = (process.env.SITEMAP_SITE_URL || 'https://aheadterra.com').trim();
+
+function normalizeSiteProperty(siteInput) {
+  if (!siteInput) {
+    return 'https://aheadterra.com';
+  }
+  return siteInput.replace(/\/$/, '');
+}
+
+function buildSitemapUrl(siteProperty, sitemapUrlInput) {
+  const explicit = (sitemapUrlInput || '').trim();
+  if (explicit) {
+    if (/^https?:\/\//i.test(explicit)) {
+      return explicit;
+    }
+    return `https://${explicit.replace(/^\/+/, '')}`;
+  }
+
+  if (/^https?:\/\//i.test(siteProperty)) {
+    return `${siteProperty}/sitemap.xml`;
+  }
+
+  const domain = siteProperty.replace(/^sc-domain:/i, '').replace(/^\/+|\/+$/g, '');
+  return `https://${domain}/sitemap.xml`;
+}
+
+const SITE_URL = normalizeSiteProperty(rawSiteInput);
+const SITEMAP_URL = buildSitemapUrl(SITE_URL, process.env.SITEMAP_URL);
 
 if (!CLIENT_ID || !CLIENT_SECRET || !REFRESH_TOKEN) {
   console.error('Missing Google OAuth environment variables. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REFRESH_TOKEN.');
@@ -41,13 +65,15 @@ async function submit() {
     // Try submitting using the provided site property. If that fails with a permission error
     // and the configured property is a full URL, also try the domain property form `sc-domain:example.com`.
     const candidates = [];
-    // prefer explicit SITE_URL as provided
+    // Prefer explicit SITE_URL as provided.
     candidates.push(SITE_URL);
     // if SITE_URL looks like a URL (starts with http), add the domain property form
     try {
       const urlMatch = SITE_URL.match(/^https?:\/\/(.+)$/i);
       if (urlMatch) {
         const domain = urlMatch[1].replace(/\/$/, '');
+        // URL-prefix properties are often configured with a trailing slash.
+        candidates.push(`${SITE_URL}/`);
         candidates.push(`sc-domain:${domain}`);
       } else if (!SITE_URL.startsWith('sc-domain:')) {
         // if user provided just a domain like 'aheadterra.com', try the domain property
@@ -58,7 +84,9 @@ async function submit() {
     }
 
     let submitted = false;
-    for (const candidate of candidates) {
+    const uniqueCandidates = [...new Set(candidates)];
+
+    for (const candidate of uniqueCandidates) {
       try {
         console.log('Attempting sitemap submit for site property:', candidate, 'with sitemap:', SITEMAP_URL);
         await webmasters.sitemaps.submit({ siteUrl: candidate, feedpath: SITEMAP_URL });

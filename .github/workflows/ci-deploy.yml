@@ -29,6 +29,11 @@ jobs:
     name: Deploy to Vercel and submit sitemap
     runs-on: ubuntu-latest
     needs: build
+    env:
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      HAS_GOOGLE_OAUTH: ${{ secrets.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' && secrets.GOOGLE_REFRESH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,11 +65,14 @@ jobs:
           exit 0
 
       - name: Submit sitemap to Google
-        if: ${{ secrets.GOOGLE_CLIENT_ID && secrets.GOOGLE_CLIENT_SECRET && secrets.GOOGLE_REFRESH_TOKEN }}
+        if: ${{ env.HAS_GOOGLE_OAUTH == 'true' }}
+        continue-on-error: true
         env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           SITEMAP_SITE_URL: https://aheadterra.com
           SITEMAP_URL: https://aheadterra.com/sitemap.xml
         run: node ./frontend/scripts/submit-sitemap.mjs
+
+      - name: Skip sitemap submit (missing Google OAuth secrets)
+        if: ${{ env.HAS_GOOGLE_OAUTH != 'true' }}
+        run: |
+          echo "Skipping sitemap submission because one or more Google OAuth secrets are missing."
