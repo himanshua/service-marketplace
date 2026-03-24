@@ -28,8 +28,8 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          SITEMAP_SITE_URL: ${{ secrets.SITEMAP_SITE_URL || 'https://aheadterra.com' }}
-          SITEMAP_URL: ${{ secrets.SITEMAP_URL || 'https://aheadterra.com/sitemap.xml' }}
+          SITEMAP_SITE_URL: ${{ secrets.SITEMAP_SITE_URL }}
+          SITEMAP_URL: ${{ secrets.SITEMAP_URL }}
         run: node ./frontend/scripts/submit-sitemap.mjs
 
       - name: Missing secrets

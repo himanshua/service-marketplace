@@ -36,8 +36,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install frontend deps
-        run: npm ci --workspace=frontend
+
+      - name: Install deps (root workspace)
+        run: npm ci
+
       - name: Skip Vercel CLI deploy (Git integration handles deploys)
         run: |
           echo "Skipping npx vercel — repository is connected to Vercel via Git integration."
