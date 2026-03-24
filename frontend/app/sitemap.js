@@ -7,21 +7,25 @@ const BASE_URL = "https://aheadterra.com";
 const STATIC_ROUTES = [
   "/",
   "/astrobhai",
+  "/web-development",
   "/cab",
   "/hotels",
+  "/travel",
+  "/security",
+  "/real-estate",
   "/nebulahoroscope",
   "/services",
-  "/services/create",
-  "/login",
-  "/signup",
   "/tarot",
   "/standards",
   "/terms",
   "/privacy",
   "/how-to-order",
   "/share",
-  "/chat",
-  "/createpage",
+  // App-only / utility routes intentionally excluded from sitemap:
+  // - /login, /signup
+  // - /chat
+  // - /services/create
+  // - /createpage
   // admin routes removed: not public/indexable1
 ];
 
@@ -56,11 +60,6 @@ const TAROT_SHARE_SLUGS = [
   "focus",
 ];
 
-const SERVICE_DETAIL_SLUGS = [
-  "clairvoyant-session",
-  "vedic-astrology",
-  "tarot-consultation",
-];
 
 function buildEntry(path, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
   return {
@@ -114,21 +113,12 @@ export default function sitemap() {
     })
   );
 
-  const serviceDetailEntries = SERVICE_DETAIL_SLUGS.map((slug) =>
-    buildEntry(`/services/${slug}`, {
-      priority: 0.55,
-      changeFrequency: "weekly",
-      lastModified: now,
-    })
-  );
-
   return [
     ...staticEntries,
     ...rootNumberEntries,
     ...shareEntries,
     ...tarotShareEntries,
     ...tarotPageEntries,
-    ...serviceDetailEntries,
     // admin/user detail entries intentionally omitted
   ];
 }

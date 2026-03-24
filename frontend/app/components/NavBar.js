@@ -141,11 +141,39 @@ export default function NavBar() {
             Astrobhai
           </Link>
           <Link
+            href="/web-development"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Web Development
+          </Link>
+          <Link
             href="/tarot"
             style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
             onClick={() => setMenuOpen(false)}
           >
             Pick a Card Tarot
+          </Link>
+          <Link
+            href="/travel"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Travel
+          </Link>
+          <Link
+            href="/security"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Security
+          </Link>
+          <Link
+            href="/real-estate"
+            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+            onClick={() => setMenuOpen(false)}
+          >
+            Real Estate
           </Link>
           <Link
             href="/how-to-order"

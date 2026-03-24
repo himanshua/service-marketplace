@@ -547,7 +547,7 @@ export default function Home() {
       </p>
     </div>
     <p style={{ color: "#1f2a44", lineHeight: 1.6 }}>
-      I research, write, and engineer everything you see here. As an astrologer, psychic, and full-stack developer, I continue to refine content and build tools that translate ancient systems into practical guidance.
+      I research, write, and build everything you see here. My focus on AheadTerra is psychic, tarot, and Jyotish (Vedic astrology) guidance — with practical tools that help you apply the insight in daily life.
     </p>
     <ol style={{ margin: "12px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
       <li>

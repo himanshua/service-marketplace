@@ -94,11 +94,27 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "WebSite",
-              "@id": "https://aheadterra.com/#website",
-              url: "https://aheadterra.com/",
-              name: "AheadTerra",
-              inLanguage: "en-IN",
+              "@graph": [
+                {
+                  "@type": "WebSite",
+                  "@id": "https://aheadterra.com/#website",
+                  url: "https://aheadterra.com/",
+                  name: "AheadTerra",
+                  inLanguage: "en-US",
+                },
+                {
+                  "@type": "Person",
+                  "@id": "https://aheadterra.com/#himanshu-tiwari",
+                  name: "Himanshu Tiwari",
+                  alternateName: ["Astrobhai"],
+                  url: "https://aheadterra.com/astrobhai",
+                  jobTitle: "Psychic, Tarot Reader, Vedic Astrologer",
+                  sameAs: [
+                    "https://www.fiverr.com/himanshutiwari",
+                    "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955",
+                  ],
+                },
+              ],
             }),
           }}
         />

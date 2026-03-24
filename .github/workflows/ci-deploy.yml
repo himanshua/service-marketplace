@@ -41,7 +41,24 @@ jobs:
       - name: Skip Vercel CLI deploy (Git integration handles deploys)
         run: |
           echo "Skipping npx vercel — repository is connected to Vercel via Git integration."
+
+      - name: Wait for deployed sitemap
+        run: |
+          SITE_URL="https://aheadterra.com"
+          echo "Waiting for $SITE_URL/sitemap.xml to be reachable..."
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsSL "$SITE_URL/sitemap.xml" -o /dev/null; then
+              echo "Sitemap reachable."
+              exit 0
+            fi
+            echo "Sitemap not reachable yet (attempt $i/10). Waiting 20s..."
+            sleep 20
+          done
+          echo "Sitemap still not reachable; skipping submission."
+          exit 0
+
       - name: Submit sitemap to Google
+        if: ${{ secrets.GOOGLE_CLIENT_ID && secrets.GOOGLE_CLIENT_SECRET && secrets.GOOGLE_REFRESH_TOKEN }}
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}

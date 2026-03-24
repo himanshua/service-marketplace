@@ -1,17 +1,17 @@
-name: Generate and Submit Sitemap
+name: Submit sitemap (manual)
 
 on:
-  push: {}
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  sitemap:
-    name: Build, save and submit sitemap
+  submit-sitemap:
+    name: Submit sitemap to Google Search Console
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -19,68 +19,21 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install dependencies
+      - name: Install deps (root workspace)
         run: npm ci
 
-      - name: Build frontend
-        run: npm run build --workspace=frontend
-
-      - name: Download sitemap from deployed site
-        # Provide SITEMAP_SITE_URL as a repository secret or fallback to https://aheadterra.com
-        env:
-          SITEMAP_SITE_URL: ${{ secrets.SITEMAP_SITE_URL }}
-        run: |
-          SITE_URL="${SITEMAP_SITE_URL:-https://aheadterra.com}"
-          echo "Downloading sitemap from $SITE_URL/sitemap.xml"
-          curl -fsSL "$SITE_URL/sitemap.xml" -o sitemap.xml || echo "sitemap not found at $SITE_URL/sitemap.xml"
-
-      - name: Upload sitemap artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: sitemap
-          path: sitemap.xml
-
-      - name: Count sitemap entries (optional)
-        run: node frontend/scripts/count-sitemap.mjs || true
-
-      - name: Submit sitemap to Google Search Console
+      - name: Submit sitemap
         if: ${{ secrets.GOOGLE_CLIENT_ID && secrets.GOOGLE_CLIENT_SECRET && secrets.GOOGLE_REFRESH_TOKEN }}
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          SITEMAP_SITE_URL: ${{ secrets.SITEMAP_SITE_URL }}
-          SITEMAP_URL: ${{ secrets.SITEMAP_URL }}
-        run: node frontend/scripts/submit-sitemap.mjs
-name: Submit sitemap to Google
-
-on:
-  workflow_dispatch: {}
-  push:
-    branches:
-      - main
-
-jobs:
-  submit-sitemap:
-    name: Submit sitemap (post-deploy)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 18
-
-      - name: Install deps (root workspace)
-        run: npm ci
-
-      - name: Submit sitemap
-        env:
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          SITEMAP_SITE_URL: https://aheadterra.com
-          SITEMAP_URL: https://aheadterra.com/sitemap.xml
+          SITEMAP_SITE_URL: ${{ secrets.SITEMAP_SITE_URL || 'https://aheadterra.com' }}
+          SITEMAP_URL: ${{ secrets.SITEMAP_URL || 'https://aheadterra.com/sitemap.xml' }}
         run: node ./frontend/scripts/submit-sitemap.mjs
+
+      - name: Missing secrets
+        if: ${{ !(secrets.GOOGLE_CLIENT_ID && secrets.GOOGLE_CLIENT_SECRET && secrets.GOOGLE_REFRESH_TOKEN) }}
+        run: |
+          echo "Missing GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REFRESH_TOKEN secrets."
+          echo "Add them in: GitHub repo → Settings → Secrets and variables → Actions."
