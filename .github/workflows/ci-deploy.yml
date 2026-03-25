@@ -1,8 +1,7 @@
-name: CI · Build, Deploy, Submit Sitemap
-
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -36,19 +35,15 @@ jobs:
       HAS_GOOGLE_OAUTH: ${{ secrets.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' && secrets.GOOGLE_REFRESH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - name: Install deps (root workspace)
         run: npm ci
-
       - name: Skip Vercel CLI deploy (Git integration handles deploys)
         run: |
           echo "Skipping npx vercel — repository is connected to Vercel via Git integration."
-
       - name: Wait for deployed sitemap
         run: |
           SITE_URL="https://aheadterra.com"
@@ -64,15 +59,39 @@ jobs:
           echo "Sitemap still not reachable; skipping submission."
           exit 0
 
-      - name: Submit sitemap to Google
-        if: ${{ env.HAS_GOOGLE_OAUTH == 'true' }}
+      - name: Check Google sitemap secrets presence
+        id: sitemap_secrets
+        shell: bash
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: |
+          missing=0
+          for key in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN; do
+            if [ -z "${!key}" ]; then
+              echo "::warning::$key is missing"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: submit_sitemap
+        if: ${{ steps.sitemap_secrets.outputs.ready == 'true' }}
         continue-on-error: true
         env:
-          SITEMAP_SITE_URL: https://aheadterra.com
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          SITEMAP_SITE_URL: sc-domain:aheadterra.com
           SITEMAP_URL: https://aheadterra.com/sitemap.xml
         run: node ./frontend/scripts/submit-sitemap.mjs
 
-      - name: Skip sitemap submit (missing Google OAuth secrets)
-        if: ${{ env.HAS_GOOGLE_OAUTH != 'true' }}
+      - name: Warn if sitemap submission failed
+        if: ${{ steps.submit_sitemap.outcome == 'failure' }}
         run: |
-          echo "Skipping sitemap submission because one or more Google OAuth secrets are missing."
+          echo "::warning::Sitemap submission failed (likely OAuth invalid_grant). Rotate GOOGLE_REFRESH_TOKEN (matching current client ID/secret) and re-run via workflow_dispatch."
