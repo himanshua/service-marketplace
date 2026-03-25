@@ -109,3 +109,10 @@ META_WA_PHONE_NUMBER_ID=123456789012345
 ## License
 
 Add a license if you plan to open source.
+
+# run from: c:\Users\Dell\Documents\ServiceMarketplace
+
+git pull --rebase origin main
+git add .github/workflows/ci-deploy.yml
+git commit -m "chore(ci): submit sitemap via domain property"
+git push origin main
