@@ -4,7 +4,7 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "AheadTerra — Psychic, Tarot & Vedic Astrology Readings",
   description:
-    "Connect with Himanshu Tiwari (Astrobhai) for psychic chat, tarot guidance, and Vedic astrology (Jyotish) readings on AheadTerra.",
+    "astrobhai.in — 10K followers • Find your perfect spouse, career, and life path. Astrologer | Business Leader | Robotics Engineer. Connect with Himanshu Tiwari (Astrobhai) for psychic chat, tarot guidance, and Vedic astrology (Jyotish) readings on AheadTerra.",
   alternates: {
     canonical: "/",
   },
@@ -27,15 +27,24 @@ export const metadata = {
 export default function HomePage() {
   return (
     <>
-      <section>
-        <h1>astrobhai.in</h1>
-        <p>10K followers • 0 following</p>
-        <p>Find your perfect spouse, career, and life path ✨</p>
-        <p>Astrologer | Business Leader | Robotics Engineer</p>
-        <p>DM me to secure your future journey 🚀 🔮</p>
-      </section>
+      {/* astrobhai content moved to metadata (not rendered). Render a small badge instead */}
+      <div
+        className="social-badge"
+        style={{
+          display: "inline-block",
+          padding: "6px 10px",
+          borderRadius: 6,
+          background: "#f3f4f6",
+          color: "#111827",
+          fontWeight: 600,
+          marginBottom: 16,
+        }}
+        aria-label="social-badge"
+      >
+        Huge following • Trusted reviews • Spouse & career expert
+      </div>
 
-      {/* ...existing home content/components (no web-development content) ... */}
+      {/* ...existing code (keep remaining home content/components) ... */}
     </>
   );
 }
