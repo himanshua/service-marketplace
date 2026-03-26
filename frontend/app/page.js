@@ -1,6 +1,3 @@
-import { Suspense } from "react";
-import Home from "./Home";
-
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 
 export const metadata = {
@@ -38,9 +35,7 @@ export default function HomePage() {
         <p>DM me to secure your future journey 🚀 🔮</p>
       </section>
 
-      <Suspense fallback={<div>Loading…</div>}>
-        <Home />
-      </Suspense>
+      {/* ...existing home content/components (no web-development content) ... */}
     </>
   );
 }
