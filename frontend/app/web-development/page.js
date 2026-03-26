@@ -22,10 +22,26 @@ export const metadata = {
   },
 };
 
+// add local HomeRow component to avoid undefined reference
+function HomeRow({ label, imgSrc, imgAlt, imgStyle, id, children }) {
+  return (
+    <section id={id} className="home-row" aria-label={label} style={{ marginBottom: 24 }}>
+      <div className="home-row-inner" style={{ display: "flex", gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div className="home-row-img" style={{ flex: "0 0 auto" }}>
+          {imgSrc && <img src={imgSrc} alt={imgAlt || label} style={imgStyle} />}
+        </div>
+        <div className="home-row-content" style={{ flex: "1 1 320px" }}>
+          <h2 style={{ marginTop: 0 }}>{label}</h2>
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function WebDevelopmentPage() {
   return (
     <main>
-
       <HomeRow
         label="Full Stack Web App Services"
         imgSrc="/images/Himanshu-Tiwari.png"
@@ -90,7 +106,7 @@ export default function WebDevelopmentPage() {
           </a>
         </div>
       </HomeRow>
-      
+
       <h1>Full Stack Web App Services</h1>
       <p>Build Your Next Web App with Himanshu Tiwari</p>
       <p>
