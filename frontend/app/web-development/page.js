@@ -24,52 +24,41 @@ export const metadata = {
 
 export default function WebDevelopmentPage() {
   return (
-    <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
-      <h1 style={{ marginBottom: 8 }}>Web Development Services</h1>
-      <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-        If you need a secure, production-ready web app, I can help. I build Next.js + Node.js (MERN) products with
-        authentication, payments, dashboards, admin tools, and API integrations.
+    <main>
+      <h1>Full Stack Web App Services</h1>
+      <p>Build Your Next Web App with Himanshu Tiwari</p>
+      <p>
+        Himanshu Tiwari is a B.Tech + M.Tech computer science engineer,
+        certified by IIT Mandi & Wiley, with 15+ years in professional software
+        development services. He specializes in MERN-stack (MongoDB, Express.js,
+        React, Node.js) development, delivering secure, scalable web
+        applications for startups, spiritual platforms, and enterprise teams.
       </p>
 
-      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
-        <h2 style={{ marginTop: 0 }}>What I build</h2>
-        <ul style={{ color: "#1f2a44", lineHeight: 1.8, margin: 0, paddingLeft: 20 }}>
-          <li>Landing pages and lead funnels</li>
-          <li>Dashboards, portals, and marketplaces</li>
-          <li>APIs, auth (JWT/OAuth), and database design</li>
-          <li>Performance tuning, maintenance, and consulting</li>
-        </ul>
-      </section>
+      <h2>Services</h2>
+      <ul>
+        <li>Custom dashboards, portals, and marketplaces</li>
+        <li>API integration, authentication, and cloud deployment</li>
+        <li>Performance tuning, maintenance, and technical consulting</li>
+      </ul>
 
-      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
-        <h2 style={{ marginTop: 0 }}>Contact</h2>
-        <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-          Email: <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>himanshu@aheadterra.com</a>
-        </p>
-        <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-          Fiverr: <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2" }}>
-            fiverr.com/himanshutiwari
+      <h2>Hire via Fiverr</h2>
+      <ul>
+        <li>
+          <a href="https://www.fiverr.com/your-script-web-app-gig">
+            Script & Web App Gig
           </a>
-        </p>
-      </section>
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            name: "Web Development Services | AheadTerra",
-            url: "https://aheadterra.com/web-development",
-            about: ["Web development", "Next.js", "Node.js", "MERN"],
-            author: {
-              "@type": "Person",
-              name: "Himanshu Tiwari",
-              alternateName: "Astrobhai",
-            },
-          }),
-        }}
-      />
+        </li>
+        <li>
+          <a href="https://www.fiverr.com/himanshutiwari">Fiverr Profile</a>
+        </li>
+        <li>
+          <a href="https://www.linkedin.com/in/your-linkedin">LinkedIn</a>
+        </li>
+        <li>
+          <a href="/resume.pdf">Résumé (PDF)</a>
+        </li>
+      </ul>
     </main>
   );
 }

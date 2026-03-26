@@ -27,10 +27,20 @@ export const metadata = {
   },
 };
 
-export default function Page() {
+export default function HomePage() {
   return (
-    <Suspense fallback={<div>Loading…</div>}>
-      <Home />
-    </Suspense>
+    <>
+      <section>
+        <h1>astrobhai.in</h1>
+        <p>10K followers • 0 following</p>
+        <p>Find your perfect spouse, career, and life path ✨</p>
+        <p>Astrologer | Business Leader | Robotics Engineer</p>
+        <p>DM me to secure your future journey 🚀 🔮</p>
+      </section>
+
+      <Suspense fallback={<div>Loading…</div>}>
+        <Home />
+      </Suspense>
+    </>
   );
 }
