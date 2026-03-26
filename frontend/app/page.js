@@ -44,7 +44,7 @@ export default function HomePage() {
         }}
         aria-label="social-badge"
       >
-        Huge following • Trusted reviews • Spouse & career expert
+        Huge following • Trusted reviews • Relationship & career expert
       </div>
 
       {/* render remaining home content/components */}
