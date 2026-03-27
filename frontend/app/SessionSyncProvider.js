@@ -29,7 +29,13 @@ export default function SessionSyncProvider({ children }) {
           if (data.token) {
             localStorage.setItem("token", data.token);
             window.location.reload();
+          } else {
+            setSyncing(false);
           }
+        })
+        .catch((error) => {
+          console.error("Session sync failed:", error);
+          setSyncing(false);
         });
     }
   }, [session]);
