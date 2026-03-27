@@ -947,6 +947,7 @@ Believe in yourself - success is within your reach!
   <h2 className="home-subtitle">
     Jyotishavidya, Astrology, Tarot & More by Himanshu Tiwari
   </h2>
+  <p>Huge following • Trusted reviews • Relationship & career expert</p>
   <p className="home-desc">
     Experience accurate psychic readings, astrology insights, and tarot guidance from one of the best online psychics in the USA. Himanshu Tiwari offers Jyotishavidya, astrology, and tarot services to help you find clarity and direction.
   </p>

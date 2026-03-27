@@ -124,6 +124,9 @@ export default function PickACardTarotPage() {
           spread. Use it for daily tarot readings, relationship guidance, career decisions, and deeper spiritual
           exploration. Our digital readings are designed to help you reflect, plan, and take meaningful next steps.
         </p>
+        <p>
+          Huge following • Trusted reviews • Relationship & career expert
+        </p>
       </section>
       <FAQAccordion items={FAQ_ITEMS} />
     </>
