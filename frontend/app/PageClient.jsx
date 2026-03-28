@@ -440,14 +440,14 @@ export default function PageClient() {
     <strong>Q. Are you accepting reading requests?</strong>
     <br />
     <span>
-      <strong>A.</strong> The 2025 Jyotishavidya readings calendar will be open during the full month of Nov-2025, and for parts of Dec-2025 as well.<br /><br />
-      Likely, most of Jan-Feb-Mar of 2026 will also be available.<br /><br />
-      Please feel welcome to <a
-        href="https://aheadterra.com/how-to-order"
-        rel="noopener noreferrer"
-        style={{ color: "#1976d2", textDecoration: "underline" }}
-      >order a Jyotishavidya reading</a> at your convenience.
-    </span>
+  <strong>A.</strong> The 2026 Jyotishavidya readings calendar is now open for the months of April and May 2026.<br /><br />
+  Limited slots for June and July 2026 are also expected to be available soon.<br /><br />
+  Please feel welcome to <a
+    href="https://aheadterra.com/how-to-order"
+    rel="noopener noreferrer"
+    style={{ color: "#1976d2", textDecoration: "underline" }}
+  >order a Jyotishavidya reading</a> at your convenience.
+</span>
   </div>
 
   <div style={{ marginTop: 32, borderTop: "1px solid #d3d3d3", paddingTop: 24 }}>
