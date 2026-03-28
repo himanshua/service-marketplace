@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import "../profile/profile.css";
 import "../globals.css";
+import { useState } from "react";
 
 function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
   return (
@@ -63,6 +64,65 @@ function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
     </div>
   );
 }
+
+const PaypalForm = () => {
+  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [birthTime, setBirthTime] = useState("");
+  const [birthPlace, setBirthPlace] = useState("");
+  const [questions, setQuestions] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    // Handle form submission
+    console.log({
+      paymentDate,
+      name,
+      email,
+      birthDate,
+      birthTime,
+      birthPlace,
+      questions,
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
+      <div style={{ marginBottom: 10 }}>
+        <label>Payment Date: </label>
+        <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Name: </label>
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Email: </label>
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Birth Date: </label>
+        <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Birth Time: </label>
+        <input type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Birth Place: </label>
+        <input type="text" value={birthPlace} onChange={(e) => setBirthPlace(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Questions: </label>
+        <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} required />
+      </div>
+      <button type="submit">Submit</button>
+    </form>
+  );
+};
+
 
 export default function HowToOrderClient() {
   const router = useRouter();
@@ -175,10 +235,13 @@ export default function HowToOrderClient() {
             <h2>Payment & Delivery</h2>
             <ul style={{ paddingLeft: 20, lineHeight: 1.6 }}>
               <li>Payments are processed via <a href="https://www.fiverr.com/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>Fiverr</a> or custom PayPal invoice (details shared in chat).</li>
+              <li>Send $50 on Paypal for your consulatation related to Astrology, tarot. <a href="https://www.paypal.com/paypalme/himanshutiwari" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>Pay with Paypal</a></li>
               <li>Turnaround ≈ 2–3 business days unless otherwise noted in the Services calendar.</li>
               <li>Dropbox folder includes MP3/video lecture + Vimshottari dasha timeline PDF.</li>
               <li>One follow-up clarification is included (email or short MP3).</li>
             </ul>
+             <p>After Paypal Payment Fill form. I will send you report ASAP</p>
+            <PaypalForm />
           </section>
           <section style={{ marginTop: 22, border: "1px solid #d9e8ff", borderRadius: 12, padding: 18, background: "#f4f8ff" }}>
             <h3 style={{ marginBottom: 10, color: "#0d366e" }}>Before you send questions</h3>
