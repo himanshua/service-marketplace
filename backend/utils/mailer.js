@@ -136,3 +136,68 @@ export async function sendFeedbackCode({ to, code }) {
     throw error;
   }
 }
+
+export async function sendPaypalConsultationEmail({
+  paymentDate,
+  name,
+  email,
+  birthDate,
+  birthTime,
+  birthPlace,
+  questions,
+  sourceUrl,
+}) {
+  if (!canSendMail()) return;
+
+  const mailer = getMailer();
+  const from = mailer.defaultFrom;
+  const to = "himanshu@aheadterra.com";
+
+  const subject = `New Paypal Consultation Enquiry — ${name} (${email})`;
+
+  const textLines = [
+    "New Paypal Consultation Enquiry:",
+    "",
+    `Payment Date: ${paymentDate}`,
+    `Name: ${name}`,
+    `Email: ${email}`,
+    `Birth Date: ${birthDate}`,
+    `Birth Time: ${birthTime}`,
+    `Birth Place: ${birthPlace}`,
+    "",
+    `Questions: ${questions}`,
+    "",
+    sourceUrl ? `Source: ${sourceUrl}` : null,
+  ].filter(Boolean);
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New Paypal Consultation Enquiry</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Payment Date</td><td>${paymentDate}</td></tr>
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${name}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${email}</td></tr>
+        <tr><td style="font-weight: 700;">Birth Date</td><td>${birthDate}</td></tr>
+        <tr><td style="font-weight: 700;">Birth Time</td><td>${birthTime}</td></tr>
+        <tr><td style="font-weight: 700;">Birth Place</td><td>${birthPlace}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Questions</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${questions}</div>
+      </div>
+      ${sourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${sourceUrl}">${sourceUrl}</a></p>` : ""}
+    </div>
+  `;
+
+  const mailPayload = {
+    from,
+    to,
+    cc: "himanshu.inperson@gmail.com",
+    subject,
+    text: textLines.join("\n"),
+    html,
+    replyTo: email,
+  };
+
+  await mailer.sendMail(mailPayload);
+}

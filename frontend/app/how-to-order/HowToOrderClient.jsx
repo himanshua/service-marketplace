@@ -73,23 +73,57 @@ const PaypalForm = () => {
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
   const [questions, setQuestions] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle form submission
-    console.log({
-      paymentDate,
-      name,
-      email,
-      birthDate,
-      birthTime,
-      birthPlace,
-      questions,
-    });
+    setSubmitting(true);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/paypal-consultation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          paymentDate,
+          name,
+          email,
+          birthDate,
+          birthTime,
+          birthPlace,
+          questions,
+          sourceUrl: window.location.href,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage(data.message || "Your request has been submitted successfully.");
+        // Clear form
+        setName("");
+        setEmail("");
+        setBirthDate("");
+        setBirthTime("");
+        setBirthPlace("");
+        setQuestions("");
+      } else {
+        setMessage(data.message || "An error occurred while submitting your request.");
+      }
+    } catch (error) {
+      setMessage("An error occurred while submitting your request.");
+      console.error("Error submitting form:", error);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
+      {message && <div style={{ marginBottom: 10, color: "green" }}>{message}</div>}
       <div style={{ marginBottom: 10 }}>
         <label>Payment Date: </label>
         <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
@@ -118,7 +152,9 @@ const PaypalForm = () => {
         <label>Questions: </label>
         <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} required />
       </div>
-      <button type="submit">Submit</button>
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Submitting..." : "Submit"}
+      </button>
     </form>
   );
 };

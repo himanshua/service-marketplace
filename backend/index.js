@@ -12,6 +12,7 @@ import feedbackRoutes from "./routes/feedback.js";
 import tarotRoutes from "./routes/tarot.js";
 import maturityRoutes from "./routes/maturity.js";
 import enquiriesRoutes from "./routes/enquiries.js";
+import paypalConsultationRoutes from "./routes/paypalConsultation.js";
 import cabLocationRoutes from "./routes/cabLocation.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
@@ -87,6 +88,9 @@ console.log("Services routes mounted at /api/services");
 
 app.use("/api/paypal", paypalRoutes);
 console.log("PayPal routes mounted at /api/paypal");
+
+app.use("/api/paypal-consultation", paypalConsultationRoutes);
+console.log("Paypal Consultation routes mounted at /api/paypal-consultation");
 
 
 // Mount users routes
