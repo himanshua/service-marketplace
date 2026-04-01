@@ -1,6 +1,82 @@
 "use client";
 
+function LinkCard({ title, href, subtitle, isInternal = false }) {
+  const host = isInternal
+    ? "aheadterra.com"
+    : href.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0];
+  const favicon = `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
+
+  return (
+    <a
+      href={href}
+      target={isInternal ? "_self" : "_blank"}
+      rel={isInternal ? undefined : "noopener noreferrer"}
+      style={{
+        display: "block",
+        textDecoration: "none",
+        color: "inherit",
+        border: "1px solid #e5e7eb",
+        borderRadius: 12,
+        padding: 14,
+        background: "#fff",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.07)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+        <img src={favicon} alt={`${host} favicon`} width={16} height={16} />
+        <strong style={{ fontSize: 15 }}>{title}</strong>
+      </div>
+      <div style={{ fontSize: 13, color: "#6b7280", marginBottom: 6 }}>{subtitle}</div>
+      <div style={{ fontSize: 12, color: "#2563eb", wordBreak: "break-all" }}>{host}</div>
+    </a>
+  );
+}
+
 export default function PageClient() {
+  const hireLinks = [
+    {
+      title: "Fiverr Web Development Gig",
+      href: "https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php?ref_ctx_id=25df8c7c537544acb5b90fd4a31ed0d3&pckg_id=1&source=seller_page",
+      subtitle: "Order directly on Fiverr",
+    },
+    {
+      title: "Fiverr Profile",
+      href: "https://www.fiverr.com/himanshutiwari",
+      subtitle: "All gigs and seller profile",
+    },
+    {
+      title: "Upwork Profile",
+      href: "https://www.upwork.com/freelancers/~0148268e5d6ace517d",
+      subtitle: "Hire on Upwork",
+    },
+    {
+      title: "LinkedIn Services",
+      href: "https://www.linkedin.com/services/page/4a8a673155b540568a/",
+      subtitle: "Book professional services",
+    },
+    {
+      title: "LinkedIn Profile",
+      href: "https://www.linkedin.com/in/himanshu-tiwari-b32a602b/",
+      subtitle: "Background and experience",
+    },
+    {
+      title: "Google Business (Maps)",
+      href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
+      subtitle: "Location and reviews",
+    },
+    {
+      title: "Google Business Profile",
+      href: "https://share.google/hEzFLgNHMisSx3v4O",
+      subtitle: "Business listing details",
+    },
+    {
+      title: "Résumé (PDF)",
+      href: "/documents/Himanshu_Tiwari.pdf",
+      subtitle: "Download CV",
+      isInternal: true,
+    },
+  ];
+
   return (
     <main className="home-main">
       <div className="home-container">
@@ -51,88 +127,37 @@ export default function PageClient() {
             </ul>
 
             <div
-              className="home-link-bar"
-              style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}
+              style={{
+                marginTop: 16,
+                padding: 14,
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                borderRadius: 12,
+              }}
             >
-              <span className="home-link-label" style={{ fontWeight: 600 }}>Hire me:</span>
+              <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
 
-              <a
-                href="https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php?ref_ctx_id=25df8c7c537544acb5b90fd4a31ed0d3&pckg_id=1&source=seller_page"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: 12,
+                }}
               >
-                Fiverr Web Development Gig
-              </a>
-
-              <a
-                href="https://www.fiverr.com/himanshutiwari"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                Fiverr Profile
-              </a>
-
-              <a
-                href="https://www.upwork.com/freelancers/~0148268e5d6ace517d"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                Upwork Profile
-              </a>
-
-              <a
-                href="https://www.linkedin.com/services/page/4a8a673155b540568a/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                LinkedIn Services
-              </a>
-
-              <a
-                href="https://www.linkedin.com/in/himanshu-tiwari-b32a602b/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                LinkedIn Profile
-              </a>
-
-              <a
-                href="https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                Google Business (Maps)
-              </a>
-
-              <a
-                href="https://share.google/hEzFLgNHMisSx3v4O"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                Google Business Profile
-              </a>
-
-              <a
-                href="/documents/Himanshu_Tiwari.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="home-link-chip"
-              >
-                Résumé (PDF)
-              </a>
+                {hireLinks.map((link) => (
+                  <LinkCard
+                    key={link.title}
+                    title={link.title}
+                    href={link.href}
+                    subtitle={link.subtitle}
+                    isInternal={link.isInternal}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </div>
     </main>
   );
-}git add frontend/app/web-development/PageClient.jsx
-git commit -m "Increase left column width on web-development page to match homepage style"
-git push
+}
