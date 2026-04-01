@@ -36,44 +36,43 @@ export default function PageClient() {
   const hireLinks = [
     {
       title: "Fiverr Web Development Gig",
-      href: "https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php?ref_ctx_id=25df8c7c537544acb5b90fd4a31ed0d3&pckg_id=1&source=seller_page",
-      subtitle: "Order directly on Fiverr",
-    },
-    {
-      title: "Fiverr Profile",
-      href: "https://www.fiverr.com/himanshutiwari",
-      subtitle: "All gigs and seller profile",
-    },
-    {
-      title: "Upwork Profile",
-      href: "https://www.upwork.com/freelancers/~0148268e5d6ace517d",
-      subtitle: "Hire on Upwork",
+      href: "https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php",
+      subtitle: "Service / Gig",
     },
     {
       title: "LinkedIn Services",
       href: "https://www.linkedin.com/services/page/4a8a673155b540568a/",
-      subtitle: "Book professional services",
+      subtitle: "Service",
+    },
+    {
+      title: "Upwork Project",
+      href: "https://www.upwork.com/services/product/lifestyle-your-career-rise-predictions-for-2026-2038525423679142471?ref=project_share",
+      subtitle: "Project Catalog",
+    },
+    {
+      title: "Fiverr Profile",
+      href: "https://www.fiverr.com/himanshutiwari",
+      subtitle: "Profile",
     },
     {
       title: "LinkedIn Profile",
       href: "https://www.linkedin.com/in/himanshu-tiwari-b32a602b/",
-      subtitle: "Background and experience",
+      subtitle: "Profile",
     },
     {
-      title: "Google Business (Maps)",
-      href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
-      subtitle: "Location and reviews",
+      title: "Upwork Profile",
+      href: "https://www.upwork.com/freelancers/~0148268e5d6ace517d",
+      subtitle: "Profile",
     },
     {
       title: "Google Business Profile",
       href: "https://share.google/hEzFLgNHMisSx3v4O",
-      subtitle: "Business listing details",
+      subtitle: "Google listing",
     },
     {
-      title: "Résumé (PDF)",
-      href: "/documents/Himanshu_Tiwari.pdf",
-      subtitle: "Download CV",
-      isInternal: true,
+      title: "Google Business (Maps)",
+      href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
+      subtitle: "Map (last)",
     },
   ];
 
