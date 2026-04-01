@@ -93,87 +93,134 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
   );
 }
 
+function TwoColRow({ imageSrc, imageAlt, children }) {
+  return (
+    <div>
+      <div
+        className="home-image-col"
+        style={{
+          minWidth: "300px",
+          maxWidth: "300px",
+          width: "300px",
+          justifyContent: "flex-start",
+          alignItems: "stretch",
+          padding: 0,
+        }}
+      >
+        <img
+          src={imageSrc}
+          alt={imageAlt}
+          className="home-hero-image"
+          style={{
+            width: "100%",
+            height: "auto",
+            objectFit: "contain",
+            display: "block",
+            margin: 0,
+          }}
+        />
+      </div>
+
+      <div className="home-content-col">{children}</div>
+    </div>
+  );
+}
+
 export default function PageClient({ hireLinks = [] }) {
   return (
     <main className="home-main">
       <div className="home-container">
-        <div>
+        {/* Row 1 */}
+        <TwoColRow
+          imageSrc="/images/Himanshu-Tiwari.png"
+          imageAlt="Himanshu Tiwari - Full Stack Developer"
+        >
+          <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
+
+          <p>
+            <strong>
+              Build your next web app with an experienced B.Tech + M.Tech computer science engineer.
+            </strong>
+          </p>
+
+          <p>
+            15+ years in software services, specializing in MERN/Next.js for scalable dashboards,
+            marketplaces, portals, APIs, and business platforms.
+          </p>
+
+          <h3>Key Services</h3>
+          <ul>
+            <li>Custom dashboards, portals, and marketplaces</li>
+            <li>API integration, authentication, and cloud deployment</li>
+            <li>Performance tuning, maintenance, and technical consulting</li>
+          </ul>
+
           <div
-            className="home-image-col"
             style={{
-              minWidth: "300px",
-              maxWidth: "300px",
-              width: "300px",
-              justifyContent: "center",
-              alignItems: "center",
-              padding: "10px",
+              marginTop: 16,
+              padding: 14,
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: 12,
             }}
           >
-            <img
-              src="/images/Himanshu-Tiwari.png"
-              alt="Himanshu Tiwari - Full Stack Developer"
-              className="home-hero-image"
-              style={{
-                width: "100%",
-                height: "auto",
-                objectFit: "contain",
-                display: "block",
-              }}
-            />
-          </div>
-
-          <div className="home-content-col">
-            <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
-
-            <p>
-              <strong>
-                Build your next web app with an experienced B.Tech + M.Tech computer science engineer.
-              </strong>
-            </p>
-
-            <p>
-              15+ years in software services, specializing in MERN/Next.js for scalable dashboards,
-              marketplaces, portals, APIs, and business platforms.
-            </p>
-
-            <h3>Key Services</h3>
-            <ul>
-              <li>Custom dashboards, portals, and marketplaces</li>
-              <li>API integration, authentication, and cloud deployment</li>
-              <li>Performance tuning, maintenance, and technical consulting</li>
-            </ul>
-
+            <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
             <div
               style={{
-                marginTop: 16,
-                padding: 14,
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: 12,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+                gap: 12,
               }}
             >
-              <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-                  gap: 12,
-                }}
-              >
-                {hireLinks.map((link) => (
-                  <LinkCard
-                    key={link.href}
-                    href={link.href}
-                    title={link.fetchedTitle || link.title}
-                    subtitle={link.fetchedDescription || link.subtitle}
-                    previewImage={link.fetchedImage}
-                    isInternal={link.isInternal}
-                  />
-                ))}
-              </div>
+              {hireLinks.map((link) => (
+                <LinkCard
+                  key={link.href}
+                  href={link.href}
+                  title={link.fetchedTitle || link.title}
+                  subtitle={link.fetchedDescription || link.subtitle}
+                  previewImage={link.fetchedImage}
+                  isInternal={link.isInternal}
+                />
+              ))}
             </div>
           </div>
-        </div>
+        </TwoColRow>
+
+        {/* Row 2 */}
+        <TwoColRow
+          imageSrc="/images/Himanshu-Tiwari.png"
+          imageAlt="React and Node.js development services"
+        >
+          <h2>React + Node.js Full-Stack Development</h2>
+          <p>
+            I build production-ready apps with React/Next.js frontend and Node.js backend using clean
+            architecture, reusable components, and scalable APIs.
+          </p>
+          <ul>
+            <li>Modern UI with React, Next.js, and responsive design</li>
+            <li>Secure backend with Node.js, Express, JWT/OAuth auth</li>
+            <li>MongoDB/PostgreSQL integration, caching, and optimization</li>
+            <li>Role-based dashboards, admin panels, and automation flows</li>
+          </ul>
+        </TwoColRow>
+
+        {/* Row 3 */}
+        <TwoColRow
+          imageSrc="/images/Himanshu-Tiwari.png"
+          imageAlt="Vercel deployment and DevOps support"
+        >
+          <h2>Vercel Deployment, Performance & Maintenance</h2>
+          <p>
+            End-to-end deployment and lifecycle support for reliable delivery on Vercel with strong
+            SEO, analytics, and uptime practices.
+          </p>
+          <ul>
+            <li>Vercel deployment setup, domains, redirects, and env config</li>
+            <li>Performance tuning (Core Web Vitals, bundle optimization, caching)</li>
+            <li>Technical SEO implementation and structured metadata</li>
+            <li>Long-term maintenance, bug fixes, and feature enhancements</li>
+          </ul>
+        </TwoColRow>
       </div>
     </main>
   );
