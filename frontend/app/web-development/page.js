@@ -7,9 +7,7 @@ export const metadata = {
   title: "Web Development Services | AheadTerra",
   description:
     "Full-stack web development (MERN/Next.js) by Himanshu Tiwari. Build dashboards, marketplaces, landing pages, and production-ready APIs.",
-  alternates: {
-    canonical: "/web-development",
-  },
+  alternates: { canonical: "/web-development" },
   openGraph: {
     title: "Web Development Services | AheadTerra",
     description:
@@ -18,10 +16,7 @@ export const metadata = {
     siteName: "AheadTerra",
     type: "website",
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 };
 
 const BASE_HIRE_LINKS = [
@@ -67,36 +62,71 @@ const BASE_HIRE_LINKS = [
   },
 ];
 
-function extractMeta(html, key, attr = "property") {
-  const re = new RegExp(
-    `<meta[^>]+${attr}=["']${key}["'][^>]+content=["']([^"']+)["'][^>]*>`,
-    "i"
-  );
-  const m = html.match(re);
-  return m?.[1]?.trim() || "";
+function decodeHtml(str = "") {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function extractTitle(html) {
   const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  return m?.[1]?.replace(/\s+/g, " ").trim() || "";
+  return decodeHtml(m?.[1] || "");
+}
+
+function getMetaContent(html, key) {
+  // handles both orders:
+  // <meta property="og:title" content="...">
+  // <meta content="..." property="og:title">
+  const re1 = new RegExp(
+    `<meta[^>]*\\b(?:property|name)=["']${key}["'][^>]*\\bcontent=["']([^"']+)["'][^>]*>`,
+    "i"
+  );
+  const re2 = new RegExp(
+    `<meta[^>]*\\bcontent=["']([^"']+)["'][^>]*\\b(?:property|name)=["']${key}["'][^>]*>`,
+    "i"
+  );
+  const m1 = html.match(re1);
+  if (m1?.[1]) return decodeHtml(m1[1]);
+  const m2 = html.match(re2);
+  if (m2?.[1]) return decodeHtml(m2[1]);
+  return "";
 }
 
 async function fetchLinkDetails(url) {
   try {
     const res = await fetch(url, {
-      headers: { "user-agent": "Mozilla/5.0 (compatible; AheadTerraBot/1.0)" },
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        accept: "text/html,application/xhtml+xml",
+      },
+      redirect: "follow",
       next: { revalidate: 86400 },
     });
+
     if (!res.ok) return null;
     const html = await res.text();
 
-    const ogTitle = extractMeta(html, "og:title");
-    const ogDesc = extractMeta(html, "og:description");
-    const metaDesc = extractMeta(html, "description", "name");
-    const title = ogTitle || extractTitle(html);
-    const description = ogDesc || metaDesc;
+    const title =
+      getMetaContent(html, "og:title") ||
+      getMetaContent(html, "twitter:title") ||
+      extractTitle(html);
 
-    return { title, description };
+    const description =
+      getMetaContent(html, "og:description") ||
+      getMetaContent(html, "twitter:description") ||
+      getMetaContent(html, "description");
+
+    const image =
+      getMetaContent(html, "og:image") ||
+      getMetaContent(html, "twitter:image");
+
+    return { title, description, image };
   } catch {
     return null;
   }
@@ -110,6 +140,7 @@ export default async function WebDevelopmentPage() {
         ...link,
         fetchedTitle: details?.title || "",
         fetchedDescription: details?.description || "",
+        fetchedImage: details?.image || "",
       };
     })
   );
