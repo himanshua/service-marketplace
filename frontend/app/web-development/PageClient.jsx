@@ -133,4 +133,6 @@ export default function PageClient() {
       </div>
     </main>
   );
-}
+}git add frontend/app/web-development/PageClient.jsx
+git commit -m "Increase left column width on web-development page to match homepage style"
+git push
