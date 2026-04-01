@@ -77,18 +77,7 @@ function HomeRow({ label, imgSrc, imgAlt, imgStyle, id, children }) {
         </div>
       </div>
 
-      <style jsx>{`
-        @media (max-width: 900px) {
-          .home-row-inner {
-            grid-template-columns: 1fr !important;
-          }
-          .home-row-img {
-            border-right: none !important;
-            border-bottom: 1px solid #d1d5db;
-            min-height: 200px !important;
-          }
-        }
-      `}</style>
+     
     </section>
   );
 }
