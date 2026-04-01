@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import PageClient from "./PageClient";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
@@ -161,5 +162,9 @@ export default async function WebDevelopmentPage() {
     })
   );
 
-  return <PageClient hireLinks={hireLinks} />;
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <PageClient hireLinks={hireLinks} />
+    </Suspense>
+  );
 }
