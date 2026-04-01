@@ -41,7 +41,92 @@ function HomeRow({ label, imgSrc, imgAlt, imgStyle, id, children }) {
   );
 }
 
+function LinkCard({ title, href, subtitle, isInternal = false }) {
+  const host = isInternal
+    ? "aheadterra.com"
+    : href.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0];
+  const favicon = `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
+
+  return (
+    <a
+      href={href}
+      target={isInternal ? "_self" : "_blank"}
+      rel={isInternal ? undefined : "noopener noreferrer"}
+      style={{
+        display: "block",
+        textDecoration: "none",
+        color: "inherit",
+        border: "1px solid #e5e7eb",
+        borderRadius: 12,
+        padding: 14,
+        background: "#fff",
+        boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+        transition: "transform .15s ease, box-shadow .15s ease",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+        <img
+          src={favicon}
+          alt={`${host} favicon`}
+          width={18}
+          height={18}
+          style={{ borderRadius: 4, flexShrink: 0 }}
+        />
+        <strong style={{ fontSize: 15, lineHeight: 1.3 }}>{title}</strong>
+      </div>
+
+      <div style={{ fontSize: 13, color: "#6b7280", marginBottom: 8 }}>{subtitle}</div>
+
+      <div style={{ fontSize: 12, color: "#2563eb", wordBreak: "break-all" }}>{host}</div>
+    </a>
+  );
+}
+
 export default function WebDevelopmentPage() {
+  const hireLinks = [
+    {
+      title: "Fiverr Web Development Gig",
+      href: "https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php?ref_ctx_id=25df8c7c537544acb5b90fd4a31ed0d3&pckg_id=1&source=seller_page",
+      subtitle: "Order directly on Fiverr",
+    },
+    {
+      title: "Fiverr Profile",
+      href: "https://www.fiverr.com/himanshutiwari",
+      subtitle: "All gigs and seller profile",
+    },
+    {
+      title: "Upwork Profile",
+      href: "https://www.upwork.com/freelancers/~0148268e5d6ace517d",
+      subtitle: "Hire on Upwork",
+    },
+    {
+      title: "LinkedIn Services",
+      href: "https://www.linkedin.com/services/page/4a8a673155b540568a/",
+      subtitle: "Book professional services",
+    },
+    {
+      title: "LinkedIn Profile",
+      href: "https://www.linkedin.com/in/himanshu-tiwari-b32a602b/",
+      subtitle: "Background and experience",
+    },
+    {
+      title: "Google Business (Maps)",
+      href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
+      subtitle: "Location and reviews",
+    },
+    {
+      title: "Google Business Profile",
+      href: "https://share.google/hEzFLgNHMisSx3v4O",
+      subtitle: "Business listing details",
+    },
+    {
+      title: "Résumé (PDF)",
+      href: "/documents/Himanshu_Tiwari.pdf",
+      subtitle: "Download CV",
+      isInternal: true,
+    },
+  ];
+
   return (
     <main>
       <h1>Full Stack Web App Services</h1>
@@ -73,6 +158,7 @@ export default function WebDevelopmentPage() {
           MERN-stack (MongoDB, Express.js, React, Node.js) development, delivering secure, scalable
           web applications for startups, spiritual platforms, and enterprise teams.
         </p>
+
         <h3>Key Services</h3>
         <ul>
           <li>Custom dashboards, portals, and marketplaces</li>
@@ -80,80 +166,35 @@ export default function WebDevelopmentPage() {
           <li>Performance tuning, maintenance, and technical consulting</li>
         </ul>
 
-        <div className="home-link-bar">
-          <span className="home-link-label">Hire me:</span>
+        <div
+          aria-label="Hire me links"
+          style={{
+            marginTop: 18,
+            padding: 16,
+            borderRadius: 14,
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+          }}
+        >
+          <div style={{ fontWeight: 700, marginBottom: 12, fontSize: 16 }}>Hire me</div>
 
-          <a
-            href="https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php?ref_ctx_id=25df8c7c537544acb5b90fd4a31ed0d3&pckg_id=1&source=seller_page"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 12,
+            }}
           >
-            Fiverr Web Development Gig
-          </a>
-
-          <a
-            href="https://www.fiverr.com/himanshutiwari"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            Fiverr Profile
-          </a>
-
-          <a
-            href="https://www.upwork.com/freelancers/~0148268e5d6ace517d"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            Upwork Profile
-          </a>
-
-          <a
-            href="https://www.linkedin.com/services/page/4a8a673155b540568a/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            LinkedIn Services
-          </a>
-
-          <a
-            href="https://www.linkedin.com/in/himanshu-tiwari-b32a602b/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            LinkedIn Profile
-          </a>
-
-          <a
-            href="https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            Google Business (Maps)
-          </a>
-
-          <a
-            href="https://share.google/hEzFLgNHMisSx3v4O"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            Google Business Profile
-          </a>
-
-          <a
-            href="/documents/Himanshu_Tiwari.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="home-link-chip"
-          >
-            Résumé (PDF)
-          </a>
+            {hireLinks.map((link) => (
+              <LinkCard
+                key={link.title}
+                title={link.title}
+                href={link.href}
+                subtitle={link.subtitle}
+                isInternal={link.isInternal}
+              />
+            ))}
+          </div>
         </div>
       </HomeRow>
     </main>
