@@ -24,19 +24,71 @@ export const metadata = {
 
 function HomeRow({ label, imgSrc, imgAlt, imgStyle, id, children }) {
   return (
-    <section id={id} className="home-row" aria-label={label} style={{ marginBottom: 24 }}>
+    <section
+      id={id}
+      className="home-row"
+      aria-label={label}
+      style={{
+        marginBottom: 0,
+        border: "1px solid #d1d5db",
+        borderTop: "none",
+        background: "#f3f4f6",
+      }}
+    >
       <div
         className="home-row-inner"
-        style={{ display: "flex", gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}
+        style={{
+          display: "grid",
+          gridTemplateColumns: "300px minmax(0, 1fr)",
+          alignItems: "stretch",
+        }}
       >
-        <div className="home-row-img" style={{ flex: "0 0 auto" }}>
-          {imgSrc && <img src={imgSrc} alt={imgAlt || label} style={imgStyle} />}
+        <div
+          className="home-row-img"
+          style={{
+            borderRight: "1px solid #d1d5db",
+            background: "#fff",
+            padding: 0,
+            minHeight: 240,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {imgSrc && (
+            <img
+              src={imgSrc}
+              alt={imgAlt || label}
+              style={{
+                width: "100%",
+                height: "100%",
+                minHeight: 240,
+                objectFit: "cover",
+                display: "block",
+                ...imgStyle,
+              }}
+            />
+          )}
         </div>
-        <div className="home-row-content" style={{ flex: "1 1 320px" }}>
-          <h2 style={{ marginTop: 0 }}>{label}</h2>
+
+        <div className="home-row-content" style={{ padding: "24px 22px" }}>
+          <h2 style={{ marginTop: 0, marginBottom: 14, color: "#1565c0" }}>{label}</h2>
           {children}
         </div>
       </div>
+
+      <style jsx>{`
+        @media (max-width: 900px) {
+          .home-row-inner {
+            grid-template-columns: 1fr !important;
+          }
+          .home-row-img {
+            border-right: none !important;
+            border-bottom: 1px solid #d1d5db;
+            min-height: 200px !important;
+          }
+        }
+      `}</style>
     </section>
   );
 }
