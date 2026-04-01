@@ -93,6 +93,29 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
   );
 }
 
+const WEB_DEV_FAQS = [
+  {
+    q: "What web development services does Himanshu Tiwari provide?",
+    a: "Himanshu Tiwari provides full-stack MERN and Next.js web development including dashboards, marketplaces, custom portals, API integration, deployment, SEO improvements, and long-term maintenance.",
+  },
+  {
+    q: "Can I hire Himanshu Tiwari on Fiverr, Upwork, or LinkedIn?",
+    a: "Yes. You can hire Himanshu Tiwari through Fiverr gigs, Upwork profile/projects, and LinkedIn services listed on the AheadTerra web development page.",
+  },
+  {
+    q: "Do you deploy web apps on Vercel?",
+    a: "Yes. Deployment services include Vercel setup, environment configuration, domain routing, performance optimization, and production support.",
+  },
+  {
+    q: "Do you support existing React or Node.js projects?",
+    a: "Yes. Support includes bug fixing, refactoring, feature enhancement, API improvements, and performance tuning for existing projects.",
+  },
+  {
+    q: "Do you offer technical SEO for web applications?",
+    a: "Yes. Technical SEO services include metadata optimization, Open Graph setup, schema markup, indexing readiness, and Core Web Vitals improvements.",
+  },
+];
+
 export default function PageClient({ hireLinks = [] }) {
   return (
     <main className="home-main">
@@ -178,7 +201,155 @@ export default function PageClient({ hireLinks = [] }) {
             </ul>
           </div>
         </div>
+
+        {/* Row 4: Google Apps Script */}
+        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+            <img
+              src="/images/webdeveloper1.jpeg"
+              alt="Google Apps Script projects and automation"
+              className="home-hero-image"
+              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
+            />
+          </div>
+          <div className="home-content-col">
+            <h2>50+ Google Apps Script Projects Delivered</h2>
+            <p>
+              I have built 50+ Google Apps Script solutions for business workflow automation and productivity.
+            </p>
+            <ul>
+              <li>Google Sheets automation, custom formulas, report generation</li>
+              <li>Gmail triggers, notifications, and scheduled task runners</li>
+              <li>Drive/Docs/Calendar integrations and approval workflows</li>
+              <li>Custom dashboards and business process scripting</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Row 5: Automation & Scraping */}
+        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+            <img
+              src="/images/career.jpg"
+              alt="Automation and data scraping services"
+              className="home-hero-image"
+              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
+            />
+          </div>
+          <div className="home-content-col">
+            <h2>Automation & Data Scraping (PhantomJS + Node.js)</h2>
+            <p>
+              I also build automation systems and data extraction pipelines for structured business use-cases.
+            </p>
+            <ul>
+              <li>Web automation scripts for repetitive operations</li>
+              <li>Data scraping pipelines with parsing, cleanup, and export</li>
+              <li>PhantomJS/Node.js based browser scripting workflows</li>
+              <li>CSV/JSON/API-ready output for downstream analytics</li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Row 6: Contact + Quote Form */}
+        <div style={{ background: "#f3f4f6" }}>
+          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+            <img
+              src="/images/Himanshu-Tiwari.png"
+              alt="Contact Himanshu Tiwari for project quote"
+              className="home-hero-image"
+              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
+            />
+          </div>
+          <div className="home-content-col">
+            <h2>Get a Project Quote</h2>
+            <p>
+              Email:{" "}
+              <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
+            </p>
+
+            <form
+              action="/api/contact"
+              method="POST"
+              style={{
+                display: "grid",
+                gap: 10,
+                maxWidth: 640,
+                background: "#fff",
+                border: "1px solid #e2e8f0",
+                borderRadius: 12,
+                padding: 14,
+              }}
+            >
+              <input type="hidden" name="sourcePage" value="/web-development" />
+
+              <label>
+                Name
+                <input
+                  name="name"
+                  required
+                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                />
+              </label>
+
+              <label>
+                Email
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                />
+              </label>
+
+              <label>
+                Service Needed
+                <select
+                  name="service"
+                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                >
+                  <option>Web Development (React/Next.js/Node)</option>
+                  <option>Google Apps Script Automation</option>
+                  <option>Data Scraping / PhantomJS Automation</option>
+                  <option>Maintenance / SEO / Performance</option>
+                </select>
+              </label>
+
+              <label>
+                Project Details
+                <textarea
+                  name="message"
+                  rows={5}
+                  required
+                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                />
+              </label>
+
+              <button type="submit" className="profile-btn" style={{ marginLeft: 0, width: "fit-content" }}>
+                Send Quote Request
+              </button>
+            </form>
+
+            <p style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
+              Note: This form posts to <code>/api/contact</code>. You can connect it to your existing email + DB handler.
+            </p>
+          </div>
+        </div>
       </div>
+
+      <section style={{ background: "#f3f4f6", padding: "30px 0", borderTop: "2px solid #bdbdbd" }}>
+        <h2>FAQs</h2>
+        <div className="faq-accordion">
+          <h3 className="faq-title">Web Development FAQs</h3>
+          <div className="faq-list">
+            {WEB_DEV_FAQS.map((item) => (
+              <details className="faq-item" key={item.q}>
+                <summary className="faq-summary">{item.q}</summary>
+                <div className="faq-answer">{item.a}</div>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
