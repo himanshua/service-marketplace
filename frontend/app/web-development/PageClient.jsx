@@ -5,16 +5,22 @@ export default function PageClient() {
     <main className="home-main">
       <div className="home-container">
         <div>
-          <div className="home-image-col">
+          <div
+            className="home-image-col"
+            style={{
+              justifyContent: "center",
+              alignItems: "center",
+              padding: "10px",
+            }}
+          >
             <img
               src="/images/Himanshu-Tiwari.png"
               alt="Himanshu Tiwari - Full Stack Developer"
               className="home-hero-image"
               style={{
                 width: "100%",
-                height: "100%",
-                minHeight: 250,
-                objectFit: "cover",
+                height: "auto",
+                objectFit: "contain",
                 display: "block",
               }}
             />
