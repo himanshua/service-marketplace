@@ -22,11 +22,12 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
         display: "block",
         textDecoration: "none",
         color: "inherit",
-        border: "1px solid #e5e7eb",
-        borderRadius: 12,
+        border: "1px solid #dbe3ee",
+        borderRadius: 14,
         background: "#fff",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+        boxShadow: "0 3px 10px rgba(0,0,0,0.08)",
         overflow: "hidden",
+        minHeight: 255,
       }}
     >
       {previewImage ? (
@@ -35,7 +36,7 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
           alt={title}
           style={{
             width: "100%",
-            height: 110,
+            height: 126,
             objectFit: "cover",
             display: "block",
             borderBottom: "1px solid #eef2f7",
@@ -44,23 +45,49 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
       ) : (
         <div
           style={{
-            height: 18,
-            background:
-              "linear-gradient(90deg, rgba(241,245,249,1) 0%, rgba(248,250,252,1) 100%)",
+            height: 34,
+            background: "linear-gradient(90deg,#eef2ff 0%,#f8fafc 100%)",
             borderBottom: "1px solid #eef2f7",
           }}
         />
       )}
 
-      <div style={{ padding: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-          <img src={favicon} alt={`${host} favicon`} width={16} height={16} />
-          <strong style={{ fontSize: 14, lineHeight: 1.3 }}>{title}</strong>
+      <div style={{ padding: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+          <img src={favicon} alt={`${host} favicon`} width={18} height={18} />
+          <strong style={{ fontSize: 15.5, lineHeight: 1.35 }}>{title}</strong>
         </div>
-        <div style={{ fontSize: 12.5, color: "#6b7280", marginBottom: 6, lineHeight: 1.35, minHeight: 32 }}>
+
+        <div
+          style={{
+            fontSize: 13.5,
+            color: "#475569",
+            lineHeight: 1.45,
+            minHeight: 56,
+            marginBottom: 10,
+          }}
+        >
           {subtitle || "Hire Himanshu Tiwari via AheadTerra / Terra Enterprises"}
         </div>
-        <div style={{ fontSize: 12, color: "#2563eb", wordBreak: "break-all" }}>{host}</div>
+
+        <div style={{ fontSize: 12.5, color: "#2563eb", wordBreak: "break-all", marginBottom: 10 }}>
+          {host}
+        </div>
+
+        <div
+          style={{
+            fontSize: 13,
+            fontWeight: 600,
+            color: "#0f172a",
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: 8,
+            padding: "7px 10px",
+            textAlign: "center",
+          }}
+        >
+          Open link ↗
+        </div>
       </div>
     </a>
   );
