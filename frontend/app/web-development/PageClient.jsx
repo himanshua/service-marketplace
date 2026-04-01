@@ -26,56 +26,15 @@ function LinkCard({ title, href, subtitle, isInternal = false }) {
         <img src={favicon} alt={`${host} favicon`} width={16} height={16} />
         <strong style={{ fontSize: 15 }}>{title}</strong>
       </div>
-      <div style={{ fontSize: 13, color: "#6b7280", marginBottom: 6 }}>{subtitle}</div>
+      <div style={{ fontSize: 13, color: "#6b7280", marginBottom: 6 }}>
+        {subtitle}
+      </div>
       <div style={{ fontSize: 12, color: "#2563eb", wordBreak: "break-all" }}>{host}</div>
     </a>
   );
 }
 
-export default function PageClient() {
-  const hireLinks = [
-    {
-      title: "Fiverr Web Development Gig",
-      href: "https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php",
-      subtitle: "Service / Gig",
-    },
-    {
-      title: "LinkedIn Services",
-      href: "https://www.linkedin.com/services/page/4a8a673155b540568a/",
-      subtitle: "Service",
-    },
-    {
-      title: "Upwork Project",
-      href: "https://www.upwork.com/services/product/lifestyle-your-career-rise-predictions-for-2026-2038525423679142471?ref=project_share",
-      subtitle: "Project Catalog",
-    },
-    {
-      title: "Fiverr Profile",
-      href: "https://www.fiverr.com/himanshutiwari",
-      subtitle: "Profile",
-    },
-    {
-      title: "LinkedIn Profile",
-      href: "https://www.linkedin.com/in/himanshu-tiwari-b32a602b/",
-      subtitle: "Profile",
-    },
-    {
-      title: "Upwork Profile",
-      href: "https://www.upwork.com/freelancers/~0148268e5d6ace517d",
-      subtitle: "Profile",
-    },
-    {
-      title: "Google Business Profile",
-      href: "https://share.google/hEzFLgNHMisSx3v4O",
-      subtitle: "Google listing",
-    },
-    {
-      title: "Google Business (Maps)",
-      href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
-      subtitle: "Map (last)",
-    },
-  ];
-
+export default function PageClient({ hireLinks = [] }) {
   return (
     <main className="home-main">
       <div className="home-container">
@@ -107,24 +66,6 @@ export default function PageClient() {
           <div className="home-content-col">
             <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
 
-            <p>
-              <strong>
-                Build your next web app with an experienced B.Tech + M.Tech computer science engineer.
-              </strong>
-            </p>
-
-            <p>
-              15+ years in software services, specializing in MERN/Next.js for scalable dashboards,
-              marketplaces, portals, APIs, and business platforms.
-            </p>
-
-            <h3>Key Services</h3>
-            <ul>
-              <li>Custom dashboards, portals, and marketplaces</li>
-              <li>API integration, authentication, and cloud deployment</li>
-              <li>Performance tuning, maintenance, and technical consulting</li>
-            </ul>
-
             <div
               style={{
                 marginTop: 16,
@@ -145,10 +86,10 @@ export default function PageClient() {
               >
                 {hireLinks.map((link) => (
                   <LinkCard
-                    key={link.title}
-                    title={link.title}
+                    key={link.href}
                     href={link.href}
-                    subtitle={link.subtitle}
+                    title={link.fetchedTitle || link.title}
+                    subtitle={link.fetchedDescription || link.subtitle}
                     isInternal={link.isInternal}
                   />
                 ))}

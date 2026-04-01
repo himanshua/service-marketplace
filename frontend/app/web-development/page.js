@@ -103,7 +103,7 @@ async function fetchLinkDetails(url) {
 }
 
 export default async function WebDevelopmentPage() {
-  const enriched = await Promise.all(
+  const hireLinks = await Promise.all(
     BASE_HIRE_LINKS.map(async (link) => {
       const details = await fetchLinkDetails(link.href);
       return {
@@ -114,5 +114,5 @@ export default async function WebDevelopmentPage() {
     })
   );
 
-  return <PageClient hireLinks={enriched} />;
+  return <PageClient hireLinks={hireLinks} />;
 }
