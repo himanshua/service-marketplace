@@ -23,42 +23,42 @@ const BASE_HIRE_LINKS = [
   {
     title: "Fiverr Web Development Gig",
     href: "https://www.fiverr.com/himanshutiwari/write-any-script-in-html-css-javascript-jquery-php",
-    subtitle: "Service / Gig",
+    subtitle: "Hire Himanshu Tiwari on Fiverr • Terra Enterprises",
   },
   {
     title: "LinkedIn Services",
     href: "https://www.linkedin.com/services/page/4a8a673155b540568a/",
-    subtitle: "Service",
+    subtitle: "Official services page of Himanshu Tiwari",
   },
   {
     title: "Upwork Project",
     href: "https://www.upwork.com/services/product/lifestyle-your-career-rise-predictions-for-2026-2038525423679142471?ref=project_share",
-    subtitle: "Project Catalog",
+    subtitle: "Project catalog listing • Himanshu Tiwari",
   },
   {
     title: "Fiverr Profile",
     href: "https://www.fiverr.com/himanshutiwari",
-    subtitle: "Profile",
+    subtitle: "Fiverr profile of Himanshu Tiwari",
   },
   {
     title: "LinkedIn Profile",
     href: "https://www.linkedin.com/in/himanshu-tiwari-b32a602b/",
-    subtitle: "Profile",
+    subtitle: "Professional profile • Himanshu Tiwari",
   },
   {
     title: "Upwork Profile",
     href: "https://www.upwork.com/freelancers/~0148268e5d6ace517d",
-    subtitle: "Profile",
+    subtitle: "Upwork freelancer profile • Himanshu Tiwari",
   },
   {
     title: "Google Business Profile",
     href: "https://share.google/hEzFLgNHMisSx3v4O",
-    subtitle: "Google listing",
+    subtitle: "Terra Enterprises / AheadTerra business listing",
   },
   {
     title: "Google Business (Maps)",
     href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
-    subtitle: "Map (last)",
+    subtitle: "Map location and reviews • Terra Enterprises",
   },
 ];
 
@@ -79,9 +79,6 @@ function extractTitle(html) {
 }
 
 function getMetaContent(html, key) {
-  // handles both orders:
-  // <meta property="og:title" content="...">
-  // <meta content="..." property="og:title">
   const re1 = new RegExp(
     `<meta[^>]*\\b(?:property|name)=["']${key}["'][^>]*\\bcontent=["']([^"']+)["'][^>]*>`,
     "i"
@@ -95,6 +92,19 @@ function getMetaContent(html, key) {
   const m2 = html.match(re2);
   if (m2?.[1]) return decodeHtml(m2[1]);
   return "";
+}
+
+function looksNoisy(text = "") {
+  const t = text.toLowerCase();
+  return (
+    !t ||
+    t.includes("login") ||
+    t.includes("log in") ||
+    t.includes("sign in") ||
+    t.includes("join now") ||
+    t.includes("captcha") ||
+    t.length < 4
+  );
 }
 
 async function fetchLinkDetails(url) {
@@ -136,10 +146,16 @@ export default async function WebDevelopmentPage() {
   const hireLinks = await Promise.all(
     BASE_HIRE_LINKS.map(async (link) => {
       const details = await fetchLinkDetails(link.href);
+
+      const finalTitle = looksNoisy(details?.title) ? link.title : details.title;
+      const finalDescription = looksNoisy(details?.description)
+        ? link.subtitle
+        : details.description;
+
       return {
         ...link,
-        fetchedTitle: details?.title || "",
-        fetchedDescription: details?.description || "",
+        fetchedTitle: finalTitle,
+        fetchedDescription: finalDescription,
         fetchedImage: details?.image || "",
       };
     })

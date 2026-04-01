@@ -57,19 +57,9 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
           <img src={favicon} alt={`${host} favicon`} width={16} height={16} />
           <strong style={{ fontSize: 14, lineHeight: 1.3 }}>{title}</strong>
         </div>
-
-        <div
-          style={{
-            fontSize: 12.5,
-            color: "#6b7280",
-            marginBottom: 6,
-            lineHeight: 1.35,
-            minHeight: 32,
-          }}
-        >
-          {subtitle}
+        <div style={{ fontSize: 12.5, color: "#6b7280", marginBottom: 6, lineHeight: 1.35, minHeight: 32 }}>
+          {subtitle || "Hire Himanshu Tiwari via AheadTerra / Terra Enterprises"}
         </div>
-
         <div style={{ fontSize: 12, color: "#2563eb", wordBreak: "break-all" }}>{host}</div>
       </div>
     </a>
@@ -114,6 +104,18 @@ export default function PageClient({ hireLinks = [] }) {
               </strong>
             </p>
 
+            <p>
+              15+ years in software services, specializing in MERN/Next.js for scalable dashboards,
+              marketplaces, portals, APIs, and business platforms.
+            </p>
+
+            <h3>Key Services</h3>
+            <ul>
+              <li>Custom dashboards, portals, and marketplaces</li>
+              <li>API integration, authentication, and cloud deployment</li>
+              <li>Performance tuning, maintenance, and technical consulting</li>
+            </ul>
+
             <div
               style={{
                 marginTop: 16,
@@ -124,7 +126,6 @@ export default function PageClient({ hireLinks = [] }) {
               }}
             >
               <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
-
               <div
                 style={{
                   display: "grid",
