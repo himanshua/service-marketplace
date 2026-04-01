@@ -8,6 +8,9 @@ export default function PageClient() {
           <div
             className="home-image-col"
             style={{
+              minWidth: "300px",
+              maxWidth: "300px",
+              width: "300px",
               justifyContent: "center",
               alignItems: "center",
               padding: "10px",
