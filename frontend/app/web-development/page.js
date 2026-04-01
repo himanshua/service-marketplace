@@ -5,19 +5,76 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Web Development Services | AheadTerra",
+  title: "Web Development Services | Himanshu Tiwari | AheadTerra",
   description:
-    "Full-stack web development (MERN/Next.js) by Himanshu Tiwari. Build dashboards, marketplaces, landing pages, and production-ready APIs.",
+    "Hire Himanshu Tiwari (AheadTerra / Terra Enterprises) for MERN and Next.js web development: dashboards, marketplaces, custom portals, API integration, Vercel deployment, SEO, and long-term maintenance.",
+  keywords: [
+    "web development services",
+    "MERN developer",
+    "Next.js developer",
+    "React developer",
+    "Node.js developer",
+    "Express API developer",
+    "MongoDB developer",
+    "full stack developer India",
+    "hire Himanshu Tiwari",
+    "AheadTerra",
+    "Terra Enterprises",
+    "dashboard development",
+    "marketplace development",
+    "custom web application",
+    "Vercel deployment",
+    "technical SEO",
+    "website performance optimization",
+    "API integration services",
+    "Upwork freelancer",
+    "Fiverr web developer",
+  ],
   alternates: { canonical: "/web-development" },
+  category: "technology",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
-    title: "Web Development Services | AheadTerra",
+    title: "Web Development Services | Himanshu Tiwari | AheadTerra",
     description:
-      "Full-stack web development (MERN/Next.js) by Himanshu Tiwari. Build dashboards, marketplaces, landing pages, and production-ready APIs.",
+      "Full-stack MERN/Next.js development for production-ready business apps, APIs, and scalable platforms.",
     url: `${SITE_URL}/web-development`,
     siteName: "AheadTerra",
     type: "website",
+    images: [
+      {
+        url: `${SITE_URL}/images/Himanshu-Tiwari.png`,
+        width: 1200,
+        height: 630,
+        alt: "Himanshu Tiwari - Web Development Services",
+      },
+      {
+        url: `${SITE_URL}/images/webdeveloper1.jpeg`,
+        width: 1200,
+        height: 630,
+        alt: "React Node Next.js development services",
+      },
+    ],
   },
-  robots: { index: true, follow: true },
+  twitter: {
+    card: "summary_large_image",
+    title: "Web Development Services | Himanshu Tiwari | AheadTerra",
+    description:
+      "MERN/Next.js web development, API integration, deployment, SEO, and maintenance.",
+    images: [
+      `${SITE_URL}/images/Himanshu-Tiwari.png`,
+      `${SITE_URL}/images/webdeveloper1.jpeg`,
+    ],
+  },
 };
 
 const BASE_HIRE_LINKS = [
@@ -60,6 +117,29 @@ const BASE_HIRE_LINKS = [
     title: "Google Business (Maps)",
     href: "https://maps.app.goo.gl/zYuZGpu1rZv4eFcX6",
     subtitle: "Map location and reviews • Terra Enterprises",
+  },
+];
+
+const WEB_DEV_FAQS = [
+  {
+    q: "What web development services does Himanshu Tiwari provide?",
+    a: "Himanshu Tiwari provides full-stack MERN and Next.js web development including dashboards, marketplaces, custom portals, API integration, deployment, SEO improvements, and long-term maintenance.",
+  },
+  {
+    q: "Can I hire Himanshu Tiwari on Fiverr, Upwork, or LinkedIn?",
+    a: "Yes. You can hire Himanshu Tiwari through Fiverr gigs, Upwork profile/projects, and LinkedIn services listed on the AheadTerra web development page.",
+  },
+  {
+    q: "Do you deploy web apps on Vercel?",
+    a: "Yes. Deployment services include Vercel setup, environment configuration, domain routing, performance optimization, and production support.",
+  },
+  {
+    q: "Do you support existing React or Node.js projects?",
+    a: "Yes. Support includes bug fixing, refactoring, feature enhancement, API improvements, and performance tuning for existing projects.",
+  },
+  {
+    q: "Do you offer technical SEO for web applications?",
+    a: "Yes. Technical SEO services include metadata optimization, Open Graph setup, schema markup, indexing readiness, and Core Web Vitals improvements.",
   },
 ];
 
@@ -147,7 +227,6 @@ export default async function WebDevelopmentPage() {
   const hireLinks = await Promise.all(
     BASE_HIRE_LINKS.map(async (link) => {
       const details = await fetchLinkDetails(link.href);
-
       const finalTitle = looksNoisy(details?.title) ? link.title : details.title;
       const finalDescription = looksNoisy(details?.description)
         ? link.subtitle
@@ -162,9 +241,65 @@ export default async function WebDevelopmentPage() {
     })
   );
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        name: "AheadTerra Web Development Services",
+        url: `${SITE_URL}/web-development`,
+        areaServed: "Worldwide",
+        provider: {
+          "@type": "Person",
+          name: "Himanshu Tiwari",
+          worksFor: { "@type": "Organization", name: "Terra Enterprises" },
+        },
+        serviceType: [
+          "MERN Stack Development",
+          "Next.js Development",
+          "React Frontend Development",
+          "Node.js API Development",
+          "Vercel Deployment",
+          "Technical SEO",
+          "Web App Maintenance",
+        ],
+      },
+      {
+        "@type": "Person",
+        name: "Himanshu Tiwari",
+        url: `${SITE_URL}/web-development`,
+        jobTitle: "Full-Stack Web Developer",
+      },
+      {
+        "@type": "WebPage",
+        name: "Web Development Services",
+        url: `${SITE_URL}/web-development`,
+        description:
+          "Full-stack web development services by Himanshu Tiwari on AheadTerra.",
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: WEB_DEV_FAQS.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <PageClient hireLinks={hireLinks} />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <Suspense fallback={<div>Loading...</div>}>
+        <PageClient hireLinks={hireLinks} />
+      </Suspense>
+    </>
   );
 }

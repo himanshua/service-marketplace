@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 
 function hostFromUrl(href, isInternal) {
   if (isInternal) return "aheadterra.com";
@@ -116,7 +117,75 @@ const WEB_DEV_FAQS = [
   },
 ];
 
+const API =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://service-marketplace-backend.onrender.com";
+
 export default function PageClient({ hireLinks = [] }) {
+  const [quoteName, setQuoteName] = useState("");
+  const [quoteEmail, setQuoteEmail] = useState("");
+  const [quotePhone, setQuotePhone] = useState("");
+  const [quoteService, setQuoteService] = useState("Web Development (React/Next.js/Node)");
+  const [quoteMessage, setQuoteMessage] = useState("");
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteNotice, setQuoteNotice] = useState("");
+
+  const submitQuote = async (e) => {
+    e.preventDefault();
+    setQuoteError("");
+    setQuoteNotice("");
+
+    const name = String(quoteName || "").trim();
+    const email = String(quoteEmail || "").trim();
+    const phone = String(quotePhone || "").trim();
+    const service = String(quoteService || "").trim();
+    const message = String(quoteMessage || "").trim();
+
+    if (!name || name.length < 2) return setQuoteError("Please enter your name.");
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email)) {
+      return setQuoteError("Please enter a valid email.");
+    }
+    if (!message || message.length < 10) {
+      return setQuoteError("Please write project details (at least 10 characters).");
+    }
+
+    setQuoteSubmitting(true);
+    try {
+      const res = await fetch(`${API}/api/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiryType: "web-development",
+          name,
+          email,
+          phone,
+          service,
+          message,
+          sourceUrl:
+            typeof window !== "undefined"
+              ? window.location.href
+              : "https://aheadterra.com/web-development",
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setQuoteError(data?.message || "Unable to send your quote request right now.");
+        return;
+      }
+
+      setQuoteNotice(data?.message || "Thanks! Your quote request was sent.");
+      setQuoteMessage("");
+      setQuotePhone("");
+    } catch (err) {
+      console.error("Web-dev quote submit failed", err);
+      setQuoteError("Network error. Please try again.");
+    } finally {
+      setQuoteSubmitting(false);
+    }
+  };
+
   return (
     <main className="home-main">
       <div className="home-container">
@@ -250,26 +319,16 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
         </div>
 
-        {/* Row 6: Contact + Quote Form */}
+        {/* Contact row */}
         <div style={{ background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img
-              src="/images/Himanshu-Tiwari.png"
-              alt="Contact Himanshu Tiwari for project quote"
-              className="home-hero-image"
-              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
-            />
-          </div>
           <div className="home-content-col">
             <h2>Get a Project Quote</h2>
             <p>
-              Email:{" "}
-              <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
+              Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
             </p>
 
             <form
-              action="/api/contact"
-              method="POST"
+              onSubmit={submitQuote}
               style={{
                 display: "grid",
                 gap: 10,
@@ -280,12 +339,12 @@ export default function PageClient({ hireLinks = [] }) {
                 padding: 14,
               }}
             >
-              <input type="hidden" name="sourcePage" value="/web-development" />
-
               <label>
                 Name
                 <input
                   name="name"
+                  value={quoteName}
+                  onChange={(e) => setQuoteName(e.target.value)}
                   required
                   style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
                 />
@@ -296,7 +355,19 @@ export default function PageClient({ hireLinks = [] }) {
                 <input
                   type="email"
                   name="email"
+                  value={quoteEmail}
+                  onChange={(e) => setQuoteEmail(e.target.value)}
                   required
+                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                />
+              </label>
+
+              <label>
+                WhatsApp / Phone
+                <input
+                  name="phone"
+                  value={quotePhone}
+                  onChange={(e) => setQuotePhone(e.target.value)}
                   style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
                 />
               </label>
@@ -305,6 +376,8 @@ export default function PageClient({ hireLinks = [] }) {
                 Service Needed
                 <select
                   name="service"
+                  value={quoteService}
+                  onChange={(e) => setQuoteService(e.target.value)}
                   style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
                 >
                   <option>Web Development (React/Next.js/Node)</option>
@@ -319,19 +392,20 @@ export default function PageClient({ hireLinks = [] }) {
                 <textarea
                   name="message"
                   rows={5}
+                  value={quoteMessage}
+                  onChange={(e) => setQuoteMessage(e.target.value)}
                   required
                   style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
                 />
               </label>
 
-              <button type="submit" className="profile-btn" style={{ marginLeft: 0, width: "fit-content" }}>
-                Send Quote Request
+              {quoteError ? <div style={{ color: "#8a1f1f" }}>{quoteError}</div> : null}
+              {quoteNotice ? <div style={{ color: "#1b4332" }}>{quoteNotice}</div> : null}
+
+              <button type="submit" className="profile-btn" style={{ marginLeft: 0, width: "fit-content" }} disabled={quoteSubmitting}>
+                {quoteSubmitting ? "Sending…" : "Send Quote Request"}
               </button>
             </form>
-
-            <p style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
-              Note: This form posts to <code>/api/contact</code>. You can connect it to your existing email + DB handler.
-            </p>
           </div>
         </div>
       </div>
