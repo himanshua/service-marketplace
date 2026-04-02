@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import "./profile/profile.css";
+import "./globals.css";
+// remove: import "./web-development.css";
 
 function hostFromUrl(href, isInternal) {
   if (isInternal) return "aheadterra.com";
@@ -209,8 +212,8 @@ export default function PageClient({ hireLinks = [] }) {
 
   return (
     <>
-      <main className="home-main">
-        <div className="home-container">
+      <main className="profile-main home-main">
+        <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
           {/* Row 1 */}
           <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
             <div
