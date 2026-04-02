@@ -213,245 +213,249 @@ export default function PageClient({ hireLinks = [] }) {
     };
   }, []);
 
+  const safeHireLinks = Array.isArray(hireLinks) ? hireLinks : [];
+
   return (
-    <main className="home-main">
-      <div className="home-container">
-        {/* Row 1 */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div
-            className="home-image-col"
-            style={{
-              minWidth: "300px",
-              maxWidth: "300px",
-              width: "300px",
-              justifyContent: "flex-start",
-              alignItems: "stretch",
-              padding: 0,
-            }}
-          >
-            <img
-              src="/images/Himanshu-Tiwari.png"
-              alt="Himanshu Tiwari - Full Stack Developer"
-              className="home-hero-image"
-              style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
-            />
+    <>
+      <main className="home-main">
+        <div className="home-container">
+          {/* Row 1 */}
+          <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+            <div
+              className="home-image-col"
+              style={{
+                minWidth: "300px",
+                maxWidth: "300px",
+                width: "300px",
+                justifyContent: "flex-start",
+                alignItems: "stretch",
+                padding: 0,
+              }}
+            >
+              <img
+                src="/images/Himanshu-Tiwari.png"
+                alt="Himanshu Tiwari - Full Stack Developer"
+                className="home-hero-image"
+                style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
+              />
+            </div>
+
+            <div className="home-content-col">
+              <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
+
+              <p><strong>Build your next web app with an experienced B.Tech + M.Tech computer science engineer.</strong></p>
+              <p>15+ years in software services, specializing in MERN/Next.js for scalable dashboards, marketplaces, portals, APIs, and business platforms.</p>
+
+              <h3>Key Services</h3>
+              <ul>
+                <li>Custom dashboards, portals, and marketplaces</li>
+                <li>API integration, authentication, and cloud deployment</li>
+                <li>Performance tuning, maintenance, and technical consulting</li>
+              </ul>
+
+              <div style={{ marginTop: 16, padding: 14, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12 }}>
+                <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
+                  {safeHireLinks.map((link) => (
+                    <LinkCard
+                      key={link.href}
+                      href={link.href}
+                      title={link.fetchedTitle || link.title}
+                      subtitle={link.fetchedDescription || link.subtitle}
+                      previewImage={link.fetchedImage}
+                      isInternal={link.isInternal}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="home-content-col">
-            <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
+          {/* Row 2 */}
+          <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+            <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+              <img src="/images/webdeveloper1.jpeg" alt="React and Node.js services" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
+            </div>
+            <div className="home-content-col">
+              <h2>React + Node.js Full-Stack Delivery</h2>
+              <ul>
+                <li>Next.js + React UI with reusable components and responsive layouts</li>
+                <li>Node.js/Express APIs with auth, validation, and clean architecture</li>
+                <li>MongoDB/PostgreSQL integration, performance tuning, and secure deployments</li>
+              </ul>
+            </div>
+          </div>
 
-            <p><strong>Build your next web app with an experienced B.Tech + M.Tech computer science engineer.</strong></p>
-            <p>15+ years in software services, specializing in MERN/Next.js for scalable dashboards, marketplaces, portals, APIs, and business platforms.</p>
+          {/* Row 3 */}
+          <div style={{ background: "#f3f4f6" }}>
+            <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+              <img src="/images/career.jpg" alt="Vercel deployment and scaling" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
+            </div>
+            <div className="home-content-col">
+              <h2>Vercel, SEO, Performance & Long-Term Support</h2>
+              <ul>
+                <li>Production deployment on Vercel with domain, env, and routing setup</li>
+                <li>Core Web Vitals optimization, metadata/OG setup, and technical SEO</li>
+                <li>Maintenance, bug fixes, enhancements, and scaling support for business apps</li>
+              </ul>
+            </div>
+          </div>
 
-            <h3>Key Services</h3>
-            <ul>
-              <li>Custom dashboards, portals, and marketplaces</li>
-              <li>API integration, authentication, and cloud deployment</li>
-              <li>Performance tuning, maintenance, and technical consulting</li>
-            </ul>
+          {/* Row 4: Google Apps Script */}
+          <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+            <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+              <img
+                src="/images/webdeveloper1.jpeg"
+                alt="Google Apps Script projects and automation"
+                className="home-hero-image"
+                style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
+              />
+            </div>
+            <div className="home-content-col">
+              <h2>50+ Google Apps Script Projects Delivered</h2>
+              <p>
+                I have built 50+ Google Apps Script solutions for business workflow automation and productivity.
+              </p>
+              <ul>
+                <li>Google Sheets automation, custom formulas, report generation</li>
+                <li>Gmail triggers, notifications, and scheduled task runners</li>
+                <li>Drive/Docs/Calendar integrations and approval workflows</li>
+                <li>Custom dashboards and business process scripting</li>
+              </ul>
+            </div>
+          </div>
 
-            <div style={{ marginTop: 16, padding: 14, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12 }}>
-              <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
-                {hireLinks.map((link) => (
-                  <LinkCard
-                    key={link.href}
-                    href={link.href}
-                    title={link.fetchedTitle || link.title}
-                    subtitle={link.fetchedDescription || link.subtitle}
-                    previewImage={link.fetchedImage}
-                    isInternal={link.isInternal}
+          {/* Row 5: Automation & Scraping */}
+          <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+            <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+              <img
+                src="/images/career.jpg"
+                alt="Automation and data scraping services"
+                className="home-hero-image"
+                style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
+              />
+            </div>
+            <div className="home-content-col">
+              <h2>Automation & Data Scraping (PhantomJS + Node.js)</h2>
+              <p>
+                I also build automation systems and data extraction pipelines for structured business use-cases.
+              </p>
+              <ul>
+                <li>Web automation scripts for repetitive operations</li>
+                <li>Data scraping pipelines with parsing, cleanup, and export</li>
+                <li>PhantomJS/Node.js based browser scripting workflows</li>
+                <li>CSV/JSON/API-ready output for downstream analytics</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Contact row */}
+          <div style={{ background: "#f3f4f6" }}>
+            <div className="home-content-col">
+              <h2>Get a Project Quote</h2>
+              <p>
+                Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
+              </p>
+
+              <form
+                onSubmit={submitQuote}
+                style={{
+                  display: "grid",
+                  gap: 10,
+                  maxWidth: 640,
+                  background: "#fff",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 12,
+                  padding: 14,
+                }}
+              >
+                <label>
+                  Name
+                  <input
+                    name="name"
+                    value={quoteName}
+                    onChange={(e) => setQuoteName(e.target.value)}
+                    required
+                    style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
                   />
-                ))}
-              </div>
+                </label>
+
+                <label>
+                  Email
+                  <input
+                    type="email"
+                    name="email"
+                    value={quoteEmail}
+                    onChange={(e) => setQuoteEmail(e.target.value)}
+                    required
+                    style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                  />
+                </label>
+
+                <label>
+                  WhatsApp / Phone
+                  <input
+                    name="phone"
+                    value={quotePhone}
+                    onChange={(e) => setQuotePhone(e.target.value)}
+                    required
+                    style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                  />
+                </label>
+
+                <label>
+                  Service Needed
+                  <select
+                    name="service"
+                    value={quoteService}
+                    onChange={(e) => setQuoteService(e.target.value)}
+                    style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                  >
+                    <option>Web Development (React/Next.js/Node)</option>
+                    <option>Google Apps Script Automation</option>
+                    <option>Data Scraping / PhantomJS Automation</option>
+                    <option>Maintenance / SEO / Performance</option>
+                  </select>
+                </label>
+
+                <label>
+                  Project Details
+                  <textarea
+                    name="message"
+                    rows={5}
+                    value={quoteMessage}
+                    onChange={(e) => setQuoteMessage(e.target.value)}
+                    required
+                    style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
+                  />
+                </label>
+
+                {quoteError ? <div style={{ color: "#8a1f1f" }}>{quoteError}</div> : null}
+                {quoteNotice ? <div style={{ color: "#1b4332" }}>{quoteNotice}</div> : null}
+
+                <button type="submit" className="profile-btn" style={{ marginLeft: 0, width: "fit-content" }} disabled={quoteSubmitting}>
+                  {quoteSubmitting ? "Sending…" : "Send Quote Request"}
+                </button>
+              </form>
             </div>
           </div>
         </div>
 
-        {/* Row 2 */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img src="/images/webdeveloper1.jpeg" alt="React and Node.js services" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
+        <section style={{ background: "#f3f4f6", padding: "30px 0", borderTop: "2px solid #bdbdbd" }}>
+          <h2>FAQs</h2>
+          <div className="faq-accordion">
+            <h3 className="faq-title">Web Development FAQs</h3>
+            <div className="faq-list">
+              {WEB_DEV_FAQS.map((item) => (
+                <details className="faq-item" key={item.q}>
+                  <summary className="faq-summary">{item.q}</summary>
+                  <div className="faq-answer">{item.a}</div>
+                </details>
+              ))}
+            </div>
           </div>
-          <div className="home-content-col">
-            <h2>React + Node.js Full-Stack Delivery</h2>
-            <ul>
-              <li>Next.js + React UI with reusable components and responsive layouts</li>
-              <li>Node.js/Express APIs with auth, validation, and clean architecture</li>
-              <li>MongoDB/PostgreSQL integration, performance tuning, and secure deployments</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Row 3 */}
-        <div style={{ background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img src="/images/career.jpg" alt="Vercel deployment and scaling" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
-          </div>
-          <div className="home-content-col">
-            <h2>Vercel, SEO, Performance & Long-Term Support</h2>
-            <ul>
-              <li>Production deployment on Vercel with domain, env, and routing setup</li>
-              <li>Core Web Vitals optimization, metadata/OG setup, and technical SEO</li>
-              <li>Maintenance, bug fixes, enhancements, and scaling support for business apps</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Row 4: Google Apps Script */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img
-              src="/images/webdeveloper1.jpeg"
-              alt="Google Apps Script projects and automation"
-              className="home-hero-image"
-              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
-            />
-          </div>
-          <div className="home-content-col">
-            <h2>50+ Google Apps Script Projects Delivered</h2>
-            <p>
-              I have built 50+ Google Apps Script solutions for business workflow automation and productivity.
-            </p>
-            <ul>
-              <li>Google Sheets automation, custom formulas, report generation</li>
-              <li>Gmail triggers, notifications, and scheduled task runners</li>
-              <li>Drive/Docs/Calendar integrations and approval workflows</li>
-              <li>Custom dashboards and business process scripting</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Row 5: Automation & Scraping */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img
-              src="/images/career.jpg"
-              alt="Automation and data scraping services"
-              className="home-hero-image"
-              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
-            />
-          </div>
-          <div className="home-content-col">
-            <h2>Automation & Data Scraping (PhantomJS + Node.js)</h2>
-            <p>
-              I also build automation systems and data extraction pipelines for structured business use-cases.
-            </p>
-            <ul>
-              <li>Web automation scripts for repetitive operations</li>
-              <li>Data scraping pipelines with parsing, cleanup, and export</li>
-              <li>PhantomJS/Node.js based browser scripting workflows</li>
-              <li>CSV/JSON/API-ready output for downstream analytics</li>
-            </ul>
-          </div>
-        </div>
-
-        {/* Contact row */}
-        <div style={{ background: "#f3f4f6" }}>
-          <div className="home-content-col">
-            <h2>Get a Project Quote</h2>
-            <p>
-              Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
-            </p>
-
-            <form
-              onSubmit={submitQuote}
-              style={{
-                display: "grid",
-                gap: 10,
-                maxWidth: 640,
-                background: "#fff",
-                border: "1px solid #e2e8f0",
-                borderRadius: 12,
-                padding: 14,
-              }}
-            >
-              <label>
-                Name
-                <input
-                  name="name"
-                  value={quoteName}
-                  onChange={(e) => setQuoteName(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
-              </label>
-
-              <label>
-                Email
-                <input
-                  type="email"
-                  name="email"
-                  value={quoteEmail}
-                  onChange={(e) => setQuoteEmail(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
-              </label>
-
-              <label>
-                WhatsApp / Phone
-                <input
-                  name="phone"
-                  value={quotePhone}
-                  onChange={(e) => setQuotePhone(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
-              </label>
-
-              <label>
-                Service Needed
-                <select
-                  name="service"
-                  value={quoteService}
-                  onChange={(e) => setQuoteService(e.target.value)}
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                >
-                  <option>Web Development (React/Next.js/Node)</option>
-                  <option>Google Apps Script Automation</option>
-                  <option>Data Scraping / PhantomJS Automation</option>
-                  <option>Maintenance / SEO / Performance</option>
-                </select>
-              </label>
-
-              <label>
-                Project Details
-                <textarea
-                  name="message"
-                  rows={5}
-                  value={quoteMessage}
-                  onChange={(e) => setQuoteMessage(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
-              </label>
-
-              {quoteError ? <div style={{ color: "#8a1f1f" }}>{quoteError}</div> : null}
-              {quoteNotice ? <div style={{ color: "#1b4332" }}>{quoteNotice}</div> : null}
-
-              <button type="submit" className="profile-btn" style={{ marginLeft: 0, width: "fit-content" }} disabled={quoteSubmitting}>
-                {quoteSubmitting ? "Sending…" : "Send Quote Request"}
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <section style={{ background: "#f3f4f6", padding: "30px 0", borderTop: "2px solid #bdbdbd" }}>
-        <h2>FAQs</h2>
-        <div className="faq-accordion">
-          <h3 className="faq-title">Web Development FAQs</h3>
-          <div className="faq-list">
-            {WEB_DEV_FAQS.map((item) => (
-              <details className="faq-item" key={item.q}>
-                <summary className="faq-summary">{item.q}</summary>
-                <div className="faq-answer">{item.a}</div>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </>
   );
 }
