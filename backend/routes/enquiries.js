@@ -98,10 +98,30 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       return res.status(400).json({ message: "Please add your name." });
     }
 
-    const isWebDev = cleanType === "webdev" || cleanType === "web" || cleanType === "dev";
-    const isSolar = cleanType === "solar" || cleanType === "solarpanel" || cleanType === "solar-panel" || cleanType === "solar_install";
-    const isPsychic = cleanType === "psychic" || cleanType === "astrobhai" || cleanType === "nebula" || cleanType === "chat";
-    const isHotel = cleanType === "hotel" || cleanType === "hotels" || cleanType === "stay" || cleanType === "room";
+    const isWebDev =
+      cleanType === "webdev" ||
+      cleanType === "web" ||
+      cleanType === "dev" ||
+      cleanType === "web-development";
+
+    const isSolar =
+      cleanType === "solar" ||
+      cleanType === "solarpanel" ||
+      cleanType === "solar-panel" ||
+      cleanType === "solar_install";
+
+    const isPsychic =
+      cleanType === "psychic" ||
+      cleanType === "astrobhai" ||
+      cleanType === "nebula" ||
+      cleanType === "chat";
+
+    const isHotel =
+      cleanType === "hotel" ||
+      cleanType === "hotels" ||
+      cleanType === "stay" ||
+      cleanType === "room";
+
     const normalizedType = isWebDev
       ? "webdev"
       : isSolar
@@ -395,11 +415,18 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
 
     await mailer.sendMail(mailPayload);
 
-    if (cleanEmail && !isWebDev && normalizedType !== "psychic") {
+    if (cleanEmail) {
       const isHotelConfirmation = normalizedType === "hotel";
-      const customerSubject = isHotelConfirmation
-        ? "Thanks — we received your hotel booking request"
-        : "Thanks — we received your booking enquiry";
+      const isPsychicConfirmation = normalizedType === "psychic";
+      const isWebDevConfirmation = normalizedType === "webdev";
+
+      const customerSubject = isWebDevConfirmation
+        ? "Thanks — we received your web development enquiry"
+        : isPsychicConfirmation
+          ? "Thanks — we received your question"
+          : isHotelConfirmation
+            ? "Thanks — we received your hotel booking request"
+            : "Thanks — we received your booking enquiry";
 
       const customerTextLines = isHotelConfirmation
         ? [
@@ -507,21 +534,21 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         </div>
       `;
 
-      mailer
-        .sendMail({
+      try {
+        await mailer.sendMail({
           from,
           to: cleanEmail,
           subject: customerSubject,
           text: customerTextLines.join("\n"),
           html: customerHtml,
           replyTo: "himanshu@aheadterra.com",
-        })
-        .catch((err) => {
-          console.error("Customer confirmation email failed", {
-            message: err?.message,
-            code: err?.code,
-          });
         });
+      } catch (err) {
+        console.error("Customer confirmation email failed", {
+          message: err?.message,
+          code: err?.code,
+        });
+      }
     }
 
     notifyEnquiryOnWhatsApp({
