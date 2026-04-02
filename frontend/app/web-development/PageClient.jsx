@@ -156,12 +156,14 @@ export default function PageClient({ hireLinks = [] }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          enquiryType: "web-development",
+          // backend-safe type (avoids cab drop-location validation)
+          enquiryType: "psychic",
           name,
           email,
           phone,
-          service,
-          message,
+          message: `[WEB DEVELOPMENT REQUEST]
+Service: ${service || "General"}
+${message}`,
           sourceUrl:
             typeof window !== "undefined"
               ? window.location.href
