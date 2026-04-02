@@ -30,7 +30,7 @@ function escapeHtml(value) {
  * @swagger
  * /api/enquiries:
  *   post:
- *     summary: Send a private car service enquiry email
+ *     summary: Send an enquiry email
  *     description: Sends an enquiry to the site operator via SMTP.
  *     requestBody:
  *       required: true
@@ -38,18 +38,6 @@ function escapeHtml(value) {
  *         application/json:
  *           schema:
  *             type: object
- *             properties:
- *               name: { type: string }
- *               phone: { type: string }
- *               email: { type: string }
- *               pickup: { type: string }
- *               drop: { type: string }
- *               date: { type: string }
- *               time: { type: string }
- *               tripType: { type: string }
- *               passengers: { type: string }
- *               message: { type: string }
- *               sourceUrl: { type: string }
  *     responses:
  *       200:
  *         description: Enquiry accepted.
@@ -93,6 +81,12 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const cleanBudget = String(budget || "").trim();
     const cleanTimeline = String(timeline || "").trim();
     const cleanSourceUrl = String(sourceUrl || "").trim();
+
+    // Normalize "Service: XNew text" -> "Service: X\n\nNew text"
+    const webdevRequirement = cleanMessage.replace(
+      /^Service:\s*([^\r\n]+?)\s*(?=[A-Z0-9])/,
+      "Service: $1\n\n"
+    );
 
     if (!cleanName || cleanName.length < 2) {
       return res.status(400).json({ message: "Please add your name." });
@@ -161,25 +155,26 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       }
     } else {
       if (!cleanMessage || cleanMessage.length < 10) {
-        const msg = normalizedType === "solar"
-          ? "Please describe your solar panel requirement (at least 10 characters)."
-          : normalizedType === "psychic"
-            ? "Please write your question (at least 10 characters)."
-            : "Please describe your web development requirement (at least 10 characters).";
+        const msg =
+          normalizedType === "solar"
+            ? "Please describe your solar panel requirement (at least 10 characters)."
+            : normalizedType === "psychic"
+              ? "Please write your question (at least 10 characters)."
+              : "Please describe your web development requirement (at least 10 characters).";
         return res.status(400).json({ message: msg });
       }
     }
 
-    // Best-effort persistence (don't block email delivery if DB write fails)
-    const defaultDrop = normalizedType === "webdev"
-      ? "Web Development"
-      : normalizedType === "solar"
-        ? "Solar Panel Installation"
-        : normalizedType === "psychic"
-          ? "Astrobhai Psychic Chat"
-          : normalizedType === "hotel"
-            ? "Hotel Booking"
-            : undefined;
+    const defaultDrop =
+      normalizedType === "webdev"
+        ? "Web Development"
+        : normalizedType === "solar"
+          ? "Solar Panel Installation"
+          : normalizedType === "psychic"
+            ? "Astrobhai Psychic Chat"
+            : normalizedType === "hotel"
+              ? "Hotel Booking"
+              : undefined;
 
     const displayDrop = cleanDrop || defaultDrop;
 
@@ -207,195 +202,193 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         referer: req.get("referer") || undefined,
       },
     }).catch((err) => {
-      console.error("Enquiry DB save failed", {
-        message: err?.message,
-      });
+      console.error("Enquiry DB save failed", { message: err?.message });
     });
 
     const mailer = getMailer();
     const from = mailer.defaultFrom;
     const to = "himanshu@aheadterra.com";
 
-    const subject = normalizedType === "webdev"
-      ? `New Web Development Enquiry — ${cleanName} (${cleanPhone})`
-      : normalizedType === "solar"
-        ? `New Solar Panel Enquiry — ${cleanName} (${cleanPhone})`
-        : normalizedType === "psychic"
-          ? `New Psychic Chat (Astrobhai) — ${cleanName} (${cleanEmail})`
-          : normalizedType === "hotel"
-            ? `New Hotel Booking Request — ${cleanName} (${cleanPhone})`
-            : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
+    const subject =
+      normalizedType === "webdev"
+        ? `New Web Development Enquiry — ${cleanName} (${cleanPhone})`
+        : normalizedType === "solar"
+          ? `New Solar Panel Enquiry — ${cleanName} (${cleanPhone})`
+          : normalizedType === "psychic"
+            ? `New Psychic Chat (Astrobhai) — ${cleanName} (${cleanEmail})`
+            : normalizedType === "hotel"
+              ? `New Hotel Booking Request — ${cleanName} (${cleanPhone})`
+              : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
 
-   const textLines = normalizedType === "webdev"
-  ? [
-      "New web development enquiry:",
-      "",
-      `Name: ${cleanName}`,
-      `Phone/WhatsApp: ${cleanPhone}`,
-      cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
-      cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
-      "",
-      `Requirement:\n${cleanMessage}`,
-      "",
-      cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
-    ].filter(Boolean)
-      : normalizedType === "solar"
+    const textLines =
+      normalizedType === "webdev"
         ? [
-            "New solar panel enquiry:",
+            "New web development enquiry:",
             "",
             `Name: ${cleanName}`,
             `Phone/WhatsApp: ${cleanPhone}`,
             cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
             cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
-            cleanPickup ? `Site address: ${cleanPickup}` : null,
-            cleanBudget ? `Budget: ${cleanBudget}` : null,
-            cleanTimeline ? `Timeline: ${cleanTimeline}` : null,
             "",
-            `Requirement: ${cleanMessage}`,
+            `Requirement:\n${webdevRequirement}`,
             "",
             cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
           ].filter(Boolean)
-        : normalizedType === "psychic"
+        : normalizedType === "solar"
           ? [
-              "New psychic chat lead (Astrobhai):",
+              "New solar panel enquiry:",
               "",
               `Name: ${cleanName}`,
-              cleanPhone ? `Phone/WhatsApp: ${cleanPhone}` : "Phone/WhatsApp: (not provided)",
-              `Email: ${cleanEmail}`,
+              `Phone/WhatsApp: ${cleanPhone}`,
+              cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+              cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
+              cleanPickup ? `Site address: ${cleanPickup}` : null,
+              cleanBudget ? `Budget: ${cleanBudget}` : null,
+              cleanTimeline ? `Timeline: ${cleanTimeline}` : null,
               "",
-              `Question: ${cleanMessage}`,
+              `Requirement: ${cleanMessage}`,
               "",
               cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
             ].filter(Boolean)
-          : normalizedType === "hotel"
+          : normalizedType === "psychic"
             ? [
-                "New hotel booking request:",
+                "New psychic chat lead (Astrobhai):",
                 "",
                 `Name: ${cleanName}`,
-                `Phone/WhatsApp: ${cleanPhone}`,
-                cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
-                cleanTimeline ? `Check-in: ${cleanTimeline}` : null,
-                cleanBudget ? `Budget: ${cleanBudget}` : null,
+                cleanPhone ? `Phone/WhatsApp: ${cleanPhone}` : "Phone/WhatsApp: (not provided)",
+                `Email: ${cleanEmail}`,
                 "",
-                `Details: ${cleanMessage}`,
+                `Question: ${cleanMessage}`,
                 "",
                 cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
               ].filter(Boolean)
-      : [
-          "New private car service enquiry:",
-          "",
-          `Name: ${cleanName}`,
-          `Phone/WhatsApp: ${cleanPhone}`,
-          cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
-          cleanTripType ? `Trip type: ${cleanTripType}` : null,
-          cleanVehicle ? `Vehicle: ${cleanVehicle}` : null,
-          cleanPickup ? `Pickup: ${cleanPickup}` : null,
-          `Drop: ${displayDrop || "(not provided)"}`,
-          cleanDate ? `Date: ${cleanDate}` : null,
-          cleanTime ? `Time: ${cleanTime}` : null,
-          cleanPassengers ? `Passengers: ${cleanPassengers}` : null,
-          "",
-          cleanMessage ? `Message: ${cleanMessage}` : "Message: (not provided)",
-          "",
-          cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
-        ].filter(Boolean);
+            : normalizedType === "hotel"
+              ? [
+                  "New hotel booking request:",
+                  "",
+                  `Name: ${cleanName}`,
+                  `Phone/WhatsApp: ${cleanPhone}`,
+                  cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+                  cleanTimeline ? `Check-in: ${cleanTimeline}` : null,
+                  cleanBudget ? `Budget: ${cleanBudget}` : null,
+                  "",
+                  `Details: ${cleanMessage}`,
+                  "",
+                  cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+                ].filter(Boolean)
+              : [
+                  "New private car service enquiry:",
+                  "",
+                  `Name: ${cleanName}`,
+                  `Phone/WhatsApp: ${cleanPhone}`,
+                  cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+                  cleanTripType ? `Trip type: ${cleanTripType}` : null,
+                  cleanVehicle ? `Vehicle: ${cleanVehicle}` : null,
+                  cleanPickup ? `Pickup: ${cleanPickup}` : null,
+                  `Drop: ${displayDrop || "(not provided)"}`,
+                  cleanDate ? `Date: ${cleanDate}` : null,
+                  cleanTime ? `Time: ${cleanTime}` : null,
+                  cleanPassengers ? `Passengers: ${cleanPassengers}` : null,
+                  "",
+                  cleanMessage ? `Message: ${cleanMessage}` : "Message: (not provided)",
+                  "",
+                  cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+                ].filter(Boolean);
 
-    const html = normalizedType === "webdev"
-      ? `
-      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
-        <h2 style="margin: 0 0 12px 0;">New web development enquiry</h2>
-        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
-          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
-          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
-          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Office/base</td><td>${escapeHtml(cleanOfficeLocation || "Lucknow, Uttar Pradesh, India")}</td></tr>
-          <tr><td style="font-weight: 700;">Website</td><td>${escapeHtml(cleanWebsite || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Timeline</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
-        </table>
-        <div style="margin-top: 14px;">
-          <div style="font-weight: 700; margin-bottom: 6px;">Requirement</div>
-          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
-        </div>
-        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
-      </div>
-    `
-      : normalizedType === "solar"
+    const html =
+      normalizedType === "webdev"
         ? `
-      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
-        <h2 style="margin: 0 0 12px 0;">New solar panel enquiry</h2>
-        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
-          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
-          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
-          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Office/base</td><td>${escapeHtml(cleanOfficeLocation || "Lucknow, Uttar Pradesh, India")}</td></tr>
-          <tr><td style="font-weight: 700;">Site address</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Timeline</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
-        </table>
-        <div style="margin-top: 14px;">
-          <div style="font-weight: 700; margin-bottom: 6px;">Requirement</div>
-          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
-        </div>
-        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New web development enquiry</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+        <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Office/base</td><td>${escapeHtml(cleanOfficeLocation || "Lucknow, Uttar Pradesh, India")}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Requirement</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(webdevRequirement)}</div>
       </div>
-    `
-        : normalizedType === "psychic"
+      ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    </div>
+  `
+        : normalizedType === "solar"
           ? `
-      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
-        <h2 style="margin: 0 0 12px 0;">New psychic chat lead (Astrobhai)</h2>
-        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
-          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
-          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail)}</td></tr>
-          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone || "(not provided)")}</td></tr>
-        </table>
-        <div style="margin-top: 14px;">
-          <div style="font-weight: 700; margin-bottom: 6px;">Question</div>
-          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
-        </div>
-        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New solar panel enquiry</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+        <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Office/base</td><td>${escapeHtml(cleanOfficeLocation || "Lucknow, Uttar Pradesh, India")}</td></tr>
+        <tr><td style="font-weight: 700;">Site address</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Timeline</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Requirement</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
       </div>
-    `
-        : normalizedType === "hotel"
-          ? `
-      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
-        <h2 style="margin: 0 0 12px 0;">New hotel booking request</h2>
-        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
-          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
-          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
-          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Check-in</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
-        </table>
-        <div style="margin-top: 14px;">
-          <div style="font-weight: 700; margin-bottom: 6px;">Details</div>
-          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
-        </div>
-        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+      ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    </div>
+  `
+          : normalizedType === "psychic"
+            ? `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New psychic chat lead (Astrobhai)</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail)}</td></tr>
+        <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone || "(not provided)")}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Question</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
       </div>
-    `
-      : `
-      <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
-        <h2 style="margin: 0 0 12px 0;">New private car service enquiry</h2>
-        <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
-          <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
-          <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
-          <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Trip type</td><td>${escapeHtml(cleanTripType || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Vehicle</td><td>${escapeHtml(cleanVehicle || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Pickup</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(displayDrop || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Date</td><td>${escapeHtml(cleanDate || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Time</td><td>${escapeHtml(cleanTime || "(not provided)")}</td></tr>
-          <tr><td style="font-weight: 700;">Passengers</td><td>${escapeHtml(cleanPassengers || "(not provided)")}</td></tr>
-        </table>
-        <div style="margin-top: 14px;">
-          <div style="font-weight: 700; margin-bottom: 6px;">Message</div>
-          <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage || "(not provided)")}</div>
-        </div>
-        ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+      ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    </div>
+  `
+            : normalizedType === "hotel"
+              ? `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New hotel booking request</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+        <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Check-in</td><td>${escapeHtml(cleanTimeline || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Budget</td><td>${escapeHtml(cleanBudget || "(not provided)")}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Details</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage)}</div>
       </div>
-    `;
+      ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    </div>
+  `
+              : `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New private car service enquiry</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+        <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Trip type</td><td>${escapeHtml(cleanTripType || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Vehicle</td><td>${escapeHtml(cleanVehicle || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Pickup</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Drop</td><td>${escapeHtml(displayDrop || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Date</td><td>${escapeHtml(cleanDate || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Time</td><td>${escapeHtml(cleanTime || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Passengers</td><td>${escapeHtml(cleanPassengers || "(not provided)")}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Message</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage || "(not provided)")}</div>
+      </div>
+      ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    </div>
+  `;
 
     const mailPayload = {
       from,
@@ -432,11 +425,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
             "Thanks for your enquiry. We have received your web development requirement and will contact you soon.",
             "",
             "Your details:",
-            cleanWebsite ? `Website: ${cleanWebsite}` : null,
             cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
-            cleanBudget ? `Budget: ${cleanBudget}` : null,
-            cleanTimeline ? `Timeline: ${cleanTimeline}` : null,
-            cleanMessage ? `Requirement: ${cleanMessage}` : null,
+            cleanMessage ? `Requirement: ${webdevRequirement}` : null,
             "",
             "Contact Himanshu Tiwari:",
             "WhatsApp: +91 9336254564",
@@ -541,9 +531,10 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       });
     });
 
-    const responseMessage = normalizedType === "psychic"
-      ? "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP"
-      : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP.";
+    const responseMessage =
+      normalizedType === "psychic"
+        ? "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP"
+        : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP.";
 
     return res.json({ message: responseMessage });
   } catch (err) {
