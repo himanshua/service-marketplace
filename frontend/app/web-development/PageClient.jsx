@@ -157,10 +157,11 @@ export default function PageClient({ hireLinks = [] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           enquiryType: "web-development",
-          name: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
-          message: cleanMessage,
+          name,
+          email,
+          phone,
+          service,
+          message,
           sourceUrl:
             typeof window !== "undefined"
               ? window.location.href
