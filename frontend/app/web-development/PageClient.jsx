@@ -142,9 +142,9 @@ export default function PageClient({ hireLinks = [] }) {
     const service = String(quoteService || "").trim();
     const message = String(quoteMessage || "").trim();
 
-    const formattedMessage = service
-      ? `Service: ${service}\n\n${message}`
-      : message;
+    const formattedMessage = [service ? `Service: ${service}` : null, message]
+      .filter(Boolean)
+      .join("\n\n");
 
     if (!name || name.length < 2) return setQuoteError("Please enter your name.");
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email)) {

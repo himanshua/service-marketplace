@@ -226,22 +226,19 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
             ? `New Hotel Booking Request — ${cleanName} (${cleanPhone})`
             : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
 
-    const textLines = normalizedType === "webdev"
-      ? [
-          "New web development enquiry:",
-          "",
-          `Name: ${cleanName}`,
-          `Phone/WhatsApp: ${cleanPhone}`,
-          cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
-          cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
-          cleanWebsite ? `Website: ${cleanWebsite}` : null,
-          cleanBudget ? `Budget: ${cleanBudget}` : null,
-          cleanTimeline ? `Timeline: ${cleanTimeline}` : null,
-          "",
-          `Requirement: ${cleanMessage}`,
-          "",
-          cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
-        ].filter(Boolean)
+   const textLines = normalizedType === "webdev"
+  ? [
+      "New web development enquiry:",
+      "",
+      `Name: ${cleanName}`,
+      `Phone/WhatsApp: ${cleanPhone}`,
+      cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+      cleanOfficeLocation ? `Office/base: ${cleanOfficeLocation}` : null,
+      "",
+      `Requirement:\n${cleanMessage}`,
+      "",
+      cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+    ].filter(Boolean)
       : normalizedType === "solar"
         ? [
             "New solar panel enquiry:",
