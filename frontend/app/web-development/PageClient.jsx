@@ -146,6 +146,7 @@ export default function PageClient({ hireLinks = [] }) {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email)) {
       return setQuoteError("Please enter a valid email.");
     }
+    if (!phone) return setQuoteError("Please enter phone/WhatsApp.");
     if (!message || message.length < 10) {
       return setQuoteError("Please write project details (at least 10 characters).");
     }
@@ -156,15 +157,11 @@ export default function PageClient({ hireLinks = [] }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          enquiryType: "webdev", // IMPORTANT: do not send "psychic"
+          enquiryType: "webdev",
           name,
           email,
           phone,
-          officeLocation,
-          website,
-          budget,
-          timeline,
-          message, // no psychic prefix
+          message: `Service: ${service}\n\n${message}`,
           sourceUrl:
             typeof window !== "undefined"
               ? window.location.href
@@ -179,8 +176,10 @@ export default function PageClient({ hireLinks = [] }) {
       }
 
       setQuoteNotice(data?.message || "Thanks! Your quote request was sent.");
-      setQuoteMessage("");
+      setQuoteName("");
+      setQuoteEmail("");
       setQuotePhone("");
+      setQuoteMessage("");
     } catch (err) {
       console.error("Web-dev quote submit failed", err);
       setQuoteError("Network error. Please try again.");
@@ -371,6 +370,7 @@ export default function PageClient({ hireLinks = [] }) {
                   name="phone"
                   value={quotePhone}
                   onChange={(e) => setQuotePhone(e.target.value)}
+                  required
                   style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
                 />
               </label>
