@@ -124,7 +124,7 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://service-marketplace-backend.onrender.com";
 
-export default function PageClient() {
+export default function PageClient({ hireLinks = [] }) {
   const [quoteName, setQuoteName] = useState("");
   const [quoteEmail, setQuoteEmail] = useState("");
   const [quotePhone, setQuotePhone] = useState("");
