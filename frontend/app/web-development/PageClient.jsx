@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 function hostFromUrl(href, isInternal) {
   if (isInternal) return "aheadterra.com";
@@ -37,6 +37,9 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
           alt={title}
           style={{
             width: "100%",
+            maxWidth: 1100,
+            margin: "0 auto",
+            padding: "0 12px",
             height: 126,
             objectFit: "cover",
             display: "block",
@@ -121,7 +124,7 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://service-marketplace-backend.onrender.com";
 
-export default function PageClient({ hireLinks = [] }) {
+export default function PageClient() {
   const [quoteName, setQuoteName] = useState("");
   const [quoteEmail, setQuoteEmail] = useState("");
   const [quotePhone, setQuotePhone] = useState("");
@@ -191,6 +194,24 @@ export default function PageClient({ hireLinks = [] }) {
       setQuoteSubmitting(false);
     }
   };
+
+  // mobile-first to avoid first paint desktop on phones
+  const [isMobile, setIsMobile] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const apply = () => setIsMobile(mq.matches);
+
+    apply(); // IMPORTANT: run once on mount
+
+    if (mq.addEventListener) mq.addEventListener("change", apply);
+    else mq.addListener(apply);
+
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener("change", apply);
+      else mq.removeListener(apply);
+    };
+  }, []);
 
   return (
     <main className="home-main">
