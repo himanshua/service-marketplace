@@ -130,43 +130,71 @@ export default function PageClient({ hireLinks = [] }) {
   const safeHireLinks = Array.isArray(hireLinks) ? hireLinks : [];
 
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
- const [quoteName, setQuoteName] = useState("");
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteNotice, setQuoteNotice] = useState("");
+
+  const [quoteName, setQuoteName] = useState("");
   const [quoteEmail, setQuoteEmail] = useState("");
   const [quotePhone, setQuotePhone] = useState("");
-  const [quoteService, setQuoteService] = useState("");
+  const [quoteService, setQuoteService] = useState("Web Development (React/Next.js/Node)");
   const [quoteBudget, setQuoteBudget] = useState("");
   const [quoteTimeline, setQuoteTimeline] = useState("");
   const [quoteMessage, setQuoteMessage] = useState("");
 
-  const submitQuote = useCallback(async (e) => {
-    e?.preventDefault?.();
-    setQuoteSubmitting(true);
-    try {
-      // TODO: your API call here
-      // await fetch(...);
-    } catch (err) {
-      console.error("Quote submit failed:", err);
-    } finally {
-      setQuoteSubmitting(false);
-    }
-  }, []);
+  const submitQuote = useCallback(
+    async (e) => {
+      e?.preventDefault?.();
+      setQuoteError("");
+      setQuoteNotice("");
+
+      if (!quoteName.trim() || !quoteEmail.trim() || !quotePhone.trim() || !quoteMessage.trim()) {
+        setQuoteError("Please fill all required fields.");
+        return;
+      }
+
+      setQuoteSubmitting(true);
+      try {
+        const res = await fetch(`${API}/api/quotes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: quoteName.trim(),
+            email: quoteEmail.trim(),
+            phone: quotePhone.trim(),
+            service: quoteService.trim(),
+            budget: quoteBudget.trim(),
+            timeline: quoteTimeline.trim(),
+            message: quoteMessage.trim(),
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.message || "Unable to submit quote right now.");
+        }
+
+        setQuoteNotice(data?.message || "Quote request submitted successfully.");
+        setQuoteName("");
+        setQuoteEmail("");
+        setQuotePhone("");
+        setQuoteService("Web Development (React/Next.js/Node)");
+        setQuoteBudget("");
+        setQuoteTimeline("");
+        setQuoteMessage("");
+      } catch (err) {
+        setQuoteError(err?.message || "Quote submit failed. Please try again.");
+      } finally {
+        setQuoteSubmitting(false);
+      }
+    },
+    [quoteName, quoteEmail, quotePhone, quoteService, quoteBudget, quoteTimeline, quoteMessage]
+  );
 
   return (
     <main className="profile-main home-main webdev-page-fix">
       <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
-        {/* Row 1 */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div
-            className="home-image-col"
-            style={{
-              minWidth: "300px",
-              maxWidth: "300px",
-              width: "300px",
-              justifyContent: "flex-start",
-              alignItems: "stretch",
-              padding: 0,
-            }}
-          >
+        <div className="webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
             <img
               src="/images/Himanshu-Tiwari.png"
               alt="Himanshu Tiwari - Full Stack Developer"
@@ -177,7 +205,6 @@ export default function PageClient({ hireLinks = [] }) {
 
           <div className="home-content-col">
             <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
-
             <p>
               <strong>Build your next web app with an experienced B.Tech + M.Tech computer science engineer.</strong>
             </p>
@@ -195,14 +222,14 @@ export default function PageClient({ hireLinks = [] }) {
             <div style={{ marginTop: 16, padding: 14, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12 }}>
               <div style={{ fontWeight: 700, marginBottom: 10 }}>Hire me</div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
-                {safeHireLinks.map((link) => (
+                {safeHireLinks.map((link, idx) => (
                   <LinkCard
-                    key={link.href}
-                    href={link.href}
-                    title={link.fetchedTitle || link.title}
-                    subtitle={link.fetchedDescription || link.subtitle}
-                    previewImage={link.fetchedImage}
-                    isInternal={link.isInternal}
+                    key={link?.href || idx}
+                    href={link?.href || "#"}
+                    title={link?.fetchedTitle || link?.title || "Profile"}
+                    subtitle={link?.fetchedDescription || link?.subtitle}
+                    previewImage={link?.fetchedImage}
+                    isInternal={!!link?.isInternal}
                   />
                 ))}
               </div>
@@ -210,9 +237,8 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
         </div>
 
-        {/* Row 2 */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+        <div className="webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
             <img src="/images/webdeveloper1.jpeg" alt="React and Node.js services" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
           </div>
           <div className="home-content-col">
@@ -225,9 +251,8 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
         </div>
 
-        {/* Row 3 */}
-        <div style={{ background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
+        <div className="webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
             <img src="/images/career.jpg" alt="Vercel deployment and scaling" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
           </div>
           <div className="home-content-col">
@@ -240,21 +265,12 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
         </div>
 
-        {/* Row 4: Google Apps Script */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img
-              src="/images/webdeveloper1.jpeg"
-              alt="Google Apps Script projects and automation"
-              className="home-hero-image"
-              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
-            />
+        <div className="webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
+            <img src="/images/webdeveloper1.jpeg" alt="Google Apps Script projects and automation" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
           </div>
           <div className="home-content-col">
             <h2>50+ Google Apps Script Projects Delivered</h2>
-            <p>
-              I have built 50+ Google Apps Script solutions for business workflow automation and productivity.
-            </p>
             <ul>
               <li>Google Sheets automation, custom formulas, report generation</li>
               <li>Gmail triggers, notifications, and scheduled task runners</li>
@@ -264,21 +280,12 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
         </div>
 
-        {/* Row 5: Automation & Scraping */}
-        <div style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ minWidth: "300px", maxWidth: "300px", width: "300px", padding: 0 }}>
-            <img
-              src="/images/career.jpg"
-              alt="Automation and data scraping services"
-              className="home-hero-image"
-              style={{ width: "100%", height: "auto", display: "block", margin: 0 }}
-            />
+        <div className="webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
+            <img src="/images/career.jpg" alt="Automation and data scraping services" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
           </div>
           <div className="home-content-col">
             <h2>Automation & Data Scraping (PhantomJS + Node.js)</h2>
-            <p>
-              I also build automation systems and data extraction pipelines for structured business use-cases.
-            </p>
             <ul>
               <li>Web automation scripts for repetitive operations</li>
               <li>Data scraping pipelines with parsing, cleanup, and export</li>
@@ -288,8 +295,7 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
         </div>
 
-        {/* Contact row */}
-        <div style={{ background: "#f3f4f6" }}>
+        <div className="webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-content-col">
             <h2>Get a Project Quote</h2>
             <p>
@@ -310,46 +316,22 @@ export default function PageClient({ hireLinks = [] }) {
             >
               <label>
                 Name
-                <input
-                  name="name"
-                  value={quoteName}
-                  onChange={(e) => setQuoteName(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
+                <input name="name" value={quoteName} onChange={(e) => setQuoteName(e.target.value)} required style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }} />
               </label>
 
               <label>
                 Email
-                <input
-                  type="email"
-                  name="email"
-                  value={quoteEmail}
-                  onChange={(e) => setQuoteEmail(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
+                <input type="email" name="email" value={quoteEmail} onChange={(e) => setQuoteEmail(e.target.value)} required style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }} />
               </label>
 
               <label>
                 WhatsApp / Phone
-                <input
-                  name="phone"
-                  value={quotePhone}
-                  onChange={(e) => setQuotePhone(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
+                <input name="phone" value={quotePhone} onChange={(e) => setQuotePhone(e.target.value)} required style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }} />
               </label>
 
               <label>
                 Service Needed
-                <select
-                  name="service"
-                  value={quoteService}
-                  onChange={(e) => setQuoteService(e.target.value)}
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                >
+                <select name="service" value={quoteService} onChange={(e) => setQuoteService(e.target.value)} style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}>
                   <option>Web Development (React/Next.js/Node)</option>
                   <option>Google Apps Script Automation</option>
                   <option>Data Scraping / PhantomJS Automation</option>
@@ -358,15 +340,18 @@ export default function PageClient({ hireLinks = [] }) {
               </label>
 
               <label>
+                Budget (optional)
+                <input name="budget" value={quoteBudget} onChange={(e) => setQuoteBudget(e.target.value)} style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }} />
+              </label>
+
+              <label>
+                Timeline (optional)
+                <input name="timeline" value={quoteTimeline} onChange={(e) => setQuoteTimeline(e.target.value)} style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }} />
+              </label>
+
+              <label>
                 Project Details
-                <textarea
-                  name="message"
-                  rows={5}
-                  value={quoteMessage}
-                  onChange={(e) => setQuoteMessage(e.target.value)}
-                  required
-                  style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
-                />
+                <textarea name="message" rows={5} value={quoteMessage} onChange={(e) => setQuoteMessage(e.target.value)} required style={{ width: "100%", marginTop: 4, padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }} />
               </label>
 
               {quoteError ? <div style={{ color: "#8a1f1f" }}>{quoteError}</div> : null}
@@ -378,6 +363,20 @@ export default function PageClient({ hireLinks = [] }) {
             </form>
           </div>
         </div>
+
+        <div className="webdev-row" style={{ background: "#f3f4f6" }}>
+          <div className="home-content-col">
+            <h2>Web Development FAQ</h2>
+            <div style={{ display: "grid", gap: 10 }}>
+              {WEB_DEV_FAQS.map((item, idx) => (
+                <div key={`${item.q}-${idx}`} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 12 }}>
+                  <strong>{item.q}</strong>
+                  <p style={{ marginTop: 8 }}>{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       <style jsx global>{`
@@ -387,8 +386,30 @@ export default function PageClient({ hireLinks = [] }) {
           max-width: 100% !important;
         }
 
-        /* Force any old 50% split blocks to full-width on mobile */
+        .webdev-row {
+          display: flex;
+          gap: 0;
+          align-items: stretch;
+        }
+
+        .webdev-image-col {
+          min-width: 300px;
+          max-width: 300px;
+          width: 300px;
+          padding: 0 !important;
+        }
+
         @media (max-width: 900px) {
+          .webdev-row {
+            display: block;
+          }
+
+          .webdev-image-col {
+            width: 100% !important;
+            min-width: 100% !important;
+            max-width: 100% !important;
+          }
+
           .webdev-page-fix [style*="50%"],
           .webdev-page-fix [style*="49%"],
           .webdev-page-fix [style*="48%"] {
