@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import "../profile/profile.css";
 import "../globals.css";
 
@@ -127,8 +127,22 @@ const API =
   "https://service-marketplace-backend.onrender.com";
 
 export default function PageClient({ hireLinks = [] }) {
-  // add this line near top of component:
   const safeHireLinks = Array.isArray(hireLinks) ? hireLinks : [];
+
+  const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+
+  const submitQuote = useCallback(async (event) => {
+    event?.preventDefault?.();
+    setQuoteSubmitting(true);
+    try {
+      // TODO: your API call here
+      // await fetch(...);
+    } catch (err) {
+      console.error("Quote submit failed:", err);
+    } finally {
+      setQuoteSubmitting(false);
+    }
+  }, []);
 
   return (
     <main className="profile-main home-main webdev-page-fix">
@@ -351,8 +365,8 @@ export default function PageClient({ hireLinks = [] }) {
               {quoteError ? <div style={{ color: "#8a1f1f" }}>{quoteError}</div> : null}
               {quoteNotice ? <div style={{ color: "#1b4332" }}>{quoteNotice}</div> : null}
 
-              <button type="submit" className="profile-btn" style={{ marginLeft: 0, width: "fit-content" }} disabled={quoteSubmitting}>
-                {quoteSubmitting ? "Sending…" : "Send Quote Request"}
+              <button type="submit" disabled={quoteSubmitting}>
+                {quoteSubmitting ? "Submitting..." : "Submit Quote"}
               </button>
             </form>
           </div>
