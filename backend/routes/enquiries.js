@@ -544,8 +544,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     });
 
     const responseMessage = normalizedType === "psychic"
-      ? "Thanks! Your question was sent. I will reply by email."
-      : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email.";
+      ? "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP"
+      : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP.";
 
     return res.json({ message: responseMessage });
   } catch (err) {
