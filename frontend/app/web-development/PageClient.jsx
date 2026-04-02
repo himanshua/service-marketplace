@@ -130,9 +130,16 @@ export default function PageClient({ hireLinks = [] }) {
   const safeHireLinks = Array.isArray(hireLinks) ? hireLinks : [];
 
   const [quoteSubmitting, setQuoteSubmitting] = useState(false);
+ const [quoteName, setQuoteName] = useState("");
+  const [quoteEmail, setQuoteEmail] = useState("");
+  const [quotePhone, setQuotePhone] = useState("");
+  const [quoteService, setQuoteService] = useState("");
+  const [quoteBudget, setQuoteBudget] = useState("");
+  const [quoteTimeline, setQuoteTimeline] = useState("");
+  const [quoteMessage, setQuoteMessage] = useState("");
 
-  const submitQuote = useCallback(async (event) => {
-    event?.preventDefault?.();
+  const submitQuote = useCallback(async (e) => {
+    e?.preventDefault?.();
     setQuoteSubmitting(true);
     try {
       // TODO: your API call here
