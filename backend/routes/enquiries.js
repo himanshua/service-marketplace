@@ -489,7 +489,6 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       const customerHtml = `
     <div style="font-family: Arial, sans-serif; line-height:1.6; color:#1f2a44;">
       <h2 style="margin:0 0 10px 0;">${escapeHtml(customerSubject)}</h2>
-      <p>Hi ${escapeHtml(cleanName)},</p>
       <p style="white-space:pre-wrap;">${escapeHtml(customerTextLines.join("\n"))}</p>
       <p style="margin-top:14px; color:#4a6071;">— AheadTerra</p>
     </div>
