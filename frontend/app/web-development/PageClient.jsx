@@ -156,14 +156,11 @@ export default function PageClient({ hireLinks = [] }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          // use known working enquiry type from astrobhai flow
-          enquiryType: "psychic",
-          name,
-          email,
-          phone,
-          message: `[Web Development Lead]
-Service: ${service}
-${message}`,
+          enquiryType: "web-development",
+          name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          message: cleanMessage,
           sourceUrl:
             typeof window !== "undefined"
               ? window.location.href
