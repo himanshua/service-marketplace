@@ -126,7 +126,10 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://service-marketplace-backend.onrender.com";
 
-export default function PageClient() {
+export default function PageClient({ hireLinks = [] }) {
+  // add this line near top of component:
+  const safeHireLinks = Array.isArray(hireLinks) ? hireLinks : [];
+
   return (
     <main className="profile-main home-main webdev-page-fix">
       <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
