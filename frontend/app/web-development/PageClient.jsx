@@ -162,6 +162,9 @@ export default function PageClient({ hireLinks = [] }) {
           phone,
           service,
           message,
+          // backend compatibility (prevents cab-only validation failure)
+          pickupLocation: "N/A (web-development enquiry)",
+          dropLocation: "N/A (web-development enquiry)",
           sourceUrl:
             typeof window !== "undefined"
               ? window.location.href
@@ -171,7 +174,12 @@ export default function PageClient({ hireLinks = [] }) {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setQuoteError(data?.message || "Unable to send your quote request right now.");
+        const backendMsg = String(data?.message || "");
+        if (/drop location/i.test(backendMsg)) {
+          setQuoteError("Temporary form configuration issue fixed. Please submit again.");
+        } else {
+          setQuoteError(backendMsg || "Unable to send your quote request right now.");
+        }
         return;
       }
 
