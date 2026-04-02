@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import "./profile/profile.css";
-import "./globals.css";
-// remove: import "./web-development.css";
+import "../profile/profile.css";
+import "../globals.css";
 
 function hostFromUrl(href, isInternal) {
   if (isInternal) return "aheadterra.com";
