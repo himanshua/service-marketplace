@@ -142,6 +142,10 @@ export default function PageClient({ hireLinks = [] }) {
     const service = String(quoteService || "").trim();
     const message = String(quoteMessage || "").trim();
 
+    const formattedMessage = service
+      ? `Service: ${service}\n\n${message}`
+      : message;
+
     if (!name || name.length < 2) return setQuoteError("Please enter your name.");
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(email)) {
       return setQuoteError("Please enter a valid email.");
@@ -161,7 +165,7 @@ export default function PageClient({ hireLinks = [] }) {
           name,
           email,
           phone,
-          message: `Service: ${service}\n\n${message}`,
+          message: formattedMessage,
           sourceUrl:
             typeof window !== "undefined"
               ? window.location.href
