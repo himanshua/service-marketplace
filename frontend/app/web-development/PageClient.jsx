@@ -386,25 +386,44 @@ export default function PageClient({ hireLinks = [] }) {
           max-width: 100% !important;
         }
 
-        .webdev-row {
+        /* Keep same behavior as home page */
+        .webdev-page-fix .webdev-row {
           display: flex;
-          gap: 0;
+          flex-wrap: wrap; /* important */
           align-items: stretch;
         }
 
-        .webdev-image-col {
-          min-width: 300px;
-          max-width: 300px;
-          width: 300px;
+        /* Remove fixed desktop lock that causes mobile cut */
+        .webdev-page-fix .webdev-image-col {
+          min-width: 0 !important;
+          max-width: none !important;
+          width: auto !important;
           padding: 0 !important;
         }
 
+        .webdev-page-fix .home-content-col {
+          min-width: 0 !important;
+          overflow: visible !important;
+        }
+
+        .webdev-page-fix .home-content-col h1,
+        .webdev-page-fix .home-content-col h2,
+        .webdev-page-fix .home-content-col h3,
+        .webdev-page-fix .home-content-col p,
+        .webdev-page-fix .home-content-col li {
+          white-space: normal !important;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+
         @media (max-width: 900px) {
-          .webdev-row {
+          .webdev-page-fix .webdev-row {
             display: block;
           }
 
-          .webdev-image-col {
+          .webdev-page-fix .home-image-col,
+          .webdev-page-fix .home-content-col,
+          .webdev-page-fix .webdev-image-col {
             width: 100% !important;
             min-width: 100% !important;
             max-width: 100% !important;
