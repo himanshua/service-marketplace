@@ -45,7 +45,9 @@ export const metadata = {
       { url: "https://aheadterra.com/images/mars-valley.jpg", width: 1200, height: 630, alt: "Visit the Mars Valley poster" },
       { url: "https://aheadterra.com/images/mars-spacecraft.jpg", width: 1200, height: 630, alt: "Mars mission spacecraft" },
       { url: "https://aheadterra.com/images/jyotisha-topics.jpg", width: 1200, height: 630, alt: "Jyotisha topics overview" },
-      { url: "https://aheadterra.com/images/nakshatra-wheel.png", width: 1200, height: 630, alt: "27 Nakshatra wheel" }
+      { url: "https://aheadterra.com/images/nakshatra-wheel.png", width: 1200, height: 630, alt: "27 Nakshatra wheel" },
+      { url: "https://aheadterra.com/images/Ganesha1.JPG", width: 1200, height: 630, alt: "Beej Mantra welcome art" }
+
     ]
   },
   twitter: {
@@ -71,7 +73,9 @@ export const metadata = {
       "https://aheadterra.com/images/mars-valley.jpg",
       "https://aheadterra.com/images/mars-spacecraft.jpg",
       "https://aheadterra.com/images/jyotisha-topics.jpg",
-      "https://aheadterra.com/images/nakshatra-wheel.png"
+      "https://aheadterra.com/images/nakshatra-wheel.png",
+      "https://aheadterra.com/images/Ganesha1.JPG",
+
     ]
   }
 };
