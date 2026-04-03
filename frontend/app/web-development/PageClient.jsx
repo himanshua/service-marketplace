@@ -3,6 +3,10 @@
 import { useCallback, useState } from "react";
 import "../profile/profile.css";
 import "../globals.css";
+import UniversalShareBar from "../components/UniversalShareBar";
+import { shareItems } from "../share/data";
+
+const shareChoices = Object.keys(shareItems);
 
 function hostFromUrl(href, isInternal) {
   if (isInternal) return "aheadterra.com";
@@ -205,6 +209,25 @@ export default function PageClient({ hireLinks = [] }) {
           </div>
 
           <div className="home-content-col">
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+              <div style={{ textAlign: "right" }}>
+                <p style={{ margin: "0 0 6px 0", fontSize: 16, color: "#1f2a44" }}>
+                  Share Terra with someone who’d love web development support:
+                </p>
+                <UniversalShareBar
+                  shareChoices={shareChoices}
+                  shareImages={shareItems}
+                  shareBaseUrl="https://aheadterra.com/share"
+                />
+                <p style={{ margin: "8px 0 0 0", fontSize: 14, color: "#374045" }}>
+                  Contact:{" "}
+                  <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>
+                    Email Himanshu
+                  </a>
+                </p>
+              </div>
+            </div>
+
             <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
             <p>
               <strong>Build your next web app with an experienced B.Tech + M.Tech computer science engineer.</strong>
