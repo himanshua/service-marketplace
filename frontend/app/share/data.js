@@ -304,4 +304,16 @@ export const shareItems = {
     slug: "faq",
   },
 
+  "web-development": {
+    label: "Web Development",
+    title: "Himanshu Tiwari: MERN/Next.js Developer",
+    description:
+      "Hire Himanshu Tiwari for MERN, Next.js, Node.js, SEO, deployment, and long-term web app support.",
+    image: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+    ogImage: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "web-development",
+    body: "Web Development services by Himanshu Tiwari at AheadTerra.",
+  },
 };

@@ -6,7 +6,11 @@ import "../globals.css";
 import UniversalShareBar from "../components/UniversalShareBar";
 import { shareItems } from "../share/data";
 
-const shareChoices = Object.keys(shareItems);
+const WEBDEV_SHARE_KEY = "web-development"; // must match key in ../share/data
+const webDevShareItems = shareItems?.[WEBDEV_SHARE_KEY]
+  ? { [WEBDEV_SHARE_KEY]: shareItems[WEBDEV_SHARE_KEY] }
+  : {};
+const shareChoices = Object.keys(webDevShareItems);
 
 function hostFromUrl(href, isInternal) {
   if (isInternal) return "aheadterra.com";
@@ -216,7 +220,7 @@ export default function PageClient({ hireLinks = [] }) {
                 </p>
                 <UniversalShareBar
                   shareChoices={shareChoices}
-                  shareImages={shareItems}
+                  shareImages={webDevShareItems}
                   shareBaseUrl="https://aheadterra.com/share"
                 />
                 <p style={{ margin: "8px 0 0 0", fontSize: 14, color: "#374045" }}>
