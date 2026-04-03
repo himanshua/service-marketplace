@@ -297,8 +297,18 @@ export default function PageClient({ hireLinks = [] }) {
         </div>
 
         <div className="home-row webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
+            <img
+              src="/images/Himanshu-Tiwari.png"
+              alt="Himanshu Tiwari - Project Quote"
+              className="home-hero-image"
+              style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
+            />
+          </div>
+
           <div className="home-content-col">
-            <h2>Get a Project Quote</h2>
+            <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
+            <h3>Get a Project Quote</h3>
             <p>
               Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
             </p>
@@ -366,8 +376,18 @@ export default function PageClient({ hireLinks = [] }) {
         </div>
 
         <div className="home-row webdev-row" style={{ background: "#f3f4f6" }}>
+          <div className="home-image-col webdev-image-col">
+            <img
+              src="/images/webdeveloper1.jpeg"
+              alt="Web Development FAQ"
+              className="home-hero-image"
+              style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
+            />
+          </div>
+
           <div className="home-content-col">
-            <h2>Web Development FAQ</h2>
+            <h2>Himanshu Tiwari: MERN/Next.js Developer</h2>
+            <h3>Web Development FAQ</h3>
             <div style={{ display: "grid", gap: 10 }}>
               {WEB_DEV_FAQS.map((item, idx) => (
                 <div key={`${item.q}-${idx}`} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 12 }}>
