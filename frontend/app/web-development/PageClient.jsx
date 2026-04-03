@@ -469,6 +469,7 @@ export default function PageClient({ hireLinks = [] }) {
             min-width: 32% !important;
             width: 32% !important;
             padding: 0 !important;
+            overflow: hidden !important; /* prevent jump out */
           }
 
           .webdev-page-fix .webdev-row .home-content-col {
@@ -480,10 +481,12 @@ export default function PageClient({ hireLinks = [] }) {
             padding: 24px 28px !important;
           }
 
+          /* FIX: do not force cover+100% height */
           .webdev-page-fix .webdev-row .webdev-image-col img {
             width: 100% !important;
-            height: 100% !important;
-            object-fit: cover !important;
+            max-width: 100% !important;
+            height: auto !important;
+            object-fit: contain !important;
             display: block;
           }
         }
