@@ -154,7 +154,7 @@ export default function PageClient({ hireLinks = [] }) {
 
       setQuoteSubmitting(true);
       try {
-        const res = await fetch(`${API}/api/quotes`, {
+        const res = await fetch(`${API}/api/enquiries`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -165,13 +165,12 @@ export default function PageClient({ hireLinks = [] }) {
             budget: quoteBudget.trim(),
             timeline: quoteTimeline.trim(),
             message: quoteMessage.trim(),
+            source: "web-development",
           }),
         });
 
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data?.message || "Unable to submit quote right now.");
-        }
+        if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`);
 
         setQuoteNotice(data?.message || "Quote request submitted successfully.");
         setQuoteName("");
