@@ -46,6 +46,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
   try {
     const {
       enquiryType,
+      source, // add this
       name,
       phone,
       email,
@@ -64,7 +65,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       sourceUrl,
     } = req.body || {};
 
-    const cleanType = String(enquiryType || "car").trim().toLowerCase();
+    // fallback order: enquiryType -> source -> "car"
+    const cleanType = String(enquiryType || source || "car").trim().toLowerCase();
     const cleanName = String(name || "").trim();
     const cleanPhone = String(phone || "").trim();
     const cleanEmail = String(email || "").trim();

@@ -158,6 +158,7 @@ export default function PageClient({ hireLinks = [] }) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            enquiryType: "webdev",
             name: quoteName.trim(),
             email: quoteEmail.trim(),
             phone: quotePhone.trim(),
