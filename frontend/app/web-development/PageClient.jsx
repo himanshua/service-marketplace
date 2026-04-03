@@ -347,6 +347,9 @@ export default function PageClient({ hireLinks = [] }) {
                   <option>Google Apps Script Automation</option>
                   <option>Data Scraping / PhantomJS Automation</option>
                   <option>Maintenance / SEO / Performance</option>
+                  <option>Other Software Development</option>
+                  <option>General Consultation</option>
+                  <option>Other</option>
                 </select>
               </label>
 
