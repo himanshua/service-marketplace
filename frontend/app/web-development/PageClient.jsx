@@ -416,25 +416,43 @@ export default function PageClient({ hireLinks = [] }) {
           word-break: break-word;
         }
 
+        /* Strong fix: prevent right-side clipping */
+        .webdev-page-fix .webdev-row,
+        .webdev-page-fix .home-content-col {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 0 !important;
+          box-sizing: border-box !important;
+          overflow: visible !important;
+        }
+
+        .webdev-page-fix .home-content-col h1,
+        .webdev-page-fix .home-content-col h2,
+        .webdev-page-fix .home-content-col h3,
+        .webdev-page-fix .home-content-col p,
+        .webdev-page-fix .home-content-col li {
+          text-align: left !important;
+          white-space: normal !important;
+          word-break: break-word !important;
+          overflow-wrap: anywhere !important;
+          text-overflow: clip !important;
+          overflow: visible !important;
+          height: auto !important;
+          max-width: 100% !important;
+        }
+
         @media (max-width: 900px) {
           .webdev-page-fix .webdev-row {
-            display: block;
+            display: block !important;
           }
 
-          .webdev-page-fix .home-image-col,
-          .webdev-page-fix .home-content-col,
-          .webdev-page-fix .webdev-image-col {
-            width: 100% !important;
-            min-width: 100% !important;
-            max-width: 100% !important;
+          .webdev-page-fix .home-content-col {
+            padding: 14px 16px !important;
           }
 
-          .webdev-page-fix [style*="50%"],
-          .webdev-page-fix [style*="49%"],
-          .webdev-page-fix [style*="48%"] {
-            width: 100% !important;
-            max-width: 100% !important;
-            flex: 1 1 100% !important;
+          .webdev-page-fix .home-content-col h2 {
+            font-size: 34px !important; /* reduce oversized heading on mobile */
+            line-height: 1.2 !important;
           }
         }
       `}</style>
