@@ -305,10 +305,9 @@ export const shareItems = {
   },
 
   "web-development": {
-    label: "Web Development",
+    label: "Web Dev - Main",
     title: "Himanshu Tiwari: MERN/Next.js Developer",
-    description:
-      "Hire Himanshu Tiwari for MERN, Next.js, Node.js, SEO, deployment, and long-term web app support.",
+    description: "MERN, Next.js, Node.js, SEO, deployment support.",
     image: "https://aheadterra.com/images/Himanshu-Tiwari.png",
     ogImage: "https://aheadterra.com/images/Himanshu-Tiwari.png",
     ogWidth: 1200,
@@ -316,4 +315,30 @@ export const shareItems = {
     slug: "web-development",
     body: "Web Development services by Himanshu Tiwari at AheadTerra.",
   },
+
+  "web-development-2": {
+    label: "Web Dev - Services",
+    title: "React + Node.js Full-Stack Delivery",
+    description: "Reusable UI, APIs, auth, DB, production-ready apps.",
+    image: "https://aheadterra.com/images/webdeveloper1.jpeg",
+    ogImage: "https://aheadterra.com/images/webdeveloper1.jpeg",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "web-development-2",
+    body: "Full-stack React + Node.js development support.",
+  },
+
+  "web-development-3": {
+    label: "Web Dev - SEO/Performance",
+    title: "Vercel, SEO, Performance Support",
+    description: "Deployments, Core Web Vitals, long-term maintenance.",
+    image: "https://aheadterra.com/images/career.jpg",
+    ogImage: "https://aheadterra.com/images/career.jpg",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "web-development-3",
+    body: "Vercel deployment, technical SEO, and scaling support.",
+  },
+
+  // ...existing code...
 };
