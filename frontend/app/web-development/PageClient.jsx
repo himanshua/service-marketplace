@@ -6,10 +6,17 @@ import "../globals.css";
 import UniversalShareBar from "../components/UniversalShareBar";
 import { shareItems } from "../share/data";
 
-const WEBDEV_SHARE_KEY = "web-development"; // must match key in ../share/data
-const webDevShareItems = shareItems?.[WEBDEV_SHARE_KEY]
-  ? { [WEBDEV_SHARE_KEY]: shareItems[WEBDEV_SHARE_KEY] }
-  : {};
+const WEBDEV_SHARE_KEYS = [
+  "web-development",
+  "web-development-2",
+  "web-development-3",
+];
+
+const webDevShareItems = WEBDEV_SHARE_KEYS.reduce((acc, key) => {
+  if (shareItems?.[key]) acc[key] = shareItems[key];
+  return acc;
+}, {});
+
 const shareChoices = Object.keys(webDevShareItems);
 
 function hostFromUrl(href, isInternal) {
