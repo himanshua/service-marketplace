@@ -455,6 +455,52 @@ export default function PageClient({ hireLinks = [] }) {
             line-height: 1.2 !important;
           }
         }
+
+        /* Desktop/Laptop: make left column narrower, right wider */
+        @media (min-width: 901px) {
+          .webdev-page-fix .webdev-row {
+            display: flex !important;
+            align-items: stretch;
+          }
+
+          .webdev-page-fix .webdev-row .webdev-image-col {
+            flex: 0 0 32% !important;
+            max-width: 32% !important;
+            min-width: 32% !important;
+            width: 32% !important;
+            padding: 0 !important;
+          }
+
+          .webdev-page-fix .webdev-row .home-content-col {
+            flex: 0 0 68% !important;
+            max-width: 68% !important;
+            min-width: 0 !important;
+            width: 68% !important;
+            box-sizing: border-box;
+            padding: 24px 28px !important;
+          }
+
+          .webdev-page-fix .webdev-row .webdev-image-col img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            display: block;
+          }
+        }
+
+        /* Mobile stays stacked */
+        @media (max-width: 900px) {
+          .webdev-page-fix .webdev-row {
+            display: block !important;
+          }
+
+          .webdev-page-fix .webdev-row .webdev-image-col,
+          .webdev-page-fix .webdev-row .home-content-col {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 100% !important;
+          }
+        }
       `}</style>
     </main>
   );
