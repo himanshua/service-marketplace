@@ -386,14 +386,12 @@ export default function PageClient({ hireLinks = [] }) {
           max-width: 100% !important;
         }
 
-        /* Keep same behavior as home page */
         .webdev-page-fix .webdev-row {
           display: flex;
-          flex-wrap: wrap; /* important */
+          flex-wrap: wrap;
           align-items: stretch;
         }
 
-        /* Remove fixed desktop lock that causes mobile cut */
         .webdev-page-fix .webdev-image-col {
           min-width: 0 !important;
           max-width: none !important;
@@ -404,26 +402,7 @@ export default function PageClient({ hireLinks = [] }) {
         .webdev-page-fix .home-content-col {
           min-width: 0 !important;
           overflow: visible !important;
-        }
-
-        .webdev-page-fix .home-content-col h1,
-        .webdev-page-fix .home-content-col h2,
-        .webdev-page-fix .home-content-col h3,
-        .webdev-page-fix .home-content-col p,
-        .webdev-page-fix .home-content-col li {
-          white-space: normal !important;
-          overflow-wrap: anywhere;
-          word-break: break-word;
-        }
-
-        /* Strong fix: prevent right-side clipping */
-        .webdev-page-fix .webdev-row,
-        .webdev-page-fix .home-content-col {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
           box-sizing: border-box !important;
-          overflow: visible !important;
         }
 
         .webdev-page-fix .home-content-col h1,
@@ -435,28 +414,10 @@ export default function PageClient({ hireLinks = [] }) {
           white-space: normal !important;
           word-break: break-word !important;
           overflow-wrap: anywhere !important;
-          text-overflow: clip !important;
-          overflow: visible !important;
-          height: auto !important;
           max-width: 100% !important;
         }
 
-        @media (max-width: 900px) {
-          .webdev-page-fix .webdev-row {
-            display: block !important;
-          }
-
-          .webdev-page-fix .home-content-col {
-            padding: 14px 16px !important;
-          }
-
-          .webdev-page-fix .home-content-col h2 {
-            font-size: 34px !important; /* reduce oversized heading on mobile */
-            line-height: 1.2 !important;
-          }
-        }
-
-        /* Desktop/Laptop: make left column narrower, right wider */
+        /* Desktop: closer to home page proportions */
         @media (min-width: 901px) {
           .webdev-page-fix .webdev-row {
             display: flex !important;
@@ -464,24 +425,22 @@ export default function PageClient({ hireLinks = [] }) {
           }
 
           .webdev-page-fix .webdev-row .webdev-image-col {
-            flex: 0 0 32% !important;
-            max-width: 32% !important;
-            min-width: 32% !important;
-            width: 32% !important;
-            padding: 0 !important;
-            overflow: hidden !important; /* prevent jump out */
+            flex: 0 0 26% !important;
+            width: 26% !important;
+            max-width: 26% !important;
+            min-width: 26% !important;
+            overflow: hidden !important;
           }
 
-          .webdev-page-fix .webdev-row .home-content-col {
-            flex: 0 0 68% !important;
-            max-width: 68% !important;
+          /* apply only when image column exists before content */
+          .webdev-page-fix .webdev-row .webdev-image-col + .home-content-col {
+            flex: 0 0 74% !important;
+            width: 74% !important;
+            max-width: 74% !important;
             min-width: 0 !important;
-            width: 68% !important;
-            box-sizing: border-box;
             padding: 24px 28px !important;
           }
 
-          /* FIX: do not force cover+100% height */
           .webdev-page-fix .webdev-row .webdev-image-col img {
             width: 100% !important;
             max-width: 100% !important;
@@ -491,7 +450,7 @@ export default function PageClient({ hireLinks = [] }) {
           }
         }
 
-        /* Mobile stays stacked */
+        /* Mobile */
         @media (max-width: 900px) {
           .webdev-page-fix .webdev-row {
             display: block !important;
@@ -502,6 +461,15 @@ export default function PageClient({ hireLinks = [] }) {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 100% !important;
+          }
+
+          .webdev-page-fix .home-content-col {
+            padding: 14px 16px !important;
+          }
+
+          .webdev-page-fix .home-content-col h2 {
+            font-size: 34px !important;
+            line-height: 1.2 !important;
           }
         }
       `}</style>
