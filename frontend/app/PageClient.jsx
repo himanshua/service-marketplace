@@ -14,12 +14,24 @@ import { HomeRow } from "./components/HomeRow";
 
 const shareChoices = Object.keys(shareItems);
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://service-marketplace-backend.onrender.com";
+
+const WHATSAPP_URL =
+  process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+
+const UPI_URL =
+  process.env.NEXT_PUBLIC_UPI_URL || "https://upi.pe/9336254564.1@hdfc";
+
+const PAYPAL_URL =
+  process.env.NEXT_PUBLIC_PAYPAL_URL ||
+  "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
 
 const REMINDER_INITIAL_DELAY = 6000;
 const REMINDER_SNOOZE_DELAY = 60000;
 
-export default function PageClient() {
+export default function PageClient(props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
@@ -1299,7 +1311,7 @@ Believe in yourself - success is within your reach!
     </li>
     <li>
       <a
-        href="https://barbarapijan.com/bpa/Graha/Guru/1Guru_main_page.htm"
+        href="https://barbarapijan.com/bpa/Guru/1Guru_main_page.htm"
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -1379,7 +1391,7 @@ Believe in yourself - success is within your reach!
   }}
 >
    <h2 style={{ textAlign: "" }}>
-    <Link href="#himanshu-section">
+    <Link href="# himanshu-section">
       <span style={{ color: "#1976d2", textDecoration: "underline" }}>
         Who is Himanshu Tiwari? 
       </span>
