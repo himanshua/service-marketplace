@@ -363,6 +363,73 @@ export default function PageClient(props) {
               <p style={{ margin: "8px 0 0 0", fontSize: 14, color: "#374045" }}>
                 Contact: <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>Email Himanshu</a>
               </p>
+
+<div
+  style={{
+    marginTop: 10,
+    display: "inline-flex",
+    flexDirection: "column",
+    gap: 8,
+    alignItems: "stretch",
+    padding: 10,
+    borderRadius: 12,
+    border: "1px solid #d6e4f0",
+    background: "linear-gradient(180deg,#ffffff,#f7fbff)",
+    minWidth: 260,
+  }}
+>
+  <a
+    href={WHATSAPP_URL}
+    target="_blank"
+    rel="noopener noreferrer"
+    style={{
+      textDecoration: "none",
+      background: "#25D366",
+      color: "#fff",
+      fontWeight: 700,
+      textAlign: "center",
+      padding: "10px 12px",
+      borderRadius: 10,
+    }}
+  >
+    WhatsApp: Chat now for reading/answers
+  </a>
+
+  <a
+    href={UPI_URL}
+    target="_blank"
+    rel="noopener noreferrer"
+    style={{
+      textDecoration: "none",
+      background: "#0d47a1",
+      color: "#fff",
+      fontWeight: 700,
+      textAlign: "center",
+      padding: "9px 12px",
+      borderRadius: 10,
+    }}
+  >
+    Secure your Reading/Chat (₹1,001 UPI)
+  </a>
+
+  <a
+    href={PAYPAL_URL}
+    target="_blank"
+    rel="noopener noreferrer"
+    style={{
+      textDecoration: "none",
+      background: "#fff",
+      color: "#0d47a1",
+      fontWeight: 700,
+      textAlign: "center",
+      padding: "9px 12px",
+      borderRadius: 10,
+      border: "1px solid #b9cde4",
+    }}
+  >
+    Or pay $11 USD (PayPal)
+  </a>
+</div>
             </div>
           </div>
           <h2>Beej Mantra</h2>
@@ -1043,7 +1110,7 @@ Believe in yourself - success is within your reach!
       Fiverr Profile
     </a>
     <a
-      href="https://www.youtube.com/@himanshutiwari8855"
+      href="https://www.youtube.com/@ himanshutiwari8855"
       target="_blank"
       rel="noopener noreferrer"
       className="profile-btn profile-btn-outline"
