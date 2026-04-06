@@ -406,7 +406,7 @@ export default function PageClient(props) {
   </a>
 
   <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-    <FaUniversity size={16} /> Secure Your Reading/Chat (₹1,001 UPI)
+    <FaRupeeSign size={16} /> Secure Your Reading/Chat (₹1,001 UPI)
   </a>
 
   <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, border: "1px solid #b9cde4", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
