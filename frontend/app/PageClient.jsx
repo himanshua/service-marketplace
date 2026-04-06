@@ -11,6 +11,7 @@ import { shareItems } from "./share/data";
 import FAQAccordion from "./components/FAQAccordion";
 import Testimonial from "./components/Testimonial";
 import { HomeRow } from "./components/HomeRow";
+import { FaWhatsapp, FaPaypal, FaPhoneAlt, FaSms, FaUniversity } from "react-icons/fa";
 
 const shareChoices = Object.keys(shareItems);
 
@@ -388,28 +389,28 @@ export default function PageClient(props) {
     background: "linear-gradient(180deg,#ffffff,#f7fbff)",
   }}
 >
-  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#25D366", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    Chat Now for Reading/Immediate Answers
+  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#25D366", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <FaWhatsapp size={18} /> Chat Now for Reading/Immediate Answers
   </a>
 
-  <a href={WHATSAPP_CALL_URL} style={{ textDecoration: "none", background: "#128C7E", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    WhatsApp Call for Reading/Immediate Answers
+  <a href={WHATSAPP_CALL_URL} style={{ textDecoration: "none", background: "#128C7E", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <FaWhatsapp size={18} /> <FaPhoneAlt size={14} /> WhatsApp Call for Reading
   </a>
 
-  <a href={SMS_URL} style={{ textDecoration: "none", background: "#455a64", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    SMS for Reading/Quick Reply
+  <a href={SMS_URL} style={{ textDecoration: "none", background: "#455a64", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <FaSms size={16} /> SMS for Reading/Quick Reply
   </a>
 
-  <a href={CALL_URL} style={{ textDecoration: "none", background: "#1565c0", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    Direct Call for Reading/Immediate Answers
+  <a href={CALL_URL} style={{ textDecoration: "none", background: "#1565c0", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <FaPhoneAlt size={15} /> Direct Call for Reading
   </a>
 
-  <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    Secure Your Reading/Chat (₹1,001 UPI)
+  <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <FaUniversity size={16} /> Secure Your Reading/Chat (₹1,001 UPI)
   </a>
 
-  <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10, border: "1px solid #b9cde4" }}>
-    Secure Your Reading/Chat ($11 PayPal)
+  <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, border: "1px solid #b9cde4", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <FaPaypal size={18} /> Secure Your Reading/Chat ($11 PayPal)
   </a>
 </div>
             </div>
