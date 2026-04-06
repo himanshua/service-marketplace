@@ -378,39 +378,38 @@ export default function PageClient(props) {
 <div
   style={{
     marginTop: 10,
-    display: "inline-flex",
-    flexDirection: "column",
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
     gap: 8,
-    alignItems: "stretch",
+    width: "min(100%, 760px)",
     padding: 10,
     borderRadius: 12,
     border: "1px solid #d6e4f0",
     background: "linear-gradient(180deg,#ffffff,#f7fbff)",
-    minWidth: 260,
   }}
 >
   <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#25D366", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
     WhatsApp Chat
   </a>
 
-  <a href={WHATSAPP_CALL_URL} style={{ textDecoration: "none", background: "#128C7E", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
-    WhatsApp Call (open app)
+  <a href={WHATSAPP_CALL_URL} style={{ textDecoration: "none", background: "#128C7E", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
+    WhatsApp Call
   </a>
 
-  <a href={SMS_URL} style={{ textDecoration: "none", background: "#455a64", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
+  <a href={SMS_URL} style={{ textDecoration: "none", background: "#455a64", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
     SMS Text
   </a>
 
-  <a href={CALL_URL} style={{ textDecoration: "none", background: "#1565c0", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
+  <a href={CALL_URL} style={{ textDecoration: "none", background: "#1565c0", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
     Call now: +91 9336254564
   </a>
 
-  <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
-    Secure your Reading/Chat (₹1,001 UPI)
+  <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
+    ₹1,001 UPI
   </a>
 
-  <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10, border: "1px solid #b9cde4" }}>
-    Or pay $11 USD (PayPal)
+  <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10, border: "1px solid #b9cde4" }}>
+    $11 PayPal
   </a>
 </div>
             </div>
