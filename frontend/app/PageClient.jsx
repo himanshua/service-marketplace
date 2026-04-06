@@ -33,8 +33,7 @@ const SMS_URL =
 const CALL_URL =
   process.env.NEXT_PUBLIC_CALL_URL || "tel:+919336254564";
 
-const UPI_URL =
-  process.env.NEXT_PUBLIC_UPI_URL || "https://aheadterra.com/pay/upi";
+const UPI_URL = "https://aheadterra.com/pay/upi";
 
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
