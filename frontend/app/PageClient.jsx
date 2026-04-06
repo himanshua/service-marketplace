@@ -21,6 +21,17 @@ const API =
 const WHATSAPP_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
 
+const WHATSAPP_CALL_URL =
+  process.env.NEXT_PUBLIC_WHATSAPP_CALL_URL ||
+  "whatsapp://send?phone=919336254564&text=Hi%20Himanshu%2C%20please%20call%20me%20for%20a%20reading.";
+
+const SMS_URL =
+  process.env.NEXT_PUBLIC_SMS_URL ||
+  "sms:+919336254564?body=Hi%20Himanshu%2C%20I%20want%20a%20reading.";
+
+const CALL_URL =
+  process.env.NEXT_PUBLIC_CALL_URL || "tel:+919336254564";
+
 const UPI_URL =
   process.env.NEXT_PUBLIC_UPI_URL || "https://upi.pe/9336254564.1@hdfc";
 
@@ -378,55 +389,27 @@ export default function PageClient(props) {
     minWidth: 260,
   }}
 >
-  <a
-    href={WHATSAPP_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    style={{
-      textDecoration: "none",
-      background: "#25D366",
-      color: "#fff",
-      fontWeight: 700,
-      textAlign: "center",
-      padding: "10px 12px",
-      borderRadius: 10,
-    }}
-  >
-    WhatsApp: Chat now for reading/answers
+  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#25D366", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
+    WhatsApp Chat
   </a>
 
-  <a
-    href={UPI_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    style={{
-      textDecoration: "none",
-      background: "#0d47a1",
-      color: "#fff",
-      fontWeight: 700,
-      textAlign: "center",
-      padding: "9px 12px",
-      borderRadius: 10,
-    }}
-  >
+  <a href={WHATSAPP_CALL_URL} style={{ textDecoration: "none", background: "#128C7E", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
+    WhatsApp Call (open app)
+  </a>
+
+  <a href={SMS_URL} style={{ textDecoration: "none", background: "#455a64", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
+    SMS Text
+  </a>
+
+  <a href={CALL_URL} style={{ textDecoration: "none", background: "#1565c0", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
+    Call now: +91 9336254564
+  </a>
+
+  <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10 }}>
     Secure your Reading/Chat (₹1,001 UPI)
   </a>
 
-  <a
-    href={PAYPAL_URL}
-    target="_blank"
-    rel="noopener noreferrer"
-    style={{
-      textDecoration: "none",
-      background: "#fff",
-      color: "#0d47a1",
-      fontWeight: 700,
-      textAlign: "center",
-      padding: "9px 12px",
-      borderRadius: 10,
-      border: "1px solid #b9cde4",
-    }}
-  >
+  <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 700, textAlign: "center", padding: "9px 12px", borderRadius: 10, border: "1px solid #b9cde4" }}>
     Or pay $11 USD (PayPal)
   </a>
 </div>
