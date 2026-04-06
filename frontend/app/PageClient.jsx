@@ -389,27 +389,27 @@ export default function PageClient(props) {
   }}
 >
   <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#25D366", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    WhatsApp Chat
+    Chat Now for Reading/Immediate Answers
   </a>
 
   <a href={WHATSAPP_CALL_URL} style={{ textDecoration: "none", background: "#128C7E", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    WhatsApp Call
+    WhatsApp Call for Reading/Immediate Answers
   </a>
 
   <a href={SMS_URL} style={{ textDecoration: "none", background: "#455a64", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    SMS Text
+    SMS for Reading/Quick Reply
   </a>
 
   <a href={CALL_URL} style={{ textDecoration: "none", background: "#1565c0", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    Call now: +91 9336254564
+    Direct Call for Reading/Immediate Answers
   </a>
 
   <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10 }}>
-    ₹1,001 UPI
+    Secure Your Reading/Chat (₹1,001 UPI)
   </a>
 
   <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 700, textAlign: "center", padding: "10px 12px", borderRadius: 10, border: "1px solid #b9cde4" }}>
-    $11 PayPal
+    Secure Your Reading/Chat ($11 PayPal)
   </a>
 </div>
             </div>
