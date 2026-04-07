@@ -340,5 +340,29 @@ export const shareItems = {
     body: "Vercel deployment, technical SEO, and scaling support.",
   },
 
+  "real-estate": {
+    label: "Real Estate Demo",
+    title: "Real Estate Website Demo | Terra Enterprises",
+    description: "Property website demo with WhatsApp lead flow and quick launch support.",
+    image: "https://aheadterra.com/images/realestate1.JPG",
+    ogImage: "https://aheadterra.com/images/realestate1.JPG",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "real-estate",
+    body: "Get a real estate website demo from Terra Enterprises.",
+  },
+
+  "real-estate-2": {
+    label: "Real Estate Services",
+    title: "Web Solutions for Brokers & Builders",
+    description: "Lead-focused pages for brokers, builders, and consultants.",
+    image: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+    ogImage: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "real-estate-2",
+    body: "High-conversion property service pages with WhatsApp CTA.",
+  },
+
   // ...existing code...
 };

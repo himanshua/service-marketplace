@@ -1,4 +1,15 @@
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+import UniversalShareBar from "../components/UniversalShareBar";
+import { shareItems } from "../share/data";
+
+const REAL_ESTATE_SHARE_KEYS = ["real-estate", "real-estate-2"];
+
+const realEstateShareItems = REAL_ESTATE_SHARE_KEYS.reduce((acc, key) => {
+  if (shareItems?.[key]) acc[key] = shareItems[key];
+  return acc;
+}, {});
+
+const shareChoices = Object.keys(realEstateShareItems);
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -50,6 +61,19 @@ export default function RealEstatePage() {
           </div>
 
           <div className="home-content-col">
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
+              <div style={{ textAlign: "right" }}>
+                <p style={{ margin: "0 0 6px 0", fontSize: 15, color: "#1f2a44" }}>
+                  Share this real-estate website demo:
+                </p>
+                <UniversalShareBar
+                  shareChoices={shareChoices}
+                  shareImages={realEstateShareItems}
+                  shareBaseUrl="https://aheadterra.com/share"
+                />
+              </div>
+            </div>
+
             <h1 style={{ margin: "2px 0 10px", color: "#27304a" }}>Terra Enterprises</h1>
             <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
               <strong>Himanshu Tiwari</strong> (B.Tech/M.Tech)
