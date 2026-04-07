@@ -37,71 +37,103 @@ export const metadata = {
 
 export default function RealEstatePage() {
   return (
-    <main className="home-main" style={{ maxWidth: 740, margin: "28px auto", padding: "0 14px" }}>
-      <section
-        style={{
-          background: "#fff",
-          border: "1px solid #cbd6e2",
-          borderRadius: 14,
-          padding: 18,
-          boxShadow: "0 4px 10px rgba(0,0,0,0.08)",
-          textAlign: "center",
-        }}
-      >
-        <img
-          src="/images/realestate1.JPG"
-          alt="Real estate website demo"
-          style={{ width: "100%", borderRadius: 10, display: "block" }}
-        />
+    <main className="home-main" style={{ margin: "18px auto", padding: "0 6px" }}>
+      <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
+        <div className="home-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
+          <div className="home-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
+            <img
+              src="/images/realestate1.JPG"
+              alt="Real estate website demo"
+              className="home-hero-image"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", margin: 0 }}
+            />
+          </div>
 
-        <h1 style={{ margin: "18px 0 8px", color: "#27304a" }}>Terra Enterprises</h1>
-        <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-          <strong>Himanshu Tiwari</strong> (B.Tech/M.Tech)
-          <br />
-          Full Stack Developer | 15+ Years Experience
-        </p>
+          <div className="home-content-col">
+            <h1 style={{ margin: "2px 0 10px", color: "#27304a" }}>Terra Enterprises</h1>
+            <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
+              <strong>Himanshu Tiwari</strong> (B.Tech/M.Tech)
+              <br />
+              Full Stack Developer | 15+ Years Experience
+            </p>
 
-        <p style={{ color: "#2a3558", lineHeight: 1.7, marginTop: 0 }}>
-          Launch a website like this for your property business and start capturing qualified buyer and seller leads
-          directly on WhatsApp.
-        </p>
+            <p style={{ color: "#2a3558", lineHeight: 1.7 }}>
+              Get a website like this for your property business and start receiving hot leads on WhatsApp from day one.
+            </p>
 
-        <p style={{ color: "#2a3558", lineHeight: 1.7, marginTop: 0 }}>
-          Ideal for builders, brokers, and rental consultants who want clean listings, quick inquiry flow, and strong
-          local-brand trust.
-        </p>
+            <h3 style={{ marginBottom: 8 }}>What you get</h3>
+            <ul style={{ marginTop: 0, lineHeight: 1.65, color: "#24324a" }}>
+              <li>Professional property showcase pages for buy/sell/rent</li>
+              <li>Direct WhatsApp inquiry flow for instant response</li>
+              <li>Fast, mobile-first design with local SEO-ready structure</li>
+            </ul>
 
-        <a
-          href="https://wa.me/919336254564"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: "inline-block",
-            padding: "12px 24px",
-            background: "#25D366",
-            color: "#fff",
-            textDecoration: "none",
-            borderRadius: 8,
-            fontWeight: 700,
-            marginTop: 8,
-          }}
-        >
-          Chat on WhatsApp Now
-        </a>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10 }}>
+              <a
+                href="https://wa.me/919336254564"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-block",
+                  padding: "11px 18px",
+                  background: "#25D366",
+                  color: "#fff",
+                  textDecoration: "none",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                }}
+              >
+                Chat on WhatsApp Now
+              </a>
 
-        <p style={{ margin: "16px 0 0" }}>
-          <a
-            href="/pay/upi"
-            style={{ color: "#1976d2", textDecoration: "none", fontWeight: 600 }}
-          >
-            Pay ₹1,001 Advance
-          </a>
-        </p>
+              <a
+                href="/pay/upi"
+                style={{
+                  display: "inline-block",
+                  padding: "11px 18px",
+                  background: "#e8f1ff",
+                  color: "#0f4aa2",
+                  textDecoration: "none",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  border: "1px solid #bfd5ff",
+                }}
+              >
+                Pay ₹1,001 Advance
+              </a>
+            </div>
 
-        <p style={{ margin: "14px 0 0", fontSize: 12, color: "#6c778f" }}>
-          GSTIN: 09AIIPT4568L2ZC | aheadterra.com
-        </p>
-      </section>
+            <p style={{ margin: "14px 0 0", fontSize: 12, color: "#6c778f" }}>
+              GSTIN: 09AIIPT4568L2ZC | aheadterra.com
+            </p>
+          </div>
+        </div>
+
+        <div className="home-row" style={{ background: "#f3f4f6" }}>
+          <div className="home-image-col" style={{ justifyContent: "center", alignItems: "center", background: "#fff" }}>
+            <img
+              src="/images/Himanshu-Tiwari.png"
+              alt="Himanshu Tiwari web development services"
+              className="home-hero-image"
+              style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
+            />
+          </div>
+          <div className="home-content-col">
+            <h2 style={{ marginTop: 0 }}>Built for brokers, builders, and consultants</h2>
+            <p style={{ color: "#24324a", lineHeight: 1.7 }}>
+              Ideal for local agencies and independent real estate professionals who want a trusted digital presence,
+              quick call-to-action, and better conversions without a heavy app setup.
+            </p>
+            <p style={{ color: "#24324a", lineHeight: 1.7 }}>
+              To launch your project, share your brand name, city focus, and service type on WhatsApp. We can deploy
+              quickly and support updates after launch.
+            </p>
+            <p style={{ marginBottom: 0 }}>
+              Email: <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>himanshu@aheadterra.com</a>
+            </p>
+          </div>
+        </div>
+      </div>
 
       <script
         type="application/ld+json"
