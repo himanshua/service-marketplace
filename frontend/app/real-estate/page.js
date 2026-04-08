@@ -16,6 +16,29 @@ export const metadata = {
   title: "Real Estate Website Demo | Terra Enterprises",
   description:
     "Get a real estate website demo for your property business with WhatsApp lead flow by Terra Enterprises.",
+  keywords: [
+    "real estate website development",
+    "real estate lead generation website",
+    "property website design India",
+    "builder website developer",
+    "broker website design",
+    "real estate landing page",
+    "WhatsApp lead website",
+    "real estate SEO website",
+    "Terra Enterprises",
+    "Himanshu Tiwari",
+    "AheadTerra",
+    "full stack developer real estate",
+    "buy sell rent property website",
+    "real estate digital marketing website",
+    "real estate web app development",
+  ],
+  authors: [{ name: "Himanshu Tiwari" }],
+  creator: "Himanshu Tiwari",
+  publisher: "Terra Enterprises",
+  category: "Real Estate Website Development",
+  applicationName: "AheadTerra",
+  referrer: "origin-when-cross-origin",
   alternates: {
     canonical: "/real-estate",
   },
@@ -25,6 +48,7 @@ export const metadata = {
     url: `${SITE_URL}/real-estate`,
     siteName: "AheadTerra",
     type: "website",
+    locale: "en_IN",
     images: [
       {
         url: `${SITE_URL}/images/realestate1.JPG`,
@@ -39,10 +63,18 @@ export const metadata = {
     title: "Real Estate Website Demo | Terra Enterprises",
     description: "Get a property website with WhatsApp lead flow and fast launch support.",
     images: [`${SITE_URL}/images/realestate1.JPG`],
+    creator: "@aheadterra",
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
@@ -184,12 +216,43 @@ export default function RealEstatePage() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "WebPage",
-            name: "Real Estate Website Demo | Terra Enterprises",
-            url: "https://aheadterra.com/real-estate",
-            image: "https://aheadterra.com/images/realestate1.JPG",
-            description:
-              "Real estate website demo by Terra Enterprises with WhatsApp lead capture and advance booking option.",
+            "@graph": [
+              {
+                "@type": "WebPage",
+                "@id": "https://aheadterra.com/real-estate#webpage",
+                url: "https://aheadterra.com/real-estate",
+                name: "Real Estate Website Demo | Terra Enterprises",
+                description:
+                  "Real estate website demo by Terra Enterprises with WhatsApp lead capture and advance booking option.",
+                image: "https://aheadterra.com/images/realestate1.JPG",
+                inLanguage: "en-IN",
+              },
+              {
+                "@type": "ProfessionalService",
+                "@id": "https://aheadterra.com/real-estate#service",
+                name: "Terra Enterprises Real Estate Website Services",
+                description:
+                  "Real estate website development for brokers, builders, and consultants with WhatsApp lead capture.",
+                url: "https://aheadterra.com/real-estate",
+                image: "https://aheadterra.com/images/realestate1.JPG",
+                areaServed: "India",
+                serviceType: "Real Estate Website Development",
+                email: "himanshu@aheadterra.com",
+                telephone: "+91-9336254564",
+              },
+              {
+                "@type": "Person",
+                "@id": "https://aheadterra.com/real-estate#person",
+                name: "Himanshu Tiwari",
+                jobTitle: "Full Stack Developer",
+                worksFor: {
+                  "@type": "Organization",
+                  name: "Terra Enterprises",
+                },
+                url: "https://aheadterra.com/real-estate",
+                image: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+              },
+            ],
           }),
         }}
       />
