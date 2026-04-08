@@ -61,6 +61,7 @@ export default function NavBar() {
       key: "more",
       label: "More Services",
       items: [
+        { label: "Tax Consultant Website", href: "/tax-consultant" },
         { label: "All Services", href: "/services", guarded: true },
         { label: "Share Pages", href: "/share" },
         { label: "UPI Payment", href: "/pay/upi" },
