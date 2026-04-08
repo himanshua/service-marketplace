@@ -62,7 +62,7 @@ export default function RealEstatePage() {
         }}
       >
         <div className="home-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
+          <div className="home-image-col realestate-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
             <a
               href="https://aheadterra.com/images/realestate1.JPG"
               target="_blank"
@@ -80,7 +80,7 @@ export default function RealEstatePage() {
             </a>
           </div>
 
-          <div className="home-content-col">
+          <div className="home-content-col realestate-content-col">
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
               <div style={{ textAlign: "right" }}>
                 <p style={{ margin: "0 0 6px 0", fontSize: 15, color: "#1f2a44" }}>
@@ -154,7 +154,7 @@ export default function RealEstatePage() {
         </div>
 
         <div className="home-row" style={{ background: "#f3f4f6" }}>
-          <div className="home-image-col" style={{ justifyContent: "center", alignItems: "center", background: "#fff" }}>
+          <div className="home-image-col realestate-image-col" style={{ justifyContent: "center", alignItems: "center", background: "#fff" }}>
             <img
               src="/images/Himanshu-Tiwari.png"
               alt="Himanshu Tiwari web development services"
@@ -162,7 +162,7 @@ export default function RealEstatePage() {
               style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
             />
           </div>
-          <div className="home-content-col">
+          <div className="home-content-col realestate-content-col">
             <h2 style={{ marginTop: 0 }}>Built for brokers, builders, and consultants</h2>
             <p style={{ color: "#24324a", lineHeight: 1.7 }}>
               Ideal for local agencies and independent real estate professionals who want a trusted digital presence,
@@ -234,6 +234,20 @@ export default function RealEstatePage() {
           max-width: 100%;
           overflow-wrap: anywhere;
           word-break: break-word;
+        }
+
+        @media (min-width: 901px) {
+          .realestate-page-fix .realestate-image-col {
+            flex: 1 1 320px !important;
+            min-width: 220px !important;
+            max-width: 340px !important;
+            width: auto !important;
+          }
+
+          .realestate-page-fix .realestate-content-col {
+            flex: 2 1 0 !important;
+            min-width: 0 !important;
+          }
         }
 
         @media (min-width: 701px) {
