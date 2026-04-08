@@ -194,7 +194,9 @@ export default function RealEstatePage() {
         }}
       />
 
-      <style jsx global>{`
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         .realestate-page-fix .realestate-image-link {
           display: block;
           width: 100%;
@@ -279,7 +281,9 @@ export default function RealEstatePage() {
             display: none;
           }
         }
-      `}</style>
+      `,
+        }}
+      />
     </main>
   );
 }
