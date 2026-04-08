@@ -48,16 +48,36 @@ export const metadata = {
 
 export default function RealEstatePage() {
   return (
-    <main className="home-main" style={{ margin: "18px auto", padding: "0 6px" }}>
-      <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
+    <main className="home-main realestate-page-fix" style={{ margin: "18px auto", padding: "0 6px" }}>
+      <div
+        className="home-container"
+        style={{
+          flexDirection: "column",
+          padding: 0,
+          maxWidth: "100%",
+          width: "100%",
+          marginLeft: 0,
+          marginRight: 0,
+          boxSizing: "border-box",
+        }}
+      >
         <div className="home-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
-            <img
-              src="/images/realestate1.JPG"
-              alt="Real estate website demo"
-              className="home-hero-image"
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", margin: 0 }}
-            />
+            <a
+              href="https://aheadterra.com/images/realestate1.JPG"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open full-size real estate demo image"
+              className="realestate-image-link"
+            >
+              <img
+                src="/images/realestate1.JPG"
+                alt="Real estate website demo"
+                className="home-hero-image"
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", margin: 0 }}
+              />
+              <span className="realestate-image-badge">Open full image ↗</span>
+            </a>
           </div>
 
           <div className="home-content-col">
@@ -173,6 +193,93 @@ export default function RealEstatePage() {
           }),
         }}
       />
+
+      <style jsx global>{`
+        .realestate-page-fix .realestate-image-link {
+          display: block;
+          width: 100%;
+          height: 100%;
+          position: relative;
+          overflow: hidden;
+          text-decoration: none;
+          outline: none;
+        }
+
+        .realestate-page-fix .realestate-image-link img {
+          transition: transform 0.35s ease;
+        }
+
+        .realestate-page-fix .realestate-image-badge {
+          position: absolute;
+          right: 10px;
+          bottom: 10px;
+          background: rgba(17, 24, 39, 0.75);
+          color: #fff;
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          border-radius: 999px;
+          padding: 6px 11px;
+          font-size: 12px;
+          font-weight: 600;
+          backdrop-filter: blur(4px);
+          opacity: 0;
+          transform: translateY(6px);
+          transition: opacity 0.25s ease, transform 0.25s ease;
+          pointer-events: none;
+        }
+
+        .realestate-page-fix .home-content-col {
+          box-sizing: border-box;
+          max-width: 100%;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+
+        @media (min-width: 701px) {
+          .realestate-page-fix .realestate-image-link:hover img,
+          .realestate-page-fix .realestate-image-link:focus-visible img {
+            transform: scale(1.03);
+          }
+
+          .realestate-page-fix .realestate-image-link:hover .realestate-image-badge,
+          .realestate-page-fix .realestate-image-link:focus-visible .realestate-image-badge {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .realestate-page-fix .home-content-col h1,
+        .realestate-page-fix .home-content-col h2,
+        .realestate-page-fix .home-content-col h3,
+        .realestate-page-fix .home-content-col p,
+        .realestate-page-fix .home-content-col li,
+        .realestate-page-fix .home-content-col a {
+          overflow-wrap: anywhere;
+          word-break: break-word;
+          max-width: 100%;
+        }
+
+        @media (max-width: 700px) {
+          .realestate-page-fix .home-main,
+          .realestate-page-fix.home-main {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+          }
+
+          .realestate-page-fix .home-container {
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+          }
+
+          .realestate-page-fix .home-content-col {
+            padding: 18px 14px !important;
+          }
+
+          .realestate-page-fix .realestate-image-badge {
+            display: none;
+          }
+        }
+      `}</style>
     </main>
   );
 }
