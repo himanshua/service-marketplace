@@ -371,11 +371,21 @@ export default function NavBar() {
               display: flex;
               align-items: center;
               gap: 10px;
-              flex-wrap: wrap;
+              flex-wrap: nowrap;
+              min-width: 0;
+              overflow-x: auto;
+              overflow-y: hidden;
+              scrollbar-width: none;
+              -ms-overflow-style: none;
+            }
+
+            .nav-main-list::-webkit-scrollbar {
+              display: none;
             }
 
             .nav-dropdown {
               position: relative;
+              flex-shrink: 0;
             }
 
             .nav-home-link {
@@ -387,6 +397,8 @@ export default function NavBar() {
               border-radius: 10px;
               padding: 8px 12px;
               background: #fff;
+              white-space: nowrap;
+              flex-shrink: 0;
             }
 
             .nav-home-link:hover,
@@ -407,6 +419,7 @@ export default function NavBar() {
               display: inline-flex;
               align-items: center;
               gap: 6px;
+              white-space: nowrap;
             }
 
             .nav-main-btn:hover,
@@ -464,6 +477,7 @@ export default function NavBar() {
               display: inline-flex;
               align-items: center;
               gap: 8px;
+              flex-shrink: 0;
             }
 
             @media (max-width: 700px) {
