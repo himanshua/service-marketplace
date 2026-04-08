@@ -373,14 +373,6 @@ export default function NavBar() {
               gap: 10px;
               flex-wrap: nowrap;
               min-width: 0;
-              overflow-x: auto;
-              overflow-y: hidden;
-              scrollbar-width: none;
-              -ms-overflow-style: none;
-            }
-
-            .nav-main-list::-webkit-scrollbar {
-              display: none;
             }
 
             .nav-dropdown {
