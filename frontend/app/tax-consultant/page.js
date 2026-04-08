@@ -1,4 +1,7 @@
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const PAYPAL_URL =
+  process.env.NEXT_PUBLIC_PAYPAL_URL ||
+  "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -140,6 +143,23 @@ export default function TaxConsultantPage() {
                 }}
               >
                 📞 Call +91 9336254564
+              </a>
+              <a
+                href={PAYPAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-block",
+                  padding: "11px 18px",
+                  background: "#fff",
+                  color: "#0d47a1",
+                  textDecoration: "none",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  border: "1px solid #b9cde4",
+                }}
+              >
+                💳 Pay $11 Advance (PayPal)
               </a>
               <a
                 href="/pay/upi"

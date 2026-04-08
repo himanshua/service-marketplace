@@ -1,6 +1,9 @@
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
 import UniversalShareBar from "../components/UniversalShareBar";
 import { shareItems } from "../share/data";
+const PAYPAL_URL =
+  process.env.NEXT_PUBLIC_PAYPAL_URL ||
+  "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
 
 const REAL_ESTATE_SHARE_KEYS = ["real-estate", "real-estate-2"];
 
@@ -160,6 +163,24 @@ export default function RealEstatePage() {
                 }}
               >
                 Chat on WhatsApp Now
+              </a>
+
+              <a
+                href={PAYPAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-block",
+                  padding: "11px 18px",
+                  background: "#fff",
+                  color: "#0d47a1",
+                  textDecoration: "none",
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  border: "1px solid #b9cde4",
+                }}
+              >
+                Pay $11 Advance (PayPal)
               </a>
 
               <a
