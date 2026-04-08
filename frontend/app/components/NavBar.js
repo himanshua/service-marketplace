@@ -8,6 +8,7 @@ export default function NavBar() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [isMobileView, setIsMobileView] = useState(false);
   const navMenuRef = useRef(null);
 
   const mainMenus = [
@@ -103,6 +104,14 @@ export default function NavBar() {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 700px)");
+    const updateMobile = () => setIsMobileView(media.matches);
+    updateMobile();
+    media.addEventListener("change", updateMobile);
+    return () => media.removeEventListener("change", updateMobile);
+  }, []);
+
   const handleGuardedNavigation = (href) => {
     if (!user) {
       setShowAuthPrompt(true);
@@ -193,7 +202,10 @@ export default function NavBar() {
 
         <button
           className="navbar-hamburger"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => {
+            setMenuOpen((open) => !open);
+            setOpenDropdown(null);
+          }}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           style={{
             background: "none",
@@ -254,8 +266,8 @@ export default function NavBar() {
                 <div
                   key={menu.key}
                   className="nav-dropdown"
-                  onMouseEnter={() => setOpenDropdown(menu.key)}
-                  onMouseLeave={() => setOpenDropdown((prev) => (prev === menu.key ? null : prev))}
+                  onMouseEnter={!isMobileView ? () => setOpenDropdown(menu.key) : undefined}
+                  onMouseLeave={!isMobileView ? () => setOpenDropdown((prev) => (prev === menu.key ? null : prev)) : undefined}
                 >
                   <button
                     className="nav-main-btn"
