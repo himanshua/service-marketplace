@@ -1,12 +1,71 @@
 "use client";
 import Link from "next/link";
 import { signOut, signIn } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function NavBar() {
   const [user, setUser] = useState(null);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const navMenuRef = useRef(null);
+
+  const mainMenus = [
+    {
+      key: "astrology",
+      label: "Astrology & Tarot Readings",
+      items: [
+        { label: "Astrobhai", href: "/astrobhai" },
+        { label: "Pick a Card Tarot", href: "/tarot" },
+        { label: "Your 2026 Focus", href: "/planetpulse" },
+        { label: "How to Order", href: "/how-to-order" },
+      ],
+    },
+    {
+      key: "webdev",
+      label: "Full Stack Web Development",
+      items: [
+        { label: "Web Development", href: "/web-development" },
+        { label: "Live Chat Services", href: "/chat" },
+        { label: "Marketplace Services", href: "/services", guarded: true },
+      ],
+    },
+    {
+      key: "realestate",
+      label: "Real Estate",
+      items: [
+        { label: "Real Estate Solutions", href: "/real-estate" },
+        { label: "Property & Hotels", href: "/hotels" },
+      ],
+    },
+    {
+      key: "travel",
+      label: "Tour and Travel",
+      items: [
+        { label: "Travel Services", href: "/travel" },
+        { label: "Cab Booking", href: "/cab" },
+      ],
+    },
+    {
+      key: "security",
+      label: "Security",
+      items: [
+        { label: "Security Services", href: "/security" },
+        { label: "Standards", href: "/standards" },
+        { label: "Privacy Policy", href: "/privacy" },
+        { label: "Terms & Conditions", href: "/terms" },
+      ],
+    },
+    {
+      key: "more",
+      label: "More Services",
+      items: [
+        { label: "All Services", href: "/services", guarded: true },
+        { label: "Share Pages", href: "/share" },
+        { label: "UPI Payment", href: "/pay/upi" },
+      ],
+    },
+  ];
 
   useEffect(() => {
     // Check for JWT user in localStorage
@@ -33,6 +92,56 @@ export default function NavBar() {
     window.addEventListener("storage", handler);
     return () => window.removeEventListener("storage", handler);
   }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (!navMenuRef.current?.contains(event.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const handleGuardedNavigation = (href) => {
+    if (!user) {
+      setShowAuthPrompt(true);
+      return;
+    }
+    window.location.href = href;
+  };
+
+  const renderSubmenuItem = (item) => {
+    if (item.guarded) {
+      return (
+        <button
+          key={item.label}
+          className="nav-sub-link"
+          onClick={() => {
+            handleGuardedNavigation(item.href);
+            setOpenDropdown(null);
+            setMenuOpen(false);
+          }}
+        >
+          {item.label}
+        </button>
+      );
+    }
+
+    return (
+      <Link
+        key={item.label}
+        href={item.href}
+        className="nav-sub-link"
+        onClick={() => {
+          setOpenDropdown(null);
+          setMenuOpen(false);
+        }}
+      >
+        {item.label}
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -102,7 +211,8 @@ export default function NavBar() {
         </button>
 
         <div
-          className={`navbar-menu${menuOpen ? " open" : ""}`}
+          ref={navMenuRef}
+          className={`navbar-menu nav-menu-shell${menuOpen ? " open" : ""}`}
          >
           {menuOpen && (
             <button
@@ -126,105 +236,35 @@ export default function NavBar() {
           )}
           
         
-          <Link
-            href="/"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Home
-          </Link>
-          <Link
-            href="/astrobhai"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Astrobhai
-          </Link>
-          <Link
-            href="/web-development"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Web Development
-          </Link>
-          <Link
-            href="/tarot"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Pick a Card Tarot
-          </Link>
-          <Link
-            href="/travel"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Travel
-          </Link>
-          <Link
-            href="/security"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Security
-          </Link>
-          <Link
-            href="/real-estate"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Real Estate
-          </Link>
-          <Link
-            href="/how-to-order"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            How to Order
-          </Link>
-          <Link
-            href="/planetpulse"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Your 2026 Focus
-          </Link>
-          <Link
-            href="/standards"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Standards & Privacy
-          </Link>
-          <Link
-            href="/terms"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Terms & Conditions
-          </Link>
-          <Link
-            href="/privacy"
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-            onClick={() => setMenuOpen(false)}
-          >
-            Privacy Policy
-          </Link>
-          <a
-            href="#"
-            onClick={(e) => {
-              if (!user) {
-                e.preventDefault();
-                setShowAuthPrompt(true);
-              } else {
-                window.location.href = "/services";
-              }
-              setMenuOpen(false);
-            }}
-            style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-          >
-            Services
-          </a>
+          <div className="nav-main-list">
+            {mainMenus.map((menu) => {
+              const isOpen = openDropdown === menu.key;
+              return (
+                <div
+                  key={menu.key}
+                  className="nav-dropdown"
+                  onMouseEnter={() => setOpenDropdown(menu.key)}
+                  onMouseLeave={() => setOpenDropdown((prev) => (prev === menu.key ? null : prev))}
+                >
+                  <button
+                    className="nav-main-btn"
+                    onClick={() => setOpenDropdown((prev) => (prev === menu.key ? null : menu.key))}
+                    aria-expanded={isOpen}
+                    aria-label={`${menu.label} submenu`}
+                  >
+                    {menu.label}
+                    <span className="nav-caret">▾</span>
+                  </button>
+
+                  <div className={`nav-submenu ${isOpen ? "open" : ""}`}>
+                    {menu.items.map((item) => renderSubmenuItem(item))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="nav-auth-group">
 
           {user ? (
             <>
@@ -267,6 +307,7 @@ export default function NavBar() {
                 style={{ marginLeft: 16 }}
                 onClick={async () => {
                   setMenuOpen(false);
+                  setOpenDropdown(null);
                   localStorage.clear();
                   await signOut({ redirect: false });
                   window.location.href = "/";
@@ -304,8 +345,152 @@ export default function NavBar() {
               </Link>
             </>
           )}
+          </div>
         </div>
       </nav>
+
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            .nav-menu-shell {
+              gap: 14px !important;
+            }
+
+            .nav-main-list {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              flex-wrap: wrap;
+            }
+
+            .nav-dropdown {
+              position: relative;
+            }
+
+            .nav-main-btn {
+              background: transparent;
+              border: 1px solid transparent;
+              border-radius: 10px;
+              color: #1f2937;
+              font-size: 0.95rem;
+              font-weight: 600;
+              padding: 8px 10px;
+              cursor: pointer;
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+            }
+
+            .nav-main-btn:hover,
+            .nav-main-btn:focus-visible {
+              background: #f8fafc;
+              border-color: #e2e8f0;
+              outline: none;
+            }
+
+            .nav-caret {
+              font-size: 11px;
+              line-height: 1;
+            }
+
+            .nav-submenu {
+              position: absolute;
+              top: calc(100% + 8px);
+              left: 0;
+              min-width: 250px;
+              background: #fff;
+              border: 1px solid #e5e7eb;
+              border-radius: 12px;
+              box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+              padding: 8px;
+              display: none;
+              z-index: 200;
+            }
+
+            .nav-submenu.open {
+              display: flex;
+              flex-direction: column;
+              gap: 2px;
+            }
+
+            .nav-sub-link {
+              text-decoration: none;
+              color: #1f2937;
+              width: 100%;
+              padding: 10px 12px;
+              border-radius: 8px;
+              text-align: left;
+              border: none;
+              background: transparent;
+              font: inherit;
+              cursor: pointer;
+            }
+
+            .nav-sub-link:hover,
+            .nav-sub-link:focus-visible {
+              background: #f1f5f9;
+              outline: none;
+            }
+
+            .nav-auth-group {
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+            }
+
+            @media (max-width: 700px) {
+              .nav-menu-shell.open {
+                gap: 0 !important;
+              }
+
+              .nav-main-list {
+                width: 100%;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0;
+              }
+
+              .nav-dropdown {
+                width: 100%;
+                border-bottom: 1px solid #eef2f7;
+                padding: 6px 0;
+              }
+
+              .nav-main-btn {
+                width: 100%;
+                justify-content: space-between;
+                border: none;
+                border-radius: 8px;
+              }
+
+              .nav-submenu,
+              .nav-submenu.open {
+                position: static;
+                min-width: 0;
+                box-shadow: none;
+                border: none;
+                background: transparent;
+                padding: 0 0 0 10px;
+                margin-top: 4px;
+                display: none;
+              }
+
+              .nav-submenu.open {
+                display: flex;
+              }
+
+              .nav-auth-group {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 4px;
+                padding-top: 8px;
+              }
+            }
+          `,
+        }}
+      />
       {showAuthPrompt && (
         <div className="auth-modal-backdrop">
           <div className="auth-modal">
