@@ -19,6 +19,8 @@ export default function NavBar() {
         { label: "Pick a Card Tarot", href: "/tarot" },
         { label: "Your 2026 Focus", href: "/planetpulse" },
         { label: "How to Order", href: "/how-to-order" },
+        { label: "Live Chat Services", href: "/chat" },
+        { label: "Marketplace Services", href: "/services", guarded: true },
       ],
     },
     {
@@ -26,8 +28,6 @@ export default function NavBar() {
       label: "Full Stack Web Development",
       items: [
         { label: "Web Development", href: "/web-development" },
-        { label: "Live Chat Services", href: "/chat" },
-        { label: "Marketplace Services", href: "/services", guarded: true },
       ],
     },
     {
@@ -237,6 +237,17 @@ export default function NavBar() {
           
         
           <div className="nav-main-list">
+            <Link
+              href="/"
+              className="nav-home-link"
+              onClick={() => {
+                setOpenDropdown(null);
+                setMenuOpen(false);
+              }}
+            >
+              Home
+            </Link>
+
             {mainMenus.map((menu) => {
               const isOpen = openDropdown === menu.key;
               return (
@@ -367,6 +378,23 @@ export default function NavBar() {
               position: relative;
             }
 
+            .nav-home-link {
+              text-decoration: none;
+              color: #1f2937;
+              font-size: 0.95rem;
+              font-weight: 700;
+              border: 1px solid #e2e8f0;
+              border-radius: 10px;
+              padding: 8px 12px;
+              background: #fff;
+            }
+
+            .nav-home-link:hover,
+            .nav-home-link:focus-visible {
+              background: #f8fafc;
+              outline: none;
+            }
+
             .nav-main-btn {
               background: transparent;
               border: 1px solid transparent;
@@ -454,6 +482,15 @@ export default function NavBar() {
                 width: 100%;
                 border-bottom: 1px solid #eef2f7;
                 padding: 6px 0;
+              }
+
+              .nav-home-link {
+                width: 100%;
+                box-sizing: border-box;
+                border: none;
+                border-bottom: 1px solid #eef2f7;
+                border-radius: 0;
+                padding: 10px 4px;
               }
 
               .nav-main-btn {
