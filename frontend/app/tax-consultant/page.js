@@ -73,7 +73,7 @@ export const metadata = {
 
 export default function TaxConsultantPage() {
   return (
-    <main className="home-main" style={{ margin: "18px auto", padding: "0 6px" }}>
+    <main className="home-main tax-page-fix" style={{ margin: "18px auto", padding: "0 6px" }}>
       <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
         <div className="home-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
@@ -222,6 +222,55 @@ export default function TaxConsultantPage() {
               },
             ],
           }),
+        }}
+      />
+
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            .tax-page-fix .home-container,
+            .tax-page-fix.home-main {
+              width: 100%;
+              max-width: 100%;
+              box-sizing: border-box;
+            }
+
+            .tax-page-fix .home-content-col {
+              box-sizing: border-box;
+              max-width: 100%;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+            }
+
+            .tax-page-fix .home-content-col h1,
+            .tax-page-fix .home-content-col h2,
+            .tax-page-fix .home-content-col h3,
+            .tax-page-fix .home-content-col p,
+            .tax-page-fix .home-content-col li,
+            .tax-page-fix .home-content-col a {
+              max-width: 100%;
+              overflow-wrap: anywhere;
+              word-break: break-word;
+            }
+
+            @media (max-width: 700px) {
+              .tax-page-fix,
+              .tax-page-fix.home-main {
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+              }
+
+              .tax-page-fix .home-container {
+                width: 100% !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+              }
+
+              .tax-page-fix .home-content-col {
+                padding: 18px 14px !important;
+              }
+            }
+          `,
         }}
       />
     </main>
