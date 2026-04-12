@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 const SUBDOMAIN_ROOT_MAP = {
-  astro: "/astrobhai",
   dev: "/web-development",
   realty: "/real-estate",
   tax: "/tax-consultant",
@@ -54,12 +53,6 @@ export function middleware(request) {
   const host = getHostWithoutPort(request);
   const pathname = request.nextUrl.pathname;
   const subdomain = getSubdomain(host);
-
-  if (subdomain === "astro" && pathname === "/") {
-    const redirectUrl = new URL(request.url);
-    redirectUrl.pathname = "/astrobhai";
-    return NextResponse.redirect(redirectUrl, 308);
-  }
 
   if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {
     const rewriteUrl = new URL(SUBDOMAIN_ROOT_MAP[subdomain], request.url);
