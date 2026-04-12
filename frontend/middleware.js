@@ -55,6 +55,12 @@ export function middleware(request) {
   const pathname = request.nextUrl.pathname;
   const subdomain = getSubdomain(host);
 
+  if (subdomain === "astro" && pathname === "/") {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.pathname = "/astrobhai";
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
   if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {
     const rewriteUrl = new URL(SUBDOMAIN_ROOT_MAP[subdomain], request.url);
     return NextResponse.rewrite(rewriteUrl);
