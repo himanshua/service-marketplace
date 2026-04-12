@@ -14,9 +14,9 @@
     "react-dom": "18.2.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "dev": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "start": "npm run start --workspace=frontend"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
