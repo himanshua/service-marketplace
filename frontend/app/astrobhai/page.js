@@ -1,4 +1,5 @@
-import AstrobhaiClient from "./AstrobhaiClient";
+import { Suspense } from "react";
+import PageClient from "../PageClient";
 
 const SITE_URL = "https://astro.aheadterra.com";
 
@@ -49,5 +50,9 @@ export const metadata = {
 };
 
 export default function AstrobhaiPage() {
-  return <AstrobhaiClient />;
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <PageClient />
+    </Suspense>
+  );
 }
