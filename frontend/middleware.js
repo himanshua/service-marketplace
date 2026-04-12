@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+
+const SUBDOMAIN_ROOT_MAP = {
+  astro: "/astrobhai",
+  dev: "/web-development",
+  realty: "/real-estate",
+  tax: "/tax-consultant",
+  travel: "/travel",
+  security: "/security",
+  others: "/services",
+};
+
+const MAIN_DOMAIN_REDIRECTS = {
+  "/astrobhai": "astro",
+  "/web-development": "dev",
+  "/real-estate": "realty",
+  "/tax-consultant": "tax",
+  "/travel": "travel",
+  "/security": "security",
+  "/services": "others",
+};
+
+function getHostWithoutPort(request) {
+  const host = request.headers.get("host") || "";
+  return host.split(":")[0].toLowerCase();
+}
+
+function getSubdomain(host) {
+  const parts = host.split(".");
+  if (parts.length < 3) return null;
+  return parts[0];
+}
+
+function isMainDomainHost(host) {
+  return host === "aheadterra.com" || host === "www.aheadterra.com";
+}
+
+function buildSubdomainRedirect(request, pathPrefix, subdomain) {
+  const remainder = request.nextUrl.pathname.slice(pathPrefix.length);
+  const normalizedRemainder = remainder && remainder !== "/" ? remainder : "";
+  const target = new URL(request.url);
+  target.protocol = "https:";
+  target.host = `${subdomain}.aheadterra.com`;
+  target.pathname = normalizedRemainder || "/";
+  return target;
+}
+
+export function middleware(request) {
+  const host = getHostWithoutPort(request);
+  const pathname = request.nextUrl.pathname;
+  const subdomain = getSubdomain(host);
+
+  if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {
+    const rewriteUrl = new URL(SUBDOMAIN_ROOT_MAP[subdomain], request.url);
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
+  if (isMainDomainHost(host)) {
+    for (const [pathPrefix, targetSubdomain] of Object.entries(MAIN_DOMAIN_REDIRECTS)) {
+      if (pathname === pathPrefix || pathname.startsWith(`${pathPrefix}/`)) {
+        const redirectUrl = buildSubdomainRedirect(request, pathPrefix, targetSubdomain);
+        return NextResponse.redirect(redirectUrl, 301);
+      }
+    }
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
+};
