@@ -41,6 +41,11 @@ function buildSubdomainRedirect(request, pathPrefix, subdomain) {
   const target = new URL(request.url);
   target.protocol = "https:";
   target.host = `${subdomain}.aheadterra.com`;
+  // Always preserve /astrobhai path for astro subdomain
+  if (subdomain === "astro" && pathPrefix === "/astrobhai") {
+    target.pathname = "/astrobhai" + normalizedRemainder;
+    return target;
+  }
   target.pathname = normalizedRemainder || "/";
   return target;
 }
