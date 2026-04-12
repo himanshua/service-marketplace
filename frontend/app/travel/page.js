@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://travel.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -8,13 +8,13 @@ export const metadata = {
   description:
     "Cab/outstation travel and hotel booking requests. Track live car location and request booking confirmation on WhatsApp/call.",
   alternates: {
-    canonical: "/travel",
+    canonical: "/",
   },
   openGraph: {
     title: "Travel & Booking | AheadTerra",
     description:
       "Cab/outstation travel and hotel booking requests. Track live car location and request booking confirmation on WhatsApp/call.",
-    url: `${SITE_URL}/travel`,
+    url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
   },
@@ -55,7 +55,7 @@ export default function TravelHubPage() {
             "@context": "https://schema.org",
             "@type": "WebPage",
             name: "Travel & Booking | AheadTerra",
-            url: "https://aheadterra.com/travel",
+            url: SITE_URL,
           }),
         }}
       />

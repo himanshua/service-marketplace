@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import PageClient from "./PageClient";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://dev.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -30,7 +30,7 @@ export const metadata = {
     "Upwork freelancer",
     "Fiverr web developer",
   ],
-  alternates: { canonical: "/web-development" },
+  alternates: { canonical: "/" },
   category: "technology",
   robots: {
     index: true,
@@ -47,7 +47,7 @@ export const metadata = {
     title: "Web Development Services | Himanshu Tiwari | AheadTerra",
     description:
       "Full-stack MERN/Next.js development for production-ready business apps, APIs, and scalable platforms.",
-    url: `${SITE_URL}/web-development`,
+    url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
     images: [
@@ -247,7 +247,7 @@ export default async function WebDevelopmentPage() {
       {
         "@type": "ProfessionalService",
         name: "AheadTerra Web Development Services",
-        url: `${SITE_URL}/web-development`,
+        url: SITE_URL,
         areaServed: "Worldwide",
         provider: {
           "@type": "Person",
@@ -267,13 +267,13 @@ export default async function WebDevelopmentPage() {
       {
         "@type": "Person",
         name: "Himanshu Tiwari",
-        url: `${SITE_URL}/web-development`,
+        url: SITE_URL,
         jobTitle: "Full-Stack Web Developer",
       },
       {
         "@type": "WebPage",
         name: "Web Development Services",
-        url: `${SITE_URL}/web-development`,
+        url: SITE_URL,
         description:
           "Full-stack web development services by Himanshu Tiwari on AheadTerra.",
       },

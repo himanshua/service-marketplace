@@ -1,6 +1,6 @@
 import ServicesClient from "./ServicesClient";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://others.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -8,13 +8,13 @@ export const metadata = {
   description:
     "Browse psychic, tarot, and Jyotish (Vedic astrology) services on AheadTerra. Order a reading or start a chat session.",
   alternates: {
-    canonical: "/services",
+    canonical: "/",
   },
   openGraph: {
     title: "Psychic, Tarot & Astrology Services | AheadTerra",
     description:
       "Browse psychic, tarot, and Jyotish (Vedic astrology) services on AheadTerra. Order a reading or start a chat session.",
-    url: `${SITE_URL}/services`,
+    url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
   },

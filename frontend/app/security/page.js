@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://security.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -6,12 +6,12 @@ export const metadata = {
   description:
     "Security services enquiry page. Share your requirements and location to get a callback/quote.",
   alternates: {
-    canonical: "/security",
+    canonical: "/",
   },
   openGraph: {
     title: "Security Services | AheadTerra",
     description: "Security services enquiry page. Share your requirements and location to get a callback/quote.",
-    url: `${SITE_URL}/security`,
+    url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
   },
@@ -43,7 +43,7 @@ export default function SecurityPage() {
             "@context": "https://schema.org",
             "@type": "WebPage",
             name: "Security Services | AheadTerra",
-            url: "https://aheadterra.com/security",
+            url: SITE_URL,
           }),
         }}
       />

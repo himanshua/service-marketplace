@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://realty.aheadterra.com";
 import UniversalShareBar from "../components/UniversalShareBar";
 import { shareItems } from "../share/data";
 const PAYPAL_URL =
@@ -43,12 +43,12 @@ export const metadata = {
   applicationName: "AheadTerra",
   referrer: "origin-when-cross-origin",
   alternates: {
-    canonical: "/real-estate",
+    canonical: "/",
   },
   openGraph: {
     title: "Real Estate Website Demo | Terra Enterprises",
     description: "Property website design with WhatsApp lead capture for real estate businesses.",
-    url: `${SITE_URL}/real-estate`,
+    url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
     locale: "en_IN",
@@ -240,8 +240,8 @@ export default function RealEstatePage() {
             "@graph": [
               {
                 "@type": "WebPage",
-                "@id": "https://aheadterra.com/real-estate#webpage",
-                url: "https://aheadterra.com/real-estate",
+                "@id": `${SITE_URL}#webpage`,
+                url: SITE_URL,
                 name: "Real Estate Website Demo | Terra Enterprises",
                 description:
                   "Real estate website demo by Terra Enterprises with WhatsApp lead capture and advance booking option.",
@@ -250,11 +250,11 @@ export default function RealEstatePage() {
               },
               {
                 "@type": "ProfessionalService",
-                "@id": "https://aheadterra.com/real-estate#service",
+                "@id": `${SITE_URL}#service`,
                 name: "Terra Enterprises Real Estate Website Services",
                 description:
                   "Real estate website development for brokers, builders, and consultants with WhatsApp lead capture.",
-                url: "https://aheadterra.com/real-estate",
+                url: SITE_URL,
                 image: "https://aheadterra.com/images/realestate1.JPG",
                 areaServed: "India",
                 serviceType: "Real Estate Website Development",
@@ -263,14 +263,14 @@ export default function RealEstatePage() {
               },
               {
                 "@type": "Person",
-                "@id": "https://aheadterra.com/real-estate#person",
+                "@id": `${SITE_URL}#person`,
                 name: "Himanshu Tiwari",
                 jobTitle: "Full Stack Developer",
                 worksFor: {
                   "@type": "Organization",
                   name: "Terra Enterprises",
                 },
-                url: "https://aheadterra.com/real-estate",
+                url: SITE_URL,
                 image: "https://aheadterra.com/images/Himanshu-Tiwari.png",
               },
             ],

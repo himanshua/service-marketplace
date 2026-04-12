@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://tax.aheadterra.com";
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
   "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
@@ -32,13 +32,13 @@ export const metadata = {
   applicationName: "AheadTerra",
   referrer: "origin-when-cross-origin",
   alternates: {
-    canonical: "/tax-consultant",
+    canonical: "/",
   },
   openGraph: {
     title: "Tax Consultant Website Demo | Terra Enterprises",
     description:
       "Professional website for tax consultants with ITR, GST, accounting service pages and WhatsApp direct chat.",
-    url: `${SITE_URL}/tax-consultant`,
+    url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
     locale: "en_IN",
@@ -189,9 +189,9 @@ export default function TaxConsultantPage() {
             "@graph": [
               {
                 "@type": "WebPage",
-                "@id": "https://aheadterra.com/tax-consultant#webpage",
+                "@id": `${SITE_URL}#webpage`,
                 name: "Tax Consultant Website Demo | Terra Enterprises",
-                url: "https://aheadterra.com/tax-consultant",
+                url: SITE_URL,
                 image: "https://aheadterra.com/images/tax1.JPG",
                 description:
                   "Professional tax consultant website with ITR, GST, accounting services and WhatsApp lead capture.",
@@ -201,15 +201,15 @@ export default function TaxConsultantPage() {
                 name: "Tax Consultant Website Package",
                 priceCurrency: "INR",
                 price: "10000",
-                url: "https://aheadterra.com/tax-consultant",
+                url: SITE_URL,
                 description: "All-inclusive website package. Ready in 2-3 days. Start with ₹1,001 advance.",
                 category: "Tax Consultant Web Development",
               },
               {
                 "@type": "ProfessionalService",
-                "@id": "https://aheadterra.com/tax-consultant#service",
+                "@id": `${SITE_URL}#service`,
                 name: "Terra Enterprises - Tax Consultant Website Development",
-                url: "https://aheadterra.com/tax-consultant",
+                url: SITE_URL,
                 image: "https://aheadterra.com/images/tax1.JPG",
                 areaServed: "India",
                 serviceType: "Tax Consultant Website Design and Development",

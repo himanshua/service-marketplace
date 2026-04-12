@@ -1,11 +1,14 @@
 import AstrobhaiClient from "./AstrobhaiClient";
 
+const SITE_URL = "https://astro.aheadterra.com";
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Astrobhai (Nebula Psychic) — Himanshu Tiwari | AheadTerra",
   description:
     "Astrobhai is now Himanshu Tiwari. Formerly available on Nebula (asknebula.com) for psychic, tarot, and astrology chats. Start a chat here or connect on Fiverr.",
   alternates: {
-    canonical: "/astrobhai",
+    canonical: "/",
   },
   keywords: [
     "Astrobhai",
@@ -25,11 +28,11 @@ export const metadata = {
     title: "Astrobhai — Himanshu Tiwari (Former Nebula Psychic)",
     description:
       "Start a private psychic chat with Astrobhai (Himanshu Tiwari). Connect via AheadTerra or Fiverr.",
-    url: "https://aheadterra.com/astrobhai",
+    url: SITE_URL,
     siteName: "AheadTerra",
     images: [
       {
-        url: "https://aheadterra.com/images/astrobhai.JPG",
+        url: `${SITE_URL}/images/astrobhai.JPG`,
         width: 1200,
         height: 630,
         alt: "Astrobhai — Himanshu Tiwari",
@@ -41,7 +44,7 @@ export const metadata = {
     title: "Astrobhai — Himanshu Tiwari",
     description:
       "Former Nebula psychic Astrobhai is now on AheadTerra. Ask your question and start a chat.",
-    images: ["https://aheadterra.com/images/astrobhai.JPG"],
+    images: [`${SITE_URL}/images/astrobhai.JPG`],
   },
 };
 
