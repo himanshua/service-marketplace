@@ -3,6 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 
 const BASE_URL = "https://aheadterra.com";
+const CANONICAL_ROUTE_URLS = {
+  "/astrobhai": "https://astro.aheadterra.com/",
+  "/web-development": "https://dev.aheadterra.com/",
+  "/real-estate": "https://realty.aheadterra.com/",
+  "/tax-consultant": "https://tax.aheadterra.com/",
+  "/travel": "https://travel.aheadterra.com/",
+  "/security": "https://security.aheadterra.com/",
+  "/services": "https://others.aheadterra.com/",
+};
 
 const STATIC_ROUTES = [
   "/",
@@ -61,9 +70,14 @@ const TAROT_SHARE_SLUGS = [
 ];
 
 
-function buildEntry(path, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
+function resolveUrl(pathname) {
+  if (CANONICAL_ROUTE_URLS[pathname]) return CANONICAL_ROUTE_URLS[pathname];
+  return `${BASE_URL}${pathname}`;
+}
+
+function buildEntry(pathname, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
   return {
-    url: `${BASE_URL}${path}`,
+    url: resolveUrl(pathname),
     lastModified: lastModified || new Date().toISOString(),
     changeFrequency,
     priority,

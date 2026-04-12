@@ -1,7 +1,9 @@
-name: Submit sitemap (manual)
+name: Submit sitemap
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
 
 permissions:
   contents: read
@@ -14,8 +16,8 @@ jobs:
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
       GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-      SITEMAP_SITE_URL: ${{ secrets.SITEMAP_SITE_URL }}
-      SITEMAP_URL: ${{ secrets.SITEMAP_URL }}
+      SITEMAP_SITE_URL: sc-domain:aheadterra.com
+      SITEMAP_URL: https://aheadterra.com/sitemap.xml
       HAS_GOOGLE_OAUTH: ${{ secrets.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' && secrets.GOOGLE_REFRESH_TOKEN != '' }}
     steps:
       - name: Checkout
@@ -28,6 +30,10 @@ jobs:
 
       - name: Install deps (root workspace)
         run: npm ci
+
+      - name: Check sitemap availability
+        run: |
+          curl -fsSL "https://aheadterra.com/sitemap.xml" -o /dev/null
 
       - name: Submit sitemap
         if: ${{ env.HAS_GOOGLE_OAUTH == 'true' }}
