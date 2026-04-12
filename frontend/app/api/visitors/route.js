@@ -6,6 +6,10 @@ export const dynamic = "force-dynamic";
 const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || null;
 
+function hasMongoEnv() {
+  return Boolean(process.env.MONGODB_URI && process.env.MONGODB_DB);
+}
+
 function asTrimmedString(value) {
   if (value == null) return "";
   try {
@@ -269,6 +273,10 @@ function detectBotFromPayload(payload) {
 
 export async function POST(request) {
   try {
+    if (!hasMongoEnv()) {
+      return NextResponse.json({ ok: true, skipped: "missing_mongo_env" });
+    }
+
     const body = await request.json().catch(() => ({}));
     const col = await getVisitorsCollection();
 
@@ -396,6 +404,24 @@ export async function POST(request) {
 
 export async function GET(request) {
   try {
+    if (!hasMongoEnv()) {
+      return NextResponse.json({
+        visitors: [],
+        totalRecent: 0,
+        raw: false,
+        uniqueCount: 0,
+        totalToday: 0,
+        uniqueToday: 0,
+        totalLast24h: 0,
+        uniqueDevicesLast24h: 0,
+        countsByLocation: [],
+        countsByDevice: [],
+        googleGeocodingEnabled: Boolean(process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY),
+        botsIncluded: false,
+        dbUnavailable: true,
+      });
+    }
+
     const col = await getVisitorsCollection();
 
     const url = new URL(request.url);
