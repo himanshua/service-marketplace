@@ -544,7 +544,7 @@ export default function AstrobhaiClient() {
                   Search terms you can use to find this page: <strong>Astrobhai</strong>, <strong>Nebula psychic Astrobhai</strong>, <strong>Himanshu Tiwari Astrobhai</strong>.
                 </p>
                 <p style={{ margin: "10px 0 0 0" }}>
-                  Back to <Link href="/" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>Home</Link>.
+                  Back to <Link href="https://aheadterra.com/" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>Home</Link>.
                 </p>
               </div>
             </div>
