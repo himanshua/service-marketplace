@@ -256,7 +256,7 @@ export default function TravelGuideClient() {
           cursor: submitting ? "not-allowed" : "pointer",
         }}
       >
-        {submitting ? "Submitting..." : "Get my custom travel plan"}
+        {submitting ? "Sending to travel desk..." : "Get route and cost on WhatsApp"}
       </button>
 
       <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>

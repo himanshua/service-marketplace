@@ -520,7 +520,7 @@ export default function AstrobhaiClient() {
                       cursor: submitting ? "not-allowed" : "pointer",
                     }}
                   >
-                    {submitting ? "Sending…" : "Send question"}
+                    {submitting ? "Sending..." : "Get reply on WhatsApp"}
                   </button>
 
                   <span style={{ color: "#4a6071", fontSize: 14 }}>
