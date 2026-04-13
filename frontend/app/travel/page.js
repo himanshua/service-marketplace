@@ -25,6 +25,26 @@ const TRAVEL_SERVICE_JSON_LD = {
   },
 };
 
+const GOWITHGUIDE_ITEM_LIST_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "GoWithGuide Links for Lucknow",
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Lucknow Evening Food Crawl Tour",
+      url: "https://gowithguide.com/india/tour/lucknow-lucknow-evening-food-crawl-chowk-to-aminabad-22837",
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: "GoWithGuide Profile",
+      url: "https://gowithguide.com/supplier/97371",
+    },
+  ],
+};
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Travel in Lucknow, Uttar Pradesh | Cabs, Hotels and Tours | AheadTerra",
@@ -40,6 +60,9 @@ export const metadata = {
     "hotel booking Lucknow",
     "outstation cab Lucknow",
     "Lucknow tour links",
+    "GoWithGuide Lucknow",
+    "Lucknow Evening Food Crawl",
+    "GoWithGuide profile",
     "AheadTerra travel",
   ],
   openGraph: {
@@ -130,6 +153,10 @@ export default function TravelHubPage() {
 
       <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
         <h2 style={{ marginTop: 0 }}>GoWithGuide</h2>
+        <p style={{ marginTop: 0, color: "#1f2a44", lineHeight: 1.7 }}>
+          Looking for trusted local experiences in Lucknow? Use these GoWithGuide links for an evening food crawl
+          tour and for checking the full profile.
+        </p>
         <ul style={{ color: "#1f2a44", lineHeight: 1.9, margin: 0, paddingLeft: 20 }}>
           <li>
             <a
@@ -152,6 +179,10 @@ export default function TravelHubPage() {
             </a>
           </li>
         </ul>
+        <p style={{ margin: "10px 0 0 0", color: "#4a6071", lineHeight: 1.65 }}>
+          This section helps users searching for <strong>GoWithGuide Lucknow</strong>, <strong>Lucknow Evening Food
+          Crawl Tour</strong>, and <strong>GoWithGuide profile link</strong>.
+        </p>
       </section>
 
       <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
@@ -181,6 +212,10 @@ export default function TravelHubPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(TRAVEL_SERVICE_JSON_LD) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(GOWITHGUIDE_ITEM_LIST_JSON_LD) }}
       />
     </main>
   );

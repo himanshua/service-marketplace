@@ -48,6 +48,14 @@ export default function NavBar() {
         { label: "Travel Services", href: "/travel" },
         { label: "Cab Booking", href: "/cab" },
         { label: "Property & Hotels", href: "/hotels" },
+        {
+          label: "GoWithGuide: Lucknow Evening Food Crawl",
+          href: "https://gowithguide.com/india/tour/lucknow-lucknow-evening-food-crawl-chowk-to-aminabad-22837",
+        },
+        {
+          label: "GoWithGuide Profile",
+          href: "https://gowithguide.com/supplier/97371",
+        },
       ],
     },
     {

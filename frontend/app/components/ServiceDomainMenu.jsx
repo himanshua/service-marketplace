@@ -38,6 +38,14 @@ const SERVICE_DOMAINS = [
       { label: "Travel Services", href: "https://travel.aheadterra.com/travel" },
       { label: "Cab Booking", href: "https://travel.aheadterra.com/cab" },
       { label: "Property & Hotels", href: "https://travel.aheadterra.com/hotels" },
+      {
+        label: "GoWithGuide: Lucknow Evening Food Crawl",
+        href: "https://gowithguide.com/india/tour/lucknow-lucknow-evening-food-crawl-chowk-to-aminabad-22837",
+      },
+      {
+        label: "GoWithGuide Profile",
+        href: "https://gowithguide.com/supplier/97371",
+      },
     ],
   },
   {
