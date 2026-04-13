@@ -1197,20 +1197,20 @@ Believe in yourself - success is within your reach!
   <p>Houses 1 to 12</p>
   <ol>
     <li>
-      <a href="https://aheadterra.com/10" target="_self" rel="noopener noreferrer">
+      <a href="/10" target="_self" rel="noopener noreferrer">
         1st House – Lagna / Tanu Bhava – The First House is about your self, body, identity, and health (लग्न, तनु, स्वभाव).
       </a>
       – It shows your personality, vitality, appearance, confidence, and the first impression you create.
       Lagna Bhava is the foundation of the chart — your nature (स्वभाव) and how you begin your life path.
     </li>
     <li>
-      <a href="https://aheadterra.com/11" target="_self" rel="noopener noreferrer">
+      <a href="/11" target="_self" rel="noopener noreferrer">
        2nd House – Dhana / Kutumb Bhava – The Second House is about your wealth, family, and voice (धन, कुटुम्ब, वाणी).
       </a>
        – It shows your money, savings, speech, face, beauty, food habits, and family background.
        Dhana Bhava or Second Bhava is Kutumb Bhava — your family and the things you own. It explains your wealth, early learning, values, and how sweet or strong your voice is.              </li>
        <li>
-      <a href="https://aheadterra.com/12" target="_self" rel="noopener noreferrer">
+      <a href="/12" target="_self" rel="noopener noreferrer">
         3rd House – Sahaja Bhava
       </a>
       – Governs siblings, courage, and communication.
@@ -1218,7 +1218,7 @@ Believe in yourself - success is within your reach!
 प्    रयास, साहस, कौशल, और अपने कर्मों से प्रगति। यह उपचय भाव है जो समय के साथ बढ़ता है।
     </li>
     <li>
-      <a href="https://aheadterra.com/13" target="_self" rel="noopener noreferrer">
+      <a href="/13" target="_self" rel="noopener noreferrer">
         4th House – Sukha Bhava
       </a>
       – Governs home, mother, father (पिता), peace, emotions, and property.
@@ -1226,7 +1226,7 @@ Believe in yourself - success is within your reach!
      गृह, माता-पिता, सुख, मन की शांति और संपत्ति का भाव।
     </li>
        <li>
-      <a href="https://aheadterra.com/14" target="_self" rel="noopener noreferrer">
+      <a href="/14" target="_self" rel="noopener noreferrer">
         5th House – Putra Bhava
       </a>
       – Governs children, creativity, and intelligence.
@@ -1234,33 +1234,33 @@ Believe in yourself - success is within your reach!
       संतान, रचनात्मकता, बुद्धि, शिक्षा, प्रेम, और आत्म-अभिव्यक्ति का भाव।
     </li>
     <li>
-      <a href="https://aheadterra.com/15" target="_self" rel="noopener noreferrer">
+      <a href="/15" target="_self" rel="noopener noreferrer">
         6th House – Ari (Enemy) Bhava
       </a>
       – Governs enemies, disease, debt, service, and daily work. Struggle, discipline, healing, competition, problem-solving, and victory over obstacles.
        शत्रु, रोग, ऋण, सेवा, नौकरी, संघर्ष, अनुशासन, उपचार, प्रतिस्पर्धा और बाधाओं पर विजय का भाव।
     </li>
     <li>
-      <a href="https://aheadterra.com/16" target="_self" rel="noopener noreferrer">
+      <a href="/16" target="_self" rel="noopener noreferrer">
         7th House – Yuvati (Union) Bhava
       </a>
       – Governs marriage, spouse, partnerships, contracts, public dealings, clients, and open enemies. Union, commitment, cooperation, agreements, conflicts with others, and one-to-one relationships.
        विवाह, जीवनसाथी, साझेदारी, अनुबंध, सार्वजनिक संबंध, ग्राहक और प्रत्यक्ष शत्रु — मेल-मिलाप, प्रतिबद्धता, सहयोग, समझौते और आमने-सामने के संबंधों का भाव।
     </li>
     <li>
-      <a href="https://aheadterra.com/18" target="_self" rel="noopener noreferrer">
+      <a href="/18" target="_self" rel="noopener noreferrer">
         8th House – Randhra Bhava
       </a>
       – Governs longevity, transformation, and mysteries.
     </li>
     <li>
-      <a href="https://aheadterra.com/19" target="_self" rel="noopener noreferrer">
+      <a href="/19" target="_self" rel="noopener noreferrer">
         9th House – Dharma Bhava
       </a>
       – Governs fortune, dharma, and higher learning.
     </li>
     <li>
-      <a href="https://aheadterra.com/20" target="_self" rel="noopener noreferrer">
+      <a href="/20" target="_self" rel="noopener noreferrer">
         10th House – Karma Bhava
       </a>
       – Governs career, status, and achievements.
@@ -1311,7 +1311,7 @@ Believe in yourself - success is within your reach!
   <ol>
     <li>
       <a
-        href="https://aheadterra.com/1"
+        href="/1"
         rel="noopener noreferrer"
       >
         [Surya]
@@ -1731,7 +1731,7 @@ Believe in yourself - success is within your reach!
     <li><a href="https://barbarapijan.com/bpa/Nakshatra_radical/05mrigashira.htm" target="_blank" rel="noopener noreferrer">Mrigashiras – Invaka</a></li>
     <li><a href="https://barbarapijan.com/bpa/Nakshatra_radical/06ardra.htm" target="_blank" rel="noopener noreferrer">Arudra – Betelgeuse</a></li>
     <li><a href="https://barbarapijan.com/bpa/Nakshatra_radical/07punarvasu.htm" target="_blank" rel="noopener noreferrer">Punarvasu – Yamaka</a></li>
-    <li><a href="https://aheadterra.com/17" target="_self" rel="noopener noreferrer">Pushya – Sidhya </a> - Ever Progressing Pushya</li>
+    <li><a href="/17" target="_self" rel="noopener noreferrer">Pushya – Sidhya </a> - Ever Progressing Pushya</li>
     <li><a href="https://barbarapijan.com/bpa/Nakshatra_radical/09azlesa.htm" target="_blank" rel="noopener noreferrer">Aśleṣa – Naga</a></li>
     <li><a href="https://barbarapijan.com/bpa/Nakshatra_radical/10magha.htm" target="_blank" rel="noopener noreferrer">Magha – Regulus</a></li>
     <li><a href="https://barbarapijan.com/bpa/Nakshatra_radical/11purvaphalguni.htm" target="_blank" rel="noopener noreferrer">Pūrvaphalgunī – Yonī</a></li>

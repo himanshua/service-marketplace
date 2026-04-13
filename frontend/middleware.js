@@ -30,6 +30,8 @@ const PATH_SUBDOMAIN_MAP = {
   "/services": "others",
 };
 
+const ASTRO_NUMBER_ROUTE_REGEX = /^\/(1|10|11|12|13|14|15|16|17|18|19|20)$/;
+
 const HOME_INTENT_COOKIE = "__at_internal_nav";
 
 function getHostWithoutPort(request) {
@@ -61,6 +63,10 @@ function isAheadterraHost(host) {
 }
 
 function findTargetSubdomain(pathname) {
+  if (ASTRO_NUMBER_ROUTE_REGEX.test(pathname)) {
+    return "astro";
+  }
+
   for (const [pathPrefix, targetSubdomain] of Object.entries(PATH_SUBDOMAIN_MAP)) {
     if (pathname === pathPrefix || pathname.startsWith(`${pathPrefix}/`)) {
       return targetSubdomain;
