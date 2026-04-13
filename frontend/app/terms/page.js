@@ -1,3 +1,5 @@
+import { HomeRow } from "../components/HomeRow";
+
 export const metadata = {
   title: "AheadTerra Terms & Conditions",
   description:
@@ -15,10 +17,16 @@ export default function TermsPage() {
   });
 
   return (
-    <main
-      className="profile-main"
-      style={{ padding: "36px 24px", maxWidth: 900, margin: "0 auto", color: "#1f2a44", lineHeight: 1.65 }}
-    >
+    <main className="profile-main home-main">
+      <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+        <HomeRow
+          id="terms-main"
+          imgSrc="/images/Himanshu-Tiwari.png"
+          imgAlt="AheadTerra terms and conditions"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+      <div style={{ color: "#1f2a44", lineHeight: 1.65, maxWidth: 900 }}>
       <h1 style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Terms & Conditions</h1>
       <p style={{ marginBottom: 18 }}>
         These terms govern access to AheadTerra websites, applications, and consultation services. I, Himanshu
@@ -108,6 +116,9 @@ export default function TermsPage() {
       <p style={{ color: "#4a6071", fontSize: "0.95rem" }}>
         © 2026 AheadTerra. All rights reserved.
       </p>
+      </div>
+        </HomeRow>
+      </div>
     </main>
   );
 }

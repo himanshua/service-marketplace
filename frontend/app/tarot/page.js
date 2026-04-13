@@ -1,5 +1,6 @@
 import PickACardTarotClient from "./PickACardTarotClient";
 import FAQAccordion from "../components/FAQAccordion";
+import { HomeRow } from "../components/HomeRow";
 
 const SITE_URL = "https://astro.aheadterra.com";
 const TAROT_OG_IMAGE = `${SITE_URL}/images/reading.jpg`;
@@ -114,21 +115,40 @@ export default function PickACardTarotPage() {
   };
 
   return (
-    <>
+    <main className="profile-main home-main">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
-      <PickACardTarotClient />
-      <section style={{ marginTop: 18, color: '#374151', fontSize: '0.95rem', lineHeight: 1.6 }}>
-        <p>
-          AheadTerra's interactive tarot lets you draw a quick one-card insight or unlock a full ten-card planning
-          spread. Use it for daily tarot readings, relationship guidance, career decisions, and deeper spiritual
-          exploration. Our digital readings are designed to help you reflect, plan, and take meaningful next steps.
-        </p>
-        <p>
-          Huge following • Trusted reviews • Relationship & career expert
-        </p>
-      </section>
-      <FAQAccordion items={FAQ_ITEMS} />
-    </>
+      <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+        <HomeRow
+          id="tarot-main"
+          imgSrc="/images/reading.jpg"
+          imgAlt="Pick a card tarot"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <PickACardTarotClient />
+          <section style={{ marginTop: 18, color: "#374151", fontSize: "0.95rem", lineHeight: 1.6 }}>
+            <p>
+              AheadTerra's interactive tarot lets you draw a quick one-card insight or unlock a full ten-card planning
+              spread. Use it for daily tarot readings, relationship guidance, career decisions, and deeper spiritual
+              exploration. Our digital readings are designed to help you reflect, plan, and take meaningful next steps.
+            </p>
+            <p>
+              Huge following • Trusted reviews • Relationship & career expert
+            </p>
+          </section>
+        </HomeRow>
+
+        <HomeRow
+          id="tarot-faq"
+          imgSrc="/images/astrobhai.JPG"
+          imgAlt="Tarot frequently asked questions"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <FAQAccordion items={FAQ_ITEMS} />
+        </HomeRow>
+      </div>
+    </main>
   );
 }
