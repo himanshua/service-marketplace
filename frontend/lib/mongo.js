@@ -3,6 +3,7 @@ import { MongoClient } from "mongodb";
 
 let clientPromise;//
 
+async function getClient() {
   const uri =
     process.env.MONGODB_URI ||
     process.env.MONGO_URI ||
@@ -14,9 +15,9 @@ let clientPromise;//
     process.env.MONGO_DB ||
     process.env.MONGODB_DATABASE ||
     process.env.DB_NAME;
-  const dbName = process.env.MONGODB_DB;
+
+  if (!uri || !dbName) {
     throw new Error("Missing Mongo environment variables (MONGODB_URI/MONGODB_DB or aliases)");
-    throw new Error("Missing MONGODB_URI or MONGODB_DB environment variables");
   }
 
   if (!clientPromise) {
