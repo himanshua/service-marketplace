@@ -183,7 +183,7 @@ export default function TravelPartnerClient() {
           cursor: submitting ? "not-allowed" : "pointer",
         }}
       >
-        {submitting ? "Sending request..." : "Get partner onboarding call"}
+        {submitting ? "Sending request..." : "Request partner callback"}
       </button>
 
       <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>

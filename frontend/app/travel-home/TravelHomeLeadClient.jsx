@@ -213,7 +213,7 @@ export default function TravelHomeLeadClient() {
           cursor: submitting ? "not-allowed" : "pointer",
         }}
       >
-        {submitting ? "Sending to travel desk..." : "Get route and cost on WhatsApp"}
+        {submitting ? "Sending to travel desk..." : "Get travel plan on WhatsApp"}
       </button>
 
       <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>
