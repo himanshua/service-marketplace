@@ -1,6 +1,9 @@
 import CabLiveClient from "./CabLiveClient";
 
+const SITE_URL = "https://travel.aheadterra.com";
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Your Car Live Location — Lucknow Outstation | AheadTerra",
   description:
     "Track your car live location and book instantly on WhatsApp. Lucknow outstation car, nearby cities travel, airport pickup/drop and local rides.",
@@ -28,7 +31,7 @@ export const metadata = {
   openGraph: {
     title: "Your Car Live Location — Track & Book (Lucknow)",
     description: "Track your car live location and book instantly on WhatsApp. Lucknow outstation and nearby cities.",
-    url: "https://aheadterra.com/cab",
+    url: `${SITE_URL}/cab`,
     type: "website",
   },
 };

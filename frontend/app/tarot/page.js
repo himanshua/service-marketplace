@@ -1,7 +1,7 @@
 import PickACardTarotClient from "./PickACardTarotClient";
 import FAQAccordion from "../components/FAQAccordion";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
+const SITE_URL = "https://astro.aheadterra.com";
 const TAROT_OG_IMAGE = `${SITE_URL}/images/reading.jpg`;
 
 export const metadata = {
@@ -71,12 +71,12 @@ export default function PickACardTarotPage() {
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: "Pick a Card Tarot – AheadTerra",
-    url: "https://aheadterra.com/tarot",
+    url: "https://astro.aheadterra.com/tarot",
     description:
       "Shuffle a digital tarot deck for a rapid one-card draw or unlock a ten-card planning spread. Interactive online tarot readings for daily insight, relationships, career and life decisions.",
     potentialAction: {
       "@type": "ReadAction",
-      target: ["https://aheadterra.com/tarot"],
+      target: ["https://astro.aheadterra.com/tarot"],
     },
   };
 

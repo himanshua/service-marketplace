@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import ChatClient from "./ChatClient";
 
+const SITE_URL = "https://astro.aheadterra.com";
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Chat | AheadTerra",
   robots: {
     index: false,

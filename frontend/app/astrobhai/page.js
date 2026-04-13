@@ -8,7 +8,7 @@ export const metadata = {
   description:
     "Astrobhai is now Himanshu Tiwari. Formerly available on Nebula (asknebula.com) for psychic, tarot, and astrology chats. Start a chat here or connect on Fiverr.",
   alternates: {
-    canonical: "/",
+    canonical: "/astrobhai",
   },
   keywords: [
     "Astrobhai",
@@ -28,7 +28,7 @@ export const metadata = {
     title: "Astrobhai — Himanshu Tiwari (Former Nebula Psychic)",
     description:
       "Start a private psychic chat with Astrobhai (Himanshu Tiwari). Connect via AheadTerra or Fiverr.",
-    url: SITE_URL,
+    url: `${SITE_URL}/astrobhai`,
     siteName: "AheadTerra",
     images: [
       {

@@ -1,6 +1,6 @@
 import PlanetPulseClient from './PlanetPulseClient'
 
-const SITE_BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://aheadterra.com'
+const SITE_BASE = 'https://astro.aheadterra.com'
 
 export const metadata = {
   metadataBase: new URL(SITE_BASE),

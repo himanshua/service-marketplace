@@ -1,6 +1,23 @@
 import { Suspense } from "react";
 import PageClient from "../PageClient";
 
+const SITE_URL = "https://astro.aheadterra.com";
+
+export const metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: "Astrology & Tarot | AheadTerra",
+  description: "Astrology and tarot guidance on AheadTerra.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Astrology & Tarot | AheadTerra",
+    description: "Astrology and tarot guidance on AheadTerra.",
+    url: SITE_URL,
+    type: "website",
+  },
+};
+
 export default function AstroHomePage() {
   return (
     <Suspense fallback={<div>Loading...</div>}>

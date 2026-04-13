@@ -4,12 +4,22 @@ import path from "node:path";
 
 const BASE_URL = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
-  "/astrobhai": "https://astro.aheadterra.com/",
+  "/astrobhai": "https://astro.aheadterra.com/astrobhai",
+  "/tarot": "https://astro.aheadterra.com/tarot",
+  "/planetpulse": "https://astro.aheadterra.com/planetpulse",
+  "/how-to-order": "https://astro.aheadterra.com/how-to-order",
+  "/chat": "https://astro.aheadterra.com/chat",
+  "/nebulahoroscope": "https://astro.aheadterra.com/nebulahoroscope",
   "/web-development": "https://dev.aheadterra.com/",
   "/real-estate": "https://realty.aheadterra.com/",
   "/tax-consultant": "https://tax.aheadterra.com/",
   "/travel": "https://travel.aheadterra.com/",
+  "/cab": "https://travel.aheadterra.com/cab",
+  "/hotels": "https://travel.aheadterra.com/hotels",
   "/security": "https://security.aheadterra.com/",
+  "/standards": "https://security.aheadterra.com/standards",
+  "/privacy": "https://security.aheadterra.com/privacy",
+  "/terms": "https://security.aheadterra.com/terms",
   "/services": "https://others.aheadterra.com/",
 };
 
