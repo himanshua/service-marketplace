@@ -154,8 +154,9 @@ export default function TravelHubPage() {
       <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
         <h2 style={{ marginTop: 0 }}>GoWithGuide</h2>
         <p style={{ marginTop: 0, color: "#1f2a44", lineHeight: 1.7 }}>
-          Looking for trusted local experiences in Lucknow? Use these GoWithGuide links for an evening food crawl
-          tour and for checking the full profile.
+          If you want a more local, culture-first experience in Lucknow, these two GoWithGuide links are the best
+          place to start. One takes you directly to the evening food crawl, and the other opens the full guide
+          profile so you can review background, style, and availability.
         </p>
         <ul style={{ color: "#1f2a44", lineHeight: 1.9, margin: 0, paddingLeft: 20 }}>
           <li>
@@ -180,8 +181,9 @@ export default function TravelHubPage() {
           </li>
         </ul>
         <p style={{ margin: "10px 0 0 0", color: "#4a6071", lineHeight: 1.65 }}>
-          This section helps users searching for <strong>GoWithGuide Lucknow</strong>, <strong>Lucknow Evening Food
-          Crawl Tour</strong>, and <strong>GoWithGuide profile link</strong>.
+          Travelers usually find this page while searching for <strong>GoWithGuide Lucknow</strong>,
+          <strong> Lucknow Evening Food Crawl Tour</strong>, or a direct <strong>GoWithGuide profile</strong> link,
+          so we have kept these references here for quick access.
         </p>
       </section>
 
