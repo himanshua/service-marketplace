@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import TravelGuideClient from "../travel-guide/TravelGuideClient";
+import { HomeRow } from "../components/HomeRow";
 
 const SITE_URL = "https://travel.aheadterra.com";
 const PAGE_URL = `${SITE_URL}/taj-mahal-agra-from-lucknow`;
@@ -101,96 +101,75 @@ export const metadata = {
 
 export default function TajMahalAgraFromLucknowPage() {
   return (
-    <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
-      <h1 style={{ marginBottom: 8 }}>Taj Mahal and Agra Trip from Any Place</h1>
-      <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-        Want to visit the Taj Mahal without travel confusion? I am <strong>Himanshu Tiwari</strong>. I help Indian and
-        foreign travelers plan a clean and practical route to Agra from <strong>any city</strong> with itinerary, car
-        support, and all key essentials.
-      </p>
+    <main className="profile-main home-main">
+      <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+        <HomeRow id="taj-hero" imgSrc="/images/Travel10.jpg" imgAlt="Any-city to Agra trip planning and Taj Mahal visit support" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+          <h1 style={{ marginBottom: 8 }}>Taj Mahal and Agra Trip from Any Place</h1>
+          <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
+            Want to visit the Taj Mahal without travel confusion? I am <strong>Himanshu Tiwari</strong>. I help Indian and
+            foreign travelers plan a clean and practical route to Agra from <strong>any city</strong> with itinerary, car
+            support, and all key essentials.
+          </p>
+          <h2 style={{ marginTop: 12, marginBottom: 8 }}>What I help you with</h2>
+          <ul style={{ margin: 0, paddingLeft: 20, color: "#1f2a44", lineHeight: 1.8 }}>
+            <li>Best route planning to Agra from any origin city based on your timeline.</li>
+            <li>Car support options and practical stop suggestions.</li>
+            <li>Hotel and stay guidance around Agra and nearby zones.</li>
+            <li>Security-focused planning for families and international tourists, including Nepal visitors.</li>
+          </ul>
+        </HomeRow>
 
-      <section
-        style={{
-          marginTop: 18,
-          padding: 16,
-          border: "1px solid #cbd6e2",
-          borderRadius: 12,
-          background: "linear-gradient(125deg, #f4f8ff 0%, #fff6ef 100%)",
-        }}
-      >
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)", gap: 12, alignItems: "center" }}>
-          <div>
-            <h2 style={{ marginTop: 0, marginBottom: 8 }}>What I help you with</h2>
-            <ul style={{ margin: 0, paddingLeft: 20, color: "#1f2a44", lineHeight: 1.8 }}>
-              <li>Best route planning to Agra from any origin city based on your timeline.</li>
-              <li>Car support options and practical stop suggestions.</li>
-              <li>Hotel and stay guidance around Agra and nearby zones.</li>
-              <li>Security-focused planning for families and international tourists, including Nepal visitors.</li>
-            </ul>
+        <HomeRow id="taj-plans" imgSrc="/images/travel12.jpeg" imgAlt="Suggested Taj Mahal and Agra plans" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+          <h2 style={{ marginTop: 0 }}>Suggested plans</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+            <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+              <strong>Same-day express:</strong> Early Lucknow departure, Taj Mahal visit, evening return.
+            </div>
+            <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+              <strong>2-day relaxed:</strong> Taj Mahal + Agra Fort + local market with overnight stay.
+            </div>
+            <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+              <strong>Multi-city:</strong> Lucknow + Ayodhya + Varanasi + Agra custom route.
+            </div>
+            <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+              <strong>Hills + heritage:</strong> Nainital + Lucknow + Agra with custom pacing.
+            </div>
+            <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+              <strong>Nepal + India route:</strong> Kathmandu entry with North India city extension.
+            </div>
           </div>
-          <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid #cbd6e2" }}>
-            <Image
-              src="/images/Travel10.jpg"
-              alt="Any-city to Agra trip planning and Taj Mahal visit support"
-              width={640}
-              height={420}
-              style={{ width: "100%", height: "auto", display: "block" }}
-              priority
-            />
-          </div>
-        </div>
-      </section>
+        </HomeRow>
 
-      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", borderRadius: 12, background: "#fff" }}>
-        <h2 style={{ marginTop: 0 }}>Suggested plans</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
-            <strong>Same-day express:</strong> Early Lucknow departure, Taj Mahal visit, evening return.
-          </div>
-          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
-            <strong>2-day relaxed:</strong> Taj Mahal + Agra Fort + local market with overnight stay.
-          </div>
-          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
-            <strong>Multi-city:</strong> Lucknow + Ayodhya + Varanasi + Agra custom route.
-          </div>
-          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
-            <strong>Hills + heritage:</strong> Nainital + Lucknow + Agra with custom pacing.
-          </div>
-          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
-            <strong>Nepal + India route:</strong> Kathmandu entry with North India city extension.
-          </div>
-        </div>
-      </section>
+        <HomeRow id="taj-form" imgSrc="/images/travel13.jpeg" imgAlt="Ask city-wise and get custom itinerary" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+          <h2 style={{ marginTop: 0 }}>Ask city-wise and get your custom itinerary</h2>
+          <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
+            Share your origin city, traveler type, dates, and whether you need car, stay, or complete support. Your
+            enquiry reaches directly through the same email/database/WhatsApp flow already configured.
+          </p>
+          <TravelGuideClient />
+        </HomeRow>
 
-      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", borderRadius: 12, background: "#fff" }}>
-        <h2 style={{ marginTop: 0 }}>Ask city-wise and get your custom itinerary</h2>
-        <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
-          Share your origin city, traveler type, dates, and whether you need car, stay, or complete support. Your
-          enquiry reaches directly through the same email/database/WhatsApp flow already configured.
-        </p>
-        <TravelGuideClient />
-      </section>
-
-      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", borderRadius: 12, background: "#fff" }}>
-        <h2 style={{ marginTop: 0 }}>Related travel links</h2>
-        <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9, color: "#1f2a44" }}>
-          <li>
-            <Link href="/travel-guide" style={{ color: "#1976d2", textDecoration: "underline" }}>
-              Complete Travel Guide
-            </Link>
-          </li>
-          <li>
-            <Link href="/travel" style={{ color: "#1976d2", textDecoration: "underline" }}>
-              Travel Services Hub
-            </Link>
-          </li>
-          <li>
-            <Link href="/cab" style={{ color: "#1976d2", textDecoration: "underline" }}>
-              Cab / Live Location
-            </Link>
-          </li>
-        </ul>
-      </section>
+        <HomeRow id="taj-links" imgSrc="/images/travel14.jpeg" imgAlt="Related travel links" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+          <h2 style={{ marginTop: 0 }}>Related travel links</h2>
+          <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9, color: "#1f2a44" }}>
+            <li>
+              <Link href="/travel-guide" style={{ color: "#1976d2", textDecoration: "underline" }}>
+                Complete Travel Guide
+              </Link>
+            </li>
+            <li>
+              <Link href="/travel" style={{ color: "#1976d2", textDecoration: "underline" }}>
+                Travel Services Hub
+              </Link>
+            </li>
+            <li>
+              <Link href="/cab" style={{ color: "#1976d2", textDecoration: "underline" }}>
+                Cab / Live Location
+              </Link>
+            </li>
+          </ul>
+        </HomeRow>
+      </div>
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SERVICE_JSON_LD) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_JSON_LD) }} />

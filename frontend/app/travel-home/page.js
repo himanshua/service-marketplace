@@ -30,6 +30,7 @@ export default function TravelHomePage() {
           imgSrc="/images/travel12.jpeg"
           imgAlt="Custom India travel planning with Himanshu Tiwari"
           imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
         >
           <h1 style={{ margin: "0 0 8px 0" }}>Travel Home</h1>
           <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
@@ -67,6 +68,7 @@ export default function TravelHomePage() {
           imgSrc="/images/travel11.jpeg"
           imgAlt="Share your destination and get a custom travel plan"
           imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
           leftContent={
             <div style={{ marginBottom: 10, color: "#1f2a44", fontWeight: 800, lineHeight: 1.5 }}>
               Share your route and destination details to get a custom plan by WhatsApp and email.
@@ -86,6 +88,7 @@ export default function TravelHomePage() {
           imgSrc="/images/travel13.jpeg"
           imgAlt="Popular travel circuits and route ideas"
           imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
         >
           <h2 style={{ marginTop: 0 }}>Popular requests</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
@@ -119,6 +122,7 @@ export default function TravelHomePage() {
           imgSrc="/images/travel14.jpeg"
           imgAlt="Helpful links for travel planning"
           imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
         >
           <h2 style={{ marginTop: 0 }}>Start here</h2>
           <ul style={{ color: "#1f2a44", lineHeight: 1.9, margin: 0, paddingLeft: 20 }}>
