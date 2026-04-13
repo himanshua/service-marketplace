@@ -38,7 +38,6 @@ export default function NavBar() {
       label: "Real Estate",
       items: [
         { label: "Real Estate Solutions", href: "/real-estate" },
-        { label: "Property & Hotels", href: "/hotels" },
       ],
     },
     {
@@ -47,6 +46,7 @@ export default function NavBar() {
       items: [
         { label: "Travel Services", href: "/travel" },
         { label: "Cab Booking", href: "/cab" },
+        { label: "Property & Hotels", href: "/hotels" },
       ],
     },
     {
