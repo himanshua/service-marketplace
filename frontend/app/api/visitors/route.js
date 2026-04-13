@@ -7,7 +7,19 @@ const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || null;
 
 function hasMongoEnv() {
-  return Boolean(process.env.MONGODB_URI && process.env.MONGODB_DB);
+  const uri =
+    process.env.MONGODB_URI ||
+    process.env.MONGO_URI ||
+    process.env.MONGODB_URL ||
+    process.env.DATABASE_URL;
+
+  const dbName =
+    process.env.MONGODB_DB ||
+    process.env.MONGO_DB ||
+    process.env.MONGODB_DATABASE ||
+    process.env.DB_NAME;
+
+  return Boolean(uri && dbName);
 }
 
 function asTrimmedString(value) {
