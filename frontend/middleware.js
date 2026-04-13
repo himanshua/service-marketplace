@@ -41,6 +41,15 @@ function getSubdomain(host) {
   return parts[0];
 }
 
+function parseRefererHost(refererHeader) {
+  try {
+    if (!refererHeader) return "";
+    return new URL(refererHeader).host.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 function isMainDomainHost(host) {
   return host === "aheadterra.com" || host === "www.aheadterra.com";
 }
@@ -77,6 +86,16 @@ export function middleware(request) {
   const host = getHostWithoutPort(request);
   const pathname = request.nextUrl.pathname;
   const subdomain = getSubdomain(host);
+  const refererHost = parseRefererHost(request.headers.get("referer"));
+
+  if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/" && refererHost === host) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    target.host = "aheadterra.com";
+    target.pathname = "/";
+    target.search = "";
+    return NextResponse.redirect(target, 302);
+  }
 
   if (isAheadterraHost(host)) {
     const targetSubdomain = findTargetSubdomain(pathname);
