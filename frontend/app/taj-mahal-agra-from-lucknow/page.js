@@ -8,15 +8,19 @@ const PAGE_URL = `${SITE_URL}/taj-mahal-agra-from-lucknow`;
 const SERVICE_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "Service",
-  name: "Taj Mahal and Agra trip planning from Lucknow",
+  name: "Taj Mahal and Agra trip planning from any city",
   provider: {
     "@type": "Person",
     name: "Himanshu Tiwari",
   },
   areaServed: [
     { "@type": "City", name: "Lucknow" },
+    { "@type": "City", name: "Delhi" },
     { "@type": "City", name: "Agra" },
+    { "@type": "City", name: "Nainital" },
+    { "@type": "City", name: "Kathmandu" },
     { "@type": "Country", name: "India" },
+    { "@type": "Country", name: "Nepal" },
   ],
   serviceType: [
     "Custom itinerary",
@@ -33,10 +37,10 @@ const FAQ_JSON_LD = {
   mainEntity: [
     {
       "@type": "Question",
-      name: "Can I do Taj Mahal from Lucknow in one day?",
+      name: "Can I do Taj Mahal from any city in one day?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Yes, a same-day trip is possible with early departure, but many families prefer overnight Agra for a relaxed pace.",
+        text: "Yes, from nearby cities a same-day plan can work with early departure, while most travelers prefer overnight Agra for a more relaxed pace.",
       },
     },
     {
@@ -49,10 +53,10 @@ const FAQ_JSON_LD = {
     },
     {
       "@type": "Question",
-      name: "Can I include other cities like Ayodhya or Varanasi?",
+      name: "Can I include other cities like Ayodhya, Varanasi, Nainital, or Kathmandu?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Yes, you can request a multi-city route such as Lucknow, Ayodhya, Varanasi, and Agra based on your available days.",
+        text: "Yes, you can request a multi-city route based on your available days, including combinations with Ayodhya, Varanasi, Nainital, and Kathmandu.",
       },
     },
   ],
@@ -60,9 +64,9 @@ const FAQ_JSON_LD = {
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Taj Mahal and Agra Tour from Lucknow | Custom Plan by Himanshu Tiwari",
+  title: "Taj Mahal and Agra Tour from Any City | Custom Plan by Himanshu Tiwari",
   description:
-    "Plan your Taj Mahal and Agra visit from Lucknow with local support from Himanshu Tiwari. Get custom itinerary, car options, hotel suggestions, and security-focused guidance for Indian and foreign travelers.",
+    "Plan your Taj Mahal and Agra visit from any city with local support from Himanshu Tiwari. Get custom itinerary, car options, hotel suggestions, and security-focused guidance for Indian and foreign travelers, including Nainital and Kathmandu route extensions.",
   alternates: {
     canonical: "/taj-mahal-agra-from-lucknow",
   },
@@ -74,11 +78,14 @@ export const metadata = {
     "Taj Mahal planning for foreigners",
     "same day Agra from Lucknow",
     "Lucknow Agra car booking",
+    "Nainital to Agra itinerary",
+    "Kathmandu to India travel itinerary",
+    "Taj Mahal tour from Delhi",
   ],
   openGraph: {
-    title: "Taj Mahal and Agra Tour from Lucknow | AheadTerra",
+    title: "Taj Mahal and Agra Tour from Any City | AheadTerra",
     description:
-      "Get a practical Taj Mahal and Agra travel plan from Lucknow with car, itinerary, and support guidance.",
+      "Get a practical Taj Mahal and Agra travel plan from any city with car, itinerary, and support guidance.",
     url: PAGE_URL,
     type: "website",
     images: [
@@ -86,7 +93,7 @@ export const metadata = {
         url: `${SITE_URL}/images/Travel10.jpg`,
         width: 1200,
         height: 630,
-        alt: "Taj Mahal and Agra route planning from Lucknow",
+        alt: "Taj Mahal and Agra route planning from any city",
       },
     ],
   },
@@ -95,11 +102,11 @@ export const metadata = {
 export default function TajMahalAgraFromLucknowPage() {
   return (
     <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
-      <h1 style={{ marginBottom: 8 }}>Taj Mahal and Agra Trip from Lucknow</h1>
+      <h1 style={{ marginBottom: 8 }}>Taj Mahal and Agra Trip from Any Place</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
         Want to visit the Taj Mahal without travel confusion? I am <strong>Himanshu Tiwari</strong>. I help Indian and
-        foreign travelers plan a clean and practical Lucknow to Agra route with itinerary, car support, and all key
-        essentials.
+        foreign travelers plan a clean and practical route to Agra from <strong>any city</strong> with itinerary, car
+        support, and all key essentials.
       </p>
 
       <section
@@ -115,16 +122,16 @@ export default function TajMahalAgraFromLucknowPage() {
           <div>
             <h2 style={{ marginTop: 0, marginBottom: 8 }}>What I help you with</h2>
             <ul style={{ margin: 0, paddingLeft: 20, color: "#1f2a44", lineHeight: 1.8 }}>
-              <li>Best route planning from Lucknow to Agra as per your timeline.</li>
+              <li>Best route planning to Agra from any origin city based on your timeline.</li>
               <li>Car support options and practical stop suggestions.</li>
               <li>Hotel and stay guidance around Agra and nearby zones.</li>
-              <li>Security-focused planning for families and international tourists.</li>
+              <li>Security-focused planning for families and international tourists, including Nepal visitors.</li>
             </ul>
           </div>
           <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid #cbd6e2" }}>
             <Image
               src="/images/Travel10.jpg"
-              alt="Lucknow to Agra trip planning and Taj Mahal visit support"
+              alt="Any-city to Agra trip planning and Taj Mahal visit support"
               width={640}
               height={420}
               style={{ width: "100%", height: "auto", display: "block" }}
@@ -145,6 +152,12 @@ export default function TajMahalAgraFromLucknowPage() {
           </div>
           <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
             <strong>Multi-city:</strong> Lucknow + Ayodhya + Varanasi + Agra custom route.
+          </div>
+          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+            <strong>Hills + heritage:</strong> Nainital + Lucknow + Agra with custom pacing.
+          </div>
+          <div style={{ border: "1px solid #d7e1ec", borderRadius: 10, padding: "10px 12px", color: "#1f2a44", background: "#fcfdff" }}>
+            <strong>Nepal + India route:</strong> Kathmandu entry with North India city extension.
           </div>
         </div>
       </section>

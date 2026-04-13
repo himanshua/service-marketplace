@@ -16,7 +16,10 @@ const GUIDE_JSON_LD = {
     { "@type": "City", name: "Varanasi" },
     { "@type": "City", name: "Ayodhya" },
     { "@type": "City", name: "Agra" },
+    { "@type": "City", name: "Nainital" },
+    { "@type": "City", name: "Kathmandu" },
     { "@type": "Country", name: "India" },
+    { "@type": "Country", name: "Nepal" },
   ],
   serviceType: [
     "Local travel guide",
@@ -30,21 +33,23 @@ const GUIDE_JSON_LD = {
 const ITINERARY_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  name: "Popular Uttar Pradesh + Agra itinerary cities",
+  name: "Popular North India + Nepal itinerary cities",
   itemListElement: [
     { "@type": "ListItem", position: 1, name: "Lucknow" },
     { "@type": "ListItem", position: 2, name: "Kanpur" },
     { "@type": "ListItem", position: 3, name: "Ayodhya" },
     { "@type": "ListItem", position: 4, name: "Varanasi" },
     { "@type": "ListItem", position: 5, name: "Agra (Taj Mahal)" },
+    { "@type": "ListItem", position: 6, name: "Nainital" },
+    { "@type": "ListItem", position: 7, name: "Kathmandu" },
   ],
 };
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Complete Travel Guide in Lucknow, Kanpur, Ayodhya, Varanasi, Agra | Himanshu Tiwari",
+  title: "Complete Travel Guide: Lucknow, Ayodhya, Varanasi, Agra, Nainital, Kathmandu | Himanshu Tiwari",
   description:
-    "Get a complete India travel plan with Himanshu Tiwari: Lucknow local guide support, car + security support, hotel help, and custom itineraries for Ayodhya, Varanasi, Kanpur, Agra and Taj Mahal visits.",
+    "Get a complete travel plan with Himanshu Tiwari from any city: Lucknow local guide support, car + security support, hotel help, and custom itineraries for Ayodhya, Varanasi, Kanpur, Agra, Nainital, Kathmandu, and Taj Mahal visits.",
   alternates: {
     canonical: "/travel-guide",
   },
@@ -58,11 +63,14 @@ export const metadata = {
     "Delhi to Lucknow travel planner",
     "car and security for travel India",
     "custom Uttar Pradesh travel plan",
+    "Nainital travel itinerary",
+    "Kathmandu India tour planner",
+    "travel from any city in India",
   ],
   openGraph: {
-    title: "Complete Travel Guide in Lucknow + Uttar Pradesh Circuit",
+    title: "Complete Travel Guide from Any City | Himanshu Tiwari",
     description:
-      "Plan your visit across Lucknow, Kanpur, Ayodhya, Varanasi and Agra with local ground support, secure car options and custom itinerary guidance.",
+      "Plan your visit across Lucknow, Kanpur, Ayodhya, Varanasi, Agra, Nainital and Kathmandu with local ground support and custom itinerary guidance.",
     url: PAGE_URL,
     type: "website",
     images: [
@@ -79,11 +87,11 @@ export const metadata = {
 export default function TravelGuidePage() {
   return (
     <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
-      <h1 style={{ marginBottom: 8 }}>Complete Travel Guide in Lucknow and Nearby Cities</h1>
+      <h1 style={{ marginBottom: 8 }}>Complete Travel Guide from Any Place</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
         I am <strong>Himanshu Tiwari</strong>. I help Indian and international visitors plan practical and comfortable
-        trips across Lucknow, Kanpur, Ayodhya, Varanasi, and Agra including Taj Mahal visits. You can ask city-wise
-        guidance and get custom support by email and WhatsApp.
+        trips across Lucknow, Kanpur, Ayodhya, Varanasi, Agra, Nainital, and Kathmandu including Taj Mahal visits.
+        You can ask city-wise guidance from any origin city and get custom support by email and WhatsApp.
       </p>
 
       <section
@@ -135,6 +143,8 @@ export default function TravelGuidePage() {
             "Lucknow to Agra Taj Mahal day or overnight plan",
             "Lucknow + Kanpur business or family route",
             "Delhi to Lucknow + Ayodhya + Varanasi + Agra custom itinerary",
+            "Delhi or Mumbai to Nainital + Lucknow + Agra route",
+            "Kathmandu to North India multi-city circuit",
           ].map((item) => (
             <div
               key={item}

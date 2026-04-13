@@ -10,7 +10,7 @@ export default function TravelGuideClient() {
   const [phone, setPhone] = useState("");
   const [fromCountry, setFromCountry] = useState("India");
   const [fromCity, setFromCity] = useState("");
-  const [targetCities, setTargetCities] = useState("Lucknow, Ayodhya");
+  const [targetCities, setTargetCities] = useState("Lucknow, Ayodhya, Nainital");
   const [travelDate, setTravelDate] = useState("");
   const [travelers, setTravelers] = useState("2");
   const [needs, setNeeds] = useState("Car + itinerary");
@@ -86,7 +86,7 @@ export default function TravelGuideClient() {
       setPhone("");
       setFromCountry("India");
       setFromCity("");
-      setTargetCities("Lucknow, Ayodhya");
+      setTargetCities("Lucknow, Ayodhya, Nainital");
       setTravelDate("");
       setTravelers("2");
       setNeeds("Car + itinerary");
@@ -159,7 +159,7 @@ export default function TravelGuideClient() {
             type="text"
             value={fromCity}
             onChange={(e) => setFromCity(e.target.value)}
-            placeholder="Delhi, Mumbai, London..."
+            placeholder="Any city: Delhi, Mumbai, London, Kathmandu..."
             style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
           />
         </label>
@@ -170,7 +170,7 @@ export default function TravelGuideClient() {
             type="text"
             value={targetCities}
             onChange={(e) => setTargetCities(e.target.value)}
-            placeholder="Lucknow, Kanpur, Ayodhya, Varanasi, Agra"
+            placeholder="Lucknow, Kanpur, Ayodhya, Varanasi, Agra, Nainital, Kathmandu"
             style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
           />
         </label>
@@ -222,7 +222,7 @@ export default function TravelGuideClient() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           rows={5}
-          placeholder="Flight/train arrival, family details, Taj Mahal visit plan, temple visits, security request, etc."
+          placeholder="Flight/train arrival, family details, Taj Mahal plan, Nainital/Kathmandu extension, security request, etc."
           style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none", resize: "vertical" }}
         />
       </label>
