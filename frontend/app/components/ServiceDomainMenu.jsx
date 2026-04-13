@@ -7,6 +7,7 @@ const SERVICE_DOMAINS = [
     label: "Astrology & Tarot",
     href: "https://astro.aheadterra.com",
     children: [
+      { label: "Astro Home", href: "https://astro.aheadterra.com/" },
       { label: "Astrobhai", href: "https://astro.aheadterra.com/astrobhai" },
       { label: "Pick a Card Tarot", href: "https://astro.aheadterra.com/tarot" },
       { label: "Your 2026 Focus", href: "https://astro.aheadterra.com/planetpulse" },

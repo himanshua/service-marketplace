@@ -18,6 +18,7 @@ export default function NavBar() {
       key: "astrology",
       label: "Astrology & Tarot Readings",
       items: [
+        { label: "Astro Home", href: "https://astro.aheadterra.com/" },
         { label: "Astrobhai", href: "/astrobhai" },
         { label: "Pick a Card Tarot", href: "/tarot" },
         { label: "Your 2026 Focus", href: "/planetpulse" },
