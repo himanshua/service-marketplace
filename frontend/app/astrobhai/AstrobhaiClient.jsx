@@ -6,6 +6,7 @@ import Link from "next/link";
 import "../profile/profile.css";
 import "../globals.css";
 import { FIVERR_REVIEW_SAMPLES, NEBULA_REVIEW_SAMPLES, REVIEWS } from "./reviews";
+import { HomeRow } from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const NEBULA_PROFILE_URL = "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955";
@@ -133,38 +134,13 @@ export default function AstrobhaiClient() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <section
-          style={{
-            borderBottom: "2px solid #bdbdbd",
-            background: "#fff",
-            padding: "22px 20px",
-          }}
-        >
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 180px) 1fr",
-              gap: 18,
-              alignItems: "center",
-              maxWidth: 980,
-              margin: "0 auto",
-            }}
-          >
-            <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
-              <a href="/images/VID-1.mp4" target="_blank" rel="noopener noreferrer" title="Play video">
-                <img
-                  src="/images/astrobhai.JPG"
-                  alt="Astrobhai — Himanshu Tiwari"
-                  style={{
-                    width: 180,
-                    height: 180,
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                    border: "1px solid #e5e7eb",
-                    cursor: "pointer",
-                  }}
-                />
-              </a>
+        <HomeRow
+          id="astrobhai-hero"
+          imgSrc="/images/astrobhai.JPG"
+          imgAlt="Astrobhai — Himanshu Tiwari"
+          leftColWidth={320}
+          leftContent={
+            <div style={{ display: "grid", gap: 10, width: "100%" }}>
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
                 <a
                   href="/images/VID-1.mp4"
@@ -184,118 +160,119 @@ export default function AstrobhaiClient() {
                 </a>
               </div>
             </div>
+          }
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <h1 style={{ margin: 0, fontSize: 44, letterSpacing: "0.01em" }}>Astrobhai</h1>
+            <div style={{ fontSize: 20, color: "#374045", fontWeight: 650 }}>
+              Psychic • Tarot • Astrology — Himanshu Tiwari
+            </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <h1 style={{ margin: 0, fontSize: 44, letterSpacing: "0.01em" }}>Astrobhai</h1>
-              <div style={{ fontSize: 20, color: "#374045", fontWeight: 650 }}>
-                Psychic • Tarot • Astrology — Himanshu Tiwari
-              </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  background: "#e7f7ef",
+                  border: "1px solid #b7e4c7",
+                  color: "#1b4332",
+                  fontWeight: 800,
+                  fontSize: 14,
+                }}
+              >
+                Online
+              </span>
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  background: "#e7f7ef",
+                  border: "1px solid #b7e4c7",
+                  color: "#1b4332",
+                  fontWeight: 800,
+                  fontSize: 14,
+                }}
+              >
+                Love &amp; Relationship expert
+              </span>
+              <span style={{ color: "#4a6071", fontSize: 14 }}>
+                Formerly on Nebula (asknebula.com) as <strong>Astrobhai</strong>
+              </span>
+            </div>
 
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    background: "#e7f7ef",
-                    border: "1px solid #b7e4c7",
-                    color: "#1b4332",
-                    fontWeight: 800,
-                    fontSize: 14,
-                  }}
-                >
-                  Online
-                </span>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    background: "#e7f7ef",
-                    border: "1px solid #b7e4c7",
-                    color: "#1b4332",
-                    fontWeight: 800,
-                    fontSize: 14,
-                  }}
-                >
-                  Love &amp; Relationship expert
-                </span>
-                <span style={{ color: "#4a6071", fontSize: 14 }}>
-                  Formerly on Nebula (asknebula.com) as <strong>Astrobhai</strong>
-                </span>
-              </div>
+            <div style={{ color: "#1f2a44", lineHeight: 1.65, maxWidth: 780 }}>
+              <p style={{ margin: 0 }}>
+                If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
+              </p>
+              <p style={{ margin: "10px 0 0 0", fontSize: 14, color: "#4a6071" }}>
+                Note: AheadTerra is independent and not affiliated with or endorsed by Nebula.
+              </p>
+            </div>
 
-              <div style={{ color: "#1f2a44", lineHeight: 1.65, maxWidth: 780 }}>
-                <p style={{ margin: 0 }}>
-                  If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
-                </p>
-                <p style={{ margin: "10px 0 0 0", fontSize: 14, color: "#4a6071" }}>
-                  Note: AheadTerra is independent and not affiliated with or endorsed by Nebula.
-                </p>
-              </div>
-
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                <a
-                  href="#start-chat"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "12px 18px",
-                    borderRadius: 999,
-                    background: "#0d47a1",
-                    color: "#fff",
-                    textDecoration: "none",
-                    fontWeight: 900,
-                    border: "1px solid #0d47a1",
-                  }}
-                >
-                  Start chat
-                </a>
-                <a
-                  href={FIVERR_PROFILE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "12px 18px",
-                    borderRadius: 999,
-                    background: "#fff",
-                    color: "#0d47a1",
-                    textDecoration: "none",
-                    fontWeight: 900,
-                    border: "1px solid #cbd6e2",
-                  }}
-                >
-                  Fiverr profile
-                </a>
-                <a
-                  href={NEBULA_PROFILE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "12px 18px",
-                    borderRadius: 999,
-                    background: "#fff",
-                    color: "#0d47a1",
-                    textDecoration: "none",
-                    fontWeight: 900,
-                    border: "1px solid #cbd6e2",
-                  }}
-                >
-                  Nebula profile
-                </a>
-              </div>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <a
+                href="#start-chat"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "12px 18px",
+                  borderRadius: 999,
+                  background: "#0d47a1",
+                  color: "#fff",
+                  textDecoration: "none",
+                  fontWeight: 900,
+                  border: "1px solid #0d47a1",
+                }}
+              >
+                Start chat
+              </a>
+              <a
+                href={FIVERR_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "12px 18px",
+                  borderRadius: 999,
+                  background: "#fff",
+                  color: "#0d47a1",
+                  textDecoration: "none",
+                  fontWeight: 900,
+                  border: "1px solid #cbd6e2",
+                }}
+              >
+                Fiverr profile
+              </a>
+              <a
+                href={NEBULA_PROFILE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "12px 18px",
+                  borderRadius: 999,
+                  background: "#fff",
+                  color: "#0d47a1",
+                  textDecoration: "none",
+                  fontWeight: 900,
+                  border: "1px solid #cbd6e2",
+                }}
+              >
+                Nebula profile
+              </a>
             </div>
           </div>
-        </section>
+        </HomeRow>
 
         <section style={{ padding: "22px 20px", background: "#fff" }}>
           <div style={{ maxWidth: 980, margin: "0 auto" }}>
