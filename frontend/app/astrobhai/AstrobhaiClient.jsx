@@ -536,6 +536,10 @@ export default function AstrobhaiClient() {
                     .
                   </span>
                 </div>
+
+                <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>
+                  Typical response time: within 10-30 minutes on WhatsApp or email. No spam, no sharing of your details.
+                </div>
               </form>
 
               <div style={{ marginTop: 22, color: "#4a6071", fontSize: 14, lineHeight: 1.6 }}>

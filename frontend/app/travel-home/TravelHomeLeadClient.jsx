@@ -215,6 +215,10 @@ export default function TravelHomeLeadClient() {
       >
         {submitting ? "Submitting..." : "Get my India plan"}
       </button>
+
+      <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>
+        Typical response time: within 10-30 minutes on WhatsApp. No spam, no sharing of your details.
+      </div>
     </form>
   );
 }
