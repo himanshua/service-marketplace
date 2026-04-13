@@ -4,7 +4,7 @@ import "../globals.css";
 import "leaflet/dist/leaflet.css";
 import React, { useEffect, useRef, useState } from "react";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
 const WHATSAPP_NUMBER = "919336254564";
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;

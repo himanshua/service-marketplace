@@ -37,10 +37,20 @@ const allowedOrigins = [
 function dynamicCorsOrigin(origin, callback) {
   // Allow requests with no origin (like curl, Postman, etc.)
   if (!origin) return callback(null, true);
+
+  let hostname = "";
+  try {
+    hostname = new URL(origin).hostname.toLowerCase();
+  } catch {
+    hostname = "";
+  }
+
   // Allow production and any Vercel preview domain
   if (
     allowedOrigins.includes(origin) ||
-    /\.vercel\.app$/.test(origin)
+    /\.vercel\.app$/.test(origin) ||
+    hostname === "aheadterra.com" ||
+    hostname.endsWith(".aheadterra.com")
   ) {
     return callback(null, true);
   }
