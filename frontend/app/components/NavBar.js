@@ -123,6 +123,13 @@ export default function NavBar() {
     window.location.href = href;
   };
 
+  const navigateRootHome = (event) => {
+    event?.preventDefault?.();
+    setOpenDropdown(null);
+    setMenuOpen(false);
+    window.location.assign(ROOT_HOME_URL);
+  };
+
   const renderSubmenuItem = (item) => {
     if (item.guarded) {
       return (
@@ -174,6 +181,7 @@ export default function NavBar() {
       >
         <a
           href={ROOT_HOME_URL}
+          onClick={navigateRootHome}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -255,10 +263,7 @@ export default function NavBar() {
             <a
               href={ROOT_HOME_URL}
               className="nav-home-link"
-              onClick={() => {
-                setOpenDropdown(null);
-                setMenuOpen(false);
-              }}
+              onClick={navigateRootHome}
             >
               Home
             </a>
