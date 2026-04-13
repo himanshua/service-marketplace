@@ -32,6 +32,7 @@ const STATIC_ROUTES = [
   "/travel",
   "/security",
   "/real-estate",
+  "/tax-consultant",
   "/nebulahoroscope",
   "/services",
   "/tarot",

@@ -30,6 +30,8 @@ const PATH_SUBDOMAIN_MAP = {
   "/services": "others",
 };
 
+const HOME_INTENT_COOKIE = "__at_internal_nav";
+
 function getHostWithoutPort(request) {
   const host = request.headers.get("host") || "";
   return host.split(":")[0].toLowerCase();
@@ -87,14 +89,22 @@ export function middleware(request) {
   const pathname = request.nextUrl.pathname;
   const subdomain = getSubdomain(host);
   const refererHost = parseRefererHost(request.headers.get("referer"));
+  const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
 
-  if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/" && refererHost === host) {
+  if (
+    subdomain &&
+    SUBDOMAIN_ROOT_MAP[subdomain] &&
+    pathname === "/" &&
+    (refererHost === host || hasInternalNavCookie)
+  ) {
     const target = new URL(request.url);
     target.protocol = "https:";
     target.host = "aheadterra.com";
     target.pathname = "/";
     target.search = "";
-    return NextResponse.redirect(target, 302);
+    const response = NextResponse.redirect(target, 302);
+    response.cookies.delete(HOME_INTENT_COOKIE);
+    return response;
   }
 
   if (isAheadterraHost(host)) {
@@ -124,7 +134,19 @@ export function middleware(request) {
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname !== "/") {
+    response.cookies.set(HOME_INTENT_COOKIE, "1", {
+      path: "/",
+      maxAge: 300,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: true,
+    });
+  }
+
+  return response;
 }
 
 export const config = {
