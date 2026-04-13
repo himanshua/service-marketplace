@@ -5,6 +5,9 @@ import Page13Client from "./Page13Client";
 export const metadata = {
   title: "4th House – Sukha Bhava",
   description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
+  alternates: {
+    canonical: "https://astro.aheadterra.com/13",
+  },
   openGraph: {
     title: "4th House – Sukha Bhava",
     description: "Home, happiness, mother, property, inner peace, and emotional foundation.",

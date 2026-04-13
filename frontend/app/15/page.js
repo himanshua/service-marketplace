@@ -5,6 +5,9 @@ import Page15Client from "./Page15Client";
 export const metadata = {
   title: "6th House – Ari Bhava",
   description: "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.",
+  alternates: {
+    canonical: "https://astro.aheadterra.com/15",
+  },
   openGraph: {
     title: "6th House – Ari Bhava",
     description: "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.",

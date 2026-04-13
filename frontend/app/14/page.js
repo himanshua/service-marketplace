@@ -5,6 +5,9 @@ import Page14Client from "./Page14Client";
 export const metadata = {
   title: "5th House – Putra Bhava",
   description: "Creativity, children, intelligence, learning, romance, and self-expression.",
+  alternates: {
+    canonical: "https://astro.aheadterra.com/14",
+  },
   openGraph: {
     title: "5th House – Putra Bhava",
     description: "Creativity, children, intelligence, learning, romance, and self-expression.",

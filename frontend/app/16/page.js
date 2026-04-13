@@ -5,6 +5,9 @@ import Page16Client from "./Page16Client";
 export const metadata = {
   title: "7th House – Saptam Bhava",
   description: "Partnerships, marriage, contracts, open enemies, public relationships.",
+  alternates: {
+    canonical: "https://astro.aheadterra.com/16",
+  },
   openGraph: {
     title: "7th House – Saptam Bhava",
     description: "Partnerships, marriage, contracts, open enemies, public relationships.",

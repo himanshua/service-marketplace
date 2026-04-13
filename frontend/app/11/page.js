@@ -2,19 +2,19 @@ import "../globals.css";
 import "../profile/profile.css";
 import Page11Client from "./Page11Client";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aheadterra.com";
-const RAGHU_OG = `${SITE_URL}/images/Raghuvansh.jpg`;
+const ASTRO_URL = "https://astro.aheadterra.com";
+const RAGHU_OG = "https://aheadterra.com/images/Raghuvansh.jpg";
 
 export const metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(ASTRO_URL),
   title: "2nd House – Dhana / Kutumb Bhava",
   description:
     "The Second House shows your wealth, family, voice, possessions, values, and how you express yourself.",
-  alternates: { canonical: "/11" },
+  alternates: { canonical: `${ASTRO_URL}/11` },
   openGraph: {
     title: "2nd House – Dhana / Kutumb Bhava",
     description: "Wealth, family, voice, possessions, values, and communication.",
-    url: `${SITE_URL}/11`,
+    url: `${ASTRO_URL}/11`,
     siteName: "AheadTerra",
     type: "website",
     locale: "en_US",

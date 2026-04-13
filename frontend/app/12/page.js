@@ -5,6 +5,9 @@ import Page12Client from "./Page12Client";
 export const metadata = {
   title: "3rd House – Sahaja Bhava",
   description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
+  alternates: {
+    canonical: "https://astro.aheadterra.com/12",
+  },
   openGraph: {
     title: "3rd House – Sahaja Bhava",
     description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
