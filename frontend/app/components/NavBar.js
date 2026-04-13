@@ -47,6 +47,7 @@ export default function NavBar() {
       items: [
         { label: "Travel Home", href: "/travel-home" },
         { label: "Travel Services", href: "/travel" },
+        { label: "Complete Travel Guide", href: "/travel-guide" },
         { label: "Become a Travel Partner", href: "/travel-partner" },
         { label: "Cab Booking", href: "/cab" },
         { label: "Property & Hotels", href: "/hotels" },

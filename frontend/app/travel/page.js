@@ -21,6 +21,7 @@ const TRAVEL_SERVICE_JSON_LD = {
       { "@type": "Offer", itemOffered: { "@type": "Service", name: "Cab and live location support" } },
       { "@type": "Offer", itemOffered: { "@type": "Service", name: "Hotel booking request assistance" } },
       { "@type": "Offer", itemOffered: { "@type": "Service", name: "Guided tour reference links" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Custom Lucknow and Uttar Pradesh itinerary guidance" } },
     ],
   },
 };
@@ -49,7 +50,7 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Travel in Lucknow, Uttar Pradesh | Cabs, Hotels and Tours | AheadTerra",
   description:
-    "Book local and outstation travel support in Lucknow, Uttar Pradesh, and nearby areas. Request cabs, hotel bookings, and trusted tour links from one page.",
+    "Book local and outstation travel support in Lucknow, Uttar Pradesh, and nearby areas. Request cabs, hotel bookings, trusted tour links, and complete city-wise itinerary guidance from one page.",
   alternates: {
     canonical: "/travel",
   },
@@ -64,6 +65,8 @@ export const metadata = {
     "Lucknow Evening Food Crawl",
     "GoWithGuide profile",
     "AheadTerra travel",
+    "Lucknow travel guide",
+    "Ayodhya Varanasi Agra itinerary",
   ],
   openGraph: {
     title: "Travel in Lucknow, Uttar Pradesh | AheadTerra",
@@ -139,6 +142,11 @@ export default function TravelHubPage() {
         <h2 style={{ marginTop: 0 }}>Quick links</h2>
         <ul style={{ color: "#1f2a44", lineHeight: 1.9, margin: 0, paddingLeft: 20 }}>
           <li>
+            <Link href="/travel-guide" style={{ color: "#1976d2", textDecoration: "underline" }}>
+              Complete Travel Guide (Lucknow, Kanpur, Ayodhya, Varanasi, Agra)
+            </Link>
+          </li>
+          <li>
             <Link href="/cab" style={{ color: "#1976d2", textDecoration: "underline" }}>
               Cab / Live Location (Lucknow)
             </Link>
@@ -196,7 +204,8 @@ export default function TravelHubPage() {
         </ol>
         <p style={{ margin: "10px 0 0 0", color: "#4a6071", lineHeight: 1.65 }}>
           Common searches this page serves: <strong>cab booking in Lucknow</strong>, <strong>hotel booking in
-          Lucknow</strong>, and <strong>travel support in Uttar Pradesh</strong>.
+          Lucknow</strong>, <strong>travel support in Uttar Pradesh</strong>, and <strong>complete guide in
+          Lucknow for Indians and foreign visitors</strong>.
         </p>
       </section>
 

@@ -22,6 +22,7 @@ const PATH_SUBDOMAIN_MAP = {
   "/tax-consultant": "tax",
   "/travel-home": "travel",
   "/travel": "travel",
+  "/travel-guide": "travel",
   "/travel-partner": "travel",
   "/hotels": "travel",
   "/cab": "travel",
