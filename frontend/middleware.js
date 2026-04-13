@@ -10,13 +10,23 @@ const SUBDOMAIN_ROOT_MAP = {
   others: "/services",
 };
 
-const MAIN_DOMAIN_REDIRECTS = {
+const PATH_SUBDOMAIN_MAP = {
   "/astrobhai": "astro",
+  "/tarot": "astro",
+  "/planetpulse": "astro",
+  "/how-to-order": "astro",
+  "/chat": "astro",
+  "/nebulahoroscope": "astro",
   "/web-development": "dev",
   "/real-estate": "realty",
   "/tax-consultant": "tax",
   "/travel": "travel",
+  "/hotels": "travel",
+  "/cab": "travel",
   "/security": "security",
+  "/standards": "security",
+  "/privacy": "security",
+  "/terms": "security",
   "/services": "others",
 };
 
@@ -33,6 +43,19 @@ function getSubdomain(host) {
 
 function isMainDomainHost(host) {
   return host === "aheadterra.com" || host === "www.aheadterra.com";
+}
+
+function isAheadterraHost(host) {
+  return isMainDomainHost(host) || host.endsWith(".aheadterra.com");
+}
+
+function findTargetSubdomain(pathname) {
+  for (const [pathPrefix, targetSubdomain] of Object.entries(PATH_SUBDOMAIN_MAP)) {
+    if (pathname === pathPrefix || pathname.startsWith(`${pathPrefix}/`)) {
+      return targetSubdomain;
+    }
+  }
+  return null;
 }
 
 function buildSubdomainRedirect(request, pathPrefix, subdomain) {
@@ -55,13 +78,26 @@ export function middleware(request) {
   const pathname = request.nextUrl.pathname;
   const subdomain = getSubdomain(host);
 
+  if (isAheadterraHost(host)) {
+    const targetSubdomain = findTargetSubdomain(pathname);
+    if (targetSubdomain) {
+      const targetHost = `${targetSubdomain}.aheadterra.com`;
+      if (host !== targetHost) {
+        const redirectUrl = new URL(request.url);
+        redirectUrl.protocol = "https:";
+        redirectUrl.host = targetHost;
+        return NextResponse.redirect(redirectUrl, 301);
+      }
+    }
+  }
+
   if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {
     const rewriteUrl = new URL(SUBDOMAIN_ROOT_MAP[subdomain], request.url);
     return NextResponse.rewrite(rewriteUrl);
   }
 
   if (isMainDomainHost(host)) {
-    for (const [pathPrefix, targetSubdomain] of Object.entries(MAIN_DOMAIN_REDIRECTS)) {
+    for (const [pathPrefix, targetSubdomain] of Object.entries(PATH_SUBDOMAIN_MAP)) {
       if (pathname === pathPrefix || pathname.startsWith(`${pathPrefix}/`)) {
         const redirectUrl = buildSubdomainRedirect(request, pathPrefix, targetSubdomain);
         return NextResponse.redirect(redirectUrl, 301);
