@@ -131,9 +131,9 @@ html, body {
   box-sizing: border-box;
   background: #fff;
   border-right: 2px solid #bdbdbd;
-  min-width: 240px;
-  max-width: 240px;
-  width: 240px;
+  min-width: 320px;
+  max-width: 320px;
+  width: 320px;
 }
 
 .home-content-col {
