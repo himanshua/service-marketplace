@@ -147,6 +147,11 @@ export default function TravelHubPage() {
             </Link>
           </li>
           <li>
+            <Link href="/taj-mahal-agra-from-lucknow" style={{ color: "#1976d2", textDecoration: "underline" }}>
+              Taj Mahal & Agra from Lucknow (City-wise planning)
+            </Link>
+          </li>
+          <li>
             <Link href="/cab" style={{ color: "#1976d2", textDecoration: "underline" }}>
               Cab / Live Location (Lucknow)
             </Link>

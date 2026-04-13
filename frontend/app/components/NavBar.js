@@ -48,6 +48,7 @@ export default function NavBar() {
         { label: "Travel Home", href: "/travel-home" },
         { label: "Travel Services", href: "/travel" },
         { label: "Complete Travel Guide", href: "/travel-guide" },
+        { label: "Taj Mahal & Agra from Lucknow", href: "/taj-mahal-agra-from-lucknow" },
         { label: "Become a Travel Partner", href: "/travel-partner" },
         { label: "Cab Booking", href: "/cab" },
         { label: "Property & Hotels", href: "/hotels" },

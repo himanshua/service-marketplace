@@ -42,6 +42,11 @@ export default function TravelHomePage() {
             </Link>
           </li>
           <li>
+            <Link href="/taj-mahal-agra-from-lucknow" style={{ color: "#1976d2", textDecoration: "underline" }}>
+              Taj Mahal & Agra from Lucknow
+            </Link>
+          </li>
+          <li>
             <Link href="/travel-partner" style={{ color: "#1976d2", textDecoration: "underline" }}>
               Become a Travel Partner
             </Link>

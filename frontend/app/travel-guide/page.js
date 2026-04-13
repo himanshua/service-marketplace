@@ -180,6 +180,11 @@ export default function TravelGuidePage() {
         <h2 style={{ marginTop: 0 }}>Helpful next links</h2>
         <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9, color: "#1f2a44" }}>
           <li>
+            <Link href="/taj-mahal-agra-from-lucknow" style={{ color: "#1976d2", textDecoration: "underline" }}>
+              Taj Mahal & Agra from Lucknow
+            </Link>
+          </li>
+          <li>
             <Link href="/travel" style={{ color: "#1976d2", textDecoration: "underline" }}>
               Travel Services Hub
             </Link>

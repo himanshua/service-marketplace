@@ -38,6 +38,7 @@ const SERVICE_DOMAINS = [
       { label: "Travel Home", href: "https://travel.aheadterra.com/" },
       { label: "Travel Services", href: "https://travel.aheadterra.com/travel" },
       { label: "Complete Travel Guide", href: "https://travel.aheadterra.com/travel-guide" },
+      { label: "Taj Mahal & Agra from Lucknow", href: "https://travel.aheadterra.com/taj-mahal-agra-from-lucknow" },
       { label: "Become a Travel Partner", href: "https://travel.aheadterra.com/travel-partner" },
       { label: "Cab Booking", href: "https://travel.aheadterra.com/cab" },
       { label: "Property & Hotels", href: "https://travel.aheadterra.com/hotels" },

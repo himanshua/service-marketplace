@@ -23,6 +23,7 @@ const PATH_SUBDOMAIN_MAP = {
   "/travel-home": "travel",
   "/travel": "travel",
   "/travel-guide": "travel",
+  "/taj-mahal-agra-from-lucknow": "travel",
   "/travel-partner": "travel",
   "/hotels": "travel",
   "/cab": "travel",
