@@ -131,12 +131,12 @@ export default function NavBar() {
     }
   };
 
-  const scheduleDropdownClose = (menuKey) => {
+  const scheduleDropdownClose = () => {
     clearDropdownCloseTimer();
     closeDropdownTimerRef.current = setTimeout(() => {
-      setOpenDropdown((prev) => (prev === menuKey ? null : prev));
+      setOpenDropdown(null);
       closeDropdownTimerRef.current = null;
-    }, 180);
+    }, 360);
   };
 
   const handleGuardedNavigation = (href) => {
@@ -275,7 +275,11 @@ export default function NavBar() {
           )}
           
         
-          <div className="nav-main-list">
+          <div
+            className="nav-main-list"
+            onMouseEnter={!isMobileView ? clearDropdownCloseTimer : undefined}
+            onMouseLeave={!isMobileView ? scheduleDropdownClose : undefined}
+          >
             <Link
               href={ROOT_HOME_URL}
               className="nav-home-link"
@@ -297,7 +301,6 @@ export default function NavBar() {
                     clearDropdownCloseTimer();
                     setOpenDropdown(menu.key);
                   } : undefined}
-                  onMouseLeave={!isMobileView ? () => scheduleDropdownClose(menu.key) : undefined}
                 >
                   <button
                     className="nav-main-btn"
@@ -312,7 +315,7 @@ export default function NavBar() {
                   <div
                     className={`nav-submenu ${isOpen ? "open" : ""}`}
                     onMouseEnter={!isMobileView ? clearDropdownCloseTimer : undefined}
-                    onMouseLeave={!isMobileView ? () => scheduleDropdownClose(menu.key) : undefined}
+                    onMouseLeave={!isMobileView ? scheduleDropdownClose : undefined}
                   >
                     {menu.items.map((item) => renderSubmenuItem(item))}
                   </div>
