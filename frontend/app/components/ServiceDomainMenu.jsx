@@ -61,7 +61,7 @@ const SERVICE_DOMAINS = [
 ];
 
 export default function ServiceDomainMenu() {
-  const [openKey, setOpenKey] = useState(SERVICE_DOMAINS[0].label);
+  const [openKey, setOpenKey] = useState("");
 
   return (
     <div
