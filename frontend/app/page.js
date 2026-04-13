@@ -1,4 +1,4 @@
-import Link from "next/link";
+import ServiceDomainMenu from "./components/ServiceDomainMenu";
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
@@ -55,41 +55,7 @@ export default function Home() {
         Welcome to AheadTerra, a brand gateway by Terra Enterprises. Choose your service domain below.
       </p>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: 12,
-          marginTop: 16,
-        }}
-      >
-        {[
-          { label: "Astrology & Tarot", href: "https://astro.aheadterra.com" },
-          { label: "Full Stack Web Development", href: "https://dev.aheadterra.com" },
-          { label: "Real Estate", href: "https://realty.aheadterra.com" },
-          { label: "Tax Consultant", href: "https://tax.aheadterra.com" },
-          { label: "Travel", href: "https://travel.aheadterra.com" },
-          { label: "Security", href: "https://security.aheadterra.com" },
-          { label: "More Services", href: "https://others.aheadterra.com" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            style={{
-              display: "block",
-              border: "1px solid #d9e2ec",
-              borderRadius: 12,
-              padding: "14px 16px",
-              textDecoration: "none",
-              color: "#0d366e",
-              background: "#fff",
-              fontWeight: 700,
-            }}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </div>
+      <ServiceDomainMenu />
 
       <p style={{ marginTop: 18, color: "#4a6071", fontSize: 14 }}>
         GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
