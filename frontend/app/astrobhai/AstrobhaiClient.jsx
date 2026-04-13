@@ -274,8 +274,14 @@ export default function AstrobhaiClient() {
           </div>
         </HomeRow>
 
-        <section style={{ padding: "22px 20px", background: "#fff" }}>
-          <div style={{ maxWidth: 980, margin: "0 auto" }}>
+        <HomeRow
+          id="astrobhai-details"
+          imgSrc="/images/astrobhai.JPG"
+          imgAlt="Astrobhai profile details and reviews"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <div style={{ maxWidth: 980 }}>
             <h2 style={{ marginTop: 0 }}>Bio</h2>
             <div style={{ color: "#1f2a44", lineHeight: 1.75, maxWidth: 900 }}>
               <p style={{ marginTop: 0 }}>
@@ -761,7 +767,7 @@ export default function AstrobhaiClient() {
               )}
             </div>
           </div>
-        </section>
+        </HomeRow>
       </div>
     </main>
   );
