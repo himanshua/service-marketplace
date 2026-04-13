@@ -1,22 +1,60 @@
 import Link from "next/link";
 
 const SITE_URL = "https://travel.aheadterra.com";
+const PAGE_URL = `${SITE_URL}/travel`;
+
+const TRAVEL_SERVICE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "TravelAgency",
+  name: "AheadTerra Travel",
+  url: PAGE_URL,
+  areaServed: [
+    { "@type": "City", name: "Lucknow" },
+    { "@type": "State", name: "Uttar Pradesh" },
+    { "@type": "Country", name: "India" },
+  ],
+  serviceType: ["Cab booking", "Outstation travel", "Hotel booking support", "Local tour discovery"],
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Travel services in Lucknow and nearby areas",
+    itemListElement: [
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Cab and live location support" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Hotel booking request assistance" } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Guided tour reference links" } },
+    ],
+  },
+};
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Travel & Booking | AheadTerra",
+  title: "Travel in Lucknow, Uttar Pradesh | Cabs, Hotels and Tours | AheadTerra",
   description:
-    "Cab/outstation travel and hotel booking requests. Track live car location and request booking confirmation on WhatsApp/call.",
+    "Book local and outstation travel support in Lucknow, Uttar Pradesh, and nearby areas. Request cabs, hotel bookings, and trusted tour links from one page.",
   alternates: {
-    canonical: "/",
+    canonical: "/travel",
   },
+  keywords: [
+    "travel in Lucknow",
+    "Lucknow cab booking",
+    "Uttar Pradesh travel support",
+    "hotel booking Lucknow",
+    "outstation cab Lucknow",
+    "Lucknow tour links",
+    "AheadTerra travel",
+  ],
   openGraph: {
-    title: "Travel & Booking | AheadTerra",
+    title: "Travel in Lucknow, Uttar Pradesh | AheadTerra",
     description:
-      "Cab/outstation travel and hotel booking requests. Track live car location and request booking confirmation on WhatsApp/call.",
-    url: SITE_URL,
+      "Cab, hotel, and tour support for Lucknow and nearby Uttar Pradesh areas. Start with quick links and request help fast.",
+    url: PAGE_URL,
     siteName: "AheadTerra",
     type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Travel in Lucknow, Uttar Pradesh | AheadTerra",
+    description:
+      "Request cabs, hotels, and local tour support for Lucknow and nearby areas from one travel hub.",
   },
   robots: {
     index: true,
@@ -29,8 +67,50 @@ export default function TravelHubPage() {
     <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
       <h1 style={{ marginBottom: 8 }}>Travel & Booking</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-        Use these tools to request travel/hotel bookings or track a live car location.
+        Use one travel hub for Lucknow, Uttar Pradesh and nearby regions. Request cab support, hotel booking help,
+        and trusted local tour links.
       </p>
+
+      <section
+        style={{
+          marginTop: 18,
+          padding: 18,
+          border: "1px solid #cfd8e3",
+          borderRadius: 14,
+          background: "linear-gradient(125deg, #f4f8ff 0%, #f7fff7 100%)",
+        }}
+      >
+        <h2 style={{ marginTop: 0, color: "#0d2a56" }}>Service area</h2>
+        <p style={{ marginTop: 8, color: "#1f2a44", lineHeight: 1.7 }}>
+          We currently support travel requests for <strong>Lucknow</strong>, <strong>Uttar Pradesh</strong>, and
+          nearby areas. If your route starts in or around Lucknow, share your trip details and we will guide you on
+          the best next step.
+        </p>
+        <div
+          style={{
+            marginTop: 10,
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 10,
+          }}
+        >
+          {["Lucknow local rides", "Outstation from Lucknow", "Uttar Pradesh nearby coverage"].map((item) => (
+            <div
+              key={item}
+              style={{
+                border: "1px solid #c6d5ea",
+                borderRadius: 10,
+                background: "#fff",
+                padding: "10px 12px",
+                color: "#1f2a44",
+                fontWeight: 800,
+              }}
+            >
+              {item}
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
         <h2 style={{ marginTop: 0 }}>Quick links</h2>
@@ -48,16 +128,59 @@ export default function TravelHubPage() {
         </ul>
       </section>
 
+      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
+        <h2 style={{ marginTop: 0 }}>GoWithGuide</h2>
+        <ul style={{ color: "#1f2a44", lineHeight: 1.9, margin: 0, paddingLeft: 20 }}>
+          <li>
+            <a
+              href="https://gowithguide.com/india/tour/lucknow-lucknow-evening-food-crawl-chowk-to-aminabad-22837"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#1976d2", textDecoration: "underline" }}
+            >
+              Lucknow Evening Food Crawl Tour
+            </a>
+          </li>
+          <li>
+            <a
+              href="https://gowithguide.com/supplier/97371"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#1976d2", textDecoration: "underline" }}
+            >
+              GoWithGuide Profile
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section style={{ marginTop: 18, padding: 16, border: "1px solid #cbd6e2", background: "#fff" }}>
+        <h2 style={{ marginTop: 0 }}>How it works</h2>
+        <ol style={{ color: "#1f2a44", lineHeight: 1.8, margin: 0, paddingLeft: 20 }}>
+          <li>Choose cab, hotel, or tour link from the sections above.</li>
+          <li>Share your route or stay details so we can respond faster.</li>
+          <li>Confirm on call or WhatsApp and proceed with your booking plan.</li>
+        </ol>
+        <p style={{ margin: "10px 0 0 0", color: "#4a6071", lineHeight: 1.65 }}>
+          Common searches this page serves: <strong>cab booking in Lucknow</strong>, <strong>hotel booking in
+          Lucknow</strong>, and <strong>travel support in Uttar Pradesh</strong>.
+        </p>
+      </section>
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "WebPage",
-            name: "Travel & Booking | AheadTerra",
-            url: SITE_URL,
+            name: "Travel in Lucknow, Uttar Pradesh | AheadTerra",
+            url: PAGE_URL,
           }),
         }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(TRAVEL_SERVICE_JSON_LD) }}
       />
     </main>
   );
