@@ -35,6 +35,7 @@ export default function VisitorWidget() {
   const [showHistory, setShowHistory] = useState(false);
   const [historyList, setHistoryList] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [dbUnavailable, setDbUnavailable] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
   const [dragging, setDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
@@ -219,10 +220,11 @@ export default function VisitorWidget() {
     let mounted = true;
     const url = `/api/visitors${rawMode ? '?raw=1' : ''}`;
     fetch(url)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.resolve({ visitors: [] })))
       .then(async (data) => {
         const list = data.visitors || [];
         if (!mounted) return;
+        setDbUnavailable(Boolean(data.dbUnavailable));
         setVisitors(list);
         setTotalRecent(Number(data.totalRecent || list.length || 0));
         setUniqueCount(Number(data.uniqueCount || list.length || 0));
@@ -659,6 +661,11 @@ export default function VisitorWidget() {
         ×
       </button>
       <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors</h4>
+      {dbUnavailable && (
+        <div style={{ fontSize: 11, color: "#7b3f00", marginBottom: 8, lineHeight: 1.4 }}>
+          Visitor DB is temporarily unavailable.
+        </div>
+      )}
       <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>
         {totalRecent} total • {uniqueCount} shown • Last 24h: {totalLast24h} total, {uniqueDevicesLast24h} devices
       </div>
