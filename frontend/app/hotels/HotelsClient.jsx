@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import HomeRow from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -112,8 +113,15 @@ export default function HotelsClient() {
   }
 
   return (
-    <main className="min-h-screen px-4 py-10">
-      <div className="mx-auto w-full max-w-3xl">
+    <main className="min-h-screen">
+      <section className="home-container" style={{ paddingTop: 14, paddingBottom: 28 }}>
+        <HomeRow
+          title="Hotel Booking"
+          image="/images/travel14.jpeg"
+          imageAlt="Hotel booking support"
+          leftColWidth={320}
+        >
+          <div className="mx-auto w-full max-w-3xl">
         <h1 className="text-3xl font-semibold tracking-tight">
           Hotel Booking Request
         </h1>
@@ -279,7 +287,9 @@ export default function HotelsClient() {
             ) : null}
           </div>
         </form>
-      </div>
+          </div>
+        </HomeRow>
+      </section>
     </main>
   );
 }

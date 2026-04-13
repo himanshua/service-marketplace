@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import HomeRow from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const PAYMENT_TTL_MS = 30 * 60 * 1000;
@@ -515,29 +516,23 @@ export default function ChatClient() {
   }
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        width: "100vw",
-        padding: 0,
-        margin: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        background: "#f7f7f7",
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 700,
-          marginTop: 40,
-          background: "#fff",
-          borderRadius: 8,
-          boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-          padding: 32,
-        }}
-      >
+    <>
+      <section className="home-container" style={{ paddingTop: 16, paddingBottom: 30 }}>
+        <HomeRow
+          title={`Chat with ${expertName || "Expert"}`}
+          image="/images/travel12.jpeg"
+          imageAlt="Consultation chat"
+          leftColWidth={320}
+        >
+          <div
+            style={{
+              width: "100%",
+              background: "#fff",
+              borderRadius: 8,
+              boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+              padding: 24,
+            }}
+          >
         <h1>Chat/Ask with {expertName}</h1>
         <h2 style={{ fontWeight: 400, color: "#555" }}>
           {serviceTitle ? `Service: ${serviceTitle}` : ""}
@@ -615,7 +610,9 @@ export default function ChatClient() {
             Send
           </button>
         </div>
-      </div>
+          </div>
+        </HomeRow>
+      </section>
 
       {showPaymentPrompt && (
         <div
@@ -694,6 +691,6 @@ export default function ChatClient() {
           </div>
         </div>
       )}
-    </main>
+    </>
   );
 }

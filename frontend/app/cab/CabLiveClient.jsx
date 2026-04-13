@@ -3,6 +3,7 @@
 import "../globals.css";
 import "leaflet/dist/leaflet.css";
 import React, { useEffect, useRef, useState } from "react";
+import HomeRow from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
@@ -456,8 +457,13 @@ export default function CabLiveClient() {
 
   return (
     <main style={{ minHeight: "100vh", background: "#f6f7f9" }}>
-      <section style={{ padding: "14px" }}>
-        <div style={{ maxWidth: 980, margin: "0 auto" }}>
+      <section className="home-container" style={{ paddingTop: 14, paddingBottom: 24 }}>
+        <HomeRow
+          title="Live Cab Location"
+          image="/images/travel13.jpeg"
+          imageAlt="Cab and map"
+          leftColWidth={320}
+        >
           <div style={{ padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
             <div style={{ fontWeight: 950, color: "#0d366e", marginBottom: 8 }}>Your Live Cab Location (Track &amp; Book)</div>
             <p style={{ margin: 0, color: "#274153" }}>You can check my cab’s latest location and then book me on WhatsApp/call.</p>
@@ -650,7 +656,7 @@ export default function CabLiveClient() {
               </div>
             </div>
           </div>
-        </div>
+        </HomeRow>
       </section>
     </main>
   );
