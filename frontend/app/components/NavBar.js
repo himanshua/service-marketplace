@@ -12,6 +12,7 @@ export default function NavBar() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isMobileView, setIsMobileView] = useState(false);
   const navMenuRef = useRef(null);
+  const closeDropdownTimerRef = useRef(null);
 
   const mainMenus = [
     {
@@ -114,6 +115,29 @@ export default function NavBar() {
     media.addEventListener("change", updateMobile);
     return () => media.removeEventListener("change", updateMobile);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (closeDropdownTimerRef.current) {
+        clearTimeout(closeDropdownTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearDropdownCloseTimer = () => {
+    if (closeDropdownTimerRef.current) {
+      clearTimeout(closeDropdownTimerRef.current);
+      closeDropdownTimerRef.current = null;
+    }
+  };
+
+  const scheduleDropdownClose = (menuKey) => {
+    clearDropdownCloseTimer();
+    closeDropdownTimerRef.current = setTimeout(() => {
+      setOpenDropdown((prev) => (prev === menuKey ? null : prev));
+      closeDropdownTimerRef.current = null;
+    }, 180);
+  };
 
   const handleGuardedNavigation = (href) => {
     if (!user) {
@@ -269,8 +293,11 @@ export default function NavBar() {
                 <div
                   key={menu.key}
                   className="nav-dropdown"
-                  onMouseEnter={!isMobileView ? () => setOpenDropdown(menu.key) : undefined}
-                  onMouseLeave={!isMobileView ? () => setOpenDropdown((prev) => (prev === menu.key ? null : prev)) : undefined}
+                  onMouseEnter={!isMobileView ? () => {
+                    clearDropdownCloseTimer();
+                    setOpenDropdown(menu.key);
+                  } : undefined}
+                  onMouseLeave={!isMobileView ? () => scheduleDropdownClose(menu.key) : undefined}
                 >
                   <button
                     className="nav-main-btn"
@@ -282,7 +309,11 @@ export default function NavBar() {
                     <span className="nav-caret">▾</span>
                   </button>
 
-                  <div className={`nav-submenu ${isOpen ? "open" : ""}`}>
+                  <div
+                    className={`nav-submenu ${isOpen ? "open" : ""}`}
+                    onMouseEnter={!isMobileView ? clearDropdownCloseTimer : undefined}
+                    onMouseLeave={!isMobileView ? () => scheduleDropdownClose(menu.key) : undefined}
+                  >
                     {menu.items.map((item) => renderSubmenuItem(item))}
                   </div>
                 </div>
@@ -443,7 +474,7 @@ export default function NavBar() {
 
             .nav-submenu {
               position: absolute;
-              top: calc(100% + 8px);
+              top: 100%;
               left: 0;
               min-width: 250px;
               background: #fff;
