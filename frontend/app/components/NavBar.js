@@ -3,6 +3,8 @@ import Link from "next/link";
 import { signOut, signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 
+const ROOT_HOME_URL = "https://aheadterra.com/";
+
 export default function NavBar() {
   const [user, setUser] = useState(null);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
@@ -171,7 +173,7 @@ export default function NavBar() {
         }}
       >
         <Link
-          href="/"
+          href={ROOT_HOME_URL}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -251,7 +253,7 @@ export default function NavBar() {
         
           <div className="nav-main-list">
             <Link
-              href="/"
+              href={ROOT_HOME_URL}
               className="nav-home-link"
               onClick={() => {
                 setOpenDropdown(null);
