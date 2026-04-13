@@ -9,6 +9,7 @@ export default function TravelHomeLeadClient() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [origin, setOrigin] = useState("");
+  const [dropLocation, setDropLocation] = useState("");
   const [travelDate, setTravelDate] = useState("");
   const [whereToIndia, setWhereToIndia] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -24,6 +25,7 @@ export default function TravelHomeLeadClient() {
     const cleanEmail = String(email || "").trim();
     const cleanPhone = String(phone || "").trim();
     const cleanOrigin = String(origin || "").trim();
+    const cleanDropLocation = String(dropLocation || "").trim();
     const cleanTravelDate = String(travelDate || "").trim();
     const cleanWhereToIndia = String(whereToIndia || "").trim();
 
@@ -35,6 +37,10 @@ export default function TravelHomeLeadClient() {
       setError("Please enter a valid email.");
       return;
     }
+    if (!cleanDropLocation || cleanDropLocation.length < 2) {
+      setError("Please add your drop location.");
+      return;
+    }
     if (!cleanWhereToIndia || cleanWhereToIndia.length < 6) {
       setError("Please describe where in India you want to travel.");
       return;
@@ -43,6 +49,7 @@ export default function TravelHomeLeadClient() {
     setSubmitting(true);
     try {
       const message = [
+        `Drop location: ${cleanDropLocation}`,
         `Where in India: ${cleanWhereToIndia}`,
         `Origin city/country: ${cleanOrigin || "Not provided"}`,
         `Tentative travel date: ${cleanTravelDate || "Not provided"}`,
@@ -57,6 +64,8 @@ export default function TravelHomeLeadClient() {
           name: cleanName,
           email: cleanEmail,
           phone: cleanPhone,
+          pickup: cleanOrigin,
+          drop: cleanDropLocation,
           message,
           sourceUrl: typeof window !== "undefined" ? window.location.href : "https://travel.aheadterra.com/",
         }),
@@ -73,6 +82,7 @@ export default function TravelHomeLeadClient() {
       setEmail("");
       setPhone("");
       setOrigin("");
+      setDropLocation("");
       setTravelDate("");
       setWhereToIndia("");
     } catch (err) {
@@ -128,6 +138,17 @@ export default function TravelHomeLeadClient() {
             value={origin}
             onChange={(e) => setOrigin(e.target.value)}
             placeholder="Delhi, Mumbai, London, Kathmandu..."
+            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
+          />
+        </label>
+
+        <label style={{ display: "grid", gap: 6 }}>
+          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Drop location (required)</span>
+          <input
+            type="text"
+            value={dropLocation}
+            onChange={(e) => setDropLocation(e.target.value)}
+            placeholder="Ayodhya, Agra, Nainital, Varanasi..."
             style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
           />
         </label>
