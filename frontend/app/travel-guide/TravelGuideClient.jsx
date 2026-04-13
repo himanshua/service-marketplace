@@ -39,8 +39,12 @@ export default function TravelGuideClient() {
       setError("Please enter your name.");
       return;
     }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)) {
-      setError("Please enter a valid email.");
+    if (!cleanPhone || cleanPhone.length < 8) {
+      setError("Please add a valid phone / WhatsApp number.");
+      return;
+    }
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)) {
+      setError("Please enter a valid email or leave it blank.");
       return;
     }
     if (!cleanTargetCities || cleanTargetCities.length < 3) {
@@ -114,7 +118,7 @@ export default function TravelGuideClient() {
         </label>
 
         <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email</span>
+          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
           <input
             type="email"
             value={email}

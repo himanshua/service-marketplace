@@ -118,6 +118,13 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       cleanType === "stay" ||
       cleanType === "room";
 
+    const isTravel =
+      cleanType === "travel" ||
+      cleanType === "travel-guide" ||
+      cleanType === "travel-home-route" ||
+      cleanType === "travel-partner" ||
+      cleanType === "itinerary";
+
     const normalizedType = isWebDev
       ? "webdev"
       : isSolar
@@ -126,6 +133,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           ? "psychic"
           : isHotel
             ? "hotel"
+            : isTravel
+              ? "travel"
             : "car";
 
     if (normalizedType !== "psychic") {
@@ -155,6 +164,10 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       if (!cleanMessage || cleanMessage.length < 10) {
         return res.status(400).json({ message: "Please add your hotel requirement (at least 10 characters)." });
       }
+    } else if (normalizedType === "travel") {
+      if (!cleanMessage || cleanMessage.length < 10) {
+        return res.status(400).json({ message: "Please add your travel requirement (at least 10 characters)." });
+      }
     } else {
       if (!cleanMessage || cleanMessage.length < 10) {
         const msg =
@@ -174,6 +187,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           ? "Solar Panel Installation"
           : normalizedType === "psychic"
             ? "Astrobhai Psychic Chat"
+            : normalizedType === "travel"
+              ? "Travel Planning"
             : normalizedType === "hotel"
               ? "Hotel Booking"
               : undefined;
@@ -218,6 +233,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
           ? `New Solar Panel Enquiry — ${cleanName} (${cleanPhone})`
           : normalizedType === "psychic"
             ? `New Psychic Chat (Astrobhai) — ${cleanName} (${cleanEmail})`
+          : normalizedType === "travel"
+            ? `New Travel Planning Enquiry — ${cleanName} (${cleanPhone})`
             : normalizedType === "hotel"
               ? `New Hotel Booking Request — ${cleanName} (${cleanPhone})`
               : `New Car Service Enquiry — ${cleanName} (${cleanPhone})`;
@@ -264,6 +281,20 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
                 "",
                 cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
               ].filter(Boolean)
+            : normalizedType === "travel"
+              ? [
+                  "New travel planning enquiry:",
+                  "",
+                  `Name: ${cleanName}`,
+                  `Phone/WhatsApp: ${cleanPhone}`,
+                  cleanEmail ? `Email: ${cleanEmail}` : "Email: (not provided)",
+                  cleanPickup ? `Origin: ${cleanPickup}` : null,
+                  displayDrop ? `Primary destination: ${displayDrop}` : null,
+                  "",
+                  `Requirement: ${cleanMessage}`,
+                  "",
+                  cleanSourceUrl ? `Source: ${cleanSourceUrl}` : null,
+                ].filter(Boolean)
             : normalizedType === "hotel"
               ? [
                   "New hotel booking request:",
@@ -351,6 +382,24 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
     </div>
   `
+            : normalizedType === "travel"
+              ? `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
+      <h2 style="margin: 0 0 12px 0;">New travel planning enquiry</h2>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${escapeHtml(cleanName)}</td></tr>
+        <tr><td style="font-weight: 700;">Phone/WhatsApp</td><td>${escapeHtml(cleanPhone)}</td></tr>
+        <tr><td style="font-weight: 700;">Email</td><td>${escapeHtml(cleanEmail || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Origin</td><td>${escapeHtml(cleanPickup || "(not provided)")}</td></tr>
+        <tr><td style="font-weight: 700;">Primary destination</td><td>${escapeHtml(displayDrop || "(not provided)")}</td></tr>
+      </table>
+      <div style="margin-top: 14px;">
+        <div style="font-weight: 700; margin-bottom: 6px;">Requirement</div>
+        <div style="white-space: pre-wrap; background: #f5f5f5; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d9de;">${escapeHtml(cleanMessage || "(not provided)")}</div>
+      </div>
+      ${cleanSourceUrl ? `<p style="margin-top: 12px; color: #4a6071;">Source: <a href="${escapeHtml(cleanSourceUrl)}">${escapeHtml(cleanSourceUrl)}</a></p>` : ""}
+    </div>
+  `
             : normalizedType === "hotel"
               ? `
     <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
@@ -411,11 +460,14 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       const isHotelConfirmation = normalizedType === "hotel";
       const isPsychicConfirmation = normalizedType === "psychic";
       const isWebDevConfirmation = normalizedType === "webdev";
+      const isTravelConfirmation = normalizedType === "travel";
 
       const customerSubject = isWebDevConfirmation
         ? "Thanks — we received your web development enquiry"
         : isPsychicConfirmation
           ? "Thanks — we received your question"
+          : isTravelConfirmation
+            ? "Thanks — we received your travel planning request"
           : isHotelConfirmation
             ? "Thanks — we received your hotel booking request"
             : "Thanks — we received your booking enquiry";
@@ -455,6 +507,24 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
               "",
               "— AheadTerra",
             ].filter(Boolean)
+          : isTravelConfirmation
+            ? [
+                `Hi ${cleanName},`,
+                "",
+                "Thanks for your travel request. We have received your requirement and will contact you soon on WhatsApp/call.",
+                "",
+                "Your details:",
+                cleanPickup ? `Origin: ${cleanPickup}` : null,
+                displayDrop ? `Primary destination: ${displayDrop}` : null,
+                cleanMessage ? `Requirement: ${cleanMessage}` : null,
+                "",
+                "Contact Himanshu Tiwari:",
+                "WhatsApp: +91 9336254564",
+                "Email: himanshu@aheadterra.com",
+                cleanSourceUrl ? `Page: ${cleanSourceUrl}` : null,
+                "",
+                "— AheadTerra",
+              ].filter(Boolean)
           : isPsychicConfirmation
             ? [
                 `Hi ${cleanName},`,
