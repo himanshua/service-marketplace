@@ -5,7 +5,7 @@ const SUBDOMAIN_ROOT_MAP = {
   dev: "/web-development",
   realty: "/real-estate",
   tax: "/tax-consultant",
-  travel: "/travel",
+  travel: "/travel-home",
   security: "/security",
   others: "/services",
 };
@@ -20,6 +20,7 @@ const PATH_SUBDOMAIN_MAP = {
   "/web-development": "dev",
   "/real-estate": "realty",
   "/tax-consultant": "tax",
+  "/travel-home": "travel",
   "/travel": "travel",
   "/hotels": "travel",
   "/cab": "travel",
