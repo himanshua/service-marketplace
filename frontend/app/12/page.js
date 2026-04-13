@@ -8,7 +8,7 @@ export const metadata = {
   openGraph: {
     title: "3rd House – Sahaja Bhava",
     description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
-    url: "https://aheadterra.com/12",
+    url: "https://astro.aheadterra.com/12",
     images: [
       {
         url: "https://aheadterra.com/images/sahaj1.png",

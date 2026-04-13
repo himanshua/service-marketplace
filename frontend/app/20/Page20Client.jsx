@@ -16,7 +16,7 @@ const SMS_LINK = `sms:${SMS_E164}`;
 export default function Page20Client() {
   const officeLocation = "Lucknow, Uttar Pradesh, India";
   const shareChoices = ["20-house10-a", "20-house10-b"];
-  const shareBaseUrl = "https://aheadterra.com/20";
+  const shareBaseUrl = "https://astro.aheadterra.com/20";
   const sharePageBase = "https://aheadterra.com/share";
   const shareImages = {
     "20-house10-a": {
@@ -55,9 +55,9 @@ export default function Page20Client() {
 
   const sourceUrl = useMemo(() => {
     try {
-      return typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/20";
+      return typeof window !== "undefined" ? window.location.href : "https://astro.aheadterra.com/20";
     } catch {
-      return "https://aheadterra.com/20";
+      return "https://astro.aheadterra.com/20";
     }
   }, []);
 

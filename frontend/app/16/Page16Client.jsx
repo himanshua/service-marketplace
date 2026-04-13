@@ -8,7 +8,7 @@ import { shareItems } from "../share/data";
 
 export default function Page16Client() {
   const shareChoices = ["16-house7-a", "16-house7-b", "16-house7-c"];
-  const shareBaseUrl = "https://aheadterra.com/16";
+  const shareBaseUrl = "https://astro.aheadterra.com/16";
   const sharePageBase = "https://aheadterra.com/share";
   const shareImages = {
     "16-house7-a": {

@@ -820,7 +820,7 @@ function buildSmsBookingText(form) {
 
 export default function Page19Client() {
   const shareChoices = ["19-house9-a", "19-house9-b"];
-  const shareBaseUrl = "https://aheadterra.com/19";
+  const shareBaseUrl = "https://astro.aheadterra.com/19";
   const sharePageBase = "https://aheadterra.com/share";
   const shareImages = {
     "19-house9-a": {

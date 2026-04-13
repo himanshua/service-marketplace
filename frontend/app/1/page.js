@@ -7,13 +7,13 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://aheadterra.com/1#webpage",
-      url: "https://aheadterra.com/1",
+      "@id": "https://astro.aheadterra.com/1#webpage",
+      url: "https://astro.aheadterra.com/1",
       name: "Sun (Surya) — Confidence & Power | Solar Panel Installation (Lucknow)",
       description:
         "Sun (Surya) in astrology relates to confidence, authority, and vitality. Also available: solar panel installation service in Lucknow by Himanshu Tiwari.",
       inLanguage: "en-IN",
-      isPartOf: { "@id": "https://aheadterra.com/#website" },
+      isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
         url: "https://aheadterra.com/images/Sun.jpeg",
@@ -21,9 +21,9 @@ const jsonLd = {
     },
     {
       "@type": "LocalBusiness",
-      "@id": "https://aheadterra.com/1#solar",
+      "@id": "https://astro.aheadterra.com/1#solar",
       name: "Solar Panel Installation — Himanshu Tiwari (Lucknow)",
-      url: "https://aheadterra.com/1",
+      url: "https://astro.aheadterra.com/1",
       telephone: "+91 9336254564",
       areaServed: [
         { "@type": "City", name: "Lucknow" },
@@ -39,15 +39,15 @@ const jsonLd = {
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://aheadterra.com/1#breadcrumbs",
+      "@id": "https://astro.aheadterra.com/1#breadcrumbs",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
-        { "@type": "ListItem", position: 2, name: "Sun (Surya)", item: "https://aheadterra.com/1" },
+        { "@type": "ListItem", position: 2, name: "Sun (Surya)", item: "https://astro.aheadterra.com/1" },
       ],
     },
     {
       "@type": "FAQPage",
-      "@id": "https://aheadterra.com/1#faq",
+      "@id": "https://astro.aheadterra.com/1#faq",
       mainEntity: [
         {
           "@type": "Question",
@@ -69,7 +69,7 @@ export const metadata = {
   description:
     "Learn Sun (Surya) meanings in astrology: confidence, leadership, authority, and vitality. Also available: solar panel installation service in Lucknow, Uttar Pradesh, India by Himanshu Tiwari. WhatsApp +91 9336254564.",
   alternates: {
-    canonical: "https://aheadterra.com/1",
+    canonical: "https://astro.aheadterra.com/1",
   },
   robots: {
     index: true,
@@ -86,7 +86,7 @@ export const metadata = {
     title: "Sun (Surya) — Astrology | Solar Panel Installation (Lucknow) — Himanshu Tiwari",
     description:
       "Sun (Surya) represents confidence, leadership and authority. Contact Himanshu Tiwari in Lucknow, Uttar Pradesh, India for solar panel installation. WhatsApp +91 9336254564.",
-    url: "https://aheadterra.com/1",
+    url: "https://astro.aheadterra.com/1",
     siteName: "AheadTerra",
     locale: "en_IN",
     type: "website",

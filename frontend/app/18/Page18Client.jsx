@@ -8,7 +8,7 @@ import { shareItems } from "../share/data";
 
 export default function Page18Client() {
   const shareChoices = ["18-house8-a", "18-house8-b"];
-  const shareBaseUrl = "https://aheadterra.com/18";
+  const shareBaseUrl = "https://astro.aheadterra.com/18";
   const sharePageBase = "https://aheadterra.com/share";
   const shareImages = {
     "18-house8-a": {

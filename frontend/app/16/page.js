@@ -9,7 +9,7 @@ export const metadata = {
     title: "7th House – Saptam Bhava",
     description: "Partnerships, marriage, contracts, open enemies, public relationships.",
     // point OG URL at the human-readable share page
-    url: "https://aheadterra.com/share/saptam-bhava",
+    url: "https://astro.aheadterra.com/16",
     images: [
       {
         url: "https://aheadterra.com/images/saptam.png",

@@ -6,13 +6,13 @@ import UniversalShareBar from "../components/UniversalShareBar";
 
 export default function Page14Client() {
   const shareChoices = ["14-house5"];
-  const shareBaseUrl = "https://aheadterra.com/14";
+  const shareBaseUrl = "https://astro.aheadterra.com/14";
   const shareImages = {
     "14-house5": {
       label: "5th House – Putra Bhava",
       image: "https://aheadterra.com/images/putra.jpg",
       description: "Creativity, children, intelligence, learning, romance, and self-expression.",
-      url: "https://aheadterra.com/14",
+      url: "https://astro.aheadterra.com/14",
     }
   };
 

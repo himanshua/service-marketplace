@@ -100,7 +100,7 @@ export default function Page10Client() {
             </p>
             <p>
               His birth chart features Jupiter exalted in Cancer within{" "}
-              <a href="https://aheadterra.com/17" target="_blank" rel="noopener noreferrer">
+              <a href="/17" target="_blank" rel="noopener noreferrer">
                 Pushya Nakshatra
               </a>
               . Study Pushya to understand its nourishing influence.

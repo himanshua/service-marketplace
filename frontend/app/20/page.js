@@ -3,7 +3,7 @@ export const metadata = {
   description:
     "Tenth House (Dasham Bhava / दशम भाव) relates to karma, career, status, and public reputation. Read a practical 10th house guide and contact Himanshu Tiwari (Lucknow, Uttar Pradesh, India) for web development services: Next.js/React, Node.js/Express, MongoDB. WhatsApp +91 9336254564.",
   alternates: {
-    canonical: "https://aheadterra.com/20",
+    canonical: "https://astro.aheadterra.com/20",
   },
   robots: {
     index: true,
@@ -20,7 +20,7 @@ export const metadata = {
     title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow) — Himanshu Tiwari",
     description:
       "Dasham Bhava (10th house) is linked to career, achievements, authority, and public image. Also available: web development services in Lucknow, Uttar Pradesh, India by Himanshu Tiwari. WhatsApp +91 9336254564.",
-    url: "https://aheadterra.com/20",
+    url: "https://astro.aheadterra.com/20",
     siteName: "AheadTerra",
     locale: "en_IN",
     type: "website",
@@ -78,13 +78,13 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://aheadterra.com/20#webpage",
-      url: "https://aheadterra.com/20",
+      "@id": "https://astro.aheadterra.com/20#webpage",
+      url: "https://astro.aheadterra.com/20",
       name: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow)",
       description:
         "Tenth House (Dasham Bhava) relates to career and public reputation. Also available: web development services in Lucknow by Himanshu Tiwari.",
       inLanguage: "en-IN",
-      isPartOf: { "@id": "https://aheadterra.com/#website" },
+      isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
         url: "https://aheadterra.com/images/career.jpg",
@@ -92,9 +92,9 @@ const jsonLd = {
     },
     {
       "@type": "ProfessionalService",
-      "@id": "https://aheadterra.com/20#webdev",
+      "@id": "https://astro.aheadterra.com/20#webdev",
       name: "Web Development Services — Himanshu Tiwari (Lucknow)",
-      url: "https://aheadterra.com/20",
+      url: "https://astro.aheadterra.com/20",
       telephone: "+91 9336254564",
       areaServed: [
         { "@type": "City", name: "Lucknow" },
@@ -110,15 +110,15 @@ const jsonLd = {
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://aheadterra.com/20#breadcrumbs",
+      "@id": "https://astro.aheadterra.com/20#breadcrumbs",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
-        { "@type": "ListItem", position: 2, name: "Tenth House (Dasham Bhava)", item: "https://aheadterra.com/20" },
+        { "@type": "ListItem", position: 2, name: "Tenth House (Dasham Bhava)", item: "https://astro.aheadterra.com/20" },
       ],
     },
     {
       "@type": "FAQPage",
-      "@id": "https://aheadterra.com/20#faq",
+      "@id": "https://astro.aheadterra.com/20#faq",
       mainEntity: [
         {
           "@type": "Question",

@@ -3,7 +3,7 @@ export const metadata = {
   description:
     "Ninth House (Navam Bhava / नवम भाव) relates to dharma, fortune, and long journeys. Read the Navam Bhava guide and book Lucknow Airport (Amausi / LKO) pickup & drop, local sightseeing, and outstation trips across Uttar Pradesh (Ayodhya, Varanasi, Prayagraj, Chitrakoot, Vindhyachal, Gorakhpur, Kanpur) and North India tours like Agra (Taj Mahal). Also available: premium multi-day driver-guide travel support for India & Nepal trips (itinerary planning + private car). Key person: Himanshu Tiwari. WhatsApp +91 9336254564.",
   alternates: {
-    canonical: "https://aheadterra.com/19",
+    canonical: "https://astro.aheadterra.com/19",
   },
   robots: {
     index: true,
@@ -20,7 +20,7 @@ export const metadata = {
     title: "Ninth House (Navam Bhava) — Travel & Journeys | Lucknow Driver-Guide & Private Car Booking",
     description:
       "Navam Bhava (9th house) is linked with long journeys, fortune, and guidance. Read the 9th house page and book Lucknow Airport (Amausi / LKO) pickup/drop, local travel and outstation trips — plus premium multi-day driver-guide support for India & Nepal routes. WhatsApp +91 9336254564.",
-    url: "https://aheadterra.com/19",
+    url: "https://astro.aheadterra.com/19",
     siteName: "AheadTerra",
     locale: "en_IN",
     type: "website",
@@ -161,13 +161,13 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://aheadterra.com/19#webpage",
-      url: "https://aheadterra.com/19",
+      "@id": "https://astro.aheadterra.com/19#webpage",
+      url: "https://astro.aheadterra.com/19",
       name: "Ninth House (Navam Bhava) — Travel & Fortune | Lucknow Driver-Guide & Private Car Booking",
       description:
         "Ninth House (Navam Bhava) relates to dharma, fortune, and long journeys. Book Lucknow Airport pickup/drop, local sightseeing, and outstation trips, plus premium multi-day driver-guide support.",
       inLanguage: "en-IN",
-      isPartOf: { "@id": "https://aheadterra.com/#website" },
+      isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
         url: "https://aheadterra.com/images/navam.jpg",
@@ -175,14 +175,14 @@ const jsonLd = {
     },
     {
       "@type": "TaxiService",
-      "@id": "https://aheadterra.com/19#taxi",
+      "@id": "https://astro.aheadterra.com/19#taxi",
       name: "AheadTerra Cab — Lucknow Private Cab & Driver-Guide",
       brand: {
         "@type": "Brand",
         name: "AheadTerra Cab",
       },
       alternateName: ["AheadTerra Cab Lucknow", "Lucknow Cab - AheadTerra"],
-      url: "https://aheadterra.com/19",
+      url: "https://astro.aheadterra.com/19",
       telephone: "+91 9336254564",
       areaServed: [
         { "@type": "City", name: "Lucknow" },
@@ -210,7 +210,7 @@ const jsonLd = {
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://aheadterra.com/19#breadcrumbs",
+      "@id": "https://astro.aheadterra.com/19#breadcrumbs",
       itemListElement: [
         {
           "@type": "ListItem",
@@ -222,13 +222,13 @@ const jsonLd = {
           "@type": "ListItem",
           position: 2,
           name: "Ninth House (Navam Bhava)",
-          item: "https://aheadterra.com/19",
+          item: "https://astro.aheadterra.com/19",
         },
       ],
     },
     {
       "@type": "FAQPage",
-      "@id": "https://aheadterra.com/19#faq",
+      "@id": "https://astro.aheadterra.com/19#faq",
       mainEntity: [
         {
           "@type": "Question",

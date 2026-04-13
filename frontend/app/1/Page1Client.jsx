@@ -36,9 +36,9 @@ export default function Page1Client() {
 
   const sourceUrl = useMemo(() => {
     try {
-      return typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/1";
+      return typeof window !== "undefined" ? window.location.href : "https://astro.aheadterra.com/1";
     } catch {
-      return "https://aheadterra.com/1";
+      return "https://astro.aheadterra.com/1";
     }
   }, []);
 

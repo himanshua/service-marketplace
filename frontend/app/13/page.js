@@ -8,7 +8,7 @@ export const metadata = {
   openGraph: {
     title: "4th House – Sukha Bhava",
     description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
-    url: "https://aheadterra.com/13",
+    url: "https://astro.aheadterra.com/13",
     images: [
       {
         url: "https://aheadterra.com/images/sukha.jpg", // <-- Make sure this matches your Sukha Bhava image!

@@ -9,7 +9,7 @@ import { shareItems } from "../share/data"; // add this near top with other impo
 
 export default function Page15Client() {
   const shareChoices = ["15-house6-a", "15-house6-b"];
-  const shareBaseUrl = "https://aheadterra.com/15";
+  const shareBaseUrl = "https://astro.aheadterra.com/15";
   const sharePageBase = "https://aheadterra.com/share"; // use /share/<slug> for readable links
   const shareImages = {
     "15-house6-a": {

@@ -6,13 +6,13 @@ import UniversalShareBar from "../components/UniversalShareBar";
 
 export default function Page13Client() {
   const shareChoices = ["13-house4"];
-  const shareBaseUrl = "https://aheadterra.com/13";
+  const shareBaseUrl = "https://astro.aheadterra.com/13";
   const shareImages = {
     "13-house4": {
       label: "4th House – Sukha Bhava",
       image: "https://aheadterra.com/images/sukha.jpg",
       description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
-      url: "https://aheadterra.com/13",
+      url: "https://astro.aheadterra.com/13",
     }
   };
 

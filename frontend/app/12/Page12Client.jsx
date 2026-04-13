@@ -7,13 +7,13 @@ import UniversalShareBar from "../components/UniversalShareBar";
 export default function Page12Client() {
   // Only include the share item key(s) here, not platform names!
   const shareChoices = ["12-house3"];
-  const shareBaseUrl = "https://aheadterra.com/12";
+  const shareBaseUrl = "https://astro.aheadterra.com/12";
   const shareImages = {
     "12-house3": {
       label: "3rd House – Sahaja Bhava",
       image: "https://aheadterra.com/images/sahaj1.png",
       description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
-      url: "https://aheadterra.com/12", // This ensures the correct URL is shared!
+      url: "https://astro.aheadterra.com/12", // This ensures the correct URL is shared!
     }
   };
 

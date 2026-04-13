@@ -8,7 +8,7 @@ export const metadata = {
   openGraph: {
     title: "5th House – Putra Bhava",
     description: "Creativity, children, intelligence, learning, romance, and self-expression.",
-    url: "https://aheadterra.com/14",
+    url: "https://astro.aheadterra.com/14",
     images: [
       {
         url: "https://aheadterra.com/images/putra.jpg",

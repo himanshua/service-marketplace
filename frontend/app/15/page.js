@@ -8,7 +8,7 @@ export const metadata = {
   openGraph: {
     title: "6th House – Ari Bhava",
     description: "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.",
-    url: "https://aheadterra.com/15",
+    url: "https://astro.aheadterra.com/15",
     images: [
       {
         url: "https://aheadterra.com/images/ari1.png",

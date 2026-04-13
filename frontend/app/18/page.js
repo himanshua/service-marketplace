@@ -9,7 +9,7 @@ export const metadata = {
     title: "8th House – Ashtam Bhava",
     description: "Transformation, shared resources, inheritances, occult knowledge, deep intimacy.",
     // point OG URL at the human-readable share page
-    url: "https://aheadterra.com/share/ashtam-bhava",
+    url: "https://astro.aheadterra.com/18",
     images: [
       {
         url: "https://aheadterra.com/images/ashtam.jpg",
