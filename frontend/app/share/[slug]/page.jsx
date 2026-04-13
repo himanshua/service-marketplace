@@ -55,7 +55,7 @@ export default function SharePage({ params }) {
     return (
       <main style={{ padding: 40 }}>
         <h1>Content not found</h1>
-        <Link href="/">Return home</Link>
+        <Link href="https://aheadterra.com/">Return home</Link>
       </main>
     );
   }

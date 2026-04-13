@@ -172,7 +172,7 @@ export default function NavBar() {
           backdropFilter: "blur(6px)",
         }}
       >
-        <Link
+        <a
           href={ROOT_HOME_URL}
           style={{
             display: "inline-flex",
@@ -201,7 +201,7 @@ export default function NavBar() {
           >
             TERRA
           </span>
-        </Link>
+        </a>
 
         <button
           className="navbar-hamburger"
@@ -252,7 +252,7 @@ export default function NavBar() {
           
         
           <div className="nav-main-list">
-            <Link
+            <a
               href={ROOT_HOME_URL}
               className="nav-home-link"
               onClick={() => {
@@ -261,7 +261,7 @@ export default function NavBar() {
               }}
             >
               Home
-            </Link>
+            </a>
 
             {mainMenus.map((menu) => {
               const isOpen = openDropdown === menu.key;
@@ -336,7 +336,7 @@ export default function NavBar() {
                   setOpenDropdown(null);
                   localStorage.clear();
                   await signOut({ redirect: false });
-                  window.location.href = "/";
+                  window.location.href = ROOT_HOME_URL;
                 }}
               >
                 Logout
