@@ -17,6 +17,18 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const PHONE_REGEX = /^\+?[0-9\s-]{7,}$/;
 const ASTROLOGER_PIN = "336633";
 const ASTRO_STATUS_STORAGE_KEY = "astrobhai-live-status";
+const QUICK_QUESTION_PROMPTS = [
+  "When will I get married?",
+  "Will my ex contact me again?",
+  "Will I get my own house in 2026?",
+  "Will I get a better job this year?",
+  "When will my financial situation improve?",
+  "Is this relationship right for me?",
+  "Will I settle abroad?",
+  "When will I get stability in career?",
+  "Should I start my own business now?",
+  "What is bothering me most right now?",
+];
 
 function anonymizeReviewerName(rawName) {
   const name = String(rawName || "").trim();
@@ -134,6 +146,19 @@ export default function AstrobhaiClient() {
     if (isAvailable) {
       setNotice("Welcome! I am online and happy to welcome you.");
     }
+  }
+
+  function applyQuestionPrompt(prompt) {
+    const text = String(prompt || "").trim();
+    if (!text) return;
+    setQuestion(text);
+    setQuickMessage((prev) => (String(prev || "").trim() ? prev : text));
+    setQuickStatus("");
+    if (typeof window !== "undefined") {
+      const target = document.getElementById("start-chat");
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setTimeout(() => questionRef.current?.focus?.(), 120);
   }
 
   async function sendQuickOnlineMessage() {
@@ -413,7 +438,7 @@ export default function AstrobhaiClient() {
                 </div>
               ) : null}
               <div style={{ marginBottom: 10, color: "#1f2a44", fontSize: 14 }}>
-                Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>
+                Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use below form.
               </div>
               {!isAvailable ? (
                 <form
@@ -894,6 +919,31 @@ export default function AstrobhaiClient() {
               </p>
 
               <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
+                <div style={{ padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
+                  <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 8 }}>What&apos;s bothering you most?</div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {QUICK_QUESTION_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => applyQuestionPrompt(prompt)}
+                        style={{
+                          padding: "8px 12px",
+                          borderRadius: 999,
+                          border: "1px solid #cbd6e2",
+                          background: "#fff",
+                          color: "#1f2a44",
+                          fontWeight: 800,
+                          fontSize: 13,
+                          cursor: "pointer",
+                        }}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
                   <label style={{ display: "grid", gap: 6 }}>
                     <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name</span>
