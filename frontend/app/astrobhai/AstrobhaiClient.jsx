@@ -84,7 +84,7 @@ export default function AstrobhaiClient() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
-  const [rotatingPrompt, setRotatingPrompt] = useState(QUICK_QUESTION_PROMPTS[0]);
+  const [rotatingPrompts, setRotatingPrompts] = useState(() => QUICK_QUESTION_PROMPTS.slice(0, 2));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -123,16 +123,18 @@ export default function AstrobhaiClient() {
   }, []);
 
   useEffect(() => {
-    function pickNextPrompt() {
-      setRotatingPrompt((current) => {
-        if (QUICK_QUESTION_PROMPTS.length <= 1) return QUICK_QUESTION_PROMPTS[0] || "";
-        const choices = QUICK_QUESTION_PROMPTS.filter((item) => item !== current);
-        return choices[Math.floor(Math.random() * choices.length)] || QUICK_QUESTION_PROMPTS[0] || "";
-      });
+    function pickNextPrompts() {
+      if (QUICK_QUESTION_PROMPTS.length <= 2) {
+        setRotatingPrompts([...QUICK_QUESTION_PROMPTS]);
+        return;
+      }
+
+      const shuffled = [...QUICK_QUESTION_PROMPTS].sort(() => Math.random() - 0.5);
+      setRotatingPrompts(shuffled.slice(0, 2));
     }
 
-    pickNextPrompt();
-    const intervalId = setInterval(pickNextPrompt, 120000);
+    pickNextPrompts();
+    const intervalId = setInterval(pickNextPrompts, 120000);
     return () => clearInterval(intervalId);
   }, []);
 
@@ -388,17 +390,17 @@ export default function AstrobhaiClient() {
               </div>
               {!isAvailable ? (
                 <div style={{ marginBottom: 8, color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>
-                  You can still send your question and I will reply ASAP.
+                  You can still send your question. I usually reply quickly.
                 </div>
               ) : null}
               <div style={{ marginBottom: 8, color: "#1f2a44", fontSize: 14 }}>
-                Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use the form.
+                Contact: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use the form below.
               </div>
 
               <div id="start-chat" style={{ marginBottom: 8, padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
                 <h2 style={{ marginTop: 0 }}>Ask your question</h2>
                 <p style={{ marginTop: 4, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14 }}>
-                  Enter your name + email and send your question. I’ll get an email instantly and reply back.
+                  Enter your name + email, send your question, and I’ll reply quickly.
                   {" "}
                   {!isLoggedIn ? (
                     <>
@@ -438,49 +440,63 @@ export default function AstrobhaiClient() {
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "nowrap", overflowX: "auto", whiteSpace: "nowrap", paddingBottom: 2 }}>
-                      <span
-                        style={{
-                          padding: "8px 12px",
-                          borderRadius: 999,
-                          border: LOVE_FOCUS_PROMPTS.includes(rotatingPrompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
-                          background: LOVE_FOCUS_PROMPTS.includes(rotatingPrompt) ? "#fff1f2" : "#fff",
-                          color: LOVE_FOCUS_PROMPTS.includes(rotatingPrompt) ? "#9f1239" : "#1f2a44",
-                          fontWeight: 800,
-                          fontSize: 13,
-                        }}
-                      >
-                        {rotatingPrompt}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => applyQuestionPrompt(rotatingPrompt)}
-                        style={{
-                          padding: "8px 11px",
-                          borderRadius: 999,
-                          border: "1px solid #0d47a1",
-                          background: "#0d47a1",
-                          color: "#fff",
-                          fontWeight: 800,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Use in form
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => sendPromptOnWhatsApp(rotatingPrompt)}
-                        style={{
-                          padding: "8px 11px",
-                          borderRadius: 999,
-                          border: "1px solid #16a34a",
-                          background: "#16a34a",
-                          color: "#fff",
-                          fontWeight: 800,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Send on WhatsApp
-                      </button>
+                      {rotatingPrompts.map((prompt) => (
+                        <div
+                          key={prompt}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px",
+                            borderRadius: 999,
+                            border: LOVE_FOCUS_PROMPTS.includes(prompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
+                            background: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#fff1f2" : "#fff",
+                          }}
+                        >
+                          <span
+                            style={{
+                              color: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#9f1239" : "#1f2a44",
+                              fontWeight: 800,
+                              fontSize: 13,
+                              padding: "0 6px",
+                            }}
+                          >
+                            {prompt}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => applyQuestionPrompt(prompt)}
+                            style={{
+                              padding: "6px 9px",
+                              borderRadius: 999,
+                              border: "1px solid #0d47a1",
+                              background: "#0d47a1",
+                              color: "#fff",
+                              fontWeight: 800,
+                              fontSize: 12,
+                              cursor: "pointer",
+                            }}
+                          >
+                            Form
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => sendPromptOnWhatsApp(prompt)}
+                            style={{
+                              padding: "6px 9px",
+                              borderRadius: 999,
+                              border: "1px solid #16a34a",
+                              background: "#16a34a",
+                              color: "#fff",
+                              fontWeight: 800,
+                              fontSize: 12,
+                              cursor: "pointer",
+                            }}
+                          >
+                            WhatsApp
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
