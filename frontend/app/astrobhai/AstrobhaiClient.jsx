@@ -371,6 +371,79 @@ export default function AstrobhaiClient() {
               >
                 Himanshu is currently {isAvailable ? "Online" : "Offline"}
               </div>
+              {!isAvailable ? (
+                <div style={{ marginBottom: 10, color: "#7c2d12", fontWeight: 700 }}>
+                  You can still send your question and I will reply ASAP.
+                </div>
+              ) : null}
+              {!isAvailable ? (
+                <form
+                  onSubmit={submit}
+                  style={{
+                    marginBottom: 10,
+                    display: "grid",
+                    gap: 8,
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid #f7d8a8",
+                    background: "#fff",
+                  }}
+                >
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
+                    <input
+                      name="name"
+                      autoComplete="name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your name"
+                      style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none" }}
+                    />
+                    <input
+                      name="email"
+                      autoComplete="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none" }}
+                    />
+                    <input
+                      name="tel"
+                      autoComplete="tel"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="WhatsApp / phone (optional)"
+                      style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none" }}
+                    />
+                  </div>
+                  <textarea
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    placeholder="Write your question and send now"
+                    rows={3}
+                    style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none", resize: "vertical" }}
+                  />
+                  <div>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      style={{
+                        padding: "10px 14px",
+                        borderRadius: 999,
+                        border: "1px solid #0d47a1",
+                        background: submitting ? "#0d47a1cc" : "#0d47a1",
+                        color: "#fff",
+                        fontWeight: 900,
+                        cursor: submitting ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {submitting ? "Sending..." : "Send question now"}
+                    </button>
+                  </div>
+                </form>
+              ) : null}
               <p style={{ margin: 0 }}>
                 If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
               </p>
