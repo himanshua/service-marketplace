@@ -133,10 +133,10 @@ export default function AstrobhaiClient() {
 
   return (
     <main className="profile-main home-main">
-      <div className="home-container" style={{ flexDirection: "column", padding: 0, rowGap: 14 }}>
+      <div className="home-container" style={{ flexDirection: "column", padding: 0, rowGap: 18 }}>
         <HomeRow
           id="astrobhai-hero"
-          imgSrc="/images/astrobhai.JPG"
+          imgSrc="/images/Ganesha1.JPG"
           imgAlt="Astrobhai — Himanshu Tiwari"
           leftColWidth={320}
           leftContent={
@@ -300,8 +300,60 @@ export default function AstrobhaiClient() {
         </HomeRow>
 
         <HomeRow
+          id="astrobhai-fiverr-highlight"
+          imgSrc="/images/Ganesha.jpeg"
+          imgAlt="Fiverr client highlights"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "contain", height: 230, maxHeight: 230, background: "#fff", padding: 10 }}
+          leftContent={
+            <div
+              style={{
+                marginBottom: 10,
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "6px 10px",
+                borderRadius: 999,
+                background: "#ecfdf3",
+                border: "1px solid #bbf7d0",
+                color: "#166534",
+                fontWeight: 900,
+                fontSize: 12,
+              }}
+            >
+              Fiverr Verified Feedback
+            </div>
+          }
+        >
+          <h2 style={{ marginTop: 0, marginBottom: 8 }}>Fiverr client highlights</h2>
+          <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
+            Before you read all testimonials, here is a quick snapshot of review quality, repeat-client trust, and buyer satisfaction from Fiverr clients.
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <a
+              href={FIVERR_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "10px 14px",
+                borderRadius: 999,
+                background: "#111827",
+                color: "#fff",
+                textDecoration: "none",
+                fontWeight: 900,
+                border: "1px solid #111827",
+              }}
+            >
+              Open Fiverr profile
+            </a>
+          </div>
+        </HomeRow>
+
+        <HomeRow
           id="astrobhai-details"
-          imgSrc="/images/Ganesha1.JPG"
+          imgSrc="/images/astrobhai.JPG"
           imgAlt="Astrobhai profile details and reviews"
           leftColWidth={320}
           imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
@@ -560,49 +612,17 @@ export default function AstrobhaiClient() {
                 </p>
               </div>
             </div>
+          </div>
+        </HomeRow>
 
-            <div style={{ marginTop: 22 }}>
-              <HomeRow
-                id="astrobhai-fiverr-highlight"
-                imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/18/Fiverr_Logo_2020.svg"
-                imgAlt="Fiverr reviews and profile"
-                leftColWidth={320}
-                imgStyle={{ objectFit: "contain", height: 220, maxHeight: 220, background: "#fff", padding: 12 }}
-                leftContent={
-                  <div style={{ marginBottom: 10, color: "#1f2a44", fontWeight: 800, lineHeight: 1.5 }}>
-                    Verified buyer reviews and repeat-client feedback.
-                  </div>
-                }
-              >
-                <h2 style={{ marginTop: 0, marginBottom: 8 }}>Fiverr client highlights</h2>
-                <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
-                  Before you read all testimonials, here is a quick snapshot of the Fiverr reputation profile and real buyer feedback quality.
-                </p>
-                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <a
-                    href={FIVERR_PROFILE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      padding: "10px 14px",
-                      borderRadius: 999,
-                      background: "#111827",
-                      color: "#fff",
-                      textDecoration: "none",
-                      fontWeight: 900,
-                      border: "1px solid #111827",
-                    }}
-                  >
-                    Open Fiverr profile
-                  </a>
-                </div>
-              </HomeRow>
-            </div>
-
-            <div style={{ marginTop: 22 }}>
+        <HomeRow
+          id="astrobhai-fiverr-reviews"
+          imgSrc="/images/Ganesha1.JPG"
+          imgAlt="Fiverr review highlights"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <div style={{ maxWidth: 980 }}>
               <h2 style={{ margin: 0 }}>What my Fiverr clients say</h2>
               <div style={{ marginTop: 10, color: "#4a6071", lineHeight: 1.65 }}>
                 Fiverr reviews are shown first.
@@ -679,9 +699,17 @@ export default function AstrobhaiClient() {
                   </div>
                 ))}
               </div>
-            </div>
+          </div>
+        </HomeRow>
 
-            <div style={{ marginTop: 22 }}>
+        <HomeRow
+          id="astrobhai-nebula-reviews"
+          imgSrc="/images/astrobhai.JPG"
+          imgAlt="Nebula review highlights"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <div style={{ maxWidth: 980 }}>
               <h2 style={{ margin: 0 }}>What my Nebula clients say</h2>
               <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
                 <div style={{ display: "inline-flex", alignItems: "baseline", gap: 10 }}>
@@ -746,9 +774,17 @@ export default function AstrobhaiClient() {
                   </div>
                 ))}
               </div>
-            </div>
+          </div>
+        </HomeRow>
 
-            <div style={{ marginTop: 22 }}>
+        <HomeRow
+          id="astrobhai-shared-reviews"
+          imgSrc="/images/Ganesha.jpeg"
+          imgAlt="Shared client testimonials"
+          leftColWidth={320}
+          imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
+        >
+          <div style={{ maxWidth: 980 }}>
               <h2 style={{ margin: 0 }}>Reviews</h2>
               <div style={{ marginTop: 10, color: "#4a6071", lineHeight: 1.65 }}>
                 Reviews shown here are ones shared with permission.
@@ -831,7 +867,6 @@ export default function AstrobhaiClient() {
                   </a>
                 </div>
               )}
-            </div>
           </div>
         </HomeRow>
       </div>
