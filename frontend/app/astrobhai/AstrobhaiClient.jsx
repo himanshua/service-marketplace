@@ -31,13 +31,6 @@ const QUICK_QUESTION_PROMPTS = [
   "Will I find true love soon?",
 ];
 
-const LOVE_FOCUS_PROMPTS = [
-  "Will my ex contact me again?",
-  "Is this relationship right for me?",
-  "When will I get married?",
-  "Will my love life improve this year?",
-];
-
 function anonymizeReviewerName(rawName) {
   const name = String(rawName || "").trim();
   if (!name) return "Anonymous";
@@ -347,30 +340,6 @@ export default function AstrobhaiClient() {
                 }}
               >
                 Himanshu is currently {isAvailable ? "Online" : "Offline"}
-              </div>
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ color: "#4a6071", fontWeight: 800, marginBottom: 6 }}>Love focus (quick pick):</div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  {LOVE_FOCUS_PROMPTS.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => applyQuestionPrompt(prompt)}
-                      style={{
-                        padding: "7px 11px",
-                        borderRadius: 999,
-                        border: "1px solid #fbcfe8",
-                        background: "#fff1f2",
-                        color: "#9f1239",
-                        fontWeight: 800,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
               </div>
               {!isAvailable ? (
                 <div style={{ marginBottom: 10, color: "#7c2d12", fontWeight: 700 }}>
