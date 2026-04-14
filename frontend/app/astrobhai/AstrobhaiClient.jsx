@@ -423,9 +423,7 @@ export default function AstrobhaiClient() {
                 <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
-                    <div style={{ color: "#4a6071", fontSize: 13, marginBottom: 8 }}>
-                      Tap any question to auto-fill. Love focus options are highlighted.
-                    </div>
+                    <div style={{ color: "#4a6071", fontSize: 13, marginBottom: 8 }}>Tap any question to auto-fill.</div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {QUICK_QUESTION_PROMPTS.map((prompt) => (
                         <button
