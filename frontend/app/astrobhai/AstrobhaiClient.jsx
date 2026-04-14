@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
 import "../profile/profile.css";
@@ -11,6 +11,8 @@ import { HomeRow } from "../components/HomeRow";
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const NEBULA_PROFILE_URL = "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955";
 const FIVERR_PROFILE_URL = "https://www.fiverr.com/himanshutiwari";
+const ASTROLOGER_PIN = "336633";
+const ASTRO_STATUS_STORAGE_KEY = "astrobhai-live-status";
 
 function anonymizeReviewerName(rawName) {
   const name = String(rawName || "").trim();
@@ -58,9 +60,18 @@ export default function AstrobhaiClient() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
+  const [quickMessage, setQuickMessage] = useState("");
+  const [contactPreference, setContactPreference] = useState("whatsapp+email");
+  const [quickStatus, setQuickStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [isAvailable, setIsAvailable] = useState(true);
+  const [statusUpdatedAt, setStatusUpdatedAt] = useState("");
+  const [astrologerModeOpen, setAstrologerModeOpen] = useState(false);
+  const [astrologerPin, setAstrologerPin] = useState("");
+  const [astrologerModeError, setAstrologerModeError] = useState("");
+  const questionRef = useRef(null);
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -71,6 +82,120 @@ export default function AstrobhaiClient() {
       setEmail((current) => (String(current || "").trim() ? current : sessionEmail));
     }
   }, [isLoggedIn, sessionName, sessionEmail]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(ASTRO_STATUS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (typeof parsed?.isAvailable === "boolean") {
+        setIsAvailable(parsed.isAvailable);
+      }
+      if (parsed?.updatedAt) {
+        setStatusUpdatedAt(String(parsed.updatedAt));
+      }
+    } catch {
+      // ignore invalid local storage payload
+    }
+  }, []);
+
+  function setAvailability(nextAvailability) {
+    const pin = String(astrologerPin || "").trim();
+    if (pin !== ASTROLOGER_PIN) {
+      setAstrologerModeError("Invalid PIN. Please enter the correct PIN.");
+      return;
+    }
+
+    const updatedAt = new Date().toLocaleString();
+    setIsAvailable(Boolean(nextAvailability));
+    setStatusUpdatedAt(updatedAt);
+    setAstrologerModeError("");
+    setAstrologerPin("");
+
+    if (typeof window !== "undefined") {
+      localStorage.setItem(
+        ASTRO_STATUS_STORAGE_KEY,
+        JSON.stringify({ isAvailable: Boolean(nextAvailability), updatedAt })
+      );
+    }
+  }
+
+  function startLiveChatNow() {
+    if (typeof window !== "undefined") {
+      const target = document.getElementById("start-chat");
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    setTimeout(() => questionRef.current?.focus?.(), 150);
+    if (isAvailable) {
+      setNotice("Welcome! I am online and happy to welcome you.");
+    }
+  }
+
+  async function sendQuickOnlineMessage() {
+    const cleanName = String(name || "").trim();
+    const cleanEmail = String(email || "").trim();
+    const cleanPhone = String(phone || "").trim();
+    const cleanQuickMessage = String(quickMessage || "").trim();
+
+    setQuickStatus("");
+    setError("");
+
+    if (!isAvailable) {
+      setQuickStatus("Astrologer is offline right now. Please use the question form below.");
+      return;
+    }
+    if (!cleanName || cleanName.length < 2) {
+      setQuickStatus("Please enter your name first in the form below.");
+      startLiveChatNow();
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)) {
+      setQuickStatus("Please enter a valid email first in the form below.");
+      startLiveChatNow();
+      return;
+    }
+    if (!cleanQuickMessage || cleanQuickMessage.length < 4) {
+      setQuickStatus("Please type your message in the live chat box.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API}/api/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiryType: "psychic",
+          name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          message: `Live chat request (${contactPreference}): ${cleanQuickMessage}`,
+          sourceUrl: typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/astrobhai",
+          meta: {
+            mode: "online-quick-chat",
+            contactPreference,
+          },
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setQuickStatus(data?.message || "Unable to send quick chat right now. Please try again.");
+        return;
+      }
+
+      setQuickMessage("");
+      setQuestion((prev) => (prev ? prev : cleanQuickMessage));
+      setQuickStatus("Welcome! I am online and happy to welcome you. Your chat request was sent on email/WhatsApp preference.");
+      setNotice(data?.message || "Thanks! Your message was sent.");
+    } catch (err) {
+      console.error("Astrobhai quick chat submit failed", err);
+      setQuickStatus("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   const submit = async (e) => {
     e.preventDefault();
@@ -116,7 +241,8 @@ export default function AstrobhaiClient() {
         return;
       }
 
-      setNotice(data?.message || "Thanks! Your message was sent.");
+      const baseNotice = data?.message || "Thanks! Your message was sent.";
+      setNotice(isAvailable ? `${baseNotice} Welcome! I am online and happy to welcome you.` : baseNotice);
       setQuestion("");
       if (!isLoggedIn) {
         setName("");
@@ -201,14 +327,14 @@ export default function AstrobhaiClient() {
                   alignItems: "center",
                   padding: "6px 12px",
                   borderRadius: 999,
-                  background: "#e7f7ef",
-                  border: "1px solid #b7e4c7",
-                  color: "#1b4332",
+                  background: isAvailable ? "#e7f7ef" : "#fff4e5",
+                  border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
+                  color: isAvailable ? "#1b4332" : "#7c2d12",
                   fontWeight: 800,
                   fontSize: 14,
                 }}
               >
-                Online
+                {isAvailable ? "Online" : "Offline"}
               </span>
               <span
                 style={{
@@ -231,6 +357,20 @@ export default function AstrobhaiClient() {
             </div>
 
             <div style={{ color: "#1f2a44", lineHeight: 1.65, maxWidth: 780 }}>
+              <div
+                style={{
+                  marginBottom: 10,
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
+                  background: isAvailable ? "#f0fdf4" : "#fff7ed",
+                  color: isAvailable ? "#14532d" : "#7c2d12",
+                  fontWeight: 900,
+                  fontSize: 21,
+                }}
+              >
+                Himanshu is currently {isAvailable ? "Online" : "Offline"}
+              </div>
               <p style={{ margin: 0 }}>
                 If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
               </p>
@@ -240,8 +380,31 @@ export default function AstrobhaiClient() {
             </div>
 
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setAstrologerModeOpen((prev) => !prev)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "12px 18px",
+                  borderRadius: 999,
+                  background: "#fff",
+                  color: "#0d47a1",
+                  textDecoration: "none",
+                  fontWeight: 900,
+                  border: "1px solid #cbd6e2",
+                  cursor: "pointer",
+                }}
+              >
+                {astrologerModeOpen ? "Hide Astrologer Mode" : "Astrologer Mode (PIN)"}
+              </button>
               <a
                 href="#start-chat"
+                onClick={(e) => {
+                  e.preventDefault();
+                  startLiveChatNow();
+                }}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -296,6 +459,146 @@ export default function AstrobhaiClient() {
                 Nebula profile
               </a>
             </div>
+
+            {astrologerModeOpen ? (
+              <div
+                style={{
+                  marginTop: 4,
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  border: "1px dashed #cbd6e2",
+                  background: "#fff",
+                  maxWidth: 560,
+                }}
+              >
+                <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 8 }}>
+                  Astrologer Mode (PIN Protected)
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <input
+                    type="password"
+                    value={astrologerPin}
+                    onChange={(e) => setAstrologerPin(e.target.value)}
+                    placeholder="Enter PIN"
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #cbd6e2",
+                      outline: "none",
+                      minWidth: 160,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setAvailability(true)}
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: 999,
+                      border: "1px solid #166534",
+                      background: "#166534",
+                      color: "#fff",
+                      fontWeight: 900,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Set Online
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAvailability(false)}
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: 999,
+                      border: "1px solid #9a3412",
+                      background: "#fff7ed",
+                      color: "#9a3412",
+                      fontWeight: 900,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Set Offline
+                  </button>
+                </div>
+                {astrologerModeError ? (
+                  <div style={{ marginTop: 8, color: "#b91c1c", fontWeight: 700 }}>{astrologerModeError}</div>
+                ) : null}
+                {statusUpdatedAt ? (
+                  <div style={{ marginTop: 8, color: "#4a6071", fontSize: 12 }}>
+                    Last updated: {statusUpdatedAt}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {isAvailable ? (
+              <div
+                style={{
+                  marginTop: 10,
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  border: "1px solid #bbf7d0",
+                  background: "#f0fdf4",
+                  maxWidth: 640,
+                  display: "grid",
+                  gap: 10,
+                }}
+              >
+                <div style={{ fontWeight: 900, color: "#166534" }}>Live chat box (Online now)</div>
+                <textarea
+                  value={quickMessage}
+                  onChange={(e) => setQuickMessage(e.target.value)}
+                  placeholder="Type quick message for immediate response..."
+                  rows={3}
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: 10,
+                    border: "1px solid #bbf7d0",
+                    outline: "none",
+                    resize: "vertical",
+                    background: "#fff",
+                  }}
+                />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#166534", fontWeight: 800 }}>
+                    Reply via
+                    <select
+                      value={contactPreference}
+                      onChange={(e) => setContactPreference(e.target.value)}
+                      style={{
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        border: "1px solid #86efac",
+                        background: "#fff",
+                        color: "#166534",
+                        fontWeight: 700,
+                      }}
+                    >
+                      <option value="whatsapp+email">WhatsApp + Email</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="email">Email</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={sendQuickOnlineMessage}
+                    disabled={submitting}
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: 999,
+                      border: "1px solid #166534",
+                      background: "#166534",
+                      color: "#fff",
+                      fontWeight: 900,
+                      cursor: submitting ? "not-allowed" : "pointer",
+                      opacity: submitting ? 0.8 : 1,
+                    }}
+                  >
+                    {submitting ? "Sending..." : "Send now"}
+                  </button>
+                </div>
+                {quickStatus ? <div style={{ color: "#166534", fontWeight: 700 }}>{quickStatus}</div> : null}
+              </div>
+            ) : null}
           </div>
         </HomeRow>
 
@@ -541,6 +844,7 @@ export default function AstrobhaiClient() {
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your question</span>
                   <textarea
+                    ref={questionRef}
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     placeholder="Write your question (relationships, career, life path, timelines, etc.)"
