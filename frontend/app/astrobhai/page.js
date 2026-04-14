@@ -37,6 +37,12 @@ export const metadata = {
         height: 630,
         alt: "Astrobhai — Himanshu Tiwari",
       },
+      {
+        url: `${SITE_URL}/images/Ganesha1.JPG`,
+        width: 1200,
+        height: 630,
+        alt: "AheadTerra spiritual consultation",
+      },
     ],
   },
   twitter: {
@@ -44,7 +50,7 @@ export const metadata = {
     title: "Astrobhai — Himanshu Tiwari",
     description:
       "Former Nebula psychic Astrobhai is now on AheadTerra. Ask your question and start a chat.",
-    images: [`${SITE_URL}/images/astrobhai.JPG`],
+    images: [`${SITE_URL}/images/astrobhai.JPG`, `${SITE_URL}/images/Ganesha1.JPG`],
   },
 };
 
