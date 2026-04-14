@@ -133,7 +133,7 @@ export default function AstrobhaiClient() {
 
   return (
     <main className="profile-main home-main">
-      <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+      <div className="home-container" style={{ flexDirection: "column", padding: 0, rowGap: 14 }}>
         <HomeRow
           id="astrobhai-hero"
           imgSrc="/images/astrobhai.JPG"
@@ -141,22 +141,47 @@ export default function AstrobhaiClient() {
           leftColWidth={320}
           leftContent={
             <div style={{ display: "grid", gap: 10, width: "100%" }}>
-              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <a
                   href="/images/VID-1.mp4"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800, fontSize: 14 }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "10px 14px",
+                    borderRadius: 10,
+                    border: "1px solid #0d47a1",
+                    background: "#0d47a1",
+                    color: "#fff",
+                    textDecoration: "none",
+                    fontWeight: 900,
+                    fontSize: 13,
+                    boxShadow: "0 5px 14px rgba(13, 71, 161, 0.2)",
+                  }}
                 >
-                  Play video
+                  Play intro video
                 </a>
                 <a
                   href="/images/astrobhai.JPG"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800, fontSize: 14 }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "10px 14px",
+                    borderRadius: 10,
+                    border: "1px solid #cbd6e2",
+                    background: "#fff",
+                    color: "#0d47a1",
+                    textDecoration: "none",
+                    fontWeight: 900,
+                    fontSize: 13,
+                  }}
                 >
-                  Open photo
+                  Open profile photo
                 </a>
               </div>
             </div>
@@ -276,7 +301,7 @@ export default function AstrobhaiClient() {
 
         <HomeRow
           id="astrobhai-details"
-          imgSrc="/images/astrobhai.JPG"
+          imgSrc="/images/Ganesha1.JPG"
           imgAlt="Astrobhai profile details and reviews"
           leftColWidth={320}
           imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
@@ -534,6 +559,47 @@ export default function AstrobhaiClient() {
                   Back to <Link href="https://aheadterra.com/" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>Home</Link>.
                 </p>
               </div>
+            </div>
+
+            <div style={{ marginTop: 22 }}>
+              <HomeRow
+                id="astrobhai-fiverr-highlight"
+                imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/18/Fiverr_Logo_2020.svg"
+                imgAlt="Fiverr reviews and profile"
+                leftColWidth={320}
+                imgStyle={{ objectFit: "contain", height: 220, maxHeight: 220, background: "#fff", padding: 12 }}
+                leftContent={
+                  <div style={{ marginBottom: 10, color: "#1f2a44", fontWeight: 800, lineHeight: 1.5 }}>
+                    Verified buyer reviews and repeat-client feedback.
+                  </div>
+                }
+              >
+                <h2 style={{ marginTop: 0, marginBottom: 8 }}>Fiverr client highlights</h2>
+                <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
+                  Before you read all testimonials, here is a quick snapshot of the Fiverr reputation profile and real buyer feedback quality.
+                </p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <a
+                    href={FIVERR_PROFILE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "10px 14px",
+                      borderRadius: 999,
+                      background: "#111827",
+                      color: "#fff",
+                      textDecoration: "none",
+                      fontWeight: 900,
+                      border: "1px solid #111827",
+                    }}
+                  >
+                    Open Fiverr profile
+                  </a>
+                </div>
+              </HomeRow>
             </div>
 
             <div style={{ marginTop: 22 }}>
