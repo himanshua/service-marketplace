@@ -455,7 +455,7 @@ export default function AstrobhaiClient() {
                           >
                             {prompt}
                           </span>
-                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 6 }}>
                             <button
                               type="button"
                               onClick={() => applyQuestionPrompt(prompt)}
@@ -470,6 +470,7 @@ export default function AstrobhaiClient() {
                                 cursor: "pointer",
                                 whiteSpace: "normal",
                                 textAlign: "center",
+                                width: "100%",
                               }}
                             >
                               Ask on Terra form
@@ -488,9 +489,10 @@ export default function AstrobhaiClient() {
                                 cursor: "pointer",
                                 whiteSpace: "normal",
                                 textAlign: "center",
+                                width: "100%",
                               }}
                             >
-                              Ask using WhatsApp
+                              Ask via WhatsApp
                             </button>
                           </div>
                         </div>
@@ -498,7 +500,7 @@ export default function AstrobhaiClient() {
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, maxWidth: 780, width: "100%" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, maxWidth: 780, width: "100%" }}>
                     <input
                       aria-label="Your name"
                       name="name"
@@ -512,6 +514,9 @@ export default function AstrobhaiClient() {
                         borderRadius: 10,
                         border: "1px solid #cbd6e2",
                         outline: "none",
+                        width: "100%",
+                        minWidth: 0,
+                        boxSizing: "border-box",
                       }}
                     />
 
@@ -529,6 +534,9 @@ export default function AstrobhaiClient() {
                         borderRadius: 10,
                         border: "1px solid #cbd6e2",
                         outline: "none",
+                        width: "100%",
+                        minWidth: 0,
+                        boxSizing: "border-box",
                       }}
                     />
 
@@ -539,13 +547,16 @@ export default function AstrobhaiClient() {
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="WhatsApp / phone"
+                      placeholder="WhatsApp or phone"
                       inputMode="tel"
                       style={{
                         padding: "10px 12px",
                         borderRadius: 10,
                         border: "1px solid #cbd6e2",
                         outline: "none",
+                        width: "100%",
+                        minWidth: 0,
+                        boxSizing: "border-box",
                       }}
                     />
                   </div>
