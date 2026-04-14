@@ -155,6 +155,11 @@ export default function AstrobhaiClient() {
       startLiveChatNow();
       return;
     }
+    if ((contactPreference === "whatsapp" || contactPreference === "whatsapp+email") && !cleanPhone) {
+      setQuickStatus("Please enter your WhatsApp/phone number to get WhatsApp reply.");
+      startLiveChatNow();
+      return;
+    }
     if (!cleanQuickMessage || cleanQuickMessage.length < 4) {
       setQuickStatus("Please type your message in the live chat box.");
       return;
@@ -444,6 +449,75 @@ export default function AstrobhaiClient() {
                   </div>
                 </form>
               ) : null}
+              {isAvailable ? (
+                <div
+                  style={{
+                    marginBottom: 10,
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    border: "1px solid #bbf7d0",
+                    background: "#f0fdf4",
+                    maxWidth: 640,
+                    display: "grid",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ fontWeight: 900, color: "#166534" }}>Live chat box (Online now)</div>
+                  <textarea
+                    value={quickMessage}
+                    onChange={(e) => setQuickMessage(e.target.value)}
+                    placeholder="Type quick message for immediate response..."
+                    rows={3}
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #bbf7d0",
+                      outline: "none",
+                      resize: "vertical",
+                      background: "#fff",
+                    }}
+                  />
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#166534", fontWeight: 800 }}>
+                      Reply via
+                      <select
+                        value={contactPreference}
+                        onChange={(e) => setContactPreference(e.target.value)}
+                        style={{
+                          padding: "8px 10px",
+                          borderRadius: 8,
+                          border: "1px solid #86efac",
+                          background: "#fff",
+                          color: "#166534",
+                          fontWeight: 700,
+                        }}
+                      >
+                        <option value="whatsapp+email">WhatsApp + Email</option>
+                        <option value="whatsapp">WhatsApp</option>
+                        <option value="email">Email</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={sendQuickOnlineMessage}
+                      disabled={submitting}
+                      style={{
+                        padding: "10px 14px",
+                        borderRadius: 999,
+                        border: "1px solid #166534",
+                        background: "#166534",
+                        color: "#fff",
+                        fontWeight: 900,
+                        cursor: submitting ? "not-allowed" : "pointer",
+                        opacity: submitting ? 0.8 : 1,
+                      }}
+                    >
+                      {submitting ? "Sending..." : "Send now"}
+                    </button>
+                  </div>
+                  {quickStatus ? <div style={{ color: "#166534", fontWeight: 700 }}>{quickStatus}</div> : null}
+                </div>
+              ) : null}
               <p style={{ margin: 0 }}>
                 If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
               </p>
@@ -603,75 +677,6 @@ export default function AstrobhaiClient() {
               </div>
             ) : null}
 
-            {isAvailable ? (
-              <div
-                style={{
-                  marginTop: 10,
-                  padding: "12px 14px",
-                  borderRadius: 12,
-                  border: "1px solid #bbf7d0",
-                  background: "#f0fdf4",
-                  maxWidth: 640,
-                  display: "grid",
-                  gap: 10,
-                }}
-              >
-                <div style={{ fontWeight: 900, color: "#166534" }}>Live chat box (Online now)</div>
-                <textarea
-                  value={quickMessage}
-                  onChange={(e) => setQuickMessage(e.target.value)}
-                  placeholder="Type quick message for immediate response..."
-                  rows={3}
-                  style={{
-                    padding: "10px 12px",
-                    borderRadius: 10,
-                    border: "1px solid #bbf7d0",
-                    outline: "none",
-                    resize: "vertical",
-                    background: "#fff",
-                  }}
-                />
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#166534", fontWeight: 800 }}>
-                    Reply via
-                    <select
-                      value={contactPreference}
-                      onChange={(e) => setContactPreference(e.target.value)}
-                      style={{
-                        padding: "8px 10px",
-                        borderRadius: 8,
-                        border: "1px solid #86efac",
-                        background: "#fff",
-                        color: "#166534",
-                        fontWeight: 700,
-                      }}
-                    >
-                      <option value="whatsapp+email">WhatsApp + Email</option>
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="email">Email</option>
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={sendQuickOnlineMessage}
-                    disabled={submitting}
-                    style={{
-                      padding: "10px 14px",
-                      borderRadius: 999,
-                      border: "1px solid #166534",
-                      background: "#166534",
-                      color: "#fff",
-                      fontWeight: 900,
-                      cursor: submitting ? "not-allowed" : "pointer",
-                      opacity: submitting ? 0.8 : 1,
-                    }}
-                  >
-                    {submitting ? "Sending..." : "Send now"}
-                  </button>
-                </div>
-                {quickStatus ? <div style={{ color: "#166534", fontWeight: 700 }}>{quickStatus}</div> : null}
-              </div>
-            ) : null}
           </div>
         </HomeRow>
 
