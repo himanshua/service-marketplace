@@ -428,10 +428,10 @@ export default function AstrobhaiClient() {
                   ) : null}
                 </div>
 
-                <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10 }}>
-                  <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
-                    <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
+                <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10, width: "100%", minWidth: 0 }}>
+                  <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff", width: "100%", minWidth: 0, boxSizing: "border-box", overflowX: "hidden" }}>
+                    <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6, wordBreak: "break-word" }}>What&apos;s bothering you most?</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, width: "100%", minWidth: 0 }}>
                       {rotatingPrompts.map((prompt) => (
                         <div
                           key={prompt}
@@ -468,6 +468,8 @@ export default function AstrobhaiClient() {
                                 fontWeight: 800,
                                 fontSize: 12,
                                 cursor: "pointer",
+                                whiteSpace: "normal",
+                                textAlign: "center",
                               }}
                             >
                               Ask on Terra form
@@ -484,6 +486,8 @@ export default function AstrobhaiClient() {
                                 fontWeight: 800,
                                 fontSize: 12,
                                 cursor: "pointer",
+                                whiteSpace: "normal",
+                                textAlign: "center",
                               }}
                             >
                               Ask using WhatsApp
@@ -494,7 +498,7 @@ export default function AstrobhaiClient() {
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, maxWidth: 780 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, maxWidth: 780, width: "100%" }}>
                     <input
                       aria-label="Your name"
                       name="name"
