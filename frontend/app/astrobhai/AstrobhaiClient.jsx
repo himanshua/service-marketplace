@@ -388,51 +388,44 @@ export default function AstrobhaiClient() {
               >
                 Himanshu is currently {isAvailable ? "Online" : "Offline"}
               </div>
-              {!isAvailable ? (
-                <div style={{ marginBottom: 8, color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>
-                  You can still send your question, and I usually reply quickly.
-                </div>
-              ) : null}
-              <div style={{ marginBottom: 8, color: "#1f2a44", fontSize: 14 }}>
+              <div style={{ marginBottom: 8, color: isAvailable ? "#1f2a44" : "#7c2d12", fontSize: 14, fontWeight: isAvailable ? 500 : 700 }}>
+                {!isAvailable ? "You can still send your question, and I usually reply quickly. " : ""}
                 Contact: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a> or use the form below.
               </div>
 
               <div id="start-chat" style={{ marginBottom: 8, padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
-                <h2 style={{ marginTop: 0 }}>Ask your question</h2>
-                <p style={{ marginTop: 4, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14 }}>
-                  Enter your name + email, send your question, and I’ll reply quickly; you can also continue with Google to auto-fill.
-                  {" "}
+                <div style={{ marginTop: 0, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14 }}>
+                  <strong style={{ color: "#1f2a44" }}>Ask your question:</strong> Enter your name + email, send your question, and I’ll reply quickly; you can also continue with Google to auto-fill{!isLoggedIn ? " via " : "."}
                   {!isLoggedIn ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => signIn("google", { callbackUrl: "/astrobhai" })}
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 6,
-                          background: "transparent",
-                          border: "none",
-                          padding: 0,
-                          color: "#1976d2",
-                          textDecoration: "underline",
-                          cursor: "pointer",
-                          fontWeight: 800,
-                        }}
-                      >
-                        <img
-                          src="https://developers.google.com/identity/images/g-logo.png"
-                          alt="Google"
-                          width={16}
-                          height={16}
-                          loading="lazy"
-                          style={{ flex: "0 0 auto", display: "block" }}
-                        />
-                        continue with Google
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={() => signIn("google", { callbackUrl: "/astrobhai" })}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        background: "transparent",
+                        border: "none",
+                        padding: 0,
+                        color: "#1976d2",
+                        textDecoration: "underline",
+                        cursor: "pointer",
+                        fontWeight: 800,
+                        verticalAlign: "baseline",
+                      }}
+                    >
+                      <img
+                        src="https://developers.google.com/identity/images/g-logo.png"
+                        alt="Google"
+                        width={16}
+                        height={16}
+                        loading="lazy"
+                        style={{ flex: "0 0 auto", display: "block" }}
+                      />
+                      Google continue with Google
+                    </button>
                   ) : null}
-                </p>
+                </div>
 
                 <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
