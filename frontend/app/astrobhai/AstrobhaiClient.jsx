@@ -84,7 +84,7 @@ export default function AstrobhaiClient() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
-  const [selectedPrompt, setSelectedPrompt] = useState("");
+  const [rotatingPrompt, setRotatingPrompt] = useState(QUICK_QUESTION_PROMPTS[0]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -120,6 +120,20 @@ export default function AstrobhaiClient() {
     } catch {
       // ignore invalid local storage payload
     }
+  }, []);
+
+  useEffect(() => {
+    function pickNextPrompt() {
+      setRotatingPrompt((current) => {
+        if (QUICK_QUESTION_PROMPTS.length <= 1) return QUICK_QUESTION_PROMPTS[0] || "";
+        const choices = QUICK_QUESTION_PROMPTS.filter((item) => item !== current);
+        return choices[Math.floor(Math.random() * choices.length)] || QUICK_QUESTION_PROMPTS[0] || "";
+      });
+    }
+
+    pickNextPrompt();
+    const intervalId = setInterval(pickNextPrompt, 120000);
+    return () => clearInterval(intervalId);
   }, []);
 
   function setAvailability(nextAvailability) {
@@ -186,7 +200,6 @@ export default function AstrobhaiClient() {
       window.open(url, "_blank", "noopener,noreferrer");
     }
     setNotice("Opening WhatsApp with your selected question.");
-    setSelectedPrompt("");
   }
 
   const submit = async (e) => {
@@ -432,80 +445,51 @@ export default function AstrobhaiClient() {
                 <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
-                    <div style={{ color: "#4a6071", fontSize: 13, marginBottom: 8 }}>Tap any question to auto-fill.</div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      {QUICK_QUESTION_PROMPTS.map((prompt) => (
-                        <button
-                          key={prompt}
-                          type="button"
-                          onClick={() => setSelectedPrompt(prompt)}
-                          aria-label={`Use question: ${prompt}`}
-                          style={{
-                            padding: "8px 12px",
-                            borderRadius: 999,
-                            border: LOVE_FOCUS_PROMPTS.includes(prompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
-                            background: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#fff1f2" : "#fff",
-                            color: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#9f1239" : "#1f2a44",
-                            fontWeight: 800,
-                            fontSize: 13,
-                            cursor: "pointer",
-                            boxShadow: selectedPrompt === prompt ? "0 0 0 2px rgba(13, 71, 161, 0.15)" : "none",
-                          }}
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                    {selectedPrompt ? (
-                      <div
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "nowrap", overflowX: "auto", whiteSpace: "nowrap", paddingBottom: 2 }}>
+                      <span
                         style={{
-                          marginTop: 10,
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          border: "1px solid #cbd6e2",
-                          background: "#fff",
-                          display: "grid",
-                          gap: 8,
+                          padding: "8px 12px",
+                          borderRadius: 999,
+                          border: LOVE_FOCUS_PROMPTS.includes(rotatingPrompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
+                          background: LOVE_FOCUS_PROMPTS.includes(rotatingPrompt) ? "#fff1f2" : "#fff",
+                          color: LOVE_FOCUS_PROMPTS.includes(rotatingPrompt) ? "#9f1239" : "#1f2a44",
+                          fontWeight: 800,
+                          fontSize: 13,
                         }}
                       >
-                        <div style={{ color: "#1f2a44", fontWeight: 800 }}>Selected: {selectedPrompt}</div>
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              applyQuestionPrompt(selectedPrompt);
-                              setSelectedPrompt("");
-                            }}
-                            style={{
-                              padding: "9px 12px",
-                              borderRadius: 999,
-                              border: "1px solid #0d47a1",
-                              background: "#0d47a1",
-                              color: "#fff",
-                              fontWeight: 800,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Use in form
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => sendPromptOnWhatsApp(selectedPrompt)}
-                            style={{
-                              padding: "9px 12px",
-                              borderRadius: 999,
-                              border: "1px solid #16a34a",
-                              background: "#16a34a",
-                              color: "#fff",
-                              fontWeight: 800,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Send on WhatsApp
-                          </button>
-                        </div>
-                      </div>
-                    ) : null}
+                        {rotatingPrompt}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => applyQuestionPrompt(rotatingPrompt)}
+                        style={{
+                          padding: "8px 11px",
+                          borderRadius: 999,
+                          border: "1px solid #0d47a1",
+                          background: "#0d47a1",
+                          color: "#fff",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Use in form
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => sendPromptOnWhatsApp(rotatingPrompt)}
+                        style={{
+                          padding: "8px 11px",
+                          borderRadius: 999,
+                          border: "1px solid #16a34a",
+                          background: "#16a34a",
+                          color: "#fff",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Send on WhatsApp
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
