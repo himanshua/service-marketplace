@@ -394,7 +394,7 @@ export default function AstrobhaiClient() {
               </div>
 
               <div id="start-chat" style={{ marginBottom: 8, padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
-                <div style={{ marginTop: 0, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14 }}>
+                <div style={{ marginTop: 0, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14, overflowWrap: "anywhere" }}>
                   <strong style={{ color: "#1f2a44" }}>Ask your question:</strong> Enter your name + email, send your question, and I’ll reply quickly; you can also continue with Google to auto-fill{!isLoggedIn ? " via " : "."}
                   {!isLoggedIn ? (
                     <button
@@ -412,6 +412,7 @@ export default function AstrobhaiClient() {
                         cursor: "pointer",
                         fontWeight: 800,
                         verticalAlign: "baseline",
+                        whiteSpace: "normal",
                       }}
                     >
                       <img
@@ -430,7 +431,7 @@ export default function AstrobhaiClient() {
                 <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
                       {rotatingPrompts.map((prompt) => (
                         <div
                           key={prompt}
@@ -441,6 +442,7 @@ export default function AstrobhaiClient() {
                             borderRadius: 12,
                             border: LOVE_FOCUS_PROMPTS.includes(prompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
                             background: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#fff1f2" : "#fff",
+                            minWidth: 0,
                           }}
                         >
                           <span
@@ -448,6 +450,7 @@ export default function AstrobhaiClient() {
                               color: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#9f1239" : "#1f2a44",
                               fontWeight: 800,
                               fontSize: 13,
+                              overflowWrap: "anywhere",
                             }}
                           >
                             {prompt}
@@ -548,18 +551,17 @@ export default function AstrobhaiClient() {
 
                   <label style={{ display: "grid", gap: 6 }}>
                     <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your question</span>
-                    <textarea
+                    <input
                       ref={questionRef}
+                      type="text"
                       value={question}
                       onChange={(e) => setQuestion(e.target.value)}
                       placeholder="Will my ex contact me again?"
-                      rows={2}
                       style={{
                         padding: "8px 10px",
                         borderRadius: 10,
                         border: "1px solid #cbd6e2",
                         outline: "none",
-                        resize: "none",
                       }}
                     />
                   </label>
