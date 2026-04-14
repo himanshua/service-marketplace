@@ -316,9 +316,9 @@ export default function AstrobhaiClient() {
           }
           imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <h1 style={{ margin: 0, fontSize: 44, letterSpacing: "0.01em" }}>Himanshu Tiwari</h1>
-            <div style={{ fontSize: 20, color: "#374045", fontWeight: 650 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <h1 style={{ margin: 0, fontSize: 38, letterSpacing: "0.01em", lineHeight: 1.1 }}>Himanshu Tiwari</h1>
+            <div style={{ fontSize: 18, color: "#374045", fontWeight: 650 }}>
               Astrobhai is now Himanshu Tiwari • Psychic • Tarot • Astrology
             </div>
 
@@ -358,32 +358,41 @@ export default function AstrobhaiClient() {
               </span>
             </div>
 
-            <div style={{ color: "#1f2a44", lineHeight: 1.65, maxWidth: 780 }}>
-              <div
-                style={{
-                  marginBottom: 10,
-                  padding: "12px 14px",
-                  borderRadius: 12,
-                  border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
-                  background: isAvailable ? "#f0fdf4" : "#fff7ed",
-                  color: isAvailable ? "#14532d" : "#7c2d12",
-                  fontWeight: 900,
-                  fontSize: 21,
-                }}
-              >
-                Himanshu is currently {isAvailable ? "Online" : "Offline"}
-              </div>
-              {!isAvailable ? (
-                <div style={{ marginBottom: 10, color: "#7c2d12", fontWeight: 700 }}>
-                  You can still send your question and I will reply ASAP.
+            <div style={{ color: "#1f2a44", lineHeight: 1.55, maxWidth: 1120, width: "100%" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 12, alignItems: "start" }}>
+                <div style={{ display: "grid", gap: 8 }}>
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 10,
+                      border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
+                      background: isAvailable ? "#f0fdf4" : "#fff7ed",
+                      color: isAvailable ? "#14532d" : "#7c2d12",
+                      fontWeight: 900,
+                      fontSize: 18,
+                    }}
+                  >
+                    Himanshu is currently {isAvailable ? "Online" : "Offline"}
+                  </div>
+                  {!isAvailable ? (
+                    <div style={{ color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>
+                      You can still send your question and I will reply ASAP.
+                    </div>
+                  ) : null}
+                  <div style={{ color: "#1f2a44", fontSize: 14 }}>
+                    Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use the form.
+                  </div>
+                  <p style={{ margin: 0, fontSize: 14 }}>
+                    If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
+                  </p>
+                  <p style={{ margin: 0, fontSize: 13, color: "#4a6071" }}>
+                    AheadTerra is independent and not affiliated with or endorsed by Nebula.
+                  </p>
                 </div>
-              ) : null}
-              <div style={{ marginBottom: 10, color: "#1f2a44", fontSize: 14 }}>
-                Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use below form.
-              </div>
-              <div id="start-chat" style={{ marginBottom: 10 }}>
+
+                <div id="start-chat" style={{ marginBottom: 0, padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
                 <h2 style={{ marginTop: 0 }}>Ask your question</h2>
-                <p style={{ marginTop: 6, color: "#4a6071", lineHeight: 1.6 }}>
+                <p style={{ marginTop: 4, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14 }}>
                   Enter your name + email and send your question. I’ll get an email instantly and reply back.
                   {" "}
                   {!isLoggedIn ? (
@@ -420,8 +429,8 @@ export default function AstrobhaiClient() {
                   ) : null}
                 </p>
 
-                <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
-                  <div style={{ padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
+                <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10 }}>
+                  <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
                     <div style={{ color: "#4a6071", fontSize: 13, marginBottom: 8 }}>Tap any question to auto-fill.</div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -564,7 +573,7 @@ export default function AstrobhaiClient() {
                       value={question}
                       onChange={(e) => setQuestion(e.target.value)}
                       placeholder="Will my ex contact me again?"
-                      rows={6}
+                      rows={4}
                       style={{
                         padding: "10px 12px",
                         borderRadius: 10,
@@ -618,12 +627,7 @@ export default function AstrobhaiClient() {
                   </div>
                 </form>
               </div>
-              <p style={{ margin: 0 }}>
-                If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
-              </p>
-              <p style={{ margin: "10px 0 0 0", fontSize: 14, color: "#4a6071" }}>
-                Note: AheadTerra is independent and not affiliated with or endorsed by Nebula.
-              </p>
+            </div>
             </div>
 
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
