@@ -65,7 +65,7 @@ export default function TravelHomePage() {
 
         <HomeRow
           id="travel-home-form"
-          imgSrc="/images/bmw2.jpeg"
+          imgSrc="/images/travel11.jpeg"
           imgAlt="Share your destination and get a custom travel plan"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -85,7 +85,7 @@ export default function TravelHomePage() {
 
         <HomeRow
           id="travel-home-popular"
-          imgSrc="/images/bmw3.jpeg"
+          imgSrc="/images/bmw2.jpeg"
           imgAlt="Popular travel circuits and route ideas"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}

@@ -103,7 +103,7 @@ export default function TajMahalAgraFromLucknowPage() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <HomeRow id="taj-hero" imgSrc="/images/bmw3.jpeg" imgAlt="Any-city to Agra trip planning and Taj Mahal visit support" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="taj-hero" imgSrc="/images/Travel10.jpg" imgAlt="Any-city to Agra trip planning and Taj Mahal visit support" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h1 style={{ marginBottom: 8 }}>Taj Mahal and Agra Trip from Any Place</h1>
           <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
             Want to visit the Taj Mahal without travel confusion? I am <strong>Himanshu Tiwari</strong>. I help Indian and
@@ -140,7 +140,7 @@ export default function TajMahalAgraFromLucknowPage() {
           </div>
         </HomeRow>
 
-        <HomeRow id="taj-form" imgSrc="/images/bmw5.jpeg" imgAlt="Ask city-wise and get custom itinerary" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="taj-form" imgSrc="/images/travel13.jpeg" imgAlt="Ask city-wise and get custom itinerary" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>Ask city-wise and get your custom itinerary</h2>
           <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
             Share your origin city, traveler type, dates, and whether you need car, stay, or complete support. Your

@@ -89,7 +89,7 @@ export default function TravelGuidePage() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <HomeRow id="travel-guide-hero" imgSrc="/images/bmw2.jpeg" imgAlt="Travel support and itinerary planning in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-guide-hero" imgSrc="/images/bmw5.jpeg" imgAlt="Travel support and itinerary planning in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h1 style={{ marginBottom: 8 }}>Complete Travel Guide from Any Place</h1>
           <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
             I am <strong>Himanshu Tiwari</strong>. I help Indian and international visitors plan practical and comfortable
@@ -105,7 +105,7 @@ export default function TravelGuidePage() {
           </ul>
         </HomeRow>
 
-        <HomeRow id="travel-guide-circuits" imgSrc="/images/bmw3.jpeg" imgAlt="Popular travel circuits" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-guide-circuits" imgSrc="/images/Travel6.jpg" imgAlt="Popular travel circuits" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>Popular travel circuits</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
             {[
@@ -125,7 +125,7 @@ export default function TravelGuidePage() {
           </div>
         </HomeRow>
 
-        <HomeRow id="travel-guide-itinerary" imgSrc="/images/bmw4.jpeg" imgAlt="Sample 5-day travel itinerary" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-guide-itinerary" imgSrc="/images/bmw6.jpeg" imgAlt="Sample 5-day travel itinerary" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>Sample 5-day itinerary</h2>
           <ol style={{ color: "#1f2a44", lineHeight: 1.8, margin: 0, paddingLeft: 20 }}>
             <li>Day 1: Lucknow arrival, residency area, evening food walk.</li>
@@ -139,7 +139,7 @@ export default function TravelGuidePage() {
           </p>
         </HomeRow>
 
-        <HomeRow id="travel-guide-form" imgSrc="/images/bmw5.jpeg" imgAlt="Ask your city and get travel plan" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-guide-form" imgSrc="/images/travel11.jpeg" imgAlt="Ask your city and get travel plan" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>Ask your city and get your plan</h2>
           <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
             Tell me where you are coming from and which cities you want to visit. I will share practical options for
@@ -148,7 +148,7 @@ export default function TravelGuidePage() {
           <TravelGuideClient />
         </HomeRow>
 
-        <HomeRow id="travel-guide-links" imgSrc="/images/bmw6.jpeg" imgAlt="Helpful travel links" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-guide-links" imgSrc="/images/Travel8.jpg" imgAlt="Helpful travel links" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>Helpful next links</h2>
           <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9, color: "#1f2a44" }}>
             <li>

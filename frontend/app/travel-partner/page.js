@@ -42,7 +42,7 @@ export default function TravelPartnerPage() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <HomeRow id="travel-partner-intro" imgSrc="/images/bmw1.jpeg" imgAlt="Become a travel partner in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-partner-intro" imgSrc="/images/Travel9.jpg" imgAlt="Become a travel partner in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h1 style={{ marginBottom: 8 }}>Become a Travel Partner</h1>
           <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
             We are building a reliable partner network in Lucknow and nearby Uttar Pradesh. If you run cabs, manage
