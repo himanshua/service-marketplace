@@ -3,7 +3,7 @@
 import "../globals.css";
 import "leaflet/dist/leaflet.css";
 import React, { useEffect, useRef, useState } from "react";
-import HomeRow from "../components/HomeRow";
+import { HomeRow } from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 

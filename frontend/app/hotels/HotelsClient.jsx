@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import HomeRow from "../components/HomeRow";
+import { HomeRow } from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
