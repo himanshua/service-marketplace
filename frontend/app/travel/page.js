@@ -93,7 +93,7 @@ export default function TravelHubPage() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <HomeRow id="travel-hub-overview" imgSrc="/images/Travel2.jpg" imgAlt="Travel and booking support in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-hub-overview" imgSrc="/images/bmw4.jpeg" imgAlt="Travel and booking support in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h1 style={{ marginBottom: 8 }}>Travel & Booking</h1>
           <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
             Use one travel hub for Lucknow, Uttar Pradesh and nearby regions. Request cab support, hotel booking help,
@@ -114,7 +114,7 @@ export default function TravelHubPage() {
           </div>
         </HomeRow>
 
-        <HomeRow id="travel-hub-links" imgSrc="/images/Travel3.jpg" imgAlt="Quick travel links" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-hub-links" imgSrc="/images/bmw5.jpeg" imgAlt="Quick travel links" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>Quick links</h2>
           <ul style={{ color: "#1f2a44", lineHeight: 1.9, margin: 0, paddingLeft: 20 }}>
             <li>
@@ -140,7 +140,7 @@ export default function TravelHubPage() {
           </ul>
         </HomeRow>
 
-        <HomeRow id="travel-hub-gwg" imgSrc="/images/Travel4.jpg" imgAlt="GoWithGuide travel options" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-hub-gwg" imgSrc="/images/bmw6.jpeg" imgAlt="GoWithGuide travel options" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>GoWithGuide</h2>
           <p style={{ marginTop: 0, color: "#1f2a44", lineHeight: 1.7 }}>
             If you want a more local, culture-first experience in Lucknow, these two GoWithGuide links are the best
@@ -166,7 +166,7 @@ export default function TravelHubPage() {
           </p>
         </HomeRow>
 
-        <HomeRow id="travel-hub-how" imgSrc="/images/Travel5.jpg" imgAlt="How travel booking process works" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
+        <HomeRow id="travel-hub-how" imgSrc="/images/bmw1.jpeg" imgAlt="How travel booking process works" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
           <h2 style={{ marginTop: 0 }}>How it works</h2>
           <ol style={{ color: "#1f2a44", lineHeight: 1.8, margin: 0, paddingLeft: 20 }}>
             <li>Choose cab, hotel, or tour link from the sections above.</li>

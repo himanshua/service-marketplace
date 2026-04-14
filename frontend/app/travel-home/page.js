@@ -27,7 +27,7 @@ export default function TravelHomePage() {
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           id="travel-home-intro"
-          imgSrc="/images/travel12.jpeg"
+          imgSrc="/images/bmw1.jpeg"
           imgAlt="Custom India travel planning with Himanshu Tiwari"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -65,7 +65,7 @@ export default function TravelHomePage() {
 
         <HomeRow
           id="travel-home-form"
-          imgSrc="/images/travel11.jpeg"
+          imgSrc="/images/bmw2.jpeg"
           imgAlt="Share your destination and get a custom travel plan"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -85,7 +85,7 @@ export default function TravelHomePage() {
 
         <HomeRow
           id="travel-home-popular"
-          imgSrc="/images/travel13.jpeg"
+          imgSrc="/images/bmw3.jpeg"
           imgAlt="Popular travel circuits and route ideas"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -119,7 +119,7 @@ export default function TravelHomePage() {
 
         <HomeRow
           id="travel-home-links"
-          imgSrc="/images/travel14.jpeg"
+          imgSrc="/images/travel12.jpeg"
           imgAlt="Helpful links for travel planning"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}

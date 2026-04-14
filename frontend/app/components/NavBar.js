@@ -203,6 +203,18 @@ export default function NavBar() {
             color: "#111827",
           }}
         >
+          <span
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: "50%",
+              background:
+                "radial-gradient(circle at 30% 30%, #fed7aa 0%, #f97316 55%, #c2410c 100%)",
+              boxShadow: "0 4px 12px rgba(249, 115, 22, 0.35)",
+              flex: "0 0 auto",
+            }}
+            aria-hidden="true"
+          />
           <img
             src="/images/Ganesha1.JPG"
             alt="Lord Ganesha"
