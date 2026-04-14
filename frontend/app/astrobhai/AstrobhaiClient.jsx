@@ -390,21 +390,20 @@ export default function AstrobhaiClient() {
               </div>
               {!isAvailable ? (
                 <div style={{ marginBottom: 8, color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>
-                  You can still send your question. I usually reply quickly.
+                  You can still send your question, and I usually reply quickly.
                 </div>
               ) : null}
               <div style={{ marginBottom: 8, color: "#1f2a44", fontSize: 14 }}>
-                Contact: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use the form below.
+                Contact: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a> or use the form below.
               </div>
 
               <div id="start-chat" style={{ marginBottom: 8, padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
                 <h2 style={{ marginTop: 0 }}>Ask your question</h2>
                 <p style={{ marginTop: 4, marginBottom: 8, color: "#4a6071", lineHeight: 1.5, fontSize: 14 }}>
-                  Enter your name + email, send your question, and I’ll reply quickly.
+                  Enter your name + email, send your question, and I’ll reply quickly; you can also continue with Google to auto-fill.
                   {" "}
                   {!isLoggedIn ? (
                     <>
-                      You can also{" "}
                       <button
                         type="button"
                         onClick={() => signIn("google", { callbackUrl: "/astrobhai" })}
@@ -431,7 +430,6 @@ export default function AstrobhaiClient() {
                         />
                         continue with Google
                       </button>
-                      {" "}to auto-fill.
                     </>
                   ) : null}
                 </p>
@@ -477,7 +475,7 @@ export default function AstrobhaiClient() {
                               cursor: "pointer",
                             }}
                           >
-                            Form
+                            Ask on Terra form
                           </button>
                           <button
                             type="button"
@@ -493,69 +491,63 @@ export default function AstrobhaiClient() {
                               cursor: "pointer",
                             }}
                           >
-                            WhatsApp
+                            Ask using WhatsApp
                           </button>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12, maxWidth: 640 }}>
-                    <label style={{ display: "grid", gap: 6 }}>
-                      <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name</span>
-                      <input
-                        name="name"
-                        autoComplete="name"
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Your name"
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          border: "1px solid #cbd6e2",
-                          outline: "none",
-                        }}
-                      />
-                    </label>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, maxWidth: 780 }}>
+                    <input
+                      aria-label="Your name"
+                      name="name"
+                      autoComplete="name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your name"
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: "1px solid #cbd6e2",
+                        outline: "none",
+                      }}
+                    />
 
-                    <label style={{ display: "grid", gap: 6 }}>
-                      <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
-                      <input
-                        name="email"
-                        autoComplete="email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        inputMode="email"
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          border: "1px solid #cbd6e2",
-                          outline: "none",
-                        }}
-                      />
-                    </label>
+                    <input
+                      aria-label="Email (optional)"
+                      name="email"
+                      autoComplete="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Email (optional)"
+                      inputMode="email"
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: "1px solid #cbd6e2",
+                        outline: "none",
+                      }}
+                    />
 
-                    <label style={{ display: "grid", gap: 6 }}>
-                      <span style={{ fontWeight: 800, color: "#1f2a44" }}>WhatsApp / phone (optional)</span>
-                      <input
-                        name="tel"
-                        autoComplete="tel"
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+91 9336254564"
-                        inputMode="tel"
-                        style={{
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          border: "1px solid #cbd6e2",
-                          outline: "none",
-                        }}
-                      />
-                    </label>
+                    <input
+                      aria-label="WhatsApp / phone (optional)"
+                      name="tel"
+                      autoComplete="tel"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="WhatsApp / phone (optional)"
+                      inputMode="tel"
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: "1px solid #cbd6e2",
+                        outline: "none",
+                      }}
+                    />
                   </div>
 
                   <label style={{ display: "grid", gap: 6 }}>
