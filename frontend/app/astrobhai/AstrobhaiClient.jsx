@@ -27,7 +27,7 @@ const QUICK_QUESTION_PROMPTS = [
   "Will I settle abroad?",
   "When will I get stability in career?",
   "Should I start my own business now?",
-  "What is bothering me most right now?",
+  "What is bothering you most right now?",
 ];
 
 function anonymizeReviewerName(rawName) {
