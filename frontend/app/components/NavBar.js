@@ -203,14 +203,19 @@ export default function NavBar() {
             color: "#111827",
           }}
         >
-          <span
+          <img
+            src="/images/Ganesha1.JPG"
+            alt="Lord Ganesha"
+            width={40}
+            height={40}
+            loading="eager"
             style={{
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               borderRadius: "50%",
-              background:
-                "radial-gradient(circle at 30% 30%, #fed7aa 0%, #f97316 55%, #c2410c 100%)",
-              boxShadow: "0 4px 12px rgba(249, 115, 22, 0.35)",
+              objectFit: "cover",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 4px 12px rgba(15, 23, 42, 0.16)",
             }}
           />
           <span
