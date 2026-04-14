@@ -430,16 +430,15 @@ export default function AstrobhaiClient() {
                 <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>What&apos;s bothering you most?</div>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "nowrap", overflowX: "auto", whiteSpace: "nowrap", paddingBottom: 2 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
                       {rotatingPrompts.map((prompt) => (
                         <div
                           key={prompt}
                           style={{
-                            display: "inline-flex",
-                            alignItems: "center",
+                            display: "grid",
                             gap: 6,
-                            padding: "6px",
-                            borderRadius: 999,
+                            padding: "8px",
+                            borderRadius: 12,
                             border: LOVE_FOCUS_PROMPTS.includes(prompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
                             background: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#fff1f2" : "#fff",
                           }}
@@ -449,49 +448,50 @@ export default function AstrobhaiClient() {
                               color: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#9f1239" : "#1f2a44",
                               fontWeight: 800,
                               fontSize: 13,
-                              padding: "0 6px",
                             }}
                           >
                             {prompt}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => applyQuestionPrompt(prompt)}
-                            style={{
-                              padding: "6px 9px",
-                              borderRadius: 999,
-                              border: "1px solid #0d47a1",
-                              background: "#0d47a1",
-                              color: "#fff",
-                              fontWeight: 800,
-                              fontSize: 12,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Ask on Terra form
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => sendPromptOnWhatsApp(prompt)}
-                            style={{
-                              padding: "6px 9px",
-                              borderRadius: 999,
-                              border: "1px solid #16a34a",
-                              background: "#16a34a",
-                              color: "#fff",
-                              fontWeight: 800,
-                              fontSize: 12,
-                              cursor: "pointer",
-                            }}
-                          >
-                            Ask using WhatsApp
-                          </button>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => applyQuestionPrompt(prompt)}
+                              style={{
+                                padding: "6px 9px",
+                                borderRadius: 999,
+                                border: "1px solid #0d47a1",
+                                background: "#0d47a1",
+                                color: "#fff",
+                                fontWeight: 800,
+                                fontSize: 12,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Ask on Terra form
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => sendPromptOnWhatsApp(prompt)}
+                              style={{
+                                padding: "6px 9px",
+                                borderRadius: 999,
+                                border: "1px solid #16a34a",
+                                background: "#16a34a",
+                                color: "#fff",
+                                fontWeight: 800,
+                                fontSize: 12,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Ask using WhatsApp
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, maxWidth: 780 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, maxWidth: 780 }}>
                     <input
                       aria-label="Your name"
                       name="name"
@@ -553,13 +553,13 @@ export default function AstrobhaiClient() {
                       value={question}
                       onChange={(e) => setQuestion(e.target.value)}
                       placeholder="Will my ex contact me again?"
-                      rows={3}
+                      rows={2}
                       style={{
-                        padding: "10px 12px",
+                        padding: "8px 10px",
                         borderRadius: 10,
                         border: "1px solid #cbd6e2",
                         outline: "none",
-                        resize: "vertical",
+                        resize: "none",
                       }}
                     />
                   </label>
