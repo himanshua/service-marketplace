@@ -84,9 +84,6 @@ export default function AstrobhaiClient() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
-  const [quickMessage, setQuickMessage] = useState("");
-  const [contactPreference, setContactPreference] = useState("whatsapp+email");
-  const [quickStatus, setQuickStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -160,100 +157,11 @@ export default function AstrobhaiClient() {
     const text = String(prompt || "").trim();
     if (!text) return;
     setQuestion(text);
-    setQuickMessage((prev) => (String(prev || "").trim() ? prev : text));
-    setQuickStatus("");
     if (typeof window !== "undefined") {
       const target = document.getElementById("start-chat");
       target?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     setTimeout(() => questionRef.current?.focus?.(), 120);
-  }
-
-  async function sendQuickOnlineMessage() {
-    const cleanName = String(name || "").trim();
-    const cleanEmail = String(email || "").trim();
-    const cleanPhone = String(phone || "").trim();
-    const cleanQuickMessage = String(quickMessage || "").trim();
-    const hasValidEmail = cleanEmail ? EMAIL_REGEX.test(cleanEmail) : false;
-    const hasValidPhone = cleanPhone ? PHONE_REGEX.test(cleanPhone) : false;
-
-    setQuickStatus("");
-    setError("");
-
-    if (!isAvailable) {
-      setQuickStatus("Astrologer is offline right now. Please use the question form below.");
-      return;
-    }
-    if (!cleanName || cleanName.length < 2) {
-      setQuickStatus("Please enter your name first in the form below.");
-      startLiveChatNow();
-      return;
-    }
-    if (cleanEmail && !hasValidEmail) {
-      setQuickStatus("Please enter a valid email address.");
-      startLiveChatNow();
-      return;
-    }
-    if (cleanPhone && !hasValidPhone) {
-      setQuickStatus("Please enter a valid WhatsApp/phone number.");
-      startLiveChatNow();
-      return;
-    }
-    if (!hasValidEmail && !hasValidPhone) {
-      setQuickStatus("Please provide either a valid email or a valid WhatsApp number.");
-      startLiveChatNow();
-      return;
-    }
-    if (contactPreference === "whatsapp" && !hasValidPhone) {
-      setQuickStatus("Please enter your WhatsApp/phone number to get WhatsApp reply.");
-      startLiveChatNow();
-      return;
-    }
-    if (contactPreference === "email" && !hasValidEmail) {
-      setQuickStatus("Please enter your email to get email reply.");
-      startLiveChatNow();
-      return;
-    }
-    if (!cleanQuickMessage || cleanQuickMessage.length < 4) {
-      setQuickStatus("Please type your message in the live chat box.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch(`${API}/api/enquiries`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          enquiryType: "psychic",
-          name: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
-          message: `Live chat request (${contactPreference}): ${cleanQuickMessage}`,
-          sourceUrl: typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/astrobhai",
-          meta: {
-            mode: "online-quick-chat",
-            contactPreference,
-          },
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setQuickStatus(data?.message || "Unable to send quick chat right now. Please try again.");
-        return;
-      }
-
-      setQuickMessage("");
-      setQuestion((prev) => (prev ? prev : cleanQuickMessage));
-      setQuickStatus("Welcome! I am online and happy to welcome you. Your chat request was sent, I will reply on your available contact.");
-      setNotice(data?.message || "Thanks! Your message was sent.");
-    } catch (err) {
-      console.error("Astrobhai quick chat submit failed", err);
-      setQuickStatus("Network error. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
   }
 
   const submit = async (e) => {
@@ -472,143 +380,190 @@ export default function AstrobhaiClient() {
               <div style={{ marginBottom: 10, color: "#1f2a44", fontSize: 14 }}>
                 Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>, or use below form.
               </div>
-              {!isAvailable ? (
-                <form
-                  onSubmit={submit}
-                  style={{
-                    marginBottom: 10,
-                    display: "grid",
-                    gap: 8,
-                    padding: "10px 12px",
-                    borderRadius: 10,
-                    border: "1px solid #f7d8a8",
-                    background: "#fff",
-                  }}
-                >
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 8 }}>
-                    <input
-                      name="name"
-                      autoComplete="name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Your name"
-                      style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none" }}
-                    />
-                    <input
-                      name="email"
-                      autoComplete="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none" }}
-                    />
-                    <input
-                      name="tel"
-                      autoComplete="tel"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="WhatsApp / phone (optional)"
-                      style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none" }}
-                    />
+              <div id="start-chat" style={{ marginBottom: 10 }}>
+                <h2 style={{ marginTop: 0 }}>Ask your question</h2>
+                <p style={{ marginTop: 6, color: "#4a6071", lineHeight: 1.6 }}>
+                  Enter your name + email and send your question. I’ll get an email instantly and reply back.
+                  {" "}
+                  {!isLoggedIn ? (
+                    <>
+                      You can also{" "}
+                      <button
+                        type="button"
+                        onClick={() => signIn("google", { callbackUrl: "/astrobhai" })}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          background: "transparent",
+                          border: "none",
+                          padding: 0,
+                          color: "#1976d2",
+                          textDecoration: "underline",
+                          cursor: "pointer",
+                          fontWeight: 800,
+                        }}
+                      >
+                        <img
+                          src="https://developers.google.com/identity/images/g-logo.png"
+                          alt="Google"
+                          width={16}
+                          height={16}
+                          loading="lazy"
+                          style={{ flex: "0 0 auto", display: "block" }}
+                        />
+                        continue with Google
+                      </button>
+                      {" "}to auto-fill.
+                    </>
+                  ) : null}
+                </p>
+
+                <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
+                  <div style={{ padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
+                    <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 8 }}>What&apos;s bothering you most?</div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {QUICK_QUESTION_PROMPTS.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => applyQuestionPrompt(prompt)}
+                          style={{
+                            padding: "8px 12px",
+                            borderRadius: 999,
+                            border: "1px solid #cbd6e2",
+                            background: "#fff",
+                            color: "#1f2a44",
+                            fontWeight: 800,
+                            fontSize: 13,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <textarea
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    placeholder="Write your question and send now"
-                    rows={3}
-                    style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #cbd6e2", outline: "none", resize: "vertical" }}
-                  />
-                  <div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+                    <label style={{ display: "grid", gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name</span>
+                      <input
+                        name="name"
+                        autoComplete="name"
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Your name"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1px solid #cbd6e2",
+                          outline: "none",
+                        }}
+                      />
+                    </label>
+
+                    <label style={{ display: "grid", gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
+                      <input
+                        name="email"
+                        autoComplete="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        inputMode="email"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1px solid #cbd6e2",
+                          outline: "none",
+                        }}
+                      />
+                    </label>
+
+                    <label style={{ display: "grid", gap: 6 }}>
+                      <span style={{ fontWeight: 800, color: "#1f2a44" }}>WhatsApp / phone (optional)</span>
+                      <input
+                        name="tel"
+                        autoComplete="tel"
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+91 9336254564"
+                        inputMode="tel"
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1px solid #cbd6e2",
+                          outline: "none",
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  <label style={{ display: "grid", gap: 6 }}>
+                    <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your question</span>
+                    <textarea
+                      ref={questionRef}
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                      placeholder="Will my ex contact me again?"
+                      rows={6}
+                      style={{
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: "1px solid #cbd6e2",
+                        outline: "none",
+                        resize: "vertical",
+                      }}
+                    />
+                  </label>
+
+                  {error ? (
+                    <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #ffb4b4", background: "#fff5f5", color: "#8a1f1f" }}>
+                      {error}
+                    </div>
+                  ) : null}
+                  {notice ? (
+                    <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #b7e4c7", background: "#e7f7ef", color: "#1b4332" }}>
+                      {notice}
+                    </div>
+                  ) : null}
+
+                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                     <button
                       type="submit"
                       disabled={submitting}
                       style={{
-                        padding: "10px 14px",
+                        padding: "12px 18px",
                         borderRadius: 999,
                         border: "1px solid #0d47a1",
                         background: submitting ? "#0d47a1cc" : "#0d47a1",
                         color: "#fff",
-                        fontWeight: 900,
+                        fontWeight: 950,
                         cursor: submitting ? "not-allowed" : "pointer",
                       }}
                     >
-                      {submitting ? "Sending..." : "Send question now"}
+                      {submitting ? "Sending..." : "Send question"}
                     </button>
+
+                    <span style={{ color: "#4a6071", fontSize: 14 }}>
+                      Prefer Fiverr?{" "}
+                      <a
+                        href="https://www.fiverr.com/himanshutiwari"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
+                      >
+                        Message me there
+                      </a>
+                      .
+                    </span>
                   </div>
                 </form>
-              ) : null}
-              {isAvailable ? (
-                <div
-                  style={{
-                    marginBottom: 10,
-                    padding: "12px 14px",
-                    borderRadius: 12,
-                    border: "1px solid #bbf7d0",
-                    background: "#f0fdf4",
-                    maxWidth: 640,
-                    display: "grid",
-                    gap: 10,
-                  }}
-                >
-                  <div style={{ fontWeight: 900, color: "#166534" }}>Live chat box (Online now)</div>
-                  <textarea
-                    value={quickMessage}
-                    onChange={(e) => setQuickMessage(e.target.value)}
-                    placeholder="Type quick message for immediate response..."
-                    rows={3}
-                    style={{
-                      padding: "10px 12px",
-                      borderRadius: 10,
-                      border: "1px solid #bbf7d0",
-                      outline: "none",
-                      resize: "vertical",
-                      background: "#fff",
-                    }}
-                  />
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#166534", fontWeight: 800 }}>
-                      Reply via
-                      <select
-                        value={contactPreference}
-                        onChange={(e) => setContactPreference(e.target.value)}
-                        style={{
-                          padding: "8px 10px",
-                          borderRadius: 8,
-                          border: "1px solid #86efac",
-                          background: "#fff",
-                          color: "#166534",
-                          fontWeight: 700,
-                        }}
-                      >
-                        <option value="whatsapp+email">WhatsApp + Email</option>
-                        <option value="whatsapp">WhatsApp</option>
-                        <option value="email">Email</option>
-                      </select>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={sendQuickOnlineMessage}
-                      disabled={submitting}
-                      style={{
-                        padding: "10px 14px",
-                        borderRadius: 999,
-                        border: "1px solid #166534",
-                        background: "#166534",
-                        color: "#fff",
-                        fontWeight: 900,
-                        cursor: submitting ? "not-allowed" : "pointer",
-                        opacity: submitting ? 0.8 : 1,
-                      }}
-                    >
-                      {submitting ? "Sending..." : "Send now"}
-                    </button>
-                  </div>
-                  {quickStatus ? <div style={{ color: "#166534", fontWeight: 700 }}>{quickStatus}</div> : null}
-                </div>
-              ) : null}
+              </div>
               <p style={{ margin: 0 }}>
                 If you found me on Nebula: you can now connect with me directly here. I’ve handled <strong>thousands of private chat sessions</strong> over the years.
               </p>
@@ -911,194 +866,7 @@ export default function AstrobhaiClient() {
               </div>
             </div>
 
-            <div id="start-chat" style={{ marginTop: 22 }}>
-              <h2 style={{ marginTop: 0 }}>Ask your question</h2>
-              <p style={{ marginTop: 6, color: "#4a6071", lineHeight: 1.6 }}>
-                Enter your name + email and send your question. I’ll get an email instantly and reply back.
-                {" "}
-                {!isLoggedIn ? (
-                  <>
-                    You can also{" "}
-                    <button
-                      type="button"
-                      onClick={() => signIn("google", { callbackUrl: "/astrobhai" })}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        background: "transparent",
-                        border: "none",
-                        padding: 0,
-                        color: "#1976d2",
-                        textDecoration: "underline",
-                        cursor: "pointer",
-                        fontWeight: 800,
-                      }}
-                    >
-                      <img
-                        src="https://developers.google.com/identity/images/g-logo.png"
-                        alt="Google"
-                        width={16}
-                        height={16}
-                        loading="lazy"
-                        style={{ flex: "0 0 auto", display: "block" }}
-                      />
-                      continue with Google
-                    </button>
-                    {" "}to auto-fill.
-                  </>
-                ) : null}
-              </p>
-
-              <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
-                <div style={{ padding: "10px 12px", borderRadius: 12, border: "1px solid #dbe4ef", background: "#fcfdff" }}>
-                  <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 8 }}>What&apos;s bothering you most?</div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {QUICK_QUESTION_PROMPTS.map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        onClick={() => applyQuestionPrompt(prompt)}
-                        style={{
-                          padding: "8px 12px",
-                          borderRadius: 999,
-                          border: "1px solid #cbd6e2",
-                          background: "#fff",
-                          color: "#1f2a44",
-                          fontWeight: 800,
-                          fontSize: 13,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-                  <label style={{ display: "grid", gap: 6 }}>
-                    <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name</span>
-                    <input
-                      name="name"
-                      autoComplete="name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Your name"
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: 10,
-                        border: "1px solid #cbd6e2",
-                        outline: "none",
-                      }}
-                    />
-                  </label>
-
-                  <label style={{ display: "grid", gap: 6 }}>
-                    <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
-                    <input
-                      name="email"
-                      autoComplete="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      inputMode="email"
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: 10,
-                        border: "1px solid #cbd6e2",
-                        outline: "none",
-                      }}
-                    />
-                  </label>
-
-                  <label style={{ display: "grid", gap: 6 }}>
-                    <span style={{ fontWeight: 800, color: "#1f2a44" }}>WhatsApp / phone (optional)</span>
-                    <input
-                      name="tel"
-                      autoComplete="tel"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91 9336254564"
-                      inputMode="tel"
-                      style={{
-                        padding: "10px 12px",
-                        borderRadius: 10,
-                        border: "1px solid #cbd6e2",
-                        outline: "none",
-                      }}
-                    />
-                  </label>
-                </div>
-
-                <label style={{ display: "grid", gap: 6 }}>
-                  <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your question</span>
-                  <textarea
-                    ref={questionRef}
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    placeholder="Write your question (relationships, career, life path, timelines, etc.)"
-                    rows={6}
-                    style={{
-                      padding: "10px 12px",
-                      borderRadius: 10,
-                      border: "1px solid #cbd6e2",
-                      outline: "none",
-                      resize: "vertical",
-                    }}
-                  />
-                </label>
-
-                {error ? (
-                  <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #ffb4b4", background: "#fff5f5", color: "#8a1f1f" }}>
-                    {error}
-                  </div>
-                ) : null}
-                {notice ? (
-                  <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #b7e4c7", background: "#e7f7ef", color: "#1b4332" }}>
-                    {notice}
-                  </div>
-                ) : null}
-
-                <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    style={{
-                      padding: "12px 18px",
-                      borderRadius: 999,
-                      border: "1px solid #0d47a1",
-                      background: submitting ? "#0d47a1cc" : "#0d47a1",
-                      color: "#fff",
-                      fontWeight: 950,
-                      cursor: submitting ? "not-allowed" : "pointer",
-                    }}
-                  >
-                    {submitting ? "Sending..." : "Send question"}
-                  </button>
-
-                  <span style={{ color: "#4a6071", fontSize: 14 }}>
-                    Prefer Fiverr?{" "}
-                    <a
-                      href="https://www.fiverr.com/himanshutiwari"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}
-                    >
-                      Message me there
-                    </a>
-                    .
-                  </span>
-                </div>
-
-                <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>
-                  Typical response time: within 10-30 minutes on WhatsApp or email. No spam, no sharing of your details.
-                </div>
-              </form>
-
+            <div style={{ marginTop: 22 }}>
               <div style={{ marginTop: 22, color: "#4a6071", fontSize: 14, lineHeight: 1.6 }}>
                 <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6 }}>Quick note for Nebula clients</div>
                 <p style={{ margin: 0 }}>
