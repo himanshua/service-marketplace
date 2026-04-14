@@ -509,13 +509,13 @@ export default function AstrobhaiClient() {
                     />
 
                     <input
-                      aria-label="Email (optional)"
+                      aria-label="Email"
                       name="email"
                       autoComplete="email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email (optional)"
+                      placeholder="Email"
                       inputMode="email"
                       style={{
                         padding: "10px 12px",
@@ -526,13 +526,13 @@ export default function AstrobhaiClient() {
                     />
 
                     <input
-                      aria-label="WhatsApp / phone (optional)"
+                      aria-label="WhatsApp / phone"
                       name="tel"
                       autoComplete="tel"
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="WhatsApp / phone (optional)"
+                      placeholder="WhatsApp / phone"
                       inputMode="tel"
                       style={{
                         padding: "10px 12px",
@@ -542,6 +542,9 @@ export default function AstrobhaiClient() {
                       }}
                     />
                   </div>
+                  <div style={{ color: "#4a6071", fontSize: 12, marginTop: -2 }}>
+                    Provide at least one contact method: email or WhatsApp/phone.
+                  </div>
 
                   <label style={{ display: "grid", gap: 6 }}>
                     <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your question</span>
@@ -550,7 +553,7 @@ export default function AstrobhaiClient() {
                       value={question}
                       onChange={(e) => setQuestion(e.target.value)}
                       placeholder="Will my ex contact me again?"
-                      rows={4}
+                      rows={3}
                       style={{
                         padding: "10px 12px",
                         borderRadius: 10,
