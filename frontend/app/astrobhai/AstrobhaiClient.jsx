@@ -11,6 +11,10 @@ import { HomeRow } from "../components/HomeRow";
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const NEBULA_PROFILE_URL = "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955";
 const FIVERR_PROFILE_URL = "https://www.fiverr.com/himanshutiwari";
+const DIRECT_EMAIL = "himanshu@aheadterra.com";
+const DIRECT_WHATSAPP = "9336254564";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+const PHONE_REGEX = /^\+?[0-9\s-]{7,}$/;
 const ASTROLOGER_PIN = "336633";
 const ASTRO_STATUS_STORAGE_KEY = "astrobhai-live-status";
 
@@ -137,6 +141,8 @@ export default function AstrobhaiClient() {
     const cleanEmail = String(email || "").trim();
     const cleanPhone = String(phone || "").trim();
     const cleanQuickMessage = String(quickMessage || "").trim();
+    const hasValidEmail = cleanEmail ? EMAIL_REGEX.test(cleanEmail) : false;
+    const hasValidPhone = cleanPhone ? PHONE_REGEX.test(cleanPhone) : false;
 
     setQuickStatus("");
     setError("");
@@ -150,13 +156,28 @@ export default function AstrobhaiClient() {
       startLiveChatNow();
       return;
     }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)) {
-      setQuickStatus("Please enter a valid email first in the form below.");
+    if (cleanEmail && !hasValidEmail) {
+      setQuickStatus("Please enter a valid email address.");
       startLiveChatNow();
       return;
     }
-    if ((contactPreference === "whatsapp" || contactPreference === "whatsapp+email") && !cleanPhone) {
+    if (cleanPhone && !hasValidPhone) {
+      setQuickStatus("Please enter a valid WhatsApp/phone number.");
+      startLiveChatNow();
+      return;
+    }
+    if (!hasValidEmail && !hasValidPhone) {
+      setQuickStatus("Please provide either a valid email or a valid WhatsApp number.");
+      startLiveChatNow();
+      return;
+    }
+    if (contactPreference === "whatsapp" && !hasValidPhone) {
       setQuickStatus("Please enter your WhatsApp/phone number to get WhatsApp reply.");
+      startLiveChatNow();
+      return;
+    }
+    if (contactPreference === "email" && !hasValidEmail) {
+      setQuickStatus("Please enter your email to get email reply.");
       startLiveChatNow();
       return;
     }
@@ -192,7 +213,7 @@ export default function AstrobhaiClient() {
 
       setQuickMessage("");
       setQuestion((prev) => (prev ? prev : cleanQuickMessage));
-      setQuickStatus("Welcome! I am online and happy to welcome you. Your chat request was sent on email/WhatsApp preference.");
+      setQuickStatus("Welcome! I am online and happy to welcome you. Your chat request was sent, I will reply on your available contact.");
       setNotice(data?.message || "Thanks! Your message was sent.");
     } catch (err) {
       console.error("Astrobhai quick chat submit failed", err);
@@ -211,13 +232,23 @@ export default function AstrobhaiClient() {
     const cleanEmail = String(email || "").trim();
     const cleanPhone = String(phone || "").trim();
     const cleanQuestion = String(question || "").trim();
+    const hasValidEmail = cleanEmail ? EMAIL_REGEX.test(cleanEmail) : false;
+    const hasValidPhone = cleanPhone ? PHONE_REGEX.test(cleanPhone) : false;
 
     if (!cleanName || cleanName.length < 2) {
       setError("Please enter your name.");
       return;
     }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)) {
+    if (cleanEmail && !hasValidEmail) {
       setError("Please enter a valid email.");
+      return;
+    }
+    if (cleanPhone && !hasValidPhone) {
+      setError("Please enter a valid WhatsApp/phone number.");
+      return;
+    }
+    if (!hasValidEmail && !hasValidPhone) {
+      setError("Please provide either email or WhatsApp/phone so I can reply.");
       return;
     }
     if (!cleanQuestion || cleanQuestion.length < 10) {
@@ -381,6 +412,9 @@ export default function AstrobhaiClient() {
                   You can still send your question and I will reply ASAP.
                 </div>
               ) : null}
+              <div style={{ marginBottom: 10, color: "#1f2a44", fontSize: 14 }}>
+                Contact me directly: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a>
+              </div>
               {!isAvailable ? (
                 <form
                   onSubmit={submit}
@@ -880,12 +914,11 @@ export default function AstrobhaiClient() {
                   </label>
 
                   <label style={{ display: "grid", gap: 6 }}>
-                    <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (required)</span>
+                    <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
                     <input
                       name="email"
                       autoComplete="email"
                       type="email"
-                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
