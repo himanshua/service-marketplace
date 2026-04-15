@@ -421,10 +421,10 @@ export default function AstrobhaiClient() {
                   ) : null}
                 </div>
 
-                <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10, width: "100%", minWidth: 0 }}>
+                <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10, width: "100%", minWidth: 0, maxWidth: 900 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff", width: "100%", minWidth: 0, boxSizing: "border-box", overflowX: "hidden" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6, wordBreak: "break-word" }}>What&apos;s bothering you most?</div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 8, width: "100%", minWidth: 0 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 8, width: "100%", minWidth: 0 }}>
                       {rotatingPrompts.map((prompt) => (
                         <div
                           key={prompt}
@@ -448,7 +448,7 @@ export default function AstrobhaiClient() {
                           >
                             {prompt}
                           </span>
-                          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6, width: "100%", minWidth: 0 }}>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 6, width: "100%", minWidth: 0 }}>
                             <button
                               type="button"
                               onClick={() => applyQuestionPrompt(prompt)}
@@ -495,7 +495,7 @@ export default function AstrobhaiClient() {
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 10, width: "100%" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, width: "100%" }}>
                     <input
                       aria-label="Your name"
                       name="name"
@@ -587,7 +587,7 @@ export default function AstrobhaiClient() {
                     </div>
                   ) : null}
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 10, alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                     <button
                       type="submit"
                       disabled={submitting}
@@ -599,7 +599,6 @@ export default function AstrobhaiClient() {
                         color: "#fff",
                         fontWeight: 950,
                         cursor: submitting ? "not-allowed" : "pointer",
-                        width: "100%",
                       }}
                     >
                       {submitting ? "Sending..." : "Send question"}
