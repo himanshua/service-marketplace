@@ -17,7 +17,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const PHONE_REGEX = /^\+?[0-9\s-]{7,}$/;
 const ASTROLOGER_PIN = "336633";
 const ASTRO_STATUS_STORAGE_KEY = "astrobhai-live-status";
-const QUICK_QUESTION_PROMPTS = [
+const ROTATION_SECONDS = 10;
+const BASE_QUESTION_PROMPTS = [
   "When will I get married?",
   "Will I get married this 2026?",
   "Will my ex contact me again?",
@@ -36,6 +37,60 @@ const QUICK_QUESTION_PROMPTS = [
   "Should I change city this year?",
   "Will my business profits improve this year?",
 ];
+const QUESTION_AREAS = [
+  "love life",
+  "marriage",
+  "relationship",
+  "career",
+  "job",
+  "business",
+  "finances",
+  "health",
+  "family peace",
+  "study",
+  "travel",
+  "property",
+  "house purchase",
+  "abroad settlement",
+  "personal growth",
+];
+const QUESTION_TIMES = [
+  "this month",
+  "in the next 3 months",
+  "in the next 6 months",
+  "this year",
+  "in 2026",
+  "soon",
+  "before year end",
+  "in the coming weeks",
+];
+
+function buildQuestionPool() {
+  const generated = [];
+
+  for (const area of QUESTION_AREAS) {
+    for (const time of QUESTION_TIMES) {
+      generated.push(`Will my ${area} improve ${time}?`);
+      generated.push(`When will I get clarity in ${area} ${time}?`);
+      generated.push(`Should I focus on ${area} ${time}?`);
+    }
+  }
+
+  return Array.from(new Set([...BASE_QUESTION_PROMPTS, ...generated]));
+}
+
+function pickRandomPrompts(pool, count, current = []) {
+  if (!Array.isArray(pool) || pool.length === 0) return [];
+  if (pool.length <= count) return [...pool];
+
+  const available = pool.filter((item) => !current.includes(item));
+  const source = available.length >= count ? available : pool;
+  const shuffled = [...source].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
+
+const QUICK_QUESTION_PROMPTS = buildQuestionPool();
+
 const LOVE_FOCUS_PROMPTS = [
   "When will I get married?",
   "Will my ex contact me again?",
@@ -90,7 +145,8 @@ export default function AstrobhaiClient() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
-  const [rotatingPrompts, setRotatingPrompts] = useState(() => QUICK_QUESTION_PROMPTS.slice(0, 2));
+  const [rotatingPrompts, setRotatingPrompts] = useState(() => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2));
+  const [questionCountdown, setQuestionCountdown] = useState(ROTATION_SECONDS);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -129,18 +185,19 @@ export default function AstrobhaiClient() {
   }, []);
 
   useEffect(() => {
-    function pickNextPrompts() {
-      if (QUICK_QUESTION_PROMPTS.length <= 2) {
-        setRotatingPrompts([...QUICK_QUESTION_PROMPTS]);
-        return;
-      }
+    setRotatingPrompts((current) => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current));
+    setQuestionCountdown(ROTATION_SECONDS);
 
-      const shuffled = [...QUICK_QUESTION_PROMPTS].sort(() => Math.random() - 0.5);
-      setRotatingPrompts(shuffled.slice(0, 2));
-    }
+    const intervalId = setInterval(() => {
+      setQuestionCountdown((prev) => {
+        if (prev <= 1) {
+          setRotatingPrompts((current) => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current));
+          return ROTATION_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
 
-    pickNextPrompts();
-    const intervalId = setInterval(pickNextPrompts, 45000);
     return () => clearInterval(intervalId);
   }, []);
 
@@ -428,7 +485,12 @@ export default function AstrobhaiClient() {
 
                 <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10, width: "100%", minWidth: 0, maxWidth: 900 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff", width: "100%", minWidth: 0, boxSizing: "border-box", overflowX: "hidden" }}>
-                    <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6, wordBreak: "break-word" }}>What&apos;s bothering you most?</div>
+                    <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6, wordBreak: "break-word", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <span>What&apos;s bothering you most?</span>
+                      <span style={{ fontSize: 12, color: "#1f2a44", border: "1px solid #cbd6e2", borderRadius: 999, padding: "1px 6px" }}>
+                        {questionCountdown}
+                      </span>
+                    </div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 8, width: "100%", minWidth: 0 }}>
                       {rotatingPrompts.map((prompt) => (
                         <div
