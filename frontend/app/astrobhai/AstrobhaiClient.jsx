@@ -91,6 +91,119 @@ function pickRandomPrompts(pool, count, current = []) {
 
 const QUICK_QUESTION_PROMPTS = buildQuestionPool();
 
+const PROMPT_STYLE_VARIANTS = [
+  {
+    background: "linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%)",
+    border: "1px solid #fbcfe8",
+    textColor: "#9f1239",
+    hintColor: "#7a1736",
+    shadow: "0 6px 16px rgba(159, 18, 57, 0.08)",
+    fontSize: 14,
+    emoji: "💖",
+  },
+  {
+    background: "linear-gradient(135deg, #ecfeff 0%, #e0f2fe 100%)",
+    border: "1px solid #bae6fd",
+    textColor: "#0c4a6e",
+    hintColor: "#075985",
+    shadow: "0 6px 16px rgba(14, 116, 144, 0.08)",
+    fontSize: 14,
+    emoji: "🔮",
+  },
+  {
+    background: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)",
+    border: "1px solid #fde68a",
+    textColor: "#92400e",
+    hintColor: "#78350f",
+    shadow: "0 6px 16px rgba(146, 64, 14, 0.08)",
+    fontSize: 15,
+    emoji: "✨",
+  },
+  {
+    background: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)",
+    border: "1px solid #bbf7d0",
+    textColor: "#166534",
+    hintColor: "#14532d",
+    shadow: "0 6px 16px rgba(22, 101, 52, 0.08)",
+    fontSize: 14,
+    emoji: "🌿",
+  },
+  {
+    background: "linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)",
+    border: "1px solid #ddd6fe",
+    textColor: "#5b21b6",
+    hintColor: "#4c1d95",
+    shadow: "0 6px 16px rgba(91, 33, 182, 0.08)",
+    fontSize: 15,
+    emoji: "🌙",
+  },
+];
+
+function getPromptCategory(prompt) {
+  const text = String(prompt || "").toLowerCase();
+  if (/love|marriage|relationship|ex|partner/.test(text)) return "love";
+  if (/money|financial|finances|business|profit/.test(text)) return "money";
+  if (/career|job|study|growth/.test(text)) return "career";
+  if (/property|house|home/.test(text)) return "property";
+  if (/abroad|travel|city/.test(text)) return "travel";
+  return "general";
+}
+
+function playCategoryTone(audioCtxRef, category) {
+  if (typeof window === "undefined") return;
+
+  const toneMap = {
+    love: [523.25, 659.25, 783.99],
+    money: [329.63, 415.3, 523.25],
+    career: [392.0, 493.88, 587.33],
+    property: [261.63, 329.63, 392.0],
+    travel: [440.0, 554.37, 659.25],
+    general: [349.23, 440.0, 523.25],
+  };
+
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioContextClass();
+    }
+
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+
+    const freqs = toneMap[category] || toneMap.general;
+    const now = ctx.currentTime;
+
+    freqs.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx % 2 === 0 ? "sine" : "triangle";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.035, now + idx * 0.12 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.12);
+      osc.stop(now + idx * 0.12 + 0.12);
+    });
+  } catch {
+    // ignore audio issues on restricted browsers
+  }
+}
+
+function buildPromptStyles(prompts) {
+  const styles = {};
+  const variants = [...PROMPT_STYLE_VARIANTS].sort(() => Math.random() - 0.5);
+  prompts.forEach((prompt, index) => {
+    styles[prompt] = variants[index % variants.length];
+  });
+  return styles;
+}
+
 const LOVE_FOCUS_PROMPTS = [
   "When will I get married?",
   "Will my ex contact me again?",
@@ -146,6 +259,7 @@ export default function AstrobhaiClient() {
   const [phone, setPhone] = useState("");
   const [question, setQuestion] = useState("");
   const [rotatingPrompts, setRotatingPrompts] = useState(() => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2));
+  const [promptStyles, setPromptStyles] = useState(() => buildPromptStyles(pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2)));
   const [questionCountdown, setQuestionCountdown] = useState(ROTATION_SECONDS);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -156,6 +270,7 @@ export default function AstrobhaiClient() {
   const [astrologerPin, setAstrologerPin] = useState("");
   const [astrologerModeError, setAstrologerModeError] = useState("");
   const questionRef = useRef(null);
+  const audioCtxRef = useRef(null);
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -185,13 +300,23 @@ export default function AstrobhaiClient() {
   }, []);
 
   useEffect(() => {
-    setRotatingPrompts((current) => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current));
+    setRotatingPrompts((current) => {
+      const next = pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current);
+      setPromptStyles(buildPromptStyles(next));
+      playCategoryTone(audioCtxRef, getPromptCategory(next[0]));
+      return next;
+    });
     setQuestionCountdown(ROTATION_SECONDS);
 
     const intervalId = setInterval(() => {
       setQuestionCountdown((prev) => {
         if (prev <= 1) {
-          setRotatingPrompts((current) => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current));
+          setRotatingPrompts((current) => {
+            const next = pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current);
+            setPromptStyles(buildPromptStyles(next));
+            playCategoryTone(audioCtxRef, getPromptCategory(next[0]));
+            return next;
+          });
           return ROTATION_SECONDS;
         }
         return prev - 1;
@@ -486,13 +611,16 @@ export default function AstrobhaiClient() {
                 <form onSubmit={submit} style={{ marginTop: 0, display: "grid", gap: 10, width: "100%", minWidth: 0, maxWidth: 900 }}>
                   <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #dbe4ef", background: "#fff", width: "100%", minWidth: 0, boxSizing: "border-box", overflowX: "hidden" }}>
                     <div style={{ fontWeight: 900, color: "#1f2a44", marginBottom: 6, wordBreak: "break-word", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                      <span>What&apos;s bothering you most?</span>
-                      <span style={{ fontSize: 12, color: "#1f2a44", border: "1px solid #cbd6e2", borderRadius: 999, padding: "1px 6px" }}>
-                        {questionCountdown}
+                      <span>What&apos;s bothering you most? ✨</span>
+                      <span style={{ fontSize: 12, color: "#1f2a44", border: "1px solid #f5d0fe", borderRadius: 999, padding: "1px 8px", background: "linear-gradient(90deg, #fde68a 0%, #fbcfe8 50%, #bfdbfe 100%)" }}>
+                        ⏳{questionCountdown}
                       </span>
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 8, width: "100%", minWidth: 0 }}>
                       {rotatingPrompts.map((prompt) => (
+                        (() => {
+                          const visualStyle = promptStyles[prompt] || PROMPT_STYLE_VARIANTS[0];
+                          return (
                         <div
                           key={prompt}
                           style={{
@@ -500,21 +628,25 @@ export default function AstrobhaiClient() {
                             gap: 6,
                             padding: "8px",
                             borderRadius: 10,
-                            border: LOVE_FOCUS_PROMPTS.includes(prompt) ? "1px solid #fbcfe8" : "1px solid #cbd6e2",
-                            background: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#fff1f2" : "#fff",
+                            border: visualStyle.border,
+                            background: visualStyle.background,
+                            boxShadow: visualStyle.shadow,
                             minWidth: 0,
                           }}
                         >
                           <span
                             style={{
-                              color: LOVE_FOCUS_PROMPTS.includes(prompt) ? "#9f1239" : "#1f2a44",
-                              fontWeight: 800,
-                              fontSize: 13,
+                              color: visualStyle.textColor,
+                              fontWeight: 900,
+                              fontSize: visualStyle.fontSize,
                               overflowWrap: "anywhere",
                             }}
                           >
-                            {prompt}
+                            {visualStyle.emoji} {prompt}
                           </span>
+                          <div style={{ fontSize: 12, color: visualStyle.hintColor, fontWeight: 700 }}>
+                            {prompt} or something else, wait {questionCountdown} seconds.
+                          </div>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 6, width: "100%", minWidth: 0 }}>
                             <button
                               type="button"
@@ -534,7 +666,7 @@ export default function AstrobhaiClient() {
                                 minWidth: 0,
                               }}
                             >
-                              Ask on Terra form
+                              📝 Ask on Terra form
                             </button>
                             <button
                               type="button"
@@ -554,10 +686,12 @@ export default function AstrobhaiClient() {
                                 minWidth: 0,
                               }}
                             >
-                              Ask via WhatsApp
+                              💬 Ask via WhatsApp
                             </button>
                           </div>
                         </div>
+                          );
+                        })()
                       ))}
                     </div>
                   </div>
