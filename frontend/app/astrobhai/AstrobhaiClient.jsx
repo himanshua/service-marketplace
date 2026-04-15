@@ -179,7 +179,7 @@ function playCategoryTone(audioCtxRef, category, enabled) {
     const now = ctx.currentTime;
 
     const master = ctx.createGain();
-    master.gain.setValueAtTime(0.55, now);
+    master.gain.setValueAtTime(0.4, now);
 
     const lowpass = ctx.createBiquadFilter();
     lowpass.type = "lowpass";
