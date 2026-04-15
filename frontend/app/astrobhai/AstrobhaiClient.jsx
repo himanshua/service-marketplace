@@ -332,10 +332,9 @@ export default function AstrobhaiClient() {
           imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <h1 style={{ margin: 0, fontSize: 38, letterSpacing: "0.01em", lineHeight: 1.1 }}>Himanshu Tiwari</h1>
-            <div style={{ fontSize: 18, color: "#374045", fontWeight: 650 }}>
-              Astrobhai is now Himanshu Tiwari • Psychic • Tarot • Astrology
-            </div>
+            <h1 style={{ margin: 0, fontSize: 34, letterSpacing: "0.01em", lineHeight: 1.2 }}>
+              Himanshu Tiwari • Psychic • Tarot • Astrology
+            </h1>
 
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <span
