@@ -8,7 +8,7 @@ import { shareItems } from "../share/data";
 
 export default function Page16Client() {
   const shareChoices = ["16-house7-a", "16-house7-b", "16-house7-c"];
-  const shareBaseUrl = "https://astro.aheadterra.com/16";
+  const shareBaseUrl = "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology";
   const sharePageBase = "https://aheadterra.com/share";
   const shareImages = {
     "16-house7-a": {
@@ -26,11 +26,11 @@ export default function Page16Client() {
       url: sharePageBase + "/saptam-bhava-2",
     },
     "16-house7-c": {
-      label: "Deals — Michael Jordan (Image 3)",
-      image: "https://aheadterra.com/images/MichaelJordan.jpg",
-      description: "Deals – 7th House: One-to-one agreements, contracts, auctions, and collectibles—e.g., Upper Deck Authentic Michael Jordan Autograph Basketball.",
-      slug: "michael-jordan-deal",
-      url: sharePageBase + "/michael-jordan-deal",
+      label: "7th House Timing Framework (Image 3)",
+      image: "https://aheadterra.com/images/saptam_7th_real.svg",
+      description: "Saptam Bhava timing framework: marriage windows, nodal triggers, and partnership outcomes.",
+      slug: "saptam-bhava-timing-framework",
+      url: sharePageBase + "/saptam-bhava-timing-framework",
     },
   };
 
@@ -182,6 +182,26 @@ export default function Page16Client() {
               shareImages={shareImages}
               shareBaseUrl={shareBaseUrl}
             />
+
+            <div
+              style={{
+                background: "linear-gradient(135deg, #fff8e1 0%, #fff3cd 100%)",
+                border: "1px solid #ffe08a",
+                borderRadius: 12,
+                padding: "14px 16px",
+              }}
+            >
+              <h2 style={{ margin: "0 0 8px 0", color: "#8a4b00", fontSize: "1.15rem" }}>
+                Marriage Timing in Vedic Astrology: Practical, Not Generic
+              </h2>
+              <p style={{ margin: 0, color: "#5f4300", lineHeight: 1.6 }}>
+                This page combines classical Jyotisha rules with practical timing logic from real consultation experience: dasha layers, Navamsha factors, nodal transit triggers, and relationship readiness indicators.
+                If you want a personal timing window analysis, you can ask directly via
+                {" "}<a href="/astrobhai" style={{ color: "#0d47a1", fontWeight: 600 }}>Astrobhai</a>{" "}
+                or check
+                {" "}<a href="/how-to-order" style={{ color: "#0d47a1", fontWeight: 600 }}>how to order a reading</a>.
+              </p>
+            </div>
 
             <h1>7th House (Saptam Bhava) in Vedic Astrology: Marriage, Partnerships, and Contracts</h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
