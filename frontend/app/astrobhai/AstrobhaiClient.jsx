@@ -373,7 +373,7 @@ export default function AstrobhaiClient() {
               </span>
             </div>
 
-            <div style={{ color: "#1f2a44", lineHeight: 1.55, maxWidth: 780, width: "100%" }}>
+            <div style={{ color: "#1f2a44", lineHeight: 1.55, maxWidth: "100%", width: "100%" }}>
               <div
                 style={{
                   marginBottom: 10,
