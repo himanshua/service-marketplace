@@ -25,7 +25,7 @@ export const metadata = {
     url: "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology",
     images: [
       {
-        url: "https://aheadterra.com/images/saptam_7th_real.svg",
+        url: "https://astro.aheadterra.com/images/saptam3.jpeg",
         width: 1200,
         height: 630,
         alt: "7th House in Vedic Astrology - Marriage and Timing",
@@ -37,7 +37,7 @@ export const metadata = {
     title: "7th House in Vedic Astrology: Marriage, Spouse Traits, Timing and Remedies",
     description:
       "Saptam Bhava guide with dasha and transit logic for marriage timing, spouse indicators, and relationship outcomes.",
-    images: ["https://aheadterra.com/images/saptam_7th_real.svg"],
+    images: ["https://astro.aheadterra.com/images/saptam3.jpeg"],
     site: "@your_twitter_handle",
   },
 };

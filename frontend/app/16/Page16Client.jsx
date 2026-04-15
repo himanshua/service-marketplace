@@ -13,21 +13,21 @@ export default function Page16Client() {
   const shareImages = {
     "16-house7-a": {
       label: "7th House – Saptam Bhava (Image 1)",
-      image: "https://aheadterra.com/images/saptam.jpg",
+      image: "https://astro.aheadterra.com/images/saptam.jpg",
       description: "Partnerships, marriage, contracts, open enemies, public relationships.",
       slug: "saptam-bhava",
       url: sharePageBase + "/saptam-bhava",
     },
     "16-house7-b": {
       label: "7th House – Saptam Bhava (Image 2)",
-      image: "https://aheadterra.com/images/saptam1.jpeg",
+      image: "https://astro.aheadterra.com/images/saptam1.jpeg",
       description: "Alternate illustration for Saptam Bhava — spouse, partners, public relations.",
       slug: "saptam-bhava-2",
       url: sharePageBase + "/saptam-bhava-2",
     },
     "16-house7-c": {
       label: "7th House Timing Framework (Image 3)",
-      image: "https://aheadterra.com/images/saptam_7th_real.svg",
+      image: "https://astro.aheadterra.com/images/saptam3.jpeg",
       description: "Saptam Bhava timing framework: marriage windows, nodal triggers, and partnership outcomes.",
       slug: "saptam-bhava-timing-framework",
       url: sharePageBase + "/saptam-bhava-timing-framework",
@@ -133,31 +133,62 @@ export default function Page16Client() {
               justifyContent: "flex-start",
             }}
           >
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start", justifyContent: "center" }}>
-              <img
-                src="/images/saptam.jpg"
-                alt="Saptam Bhava – 7th House"
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(150px, 1fr))",
+                gap: 14,
+                width: "100%",
+                alignItems: "start",
+              }}
+            >
+              <div
                 style={{
-                  width: "100%",
-                  maxWidth: 360,
-                  height: "auto",
-                  objectFit: "cover",
+                  background: "#ffffff",
+                  border: "1px solid #e3e8ef",
                   borderRadius: 12,
-                  boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
+                  padding: 8,
                 }}
-              />
-              <img
-                src="/images/saptam1.jpeg"
-                alt="Saptam Bhava – partners & marriage"
+              >
+                <p style={{ margin: "0 0 8px 0", fontSize: 12, color: "#415a77", fontWeight: 700 }}>
+                  AheadTerra Visual
+                </p>
+                <img
+                  src="/images/saptam.jpg"
+                  alt="Saptam Bhava - 7th House visual"
+                  style={{
+                    width: "100%",
+                    height: "auto",
+                    objectFit: "cover",
+                    borderRadius: 10,
+                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                  }}
+                />
+              </div>
+
+              <div
                 style={{
-                  width: "100%",
-                  maxWidth: 360,
-                  height: "auto",
-                  objectFit: "cover",
+                  background: "#ffffff",
+                  border: "1px solid #e3e8ef",
                   borderRadius: 12,
-                  boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
+                  padding: 8,
                 }}
-              />
+              >
+                <p style={{ margin: "0 0 8px 0", fontSize: 12, color: "#415a77", fontWeight: 700 }}>
+                  Classical Study Visual
+                </p>
+                <img
+                  src="/images/saptam1.jpeg"
+                  alt="Saptam Bhava - partnership and marriage visual"
+                  style={{
+                    width: "100%",
+                    height: "auto",
+                    objectFit: "cover",
+                    borderRadius: 10,
+                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                  }}
+                />
+              </div>
             </div>
 
             <h2 style={{ color: "#0d47a1", margin: 0 }}>7th House – Saptam Bhava (सप्तम भाव)</h2>
@@ -301,7 +332,7 @@ export default function Page16Client() {
 
             <figure style={{ margin: "0 0 12px 0", textAlign: "center" }}>
               <img
-                src="/images/saptam_7th_real.svg"
+                src="/images/saptam3.jpeg"
                 alt="7th house marriage timing framework in Jyotish"
                 style={{
                   width: "100%",
