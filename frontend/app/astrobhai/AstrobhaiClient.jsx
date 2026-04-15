@@ -149,16 +149,17 @@ function getPromptCategory(prompt) {
   return "general";
 }
 
-function playCategoryTone(audioCtxRef, category) {
+function playCategoryTone(audioCtxRef, category, enabled) {
   if (typeof window === "undefined") return;
+  if (!enabled) return;
 
   const toneMap = {
-    love: [523.25, 659.25, 783.99],
-    money: [329.63, 415.3, 523.25],
-    career: [392.0, 493.88, 587.33],
-    property: [261.63, 329.63, 392.0],
-    travel: [440.0, 554.37, 659.25],
-    general: [349.23, 440.0, 523.25],
+    love: [493.88, 587.33, 739.99, 880.0],
+    money: [293.66, 369.99, 440.0, 554.37],
+    career: [349.23, 440.0, 523.25, 659.25],
+    property: [261.63, 329.63, 392.0, 493.88],
+    travel: [392.0, 493.88, 587.33, 783.99],
+    general: [329.63, 415.3, 523.25, 659.25],
   };
 
   try {
@@ -177,18 +178,45 @@ function playCategoryTone(audioCtxRef, category) {
     const freqs = toneMap[category] || toneMap.general;
     const now = ctx.currentTime;
 
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.55, now);
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 2400;
+    lowpass.Q.value = 0.8;
+
+    master.connect(lowpass);
+    lowpass.connect(ctx.destination);
+
     freqs.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = idx % 2 === 0 ? "sine" : "triangle";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.035, now + idx * 0.12 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.11);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.12);
-      osc.stop(now + idx * 0.12 + 0.12);
+      const start = now + idx * 0.1;
+
+      const oscMain = ctx.createOscillator();
+      const gainMain = ctx.createGain();
+      oscMain.type = "sine";
+      oscMain.frequency.value = freq;
+      gainMain.gain.setValueAtTime(0.0001, start);
+      gainMain.gain.exponentialRampToValueAtTime(0.012, start + 0.03);
+      gainMain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+      oscMain.connect(gainMain);
+      gainMain.connect(master);
+
+      const oscLayer = ctx.createOscillator();
+      const gainLayer = ctx.createGain();
+      oscLayer.type = "triangle";
+      oscLayer.frequency.value = freq * 1.5;
+      oscLayer.detune.value = idx % 2 === 0 ? 5 : -5;
+      gainLayer.gain.setValueAtTime(0.0001, start);
+      gainLayer.gain.exponentialRampToValueAtTime(0.006, start + 0.02);
+      gainLayer.gain.exponentialRampToValueAtTime(0.0001, start + 0.14);
+      oscLayer.connect(gainLayer);
+      gainLayer.connect(master);
+
+      oscMain.start(start);
+      oscMain.stop(start + 0.18);
+      oscLayer.start(start);
+      oscLayer.stop(start + 0.16);
     });
   } catch {
     // ignore audio issues on restricted browsers
@@ -261,6 +289,7 @@ export default function AstrobhaiClient() {
   const [rotatingPrompts, setRotatingPrompts] = useState(() => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2));
   const [promptStyles, setPromptStyles] = useState(() => buildPromptStyles(pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2)));
   const [questionCountdown, setQuestionCountdown] = useState(ROTATION_SECONDS);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -271,6 +300,11 @@ export default function AstrobhaiClient() {
   const [astrologerModeError, setAstrologerModeError] = useState("");
   const questionRef = useRef(null);
   const audioCtxRef = useRef(null);
+  const soundEnabledRef = useRef(true);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   useEffect(() => {
     if (!isLoggedIn) return;
@@ -303,7 +337,7 @@ export default function AstrobhaiClient() {
     setRotatingPrompts((current) => {
       const next = pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current);
       setPromptStyles(buildPromptStyles(next));
-      playCategoryTone(audioCtxRef, getPromptCategory(next[0]));
+      playCategoryTone(audioCtxRef, getPromptCategory(next[0]), soundEnabledRef.current);
       return next;
     });
     setQuestionCountdown(ROTATION_SECONDS);
@@ -314,7 +348,7 @@ export default function AstrobhaiClient() {
           setRotatingPrompts((current) => {
             const next = pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current);
             setPromptStyles(buildPromptStyles(next));
-            playCategoryTone(audioCtxRef, getPromptCategory(next[0]));
+            playCategoryTone(audioCtxRef, getPromptCategory(next[0]), soundEnabledRef.current);
             return next;
           });
           return ROTATION_SECONDS;
@@ -615,6 +649,23 @@ export default function AstrobhaiClient() {
                       <span style={{ fontSize: 12, color: "#1f2a44", border: "1px solid #f5d0fe", borderRadius: 999, padding: "1px 8px", background: "linear-gradient(90deg, #fde68a 0%, #fbcfe8 50%, #bfdbfe 100%)" }}>
                         ⏳{questionCountdown}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => setSoundEnabled((prev) => !prev)}
+                        style={{
+                          fontSize: 12,
+                          borderRadius: 999,
+                          border: "1px solid #cbd6e2",
+                          background: soundEnabled ? "#e7f7ef" : "#f8fafc",
+                          color: soundEnabled ? "#166534" : "#475569",
+                          fontWeight: 800,
+                          padding: "2px 8px",
+                          cursor: "pointer",
+                        }}
+                        aria-label={soundEnabled ? "Mute question sounds" : "Unmute question sounds"}
+                      >
+                        {soundEnabled ? "🔊 Sound on" : "🔇 Sound off"}
+                      </button>
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 8, width: "100%", minWidth: 0 }}>
                       {rotatingPrompts.map((prompt) => (
