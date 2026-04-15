@@ -116,9 +116,10 @@ export default function Page16Client() {
         <div
           style={{
             display: "flex",
-            flexWrap: "wrap",
-            minHeight: 260,
-            background: "#f9f9f9",
+            alignItems: "stretch",
+            minHeight: 250,
+            width: "100%",
+            background: "#fff",
             borderTop: "2px solid #bdbdbd",
             borderBottom: "2px solid #bdbdbd",
           }}
