@@ -558,57 +558,23 @@ export default function AstrobhaiClient() {
               Himanshu Tiwari • Psychic • Tarot • Astrology
             </h1>
 
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: isAvailable ? "#e7f7ef" : "#fff4e5",
-                  border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
-                  color: isAvailable ? "#1b4332" : "#7c2d12",
-                  fontWeight: 800,
-                  fontSize: 14,
-                }}
-              >
-                {isAvailable ? "Online" : "Offline"}
-              </span>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: "#e7f7ef",
-                  border: "1px solid #b7e4c7",
-                  color: "#1b4332",
-                  fontWeight: 800,
-                  fontSize: 14,
-                }}
-              >
-                Love &amp; Relationship expert
-              </span>
-              <span style={{ color: "#4a6071", fontSize: 14 }}>
-                Formerly on Nebula (asknebula.com) as <strong>Astrobhai</strong>
-              </span>
+            <div
+              style={{
+                padding: "8px 10px",
+                borderRadius: 10,
+                border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
+                background: isAvailable ? "#f0fdf4" : "#fff7ed",
+                color: isAvailable ? "#14532d" : "#7c2d12",
+                fontWeight: 800,
+                fontSize: 14,
+                whiteSpace: "nowrap",
+                overflowX: "auto",
+              }}
+            >
+              {isAvailable ? "Online" : "Offline"} • Love &amp; Relationship expert • Formerly on Nebula (asknebula.com) as Astrobhai • Himanshu is currently {isAvailable ? "Online" : "Offline"}
             </div>
 
             <div style={{ color: "#1f2a44", lineHeight: 1.55, maxWidth: "100%", width: "100%" }}>
-              <div
-                style={{
-                  marginBottom: 10,
-                  padding: "10px 12px",
-                  borderRadius: 10,
-                  border: isAvailable ? "1px solid #b7e4c7" : "1px solid #f7d8a8",
-                  background: isAvailable ? "#f0fdf4" : "#fff7ed",
-                  color: isAvailable ? "#14532d" : "#7c2d12",
-                  fontWeight: 900,
-                  fontSize: 18,
-                }}
-              >
-                Himanshu is currently {isAvailable ? "Online" : "Offline"}
-              </div>
               <div style={{ marginBottom: 8, color: isAvailable ? "#1f2a44" : "#7c2d12", fontSize: 14, fontWeight: isAvailable ? 500 : 700 }}>
                 {!isAvailable ? "You can still send your question, and I usually reply quickly. " : ""}
                 Contact: <a href={`https://wa.me/91${DIRECT_WHATSAPP}`} target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>WhatsApp {DIRECT_WHATSAPP}</a> or <a href={`mailto:${DIRECT_EMAIL}`} style={{ color: "#1976d2", textDecoration: "underline", fontWeight: 800 }}>{DIRECT_EMAIL}</a> or use the form below.
