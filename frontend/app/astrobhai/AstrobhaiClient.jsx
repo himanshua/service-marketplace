@@ -289,6 +289,7 @@ export default function AstrobhaiClient() {
   const [rotatingPrompts, setRotatingPrompts] = useState(() => pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2));
   const [promptStyles, setPromptStyles] = useState(() => buildPromptStyles(pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2)));
   const [questionCountdown, setQuestionCountdown] = useState(ROTATION_SECONDS);
+  const [questionCycle, setQuestionCycle] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -338,6 +339,7 @@ export default function AstrobhaiClient() {
       const next = pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current);
       setPromptStyles(buildPromptStyles(next));
       playCategoryTone(audioCtxRef, getPromptCategory(next[0]), soundEnabledRef.current);
+      setQuestionCycle((prev) => prev + 1);
       return next;
     });
     setQuestionCountdown(ROTATION_SECONDS);
@@ -349,6 +351,7 @@ export default function AstrobhaiClient() {
             const next = pickRandomPrompts(QUICK_QUESTION_PROMPTS, 2, current);
             setPromptStyles(buildPromptStyles(next));
             playCategoryTone(audioCtxRef, getPromptCategory(next[0]), soundEnabledRef.current);
+            setQuestionCycle((prev) => prev + 1);
             return next;
           });
           return ROTATION_SECONDS;
@@ -497,6 +500,26 @@ export default function AstrobhaiClient() {
   };
 
   return (
+    <>
+      <style jsx global>{`
+        @keyframes astroSlideSwap {
+          0% {
+            opacity: 0;
+            transform: translateY(14px) scale(0.985);
+            filter: blur(1px);
+          }
+          55% {
+            opacity: 1;
+            transform: translateY(-2px) scale(1.005);
+            filter: blur(0);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+          }
+        }
+      `}</style>
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0, rowGap: 18 }}>
         <HomeRow
@@ -634,12 +657,12 @@ export default function AstrobhaiClient() {
                       </button>
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 8, width: "100%", minWidth: 0 }}>
-                      {rotatingPrompts.map((prompt) => (
+                      {rotatingPrompts.map((prompt, index) => (
                         (() => {
                           const visualStyle = promptStyles[prompt] || PROMPT_STYLE_VARIANTS[0];
                           return (
                         <div
-                          key={prompt}
+                          key={`${prompt}-${questionCycle}-${index}`}
                           style={{
                             display: "grid",
                             gap: 6,
@@ -649,6 +672,7 @@ export default function AstrobhaiClient() {
                             background: visualStyle.background,
                             boxShadow: visualStyle.shadow,
                             minWidth: 0,
+                            animation: `astroSlideSwap 560ms cubic-bezier(0.22, 1, 0.36, 1) ${index * 100}ms both`,
                           }}
                         >
                           <span
@@ -1413,5 +1437,6 @@ export default function AstrobhaiClient() {
         </HomeRow>
       </div>
     </main>
+    </>
   );
 }
