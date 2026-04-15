@@ -133,62 +133,19 @@ export default function Page16Client() {
               justifyContent: "flex-start",
             }}
           >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(150px, 1fr))",
-                gap: 14,
-                width: "100%",
-                alignItems: "start",
-              }}
-            >
-              <div
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <img
+                src="/images/saptam3.jpeg"
+                alt="Saptam Bhava - partnership and marriage"
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #e3e8ef",
+                  width: "100%",
+                  maxWidth: 360,
+                  height: "auto",
+                  objectFit: "cover",
                   borderRadius: 12,
-                  padding: 8,
+                  boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
                 }}
-              >
-                <p style={{ margin: "0 0 8px 0", fontSize: 12, color: "#415a77", fontWeight: 700 }}>
-                  AheadTerra Visual
-                </p>
-                <img
-                  src="/images/saptam.jpg"
-                  alt="Saptam Bhava - 7th House visual"
-                  style={{
-                    width: "100%",
-                    height: "auto",
-                    objectFit: "cover",
-                    borderRadius: 10,
-                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
-                  }}
-                />
-              </div>
-
-              <div
-                style={{
-                  background: "#ffffff",
-                  border: "1px solid #e3e8ef",
-                  borderRadius: 12,
-                  padding: 8,
-                }}
-              >
-                <p style={{ margin: "0 0 8px 0", fontSize: 12, color: "#415a77", fontWeight: 700 }}>
-                  Classical Study Visual
-                </p>
-                <img
-                  src="/images/saptam1.jpeg"
-                  alt="Saptam Bhava - partnership and marriage visual"
-                  style={{
-                    width: "100%",
-                    height: "auto",
-                    objectFit: "cover",
-                    borderRadius: 10,
-                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
-                  }}
-                />
-              </div>
+              />
             </div>
 
             <h2 style={{ color: "#0d47a1", margin: 0 }}>7th House – Saptam Bhava (सप्तम भाव)</h2>
@@ -311,6 +268,55 @@ export default function Page16Client() {
 
 
             <h2>Keywords & Concepts</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 14 }}>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e3e8ef",
+                borderRadius: 12,
+                padding: 10,
+              }}
+            >
+              <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
+                AheadTerra Column Image
+              </p>
+              <img
+                src="/images/saptam.jpg"
+                alt="AheadTerra Saptam Bhava visual"
+                style={{
+                  width: "100%",
+                  maxWidth: 520,
+                  height: "auto",
+                  borderRadius: 10,
+                  boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                }}
+              />
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e3e8ef",
+                borderRadius: 12,
+                padding: 10,
+              }}
+            >
+              <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
+                Classical/Barbara Study Column Image
+              </p>
+              <img
+                src="/images/saptam1.jpeg"
+                alt="Classical Saptam Bhava partnership and marriage visual"
+                style={{
+                  width: "100%",
+                  maxWidth: 520,
+                  height: "auto",
+                  borderRadius: 10,
+                  boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                }}
+              />
+            </div>
+          </div>
           <ul style={{ marginLeft: 20, color: "#1f2a44" }}>
             <li>Marriage / Spouse – विवाह / जीवनसाथी</li>
             <li>Partnerships / Contracts – साझेदारी / अनुबंध</li>
