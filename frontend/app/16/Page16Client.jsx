@@ -183,7 +183,7 @@ export default function Page16Client() {
               shareBaseUrl={shareBaseUrl}
             />
 
-            <h1>Seventh House (Saptam Bhava) in Astrology: सप्तम भाव</h1>
+            <h1>7th House (Saptam Bhava) in Vedic Astrology: Marriage, Partnerships, and Contracts</h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
               <strong>Seventh House / सप्तम भाव</strong>
             </p>
@@ -197,15 +197,15 @@ export default function Page16Client() {
                 listStylePosition: "outside",
                 display: "list-item",
               }}>
-                <strong style={{ fontWeight: 700, color: "#0d47a1", fontSize: "1.03em", display: "inline" }}>Contracts & Justice —</strong>
+                <strong style={{ fontWeight: 700, color: "#0d47a1", fontSize: "1.03em", display: "inline" }}>Contracts and Justice —</strong>
                 <span style={{ color: "#1f2a44", marginLeft: 8 }}>
-                  fairness in partnerships and relationships; <em>11th (Gains) from the 9th bhava — the primary Justice / Dharma bhava</em>
+                  fairness in partnerships and relationships; <em>11th (gains) from the 9th bhava, the primary dharma/justice bhava</em>
                 </span>
               </li>
               <li><strong>शुक्रगृह / śukra-gṛha / Shukra-griha</strong> — the house of Venus (Shukra / शुक्र)</li>
-              <li>The revered planet of wealth, knowledge, devotion, and pleasures; blessed by Goddesses Lakshmi, Saraswati, and Parvati.</li>
-              <li>Attraction/ आकर्षण, Love, beauty, equity, balance (Tula - Libra - तुला - तराजू - Weighing scale - संतुलन ⚖♎👩‍⚖️👨‍⚖️🤍 ), and harmony</li>
-              <li>Partnerships & Deals </li>
+              <li>Connected with themes of wealth, knowledge, devotion, and refined pleasures in classical tradition.</li>
+              <li>Attraction/आकर्षण, love, beauty, equity, balance (Tula/Libra/तुला/तराजू/संतुलन), and harmony.</li>
+              <li>Partnerships and deals</li>
               <li>Romantic relationships</li>
               <li>Spouse & mate</li>
               <li>Marriage & long-term relationships</li>
@@ -219,7 +219,7 @@ export default function Page16Client() {
                 listStylePosition: "outside",
                 display: "list-item",
               }}>
-                <strong style={{ fontWeight: 700, color: "#0d47a1", fontSize: "1.03em", display: "inline" }}>Connections with others —</strong>
+                <strong style={{ fontWeight: 700, color: "#0d47a1", fontSize: "1.03em", display: "inline" }}>Connections with Others —</strong>
                 <span style={{ color: "#1f2a44", marginLeft: 8 }}>social ties, networks, and public linkages</span>
               </li>
               <li>Open collaboration</li>
@@ -248,41 +248,41 @@ export default function Page16Client() {
             </ul>
 
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
-          The Seventh House (सप्तम भाव) is the house of partnership and marriage
-          (विवाह और साझेदारी). It primarily governs the bond with one’s spouse
-          (जीवनसाथी), romantic partner, and business associates. This house manages
-          all one-to-one public dealings (सार्वजनिक संबंध), including legal alliances,
-          contracts, and open collaborations. It reflects how we relate to others on
-          both personal and professional levels and represents the “other” in our lives,
-          highlighting marriage, committed partnerships, public interactions, and
-          professional agreements (विवाह, साझेदारी, और व्यावसायिक अनुबंध).
-        </p>
+              The Seventh House (सप्तम भाव) is the house of partnership and marriage
+              (विवाह और साझेदारी). It primarily governs your bond with a spouse
+              (जीवनसाथी), romantic partner, and business associates. This house also
+              covers one-to-one public dealings (सार्वजनिक संबंध), including legal
+              alliances, contracts, and open collaboration. It shows how you relate to
+              others in both personal and professional life and represents the "other"
+              in your chart: marriage, committed partnerships, public interactions, and
+              professional agreements (विवाह, साझेदारी, और व्यावसायिक अनुबंध).
+            </p>
 
 
             <h2>Keywords & Concepts</h2>
           <ul style={{ marginLeft: 20, color: "#1f2a44" }}>
             <li>Marriage / Spouse – विवाह / जीवनसाथी</li>
             <li>Partnerships / Contracts – साझेदारी / अनुबंध</li>
-            <li>Open Enemies – साफ़ शत्रु (or स्पष्ट विरोधी)</li>
+            <li>Open Enemies – प्रत्यक्ष शत्रु / स्पष्ट विरोधी</li>
             <li>Business Partners & Clients – व्यावसायिक साथी और ग्राहक</li>
             <li>Public Image in Relationships – सार्वजनिक संबंधों में छवि</li>
             <li>One-to-One Interactions – एक से एक बातचीत</li>
             <li>Balance & Harmony – संतुलन और सामंजस्य</li>
             <li>Justice & Fairness – न्याय और निष्पक्षता</li>
             <li>Venus (Shukra) Influence – शुक्र ग्रह का प्रभाव</li>  
-            <li>Daily Income – दैनिक आय / आमदनी / दैनिक आमदनी / रोज़ाना आय; Earnings, wages, pay (business context: revenue).</li>
-            <li>Shows opponents, rivals, winners, and losers in one-to-one games, partnerships, and relationships.</li>
+            <li>Client-Facing Earnings (business context) – one-to-one deals, fees, revenue, and settlements.</li>
+            <li>Shows opponents, rivals, winners, and losers in one-to-one contests, partnerships, and relationships.</li>
           </ul>
 
             <h2>Practical Notes</h2>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              Benefic planets in the 7th often support harmonious partnerships and successful unions; malefics can create conflict but also bring decisive action and clarity. The house ruler, aspects, and dignity determine relationship quality, contract outcomes, and public dealings.
+              Benefic planets in the 7th often support harmonious partnerships and successful unions. Malefics can create conflict, but they can also bring decisive action, realism, and clear boundaries. The 7th lord, aspects, sign placement, and planetary dignity together shape relationship quality, contract outcomes, and public dealings.
             </p>
 
             <figure style={{ margin: "0 0 12px 0", textAlign: "center" }}>
               <img
-                src="/images/MichaelJordan.jpg"
-                alt="Michael Jordan - Upper Deck Authentic Autograph Basketball"
+                src="/images/saptam_7th_real.svg"
+                alt="7th house marriage timing framework in Jyotish"
                 style={{
                   width: "100%",
                   maxWidth: 360,
@@ -292,7 +292,7 @@ export default function Page16Client() {
                 }}
               />
               <figcaption style={{ marginTop: 10, fontSize: 14, color: "#4a6071" }}>
-                Deals — <a href="https://www.amazon.com/Authentic-Autograph-Official-Spalding-Basketball/dp/B0CGMMHXYC/ref=sr_1_27?dib=eyJ2IjoiMSJ9.Gicmy5uRzsxs9RGC1tz0UB3KlMrS2bagklOy8Ne7FRpJG45NbpCEaLaUHQo4mc0wGrIac_KcbkmfNUG9cPp_mpKrJnJ5hJsxPi3L52stEjMe_Cjf3XBCS6UU__ubUDe1KfAki9lSY9vw7NKKu4laJzagzQ2S6kVzbKEgw8Err7tcCVhoeo3DqDtNjJ3Vm-fsLbsK63y_bLLZ6DL4D1XXZmvcLNRhLA2HeIontcNCvYb1tegYshQZZQmFLKF3ecct5KER-o7dE8KH_cOvsrJPDGAC3meY3nKmANyInltBiAk.813eOcsEELI6uq2uGS6mqAq5EsFj5IkAouF1MrLro2U&dib_tag=se&qid=1766172138&refinements=p_athlete%3AMichael+Jordan&s=trading-cards&sr=1-27" target="_blank" rel="noopener noreferrer">Upper Deck Authentic Michael Jordan Autograph Official NBA Spalding Basketball</a>
+                Saptam Bhava focus: marriage, agreements, and one-to-one partnership timing.
               </figcaption>
             </figure>
 
@@ -419,7 +419,19 @@ export default function Page16Client() {
 
             <h3>Timing & Marriage</h3>
             <p>
-              Transit and dashā timings involving the 7th house or its lord often trigger marriage or major partnership events. Yogas to the 7th or its ruler indicate timing windows for unions or contractual changes.
+              In my practice, marriage timing is judged through a layered method, not by a single factor. The strongest trigger is often the sub-period (antar-dasha) of Venus, Rahu, or planets connected to the 7th-house theme through Navamsha. In particular, I track the Navamsha lagna lord and 7th-house/Navamsha relationship factors together with dasha activation.
+            </p>
+            <p>
+              A second major trigger appears through nodal transits. I give special attention when transiting Rahu-Ketu touches key natal points: natal lagna, natal Chandra, natal nodes, natal Venus, Navamsha lagna, Navamsha Chandra, or Navamsha nodes. These windows frequently coincide with visible relationship developments such as engagement, social recognition as a couple, or a major shift in relational status.
+            </p>
+            <p>
+              A common mistake is relying only on the 7th lord from lagna. That is valid, but incomplete. Classical Jyotisha gives a broader framework: dasha sequence, transit confirmation, Venus factors, Navamsha indicators, and nodal timing. I also include the 7th from Chandra and Dara Karaka (DK), because they often clarify mate-connection themes and emotional readiness.
+            </p>
+            <p>
+              For long-term compatibility, I prioritize emotional and karmic coherence over physical attraction alone. Rahu is a lunar node (not one of the seven classical graha), so its role is catalytic and event-oriented. Venus can create strong attraction and union potential, but durability of a bond depends on deeper emotional indicators, especially Navamsha and DK-linked factors.
+            </p>
+            <p>
+              Timing should be read as probability windows, not absolute guarantees. Free will, maturity, and real-life choices decide whether a potential window becomes a stable relationship.
             </p>
 
             <h3>Career & Partnership Significance</h3>
