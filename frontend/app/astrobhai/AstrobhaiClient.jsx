@@ -19,6 +19,7 @@ const ASTROLOGER_PIN = "336633";
 const ASTRO_STATUS_STORAGE_KEY = "astrobhai-live-status";
 const QUICK_QUESTION_PROMPTS = [
   "When will I get married?",
+  "Will I get married this 2026?",
   "Will my ex contact me again?",
   "Will I get my own house in 2026?",
   "Will I get a better job this year?",
@@ -29,6 +30,11 @@ const QUICK_QUESTION_PROMPTS = [
   "Should I start my own business now?",
   "Will my love life improve this year?",
   "Will I find true love soon?",
+  "Will my relationship become stable this year?",
+  "When will I meet my life partner?",
+  "Will my current job give me growth in 2026?",
+  "Should I change city this year?",
+  "Will my business profits improve this year?",
 ];
 const LOVE_FOCUS_PROMPTS = [
   "When will I get married?",
@@ -134,7 +140,7 @@ export default function AstrobhaiClient() {
     }
 
     pickNextPrompts();
-    const intervalId = setInterval(pickNextPrompts, 120000);
+    const intervalId = setInterval(pickNextPrompts, 45000);
     return () => clearInterval(intervalId);
   }, []);
 
@@ -556,6 +562,9 @@ export default function AstrobhaiClient() {
                   </div>
                   <div style={{ color: "#4a6071", fontSize: 12, marginTop: -2 }}>
                     Provide at least one contact method: email or WhatsApp/phone.
+                  </div>
+                  <div style={{ color: "#4a6071", fontSize: 12, marginTop: -6 }}>
+                    Use a suggested question above, or ask your own.
                   </div>
 
                   <label style={{ display: "grid", gap: 6 }}>
