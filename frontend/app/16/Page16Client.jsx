@@ -135,7 +135,14 @@ export default function Page16Client() {
               justifyContent: "flex-start",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "center" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                borderTop: "2px solid #bdbdbd",
+                paddingTop: 14,
+              }}
+            >
               <img
                 src="/images/saptam3.jpeg"
                 alt="Saptam Bhava - partnership and marriage"
@@ -176,16 +183,18 @@ export default function Page16Client() {
                 <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
                   AheadTerra Column Image
                 </p>
-                <img
-                  src="/images/saptam.jpg"
-                  alt="AheadTerra Saptam Bhava visual"
-                  style={{
-                    width: "100%",
-                    height: "auto",
-                    borderRadius: 10,
-                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
-                  }}
-                />
+                <div style={{ borderTop: "2px solid #bdbdbd", paddingTop: 12 }}>
+                  <img
+                    src="/images/saptam.jpg"
+                    alt="AheadTerra Saptam Bhava visual"
+                    style={{
+                      width: "100%",
+                      height: "auto",
+                      borderRadius: 10,
+                      boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                    }}
+                  />
+                </div>
               </div>
 
               <div
@@ -206,16 +215,18 @@ export default function Page16Client() {
                   <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
                     Classical/Barbara Study Column Image
                   </p>
-                  <img
-                    src="/images/saptam1.jpeg"
-                    alt="Classical Saptam Bhava partnership and marriage visual"
-                    style={{
-                      width: "100%",
-                      height: "auto",
-                      borderRadius: 10,
-                      boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
-                    }}
-                  />
+                  <div style={{ borderTop: "2px solid #bdbdbd", paddingTop: 12 }}>
+                    <img
+                      src="/images/saptam1.jpeg"
+                      alt="Classical Saptam Bhava partnership and marriage visual"
+                      style={{
+                        width: "100%",
+                        height: "auto",
+                        borderRadius: 10,
+                        boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -338,7 +349,7 @@ export default function Page16Client() {
               Benefic planets in the 7th often support harmonious partnerships and successful unions. Malefics can create conflict, but they can also bring decisive action, realism, and clear boundaries. The 7th lord, aspects, sign placement, and planetary dignity together shape relationship quality, contract outcomes, and public dealings.
             </p>
 
-            <figure style={{ margin: "0 0 12px 0", textAlign: "center" }}>
+            <figure style={{ margin: "0 0 12px 0", textAlign: "center", borderTop: "2px solid #bdbdbd", paddingTop: 14 }}>
               <img
                 src="/images/saptam3.jpeg"
                 alt="7th house marriage timing framework in Jyotish"
@@ -414,7 +425,7 @@ export default function Page16Client() {
           </p>
 
 
-            <figure style={{ margin: "0 0 12px 0", textAlign: "center" }}>
+            <figure style={{ margin: "0 0 12px 0", textAlign: "center", borderTop: "2px solid #bdbdbd", paddingTop: 14 }}>
               <img
                 src="/images/Rama.JPG"
                 alt="Lord Rama - Seventh House example"
