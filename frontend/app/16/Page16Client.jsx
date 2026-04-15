@@ -155,7 +155,16 @@ export default function Page16Client() {
               Partnerships, marriage, open enemies, contracts, business partners, public relationships.
             </p>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 34, marginTop: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: 34,
+                marginTop: 24,
+                borderTop: "1px solid #d3d3d3",
+                paddingTop: 24,
+              }}
+            >
               <div
                 style={{
                   background: "#ffffff",
@@ -254,15 +263,7 @@ export default function Page16Client() {
               <strong>Seventh House / सप्तम भाव</strong>
             </p>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-              <li style={{
-                background: "#fff8e1",
-                borderLeft: "4px solid #ffb300",
-                padding: "10px 12px",
-                marginBottom: 8,
-                borderRadius: 6,
-                listStylePosition: "outside",
-                display: "list-item",
-              }}>
+              <li style={{ marginBottom: 8 }}>
                 <strong style={{ fontWeight: 700, color: "#0d47a1", fontSize: "1.03em", display: "inline" }}>Contracts and Justice —</strong>
                 <span style={{ color: "#1f2a44", marginLeft: 8 }}>
                   fairness in partnerships and relationships; <em>11th (gains) from the 9th bhava, the primary dharma/justice bhava</em>
@@ -276,15 +277,7 @@ export default function Page16Client() {
               <li>Spouse & mate</li>
               <li>Marriage & long-term relationships</li>
               <li>Business partners & clients</li>
-              <li style={{
-                background: "#fff8e1",
-                borderLeft: "4px solid #ffb300",
-                padding: "10px 12px",
-                marginBottom: 8,
-                borderRadius: 6,
-                listStylePosition: "outside",
-                display: "list-item",
-              }}>
+              <li style={{ marginBottom: 8 }}>
                 <strong style={{ fontWeight: 700, color: "#0d47a1", fontSize: "1.03em", display: "inline" }}>Connections with Others —</strong>
                 <span style={{ color: "#1f2a44", marginLeft: 8 }}>social ties, networks, and public linkages</span>
               </li>
