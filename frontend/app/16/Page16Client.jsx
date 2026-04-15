@@ -179,7 +179,7 @@ export default function Page16Client() {
 
               <div
                 style={{
-                  marginTop: 4,
+                  marginTop: 32,
                   borderTop: "1px solid #d3d3d3",
                   paddingTop: 24,
                 }}
