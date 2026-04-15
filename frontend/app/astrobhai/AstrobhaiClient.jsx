@@ -22,6 +22,8 @@ const BASE_QUESTION_PROMPTS = [
   "When will I get married?",
   "Will I get married this 2026?",
   "Will my ex contact me again?",
+  "Is my current city my best city or I move to new city or country?",
+  "Is this person right for me?",
   "Will I get my own house in 2026?",
   "Will I get a better job this year?",
   "When will my financial situation improve?",
@@ -36,6 +38,16 @@ const BASE_QUESTION_PROMPTS = [
   "Will my current job give me growth in 2026?",
   "Should I change city this year?",
   "Will my business profits improve this year?",
+  "Which city is best for my career as per astrology?",
+  "Which country is most supportive for my growth as per astrocartography?",
+  "Is this location lucky for my success and peace?",
+  "What is the best muhurat for childbirth?",
+  "What is the best muhurat for a C-section delivery?",
+  "Is this year favorable for childbirth?",
+  "When are strong chances of childbirth in my chart?",
+  "Which city is best for childbirth and family peace?",
+  "What is the best muhurat to move to a new home?",
+  "Which location supports love, marriage, and emotional harmony?",
 ];
 const QUESTION_AREAS = [
   "love life",
@@ -65,6 +77,70 @@ const QUESTION_TIMES = [
   "in the coming weeks",
 ];
 
+const ASTROCARTOGRAPHY_PROMPTS = [
+  "Which city is best for my career as per astrocartography?",
+  "Which country supports my finances and stability the most?",
+  "Should I stay in my current city or move abroad?",
+  "Which location is best for my marriage prospects?",
+  "Which place brings me better peace of mind and health?",
+  "Is my current city aligned with my birth chart energy?",
+  "Which city line in my chart is best for business success?",
+  "Will relocating improve my overall luck this year?",
+  "What is the best direction for relocation as per my chart?",
+  "Which location is best for long-term family happiness?",
+];
+
+const CHILDBIRTH_PROMPTS = [
+  "When are strong childbirth chances in my birth chart?",
+  "Is this year favorable for childbirth in my chart?",
+  "When is the best period for conception as per astrology?",
+  "What planetary factors are affecting childbirth timing?",
+  "Will there be delays in childbirth, and how long?",
+  "Is this a favorable time to plan a baby?",
+  "How can we improve childbirth prospects astrologically?",
+  "Which months are best for childbirth planning?",
+  "What does my chart say about first child timing?",
+  "Will childbirth bring positive changes in my life this year?",
+];
+
+const MUHURAT_LOCATION_PROMPTS = [
+  "What is the best muhurat for childbirth?",
+  "What is the best muhurat for a C-section delivery?",
+  "What is the best muhurat for moving to a new city?",
+  "What is the best muhurat for house shifting?",
+  "What is the best muhurat for buying a new house?",
+  "What is the best muhurat for starting a business in a new location?",
+  "Which date and time are best for relocation as per my chart?",
+  "What is the best muhurat for long-distance travel?",
+  "What is the best muhurat for marriage registration and relocation?",
+  "Which location and muhurat combination is best for success?",
+];
+
+function normalizePromptGrammar(input) {
+  let text = String(input || "").trim();
+  if (!text) return "";
+
+  const replacements = [
+    [/\bmy best city\b/gi, "the best city"],
+    [/\bor I move to new city or country\b/gi, "or should I move to a new city or country"],
+    [/\bmove to new city\b/gi, "move to a new city"],
+    [/\bmuhurat location astrology\b/gi, "muhurat and location astrology"],
+  ];
+
+  replacements.forEach(([pattern, value]) => {
+    text = text.replace(pattern, value);
+  });
+
+  text = text.replace(/\s+/g, " ").trim();
+
+  if (!/[?.!]$/.test(text)) {
+    text = `${text}?`;
+  }
+
+  text = text[0].toUpperCase() + text.slice(1);
+  return text;
+}
+
 function buildQuestionPool() {
   const generated = [];
 
@@ -76,7 +152,15 @@ function buildQuestionPool() {
     }
   }
 
-  return Array.from(new Set([...BASE_QUESTION_PROMPTS, ...generated]));
+  const merged = [
+    ...BASE_QUESTION_PROMPTS,
+    ...ASTROCARTOGRAPHY_PROMPTS,
+    ...CHILDBIRTH_PROMPTS,
+    ...MUHURAT_LOCATION_PROMPTS,
+    ...generated,
+  ];
+
+  return Array.from(new Set(merged.map(normalizePromptGrammar).filter(Boolean)));
 }
 
 function pickRandomPrompts(pool, count, current = []) {
