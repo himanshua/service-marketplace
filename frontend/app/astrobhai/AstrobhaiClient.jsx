@@ -674,8 +674,10 @@ export default function AstrobhaiClient() {
                 color: isAvailable ? "#14532d" : "#7c2d12",
                 fontWeight: 800,
                 fontSize: 14,
-                whiteSpace: "nowrap",
-                overflowX: "auto",
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
+                lineHeight: 1.45,
               }}
             >
               {isAvailable ? "Online" : "Offline"} • Love &amp; Relationship expert • Formerly on Nebula (asknebula.com) as Astrobhai • Himanshu is currently {isAvailable ? "Online" : "Offline"}
