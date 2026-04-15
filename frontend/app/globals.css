@@ -330,6 +330,25 @@ html, body {
   }
 }
 
+  .full-width-separator {
+    border-top: 2px solid #bdbdbd;
+    margin: 0 -32px;
+  }
+
+  .full-width-separator-inner {
+    margin: 0 32px;
+  }
+
+  @media (max-width: 700px) {
+    .full-width-separator {
+      margin: 0 -10px;
+    }
+
+    .full-width-separator-inner {
+      margin: 0 10px;
+    }
+  }
+
 @media (min-width: 701px) {
   .navbar-hamburger {
     display: none !important;

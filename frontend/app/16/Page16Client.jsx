@@ -269,7 +269,7 @@ export default function Page16Client() {
               </p>
             </div>
 
-            <div style={{ borderTop: "2px solid #bdbdbd", paddingTop: 16 }} />
+            <div className="full-width-separator" style={{ paddingTop: 16 }} />
 
             <h1>7th House (Saptam Bhava) in Vedic Astrology: Marriage, Partnerships, and Contracts</h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
@@ -319,17 +319,19 @@ export default function Page16Client() {
               <li>Shared trust / साझा विश्वास</li>
             </ul>
 
-            <div style={{ borderTop: "2px solid #bdbdbd", paddingTop: 16 }}>
-              <p style={{ color: "#274153", lineHeight: 1.6, marginTop: 0 }}>
-                The Seventh House (सप्तम भाव) is the house of partnership and marriage
-                (विवाह और साझेदारी). It primarily governs your bond with a spouse
-                (जीवनसाथी), romantic partner, and business associates. This house also
-                covers one-to-one public dealings (सार्वजनिक संबंध), including legal
-                alliances, contracts, and open collaboration. It shows how you relate to
-                others in both personal and professional life and represents the "other"
-                in your chart: marriage, committed partnerships, public interactions, and
-                professional agreements (विवाह, साझेदारी, और व्यावसायिक अनुबंध).
-              </p>
+            <div className="full-width-separator" style={{ paddingTop: 16 }}>
+              <div className="full-width-separator-inner">
+                <p style={{ color: "#274153", lineHeight: 1.6, marginTop: 0 }}>
+                  The Seventh House (सप्तम भाव) is the house of partnership and marriage
+                  (विवाह और साझेदारी). It primarily governs your bond with a spouse
+                  (जीवनसाथी), romantic partner, and business associates. This house also
+                  covers one-to-one public dealings (सार्वजनिक संबंध), including legal
+                  alliances, contracts, and open collaboration. It shows how you relate to
+                  others in both personal and professional life and represents the "other"
+                  in your chart: marriage, committed partnerships, public interactions, and
+                  professional agreements (विवाह, साझेदारी, और व्यावसायिक अनुबंध).
+                </p>
+              </div>
             </div>
 
 
