@@ -168,7 +168,7 @@ export default function Page16Client() {
                 flexDirection: "column",
                 gap: 34,
                 marginTop: 24,
-                borderTop: "1px solid #d3d3d3",
+                borderTop: "2px solid #bdbdbd",
                 paddingTop: 24,
               }}
             >
