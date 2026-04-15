@@ -113,13 +113,13 @@ export default function Page16Client() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+        <div style={{ width: "100%", borderTop: "2px solid #bdbdbd" }} />
         <section
           style={{
             display: "flex",
             flexWrap: "wrap",
             minHeight: 260,
             background: "#f9f9f9",
-            borderTop: "2px solid #bdbdbd",
             borderBottom: "2px solid #bdbdbd",
           }}
         >
@@ -524,6 +524,7 @@ export default function Page16Client() {
             </p>
           </div>
         </section>
+        <div style={{ width: "100%", borderBottom: "2px solid #bdbdbd" }} />
       </div>
     </main>
   );
