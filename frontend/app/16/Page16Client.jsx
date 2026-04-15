@@ -153,7 +153,7 @@ export default function Page16Client() {
               Partnerships, marriage, open enemies, contracts, business partners, public relationships.
             </p>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 34, marginTop: 16 }}>
               <div
                 style={{
                   background: "#ffffff",
@@ -179,25 +179,33 @@ export default function Page16Client() {
 
               <div
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #e3e8ef",
-                  borderRadius: 12,
-                  padding: 10,
+                  marginTop: 4,
+                  borderTop: "1px solid #d3d3d3",
+                  paddingTop: 24,
                 }}
               >
-                <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
-                  Classical/Barbara Study Column Image
-                </p>
-                <img
-                  src="/images/saptam1.jpeg"
-                  alt="Classical Saptam Bhava partnership and marriage visual"
+                <div
                   style={{
-                    width: "100%",
-                    height: "auto",
-                    borderRadius: 10,
-                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                    background: "#ffffff",
+                    border: "1px solid #e3e8ef",
+                    borderRadius: 12,
+                    padding: 10,
                   }}
-                />
+                >
+                  <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
+                    Classical/Barbara Study Column Image
+                  </p>
+                  <img
+                    src="/images/saptam1.jpeg"
+                    alt="Classical Saptam Bhava partnership and marriage visual"
+                    style={{
+                      width: "100%",
+                      height: "auto",
+                      borderRadius: 10,
+                      boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>
