@@ -662,7 +662,7 @@ export default function AstrobhaiClient() {
                             {visualStyle.emoji} {prompt}
                           </span>
                           <div style={{ fontSize: 12, color: visualStyle.hintColor, fontWeight: 700 }}>
-                            {prompt} or something else, wait {questionCountdown} seconds.
+                            Ask this now, or wait {questionCountdown} seconds for the next idea.
                           </div>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 6, width: "100%", minWidth: 0 }}>
                             <button
