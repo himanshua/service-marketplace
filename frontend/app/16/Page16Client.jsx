@@ -194,25 +194,33 @@ export default function Page16Client() {
         >
           <h2>Seventh House + Marriage, Contracts & Public Relations</h2>
           <p>
-            The Seventh House governs marriage, partnerships, and public contracts.
-            Planets here show the nature of your partnerships—harmonious, challenging, or karmically charged.
+            The Seventh House is the house of one-to-one life. It covers marriage,
+            committed partnership, public agreements, and legal contracts.
+            It also shows how you handle cooperation, conflict, and shared responsibility.
+            When planets influence this house, they shape the tone of your bond:
+            peaceful, intense, delayed, practical, or deeply karmic.
           </p>
 
           <h3>Timing & Marriage</h3>
           <p>
-            Marriage timing should be judged through multiple converging triggers,
-            not a single rule.
+            Marriage timing should be judged through convergence, not a single shortcut.
+            In practical work, the strongest results come when dasha and transit both point
+            to the same period. If only one factor is active, results are often weak,
+            delayed, or temporary.
           </p>
           <h3>Top 2 Strongest Timing Triggers (Practice-Based)</h3>
           <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
             <li>
               <strong>Dasha trigger:</strong> sub-periods (antar-dasha) of Venus and Rahu,
-              with special focus on the 7th Navamsha lord and 1st Navamsha lord activation.
+              with special focus on activation of the 7th Navamsha lord and 1st Navamsha lord.
+              This often opens the internal readiness phase for commitment, proposal,
+              engagement, or formal union.
             </li>
             <li>
               <strong>Transit trigger:</strong> transiting Rahu-Ketu over key points such as natal Lagna,
               natal Chandra, natal nodes, natal Venus, Navamsha Lagna, Navamsha Chandra,
-              or Navamsha nodes.
+              or Navamsha nodes. These windows frequently mark visible relationship events,
+              including social recognition of the couple.
             </li>
           </ul>
 
@@ -220,24 +228,30 @@ export default function Page16Client() {
           <p>
             Many people judge marriage timing only from the 7th lord from Lagna.
             That is not wrong, but it is incomplete. Jyotisha requires a combined method:
-            dasha, transit, Venus factors, Navamsha lords, and nodal triggers.
+            dasha sequence, transit confirmation, Venus factors, Navamsha lords,
+            and nodal triggers. One-planet prediction gives partial truth,
+            but not reliable timing.
           </p>
 
           <h3>Additional Key Factors</h3>
           <p>
             I also include the 7th from Chandra and Dara Karaka (DK), because they are
             highly relevant in mate-selection, engagement phases, and emotional readiness.
-            Nodal activations often mark social or physical recognition of the couple.
+            Nodal activations often mark social or physical recognition of the couple,
+            or a sudden shift in relationship status.
           </p>
           <p>
             For long-term outcomes, emotional coherence matters more than physical attraction.
-            In this view, DK and Navamsha lords are central. Rahu is treated as a lunar node
-            (not one of the 7 classical graha), while Venus can produce deep attraction and
-            strong bonding potential.
+            In this view, DK and Navamsha lords are central for durability.
+            Rahu is treated as a lunar node (not one of the 7 classical graha),
+            while Venus can produce deep attraction and strong bonding potential.
+            Attraction can start a relationship, but emotional quality decides whether
+            it survives time.
           </p>
           <p>
             Read timing as probability windows, then confirm through lived maturity,
-            practical decisions, and relationship behavior.
+            practical decisions, family context, and actual relationship behavior.
+            Timing shows opportunity. Stability is created by character and action.
           </p>
 
           <h3>Career & Partnership Significance</h3>
