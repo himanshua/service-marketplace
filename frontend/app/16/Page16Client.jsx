@@ -224,6 +224,42 @@ export default function Page16Client() {
             </li>
           </ul>
 
+          <h3>Three-Rule Marriage Timing Filter (Expert Use)</h3>
+          <p>
+            I apply a practical three-step filter before confirming marriage timing.
+            Step 1: a marriage-supporting bhukti must run. Step 2: nodal transit should touch
+            key natal or Navamsha points. Step 3: the same trigger planet should have enough
+            strength to deliver commitment, not just attraction.
+          </p>
+          <p>
+            This prevents overprediction. Many charts show desire, but only a smaller number
+            show legal/social consolidation into marriage.
+          </p>
+
+          <h3>Bhukti Signatures in Real Cases</h3>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>
+              <strong>Shani bhukti:</strong> can become a marriage-maker during survival pressure,
+              duty pressure, widow/er responsibility, child-care obligation, or social constraint.
+              Such unions are usually duty-oriented and practical.
+            </li>
+            <li>
+              <strong>Shukra bhukti:</strong> often brings romance, attraction, beauty, comfort,
+              and companionship themes. The relationship may emphasize pleasure, lifestyle,
+              and emotional sweetness depending on Venus strength.
+            </li>
+            <li>
+              <strong>Rahu bhukti:</strong> can produce fast, intense, boundary-crossing marriage patterns,
+              often involving cultural/religious/class difference, taboo themes,
+              psychological intensity, or urgent commitment behavior.
+            </li>
+            <li>
+              <strong>1st/7th Navamsha-lord bhukti:</strong> often creates strong mirroring attraction.
+              Each partner carries traits the other needs to activate, producing deep
+              psychological pull and role-complement in public/private life.
+            </li>
+          </ul>
+
           <h3>One Major Mistake This Page Corrects</h3>
           <p>
             Many people judge marriage timing only from the 7th lord from Lagna.
