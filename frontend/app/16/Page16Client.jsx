@@ -399,9 +399,9 @@ export default function Page16Client() {
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
-            <h2>Case Study: Margaret Thatcher’s Marriage Timing (AA-rated, Barbara Pijan style)</h2>
+            <h2>Case Study: Margaret Thatcher’s Marriage Timing</h2>
             <p>
-              <strong>Margaret Thatcher</strong> is a classic example used in Jyotisha research and referenced by Barbara Pijan. She married Denis Thatcher on <strong>13 December 1951</strong>.
+              <strong>Margaret Thatcher</strong> is a classic example. She married Denis Thatcher on <strong>13 December 1951</strong>.
             </p>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
               <li>
@@ -415,9 +415,6 @@ export default function Page16Client() {
               </li>
               <li>
                 <strong>Teaching Point:</strong> This case, as highlighted by Barbara Pijan, demonstrates the convergence of dasha, transit, and divisional chart logic for reliable marriage timing.
-              </li>
-              <li>
-                <a href="https://www.astro.com/astro-databank/Thatcher,_Margaret" target="_blank" rel="noopener noreferrer">Astro-Databank: Margaret Thatcher</a>
               </li>
             </ul>
           </HomeRow>
