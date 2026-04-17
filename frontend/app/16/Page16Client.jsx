@@ -390,6 +390,37 @@ export default function Page16Client() {
             <li>Social compatibility: ability to stand together publicly.</li>
             <li>Timing fit: whether current dasha/transit supports stability.</li>
           </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-margaret-thatcher"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Margaret Thatcher Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: Margaret Thatcher’s Marriage Timing (AA-rated, Barbara Pijan style)</h2>
+            <p>
+              <strong>Margaret Thatcher</strong> is a classic example used in Jyotisha research and referenced by Barbara Pijan. She married Denis Thatcher on <strong>13 December 1951</strong>.
+            </p>
+            <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+              <li>
+                <strong>Dasha Sequence:</strong> Marriage occurred during her <strong>Venus-Venus</strong> period, a classic marriage-supporting dasha for women, especially when Venus is strong or well-placed.
+              </li>
+              <li>
+                <strong>Transit Triggers:</strong> At the time of marriage, key transits activated her 7th house and Venus, supporting partnership and public union.
+              </li>
+              <li>
+                <strong>Navamsa (D9):</strong> Her Navamsa chart shows strong Venus and supportive 7th house factors, confirming the marriage window.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> This case, as highlighted by Barbara Pijan, demonstrates the convergence of dasha, transit, and divisional chart logic for reliable marriage timing.
+              </li>
+              <li>
+                <a href="https://www.astro.com/astro-databank/Thatcher,_Margaret" target="_blank" rel="noopener noreferrer">Astro-Databank: Margaret Thatcher</a>
+              </li>
+            </ul>
+          </HomeRow>
 
           <h3>Simple Remedies (Supportive, Not Superstitious)</h3>
           <p>
