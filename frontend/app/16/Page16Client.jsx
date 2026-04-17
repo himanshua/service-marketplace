@@ -226,6 +226,58 @@ export default function Page16Client() {
             and the public partner.
           </p>
         </HomeRow>
+
+        <HomeRow
+          id="house7-section-4"
+          imgSrc="/images/Rama.JPG"
+          imgAlt="Lord Rama chart example for seventh house"
+          leftColWidth={320}
+          imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+        >
+          <h2>Lord Rama Chart: Deeper Study Row</h2>
+          <p>
+            This row is reserved for classical reference reading. In the Rama framework,
+            relationship dharma is studied through strength of the 7th house, dignity of the 7th lord,
+            and benefic support from Guru-like influences.
+          </p>
+          <p>
+            The purpose of this example is not imitation, but calibration: how to separate
+            attraction from commitment, and commitment from duty.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>Check 7th house condition in D-1 and D-9.</li>
+            <li>Check 7th lord strength, combustion, retrograde, and aspect patterns.</li>
+            <li>Check Venus and DK for relationship maturity and holding capacity.</li>
+            <li>Confirm timing through dasha activation plus transit triggers.</li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="house7-section-5"
+          imgSrc="/images/saptam3.jpeg"
+          imgAlt="7th house applied checklist"
+          leftColWidth={320}
+          imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+        >
+          <h2>Applied Relationship Checklist</h2>
+          <p>
+            Use this row as a practical decision layer before finalizing marriage or partnership agreements.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>Emotional consistency: stable response under stress.</li>
+            <li>Value alignment: money, family, duty, and long-term goals.</li>
+            <li>Conflict style: whether disagreements become dialogue or damage.</li>
+            <li>Social compatibility: ability to stand together publicly.</li>
+            <li>Timing fit: whether current dasha/transit supports stability.</li>
+          </ul>
+
+          <h3>Simple Remedies (Supportive, Not Superstitious)</h3>
+          <p>
+            Strengthen relationship outcomes through disciplined communication,
+            clear agreements, consistent routines, and respectful boundaries.
+            Spiritual remedies are supportive when paired with responsible action.
+          </p>
+        </HomeRow>
       </div>
     </main>
   );
