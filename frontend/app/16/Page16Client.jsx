@@ -200,12 +200,44 @@ export default function Page16Client() {
 
           <h3>Timing & Marriage</h3>
           <p>
-            Marriage timing is judged through layered factors: antar-dasha triggers,
-            Navamsha links, Venus factors, and nodal transits on key natal points.
+            Marriage timing should be judged through multiple converging triggers,
+            not a single rule.
+          </p>
+          <h3>Top 2 Strongest Timing Triggers (Practice-Based)</h3>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>
+              <strong>Dasha trigger:</strong> sub-periods (antar-dasha) of Venus and Rahu,
+              with special focus on the 7th Navamsha lord and 1st Navamsha lord activation.
+            </li>
+            <li>
+              <strong>Transit trigger:</strong> transiting Rahu-Ketu over key points such as natal Lagna,
+              natal Chandra, natal nodes, natal Venus, Navamsha Lagna, Navamsha Chandra,
+              or Navamsha nodes.
+            </li>
+          </ul>
+
+          <h3>One Major Mistake This Page Corrects</h3>
+          <p>
+            Many people judge marriage timing only from the 7th lord from Lagna.
+            That is not wrong, but it is incomplete. Jyotisha requires a combined method:
+            dasha, transit, Venus factors, Navamsha lords, and nodal triggers.
+          </p>
+
+          <h3>Additional Key Factors</h3>
+          <p>
+            I also include the 7th from Chandra and Dara Karaka (DK), because they are
+            highly relevant in mate-selection, engagement phases, and emotional readiness.
+            Nodal activations often mark social or physical recognition of the couple.
           </p>
           <p>
-            I also include the 7th from Chandra and Dara Karaka (DK) for emotional readiness,
-            and read timing as probability windows rather than fixed guarantees.
+            For long-term outcomes, emotional coherence matters more than physical attraction.
+            In this view, DK and Navamsha lords are central. Rahu is treated as a lunar node
+            (not one of the 7 classical graha), while Venus can produce deep attraction and
+            strong bonding potential.
+          </p>
+          <p>
+            Read timing as probability windows, then confirm through lived maturity,
+            practical decisions, and relationship behavior.
           </p>
 
           <h3>Career & Partnership Significance</h3>
