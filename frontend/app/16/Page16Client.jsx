@@ -428,7 +428,6 @@ export default function Page16Client() {
             clear agreements, consistent routines, and respectful boundaries.
             Spiritual remedies are supportive when paired with responsible action.
           </p>
-        </HomeRow>
       </div>
     </main>
   );
