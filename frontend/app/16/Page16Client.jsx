@@ -52,33 +52,6 @@ export default function Page16Client() {
             </li>
           </ul>
         </HomeRow>
-
-        <HomeRow
-          id="yoga-guru-mangal"
-          imgSrc="/images/saptam3.jpeg"
-          imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
-          leftColWidth={320}
-          imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
-        >
-          <h2>Classic Yoga: Guru Mangal Yoga (Mars & Jupiter in 7th from Moon)</h2>
-          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-            <li>
-              When both Mars and Jupiter are placed together in the 7th house from the Moon, it forms the Guru Mangal Yoga.
-            </li>
-            <li>
-              In my experience, this yoga often gives a partner who is competitive, a “winner,” and has a strong drive to share, teach, or lead.
-            </li>
-            <li>
-              The marriage tends to bring together two people with similar ambitions, a spirit of healthy rivalry, and a desire to grow through partnership.
-            </li>
-            <li>
-              This yoga supports mutual respect, shared victories, and a dynamic, learning-oriented relationship.
-            </li>
-            <li>
-              It is especially favorable for those seeking a mate who is both supportive (Jupiter) and energetic (Mars).
-            </li>
-          </ul>
-        </HomeRow>
     },
     "16-house7-c": {
       label: "7th House Timing Framework (Image 3)",
