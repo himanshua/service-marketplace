@@ -3,6 +3,7 @@ import "../profile/profile.css";
 import Page16Client from "../16/Page16Client";
 
 export const metadata = {
+  metadataBase: new URL("https://astro.aheadterra.com"),
   title: "7th House in Vedic Astrology: Marriage, Spouse Traits, Timing and Remedies",
   description:
     "Understand Saptam Bhava (7th house) for marriage timing, spouse indicators, Navamsha support, transit triggers, and practical relationship guidance in Jyotish.",
@@ -38,7 +39,10 @@ export const metadata = {
     description:
       "Saptam Bhava guide with dasha and transit logic for marriage timing, spouse indicators, and relationship outcomes.",
     images: ["https://astro.aheadterra.com/images/saptam3.jpeg"],
-    site: "@your_twitter_handle",
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
