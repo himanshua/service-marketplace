@@ -3,6 +3,7 @@
 import "../globals.css";
 import "../profile/profile.css";
 import UniversalShareBar from "../components/UniversalShareBar";
+import { HomeRow } from "../components/HomeRow";
 import React, { useState } from "react";
 import { shareItems } from "../share/data";
 
@@ -113,92 +114,51 @@ export default function Page16Client() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "stretch",
-            minHeight: 250,
-            width: "100%",
-            background: "#fff",
-            borderTop: "2px solid #bdbdbd",
-            borderBottom: "2px solid #bdbdbd",
-          }}
-        >
-          <div
-            className="home-image-col"
-            style={{
-              flex: "0 0 360px",
-              padding: 24,
-              display: "flex",
-              flexDirection: "column",
-              gap: 16,
-              justifyContent: "flex-start",
-            }}
-          >
+        <HomeRow
+          id="house7-section"
+          leftColWidth={360}
+          leftContent={
             <div
               style={{
-                display: "flex",
-                justifyContent: "center",
-                borderTop: "2px solid #bdbdbd",
-                paddingTop: 14,
-              }}
-            >
-              <img
-                src="/images/saptam3.jpeg"
-                alt="Saptam Bhava - partnership and marriage"
-                style={{
-                  width: "100%",
-                  maxWidth: 360,
-                  height: "auto",
-                  objectFit: "cover",
-                  borderRadius: 12,
-                  boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
-                }}
-              />
-            </div>
-
-            <h2 style={{ color: "#0d47a1", margin: 0 }}>7th House – Saptam Bhava (सप्तम भाव)</h2>
-            <p style={{ margin: 0, color: "#555" }}>
-              Partnerships, marriage, open enemies, contracts, business partners, public relationships.
-            </p>
-
-            <div
-              style={{
+                padding: 24,
                 display: "flex",
                 flexDirection: "column",
-                gap: 34,
-                marginTop: 24,
-                borderTop: "2px solid #bdbdbd",
-                paddingTop: 24,
+                gap: 16,
+                justifyContent: "flex-start",
               }}
             >
               <div
                 style={{
-                  background: "#ffffff",
-                  border: "1px solid #e3e8ef",
-                  borderRadius: 12,
-                  padding: 10,
+                  display: "flex",
+                  justifyContent: "center",
+                  borderTop: "2px solid #bdbdbd",
+                  paddingTop: 14,
                 }}
               >
-                <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
-                  AheadTerra Column Image
-                </p>
-                <div style={{ borderTop: "2px solid #bdbdbd", paddingTop: 12 }}>
-                  <img
-                    src="/images/saptam.jpg"
-                    alt="AheadTerra Saptam Bhava visual"
-                    style={{
-                      width: "100%",
-                      height: "auto",
-                      borderRadius: 10,
-                      boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
-                    }}
-                  />
-                </div>
+                <img
+                  src="/images/saptam3.jpeg"
+                  alt="Saptam Bhava - partnership and marriage"
+                  style={{
+                    width: "100%",
+                    maxWidth: 360,
+                    height: "auto",
+                    objectFit: "cover",
+                    borderRadius: 12,
+                    boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                  }}
+                />
               </div>
+
+              <h2 style={{ color: "#0d47a1", margin: 0 }}>7th House – Saptam Bhava (सप्तम भाव)</h2>
+              <p style={{ margin: 0, color: "#555" }}>
+                Partnerships, marriage, open enemies, contracts, business partners, public relationships.
+              </p>
 
               <div
                 style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 34,
                   marginTop: 24,
                   borderTop: "2px solid #bdbdbd",
                   paddingTop: 24,
@@ -210,6 +170,30 @@ export default function Page16Client() {
                     border: "1px solid #e3e8ef",
                     borderRadius: 12,
                     padding: 10,
+                  }}
+                >
+                  <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
+                    AheadTerra Column Image
+                  </p>
+                  <div style={{ borderTop: "2px solid #bdbdbd", paddingTop: 12 }}>
+                    <img
+                      src="/images/saptam.jpg"
+                      alt="AheadTerra Saptam Bhava visual"
+                      style={{
+                        width: "100%",
+                        height: "auto",
+                        borderRadius: 10,
+                        boxShadow: "0 10px 20px rgba(0,0,0,0.12)",
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 24,
+                    borderTop: "2px solid #bdbdbd",
+                    paddingTop: 24,
                   }}
                 >
                   <p style={{ margin: "0 0 8px 0", fontSize: 13, color: "#415a77", fontWeight: 700 }}>
@@ -230,7 +214,16 @@ export default function Page16Client() {
                 </div>
               </div>
             </div>
-          </div>
+          }
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 18,
+              justifyContent: "center",
+            }}
+          >
 
           <div
             className="home-content-col"
@@ -528,7 +521,7 @@ export default function Page16Client() {
               👉 The 7th house shows how you meet the world in pairs — marriage, contracts, and the public partner. It reflects compromise, balance, and public negotiation.
             </p>
           </div>
-        </div>
+        </HomeRow>
       </div>
     </main>
   );
