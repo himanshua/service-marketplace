@@ -521,6 +521,7 @@ export default function Page16Client() {
               👉 The 7th house shows how you meet the world in pairs — marriage, contracts, and the public partner. It reflects compromise, balance, and public negotiation.
             </p>
           </div>
+          </div>
         </HomeRow>
       </div>
     </main>
