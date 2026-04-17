@@ -237,26 +237,44 @@ export default function Page16Client() {
           </p>
 
           <h3>Bhukti Signatures in Real Cases</h3>
+          <p>
+            <strong>Marriage timing schedule implicit in bhuktis:</strong>
+            each bhukti can carry a different marriage psychology and social outcome.
+            The event may be marriage in all cases, but the motive, atmosphere,
+            and durability pattern can be very different.
+          </p>
           <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
             <li>
               <strong>Shani bhukti:</strong> can become a marriage-maker during survival pressure,
               duty pressure, widow/er responsibility, child-care obligation, or social constraint.
-              Such unions are usually duty-oriented and practical.
+              Even when Shani is not L-1 or L-7 in Navamsha, severe life pressure
+              can force a practical marriage decision. Such unions are usually
+              duty-oriented, protective, and materially realistic.
             </li>
             <li>
               <strong>Shukra bhukti:</strong> often brings romance, attraction, beauty, comfort,
               and companionship themes. The relationship may emphasize pleasure, lifestyle,
-              and emotional sweetness depending on Venus strength.
+              and emotional sweetness depending on Venus strength in nativity.
+              A strong Venus can promise comfort, luxury, and sensual companionship,
+              but may show lower tolerance for austerity or hardship.
             </li>
             <li>
               <strong>Rahu bhukti:</strong> can produce fast, intense, boundary-crossing marriage patterns,
               often involving cultural/religious/class difference, taboo themes,
-              psychological intensity, or urgent commitment behavior.
+              psychological intensity, possessiveness, or urgent commitment behavior.
+              These are often "hot-house" unions: very strong pull, fast movement,
+              and a deep desire to cross social or psychological boundaries.
             </li>
             <li>
               <strong>1st/7th Navamsha-lord bhukti:</strong> often creates strong mirroring attraction.
               Each partner carries traits the other needs to activate, producing deep
               psychological pull and role-complement in public/private life.
+              This can look like a compensation bond where inner/outer roles naturally split.
+            </li>
+            <li>
+              <strong>Important Venus-dasha note:</strong> any supportive bhukti running inside
+              Venus maha-dasha can also deliver marriage, especially when transit and
+              Navamsha confirmations are active in the same window.
             </li>
           </ul>
 
