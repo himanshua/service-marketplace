@@ -436,12 +436,6 @@ export default function Page16Client() {
             </p>
           </HomeRow>
 
-          <h3>Simple Remedies (Supportive, Not Superstitious)</h3>
-          <p>
-            Strengthen relationship outcomes through disciplined communication,
-            clear agreements, consistent routines, and respectful boundaries.
-            Spiritual remedies are supportive when paired with responsible action.
-          </p>
       </div>
     </main>
   );
