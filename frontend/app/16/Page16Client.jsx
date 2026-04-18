@@ -401,7 +401,7 @@ export default function Page16Client() {
           >
             <h2>Case Study: Margaret Thatcher’s Marriage Timing</h2>
             <p>
-              <strong>Margaret Thatcher</strong> is a classic example. She married Denis Thatcher on <strong>13 December 1951</strong>.
+              <strong>Margaret Thatcher</strong> (UK’s first female Prime Minister, “Iron Lady,” longest-serving 20th-century leader, architect of free-market reforms, won the 1982 Falklands War) is a classic example. She married Denis Thatcher on <strong>13 December 1951</strong>.
             </p>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
               <li>
@@ -418,6 +418,14 @@ export default function Page16Client() {
               </li>
             </ul>
           </HomeRow>
+
+          {/* SEO/Content Block: Guru Mangal Yoga */}
+          <section style={{ margin: '32px 0 0 0', padding: '0 0 16px 0', borderBottom: '1px solid #e0e0e0' }}>
+            <h2 style={{ fontSize: 20, color: '#1f2a44', marginBottom: 8 }}>Guru Mangal Yoga: Mars & Jupiter in 7th from Moon</h2>
+            <p style={{ color: '#274153', lineHeight: 1.6, marginBottom: 0 }}>
+              <strong>Guru Mangal Yoga</strong> is a classic Vedic combination formed when <strong>Mars</strong> and <strong>Jupiter</strong> are together in the 7th house from the Moon. This yoga is known for energizing marriage partnerships with ambition, learning, and mutual respect. It often brings a dynamic, growth-oriented relationship, blending Mars’ drive with Jupiter’s wisdom. In expert practice, this yoga is considered highly favorable for those seeking a supportive, energetic, and inspiring life partner.
+            </p>
+          </section>
 
           <HomeRow
             id="yoga-guru-mangal"
