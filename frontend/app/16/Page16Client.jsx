@@ -436,6 +436,158 @@ export default function Page16Client() {
             </p>
           </HomeRow>
 
+          <HomeRow
+            id="yoga-venus-mercury-7th-moon"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Venus and Mercury in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Classic Yoga: Venus + Mercury in the 7th from Moon</h2>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                When both <strong>Venus</strong> and <strong>Mercury</strong> are placed together in the 7th house from the Moon, it forms a yoga for harmonious, communicative, and affectionate partnerships.
+              </li>
+              <li>
+                This combination often brings a spouse who is charming, witty, and supportive of intellectual and artistic pursuits.
+              </li>
+              <li>
+                Marriage tends to be based on mutual understanding, playful dialogue, and shared creative interests.
+              </li>
+              <li>
+                This yoga is especially favorable for those seeking a partner who values both love and learning.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="yoga-jupiter-venus-7th-moon"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Jupiter and Venus in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Classic Yoga: Jupiter + Venus in the 7th from Moon</h2>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                When <strong>Jupiter</strong> and <strong>Venus</strong> are together in the 7th house from the Moon, it creates a highly auspicious yoga for marriage.
+              </li>
+              <li>
+                This yoga indicates a wise, loving, and prosperous partner, and a relationship based on mutual growth and happiness.
+              </li>
+              <li>
+                The marriage is often marked by generosity, shared values, and a strong sense of purpose.
+              </li>
+              <li>
+                This is one of the most favorable yogas for long-term harmony and abundance in partnership.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="yoga-rahu-venus-7th-moon"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Rahu and Venus in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Classic Yoga: Rahu + Venus in the 7th from Moon</h2>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                When <strong>Rahu</strong> and <strong>Venus</strong> are together in the 7th house from the Moon, it can bring unconventional, cross-cultural, or fated relationships.
+              </li>
+              <li>
+                This yoga often produces strong attraction, transformative experiences, and a desire to cross social or psychological boundaries in partnership.
+              </li>
+              <li>
+                Marriage may involve sudden or unexpected events, or a partner from a very different background.
+              </li>
+              <li>
+                This yoga is especially relevant for those seeking a relationship that challenges norms and brings deep personal growth.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-queen-elizabeth-ii"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Queen Elizabeth II Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: Queen Elizabeth II’s Marriage Timing</h2>
+            <p>
+              <strong>Queen Elizabeth II</strong> (UK’s longest-reigning monarch, married Prince Philip in 1947) is a classic example of 7th from Moon activation. She married during her <strong>Venus dasha</strong>, with strong 7th house factors from the Moon and Navamsa chart.
+            </p>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                <strong>Dasha Sequence:</strong> Marriage occurred during her <strong>Venus</strong> period, a classic marriage-supporting dasha, with Venus influencing the 7th from Moon.
+              </li>
+              <li>
+                <strong>Transit Triggers:</strong> Key transits activated her 7th house from Moon, supporting partnership and public union.
+              </li>
+              <li>
+                <strong>Navamsa (D9):</strong> Her Navamsa chart shows strong Venus and supportive 7th house factors, confirming the marriage window.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> This case demonstrates the importance of the 7th from Moon in reliable marriage timing.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-jawaharlal-nehru"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Jawaharlal Nehru Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: Jawaharlal Nehru’s Marriage Timing</h2>
+            <p>
+              <strong>Jawaharlal Nehru</strong> (India’s first Prime Minister, married Kamala Nehru in 1916) is a strong example of 7th from Moon activation. He married during a <strong>Venus/Rahu dasha</strong>, with clear 7th house triggers from the Moon.
+            </p>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                <strong>Dasha Sequence:</strong> Marriage occurred during a <strong>Venus/Rahu</strong> period, with Venus and Rahu influencing the 7th from Moon.
+              </li>
+              <li>
+                <strong>Transit Triggers:</strong> Key transits activated his 7th house from Moon, supporting partnership and marriage.
+              </li>
+              <li>
+                <strong>Navamsa (D9):</strong> His Navamsa chart shows supportive 7th house factors, confirming the marriage window.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> This case highlights the role of the 7th from Moon and nodal triggers in marriage timing.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-jfk"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="John F. Kennedy Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: John F. Kennedy’s Marriage Timing</h2>
+            <p>
+              <strong>John F. Kennedy</strong> (35th President of the USA, married Jacqueline Kennedy in 1953) is a notable example of 7th from Moon activation. He married during his <strong>Venus dasha</strong>, with strong 7th house factors from the Moon and Navamsa chart.
+            </p>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                <strong>Dasha Sequence:</strong> Marriage occurred during his <strong>Venus</strong> period, with Venus influencing the 7th from Moon.
+              </li>
+              <li>
+                <strong>Transit Triggers:</strong> Key transits activated his 7th house from Moon, supporting partnership and public union.
+              </li>
+              <li>
+                <strong>Navamsa (D9):</strong> His Navamsa chart shows strong Venus and supportive 7th house factors, confirming the marriage window.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> This case demonstrates the convergence of dasha, transit, and 7th from Moon logic for reliable marriage timing.
+              </li>
+            </ul>
+          </HomeRow>
       </div>
     </main>
   );
