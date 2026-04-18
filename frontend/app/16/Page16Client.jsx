@@ -421,11 +421,22 @@ export default function Page16Client() {
 
           {/* SEO/Content Block: Guru Mangal Yoga */}
           <section style={{ margin: '32px 0 0 0', padding: '0 0 16px 0', borderBottom: '1px solid #e0e0e0' }}>
-            <h2 style={{ fontSize: 20, color: '#1f2a44', marginBottom: 8 }}>Guru Mangal Yoga: Mars & Jupiter in 7th from Moon</h2>
-            <p style={{ color: '#274153', lineHeight: 1.6, marginBottom: 0 }}>
+          <HomeRow
+            id="yoga-guru-mangal"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Guru Mangal Yoga: Mars & Jupiter in 7th from Moon</h2>
+            <p style={{ color: '#274153', lineHeight: 1.6 }}>
               <strong>Guru Mangal Yoga</strong> is a classic Vedic combination formed when <strong>Mars</strong> and <strong>Jupiter</strong> are together in the 7th house from the Moon. This yoga is known for energizing marriage partnerships with ambition, learning, and mutual respect. It often brings a dynamic, growth-oriented relationship, blending Mars’ drive with Jupiter’s wisdom. In expert practice, this yoga is considered highly favorable for those seeking a supportive, energetic, and inspiring life partner.
             </p>
-          </section>
+            <h3>Simple Remedies (Supportive, Not Superstitious)</h3>
+            <p style={{ color: '#274153', lineHeight: 1.6 }}>
+              Strengthen relationship outcomes through disciplined communication, clear agreements, consistent routines, and respectful boundaries. Spiritual remedies are supportive when paired with responsible action.
+            </p>
+          </HomeRow>
 
           <HomeRow
             id="yoga-guru-mangal"
