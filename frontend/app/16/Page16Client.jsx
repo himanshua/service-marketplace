@@ -374,7 +374,7 @@ export default function Page16Client() {
 
         <HomeRow
           id="house7-section-5"
-          imgSrc="/images/saptam3.jpeg"
+          imgSrc="/images/layout.png"
           imgAlt="7th house applied checklist"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -394,7 +394,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-margaret-thatcher"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/person.jpg"
             imgAlt="Margaret Thatcher Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -421,7 +421,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-guru-mangal"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/9-planets.png"
             imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -438,7 +438,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-venus-mercury-7th-moon"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/nakshatra-wheel.png"
             imgAlt="Venus and Mercury in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -462,7 +462,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-jupiter-venus-7th-moon"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/navam.jpg"
             imgAlt="Jupiter and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -486,7 +486,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-rahu-venus-7th-moon"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/Destiny.jpg"
             imgAlt="Rahu and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -510,7 +510,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-queen-elizabeth-ii"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/12-house1.jpg"
             imgAlt="Queen Elizabeth II Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -537,7 +537,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-jawaharlal-nehru"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/12-house2.png"
             imgAlt="Jawaharlal Nehru Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -564,7 +564,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-jfk"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/12-house3.jpg"
             imgAlt="John F. Kennedy Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -591,7 +591,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-saturn-venus-7th-moon"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/mars-spacecraft.jpg"
             imgAlt="Saturn and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -615,7 +615,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-sun-venus-7th-moon"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/Sun.jpeg"
             imgAlt="Sun and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -639,7 +639,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-mercury-jupiter-7th-moon"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/reading.jpg"
             imgAlt="Mercury and Jupiter in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -663,7 +663,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-barack-obama"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/Himanshu-Tiwari1.jpg"
             imgAlt="Barack Obama Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -690,7 +690,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-ronald-reagan"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/MichaelJordan.jpg"
             imgAlt="Ronald Reagan Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -717,7 +717,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-bill-clinton"
-            imgSrc="/images/saptam3.jpeg"
+            imgSrc="/images/Raghuvansh.jpg"
             imgAlt="Bill Clinton Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
