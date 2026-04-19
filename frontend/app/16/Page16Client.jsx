@@ -463,9 +463,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-guru-mangal"
-            imgSrc={wikiImages.planets.jupiter}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/4/4a/Conjunction_%28Mars%2C_the_Moon%2C_Saturn_and_Jupiter%29_-_May_13%2C_2020_-_03%CB%9038_AM.jpg"
             imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.mars} alt="Mars" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.mars} alt="Mars" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.jupiter} alt="Jupiter" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
@@ -481,9 +486,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-venus-mercury-7th-moon"
-            imgSrc={wikiImages.planets.mercury}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/03/Venus_and_Mercury_2020-05-26%2C_200735.jpg"
             imgAlt="Venus and Mercury in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.venus} alt="Venus" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.venus} alt="Venus" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.mercury} alt="Mercury" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
@@ -506,9 +516,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-jupiter-venus-7th-moon"
-            imgSrc={wikiImages.planets.venus}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/2/23/Jupiter_-_Venus_Conjunction.jpg"
             imgAlt="Jupiter and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.jupiter} alt="Jupiter" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.jupiter} alt="Jupiter" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.venus} alt="Venus" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
@@ -531,9 +546,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-rahu-venus-7th-moon"
-            imgSrc={wikiImages.planets.venus}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/0f/Navagraha_Pooja.jpg"
             imgAlt="Rahu and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.rahuNode} alt="Rahu node" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.rahuNode} alt="Rahu node" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.venus} alt="Venus" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
@@ -655,9 +675,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-saturn-venus-7th-moon"
-            imgSrc={wikiImages.planets.venus}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/1b/Mercury_Venus_Saturn_lineup_formation.jpg"
             imgAlt="Saturn and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.saturn} alt="Saturn" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.saturn} alt="Saturn" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.venus} alt="Venus" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
@@ -680,9 +705,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-sun-venus-7th-moon"
-            imgSrc={wikiImages.planets.venus}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/4/4d/2012_Transit_of_Venus_from_SF.jpg"
             imgAlt="Sun and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.sun} alt="Sun" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.sun} alt="Sun" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.venus} alt="Venus" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
@@ -705,9 +735,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-mercury-jupiter-7th-moon"
-            imgSrc={wikiImages.planets.jupiter}
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/7/7e/Venus%2C_Mercury_and_Jupiter_%2828479103954%29.jpg"
             imgAlt="Mercury and Jupiter in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.mercury} alt="Mercury" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.planets.mercury} alt="Mercury" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.planets.jupiter} alt="Jupiter" style={{ width: "calc(50% - 4px)", height: 140, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
             imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
