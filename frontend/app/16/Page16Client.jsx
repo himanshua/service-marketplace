@@ -9,7 +9,7 @@ import { shareItems } from "../share/data";
 
 export default function Page16Client() {
   const shareChoices = ["16-house7-a", "16-house7-b", "16-house7-c"];
-  const shareBaseUrl = "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology";
+  const shareBaseUrl = "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology";
   const sharePageBase = "https://aheadterra.com/share";
   const wikiImages = {
     planets: {
@@ -183,7 +183,7 @@ export default function Page16Client() {
             shareBaseUrl={shareBaseUrl}
           />
 
-          <h1>7th House (Saptam Bhava) in Vedic Astrology: Marriage, Partnerships, and Contracts</h1>
+          <h1>7th House Marriage Timing (Vedic Astrology): Saptam Bhava, Partnerships, and Contracts</h1>
           <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
             <strong>Seventh House / सप्तम भाव</strong>
           </p>
