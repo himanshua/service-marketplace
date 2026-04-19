@@ -432,9 +432,14 @@ export default function Page16Client() {
             id="case-margaret-thatcher"
             imgSrc={wikiImages.couples.margaretDenis}
             imgAlt="Margaret Thatcher and Denis Thatcher together"
-            leftContent={<img src={wikiImages.people.denis} alt="Denis Thatcher" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.margaret} alt="Margaret Thatcher" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.denis} alt="Denis Thatcher" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: Margaret Thatcher’s Marriage Timing</h2>
             <p>
@@ -460,9 +465,9 @@ export default function Page16Client() {
             id="yoga-guru-mangal"
             imgSrc={wikiImages.planets.jupiter}
             imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.mars} alt="Mars" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.mars} alt="Mars" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Guru Mangal Yoga: Mars & Jupiter in 7th from Moon</h2>
             <p style={{ color: '#274153', lineHeight: 1.6 }}>
@@ -478,9 +483,9 @@ export default function Page16Client() {
             id="yoga-venus-mercury-7th-moon"
             imgSrc={wikiImages.planets.mercury}
             imgAlt="Venus and Mercury in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.venus} alt="Venus" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.venus} alt="Venus" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Venus + Mercury in the 7th from Moon</h2>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
@@ -503,9 +508,9 @@ export default function Page16Client() {
             id="yoga-jupiter-venus-7th-moon"
             imgSrc={wikiImages.planets.venus}
             imgAlt="Jupiter and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.jupiter} alt="Jupiter" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.jupiter} alt="Jupiter" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Jupiter + Venus in the 7th from Moon</h2>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
@@ -528,9 +533,9 @@ export default function Page16Client() {
             id="yoga-rahu-venus-7th-moon"
             imgSrc={wikiImages.planets.venus}
             imgAlt="Rahu and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.rahuNode} alt="Rahu node" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.rahuNode} alt="Rahu node" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Rahu + Venus in the 7th from Moon</h2>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
@@ -553,9 +558,14 @@ export default function Page16Client() {
             id="case-queen-elizabeth-ii"
             imgSrc={wikiImages.couples.elizabethPhilip}
             imgAlt="Queen Elizabeth II and Prince Philip together"
-            leftContent={<img src={wikiImages.people.philip} alt="Prince Philip" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.elizabeth} alt="Queen Elizabeth II" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.philip} alt="Prince Philip" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: Queen Elizabeth II’s Marriage Timing</h2>
             <p>
@@ -581,9 +591,14 @@ export default function Page16Client() {
             id="case-jawaharlal-nehru"
             imgSrc={wikiImages.couples.nehruKamala}
             imgAlt="Jawaharlal Nehru and Kamala Nehru together"
-            leftContent={<img src={wikiImages.people.kamala} alt="Kamala Nehru" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.nehru} alt="Jawaharlal Nehru" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.kamala} alt="Kamala Nehru" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: Jawaharlal Nehru’s Marriage Timing</h2>
             <p>
@@ -609,9 +624,14 @@ export default function Page16Client() {
             id="case-jfk"
             imgSrc={wikiImages.couples.jfkJackie}
             imgAlt="John F. Kennedy and Jacqueline Kennedy together"
-            leftContent={<img src={wikiImages.people.jackie} alt="Jacqueline Kennedy" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.jfk} alt="John F. Kennedy" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.jackie} alt="Jacqueline Kennedy" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: John F. Kennedy’s Marriage Timing</h2>
             <p>
@@ -637,9 +657,9 @@ export default function Page16Client() {
             id="yoga-saturn-venus-7th-moon"
             imgSrc={wikiImages.planets.venus}
             imgAlt="Saturn and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.saturn} alt="Saturn" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.saturn} alt="Saturn" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Saturn + Venus in the 7th from Moon</h2>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
@@ -662,9 +682,9 @@ export default function Page16Client() {
             id="yoga-sun-venus-7th-moon"
             imgSrc={wikiImages.planets.venus}
             imgAlt="Sun and Venus in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.sun} alt="Sun" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.sun} alt="Sun" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Sun + Venus in the 7th from Moon</h2>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
@@ -687,9 +707,9 @@ export default function Page16Client() {
             id="yoga-mercury-jupiter-7th-moon"
             imgSrc={wikiImages.planets.jupiter}
             imgAlt="Mercury and Jupiter in 7th from Moon"
-            leftContent={<img src={wikiImages.planets.mercury} alt="Mercury" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={<img src={wikiImages.planets.mercury} alt="Mercury" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10, marginBottom: 8 }} />}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 340, maxHeight: 340, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Mercury + Jupiter in the 7th from Moon</h2>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
@@ -712,9 +732,14 @@ export default function Page16Client() {
             id="case-barack-obama"
             imgSrc={wikiImages.couples.obamaMichelle}
             imgAlt="Barack Obama and Michelle Obama together"
-            leftContent={<img src={wikiImages.people.michelle} alt="Michelle Obama" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.obama} alt="Barack Obama" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.michelle} alt="Michelle Obama" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: Barack Obama’s Marriage Timing</h2>
             <p>
@@ -740,9 +765,14 @@ export default function Page16Client() {
             id="case-ronald-reagan"
             imgSrc={wikiImages.couples.reaganNancy}
             imgAlt="Ronald Reagan and Nancy Reagan together"
-            leftContent={<img src={wikiImages.people.nancy} alt="Nancy Reagan" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.reagan} alt="Ronald Reagan" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.nancy} alt="Nancy Reagan" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: Ronald Reagan’s Marriage Timing</h2>
             <p>
@@ -768,9 +798,14 @@ export default function Page16Client() {
             id="case-bill-clinton"
             imgSrc={wikiImages.couples.billHillary}
             imgAlt="Bill Clinton and Hillary Clinton together"
-            leftContent={<img src={wikiImages.people.hillary} alt="Hillary Clinton" style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 10, marginBottom: 8 }} />}
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+                <img src={wikiImages.people.bill} alt="Bill Clinton" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.hillary} alt="Hillary Clinton" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
             leftColWidth={320}
-            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
           >
             <h2>Case Study: Bill Clinton’s Marriage Timing</h2>
             <p>
