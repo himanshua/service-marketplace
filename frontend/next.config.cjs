@@ -10,6 +10,15 @@ const nextConfig = {
   images: {
     domains: ['aheadterra.com'],
   },
+  async redirects() {
+    return [
+      {
+        source: '/16',
+        destination: '/16-7th-house-marriage-vedic-astrology',
+        permanent: true,
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;
