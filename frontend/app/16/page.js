@@ -4,8 +4,8 @@ import Page16Client from "./Page16Client";
 
 export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
-  title: "Marriage Timing & 7th House Secrets: Vedic Astrology Guide",
-  description: "Discover expert marriage timing techniques using the 7th house, Venus, Navamsa, Dara Karaka, and more. Learn how top astrologers predict marriage in Vedic astrology.",
+  title: "7th House Marriage Timing (Vedic Astrology)",
+  description: "Practical Vedic astrology guide for 7th house marriage timing using Venus, Navamsa, Moon triggers, nodal transit checks, and real consultation logic.",
   keywords: [
     "7th house marriage timing",
     "marriage prediction vedic astrology",
@@ -19,12 +19,12 @@ export const metadata = {
     "best age for marriage astrology",
   ],
   alternates: {
-    canonical: "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology",
+    canonical: "https://astro.aheadterra.com/7th-house-marriage-timing-vedic-astrology",
   },
   openGraph: {
-    title: "Marriage Timing & 7th House Secrets: Vedic Astrology Guide",
-    description: "Discover expert marriage timing techniques using the 7th house, Venus, Navamsa, Dara Karaka, and more. Learn how top astrologers predict marriage in Vedic astrology.",
-    url: "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology",
+    title: "7th House Marriage Timing (Vedic Astrology)",
+    description: "Practical Vedic astrology guide for marriage timing through 7th house, Moon triggers, Navamsa, and transit convergence.",
+    url: "https://astro.aheadterra.com/7th-house-marriage-timing-vedic-astrology",
     images: [
       {
         url: "https://astro.aheadterra.com/images/saptam3.jpeg",
@@ -36,12 +36,12 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marriage Timing & 7th House Secrets: Vedic Astrology Guide",
-    description: "Discover expert marriage timing techniques using the 7th house, Venus, Navamsa, Dara Karaka, and more. Learn how top astrologers predict marriage in Vedic astrology.",
+    title: "7th House Marriage Timing (Vedic Astrology)",
+    description: "7th house marriage timing guide with dasha and transit convergence, Navamsa support, and practical relationship interpretation.",
     images: ["https://astro.aheadterra.com/images/saptam3.jpeg"],
   },
   robots: {
-    index: false,
+    index: true,
     follow: true,
   },
 };
