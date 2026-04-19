@@ -11,6 +11,13 @@ const TURNSTILE_SECRET_KEY =
 const VISITOR_POST_WINDOW_MS = 60 * 1000;
 const VISITOR_POST_LIMIT_PER_IP = 90;
 const visitorPostRateMap = new Map();
+const VISITOR_DEVICE_COOLDOWN_MS = Number(process.env.VISITOR_DEVICE_COOLDOWN_MS || 6 * 60 * 60 * 1000);
+const EXCLUDED_DEVICE_IDS = new Set(
+  String(process.env.VISITOR_EXCLUDED_DEVICE_IDS || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+);
 
 function getClientIpFromRequest(request) {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -425,6 +432,27 @@ export async function POST(request) {
         turnstileReason: turnstile.reason,
       },
     };
+
+    // Optional hard exclude for your own/test devices via env var.
+    if (payload.deviceId && EXCLUDED_DEVICE_IDS.has(String(payload.deviceId))) {
+      return NextResponse.json({ ok: true, skipped: "excluded_device" });
+    }
+
+    // Avoid over-counting the same device repeatedly in a short window.
+    if (payload.deviceId && Number.isFinite(VISITOR_DEVICE_COOLDOWN_MS) && VISITOR_DEVICE_COOLDOWN_MS > 0) {
+      const recentCutoff = new Date(Date.now() - VISITOR_DEVICE_COOLDOWN_MS);
+      const recentSameDevice = await col.findOne(
+        {
+          deviceId: payload.deviceId,
+          createdAt: { $gte: recentCutoff },
+          isBot: { $ne: true },
+        },
+        { projection: { _id: 1 }, sort: { createdAt: -1 } }
+      );
+      if (recentSameDevice) {
+        return NextResponse.json({ ok: true, skipped: "recent_device" });
+      }
+    }
 
     const bot = detectBotFromPayload(payload);
     payload.isBot = Boolean(bot.isBot);
