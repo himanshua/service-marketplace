@@ -394,7 +394,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-margaret-thatcher"
-            imgSrc="/images/person.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/3/3d/Margaret_Thatcher_stock_portrait_%28cropped%29.jpg"
             imgAlt="Margaret Thatcher Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -421,7 +421,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-guru-mangal"
-            imgSrc="/images/9-planets.png"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/0c/Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png"
             imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -438,7 +438,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-venus-mercury-7th-moon"
-            imgSrc="/images/nakshatra-wheel.png"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/b/b2/Venus_2_Approach_Image.jpg"
             imgAlt="Venus and Mercury in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -462,7 +462,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-jupiter-venus-7th-moon"
-            imgSrc="/images/navam.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter_OPAL_2024.png"
             imgAlt="Jupiter and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -486,7 +486,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-rahu-venus-7th-moon"
-            imgSrc="/images/Destiny.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/3/34/Lunar_eclipse_diagram-en.svg"
             imgAlt="Rahu and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -510,7 +510,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-queen-elizabeth-ii"
-            imgSrc="/images/12-house1.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/11/Queen_Elizabeth_II_official_portrait_for_1959_tour_%28retouched%29_%28cropped%29_%283-to-4_aspect_ratio%29.jpg"
             imgAlt="Queen Elizabeth II Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -537,7 +537,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-jawaharlal-nehru"
-            imgSrc="/images/12-house2.png"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/a/ac/Portrait_of_Jawaharlal_Nehru.jpg"
             imgAlt="Jawaharlal Nehru Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -564,7 +564,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-jfk"
-            imgSrc="/images/12-house3.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg"
             imgAlt="John F. Kennedy Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -591,7 +591,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-saturn-venus-7th-moon"
-            imgSrc="/images/mars-spacecraft.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg"
             imgAlt="Saturn and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -615,7 +615,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-sun-venus-7th-moon"
-            imgSrc="/images/Sun.jpeg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/8/83/The_Sun_in_white_light.jpg"
             imgAlt="Sun and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -639,7 +639,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-mercury-jupiter-7th-moon"
-            imgSrc="/images/reading.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg"
             imgAlt="Mercury and Jupiter in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -663,7 +663,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-barack-obama"
-            imgSrc="/images/Himanshu-Tiwari1.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg"
             imgAlt="Barack Obama Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -690,7 +690,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-ronald-reagan"
-            imgSrc="/images/MichaelJordan.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/16/Official_Portrait_of_President_Reagan_1981.jpg"
             imgAlt="Ronald Reagan Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -717,7 +717,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-bill-clinton"
-            imgSrc="/images/Raghuvansh.jpg"
+            imgSrc="https://upload.wikimedia.org/wikipedia/commons/5/50/Bill_Clinton_%28cropped_4%29.jpg"
             imgAlt="Bill Clinton Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
