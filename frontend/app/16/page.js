@@ -1,6 +1,6 @@
 import "../globals.css";
 import "../profile/profile.css";
-import Page16Client from "./Page16Client";
+import { redirect } from "next/navigation";
 
 export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
@@ -47,5 +47,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <Page16Client />;
+  redirect("/16-7th-house-marriage-vedic-astrology");
 }
