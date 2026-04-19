@@ -28,6 +28,13 @@ function getExcludedDeviceIdsSet() {
   );
 }
 
+function getExcludedUserAgentTerms() {
+  return String(process.env.VISITOR_EXCLUDED_USER_AGENTS || "")
+    .split(",")
+    .map((v) => asTrimmedString(v).replace(/^['"]+|['"]+$/g, "").toLowerCase())
+    .filter(Boolean);
+}
+
 function getClientIpFromRequest(request) {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const realIp = request.headers.get("x-real-ip")?.trim();
@@ -443,11 +450,18 @@ export async function POST(request) {
     };
 
     const excludedDeviceIds = getExcludedDeviceIdsSet();
+    const excludedUserAgents = getExcludedUserAgentTerms();
     const normalizedDeviceId = normalizeDeviceId(payload.deviceId);
+    const normalizedUA = asTrimmedString(payload.userAgent).toLowerCase();
 
     // Optional hard exclude for your own/test devices via env var.
     if (normalizedDeviceId && excludedDeviceIds.has(normalizedDeviceId)) {
       return NextResponse.json({ ok: true, skipped: "excluded_device" });
+    }
+
+    // Optional hard exclude by UA term (useful if the same phone has multiple localStorage/deviceIds).
+    if (normalizedUA && excludedUserAgents.some((term) => term && normalizedUA.includes(term))) {
+      return NextResponse.json({ ok: true, skipped: "excluded_user_agent" });
     }
 
     // Avoid over-counting the same device repeatedly in a short window.
@@ -600,6 +614,7 @@ export async function GET(request) {
         };
 
     const excludedDeviceIds = Array.from(getExcludedDeviceIdsSet());
+    const excludedUserAgents = getExcludedUserAgentTerms();
 
     const excludedDeviceFilter = excludedDeviceIds.length
       ? {
@@ -611,9 +626,20 @@ export async function GET(request) {
         }
       : {};
 
+    const excludedUAFilter = excludedUserAgents.length
+      ? {
+          userAgent: {
+            $not: {
+              $in: excludedUserAgents.map((term) => new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")),
+            },
+          },
+        }
+      : {};
+
     const baseFilterMongo = {
       ...botFilter,
       ...excludedDeviceFilter,
+      ...excludedUAFilter,
     };
 
     const looksLikeBot = (v) => {
