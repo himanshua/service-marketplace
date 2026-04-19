@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVisitorsCollection } from "@/lib/mongo";
+import { getVisitorsCollection, getVisitorSecurityEventsCollection } from "@/lib/mongo";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +73,27 @@ async function verifyTurnstileToken(token, remoteIp) {
   }
 
   return { ok: true, reason: "ok" };
+}
+
+async function logBlockedVisitorAttempt({ request, body, reason, status }) {
+  try {
+    const secCol = await getVisitorSecurityEventsCollection();
+    const ip = getClientIpFromRequest(request) || null;
+    const ua = request.headers.get("user-agent") || null;
+    const event = {
+      type: "visitor_blocked",
+      reason: asTrimmedString(reason) || "unknown",
+      status: Number(status) || 403,
+      ip,
+      userAgent: ua,
+      deviceId: body?.deviceId || null,
+      source: "api_visitors_post",
+      createdAt: new Date(),
+    };
+    await secCol.insertOne(event);
+  } catch {
+    // Best-effort metric logging only.
+  }
 }
 
 function hasMongoEnv() {
@@ -365,11 +386,13 @@ export async function POST(request) {
     const uaHeader = request.headers.get("user-agent") || null;
 
     if (!checkAndRecordVisitorRate(ipHeader)) {
+      await logBlockedVisitorAttempt({ request, body, reason: "rate_limited", status: 429 });
       return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
     }
 
     const turnstile = await verifyTurnstileToken(body.turnstileToken, ipHeader);
     if (!turnstile.ok) {
+      await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
       return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
     }
 
@@ -507,6 +530,7 @@ export async function GET(request) {
         uniqueToday: 0,
         totalLast24h: 0,
         uniqueDevicesLast24h: 0,
+        blockedToday: 0,
         countsByLocation: [],
         countsByDevice: [],
         googleGeocodingEnabled: Boolean(process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY),
@@ -566,6 +590,10 @@ export async function GET(request) {
     const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     const totalToday = await col
       .countDocuments({ ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } })
+      .catch(() => 0);
+
+    const blockedToday = await getVisitorSecurityEventsCollection()
+      .then((secCol) => secCol.countDocuments({ type: "visitor_blocked", createdAt: { $gte: startOfDay, $lte: endOfDay } }))
       .catch(() => 0);
 
     const startLast24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -736,6 +764,7 @@ export async function GET(request) {
       uniqueToday,
       totalLast24h,
       uniqueDevicesLast24h,
+      blockedToday,
       countsByLocation,
       countsByDevice,
       googleGeocodingEnabled: Boolean(process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY),

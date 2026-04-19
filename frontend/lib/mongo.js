@@ -1,7 +1,6 @@
-// filepath: c:\Users\Dell\Documents\ServiceMarketplace\frontend\lib\mongo.js
 import { MongoClient } from "mongodb";
 
-let clientPromise;//
+let clientPromise;
 
 async function getClient() {
   const uri =
@@ -31,4 +30,9 @@ async function getClient() {
 export async function getVisitorsCollection() {
   const { conn, dbName } = await getClient();
   return conn.db(dbName).collection("visitors");
+}
+
+export async function getVisitorSecurityEventsCollection() {
+  const { conn, dbName } = await getClient();
+  return conn.db(dbName).collection("visitorSecurityEvents");
 }
