@@ -12,12 +12,21 @@ const VISITOR_POST_WINDOW_MS = 60 * 1000;
 const VISITOR_POST_LIMIT_PER_IP = 90;
 const visitorPostRateMap = new Map();
 const VISITOR_DEVICE_COOLDOWN_MS = Number(process.env.VISITOR_DEVICE_COOLDOWN_MS || 6 * 60 * 60 * 1000);
-const EXCLUDED_DEVICE_IDS = new Set(
-  String(process.env.VISITOR_EXCLUDED_DEVICE_IDS || "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean)
-);
+
+function normalizeDeviceId(value) {
+  const s = asTrimmedString(value);
+  if (!s) return "";
+  return s.replace(/^['"]+|['"]+$/g, "").trim().toLowerCase();
+}
+
+function getExcludedDeviceIdsSet() {
+  return new Set(
+    String(process.env.VISITOR_EXCLUDED_DEVICE_IDS || "")
+      .split(",")
+      .map((v) => normalizeDeviceId(v))
+      .filter(Boolean)
+  );
+}
 
 function getClientIpFromRequest(request) {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -433,8 +442,11 @@ export async function POST(request) {
       },
     };
 
+    const excludedDeviceIds = getExcludedDeviceIdsSet();
+    const normalizedDeviceId = normalizeDeviceId(payload.deviceId);
+
     // Optional hard exclude for your own/test devices via env var.
-    if (payload.deviceId && EXCLUDED_DEVICE_IDS.has(String(payload.deviceId))) {
+    if (normalizedDeviceId && excludedDeviceIds.has(normalizedDeviceId)) {
       return NextResponse.json({ ok: true, skipped: "excluded_device" });
     }
 
@@ -587,8 +599,16 @@ export async function GET(request) {
           $and: [{ isBot: { $ne: true } }, { userAgent: { $not: botUASignature } }],
         };
 
-    const excludedDeviceFilter = EXCLUDED_DEVICE_IDS.size
-      ? { deviceId: { $nin: Array.from(EXCLUDED_DEVICE_IDS) } }
+    const excludedDeviceIds = Array.from(getExcludedDeviceIdsSet());
+
+    const excludedDeviceFilter = excludedDeviceIds.length
+      ? {
+          deviceId: {
+            $not: {
+              $in: excludedDeviceIds.map((id) => new RegExp(`^${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")),
+            },
+          },
+        }
       : {};
 
     const baseFilterMongo = {
