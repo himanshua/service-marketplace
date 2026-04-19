@@ -588,6 +588,159 @@ export default function Page16Client() {
               </li>
             </ul>
           </HomeRow>
+
+          <HomeRow
+            id="yoga-saturn-venus-7th-moon"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Saturn and Venus in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Classic Yoga: Saturn + Venus in the 7th from Moon</h2>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                When <strong>Saturn</strong> and <strong>Venus</strong> are together in the 7th house from the Moon, it gives a practical and duty-oriented marriage pattern.
+              </li>
+              <li>
+                This yoga often shows delayed but serious commitment, with focus on stability, responsibility, and long-term structure.
+              </li>
+              <li>
+                Emotional expression may be measured, but partnership endurance is usually strong when values align.
+              </li>
+              <li>
+                It is favorable for people seeking a reliable, mature, and disciplined life partner.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="yoga-sun-venus-7th-moon"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Sun and Venus in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Classic Yoga: Sun + Venus in the 7th from Moon</h2>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                When <strong>Sun</strong> and <strong>Venus</strong> join in the 7th from Moon, marriage themes become visible, status-linked, and socially recognized.
+              </li>
+              <li>
+                This yoga can bring a partner with leadership traits, public visibility, or strong self-identity.
+              </li>
+              <li>
+                The relationship often requires balance between personal ego and shared harmony.
+              </li>
+              <li>
+                With supportive dasha and transit, this combination can give a dignified and influential union.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="yoga-mercury-jupiter-7th-moon"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Mercury and Jupiter in 7th from Moon"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Classic Yoga: Mercury + Jupiter in the 7th from Moon</h2>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                When <strong>Mercury</strong> and <strong>Jupiter</strong> are placed together in the 7th from Moon, it supports intelligent, ethical, and growth-driven partnership.
+              </li>
+              <li>
+                This yoga often gives a spouse who is thoughtful, educated, and cooperative in decision-making.
+              </li>
+              <li>
+                Marriage outcomes improve through dialogue, learning, and respect for shared principles.
+              </li>
+              <li>
+                It is especially supportive for unions built on communication, mentorship, and long-term wisdom.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-barack-obama"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Barack Obama Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: Barack Obama’s Marriage Timing</h2>
+            <p>
+              <strong>Barack Obama</strong> (44th President of the USA, married Michelle Obama in 1992) is used here as a modern teaching example for 7th from Moon marriage timing logic.
+            </p>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                <strong>Timing Model:</strong> marriage windows are judged through 7th-from-Moon activation plus supportive Venus-linked periods.
+              </li>
+              <li>
+                <strong>Transit Layer:</strong> nodal and benefic transit contact to Moon-related partnership points is treated as a practical event trigger.
+              </li>
+              <li>
+                <strong>Divisional Check:</strong> D9 confirmation is used before final timing judgment.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> modern public marriages are best read using a convergence method, not a single factor.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-ronald-reagan"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Ronald Reagan Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: Ronald Reagan’s Marriage Timing</h2>
+            <p>
+              <strong>Ronald Reagan</strong> (40th President of the USA, married Nancy Reagan in 1952) is a useful case for studying 7th-from-Moon triggers in a second-marriage context.
+            </p>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                <strong>Dasha Logic:</strong> Venus and partnership-linked sub-periods are prioritized in second-marriage timing.
+              </li>
+              <li>
+                <strong>Transit Support:</strong> strong public-union events often coincide with nodal or Jupiter contact to Moon-based partnership points.
+              </li>
+              <li>
+                <strong>Navamsa (D9):</strong> D9 support helps separate temporary relationship momentum from stable marriage outcomes.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> second marriages require stricter convergence checks for reliability.
+              </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="case-bill-clinton"
+            imgSrc="/images/saptam3.jpeg"
+            imgAlt="Bill Clinton Marriage Timing Case Study"
+            leftColWidth={320}
+            imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
+          >
+            <h2>Case Study: Bill Clinton’s Marriage Timing</h2>
+            <p>
+              <strong>Bill Clinton</strong> (42nd President of the USA, married Hillary Rodham in 1975) is another public case for 7th-from-Moon marriage timing analysis.
+            </p>
+            <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
+              <li>
+                <strong>Dasha Lens:</strong> Venus-linked or 7th-significator periods are treated as core windows for commitment.
+              </li>
+              <li>
+                <strong>Transit Lens:</strong> marriage manifestation is strengthened when transit confirms Moon-based partnership houses.
+              </li>
+              <li>
+                <strong>Divisional Lens:</strong> D9 validation is used to confirm durability and social formalization of union.
+              </li>
+              <li>
+                <strong>Teaching Point:</strong> timing accuracy improves when dasha, transit, and Moon-based partnership logic agree.
+              </li>
+            </ul>
+          </HomeRow>
       </div>
     </main>
   );
