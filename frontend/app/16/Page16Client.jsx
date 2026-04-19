@@ -434,12 +434,12 @@ export default function Page16Client() {
             imgAlt="Margaret Thatcher and Denis Thatcher together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.margaret} alt="Margaret Thatcher" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.denis} alt="Denis Thatcher" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.margaret} alt="Margaret Thatcher" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.denis} alt="Denis Thatcher" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: Margaret Thatcher’s Marriage Timing</h2>
             <p>
@@ -560,12 +560,12 @@ export default function Page16Client() {
             imgAlt="Queen Elizabeth II and Prince Philip together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.elizabeth} alt="Queen Elizabeth II" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.philip} alt="Prince Philip" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.elizabeth} alt="Queen Elizabeth II" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.philip} alt="Prince Philip" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: Queen Elizabeth II’s Marriage Timing</h2>
             <p>
@@ -593,12 +593,12 @@ export default function Page16Client() {
             imgAlt="Jawaharlal Nehru and Kamala Nehru together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.nehru} alt="Jawaharlal Nehru" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.kamala} alt="Kamala Nehru" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.nehru} alt="Jawaharlal Nehru" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.kamala} alt="Kamala Nehru" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: Jawaharlal Nehru’s Marriage Timing</h2>
             <p>
@@ -626,12 +626,12 @@ export default function Page16Client() {
             imgAlt="John F. Kennedy and Jacqueline Kennedy together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.jfk} alt="John F. Kennedy" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.jackie} alt="Jacqueline Kennedy" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.jfk} alt="John F. Kennedy" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.jackie} alt="Jacqueline Kennedy" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: John F. Kennedy’s Marriage Timing</h2>
             <p>
@@ -734,12 +734,12 @@ export default function Page16Client() {
             imgAlt="Barack Obama and Michelle Obama together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.obama} alt="Barack Obama" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.michelle} alt="Michelle Obama" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.obama} alt="Barack Obama" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.michelle} alt="Michelle Obama" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: Barack Obama’s Marriage Timing</h2>
             <p>
@@ -767,12 +767,12 @@ export default function Page16Client() {
             imgAlt="Ronald Reagan and Nancy Reagan together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.reagan} alt="Ronald Reagan" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.nancy} alt="Nancy Reagan" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.reagan} alt="Ronald Reagan" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.nancy} alt="Nancy Reagan" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: Ronald Reagan’s Marriage Timing</h2>
             <p>
@@ -800,12 +800,12 @@ export default function Page16Client() {
             imgAlt="Bill Clinton and Hillary Clinton together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.bill} alt="Bill Clinton" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.hillary} alt="Hillary Clinton" style={{ width: "100%", height: 150, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.bill} alt="Bill Clinton" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.hillary} alt="Hillary Clinton" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
-            leftColWidth={320}
-            imgStyle={{ height: 360, maxHeight: 360, objectFit: "contain" }}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
           >
             <h2>Case Study: Bill Clinton’s Marriage Timing</h2>
             <p>
