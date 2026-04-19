@@ -433,9 +433,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.margaretDenis}
             imgAlt="Margaret Thatcher and Denis Thatcher together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.margaret} alt="Margaret Thatcher" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.denis} alt="Denis Thatcher" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.margaret} alt="Margaret Thatcher" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.denis} alt="Denis Thatcher" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -559,9 +559,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.elizabethPhilip}
             imgAlt="Queen Elizabeth II and Prince Philip together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.elizabeth} alt="Queen Elizabeth II" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.philip} alt="Prince Philip" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.elizabeth} alt="Queen Elizabeth II" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.philip} alt="Prince Philip" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -592,9 +592,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.nehruKamala}
             imgAlt="Jawaharlal Nehru and Kamala Nehru together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.nehru} alt="Jawaharlal Nehru" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.kamala} alt="Kamala Nehru" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.nehru} alt="Jawaharlal Nehru" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.kamala} alt="Kamala Nehru" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -625,9 +625,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.jfkJackie}
             imgAlt="John F. Kennedy and Jacqueline Kennedy together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.jfk} alt="John F. Kennedy" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.jackie} alt="Jacqueline Kennedy" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.jfk} alt="John F. Kennedy" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.jackie} alt="Jacqueline Kennedy" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -733,9 +733,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.obamaMichelle}
             imgAlt="Barack Obama and Michelle Obama together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.obama} alt="Barack Obama" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.michelle} alt="Michelle Obama" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.obama} alt="Barack Obama" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.michelle} alt="Michelle Obama" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -766,9 +766,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.reaganNancy}
             imgAlt="Ronald Reagan and Nancy Reagan together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.reagan} alt="Ronald Reagan" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.nancy} alt="Nancy Reagan" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.reagan} alt="Ronald Reagan" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.nancy} alt="Nancy Reagan" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -799,9 +799,9 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.billHillary}
             imgAlt="Bill Clinton and Hillary Clinton together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                <img src={wikiImages.people.bill} alt="Bill Clinton" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.hillary} alt="Hillary Clinton" style={{ width: "100%", height: 220, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.bill} alt="Bill Clinton" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.hillary} alt="Hillary Clinton" style={{ width: "calc(50% - 4px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
