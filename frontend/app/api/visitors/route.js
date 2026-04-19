@@ -581,11 +581,20 @@ export async function GET(request) {
     // Legacy bot filtering: old rows may not have isBot yet, so also filter by UA signatures.
     // Keep this regex conservative (avoid matching normal browsers).
     const botUASignature = /(headlesschrome|puppeteer|playwright|selenium|cypress|lighthouse|pagespeed|phantomjs|slimerjs|bingpreview|facebookexternalhit|telegrambot|discordbot)/i;
-    const baseFilterMongo = includeBots
+    const botFilter = includeBots
       ? {}
       : {
           $and: [{ isBot: { $ne: true } }, { userAgent: { $not: botUASignature } }],
         };
+
+    const excludedDeviceFilter = EXCLUDED_DEVICE_IDS.size
+      ? { deviceId: { $nin: Array.from(EXCLUDED_DEVICE_IDS) } }
+      : {};
+
+    const baseFilterMongo = {
+      ...botFilter,
+      ...excludedDeviceFilter,
+    };
 
     const looksLikeBot = (v) => {
       if (v?.isBot === true) return true;
