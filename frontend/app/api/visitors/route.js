@@ -5,6 +5,75 @@ export const dynamic = "force-dynamic";
 
 const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || null;
+const TURNSTILE_SECRET_KEY =
+  process.env.TURNSTILE_SECRET_KEY || process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || "";
+
+const VISITOR_POST_WINDOW_MS = 60 * 1000;
+const VISITOR_POST_LIMIT_PER_IP = 90;
+const visitorPostRateMap = new Map();
+
+function getClientIpFromRequest(request) {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  return asTrimmedString(forwarded || realIp || "");
+}
+
+function checkAndRecordVisitorRate(ip) {
+  const ipStr = asTrimmedString(ip);
+  if (!ipStr) return true;
+
+  const now = Date.now();
+  const entry = visitorPostRateMap.get(ipStr);
+  if (!entry || now > entry.resetAt) {
+    visitorPostRateMap.set(ipStr, { count: 1, resetAt: now + VISITOR_POST_WINDOW_MS });
+    return true;
+  }
+
+  if (entry.count >= VISITOR_POST_LIMIT_PER_IP) {
+    return false;
+  }
+
+  entry.count += 1;
+  visitorPostRateMap.set(ipStr, entry);
+  return true;
+}
+
+async function verifyTurnstileToken(token, remoteIp) {
+  if (!TURNSTILE_SECRET_KEY) {
+    return { ok: true, reason: "turnstile_not_configured" };
+  }
+
+  const tokenStr = asTrimmedString(token);
+  if (!tokenStr) {
+    return { ok: false, reason: "missing_turnstile_token" };
+  }
+
+  const body = new URLSearchParams();
+  body.set("secret", TURNSTILE_SECRET_KEY);
+  body.set("response", tokenStr);
+  const ipStr = asTrimmedString(remoteIp);
+  if (ipStr) body.set("remoteip", ipStr);
+
+  const data = await fetchJsonWithTimeout(
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    3500,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    }
+  );
+
+  if (!data || data.success !== true) {
+    return { ok: false, reason: "turnstile_failed" };
+  }
+
+  if (data.action && data.action !== "visit_logger") {
+    return { ok: false, reason: "turnstile_action_mismatch" };
+  }
+
+  return { ok: true, reason: "ok" };
+}
 
 function hasMongoEnv() {
   const uri =
@@ -292,9 +361,17 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const col = await getVisitorsCollection();
 
-    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    const ipHeader = forwarded || request.headers.get("x-real-ip") || null;
+    const ipHeader = getClientIpFromRequest(request) || null;
     const uaHeader = request.headers.get("user-agent") || null;
+
+    if (!checkAndRecordVisitorRate(ipHeader)) {
+      return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
+    }
+
+    const turnstile = await verifyTurnstileToken(body.turnstileToken, ipHeader);
+    if (!turnstile.ok) {
+      return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
+    }
 
     const payload = {
       ip: body.ip || ipHeader || null,
@@ -320,6 +397,10 @@ export async function POST(request) {
       touchPoints: body.touchPoints || null,
       createdAt: body.createdAt ? new Date(body.createdAt) : new Date(),
       meta: body.meta || null,
+      antiBot: {
+        turnstileVerified: turnstile.ok,
+        turnstileReason: turnstile.reason,
+      },
     };
 
     const bot = detectBotFromPayload(payload);

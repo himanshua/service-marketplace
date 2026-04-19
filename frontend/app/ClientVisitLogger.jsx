@@ -1,6 +1,112 @@
 "use client";
 import { useEffect } from "react";
 
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+let turnstileScriptPromise = null;
+
+function ensureTurnstileScript() {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (turnstileScriptPromise) return turnstileScriptPromise;
+
+  turnstileScriptPromise = new Promise((resolve) => {
+    const existing = document.querySelector('script[data-turnstile-script="1"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.turnstile || null), { once: true });
+      existing.addEventListener("error", () => resolve(null), { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.setAttribute("data-turnstile-script", "1");
+    script.onload = () => resolve(window.turnstile || null);
+    script.onerror = () => resolve(null);
+    document.head.appendChild(script);
+  });
+
+  return turnstileScriptPromise;
+}
+
+async function getTurnstileToken() {
+  try {
+    if (!TURNSTILE_SITE_KEY || typeof window === "undefined" || typeof document === "undefined") {
+      return null;
+    }
+
+    const turnstile = await ensureTurnstileScript();
+    if (!turnstile || typeof turnstile.render !== "function" || typeof turnstile.execute !== "function") {
+      return null;
+    }
+
+    const container = document.createElement("div");
+    container.style.position = "fixed";
+    container.style.left = "-10000px";
+    container.style.top = "-10000px";
+    container.style.width = "1px";
+    container.style.height = "1px";
+    container.setAttribute("aria-hidden", "true");
+    document.body.appendChild(container);
+
+    return await new Promise((resolve) => {
+      let settled = false;
+      let widgetId = null;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        try {
+          if (widgetId != null && turnstile && typeof turnstile.remove === "function") {
+            turnstile.remove(widgetId);
+          }
+        } catch (e) {
+          // ignore cleanup issues
+        }
+        try {
+          if (container.parentNode) container.parentNode.removeChild(container);
+        } catch (e) {
+          // ignore cleanup issues
+        }
+        resolve(value || null);
+      };
+
+      const timeout = setTimeout(() => finish(null), 8000);
+
+      try {
+        widgetId = turnstile.render(container, {
+          sitekey: TURNSTILE_SITE_KEY,
+          size: "invisible",
+          action: "visit_logger",
+          callback: (token) => {
+            clearTimeout(timeout);
+            finish(token || null);
+          },
+          "error-callback": () => {
+            clearTimeout(timeout);
+            finish(null);
+          },
+          "expired-callback": () => {
+            clearTimeout(timeout);
+            finish(null);
+          },
+          "timeout-callback": () => {
+            clearTimeout(timeout);
+            finish(null);
+          },
+        });
+        turnstile.execute(widgetId);
+      } catch (e) {
+        clearTimeout(timeout);
+        finish(null);
+      }
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
 export default function ClientVisitLogger() {
   useEffect(() => {
     let alreadyLogged = false;
@@ -125,6 +231,7 @@ export default function ClientVisitLogger() {
           hwConcurrency,
           deviceMemory,
           touchPoints,
+          turnstileToken: await getTurnstileToken(),
           ...(geo
             ? {
                 latitude: geo.latitude,
