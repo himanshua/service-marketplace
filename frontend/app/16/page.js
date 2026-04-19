@@ -4,23 +4,26 @@ import Page16Client from "./Page16Client";
 
 export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
-  title: "7th House in Vedic Astrology: Marriage, Spouse Traits, Timing and Remedies",
-  description: "Understand Saptam Bhava (7th house) for marriage timing, spouse indicators, Navamsha support, transit triggers, and practical relationship guidance in Jyotish.",
+  title: "Marriage Timing & 7th House Secrets: Vedic Astrology Guide",
+  description: "Discover expert marriage timing techniques using the 7th house, Venus, Navamsa, Dara Karaka, and more. Learn how top astrologers predict marriage in Vedic astrology.",
   keywords: [
-    "7th house in vedic astrology marriage",
-    "saptam bhava marriage timing",
-    "7th house spouse prediction",
-    "navamsha marriage indicators",
-    "rahu ketu transit marriage timing",
-    "dara karaka marriage",
-    "jyotish marriage analysis",
+    "7th house marriage timing",
+    "marriage prediction vedic astrology",
+    "7th lord dasha marriage",
+    "navamsa marriage indicators",
+    "Venus marriage timing",
+    "Dara Karaka marriage",
+    "Rahu Ketu marriage transit",
+    "remedies for late marriage",
+    "marriage yoga astrology",
+    "best age for marriage astrology",
   ],
   alternates: {
     canonical: "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology",
   },
   openGraph: {
-    title: "7th House in Vedic Astrology: Marriage, Spouse Traits, Timing and Remedies",
-    description: "A practical Jyotish guide to Saptam Bhava: marriage timing windows, Navamsha logic, nodal transit triggers, spouse indicators, and real consultation insights.",
+    title: "Marriage Timing & 7th House Secrets: Vedic Astrology Guide",
+    description: "Discover expert marriage timing techniques using the 7th house, Venus, Navamsa, Dara Karaka, and more. Learn how top astrologers predict marriage in Vedic astrology.",
     url: "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology",
     images: [
       {
@@ -33,8 +36,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "7th House in Vedic Astrology: Marriage, Spouse Traits, Timing and Remedies",
-    description: "Saptam Bhava guide with dasha and transit logic for marriage timing, spouse indicators, and relationship outcomes.",
+    title: "Marriage Timing & 7th House Secrets: Vedic Astrology Guide",
+    description: "Discover expert marriage timing techniques using the 7th house, Venus, Navamsa, Dara Karaka, and more. Learn how top astrologers predict marriage in Vedic astrology.",
     images: ["https://astro.aheadterra.com/images/saptam3.jpeg"],
   },
   robots: {
