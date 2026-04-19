@@ -11,6 +11,42 @@ export default function Page16Client() {
   const shareChoices = ["16-house7-a", "16-house7-b", "16-house7-c"];
   const shareBaseUrl = "https://astro.aheadterra.com/7th-house-marriage-vedic-astrology";
   const sharePageBase = "https://aheadterra.com/share";
+  const wikiImages = {
+    planets: {
+      mars: "https://upload.wikimedia.org/wikipedia/commons/0/0c/Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png",
+      jupiter: "https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter_OPAL_2024.png",
+      venus: "https://upload.wikimedia.org/wikipedia/commons/b/b2/Venus_2_Approach_Image.jpg",
+      mercury: "https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg",
+      saturn: "https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg",
+      sun: "https://upload.wikimedia.org/wikipedia/commons/8/83/The_Sun_in_white_light.jpg",
+      rahuNode: "https://upload.wikimedia.org/wikipedia/commons/3/34/Lunar_eclipse_diagram-en.svg",
+    },
+    people: {
+      margaret: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Margaret_Thatcher_stock_portrait_%28cropped%29.jpg",
+      denis: "https://upload.wikimedia.org/wikipedia/commons/b/be/Denis_Thatcher_%28cropped%29.jpg",
+      nehru: "https://upload.wikimedia.org/wikipedia/commons/a/ac/Portrait_of_Jawaharlal_Nehru.jpg",
+      kamala: "https://upload.wikimedia.org/wikipedia/commons/9/9e/Kamala_Nehru_4cr.jpg",
+      obama: "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg",
+      michelle: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Michelle_Obama_2013_official_portrait.jpg",
+      elizabeth: "https://upload.wikimedia.org/wikipedia/commons/1/11/Queen_Elizabeth_II_official_portrait_for_1959_tour_%28retouched%29_%28cropped%29_%283-to-4_aspect_ratio%29.jpg",
+      philip: "https://upload.wikimedia.org/wikipedia/commons/e/e2/Duke_of_Edinburgh_33_Allan_Warren.jpg",
+      jfk: "https://upload.wikimedia.org/wikipedia/commons/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg",
+      jackie: "https://upload.wikimedia.org/wikipedia/commons/7/79/Jackie_Kennedy_Color_Portrait_%283x4_cropped%29.jpg",
+      reagan: "https://upload.wikimedia.org/wikipedia/commons/1/16/Official_Portrait_of_President_Reagan_1981.jpg",
+      nancy: "https://upload.wikimedia.org/wikipedia/commons/1/18/Nancy_Reagan.jpg",
+      bill: "https://upload.wikimedia.org/wikipedia/commons/5/50/Bill_Clinton_%28cropped_4%29.jpg",
+      hillary: "https://upload.wikimedia.org/wikipedia/commons/e/ec/Hillary_Clinton_by_Gage_Skidmore_4_%28cropped%29.jpg",
+    },
+    couples: {
+      margaretDenis: "https://upload.wikimedia.org/wikipedia/commons/c/cf/Denis_and_Margaret_Thatcher.jpg",
+      nehruKamala: "https://upload.wikimedia.org/wikipedia/commons/2/2c/Kamala_and_Jawaharlal_Nehru_1916.jpg",
+      obamaMichelle: "https://upload.wikimedia.org/wikipedia/commons/8/81/Barack_Michelle.jpg",
+      elizabethPhilip: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Princess_Elizabeth_and_Duke_of_Edinburgh_wedding_portrait.jpg",
+      jfkJackie: "https://upload.wikimedia.org/wikipedia/commons/5/5e/John_and_Jacqueline_Kennedy_27_March_1963.jpg",
+      reaganNancy: "https://upload.wikimedia.org/wikipedia/commons/9/93/Ronald_and_Nancy_Reagan_NASA_1982.jpg",
+      billHillary: "https://upload.wikimedia.org/wikipedia/commons/f/fd/Hillary_and_Bill_Clinton_in_2006.jpg",
+    },
+  };
   const shareImages = {
     "16-house7-a": {
       label: "7th House – Saptam Bhava (Image 1)",
@@ -394,7 +430,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-margaret-thatcher"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/3/3d/Margaret_Thatcher_stock_portrait_%28cropped%29.jpg"
+            imgSrc={wikiImages.people.margaret}
             imgAlt="Margaret Thatcher Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -403,6 +439,11 @@ export default function Page16Client() {
             <p>
               <strong>Margaret Thatcher</strong> (UK’s first female Prime Minister, “Iron Lady,” longest-serving 20th-century leader, architect of free-market reforms, won the 1982 Falklands War) is a classic example. She married Denis Thatcher on <strong>13 December 1951</strong>.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.denis} alt="Denis Thatcher portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.margaretDenis} alt="Margaret and Denis Thatcher together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during her <strong>Venus-Venus</strong> period, a classic marriage-supporting dasha for women, especially when Venus is strong or well-placed.
@@ -421,12 +462,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-guru-mangal"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/0c/Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png"
+            imgSrc={wikiImages.planets.mars}
             imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Guru Mangal Yoga: Mars & Jupiter in 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.mars} alt="Mars planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.jupiter} alt="Jupiter planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <p style={{ color: '#274153', lineHeight: 1.6 }}>
               <strong>Guru Mangal Yoga</strong> is a classic Vedic combination formed when <strong>Mars</strong> and <strong>Jupiter</strong> are together in the 7th house from the Moon. This yoga is known for energizing marriage partnerships with ambition, learning, and mutual respect. It often brings a dynamic, growth-oriented relationship, blending Mars’ drive with Jupiter’s wisdom. In expert practice, this yoga is considered highly favorable for those seeking a supportive, energetic, and inspiring life partner.
             </p>
@@ -438,12 +483,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-venus-mercury-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/b/b2/Venus_2_Approach_Image.jpg"
+            imgSrc={wikiImages.planets.venus}
             imgAlt="Venus and Mercury in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Venus + Mercury in the 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.venus} alt="Venus planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.mercury} alt="Mercury planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 When both <strong>Venus</strong> and <strong>Mercury</strong> are placed together in the 7th house from the Moon, it forms a yoga for harmonious, communicative, and affectionate partnerships.
@@ -462,12 +511,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-jupiter-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter_OPAL_2024.png"
+            imgSrc={wikiImages.planets.jupiter}
             imgAlt="Jupiter and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Jupiter + Venus in the 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.jupiter} alt="Jupiter planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.venus} alt="Venus planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 When <strong>Jupiter</strong> and <strong>Venus</strong> are together in the 7th house from the Moon, it creates a highly auspicious yoga for marriage.
@@ -486,12 +539,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-rahu-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/3/34/Lunar_eclipse_diagram-en.svg"
+            imgSrc={wikiImages.planets.rahuNode}
             imgAlt="Rahu and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Rahu + Venus in the 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.rahuNode} alt="Rahu lunar node visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.venus} alt="Venus planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 When <strong>Rahu</strong> and <strong>Venus</strong> are together in the 7th house from the Moon, it can bring unconventional, cross-cultural, or fated relationships.
@@ -510,7 +567,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-queen-elizabeth-ii"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/11/Queen_Elizabeth_II_official_portrait_for_1959_tour_%28retouched%29_%28cropped%29_%283-to-4_aspect_ratio%29.jpg"
+            imgSrc={wikiImages.people.elizabeth}
             imgAlt="Queen Elizabeth II Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -519,6 +576,11 @@ export default function Page16Client() {
             <p>
               <strong>Queen Elizabeth II</strong> (UK’s longest-reigning monarch, married Prince Philip in 1947) is a classic example of 7th from Moon activation. She married during her <strong>Venus dasha</strong>, with strong 7th house factors from the Moon and Navamsa chart.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.philip} alt="Prince Philip portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.elizabethPhilip} alt="Queen Elizabeth II and Prince Philip together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during her <strong>Venus</strong> period, a classic marriage-supporting dasha, with Venus influencing the 7th from Moon.
@@ -537,7 +599,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-jawaharlal-nehru"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/a/ac/Portrait_of_Jawaharlal_Nehru.jpg"
+            imgSrc={wikiImages.people.nehru}
             imgAlt="Jawaharlal Nehru Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -546,6 +608,11 @@ export default function Page16Client() {
             <p>
               <strong>Jawaharlal Nehru</strong> (India’s first Prime Minister, married Kamala Nehru in 1916) is a strong example of 7th from Moon activation. He married during a <strong>Venus/Rahu dasha</strong>, with clear 7th house triggers from the Moon.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.kamala} alt="Kamala Nehru portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.nehruKamala} alt="Jawaharlal Nehru and Kamala Nehru together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during a <strong>Venus/Rahu</strong> period, with Venus and Rahu influencing the 7th from Moon.
@@ -564,7 +631,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-jfk"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg"
+            imgSrc={wikiImages.people.jfk}
             imgAlt="John F. Kennedy Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -573,6 +640,11 @@ export default function Page16Client() {
             <p>
               <strong>John F. Kennedy</strong> (35th President of the USA, married Jacqueline Kennedy in 1953) is a notable example of 7th from Moon activation. He married during his <strong>Venus dasha</strong>, with strong 7th house factors from the Moon and Navamsa chart.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.jackie} alt="Jacqueline Kennedy portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.jfkJackie} alt="John F. Kennedy and Jacqueline Kennedy together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during his <strong>Venus</strong> period, with Venus influencing the 7th from Moon.
@@ -591,12 +663,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-saturn-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg"
+            imgSrc={wikiImages.planets.saturn}
             imgAlt="Saturn and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Saturn + Venus in the 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.saturn} alt="Saturn planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.venus} alt="Venus planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 When <strong>Saturn</strong> and <strong>Venus</strong> are together in the 7th house from the Moon, it gives a practical and duty-oriented marriage pattern.
@@ -615,12 +691,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-sun-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/8/83/The_Sun_in_white_light.jpg"
+            imgSrc={wikiImages.planets.sun}
             imgAlt="Sun and Venus in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Sun + Venus in the 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.sun} alt="Sun visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.venus} alt="Venus planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 When <strong>Sun</strong> and <strong>Venus</strong> join in the 7th from Moon, marriage themes become visible, status-linked, and socially recognized.
@@ -639,12 +719,16 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-mercury-jupiter-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg"
+            imgSrc={wikiImages.planets.mercury}
             imgAlt="Mercury and Jupiter in 7th from Moon"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
           >
             <h2>Classic Yoga: Mercury + Jupiter in the 7th from Moon</h2>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "6px 0 12px" }}>
+              <img src={wikiImages.planets.mercury} alt="Mercury planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.planets.jupiter} alt="Jupiter planet visual" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 When <strong>Mercury</strong> and <strong>Jupiter</strong> are placed together in the 7th from Moon, it supports intelligent, ethical, and growth-driven partnership.
@@ -663,7 +747,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-barack-obama"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg"
+            imgSrc={wikiImages.people.obama}
             imgAlt="Barack Obama Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -672,6 +756,11 @@ export default function Page16Client() {
             <p>
               <strong>Barack Obama</strong> (44th President of the USA, married Michelle Obama in 1992) is used here as a modern teaching example for 7th from Moon marriage timing logic.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.michelle} alt="Michelle Obama portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.obamaMichelle} alt="Barack Obama and Michelle Obama together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Timing Model:</strong> marriage windows are judged through 7th-from-Moon activation plus supportive Venus-linked periods.
@@ -690,7 +779,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-ronald-reagan"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/16/Official_Portrait_of_President_Reagan_1981.jpg"
+            imgSrc={wikiImages.people.reagan}
             imgAlt="Ronald Reagan Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -699,6 +788,11 @@ export default function Page16Client() {
             <p>
               <strong>Ronald Reagan</strong> (40th President of the USA, married Nancy Reagan in 1952) is a useful case for studying 7th-from-Moon triggers in a second-marriage context.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.nancy} alt="Nancy Reagan portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.reaganNancy} alt="Ronald Reagan and Nancy Reagan together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Logic:</strong> Venus and partnership-linked sub-periods are prioritized in second-marriage timing.
@@ -717,7 +811,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-bill-clinton"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/5/50/Bill_Clinton_%28cropped_4%29.jpg"
+            imgSrc={wikiImages.people.bill}
             imgAlt="Bill Clinton Marriage Timing Case Study"
             leftColWidth={320}
             imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -726,6 +820,11 @@ export default function Page16Client() {
             <p>
               <strong>Bill Clinton</strong> (42nd President of the USA, married Hillary Rodham in 1975) is another public case for 7th-from-Moon marriage timing analysis.
             </p>
+            <h3>Partner & Couple Visuals</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", margin: "8px 0 14px" }}>
+              <img src={wikiImages.people.hillary} alt="Hillary Clinton portrait" style={{ width: 170, height: 115, objectFit: "cover", borderRadius: 8 }} />
+              <img src={wikiImages.couples.billHillary} alt="Bill Clinton and Hillary Clinton together" style={{ width: 210, height: 115, objectFit: "cover", borderRadius: 8 }} />
+            </div>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Lens:</strong> Venus-linked or 7th-significator periods are treated as core windows for commitment.
