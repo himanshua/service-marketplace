@@ -4,9 +4,9 @@ import Page16Client from "../16/Page16Client";
 
 export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
-  title: "7th House Marriage Timing (Vedic Astrology)",
+  title: "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide",
   description:
-    "Practical Vedic astrology guide for 7th house marriage timing using Venus, Navamsa, Moon triggers, nodal transit checks, and real consultation logic.",
+    "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Saptam Bhava guide with examples and timing framework.",
   keywords: [
     "7th house marriage timing",
     "saptam bhava marriage timing",
@@ -19,9 +19,9 @@ export const metadata = {
     canonical: "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   },
   openGraph: {
-    title: "7th House Marriage Timing (Vedic Astrology)",
+    title: "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide",
     description:
-      "Practical Vedic astrology guide for marriage timing through 7th house, Moon triggers, Navamsa, and transit convergence.",
+      "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Saptam Bhava guide with examples and timing framework.",
     url: "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
     images: [
       {
@@ -34,9 +34,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "7th House Marriage Timing (Vedic Astrology)",
+    title: "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide",
     description:
-      "7th house marriage timing guide with dasha and transit convergence, Navamsa support, and practical relationship interpretation.",
+      "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Saptam Bhava guide with examples and timing framework.",
     images: ["https://astro.aheadterra.com/images/saptam3.jpeg"],
   },
   robots: {
