@@ -155,8 +155,8 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="house6-section-2"
-          imgSrc="/images/ari1.png"
-          imgAlt="Ari Bhava – service and health"
+          imgSrc="/images/Rama.JPG"
+          imgAlt="Lord Rama - Sixth House example"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
         >
@@ -226,8 +226,8 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="house6-section-3"
-          imgSrc="/images/Rama.JPG"
-          imgAlt="Lord Rama - Sixth House example"
+          imgSrc="/images/ari1.png"
+          imgAlt="Ari Bhava – service and health"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "cover" }}
         >
