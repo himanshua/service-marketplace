@@ -52,6 +52,8 @@ const STATIC_ROUTES = [
   // admin routes removed: not public/indexable1
 ];
 
+const EXCLUDED_ROUTE_PREFIXES = ["/admin"];
+
 function readNumberedRoutes(relativeDir) {
   try {
     const absoluteDir = path.join(process.cwd(), "app", relativeDir);
@@ -60,6 +62,53 @@ function readNumberedRoutes(relativeDir) {
       .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
       .map((entry) => (relativeDir ? `/${relativeDir}/${entry.name}`.replace(/\/+/g, "/") : `/${entry.name}`))
       .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+  } catch (_error) {
+    return [];
+  }
+}
+
+function shouldIncludeRoute(route) {
+  if (!route || !route.startsWith("/")) return false;
+  if (EXCLUDED_ROUTE_PREFIXES.some((prefix) => route === prefix || route.startsWith(`${prefix}/`))) {
+    return false;
+  }
+
+  const segments = route.split("/").filter(Boolean);
+  if (segments.some((segment) => segment.startsWith("[") || segment.startsWith("(") || segment.startsWith("@"))) {
+    return false;
+  }
+
+  return true;
+}
+
+function readStaticAppRoutes() {
+  const appDir = path.join(process.cwd(), "app");
+  const routes = new Set();
+
+  function walk(dirPath) {
+    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+    const hasPageFile = entries.some(
+      (entry) =>
+        entry.isFile() && (entry.name === "page.js" || entry.name === "page.jsx" || entry.name === "page.ts" || entry.name === "page.tsx")
+    );
+
+    if (hasPageFile) {
+      const relative = path.relative(appDir, dirPath).replace(/\\/g, "/");
+      const route = relative ? `/${relative}` : "/";
+      if (shouldIncludeRoute(route)) {
+        routes.add(route);
+      }
+    }
+
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      walk(path.join(dirPath, entry.name));
+    }
+  }
+
+  try {
+    walk(appDir);
+    return Array.from(routes).sort();
   } catch (_error) {
     return [];
   }
@@ -101,6 +150,8 @@ function buildEntry(pathname, { priority = 0.6, changeFrequency = "weekly", last
 export default function sitemap() {
   const now = new Date().toISOString();
 
+  const discoveredRoutes = readStaticAppRoutes();
+
   const staticEntries = STATIC_ROUTES.map((route) =>
     buildEntry(route, {
       priority: route === "/" ? 1.0 : 0.6,
@@ -141,7 +192,16 @@ export default function sitemap() {
     })
   );
 
-  return [
+  const discoveredEntries = discoveredRoutes.map((route) =>
+    buildEntry(route, {
+      priority: route === "/" ? 1.0 : 0.6,
+      changeFrequency: route === "/" ? "daily" : "weekly",
+      lastModified: now,
+    })
+  );
+
+  const entries = [
+    ...discoveredEntries,
     ...staticEntries,
     ...rootNumberEntries,
     ...shareEntries,
@@ -149,4 +209,11 @@ export default function sitemap() {
     ...tarotPageEntries,
     // admin/user detail entries intentionally omitted
   ];
+
+  const dedupedByUrl = new Map();
+  for (const entry of entries) {
+    dedupedByUrl.set(entry.url, entry);
+  }
+
+  return Array.from(dedupedByUrl.values());
 }
