@@ -219,15 +219,15 @@ export const CASE_STUDY_DATA = {
     intro:
       "This dedicated page expands Gandhi's 6th-house style example from the Ari Bhava guide and focuses on service, disciplined resistance, and ethical endurance.",
     historicalAnchor:
-      "Mahatma Gandhi's public life is often used as a reference for non-reactive conflict strategy, disciplined routine, and duty-first service under sustained pressure.",
+      "Mahatma Gandhi's public life is often used as a reference for non-reactive conflict strategy, disciplined routine, and duty-first service under sustained pressure. In 6th-house interpretation this is commonly read through Saturn-like restraint, Venus-like ethics/civility, and Mars energy redirected into controlled action rather than reactive conflict.",
     timingPoints: [
-      "Service emphasis: 6th-house maturity appears through duty-led daily action rather than status display.",
-      "Conflict logic: opposition is handled through structure, restraint, and repeatable method.",
-      "Resilience layer: progress comes from long-horizon endurance under pressure.",
-      "Method note: 6th-house outcomes are judged by routine behavior, not one-time events.",
+      "Service emphasis: stronger Venus/Mercury signatures can express as civility, negotiation, and service-first execution in daily conflict zones.",
+      "Conflict logic: disciplined Saturn plus directed Mars often gives structure, restraint, and repeatable tactical response.",
+      "Resilience layer: Sun confidence improves through Saturn-style routine and duty under pressure, a practical Ari-Bhava maturation pattern.",
+      "Method note: validate with dasha/transit activation of 6th lord, Mars, Saturn, and Rahu/Ketu before final prediction.",
     ],
     notes:
-      "Use this case to understand how Ari Bhava can express as controlled struggle and practical service instead of impulsive confrontation.",
+      "Use this case to understand how Ari Bhava can express as controlled struggle and practical service instead of impulsive confrontation; planet-level judgment should include Mars-Saturn handling style, Venus ethics, and condition of the 6th lord.",
     images: [
       "https://upload.wikimedia.org/wikipedia/commons/d/d1/Portrait_Gandhi.jpg",
       "https://upload.wikimedia.org/wikipedia/commons/7/70/Gandhi_smiling_R.jpg",
@@ -249,15 +249,15 @@ export const CASE_STUDY_DATA = {
     intro:
       "This case page expands Nightingale's example from the Ari Bhava guide and focuses on practical healing, system discipline, and service execution.",
     historicalAnchor:
-      "Florence Nightingale's work in nursing reform is used as a classic 6th-house service model where routine, health duty, and method transformed outcomes.",
+      "Florence Nightingale's work in nursing reform is used as a classic 6th-house service model where routine, health duty, and method transformed outcomes. This pattern is frequently read through Moon care-orientation, Mercury systems thinking, and Saturn discipline in daily service.",
     timingPoints: [
-      "Health axis: 6th-house strength is seen in disease-control and practical recovery systems.",
-      "Service axis: duty-based work under stress is prioritized over recognition.",
-      "Routine axis: repeated disciplined action creates long-term impact.",
-      "Method note: Ari Bhava prediction improves when behavior and work ethic are included.",
+      "Health axis: Moon and Mercury involvement can improve diagnosis-to-routine conversion and practical recovery systems.",
+      "Service axis: Saturn in strength supports duty-based work under stress, often with low ego display and high consistency.",
+      "Routine axis: Mars applied through method (not aggression) helps execution speed in crisis-care environments.",
+      "Method note: check 6th lord, Moon, Mercury, Saturn, and transit triggers before concluding service/health outcomes.",
     ],
     notes:
-      "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline.",
+      "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline with explicit Moon-Mercury-Saturn emphasis.",
     images: [
       "https://upload.wikimedia.org/wikipedia/commons/a/a9/Florence_Nightingale%2C_by_Henry_Hering_%28cropped%29.jpg",
       "https://upload.wikimedia.org/wikipedia/commons/0/08/Florence_Nightingale_%281820-1910%29_-_Project_Gutenberg_eText_13103.jpg",
@@ -279,15 +279,15 @@ export const CASE_STUDY_DATA = {
     intro:
       "This dedicated case expands Mandela's Ari Bhava example with focus on conflict endurance, legal pressure, and disciplined long-horizon strategy.",
     historicalAnchor:
-      "Nelson Mandela's life is studied as a 6th-house adversity arc: prolonged struggle, institutional conflict, and victory through resilient ethical discipline.",
+      "Nelson Mandela's life is studied as a 6th-house adversity arc: prolonged struggle, institutional conflict, and victory through resilient ethical discipline. In planetary terms, this is often mapped through strong Saturn endurance, Mars courage under pressure, and Sun recovery of authority after prolonged resistance.",
     timingPoints: [
-      "Litigation theme: 6th-house legal and institutional pressure is central to interpretation.",
-      "Enemy-pressure theme: resilience is built through structure and patience under stress.",
-      "Duty theme: hardship is transformed into service-oriented leadership.",
-      "Method note: Ari Bhava outcomes are strongest when endurance and ethics combine.",
+      "Litigation theme: Rahu/Ketu and Saturn activation often correlate with institutional/legal pressure phases in 6th-house stories.",
+      "Enemy-pressure theme: Mars drive plus Saturn patience builds durable resistance under stress.",
+      "Duty theme: Sun-Jupiter support can convert hardship into principled leadership and social duty.",
+      "Method note: finalize only after checking 6th lord condition, Saturn/Mars balance, nodal transit, and dasha timing.",
     ],
     notes:
-      "Use this case as a model for reading 6th-house struggle as strategic development rather than pure suffering.",
+      "Use this case as a model for reading 6th-house struggle as strategic development rather than pure suffering, with explicit Saturn-Mars-Sun-Jupiter calibration.",
     images: [
       "https://upload.wikimedia.org/wikipedia/commons/0/02/Nelson_Mandela_1994.jpg",
       "https://upload.wikimedia.org/wikipedia/commons/6/62/Nelson_Mandela-2008_%28edit%29.jpg",

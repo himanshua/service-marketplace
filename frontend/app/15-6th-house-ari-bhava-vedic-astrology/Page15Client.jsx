@@ -483,6 +483,39 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
             <li>Validate with real-life behavior: routine, discipline, and service mindset.</li>
           </ul>
         </HomeRow>
+
+        <HomeRow
+          id="yoga-neech-bhanga-sun-libra"
+          imgSrc="/images/ari1.png"
+          imgAlt="Neecha Bhanga pattern for Sun in Libra lagna via Venus in 6th"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Yoga Note: Neecha Bhanga for Sun in Libra Lagna Through Exalted Venus in 6th</h2>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            In <strong>Tula (Libra) lagna</strong>, the <strong>Sun is debilitated</strong> in Libra.
+            A practical cancellation pattern can appear when <strong>Venus is exalted in the 6th house</strong>
+            (Pisces), giving strong support through service, discipline, and problem-solving power.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>
+              <strong>Why this matters in Bhava 6:</strong> exalted Venus in the 6th can strengthen practical execution,
+              health/service orientation, and conflict management capacity.
+            </li>
+            <li>
+              <strong>Cancellation effect:</strong> weakened Sun expression (confidence/authority issues) can improve over time
+              through disciplined work, duty, and visible competence.
+            </li>
+            <li>
+              <strong>Result pattern:</strong> reputation rises after struggle, especially in service-driven professions,
+              advisory roles, and structured environments.
+            </li>
+            <li>
+              <strong>Important:</strong> confirm full-chart support (Sun strength, Venus dignity, aspects, dasha, and transit)
+              before final prediction.
+            </li>
+          </ul>
+        </HomeRow>
       </div>
     </main>
   );
