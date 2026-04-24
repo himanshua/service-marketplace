@@ -3,6 +3,76 @@ import { useEffect } from "react";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 let turnstileScriptPromise = null;
+const DEVICE_ID_KEY = "visitor_device_id";
+const DEVICE_ID_COOKIE = "visitor_device_id";
+
+function readCookie(name) {
+  try {
+    if (typeof document === "undefined") return "";
+    const cookies = String(document.cookie || "").split(";");
+    for (const c of cookies) {
+      const [k, ...rest] = c.split("=");
+      if (String(k || "").trim() === name) {
+        return decodeURIComponent(rest.join("=") || "");
+      }
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+function writeCookie(name, value, maxAgeSeconds) {
+  try {
+    if (typeof document === "undefined") return;
+    document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAgeSeconds}; SameSite=Lax`;
+  } catch {
+    // ignore
+  }
+}
+
+function getOrCreateStableDeviceId() {
+  let deviceId = "";
+
+  try {
+    deviceId = localStorage.getItem(DEVICE_ID_KEY) || "";
+  } catch {
+    // ignore
+  }
+
+  if (!deviceId) deviceId = readCookie(DEVICE_ID_COOKIE);
+
+  if (!deviceId) {
+    try {
+      deviceId = sessionStorage.getItem(DEVICE_ID_KEY) || "";
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!deviceId) {
+    deviceId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  try {
+    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+  } catch {
+    // ignore
+  }
+
+  try {
+    sessionStorage.setItem(DEVICE_ID_KEY, deviceId);
+  } catch {
+    // ignore
+  }
+
+  // Keep one-year cookie fallback for restrictive storage environments.
+  writeCookie(DEVICE_ID_COOKIE, deviceId, 365 * 24 * 60 * 60);
+  return deviceId;
+}
 
 function ensureTurnstileScript() {
   if (typeof window === "undefined") return Promise.resolve(null);
@@ -187,13 +257,7 @@ export default function ClientVisitLogger() {
           }
         };
 
-        const key = 'visitor_device_id';
-        let deviceId = null;
-        try { deviceId = localStorage.getItem(key); } catch (e) {}
-        if (!deviceId) {
-          deviceId = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2,9)}`;
-          try { localStorage.setItem(key, deviceId); } catch (e) {}
-        }
+        const deviceId = getOrCreateStableDeviceId();
 
         const ua = navigator.userAgent || '';
         const platform = navigator.platform || '';
