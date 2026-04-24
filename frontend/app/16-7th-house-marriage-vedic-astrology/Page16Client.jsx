@@ -448,7 +448,7 @@ export default function Page16Client() {
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               Read the full breakdown here:{" "}
               <a
-                href="/margaret-thatcher-marriage-timing-vedic-astrology"
+                href="/case-study/margaret-thatcher-marriage-timing-vedic-astrology"
                 target="_self"
                 rel="noopener noreferrer"
               >
@@ -602,6 +602,13 @@ export default function Page16Client() {
             <p>
               <strong>Queen Elizabeth II</strong> (UK’s longest-reigning monarch, married Prince Philip in 1947) is a classic example of 7th from Moon activation. She married during her <strong>Venus dasha</strong>, with strong 7th house factors from the Moon and Navamsa chart.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Full case page:{" "}
+              <a href="/case-study/queen-elizabeth-ii-marriage-timing-vedic-astrology" target="_self" rel="noopener noreferrer">
+                Queen Elizabeth II Marriage Timing Case Study
+              </a>
+              .
+            </p>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during her <strong>Venus</strong> period, a classic marriage-supporting dasha, with Venus influencing the 7th from Moon.
@@ -635,6 +642,13 @@ export default function Page16Client() {
             <p>
               <strong>Jawaharlal Nehru</strong> (India’s first Prime Minister, married Kamala Nehru in 1916) is a strong example of 7th from Moon activation. He married during a <strong>Venus/Rahu dasha</strong>, with clear 7th house triggers from the Moon.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Full case page:{" "}
+              <a href="/case-study/jawaharlal-nehru-marriage-timing-vedic-astrology" target="_self" rel="noopener noreferrer">
+                Jawaharlal Nehru Marriage Timing Case Study
+              </a>
+              .
+            </p>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during a <strong>Venus/Rahu</strong> period, with Venus and Rahu influencing the 7th from Moon.
@@ -667,6 +681,13 @@ export default function Page16Client() {
             <h2>Case Study: John F. Kennedy’s Marriage Timing</h2>
             <p>
               <strong>John F. Kennedy</strong> (35th President of the USA, married Jacqueline Kennedy in 1953) is a notable example of 7th from Moon activation. He married during his <strong>Venus dasha</strong>, with strong 7th house factors from the Moon and Navamsa chart.
+            </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Full case page:{" "}
+              <a href="/case-study/john-f-kennedy-marriage-timing-vedic-astrology" target="_self" rel="noopener noreferrer">
+                John F. Kennedy Marriage Timing Case Study
+              </a>
+              .
             </p>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
@@ -791,6 +812,13 @@ export default function Page16Client() {
             <p>
               <strong>Barack Obama</strong> (44th President of the USA, married Michelle Obama in 1992) is used here as a modern teaching example for 7th from Moon marriage timing logic.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Full case page:{" "}
+              <a href="/case-study/barack-obama-marriage-timing-vedic-astrology" target="_self" rel="noopener noreferrer">
+                Barack Obama Marriage Timing Case Study
+              </a>
+              .
+            </p>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Timing Model:</strong> marriage windows are judged through 7th-from-Moon activation plus supportive Venus-linked periods.
@@ -824,6 +852,13 @@ export default function Page16Client() {
             <p>
               <strong>Ronald Reagan</strong> (40th President of the USA, married Nancy Reagan in 1952) is a useful case for studying 7th-from-Moon triggers in a second-marriage context.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Full case page:{" "}
+              <a href="/case-study/ronald-reagan-marriage-timing-vedic-astrology" target="_self" rel="noopener noreferrer">
+                Ronald Reagan Marriage Timing Case Study
+              </a>
+              .
+            </p>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Logic:</strong> Venus and partnership-linked sub-periods are prioritized in second-marriage timing.
@@ -856,6 +891,13 @@ export default function Page16Client() {
             <h2>Case Study: Bill Clinton’s Marriage Timing</h2>
             <p>
               <strong>Bill Clinton</strong> (42nd President of the USA, married Hillary Rodham in 1975) is another public case for 7th-from-Moon marriage timing analysis.
+            </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Full case page:{" "}
+              <a href="/case-study/bill-clinton-marriage-timing-vedic-astrology" target="_self" rel="noopener noreferrer">
+                Bill Clinton Marriage Timing Case Study
+              </a>
+              .
             </p>
             <ul style={{ marginLeft: 20, color: '#1f2a44', lineHeight: 1.6 }}>
               <li>

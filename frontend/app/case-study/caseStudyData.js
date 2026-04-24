@@ -1,0 +1,212 @@
+export const CASE_STUDY_DATA = {
+  margaret: {
+    slug: "margaret-thatcher-marriage-timing-vedic-astrology",
+    title: "Margaret Thatcher Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Detailed Vedic astrology case study of Margaret Thatcher marriage timing with dasha-transit synthesis, Navamsa checks, and practical timing filters.",
+    h1: "Margaret Thatcher Marriage Timing: Focused Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/margaret-thatcher-marriage-timing-vedic-astrology",
+    intro:
+      "This dedicated page expands the Margaret Thatcher example from the 7th house guide. It is built for focused search intent around this specific marriage-timing case.",
+    historicalAnchor:
+      "Margaret Thatcher married Denis Thatcher on 13 December 1951. In Vedic timing practice, this is used as a clean validation date to test dasha, transit, and divisional convergence.",
+    timingPoints: [
+      "Dasha sequence: marriage-supporting periods are prioritized, with Venus-linked windows examined first.",
+      "Transit confirmation: 7th-house and Venus-sensitive triggers are checked near the event window.",
+      "Navamsa (D9) support: divisional alignment helps separate attraction from formal commitment.",
+      "Convergence rule: multiple layers should agree before concluding timing.",
+    ],
+    notes:
+      "This is used as a timing-method benchmark, not celebrity summary content. The goal is to test method discipline against a known event date.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/3/3d/Margaret_Thatcher_stock_portrait_%28cropped%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/b/be/Denis_Thatcher_%28cropped%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/c/cf/Denis_and_Margaret_Thatcher.jpg",
+    ],
+    imageAlts: [
+      "Margaret Thatcher portrait",
+      "Denis Thatcher portrait",
+      "Margaret and Denis Thatcher together",
+    ],
+  },
+  elizabeth: {
+    slug: "queen-elizabeth-ii-marriage-timing-vedic-astrology",
+    title: "Queen Elizabeth II Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Focused Vedic astrology case study of Queen Elizabeth II marriage timing with 7th-from-Moon and Venus-period logic.",
+    h1: "Queen Elizabeth II Marriage Timing: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/queen-elizabeth-ii-marriage-timing-vedic-astrology",
+    intro:
+      "This case study expands the Queen Elizabeth II reference from the main 7th-house guide using the same convergence method.",
+    historicalAnchor:
+      "Queen Elizabeth II married Prince Philip in 1947. This event window is used to validate Venus-period and 7th-from-Moon timing logic.",
+    timingPoints: [
+      "Dasha sequence: Venus period activation is treated as a major marriage-supporting signal.",
+      "Transit layer: 7th-house triggers from Moon are checked around the event date.",
+      "Navamsa validation: D9 support is used to confirm formal partnership potential.",
+      "Method note: this case shows why Moon-based relationship logic remains important.",
+    ],
+    notes:
+      "The value of this case is methodological: using a known public marriage event to test whether the model was aligned before the event occurred.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/1/11/Queen_Elizabeth_II_official_portrait_for_1959_tour_%28retouched%29_%28cropped%29_%283-to-4_aspect_ratio%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/e/e2/Duke_of_Edinburgh_33_Allan_Warren.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/6/6b/Princess_Elizabeth_and_Duke_of_Edinburgh_wedding_portrait.jpg",
+    ],
+    imageAlts: [
+      "Queen Elizabeth II portrait",
+      "Prince Philip portrait",
+      "Queen Elizabeth II and Prince Philip together",
+    ],
+  },
+  nehru: {
+    slug: "jawaharlal-nehru-marriage-timing-vedic-astrology",
+    title: "Jawaharlal Nehru Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Jawaharlal Nehru marriage timing with Venus-Rahu period and 7th-from-Moon triggers.",
+    h1: "Jawaharlal Nehru Marriage Timing: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/jawaharlal-nehru-marriage-timing-vedic-astrology",
+    intro:
+      "This page gives a focused reading of the Jawaharlal Nehru marriage example using dasha-transit-divisional convergence.",
+    historicalAnchor:
+      "Jawaharlal Nehru married Kamala Nehru in 1916. This case is useful for testing Venus/Rahu and nodal trigger logic.",
+    timingPoints: [
+      "Dasha sequence: Venus/Rahu type windows are reviewed as relationship activation periods.",
+      "Transit layer: Moon-based 7th-house triggers are checked near marriage manifestation.",
+      "Navamsa support: divisional factors help confirm formal commitment windows.",
+      "Method note: nodal triggers can accelerate visible relationship events.",
+    ],
+    notes:
+      "This case is especially useful for understanding how nodal emphasis can still require structural support from other timing layers.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/a/ac/Portrait_of_Jawaharlal_Nehru.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/9/9e/Kamala_Nehru_4cr.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/2/2c/Kamala_and_Jawaharlal_Nehru_1916.jpg",
+    ],
+    imageAlts: [
+      "Jawaharlal Nehru portrait",
+      "Kamala Nehru portrait",
+      "Jawaharlal and Kamala Nehru together",
+    ],
+  },
+  jfk: {
+    slug: "john-f-kennedy-marriage-timing-vedic-astrology",
+    title: "John F. Kennedy Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of John F. Kennedy marriage timing with Venus period and Moon-based partnership triggers.",
+    h1: "John F. Kennedy Marriage Timing: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/john-f-kennedy-marriage-timing-vedic-astrology",
+    intro:
+      "This focused JFK case page isolates marriage-timing logic from the broader 7th-house guide.",
+    historicalAnchor:
+      "John F. Kennedy married Jacqueline Kennedy in 1953. The event is used as a public benchmark for Venus-led marriage windows.",
+    timingPoints: [
+      "Dasha sequence: Venus-period activation is treated as a primary marriage indicator.",
+      "Transit layer: Moon-based partnership triggers are examined around event timing.",
+      "Navamsa support: D9 alignment is used to assess durability and formalization.",
+      "Method note: convergence across layers improves timing confidence.",
+    ],
+    notes:
+      "The objective is not biography ranking; it is practical timing validation against known marriage dates.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/7/79/Jackie_Kennedy_Color_Portrait_%283x4_cropped%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/5/5e/John_and_Jacqueline_Kennedy_27_March_1963.jpg",
+    ],
+    imageAlts: [
+      "John F. Kennedy portrait",
+      "Jacqueline Kennedy portrait",
+      "John and Jacqueline Kennedy together",
+    ],
+  },
+  obama: {
+    slug: "barack-obama-marriage-timing-vedic-astrology",
+    title: "Barack Obama Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Barack Obama marriage timing using Moon-based partnership logic and convergence validation.",
+    h1: "Barack Obama Marriage Timing: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/barack-obama-marriage-timing-vedic-astrology",
+    intro:
+      "This page expands the Barack Obama marriage case into a dedicated method-focused reading.",
+    historicalAnchor:
+      "Barack Obama married Michelle Obama in 1992. This is used as a modern reference for convergence-style marriage timing.",
+    timingPoints: [
+      "Timing model: 7th-from-Moon activation is paired with Venus-supporting windows.",
+      "Transit layer: nodal and benefic contact points are reviewed as event triggers.",
+      "Divisional check: D9 support is required before final timing confidence.",
+      "Method note: public-profile charts still require the same multi-layer discipline.",
+    ],
+    notes:
+      "This case helps demonstrate that modern examples are best read through synthesis rather than one-factor shortcuts.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/4/4b/Michelle_Obama_2013_official_portrait.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/8/81/Barack_Michelle.jpg",
+    ],
+    imageAlts: [
+      "Barack Obama portrait",
+      "Michelle Obama portrait",
+      "Barack and Michelle Obama together",
+    ],
+  },
+  reagan: {
+    slug: "ronald-reagan-marriage-timing-vedic-astrology",
+    title: "Ronald Reagan Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Ronald Reagan marriage timing with second-marriage timing considerations.",
+    h1: "Ronald Reagan Marriage Timing: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/ronald-reagan-marriage-timing-vedic-astrology",
+    intro:
+      "This focused page expands the Ronald Reagan example with stricter second-marriage timing filters.",
+    historicalAnchor:
+      "Ronald Reagan married Nancy Reagan in 1952. This case is useful for checking second-marriage reliability logic.",
+    timingPoints: [
+      "Dasha logic: Venus and partnership-linked sub-periods are prioritized.",
+      "Transit layer: nodal or Jupiter contact to Moon-related partnership points is reviewed.",
+      "Navamsa support: D9 helps separate temporary momentum from stable outcomes.",
+      "Method note: second marriages need stricter convergence discipline.",
+    ],
+    notes:
+      "This case improves practical calibration where relationship history requires higher confirmation thresholds.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/1/16/Official_Portrait_of_President_Reagan_1981.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/1/18/Nancy_Reagan.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/9/93/Ronald_and_Nancy_Reagan_NASA_1982.jpg",
+    ],
+    imageAlts: [
+      "Ronald Reagan portrait",
+      "Nancy Reagan portrait",
+      "Ronald and Nancy Reagan together",
+    ],
+  },
+  clinton: {
+    slug: "bill-clinton-marriage-timing-vedic-astrology",
+    title: "Bill Clinton Marriage Timing Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Bill Clinton marriage timing with dasha, transit, and Navamsa convergence filters.",
+    h1: "Bill Clinton Marriage Timing: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/bill-clinton-marriage-timing-vedic-astrology",
+    intro:
+      "This case page isolates the Bill Clinton example into a dedicated reading for clearer search intent and methodology.",
+    historicalAnchor:
+      "Bill Clinton married Hillary Rodham in 1975. This public event is used to validate convergence timing logic.",
+    timingPoints: [
+      "Dasha lens: Venus-linked and relationship-significator periods are primary windows.",
+      "Transit lens: Moon-based partnership-house confirmation is reviewed.",
+      "Divisional lens: D9 support is used to test durability and formalization.",
+      "Method note: timing confidence increases when all three lenses agree.",
+    ],
+    notes:
+      "The purpose is to show consistent timing methodology across different public examples rather than one-off interpretation.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/5/50/Bill_Clinton_%28cropped_4%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/e/ec/Hillary_Clinton_by_Gage_Skidmore_4_%28cropped%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/f/fd/Hillary_and_Bill_Clinton_in_2006.jpg",
+    ],
+    imageAlts: [
+      "Bill Clinton portrait",
+      "Hillary Clinton portrait",
+      "Bill and Hillary Clinton together",
+    ],
+  },
+};
