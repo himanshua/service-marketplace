@@ -714,8 +714,41 @@ export async function GET(request) {
       .catch(() => 0);
 
     const uniqueDevicesLast24h = await col
-      .distinct("deviceId", { ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now }, deviceId: { $ne: null } })
-      .then((ids) => (Array.isArray(ids) ? ids.filter(Boolean).length : 0))
+      .find(
+        { ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now } },
+        {
+          projection: {
+            deviceId: 1,
+            ip: 1,
+            userAgent: 1,
+            platform: 1,
+            timezone: 1,
+          },
+        }
+      )
+      .sort({ createdAt: -1 })
+      .limit(5000)
+      .toArray()
+      .then((rows) => {
+        const ids = new Set();
+        for (const row of Array.isArray(rows) ? rows : []) {
+          const normalizedId = normalizeDeviceId(row?.deviceId);
+          if (normalizedId) {
+            ids.add(`id:${normalizedId}`);
+            continue;
+          }
+
+          // Fallback identity for restrictive environments where storage-based
+          // deviceId can be unavailable/churn: stable browser fingerprint bucket.
+          const ip = asTrimmedString(row?.ip).toLowerCase();
+          const ua = asTrimmedString(row?.userAgent).toLowerCase();
+          const platform = asTrimmedString(row?.platform).toLowerCase();
+          const timezone = asTrimmedString(row?.timezone).toLowerCase();
+          const fallback = `${ip}|${ua}|${platform}|${timezone}`;
+          if (fallback !== "|||") ids.add(`fp:${fallback}`);
+        }
+        return ids.size;
+      })
       .catch(() => 0);
 
     // Location counts (based on the recent window)
