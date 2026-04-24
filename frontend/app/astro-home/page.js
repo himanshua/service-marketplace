@@ -20,8 +20,16 @@ export const metadata = {
 
 export default function AstroHomePage() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <PageClient />
-    </Suspense>
+    <>
+      <p style={{ margin: "8px 16px", fontSize: "0.95rem" }}>
+        Popular reading: {" "}
+        <a href="/16-7th-house-marriage-vedic-astrology">
+          7th House Marriage Timing (Vedic Astrology)
+        </a>
+      </p>
+      <Suspense fallback={<div>Loading...</div>}>
+        <PageClient />
+      </Suspense>
+    </>
   );
 }
