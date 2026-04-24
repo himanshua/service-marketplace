@@ -1,6 +1,6 @@
 import "../globals.css";
 import "../profile/profile.css";
-import Page16Client from "../16/Page16Client";
+import Page16Client from "./Page16Client";
 
 export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
