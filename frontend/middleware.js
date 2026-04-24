@@ -35,6 +35,13 @@ const PATH_SUBDOMAIN_MAP = {
 };
 
 const ASTRO_NUMBER_ROUTE_REGEX = /^\/(1|10|11|12|13|14|15|16|17|18|19|20)$/;
+const CANONICAL_ASTRO_16_PATH = "/16-7th-house-marriage-vedic-astrology";
+const ASTRO_16_ALIASES = new Set([
+  "/16",
+  "/7th-house-marriage-vedic-astrology",
+  "/7th-house-marriage-timing-vedic-astrology",
+  "/16-7th-house-marriage-timing-vedic-astrology",
+]);
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
 
@@ -100,6 +107,15 @@ export function middleware(request) {
   const subdomain = getSubdomain(host);
   const refererHost = parseRefererHost(request.headers.get("referer"));
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
+
+  if (ASTRO_16_ALIASES.has(pathname)) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    target.host = "astro.aheadterra.com";
+    target.pathname = CANONICAL_ASTRO_16_PATH;
+    target.search = "";
+    return NextResponse.redirect(target, 308);
+  }
 
   if (
     subdomain &&
