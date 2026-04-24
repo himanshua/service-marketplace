@@ -1,5 +1,6 @@
 import "../globals.css";
 import "../profile/profile.css";
+import { HomeRow } from "../components/HomeRow";
 
 export default function CaseStudyPageTemplate({ data }) {
   const jsonLd = {
@@ -24,50 +25,45 @@ export default function CaseStudyPageTemplate({ data }) {
   return (
     <main className="profile-main home-main">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="home-container" style={{ flexDirection: "column", gap: 20, padding: "20px" }}>
-        <h1>{data.h1}</h1>
-        <p style={{ color: "#274153", lineHeight: 1.7 }}>{data.intro}</p>
-
-        <section style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-          <img
-            src={data.images[0]}
-            alt={data.imageAlts[0]}
-            style={{ width: "min(280px, 100%)", borderRadius: 12, background: "#fff" }}
-          />
-          <img
-            src={data.images[1]}
-            alt={data.imageAlts[1]}
-            style={{ width: "min(280px, 100%)", borderRadius: 12, background: "#fff" }}
-          />
-          <img
-            src={data.images[2]}
-            alt={data.imageAlts[2]}
-            style={{ width: "min(560px, 100%)", borderRadius: 12, background: "#fff" }}
-          />
-        </section>
-
-        <section>
+      <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+        <HomeRow
+          id={`${data.slug}-section-1`}
+          imgSrc={data.images[0]}
+          imgAlt={data.imageAlts[0]}
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain", background: "#fff" }}
+        >
+          <h1>{data.h1}</h1>
+          <p style={{ color: "#274153", lineHeight: 1.7 }}>{data.intro}</p>
           <h2>Historical Anchor</h2>
-          <p style={{ color: "#274153", lineHeight: 1.7 }}>
-            {data.historicalAnchor}
-          </p>
-        </section>
+          <p style={{ color: "#274153", lineHeight: 1.7 }}>{data.historicalAnchor}</p>
+        </HomeRow>
 
-        <section>
+        <HomeRow
+          id={`${data.slug}-section-2`}
+          imgSrc={data.images[1]}
+          imgAlt={data.imageAlts[1]}
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain", background: "#fff" }}
+        >
           <h2>Timing Logic Used</h2>
           <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.7 }}>
             {data.timingPoints.map((point) => (
               <li key={point}>{point}</li>
             ))}
           </ul>
-        </section>
+        </HomeRow>
 
-        <section>
+        <HomeRow
+          id={`${data.slug}-section-3`}
+          imgSrc={data.images[2]}
+          imgAlt={data.imageAlts[2]}
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain", background: "#fff" }}
+        >
           <h2>Interpretation Notes</h2>
           <p style={{ color: "#274153", lineHeight: 1.7 }}>{data.notes}</p>
-        </section>
 
-        <section>
           <h2>Related Reading</h2>
           <p>
             Return to the main guide:{" "}
@@ -75,7 +71,7 @@ export default function CaseStudyPageTemplate({ data }) {
               7th House Marriage Timing (Saptam Bhava)
             </a>
           </p>
-        </section>
+        </HomeRow>
       </div>
     </main>
   );

@@ -332,13 +332,13 @@ export const CASE_STUDY_DATA = {
       "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline with explicit Moon-Mercury-Saturn emphasis.",
     images: [
       "https://upload.wikimedia.org/wikipedia/commons/a/a9/Florence_Nightingale%2C_by_Henry_Hering_%28cropped%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/0/08/Florence_Nightingale_%281820-1910%29_-_Project_Gutenberg_eText_13103.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/3/3f/Florence_Nightingale._Coloured_lithograph._Wellcome_V0026335.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/9/95/Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/6/6d/Florence_Nightingale%2C_c._1858%2C_by_Goodman.jpg",
     ],
     imageAlts: [
       "Florence Nightingale portrait",
       "Florence Nightingale historical portrait",
-      "Florence Nightingale lithograph",
+      "Florence Nightingale 1858 portrait",
     ],
   },
   mandela: {
