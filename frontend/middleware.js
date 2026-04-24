@@ -42,6 +42,12 @@ const ASTRO_16_ALIASES = new Set([
   "/7th-house-marriage-timing-vedic-astrology",
   "/16-7th-house-marriage-timing-vedic-astrology",
 ]);
+const CANONICAL_ASTRO_15_PATH = "/15-6th-house-ari-bhava-vedic-astrology";
+const ASTRO_15_ALIASES = new Set([
+  "/15",
+  "/ari-bhava",
+  "/ari-bhava-meaning-6th-house-vedic-astrology",
+]);
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
 
@@ -113,6 +119,15 @@ export function middleware(request) {
     target.protocol = "https:";
     target.host = "astro.aheadterra.com";
     target.pathname = CANONICAL_ASTRO_16_PATH;
+    target.search = "";
+    return NextResponse.redirect(target, 308);
+  }
+
+  if (ASTRO_15_ALIASES.has(pathname)) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    target.host = "astro.aheadterra.com";
+    target.pathname = CANONICAL_ASTRO_15_PATH;
     target.search = "";
     return NextResponse.redirect(target, 308);
   }

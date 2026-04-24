@@ -62,6 +62,23 @@ function checkAndRecordVisitorRate(ip) {
   return true;
 }
 
+function buildDeviceFingerprint(payload) {
+  try {
+    const ip = asTrimmedString(payload?.ip).toLowerCase();
+    const ua = asTrimmedString(payload?.userAgent).toLowerCase();
+    const platform = asTrimmedString(payload?.platform).toLowerCase();
+    const timezone = asTrimmedString(payload?.timezone).toLowerCase();
+    const language = Array.isArray(payload?.languages)
+      ? asTrimmedString(payload.languages[0]).toLowerCase()
+      : "";
+
+    if (!ip || !ua) return "";
+    return `${ip}|${ua}|${platform}|${timezone}|${language}`;
+  } catch {
+    return "";
+  }
+}
+
 function isLikelyHumanBrowserUA(userAgent) {
   const ua = asTrimmedString(userAgent).toLowerCase();
   if (!ua) return false;
@@ -478,6 +495,9 @@ export async function POST(request) {
       },
     };
 
+    const serverDeviceFingerprint = buildDeviceFingerprint(payload);
+    if (serverDeviceFingerprint) payload.deviceFingerprint = serverDeviceFingerprint;
+
     const excludedDeviceIds = getExcludedDeviceIdsSet();
     const excludedUserAgents = getExcludedUserAgentTerms();
     const normalizedDeviceId = normalizeDeviceId(payload.deviceId);
@@ -494,11 +514,15 @@ export async function POST(request) {
     }
 
     // Avoid over-counting the same device repeatedly in a short window.
-    if (payload.deviceId && Number.isFinite(VISITOR_DEVICE_COOLDOWN_MS) && VISITOR_DEVICE_COOLDOWN_MS > 0) {
+    if ((payload.deviceId || payload.deviceFingerprint) && Number.isFinite(VISITOR_DEVICE_COOLDOWN_MS) && VISITOR_DEVICE_COOLDOWN_MS > 0) {
       const recentCutoff = new Date(Date.now() - VISITOR_DEVICE_COOLDOWN_MS);
+      const cooldownIdentityOr = [];
+      if (payload.deviceId) cooldownIdentityOr.push({ deviceId: payload.deviceId });
+      if (payload.deviceFingerprint) cooldownIdentityOr.push({ deviceFingerprint: payload.deviceFingerprint });
+
       const recentSameDevice = await col.findOne(
         {
-          deviceId: payload.deviceId,
+          ...(cooldownIdentityOr.length ? { $or: cooldownIdentityOr } : {}),
           createdAt: { $gte: recentCutoff },
           isBot: { $ne: true },
         },
@@ -719,6 +743,7 @@ export async function GET(request) {
         {
           projection: {
             deviceId: 1,
+            deviceFingerprint: 1,
             ip: 1,
             userAgent: 1,
             platform: 1,
@@ -732,6 +757,12 @@ export async function GET(request) {
       .then((rows) => {
         const ids = new Set();
         for (const row of Array.isArray(rows) ? rows : []) {
+          const fingerprint = asTrimmedString(row?.deviceFingerprint).toLowerCase();
+          if (fingerprint) {
+            ids.add(`fp:${fingerprint}`);
+            continue;
+          }
+
           const normalizedId = normalizeDeviceId(row?.deviceId);
           if (normalizedId) {
             ids.add(`id:${normalizedId}`);

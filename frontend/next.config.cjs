@@ -13,6 +13,21 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/15',
+        destination: '/15-6th-house-ari-bhava-vedic-astrology',
+        permanent: true,
+      },
+      {
+        source: '/ari-bhava',
+        destination: '/15-6th-house-ari-bhava-vedic-astrology',
+        permanent: true,
+      },
+      {
+        source: '/ari-bhava-meaning-6th-house-vedic-astrology',
+        destination: '/15-6th-house-ari-bhava-vedic-astrology',
+        permanent: true,
+      },
+      {
         source: '/16',
         destination: '/16-7th-house-marriage-vedic-astrology',
         permanent: true,

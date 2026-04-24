@@ -4,6 +4,10 @@ import path from "node:path";
 
 const BASE_URL = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
+  "/15": "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
+  "/15-6th-house-ari-bhava-vedic-astrology": "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
+  "/ari-bhava": "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
+  "/ari-bhava-meaning-6th-house-vedic-astrology": "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
   "/16": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   "/16-7th-house-marriage-vedic-astrology": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   "/astrobhai": "https://astro.aheadterra.com/astrobhai",

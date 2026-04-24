@@ -9,7 +9,7 @@ import { shareItems } from "../share/data"; // add this near top with other impo
 
 export default function Page15Client() {
   const shareChoices = ["15-house6-a", "15-house6-b"];
-  const shareBaseUrl = "https://astro.aheadterra.com/15";
+  const shareBaseUrl = "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology";
   const sharePageBase = "https://aheadterra.com/share"; // use /share/<slug> for readable links
   const shareImages = {
     "15-house6-a": {
@@ -178,7 +178,7 @@ export default function Page15Client() {
               shareBaseUrl={shareBaseUrl}
             />
 
-            <h1>Sixth House (Ari Bhava) in Astrology: षष्ठ भाव</h1>
+            <h1>Ari Bhava Meaning (6th House) in Vedic Astrology</h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
               Ari / अरि = enemy, opponent; also service, daily work, health challenges, and service-oriented duties.
             </p>
