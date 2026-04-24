@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
-  title: "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide",
+  title: "7th House Marriage Timing (Saptam Bhava): Practical Vedic Guide",
   description:
     "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Saptam Bhava guide with examples and timing framework.",
   keywords: [

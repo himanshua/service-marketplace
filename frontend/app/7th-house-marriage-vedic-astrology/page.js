@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Page() {
-  redirect("/7th-house-marriage-timing-vedic-astrology");
+  redirect("/16-7th-house-marriage-vedic-astrology");
 }

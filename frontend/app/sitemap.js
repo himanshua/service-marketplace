@@ -6,6 +6,8 @@ const BASE_URL = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
   "/16": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   "/16-7th-house-marriage-vedic-astrology": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
+  "/7th-house-marriage-vedic-astrology": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
+  "/7th-house-marriage-timing-vedic-astrology": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   "/astrobhai": "https://astro.aheadterra.com/astrobhai",
   "/tarot": "https://astro.aheadterra.com/tarot",
   "/planetpulse": "https://astro.aheadterra.com/planetpulse",
