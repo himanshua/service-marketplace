@@ -32,6 +32,11 @@ const nextConfig = {
         destination: '/16-7th-house-marriage-vedic-astrology',
         permanent: true,
       },
+      {
+        source: '/margaret-thatcher-marriage-timing-vedic-astrology',
+        destination: '/case-study/margaret-thatcher-marriage-timing-vedic-astrology',
+        permanent: true,
+      },
     ];
   },
 };
