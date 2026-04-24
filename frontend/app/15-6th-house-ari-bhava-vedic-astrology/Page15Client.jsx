@@ -324,6 +324,165 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
             <strong>Note:</strong> Malefics (Mars, Saturn, Rahu, Ketu) often perform well here, helping the native “conquer” difficulties. Benefics may struggle unless well‑placed.
           </p>
         </HomeRow>
+
+        <HomeRow
+          id="case-rama-sixth-house"
+          imgSrc="/images/Rama.JPG"
+          imgAlt="Lord Rama chart - sixth house case study"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Case Study: Lord Rama's Sixth House Endurance Pattern</h2>
+          <p>
+            This case study mirrors the Bhava 7 style: one real chart context, one practical
+            interpretation layer, and one teaching layer. Lord Rama's 6th-house themes are read
+            through enemies, duty pressure, health resilience, and disciplined response to adversity.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>
+              <strong>Conflict handling:</strong> 6th-house strength is not just about fighting enemies,
+              it is about controlled strategy under pressure.
+            </li>
+            <li>
+              <strong>Duty over comfort:</strong> strong 6th signatures often show service, sacrifice,
+              and repeated responsibility.
+            </li>
+            <li>
+              <strong>Outcome logic:</strong> victory comes from disciplined repetition, not one-time luck.
+            </li>
+            <li>
+              <strong>Teaching point:</strong> Ari Bhava matures through routine, ethics, and endurance.
+            </li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="case-mahatma-gandhi-sixth-house"
+          imgSrc="https://upload.wikimedia.org/wikipedia/commons/d/d1/Portrait_Gandhi.jpg"
+          imgAlt="Mahatma Gandhi case study for 6th house themes"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Case Study: Mahatma Gandhi - Service, Discipline, and Conflict Mastery</h2>
+          <p>
+            <strong>Mahatma Gandhi</strong> represents a strong 6th-house life pattern where struggle is
+            converted into disciplined service. Instead of reactive conflict, his framework used
+            restraint, routine, and ethical persistence to overcome opposition.
+          </p>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            Full case page: {" "}
+            <a href="/case-study/mahatma-gandhi-sixth-house-case-study-vedic-astrology" target="_self" rel="noopener noreferrer">
+              Mahatma Gandhi Sixth House Case Study
+            </a>
+            .
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li><strong>Service theme:</strong> public duty over personal comfort.</li>
+            <li><strong>Enemy theme:</strong> strategic resistance instead of impulsive aggression.</li>
+            <li><strong>Obstacle theme:</strong> repeated pressure handled through disciplined method.</li>
+            <li><strong>Teaching point:</strong> mature Ari Bhava is controlled endurance in action.</li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="case-florence-nightingale-sixth-house"
+          imgSrc="https://upload.wikimedia.org/wikipedia/commons/a/a9/Florence_Nightingale%2C_by_Henry_Hering_%28cropped%29.jpg"
+          imgAlt="Florence Nightingale case study for 6th house health and service"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Case Study: Florence Nightingale - Healing, Routine, and Seva</h2>
+          <p>
+            <strong>Florence Nightingale</strong> is a practical 6th-house model for health, service,
+            and systems improvement. Her impact came through daily discipline, clinical order,
+            and consistent work under difficult conditions.
+          </p>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            Full case page: {" "}
+            <a href="/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology" target="_self" rel="noopener noreferrer">
+              Florence Nightingale Sixth House Case Study
+            </a>
+            .
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li><strong>Health theme:</strong> disease control through practical method.</li>
+            <li><strong>Work theme:</strong> repetitive duty with high standards.</li>
+            <li><strong>Service theme:</strong> compassionate action backed by execution.</li>
+            <li><strong>Teaching point:</strong> 6th-house strength is visible in everyday discipline.</li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="case-nelson-mandela-sixth-house"
+          imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/02/Nelson_Mandela_1994.jpg"
+          imgAlt="Nelson Mandela case study for 6th house adversity and victory"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Case Study: Nelson Mandela - Adversity, Law, and Long-Horizon Victory</h2>
+          <p>
+            <strong>Nelson Mandela</strong> reflects the 6th-house arc of prolonged conflict, legal
+            pressure, and eventual moral victory through resilience. This pattern shows how Ari Bhava
+            can transform severe opposition into disciplined, strategic progress.
+          </p>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            Full case page: {" "}
+            <a href="/case-study/nelson-mandela-sixth-house-case-study-vedic-astrology" target="_self" rel="noopener noreferrer">
+              Nelson Mandela Sixth House Case Study
+            </a>
+            .
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li><strong>Litigation theme:</strong> law and institutional struggle as life battlefield.</li>
+            <li><strong>Enemy theme:</strong> pressure handled with patience and structure.</li>
+            <li><strong>Debt-to-duty theme:</strong> personal hardship converted into social responsibility.</li>
+            <li><strong>Teaching point:</strong> strong 6th-house outcomes come from endurance plus ethics.</li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="yoga-harsha"
+          imgSrc="/images/ari.png"
+          imgAlt="Harsha Yoga - 6th house strength"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Classic Yoga: Harsha Yoga (6th Lord in 6th, 8th, or 12th)</h2>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            In classical practice, <strong>Harsha Yoga</strong> is one form of Vipareeta result where
+            adversity transforms into strength. It can support resistance to enemies, problem-solving
+            ability, and recovery from disease/debt cycles when the overall chart supports it.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>Can increase resilience during litigation, workplace conflict, and competition.</li>
+            <li>Can improve recovery capacity after health or debt setbacks.</li>
+            <li>Works best when dasha and transit also support the same themes.</li>
+            <li>Should be judged with full-chart context, not as a standalone guarantee.</li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="yoga-vipareeta-raja"
+          imgSrc="/images/layout.png"
+          imgAlt="Vipareeta Raja Yoga practical checklist for 6th house"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Yoga Framework: Vipareeta Raja Yoga in 6th-House Matters</h2>
+          <p>
+            The Bhava 6 equivalent of the Bhava 7 yoga block: use a practical filter before prediction.
+            Vipareeta patterns can create rise after struggle, especially in service, legal battles,
+            debt control, and survival-through-discipline themes.
+          </p>
+          <h3>Applied 6th-House Checklist</h3>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li>Check 6th lord dignity, house placement, and aspect pressure.</li>
+            <li>Check Mars, Saturn, Rahu/Ketu involvement in 6th-house outcomes.</li>
+            <li>Check dasha period for actual activation of conflict/repair themes.</li>
+            <li>Check transit confirmation before concluding victory timing.</li>
+            <li>Validate with real-life behavior: routine, discipline, and service mindset.</li>
+          </ul>
+        </HomeRow>
       </div>
     </main>
   );

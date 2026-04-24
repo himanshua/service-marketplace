@@ -209,4 +209,94 @@ export const CASE_STUDY_DATA = {
       "Bill and Hillary Clinton together",
     ],
   },
+  gandhi: {
+    slug: "mahatma-gandhi-sixth-house-case-study-vedic-astrology",
+    title: "Mahatma Gandhi Sixth House Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Mahatma Gandhi through 6th house themes: service, disciplined struggle, and ethical conflict handling.",
+    h1: "Mahatma Gandhi Sixth House Pattern: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/mahatma-gandhi-sixth-house-case-study-vedic-astrology",
+    intro:
+      "This dedicated page expands Gandhi's 6th-house style example from the Ari Bhava guide and focuses on service, disciplined resistance, and ethical endurance.",
+    historicalAnchor:
+      "Mahatma Gandhi's public life is often used as a reference for non-reactive conflict strategy, disciplined routine, and duty-first service under sustained pressure.",
+    timingPoints: [
+      "Service emphasis: 6th-house maturity appears through duty-led daily action rather than status display.",
+      "Conflict logic: opposition is handled through structure, restraint, and repeatable method.",
+      "Resilience layer: progress comes from long-horizon endurance under pressure.",
+      "Method note: 6th-house outcomes are judged by routine behavior, not one-time events.",
+    ],
+    notes:
+      "Use this case to understand how Ari Bhava can express as controlled struggle and practical service instead of impulsive confrontation.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/d/d1/Portrait_Gandhi.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/7/70/Gandhi_smiling_R.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/3/3b/Mahatma-Gandhi%2C_studio%2C_1931.jpg",
+    ],
+    imageAlts: [
+      "Mahatma Gandhi portrait",
+      "Mahatma Gandhi smiling portrait",
+      "Mahatma Gandhi studio photograph",
+    ],
+  },
+  nightingale: {
+    slug: "florence-nightingale-sixth-house-case-study-vedic-astrology",
+    title: "Florence Nightingale Sixth House Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Florence Nightingale through 6th house themes of healing, service, and disciplined daily systems.",
+    h1: "Florence Nightingale Sixth House Pattern: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology",
+    intro:
+      "This case page expands Nightingale's example from the Ari Bhava guide and focuses on practical healing, system discipline, and service execution.",
+    historicalAnchor:
+      "Florence Nightingale's work in nursing reform is used as a classic 6th-house service model where routine, health duty, and method transformed outcomes.",
+    timingPoints: [
+      "Health axis: 6th-house strength is seen in disease-control and practical recovery systems.",
+      "Service axis: duty-based work under stress is prioritized over recognition.",
+      "Routine axis: repeated disciplined action creates long-term impact.",
+      "Method note: Ari Bhava prediction improves when behavior and work ethic are included.",
+    ],
+    notes:
+      "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/a/a9/Florence_Nightingale%2C_by_Henry_Hering_%28cropped%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/0/08/Florence_Nightingale_%281820-1910%29_-_Project_Gutenberg_eText_13103.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/3/3f/Florence_Nightingale._Coloured_lithograph._Wellcome_V0026335.jpg",
+    ],
+    imageAlts: [
+      "Florence Nightingale portrait",
+      "Florence Nightingale historical portrait",
+      "Florence Nightingale lithograph",
+    ],
+  },
+  mandela: {
+    slug: "nelson-mandela-sixth-house-case-study-vedic-astrology",
+    title: "Nelson Mandela Sixth House Case Study | Vedic Astrology",
+    description:
+      "Vedic astrology case study of Nelson Mandela through 6th house themes of adversity, legal struggle, resilience, and eventual victory.",
+    h1: "Nelson Mandela Sixth House Pattern: Vedic Astrology Case Study",
+    pageUrl: "https://astro.aheadterra.com/case-study/nelson-mandela-sixth-house-case-study-vedic-astrology",
+    intro:
+      "This dedicated case expands Mandela's Ari Bhava example with focus on conflict endurance, legal pressure, and disciplined long-horizon strategy.",
+    historicalAnchor:
+      "Nelson Mandela's life is studied as a 6th-house adversity arc: prolonged struggle, institutional conflict, and victory through resilient ethical discipline.",
+    timingPoints: [
+      "Litigation theme: 6th-house legal and institutional pressure is central to interpretation.",
+      "Enemy-pressure theme: resilience is built through structure and patience under stress.",
+      "Duty theme: hardship is transformed into service-oriented leadership.",
+      "Method note: Ari Bhava outcomes are strongest when endurance and ethics combine.",
+    ],
+    notes:
+      "Use this case as a model for reading 6th-house struggle as strategic development rather than pure suffering.",
+    images: [
+      "https://upload.wikimedia.org/wikipedia/commons/0/02/Nelson_Mandela_1994.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/6/62/Nelson_Mandela-2008_%28edit%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/9/98/Mandela_and_Obama.jpg",
+    ],
+    imageAlts: [
+      "Nelson Mandela portrait 1994",
+      "Nelson Mandela portrait 2008",
+      "Nelson Mandela and Barack Obama",
+    ],
+  },
 };
