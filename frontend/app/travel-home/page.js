@@ -9,6 +9,13 @@ export const metadata = {
   title: "Travel Home | AheadTerra",
   description:
     "Travel home with custom India itinerary planning by Himanshu Tiwari. Share where in India you want to go and get route, car, hotel, and support guidance by email and WhatsApp.",
+  keywords: [
+    "india itinerary planning",
+    "custom travel planning india",
+    "travel route car hotel support",
+    "aheadterra travel home",
+    "himanshu tiwari travel guidance",
+  ],
   alternates: {
     canonical: "/",
   },

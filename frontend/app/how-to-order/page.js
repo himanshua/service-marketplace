@@ -6,6 +6,13 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "How to Order | AheadTerra",
   description: "How to order astrology and tarot services on AheadTerra.",
+  keywords: [
+    "how to order astrology reading",
+    "tarot booking steps",
+    "aheadterra order guide",
+    "astrology service checkout",
+    "how to book consultation",
+  ],
   alternates: {
     canonical: "/how-to-order",
   },

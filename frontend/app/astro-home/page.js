@@ -7,6 +7,13 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Astrology & Tarot | AheadTerra",
   description: "Astrology and tarot guidance on AheadTerra.",
+  keywords: [
+    "astrology readings",
+    "tarot guidance",
+    "vedic astrology consultation",
+    "astrobhai aheadterra",
+    "online astrology services",
+  ],
   alternates: {
     canonical: "/",
   },

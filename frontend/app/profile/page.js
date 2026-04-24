@@ -5,6 +5,10 @@ import ProfileClient from "./ProfileClient";
 export const metadata = {
   title: "Your Terra Profile",
   description: "Manage your bookings and readings.",
+  robots: {
+    index: false,
+    follow: true,
+  },
   openGraph: {
     title: "Your Terra Profile",
     description: "Manage your Terra bookings and readings.",

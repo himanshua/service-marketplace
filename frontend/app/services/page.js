@@ -7,6 +7,13 @@ export const metadata = {
   title: "Psychic, Tarot & Astrology Services | AheadTerra",
   description:
     "Browse psychic, tarot, and Jyotish (Vedic astrology) services on AheadTerra. Order a reading or start a chat session.",
+  keywords: [
+    "psychic services online",
+    "tarot reading booking",
+    "vedic astrology services",
+    "jyotish consultation",
+    "aheadterra services",
+  ],
   alternates: {
     canonical: "/",
   },

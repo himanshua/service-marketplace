@@ -5,6 +5,13 @@ import Page12Client from "./Page12Client";
 export const metadata = {
   title: "3rd House – Sahaja Bhava",
   description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
+  keywords: [
+    "3rd house sahaja bhava",
+    "courage effort astrology",
+    "siblings communication house",
+    "third house vedic astrology",
+    "parakram bhava meaning",
+  ],
   alternates: {
     canonical: "https://astro.aheadterra.com/12",
   },

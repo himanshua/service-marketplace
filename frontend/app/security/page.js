@@ -7,6 +7,13 @@ export const metadata = {
   title: "Security Services | AheadTerra",
   description:
     "Security services enquiry page. Share your requirements and location to get a callback/quote.",
+  keywords: [
+    "security services enquiry",
+    "security consulting aheadterra",
+    "site security callback quote",
+    "risk and protection services",
+    "security support india",
+  ],
   alternates: {
     canonical: "/",
   },

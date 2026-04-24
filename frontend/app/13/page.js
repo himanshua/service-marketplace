@@ -5,6 +5,13 @@ import Page13Client from "./Page13Client";
 export const metadata = {
   title: "4th House – Sukha Bhava",
   description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
+  keywords: [
+    "4th house sukha bhava",
+    "mother home property astrology",
+    "inner peace emotional foundation",
+    "fourth house vedic astrology",
+    "sukha house meaning",
+  ],
   alternates: {
     canonical: "https://astro.aheadterra.com/13",
   },

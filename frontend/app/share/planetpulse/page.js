@@ -4,6 +4,13 @@ export const metadata = {
   metadataBase: new URL(SITE_BASE),
   title: 'Your 2026 Focus',
   description: 'One clear focus — no mysticism. Small, practical next step you can take right now.',
+  keywords: [
+    'your 2026 focus',
+    'planetpulse share page',
+    'birth year focus insight',
+    'practical yearly focus guidance',
+    'aheadterra focus tool',
+  ],
   alternates: { canonical: `${SITE_BASE}/share/planetpulse` },
   openGraph: {
     title: 'Your 2026 Focus',

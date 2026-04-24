@@ -7,6 +7,7 @@ export const metadata = {
   metadataBase: new URL("https://astro.aheadterra.com"),
   title: data.title,
   description: data.description,
+  keywords: data.keywords,
   alternates: { canonical: data.pageUrl },
   openGraph: {
     title: data.title,

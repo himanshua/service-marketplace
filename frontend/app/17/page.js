@@ -5,6 +5,13 @@ import Page17Client from "./Page17Client";
 export const metadata = {
   title: "Pushya Nakshatra - Sidhya",
   description: "Pushya Nakshatra guidance and meaning on AheadTerra Astrology.",
+  keywords: [
+    "pushya nakshatra meaning",
+    "pushya nakshatra sidhya",
+    "nakshatra astrology guidance",
+    "vedic astrology pushya",
+    "guru nakshatra significance",
+  ],
   alternates: {
     canonical: "https://astro.aheadterra.com/17",
   },

@@ -7,6 +7,13 @@ export const metadata = {
   metadataBase: new URL(SITE_BASE),
   title: 'Your 2026 Focus',
   description: 'Select your birth year to reveal a single, practical focus and one next step you can act on this year.',
+  keywords: [
+    '2026 astrology focus',
+    'birth year focus tool',
+    'planet pulse aheadterra',
+    'yearly guidance by birth year',
+    'practical astrology action step',
+  ],
   openGraph: {
     title: 'Your 2026 Focus',
     description: 'Select your birth year to reveal a single, practical focus and one next step you can act on this year.',

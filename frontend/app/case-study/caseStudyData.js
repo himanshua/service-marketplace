@@ -4,6 +4,14 @@ export const CASE_STUDY_DATA = {
     title: "Margaret Thatcher Marriage Timing Case Study | Vedic Astrology",
     description:
       "Detailed Vedic astrology case study of Margaret Thatcher marriage timing with dasha-transit synthesis, Navamsa checks, and practical timing filters.",
+    keywords: [
+      "margaret thatcher marriage timing vedic astrology",
+      "margaret thatcher marriage case study",
+      "7th house marriage timing example",
+      "venus dasha marriage timing",
+      "navamsa marriage validation",
+      "dasha transit marriage prediction",
+    ],
     h1: "Margaret Thatcher Marriage Timing: Focused Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/margaret-thatcher-marriage-timing-vedic-astrology",
     intro:
@@ -34,6 +42,14 @@ export const CASE_STUDY_DATA = {
     title: "Queen Elizabeth II Marriage Timing Case Study | Vedic Astrology",
     description:
       "Focused Vedic astrology case study of Queen Elizabeth II marriage timing with 7th-from-Moon and Venus-period logic.",
+    keywords: [
+      "queen elizabeth marriage timing vedic astrology",
+      "queen elizabeth ii marriage case study",
+      "7th from moon marriage timing",
+      "venus period marriage timing",
+      "royal marriage astrology case study",
+      "vedic relationship timing example",
+    ],
     h1: "Queen Elizabeth II Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/queen-elizabeth-ii-marriage-timing-vedic-astrology",
     intro:
@@ -64,6 +80,14 @@ export const CASE_STUDY_DATA = {
     title: "Jawaharlal Nehru Marriage Timing Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Jawaharlal Nehru marriage timing with Venus-Rahu period and 7th-from-Moon triggers.",
+    keywords: [
+      "jawaharlal nehru marriage timing vedic astrology",
+      "nehru marriage case study astrology",
+      "venus rahu marriage timing",
+      "7th from moon triggers",
+      "nodal marriage timing case study",
+      "vedic astrology political leaders marriage",
+    ],
     h1: "Jawaharlal Nehru Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/jawaharlal-nehru-marriage-timing-vedic-astrology",
     intro:
@@ -94,6 +118,14 @@ export const CASE_STUDY_DATA = {
     title: "John F. Kennedy Marriage Timing Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of John F. Kennedy marriage timing with Venus period and Moon-based partnership triggers.",
+    keywords: [
+      "john f kennedy marriage timing vedic astrology",
+      "jfk marriage case study astrology",
+      "venus period marriage case study",
+      "moon based partnership timing",
+      "celebrity marriage timing vedic",
+      "7th house timing practical example",
+    ],
     h1: "John F. Kennedy Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/john-f-kennedy-marriage-timing-vedic-astrology",
     intro:
@@ -124,6 +156,14 @@ export const CASE_STUDY_DATA = {
     title: "Barack Obama Marriage Timing Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Barack Obama marriage timing using Moon-based partnership logic and convergence validation.",
+    keywords: [
+      "barack obama marriage timing vedic astrology",
+      "barack obama marriage case study",
+      "modern marriage timing case study",
+      "moon based marriage indicators",
+      "d9 marriage confirmation",
+      "vedic convergence timing model",
+    ],
     h1: "Barack Obama Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/barack-obama-marriage-timing-vedic-astrology",
     intro:
@@ -154,6 +194,14 @@ export const CASE_STUDY_DATA = {
     title: "Ronald Reagan Marriage Timing Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Ronald Reagan marriage timing with second-marriage timing considerations.",
+    keywords: [
+      "ronald reagan marriage timing vedic astrology",
+      "reagan marriage case study",
+      "second marriage timing astrology",
+      "venus partnership sub period",
+      "marriage timing with transit confirmation",
+      "public figure marriage case study",
+    ],
     h1: "Ronald Reagan Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/ronald-reagan-marriage-timing-vedic-astrology",
     intro:
@@ -184,6 +232,14 @@ export const CASE_STUDY_DATA = {
     title: "Bill Clinton Marriage Timing Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Bill Clinton marriage timing with dasha, transit, and Navamsa convergence filters.",
+    keywords: [
+      "bill clinton marriage timing vedic astrology",
+      "bill clinton marriage case study",
+      "dasha transit navamsa marriage timing",
+      "relationship timing convergence",
+      "marriage prediction case study vedic",
+      "celebrity marriage astrology analysis",
+    ],
     h1: "Bill Clinton Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/bill-clinton-marriage-timing-vedic-astrology",
     intro:
@@ -214,6 +270,14 @@ export const CASE_STUDY_DATA = {
     title: "Mahatma Gandhi Sixth House Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Mahatma Gandhi through 6th house themes: service, disciplined struggle, and ethical conflict handling.",
+    keywords: [
+      "mahatma gandhi sixth house vedic astrology",
+      "ari bhava case study gandhi",
+      "6th house service discipline",
+      "saturn mars conflict management",
+      "ethical resistance astrology",
+      "ripu bhava practical example",
+    ],
     h1: "Mahatma Gandhi Sixth House Pattern: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/mahatma-gandhi-sixth-house-case-study-vedic-astrology",
     intro:
@@ -244,6 +308,14 @@ export const CASE_STUDY_DATA = {
     title: "Florence Nightingale Sixth House Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Florence Nightingale through 6th house themes of healing, service, and disciplined daily systems.",
+    keywords: [
+      "florence nightingale sixth house vedic astrology",
+      "6th house healing service case study",
+      "ari bhava health routine",
+      "moon mercury saturn service pattern",
+      "nursing astrology case study",
+      "disease recovery house analysis",
+    ],
     h1: "Florence Nightingale Sixth House Pattern: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology",
     intro:
@@ -274,6 +346,14 @@ export const CASE_STUDY_DATA = {
     title: "Nelson Mandela Sixth House Case Study | Vedic Astrology",
     description:
       "Vedic astrology case study of Nelson Mandela through 6th house themes of adversity, legal struggle, resilience, and eventual victory.",
+    keywords: [
+      "nelson mandela sixth house vedic astrology",
+      "6th house adversity victory case study",
+      "ari bhava legal struggle",
+      "saturn mars endurance pattern",
+      "rahu ketu litigation timing",
+      "service through hardship astrology",
+    ],
     h1: "Nelson Mandela Sixth House Pattern: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/nelson-mandela-sixth-house-case-study-vedic-astrology",
     intro:

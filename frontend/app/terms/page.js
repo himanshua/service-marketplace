@@ -4,6 +4,13 @@ export const metadata = {
   title: "AheadTerra Terms & Conditions",
   description:
     "AheadTerra terms and conditions summarizing service expectations, user responsibilities, and legal notices for US-based clients.",
+  keywords: [
+    "aheadterra terms and conditions",
+    "astrology service terms",
+    "user responsibilities policy",
+    "legal notices consultation services",
+    "service agreement aheadterra",
+  ],
 };
 
 export const dynamic = "force-dynamic";

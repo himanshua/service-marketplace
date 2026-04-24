@@ -10,6 +10,13 @@ export const metadata = {
   title: "First House (Lagna) Meaning | Lord Rama Swabhav",
   description:
     "First House (Lagna) in astrology explains identity, personality, health, and success. Learn Lord Rama's swabhav, chart, and Lagna influence.",
+  keywords: [
+    "first house lagna meaning",
+    "lagna bhava vedic astrology",
+    "lord rama swabhav astrology",
+    "tanu bhava significance",
+    "ascendant personality health",
+  ],
   alternates: { canonical: `${ASTRO_URL}/10` },
   openGraph: {
     title: "First House (Lagna) – AheadTerra",

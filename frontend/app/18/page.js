@@ -5,6 +5,13 @@ import Page18Client from "./Page18Client";
 export const metadata = {
   title: "8th House – Ashtam Bhava",
   description: "Transformation, shared resources, inheritances, occult knowledge, deep intimacy.",
+  keywords: [
+    "8th house ashtam bhava",
+    "transformation occult astrology",
+    "inheritance shared resources",
+    "eighth house vedic astrology",
+    "randhra bhava meaning",
+  ],
   alternates: {
     canonical: "https://astro.aheadterra.com/18",
   },

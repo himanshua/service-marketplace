@@ -4,6 +4,13 @@ export const metadata = {
   title: "AheadTerra Privacy Policy",
   description:
     "AheadTerra privacy policy outlining data handling, security practices, and user rights for US and EU visitors.",
+  keywords: [
+    "aheadterra privacy policy",
+    "data handling policy",
+    "gdpr ccpa privacy rights",
+    "user data protection",
+    "privacy notice astrology services",
+  ],
 };
 
 export const dynamic = "force-dynamic";

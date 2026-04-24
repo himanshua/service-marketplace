@@ -10,6 +10,13 @@ export const metadata = {
   title: "2nd House – Dhana / Kutumb Bhava",
   description:
     "The Second House shows your wealth, family, voice, possessions, values, and how you express yourself.",
+  keywords: [
+    "2nd house dhana bhava",
+    "kutumb bhava meaning",
+    "wealth family voice astrology",
+    "second house vedic astrology",
+    "dhana house significance",
+  ],
   alternates: { canonical: `${ASTRO_URL}/11` },
   openGraph: {
     title: "2nd House – Dhana / Kutumb Bhava",

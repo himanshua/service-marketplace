@@ -5,6 +5,13 @@ import Page14Client from "./Page14Client";
 export const metadata = {
   title: "5th House – Putra Bhava",
   description: "Creativity, children, intelligence, learning, romance, and self-expression.",
+  keywords: [
+    "5th house putra bhava",
+    "children creativity astrology",
+    "intelligence romance learning",
+    "fifth house vedic astrology",
+    "putra house meaning",
+  ],
   alternates: {
     canonical: "https://astro.aheadterra.com/14",
   },

@@ -4,6 +4,13 @@ export const metadata = {
   title: "AheadTerra Standards, Terms & Privacy Policy",
   description:
     "AheadTerra standards page outlining published terms of service, privacy commitments aligned with US and EU expectations, and usage notes for astrology and numerology tools.",
+  keywords: [
+    "aheadterra standards",
+    "terms and privacy policies",
+    "service policy astrology platform",
+    "compliance us eu privacy",
+    "website usage standards",
+  ],
 };
 
 export const dynamic = "force-dynamic";

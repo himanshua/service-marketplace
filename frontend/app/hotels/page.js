@@ -7,6 +7,13 @@ export const metadata = {
   title: "Hotel Booking Request — Lucknow & Nearby Cities | AheadTerra",
   description:
     "Send a hotel booking request for Lucknow and nearby cities. Share your dates, guests, budget, and preference — we’ll confirm availability on WhatsApp/call.",
+  keywords: [
+    "hotel booking lucknow",
+    "lucknow hotel request",
+    "nearby cities hotel booking",
+    "travel stay assistance india",
+    "aheadterra hotels",
+  ],
   alternates: {
     canonical: "/hotels",
   },
