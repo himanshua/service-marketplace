@@ -3,8 +3,17 @@ import "../profile/profile.css";
 import Page15Client from "./Page15Client";
 
 export const metadata = {
+  metadataBase: new URL("https://astro.aheadterra.com"),
   title: "Ari Bhava Meaning (6th House) in Vedic Astrology",
   description: "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.",
+  keywords: [
+    "ari bhava meaning",
+    "6th house vedic astrology",
+    "sixth house enemies debt disease",
+    "ripu bhava significance",
+    "6th house remedies",
+    "6th house career service",
+  ],
   alternates: {
     canonical: "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
   },
@@ -27,6 +36,10 @@ export const metadata = {
     description: "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.",
     images: ["https://aheadterra.com/images/ari1.png"],
     site: "@your_twitter_handle",
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
