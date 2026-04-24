@@ -7,6 +7,7 @@ const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || null;
 const TURNSTILE_SECRET_KEY =
   process.env.TURNSTILE_SECRET_KEY || process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || "";
+const TURNSTILE_ENFORCEMENT_MODE = String(process.env.VISITOR_TURNSTILE_ENFORCEMENT || "soft").toLowerCase();
 
 const VISITOR_POST_WINDOW_MS = 60 * 1000;
 const VISITOR_POST_LIMIT_PER_IP = 90;
@@ -58,6 +59,21 @@ function checkAndRecordVisitorRate(ip) {
 
   entry.count += 1;
   visitorPostRateMap.set(ipStr, entry);
+  return true;
+}
+
+function isLikelyHumanBrowserUA(userAgent) {
+  const ua = asTrimmedString(userAgent).toLowerCase();
+  if (!ua) return false;
+
+  // Positive browser signals.
+  const browserSignal = /(mozilla|chrome|safari|firefox|edg|opr)/i.test(ua);
+  if (!browserSignal) return false;
+
+  // Obvious non-human/automation markers.
+  const blockedSignal = /(headlesschrome|puppeteer|playwright|selenium|cypress|phantomjs|curl|wget|python-requests|aiohttp|bot|crawler|spider)/i.test(ua);
+  if (blockedSignal) return false;
+
   return true;
 }
 
@@ -414,9 +430,20 @@ export async function POST(request) {
     }
 
     const turnstile = await verifyTurnstileToken(body.turnstileToken, ipHeader);
+    const uaForTurnstileCheck = body.ua || body.userAgent || uaHeader || "";
+    const softModeAllowsBypass =
+      TURNSTILE_ENFORCEMENT_MODE !== "strict" &&
+      !detectBotFromPayload({ userAgent: uaForTurnstileCheck, meta: body?.meta }).isBot &&
+      isLikelyHumanBrowserUA(uaForTurnstileCheck);
+
+    let turnstileBypassed = false;
     if (!turnstile.ok) {
-      await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
-      return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
+      if (softModeAllowsBypass) {
+        turnstileBypassed = true;
+      } else {
+        await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
+        return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
+      }
     }
 
     const payload = {
@@ -445,7 +472,9 @@ export async function POST(request) {
       meta: body.meta || null,
       antiBot: {
         turnstileVerified: turnstile.ok,
+        turnstileBypassed,
         turnstileReason: turnstile.reason,
+        turnstileEnforcementMode: TURNSTILE_ENFORCEMENT_MODE,
       },
     };
 
