@@ -445,6 +445,17 @@ export default function Page16Client() {
             <p>
               <strong>Margaret Thatcher</strong> (UK’s first female Prime Minister, “Iron Lady,” longest-serving 20th-century leader, architect of free-market reforms, won the 1982 Falklands War) is a classic example. She married Denis Thatcher on <strong>13 December 1951</strong>.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              Read the full breakdown here:{" "}
+              <a
+                href="/margaret-thatcher-marriage-timing-vedic-astrology"
+                target="_self"
+                rel="noopener noreferrer"
+              >
+                Margaret Thatcher Marriage Timing Case Study
+              </a>
+              .
+            </p>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
               <li>
                 <strong>Dasha Sequence:</strong> Marriage occurred during her <strong>Venus-Venus</strong> period, a classic marriage-supporting dasha for women, especially when Venus is strong or well-placed.
