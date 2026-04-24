@@ -3,6 +3,7 @@
 import "../globals.css";
 import "../profile/profile.css";
 import UniversalShareBar from "../components/UniversalShareBar";
+import { HomeRow } from "../components/HomeRow";
 import React, { useState } from "react";
 import { shareItems } from "../share/data"; // add this near top with other imports
 
@@ -108,70 +109,53 @@ export default function Page15Client() {
   return (
     <main className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
-        <section
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            minHeight: 260,
-            background: "#f9f9f9",
-            borderBottom: "2px solid #bdbdbd",
-          }}
-        >
-          <div
-            className="home-image-col"
-            style={{
-              flex: "0 0 360px",
-              padding: 24,
-              display: "flex",
-              flexDirection: "column",
-              gap: 16,
-              justifyContent: "flex-start",
-            }}
-          >
-            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start", justifyContent: "center" }}>
-              <img
-                src="/images/ari.png"
-                alt="Ari Bhava – 6th House"
-                style={{
-                  width: "100%",
-                  maxWidth: 360,     // increased size
-                  height: "auto",    // preserve aspect ratio (portrait works)
-                  objectFit: "cover",
-                  borderRadius: 12,
-                  boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
-                }}
-              />
-              <img
-                src="/images/ari1.png"
-                alt="Ari Bhava – service & health"
-                style={{
-                  width: "100%",
-                  maxWidth: 360,     // increased size
-                  height: "auto",    // preserve aspect ratio
-                  objectFit: "cover",
-                  borderRadius: 12,
-                  boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
-                }}
-              />
+        <HomeRow
+          id="house6-section-1"
+          leftColWidth={360}
+          leftContent={(
+            <div
+              style={{
+                padding: 24,
+                display: "flex",
+                flexDirection: "column",
+                gap: 16,
+                justifyContent: "flex-start",
+              }}
+            >
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-start", justifyContent: "center" }}>
+                <img
+                  src="/images/ari.png"
+                  alt="Ari Bhava – 6th House"
+                  style={{
+                    width: "100%",
+                    maxWidth: 360,
+                    height: "auto",
+                    objectFit: "cover",
+                    borderRadius: 12,
+                    boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
+                  }}
+                />
+                <img
+                  src="/images/ari1.png"
+                  alt="Ari Bhava – service & health"
+                  style={{
+                    width: "100%",
+                    maxWidth: 360,
+                    height: "auto",
+                    objectFit: "cover",
+                    borderRadius: 12,
+                    boxShadow: "0 12px 26px rgba(0,0,0,0.12)",
+                  }}
+                />
+              </div>
+
+              <h2 style={{ color: "#0d47a1", margin: 0 }}>6th House – Ari Bhava (षष्ठ भाव)</h2>
+              <p style={{ margin: 0, color: "#555" }}>
+                Enemies, illness, service, debts, daily work, litigation, and overcoming obstacles.
+              </p>
             </div>
-
-            <h2 style={{ color: "#0d47a1", margin: 0 }}>6th House – Ari Bhava (षष्ठ भाव)</h2>
-            <p style={{ margin: 0, color: "#555" }}>
-              Enemies, illness, service, debts, daily work, litigation, and overcoming obstacles.
-            </p>
-          </div>
-
-          <div
-            className="home-content-col"
-            style={{
-              flex: "1 1 260px",
-              padding: "24px 32px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 18,
-              justifyContent: "center",
-            }}
-          >
+          )}
+        >
             <UniversalShareBar
               shareChoices={shareChoices}
               shareImages={shareImages}
@@ -384,8 +368,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
               <br /><br />
               <strong>Note:</strong> Malefics (Mars, Saturn, Rahu, Ketu) often perform well here, helping the native “conquer” difficulties. Benefics may struggle unless well‑placed.
             </p>
-          </div>
-        </section>
+        </HomeRow>
       </div>
     </main>
   );
