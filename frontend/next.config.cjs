@@ -17,6 +17,21 @@ const nextConfig = {
         destination: '/16-7th-house-marriage-vedic-astrology',
         permanent: true,
       },
+      {
+        source: '/7th-house-marriage-vedic-astrology',
+        destination: '/16-7th-house-marriage-vedic-astrology',
+        permanent: true,
+      },
+      {
+        source: '/7th-house-marriage-timing-vedic-astrology',
+        destination: '/16-7th-house-marriage-vedic-astrology',
+        permanent: true,
+      },
+      {
+        source: '/16-7th-house-marriage-timing-vedic-astrology',
+        destination: '/16-7th-house-marriage-vedic-astrology',
+        permanent: true,
+      },
     ];
   },
 };
