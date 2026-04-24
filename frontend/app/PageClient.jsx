@@ -1241,7 +1241,7 @@ Believe in yourself - success is within your reach!
        शत्रु, रोग, ऋण, सेवा, नौकरी, संघर्ष, अनुशासन, उपचार, प्रतिस्पर्धा और बाधाओं पर विजय का भाव।
     </li>
     <li>
-      <a href="/16" target="_self" rel="noopener noreferrer">
+      <a href="/16-7th-house-marriage-vedic-astrology" target="_self" rel="noopener noreferrer">
         7th House – Yuvati (Union) Bhava
       </a>
       – Governs marriage, spouse, partnerships, contracts, public dealings, clients, and open enemies. Union, commitment, cooperation, agreements, conflicts with others, and one-to-one relationships.
