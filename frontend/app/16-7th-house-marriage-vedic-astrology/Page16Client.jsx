@@ -913,12 +913,14 @@ export default function Page16Client() {
 
           <HomeRow
             id="house7-fascinating-couple-visuals"
-            imgSrc={wikiImages.thematic.weddingCouple}
-            imgAlt="Cinematic couple imagery for relationship storytelling"
+            imgSrc={wikiImages.couples.margaretDenis}
+            imgAlt="Real public-couple case visuals for 7th-house storytelling"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", gap: 8 }}>
-                <img src={wikiImages.thematic.weddingCouple} alt="Wedding couple" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.thematic.romanticCouple} alt="Romantic silhouette couple" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <img src={wikiImages.couples.margaretDenis} alt="Margaret and Denis Thatcher" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.couples.jfkJackie} alt="John and Jacqueline Kennedy" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.trump} alt="Donald Trump portrait" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump portrait" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -926,47 +928,43 @@ export default function Page16Client() {
           >
             <h2>Fascinating Couple Visual Layer (Engagement-First Design)</h2>
             <p>
-              To make this page feel less textbook and more emotionally magnetic, this section uses
-              cinematic couple imagery alongside case-study logic. It helps visitors connect with
-              the 7th-house theme through mood, romance, and public-relationship symbolism.
+              This visual layer now uses only real public-couple references from the same case-study ecosystem
+              (Thatcher, Kennedy, and Trump timeline context), instead of generic romance stock imagery.
+              The goal is to keep the page emotionally engaging while staying aligned with actual chart examples.
             </p>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-              <li><strong>Visitor psychology:</strong> strong visual storytelling increases time-on-page.</li>
-              <li><strong>Brand effect:</strong> premium imagery makes astrological guidance feel modern and valuable.</li>
-              <li><strong>Conversion context:</strong> emotionally resonant visuals improve trust before consultation CTA.</li>
+              <li><strong>Visitor psychology:</strong> real personalities hold attention better than abstract symbolic couples.</li>
+              <li><strong>Brand effect:</strong> case-linked visuals make the page feel premium and evidence-based.</li>
+              <li><strong>Conversion context:</strong> trust improves when visuals and timing logic point to the same examples.</li>
             </ul>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               <strong>Media Credits:</strong>{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Couple_from_a_Belarus_wedding.jpg" target="_blank" rel="noopener noreferrer">Wedding Couple (CC BY-SA 4.0)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Couple-love-romantic-silhouette_(24243648131).jpg" target="_blank" rel="noopener noreferrer">Romantic Silhouette (CC0)</a>
+              <a href="https://commons.wikimedia.org/wiki/File:Denis_and_Margaret_Thatcher.jpg" target="_blank" rel="noopener noreferrer">Margaret & Denis Thatcher (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:John_and_Jacqueline_Kennedy_27_March_1963.jpg" target="_blank" rel="noopener noreferrer">John & Jacqueline Kennedy (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Donald_Trump_official_portrait_2025.jpg" target="_blank" rel="noopener noreferrer">Donald Trump portrait (Public Domain)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump portrait (Public Domain)</a>
             </p>
           </HomeRow>
 
           <HomeRow
             id="house7-architecture-power-visuals"
-            imgSrc={wikiImages.thematic.whiteHouse}
-            imgAlt="White House, temple, church, and mosque visual montage"
-            leftContent={(
-              <div style={{ width: "100%", display: "flex", gap: 8 }}>
-                <img src={wikiImages.thematic.hinduTemple} alt="Temple architecture" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.thematic.churchCathedral} alt="Church architecture" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.thematic.mosque} alt="Mosque architecture" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-              </div>
-            )}
+            imgSrc={wikiImages.thematic.mosque}
+            imgAlt="Sacred-public architecture symbol for 7th-house social union theme"
             leftColWidth={380}
             imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
           >
             <h2>Public Institutions, Sacred Spaces, and the 7th House</h2>
             <p>
-              The 7th house governs agreements, social contracts, and visible partnerships. Showing
-              political institutions and sacred architecture reinforces this symbolism: unions are not
-              only private, they are social, legal, and cultural.
+              This row intentionally uses a single side-column sacred/public architecture visual instead of a collage.
+              The 7th house is about visible union, covenant, and social legitimacy, so one strong architectural frame
+              communicates the theme more clearly than multiple mixed thumbnails.
+            </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              The symbolism here is structural: partnership is not only emotional, it is also witnessed,
+              recognized, and held by social and institutional frameworks.
             </p>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               <strong>Media Credits:</strong>{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Latrobe_White_House_cropa2.jpg" target="_blank" rel="noopener noreferrer">White House (Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Shirgul_Maharaj_Temple,_Churdhar,_Himachal_Pradesh,_India.jpg" target="_blank" rel="noopener noreferrer">Temple (CC BY 4.0)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Salisbury_Cathedral_Nave,_Wiltshire,_UK_-_Diliff.jpg" target="_blank" rel="noopener noreferrer">Cathedral (CC BY-SA 3.0)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Bab_Doukalla-Moschee,_Marrakesch_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">Mosque (CC BY 3.0)</a>
             </p>
           </HomeRow>
