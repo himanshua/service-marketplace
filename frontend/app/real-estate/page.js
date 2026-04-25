@@ -99,7 +99,7 @@ export default function RealEstatePage() {
         <div className="home-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col realestate-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
             <a
-              href="https://aheadterra.com/images/realestate1.JPG"
+              href="/images/realestate1.JPG"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Open full-size real estate demo image"
@@ -245,7 +245,7 @@ export default function RealEstatePage() {
                 name: "Real Estate Website Demo | Terra Enterprises",
                 description:
                   "Real estate website demo by Terra Enterprises with WhatsApp lead capture and advance booking option.",
-                image: "https://aheadterra.com/images/realestate1.JPG",
+                image: "/images/realestate1.JPG",
                 inLanguage: "en-IN",
               },
               {
@@ -255,7 +255,7 @@ export default function RealEstatePage() {
                 description:
                   "Real estate website development for brokers, builders, and consultants with WhatsApp lead capture.",
                 url: SITE_URL,
-                image: "https://aheadterra.com/images/realestate1.JPG",
+                image: "/images/realestate1.JPG",
                 areaServed: "India",
                 serviceType: "Real Estate Website Development",
                 email: "himanshu@aheadterra.com",
@@ -271,7 +271,7 @@ export default function RealEstatePage() {
                   name: "Terra Enterprises",
                 },
                 url: SITE_URL,
-                image: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+                image: "/images/Himanshu-Tiwari.png",
               },
             ],
           }),

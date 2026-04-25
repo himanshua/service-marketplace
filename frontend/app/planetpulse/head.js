@@ -3,7 +3,7 @@ export default function Head() {
   // If a host is available in env (NEXT_PUBLIC_BASE_URL or VERCEL_URL), build an absolute URL.
   const host = process.env.NEXT_PUBLIC_BASE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '')
   // Ensure OG image is an absolute, publicly accessible URL so crawlers (Facebook) can fetch it.
-  const imageUrl = host ? `${host.replace(/\/$/, '')}/images/focus1.png` : 'https://aheadterra.com/images/focus1.png'
+  const imageUrl = host ? `${host.replace(/\/$/, '')}/images/focus1.png` : '/images/focus1.png'
 
   const pageUrl = host ? `${host.replace(/\/$/, '')}/planetpulse` : 'https://aheadterra.com/planetpulse'
 

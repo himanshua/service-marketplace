@@ -3,7 +3,7 @@ import "../profile/profile.css";
 import Page10Client from "./Page10Client";
 
 const ASTRO_URL = "https://astro.aheadterra.com";
-const FIRST_OG = "https://aheadterra.com/images/First.png";
+const FIRST_OG = "/images/First.png";
 
 export const metadata = {
   metadataBase: new URL(ASTRO_URL),

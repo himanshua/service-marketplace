@@ -825,14 +825,14 @@ export default function Page19Client() {
   const shareImages = {
     "19-house9-a": {
       label: "9th House – Navam Bhava (Image 1)",
-      image: "https://aheadterra.com/images/navam.jpg",
+      image: "/images/navam.jpg",
       description: "Luck, dharma, higher learning, long journeys, father and fortune.",
       slug: "navam-bhava",
       url: sharePageBase + "/navam-bhava",
     },
     "19-house9-b": {
       label: "9th House – Navam Bhava (Image 2)",
-      image: "https://aheadterra.com/images/navam1.jpeg",
+      image: "/images/navam1.jpeg",
       description: "Alternate 9th house illustration — pilgrimage, philosophy, and higher studies.",
       slug: "navam-bhava-2",
       url: sharePageBase + "/navam-bhava-2",

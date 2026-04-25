@@ -15,14 +15,14 @@ export default function Page15Client() {
   const shareImages = {
     "15-house6-a": {
       label: "6th House – Ari Bhava (Image 1)",
-      image: "https://aheadterra.com/images/ari.png",
+      image: "/images/ari.png",
       description: "Enemies, health, service, debts, daily work, litigation, and obstacles.",
       slug: "ari-bhava",
       url: sharePageBase + "/ari-bhava",
     },
     "15-house6-b": {
       label: "6th House – Ari Bhava (Image 2)",
-      image: "https://aheadterra.com/images/ari1.png",
+      image: "/images/ari1.png",
       description: "Alternate illustration for Ari Bhava — service & health.",
       slug: "ari-bhava-2",
       url: sharePageBase + "/ari-bhava-2",

@@ -10,7 +10,7 @@ export default function Page14Client() {
   const shareImages = {
     "14-house5": {
       label: "5th House – Putra Bhava",
-      image: "https://aheadterra.com/images/putra.jpg",
+      image: "/images/putra.jpg",
       description: "Creativity, children, intelligence, learning, romance, and self-expression.",
       url: "https://astro.aheadterra.com/14",
     }

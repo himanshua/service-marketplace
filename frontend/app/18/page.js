@@ -22,7 +22,7 @@ export const metadata = {
     url: "https://astro.aheadterra.com/18",
     images: [
       {
-        url: "https://aheadterra.com/images/ashtam.jpg",
+        url: "/images/ashtam.jpg",
         width: 1200,
         height: 630,
         alt: "8th House – Ashtam Bhava",
@@ -33,7 +33,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "8th House – Ashtam Bhava",
     description: "Transformation, shared resources, inheritances, occult knowledge, deep intimacy.",
-    images: ["https://aheadterra.com/images/ashtam.jpg"],
+    images: ["/images/ashtam.jpg"],
     site: "@your_twitter_handle",
   },
 };

@@ -21,7 +21,7 @@ export const metadata = {
     url: "https://astro.aheadterra.com/14",
     images: [
       {
-        url: "https://aheadterra.com/images/putra.jpg",
+        url: "/images/putra.jpg",
         width: 1200,
         height: 630,
         alt: "5th House – Putra Bhava",
@@ -32,7 +32,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "5th House – Putra Bhava",
     description: "Creativity, children, intelligence, learning, romance, and self-expression.",
-    images: ["https://aheadterra.com/images/putra.jpg"],
+    images: ["/images/putra.jpg"],
     site: "@your_twitter_handle", // optional, replace with your X handle
   },
 };

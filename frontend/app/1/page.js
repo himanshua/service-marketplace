@@ -16,7 +16,7 @@ const jsonLd = {
       isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
-        url: "https://aheadterra.com/images/Sun.jpeg",
+        url: "/images/Sun.jpeg",
       },
     },
     {
@@ -92,7 +92,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://aheadterra.com/images/Sun.jpeg",
+        url: "/images/Sun.jpeg",
         width: 1200,
         height: 630,
       },
@@ -103,7 +103,7 @@ export const metadata = {
     title: "Sun (Surya) — Astrology | Solar Panel Installation (Lucknow)",
     description:
       "Sun (Surya): confidence, leadership, authority. Solar panel installation in Lucknow, UP, India by Himanshu Tiwari. WhatsApp +91 9336254564.",
-    images: ["https://aheadterra.com/images/Sun.jpeg"],
+    images: ["/images/Sun.jpeg"],
   },
   keywords: [
     "Sun",

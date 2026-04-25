@@ -106,7 +106,7 @@ export async function generateMetadata({ params }) {
       (item.image.startsWith("http")
         ? item.image
         : `https://aheadterra.com${item.image}`)) ||
-    "https://aheadterra.com/images/default-share.png";
+    "/images/default-share.png";
 
   return {
     title: item.title || "AheadTerra",

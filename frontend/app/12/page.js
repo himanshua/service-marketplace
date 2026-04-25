@@ -21,7 +21,7 @@ export const metadata = {
     url: "https://astro.aheadterra.com/12",
     images: [
       {
-        url: "https://aheadterra.com/images/sahaj1.png",
+        url: "/images/sahaj1.png",
         width: 1200,
         height: 630,
         alt: "3rd House – Sahaja Bhava",
@@ -32,7 +32,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "3rd House – Sahaja Bhava",
     description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
-    images: ["https://aheadterra.com/images/sahaj1.png"],
+    images: ["/images/sahaj1.png"],
     site: "@your_twitter_handle", // optional, replace with your X handle
   },
 };

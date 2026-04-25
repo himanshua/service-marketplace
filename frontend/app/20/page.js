@@ -26,7 +26,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://aheadterra.com/images/career.jpg",
+        url: "/images/career.jpg",
         width: 1200,
         height: 630,
       },
@@ -37,7 +37,7 @@ export const metadata = {
     title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow)",
     description:
       "Dasham Bhava (10th house) relates to karma and career. Read the 10th house guide and contact Himanshu Tiwari (Lucknow, UP, India) for web development services. WhatsApp +91 9336254564.",
-    images: ["https://aheadterra.com/images/career.jpg"],
+    images: ["/images/career.jpg"],
   },
   keywords: [
     "Tenth House",
@@ -87,7 +87,7 @@ const jsonLd = {
       isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
-        url: "https://aheadterra.com/images/career.jpg",
+        url: "/images/career.jpg",
       },
     },
     {

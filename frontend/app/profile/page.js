@@ -15,7 +15,7 @@ export const metadata = {
     url: "https://aheadterra.com/profile",
     images: [
       {
-        url: "https://aheadterra.com/images/himanshu-tiwari-og.jpg",
+        url: "/images/himanshu-tiwari-og.jpg",
         width: 1200,
         height: 630,
         alt: "Himanshu Tiwari – Terra Psychic Reading",
@@ -26,7 +26,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Your Terra Profile",
     description: "Manage your Terra bookings and readings.",
-    images: ["https://aheadterra.com/images/himanshu-tiwari-og.jpg"],
+    images: ["/images/himanshu-tiwari-og.jpg"],
   },
 };
 

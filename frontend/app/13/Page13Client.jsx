@@ -10,7 +10,7 @@ export default function Page13Client() {
   const shareImages = {
     "13-house4": {
       label: "4th House – Sukha Bhava",
-      image: "https://aheadterra.com/images/sukha.jpg",
+      image: "/images/sukha.jpg",
       description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
       url: "https://astro.aheadterra.com/13",
     }

@@ -78,7 +78,7 @@ export default function TaxConsultantPage() {
         <div className="home-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col" style={{ justifyContent: "flex-start", background: "#fff" }}>
             <a
-              href="https://aheadterra.com/images/tax1.JPG"
+              href="/images/tax1.JPG"
               target="_blank"
               rel="noopener noreferrer"
               style={{ display: "block", width: "100%", height: "100%" }}
@@ -192,7 +192,7 @@ export default function TaxConsultantPage() {
                 "@id": `${SITE_URL}#webpage`,
                 name: "Tax Consultant Website Demo | Terra Enterprises",
                 url: SITE_URL,
-                image: "https://aheadterra.com/images/tax1.JPG",
+                image: "/images/tax1.JPG",
                 description:
                   "Professional tax consultant website with ITR, GST, accounting services and WhatsApp lead capture.",
               },
@@ -210,7 +210,7 @@ export default function TaxConsultantPage() {
                 "@id": `${SITE_URL}#service`,
                 name: "Terra Enterprises - Tax Consultant Website Development",
                 url: SITE_URL,
-                image: "https://aheadterra.com/images/tax1.JPG",
+                image: "/images/tax1.JPG",
                 areaServed: "India",
                 serviceType: "Tax Consultant Website Design and Development",
                 provider: {

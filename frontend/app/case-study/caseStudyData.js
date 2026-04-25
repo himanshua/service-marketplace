@@ -293,9 +293,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "Use this case to understand how Ari Bhava can express as controlled struggle and practical service instead of impulsive confrontation; planet-level judgment should include Mars-Saturn handling style, Venus ethics, and condition of the 6th lord.",
     images: [
-      "https://astro.aheadterra.com/images/case-study/gandhi-portrait.jpg",
-      "https://astro.aheadterra.com/images/case-study/gandhi-smiling.jpg",
-      "https://astro.aheadterra.com/images/case-study/gandhi-portrait.jpg",
+      "/images/case-study/gandhi-portrait.jpg",
+      "/images/case-study/gandhi-smiling.jpg",
+      "/images/case-study/gandhi-portrait.jpg",
     ],
     imageAlts: [
       "Mahatma Gandhi portrait",
@@ -331,9 +331,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline with explicit Moon-Mercury-Saturn emphasis.",
     images: [
-      "https://astro.aheadterra.com/images/case-study/florence-hering.jpg",
-      "https://astro.aheadterra.com/images/case-study/florence-henry-hering-1858.jpg",
-      "https://astro.aheadterra.com/images/case-study/florence-goodman-1858.jpg",
+      "/images/case-study/florence-hering.jpg",
+      "/images/case-study/florence-henry-hering-1858.jpg",
+      "/images/case-study/florence-goodman-1858.jpg",
     ],
     imageAlts: [
       "Florence Nightingale portrait",
@@ -369,9 +369,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "Use this case as a model for reading 6th-house struggle as strategic development rather than pure suffering, with explicit Saturn-Mars-Sun-Jupiter calibration.",
     images: [
-      "https://astro.aheadterra.com/images/case-study/mandela-1994.jpg",
-      "https://astro.aheadterra.com/images/case-study/mandela-2008.jpg",
-      "https://astro.aheadterra.com/images/case-study/mandela-obama.jpg",
+      "/images/case-study/mandela-1994.jpg",
+      "/images/case-study/mandela-2008.jpg",
+      "/images/case-study/mandela-obama.jpg",
     ],
     imageAlts: [
       "Nelson Mandela portrait 1994",

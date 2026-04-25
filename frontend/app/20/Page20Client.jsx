@@ -21,14 +21,14 @@ export default function Page20Client() {
   const shareImages = {
     "20-house10-a": {
       label: "10th House – Dasham Bhava (Image 1)",
-      image: "https://aheadterra.com/images/career.jpg",
+      image: "/images/career.jpg",
       description: "Karma, career, reputation, authority, and achievements.",
       slug: "dasham-bhava",
       url: sharePageBase + "/dasham-bhava",
     },
     "20-house10-b": {
       label: "10th House – Dasham Bhava (Image 2)",
-      image: "https://aheadterra.com/images/webdeveloper1.jpeg",
+      image: "/images/webdeveloper1.jpeg",
       description: "Time, discipline, responsibility — the public path of work.",
       slug: "dasham-bhava-2",
       url: sharePageBase + "/dasham-bhava-2",

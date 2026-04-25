@@ -28,7 +28,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://aheadterra.com/images/Himanshu-Tiwari.png",
+        url: "/images/Himanshu-Tiwari.png",
         width: 1200,
         height: 630,
         alt: "AheadTerra service gateway",
@@ -39,7 +39,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "AheadTerra | Services Gateway",
     description: "Choose the right AheadTerra service via dedicated subdomains.",
-    images: ["https://aheadterra.com/images/Himanshu-Tiwari.png"],
+    images: ["/images/Himanshu-Tiwari.png"],
   },
   robots: {
     index: true,

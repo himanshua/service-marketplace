@@ -13,14 +13,14 @@ export default function Page18Client() {
   const shareImages = {
     "18-house8-a": {
       label: "8th House – Ashtam Bhava (Image 1)",
-      image: "https://aheadterra.com/images/ashtam.jpg",
+      image: "/images/ashtam.jpg",
       description: "Transformation, shared resources, occult, inheritance, intimacy.",
       slug: "ashtam-bhava",
       url: sharePageBase + "/ashtam-bhava",
     },
     "18-house8-b": {
       label: "8th House – Ashtam Bhava (Image 2)",
-      image: "https://aheadterra.com/images/ashtam1.jpeg",
+      image: "/images/ashtam1.jpeg",
       description: "Alternate 8th house illustration — death, rebirth, deep intimacy.",
       slug: "ashtam-bhava-2",
       url: sharePageBase + "/ashtam-bhava-2",

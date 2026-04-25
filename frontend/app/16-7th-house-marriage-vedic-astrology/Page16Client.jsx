@@ -50,21 +50,21 @@ export default function Page16Client() {
   const shareImages = {
     "16-house7-a": {
       label: "7th House – Saptam Bhava (Image 1)",
-      image: "https://astro.aheadterra.com/images/saptam.jpg",
+      image: "/images/saptam.jpg",
       description: "Partnerships, marriage, contracts, open enemies, public relationships.",
       slug: "saptam-bhava",
       url: sharePageBase + "/saptam-bhava",
     },
     "16-house7-b": {
       label: "7th House – Saptam Bhava (Image 2)",
-      image: "https://astro.aheadterra.com/images/saptam1.jpeg",
+      image: "/images/saptam1.jpeg",
       description: "Alternate illustration for Saptam Bhava — spouse, partners, public relations.",
       slug: "saptam-bhava-2",
       url: sharePageBase + "/saptam-bhava-2",
     },
     "16-house7-c": {
       label: "7th House Timing Framework (Image 3)",
-      image: "https://astro.aheadterra.com/images/saptam3.jpeg",
+      image: "/images/saptam3.jpeg",
       description: "Saptam Bhava timing framework: marriage windows, nodal triggers, and partnership outcomes.",
       slug: "saptam-bhava-timing-framework",
       url: sharePageBase + "/saptam-bhava-timing-framework",

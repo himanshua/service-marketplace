@@ -26,7 +26,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://aheadterra.com/images/navam.jpg",
+        url: "/images/navam.jpg",
         width: 1200,
         height: 630,
       },
@@ -37,7 +37,7 @@ export const metadata = {
     title: "Ninth House (Navam Bhava) — Travel | Lucknow Driver-Guide + Private Car",
     description:
       "Navam Bhava (9th house) relates to travel and long journeys. Book Lucknow Airport (Amausi / LKO) pickup/drop + outstation trips, or plan a premium multi-day driver-guide tour across India & Nepal. Toyota Glanza. WhatsApp +91 9336254564.",
-    images: ["https://aheadterra.com/images/navam.jpg"],
+    images: ["/images/navam.jpg"],
   },
   keywords: [
     "Ninth House",
@@ -170,7 +170,7 @@ const jsonLd = {
       isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
-        url: "https://aheadterra.com/images/navam.jpg",
+        url: "/images/navam.jpg",
       },
     },
     {
