@@ -948,24 +948,34 @@ export default function Page16Client() {
 
           <HomeRow
             id="house7-architecture-power-visuals"
-            imgSrc={wikiImages.thematic.mosque}
-            imgAlt="Sacred-public architecture symbol for 7th-house social union theme"
+            imgSrc={wikiImages.thematic.churchCathedral}
+            imgAlt="Grand wedding venue architecture symbolizing sacred union"
             leftColWidth={380}
             imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
           >
             <h2>Public Institutions, Sacred Spaces, and the 7th House</h2>
             <p>
-              This row intentionally uses a single side-column sacred/public architecture visual instead of a collage.
-              The 7th house is about visible union, covenant, and social legitimacy, so one strong architectural frame
-              communicates the theme more clearly than multiple mixed thumbnails.
+              In the 7th-house context, the left panel now highlights a grand wedding-place style architecture frame.
+              This represents where union becomes public, ceremonial, and socially acknowledged.
             </p>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              The symbolism here is structural: partnership is not only emotional, it is also witnessed,
-              recognized, and held by social and institutional frameworks.
+              On the right side, wedding-focused visuals reinforce the lived meaning of Saptam Bhava:
+              relationship is not just attraction, but witnessed commitment, ritual, and long-term social recognition.
+            </p>
+            <div style={{ width: "100%", display: "flex", gap: 8, marginBottom: 10 }}>
+              <img src={wikiImages.thematic.weddingCouple} alt="Wedding couple" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src={wikiImages.couples.elizabethPhilip} alt="Royal wedding portrait" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src={wikiImages.couples.margaretDenis} alt="Public marriage partnership example" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+            </div>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              This keeps the row emotionally warm while still tied to real partnership case-study logic.
             </p>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               <strong>Media Credits:</strong>{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Bab_Doukalla-Moschee,_Marrakesch_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">Mosque (CC BY 3.0)</a>
+              <a href="https://commons.wikimedia.org/wiki/File:Salisbury_Cathedral_Nave,_Wiltshire,_UK_-_Diliff.jpg" target="_blank" rel="noopener noreferrer">Cathedral (CC BY-SA 3.0)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Couple_from_a_Belarus_wedding.jpg" target="_blank" rel="noopener noreferrer">Wedding Couple (CC BY-SA 4.0)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Princess_Elizabeth_and_Duke_of_Edinburgh_wedding_portrait.jpg" target="_blank" rel="noopener noreferrer">Elizabeth & Philip wedding portrait (Public Domain)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Denis_and_Margaret_Thatcher.jpg" target="_blank" rel="noopener noreferrer">Margaret & Denis Thatcher (Wikimedia Commons)</a>
             </p>
           </HomeRow>
 
