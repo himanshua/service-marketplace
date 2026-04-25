@@ -498,6 +498,9 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
             <li><strong>Service-power theme:</strong> strong execution under pressure in administrative settings.</li>
             <li><strong>Teaching point:</strong> Bhava 6 can produce a survival-through-conflict leadership style.</li>
           </ul>
+          <p style={{ marginTop: 8, color: "#0f2d45", fontWeight: 700 }}>
+            Wnt to know when war will end as per his chart? We will answer soon.
+          </p>
           <p style={{ color: "#5f6f82", lineHeight: 1.4, fontSize: 12 }}>
             <strong>Media Credits:</strong>{" "}
             <a href="https://commons.wikimedia.org/wiki/File:F-15_vertical_deploy.jpg" target="_blank" rel="noopener noreferrer">Fighter Jet (Public Domain)</a>{" | "}
