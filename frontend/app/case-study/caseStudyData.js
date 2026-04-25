@@ -295,12 +295,12 @@ export const CASE_STUDY_DATA = {
     images: [
       "https://upload.wikimedia.org/wikipedia/commons/d/d1/Portrait_Gandhi.jpg",
       "https://upload.wikimedia.org/wikipedia/commons/7/70/Gandhi_smiling_R.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/3/3b/Mahatma-Gandhi%2C_studio%2C_1931.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/d/d1/Portrait_Gandhi.jpg",
     ],
     imageAlts: [
       "Mahatma Gandhi portrait",
       "Mahatma Gandhi smiling portrait",
-      "Mahatma Gandhi studio photograph",
+      "Mahatma Gandhi archival portrait",
     ],
   },
   nightingale: {

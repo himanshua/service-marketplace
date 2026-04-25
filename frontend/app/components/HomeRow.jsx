@@ -1,6 +1,7 @@
 export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320 }) {
   const parsedWidth = Number(leftColWidth);
   const colWidth = Number.isFinite(parsedWidth) && parsedWidth > 0 ? parsedWidth : 320;
+  const fallbackImg = "/images/Himanshu-Tiwari.png";
   return (
     <div id={id} style={{ display: "flex", borderBottom: "2px solid #bdbdbd", alignItems: "stretch", minHeight: 250 }}>
       <div className="home-image-col" style={{ minWidth: colWidth, maxWidth: colWidth, width: colWidth }}>
@@ -21,6 +22,12 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
               src={imgSrc}
               alt={imgAlt}
               className="home-hero-image"
+              onError={(event) => {
+                const img = event.currentTarget;
+                if (img.dataset.fallbackApplied === "1") return;
+                img.dataset.fallbackApplied = "1";
+                img.src = fallbackImg;
+              }}
               style={{
                 borderRadius: "12px",
                 width: "100%",
