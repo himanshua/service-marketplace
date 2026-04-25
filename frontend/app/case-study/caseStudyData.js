@@ -3,7 +3,7 @@ export const CASE_STUDY_DATA = {
     slug: "margaret-thatcher-marriage-timing-vedic-astrology",
     title: "Margaret Thatcher Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Detailed Vedic astrology case study of Margaret Thatcher marriage timing with dasha-transit synthesis, Navamsa checks, and practical timing filters.",
+      "Planet-specific Vedic astrology case study of Margaret Thatcher marriage timing using Venus period activation, 7th-house transit triggers, and Navamsa confirmation.",
     keywords: [
       "margaret thatcher marriage timing vedic astrology",
       "margaret thatcher marriage case study",
@@ -15,17 +15,17 @@ export const CASE_STUDY_DATA = {
     h1: "Margaret Thatcher Marriage Timing: Focused Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/margaret-thatcher-marriage-timing-vedic-astrology",
     intro:
-      "This dedicated page expands the Margaret Thatcher example from the 7th house guide. It is built for focused search intent around this specific marriage-timing case.",
+      "This case is structured around a Venus-led marriage model: dasha must activate relationship potential, and transit plus Navamsa must confirm formalization.",
     historicalAnchor:
-      "Margaret Thatcher married Denis Thatcher on 13 December 1951. In Vedic timing practice, this is used as a clean validation date to test dasha, transit, and divisional convergence.",
+      "Margaret Thatcher married Denis Thatcher on 13 December 1951. This event is read through Venus-supported dasha timing, with 7th-house transit contact and D9 support validating legal and social partnership manifestation.",
     timingPoints: [
-      "Dasha sequence: marriage-supporting periods are prioritized, with Venus-linked windows examined first.",
-      "Transit confirmation: 7th-house and Venus-sensitive triggers are checked near the event window.",
-      "Navamsa (D9) support: divisional alignment helps separate attraction from formal commitment.",
-      "Convergence rule: multiple layers should agree before concluding timing.",
+      "Primary planet: Venus is treated as the first marriage significator, so Venus dasha or strong Venus sub-period support is prioritized.",
+      "Transit filter: Jupiter and Venus contact to 7th-house relationship factors is required near the event window.",
+      "D9 filter: Navamsa confirmation is used to distinguish durable marriage from temporary attraction.",
+      "Outcome rule: marriage timing is finalized only when Venus, 7th-house transit, and D9 all converge.",
     ],
     notes:
-      "This is used as a timing-method benchmark, not celebrity summary content. The goal is to test method discipline against a known event date.",
+      "This is a Venus-centric timing benchmark with explicit transit and Navamsa gating, not a broad relationship summary.",
     images: [
       "/images/wiki/margaret_thatcher_stock_portrait_-cropped-.jpg",
       "/images/wiki/denis_thatcher_-cropped-.jpg",
@@ -41,7 +41,7 @@ export const CASE_STUDY_DATA = {
     slug: "queen-elizabeth-ii-marriage-timing-vedic-astrology",
     title: "Queen Elizabeth II Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Focused Vedic astrology case study of Queen Elizabeth II marriage timing with 7th-from-Moon and Venus-period logic.",
+      "Planet-specific Vedic astrology case study of Queen Elizabeth II marriage timing through Venus activation and 7th-from-Moon partnership triggers.",
     keywords: [
       "queen elizabeth marriage timing vedic astrology",
       "queen elizabeth ii marriage case study",
@@ -53,17 +53,17 @@ export const CASE_STUDY_DATA = {
     h1: "Queen Elizabeth II Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/queen-elizabeth-ii-marriage-timing-vedic-astrology",
     intro:
-      "This case study expands the Queen Elizabeth II reference from the main 7th-house guide using the same convergence method.",
+      "This case applies a Moon-reference partnership method where Venus must activate commitment and Moon-based 7th factors must trigger manifestation.",
     historicalAnchor:
-      "Queen Elizabeth II married Prince Philip in 1947. This event window is used to validate Venus-period and 7th-from-Moon timing logic.",
+      "Queen Elizabeth II married Prince Philip in 1947. The timing is read through Venus period support, with 7th-from-Moon activation confirming relational commitment in the public sphere.",
     timingPoints: [
-      "Dasha sequence: Venus period activation is treated as a major marriage-supporting signal.",
-      "Transit layer: 7th-house triggers from Moon are checked around the event date.",
-      "Navamsa validation: D9 support is used to confirm formal partnership potential.",
-      "Method note: this case shows why Moon-based relationship logic remains important.",
+      "Venus role: Venus dasha support is treated as the core marriage-enabling signal.",
+      "Moon frame: 7th-from-Moon triggers are used to time relational manifestation, not just attraction.",
+      "Jupiter role: Jupiter transit support is checked for social legitimacy and formal union expansion.",
+      "D9 role: Navamsa confirmation is required before declaring marriage timing accuracy.",
     ],
     notes:
-      "The value of this case is methodological: using a known public marriage event to test whether the model was aligned before the event occurred.",
+      "This is a Venus-plus-Moon timing model with Jupiter and D9 confirmation layers.",
     images: [
       "/images/wiki/queen_elizabeth_ii_official_portrait_for_1959_tour_-retouched-_-cropped-_-3-to-4_aspect_ratio-.jpg",
       "/images/wiki/duke_of_edinburgh_33_allan_warren.jpg",
@@ -79,7 +79,7 @@ export const CASE_STUDY_DATA = {
     slug: "jawaharlal-nehru-marriage-timing-vedic-astrology",
     title: "Jawaharlal Nehru Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Jawaharlal Nehru marriage timing with Venus-Rahu period and 7th-from-Moon triggers.",
+      "Planet-specific Vedic astrology case study of Jawaharlal Nehru marriage timing using Venus-Rahu period dynamics, Moon-based triggers, and divisional confirmation.",
     keywords: [
       "jawaharlal nehru marriage timing vedic astrology",
       "nehru marriage case study astrology",
@@ -91,17 +91,17 @@ export const CASE_STUDY_DATA = {
     h1: "Jawaharlal Nehru Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/jawaharlal-nehru-marriage-timing-vedic-astrology",
     intro:
-      "This page gives a focused reading of the Jawaharlal Nehru marriage example using dasha-transit-divisional convergence.",
+      "This case isolates a Venus-Rahu marriage window and tests how nodal activation converts relationship potential into concrete union.",
     historicalAnchor:
-      "Jawaharlal Nehru married Kamala Nehru in 1916. This case is useful for testing Venus/Rahu and nodal trigger logic.",
+      "Jawaharlal Nehru married Kamala Nehru in 1916. The event is interpreted through Venus-Rahu period activation, with Moon-based 7th triggers and Navamsa support validating marriage manifestation.",
     timingPoints: [
-      "Dasha sequence: Venus/Rahu type windows are reviewed as relationship activation periods.",
-      "Transit layer: Moon-based 7th-house triggers are checked near marriage manifestation.",
-      "Navamsa support: divisional factors help confirm formal commitment windows.",
-      "Method note: nodal triggers can accelerate visible relationship events.",
+      "Venus role: Venus period support is used as the primary relationship formalization factor.",
+      "Rahu role: Rahu activation is interpreted as an accelerator for decisive relational events.",
+      "Moon trigger: 7th-from-Moon transit contact is used to identify event-level timing precision.",
+      "D9 filter: Navamsa must confirm durability before accepting the marriage window.",
     ],
     notes:
-      "This case is especially useful for understanding how nodal emphasis can still require structural support from other timing layers.",
+      "This is a Venus-Rahu case with explicit Moon-trigger and D9 validation.",
     images: [
       "/images/wiki/portrait_of_jawaharlal_nehru.jpg",
       "/images/wiki/kamala_nehru_4cr.jpg",
@@ -117,7 +117,7 @@ export const CASE_STUDY_DATA = {
     slug: "john-f-kennedy-marriage-timing-vedic-astrology",
     title: "John F. Kennedy Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of John F. Kennedy marriage timing with Venus period and Moon-based partnership triggers.",
+      "Planet-specific Vedic astrology case study of John F. Kennedy marriage timing through Venus period activation, Moon-based partnership triggers, and D9 durability checks.",
     keywords: [
       "john f kennedy marriage timing vedic astrology",
       "jfk marriage case study astrology",
@@ -129,17 +129,17 @@ export const CASE_STUDY_DATA = {
     h1: "John F. Kennedy Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/john-f-kennedy-marriage-timing-vedic-astrology",
     intro:
-      "This focused JFK case page isolates marriage-timing logic from the broader 7th-house guide.",
+      "This case follows a strict Venus-first timing structure, then applies Moon-reference trigger checks and divisional confirmation.",
     historicalAnchor:
-      "John F. Kennedy married Jacqueline Kennedy in 1953. The event is used as a public benchmark for Venus-led marriage windows.",
+      "John F. Kennedy married Jacqueline Kennedy in 1953. The event is read as a Venus-supported marriage window, with Moon-based partnership activation and D9 confirmation for formal commitment.",
     timingPoints: [
-      "Dasha sequence: Venus-period activation is treated as a primary marriage indicator.",
-      "Transit layer: Moon-based partnership triggers are examined around event timing.",
-      "Navamsa support: D9 alignment is used to assess durability and formalization.",
-      "Method note: convergence across layers improves timing confidence.",
+      "Venus role: Venus period activation is treated as the core marriage-enabling factor.",
+      "Moon role: Moon-based 7th triggers are used to narrow the event window.",
+      "Jupiter role: Jupiter transit support is checked for social legitimacy and settlement strength.",
+      "D9 role: Navamsa alignment is required to confirm durability and formalization.",
     ],
     notes:
-      "The objective is not biography ranking; it is practical timing validation against known marriage dates.",
+      "This is a Venus-Moon-Jupiter timing model finalized only after D9 confirmation.",
     images: [
       "/images/wiki/john_f._kennedy-_white_house_color_photo_portrait.jpg",
       "/images/wiki/jackie_kennedy_color_portrait_-3x4_cropped-.jpg",
@@ -155,7 +155,7 @@ export const CASE_STUDY_DATA = {
     slug: "barack-obama-marriage-timing-vedic-astrology",
     title: "Barack Obama Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Barack Obama marriage timing using Moon-based partnership logic and convergence validation.",
+      "Planet-specific Vedic astrology case study of Barack Obama marriage timing using Moon-based partnership triggers, Venus support, and D9 confirmation.",
     keywords: [
       "barack obama marriage timing vedic astrology",
       "barack obama marriage case study",
@@ -167,17 +167,17 @@ export const CASE_STUDY_DATA = {
     h1: "Barack Obama Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/barack-obama-marriage-timing-vedic-astrology",
     intro:
-      "This page expands the Barack Obama marriage case into a dedicated method-focused reading.",
+      "This modern case applies a Moon-reference partnership method with Venus support and divisional verification before timing finalization.",
     historicalAnchor:
-      "Barack Obama married Michelle Obama in 1992. This is used as a modern reference for convergence-style marriage timing.",
+      "Barack Obama married Michelle Obama in 1992. The timing is interpreted through Moon-based partnership activation, Venus-backed union potential, and D9 confirmation of formal continuity.",
     timingPoints: [
-      "Timing model: 7th-from-Moon activation is paired with Venus-supporting windows.",
-      "Transit layer: nodal and benefic contact points are reviewed as event triggers.",
-      "Divisional check: D9 support is required before final timing confidence.",
-      "Method note: public-profile charts still require the same multi-layer discipline.",
+      "Moon role: 7th-from-Moon activation is used to locate partnership manifestation.",
+      "Venus role: Venus support is required for relational formalization and shared-value cohesion.",
+      "Nodal role: nodal transit contact is checked as an event catalyst, not as a standalone marriage signal.",
+      "D9 role: Navamsa must confirm durability before timing is accepted.",
     ],
     notes:
-      "This case helps demonstrate that modern examples are best read through synthesis rather than one-factor shortcuts.",
+      "This is a Moon-centered marriage timing case with Venus and D9 as mandatory confirmation layers.",
     images: [
       "/images/wiki/president_barack_obama.jpg",
       "/images/wiki/michelle_obama_2013_official_portrait.jpg",
@@ -193,7 +193,7 @@ export const CASE_STUDY_DATA = {
     slug: "ronald-reagan-marriage-timing-vedic-astrology",
     title: "Ronald Reagan Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Ronald Reagan marriage timing with second-marriage timing considerations.",
+      "Planet-specific Vedic astrology case study of Ronald Reagan marriage timing with second-marriage filters using Venus periods, nodal/Jupiter transit checks, and D9 confirmation.",
     keywords: [
       "ronald reagan marriage timing vedic astrology",
       "reagan marriage case study",
@@ -205,17 +205,17 @@ export const CASE_STUDY_DATA = {
     h1: "Ronald Reagan Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/ronald-reagan-marriage-timing-vedic-astrology",
     intro:
-      "This focused page expands the Ronald Reagan example with stricter second-marriage timing filters.",
+      "This case applies stricter second-marriage rules: Venus must activate commitment, transit must support union stability, and D9 must confirm durability.",
     historicalAnchor:
-      "Ronald Reagan married Nancy Reagan in 1952. This case is useful for checking second-marriage reliability logic.",
+      "Ronald Reagan married Nancy Reagan in 1952. The event is read through Venus period support with nodal or Jupiter transit reinforcement, then confirmed through divisional stability checks.",
     timingPoints: [
-      "Dasha logic: Venus and partnership-linked sub-periods are prioritized.",
-      "Transit layer: nodal or Jupiter contact to Moon-related partnership points is reviewed.",
-      "Navamsa support: D9 helps separate temporary momentum from stable outcomes.",
-      "Method note: second marriages need stricter convergence discipline.",
+      "Venus role: Venus period and sub-period strength is treated as the primary second-marriage enabler.",
+      "Transit role: Jupiter or nodal contact to Moon-based partnership factors is required for event manifestation.",
+      "Saturn role: Saturn condition is reviewed for durability, responsibility, and long-term settlement quality.",
+      "D9 role: Navamsa confirmation is mandatory to avoid false-positive timing in second-marriage analysis.",
     ],
     notes:
-      "This case improves practical calibration where relationship history requires higher confirmation thresholds.",
+      "This is a strict second-marriage model with Venus-transit-Saturn-D9 sequencing.",
     images: [
       "/images/wiki/official_portrait_of_president_reagan_1981.jpg",
       "/images/wiki/nancy_reagan.jpg",
@@ -231,7 +231,7 @@ export const CASE_STUDY_DATA = {
     slug: "bill-clinton-marriage-timing-vedic-astrology",
     title: "Bill Clinton Marriage Timing Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Bill Clinton marriage timing with dasha, transit, and Navamsa convergence filters.",
+      "Planet-specific Vedic astrology case study of Bill Clinton marriage timing using Venus-led dasha logic, Moon-based transit triggers, and Navamsa durability validation.",
     keywords: [
       "bill clinton marriage timing vedic astrology",
       "bill clinton marriage case study",
@@ -243,17 +243,17 @@ export const CASE_STUDY_DATA = {
     h1: "Bill Clinton Marriage Timing: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/bill-clinton-marriage-timing-vedic-astrology",
     intro:
-      "This case page isolates the Bill Clinton example into a dedicated reading for clearer search intent and methodology.",
+      "This case uses a defined Venus-Moon-D9 framework to avoid generic relationship interpretation and focus on event-grade timing.",
     historicalAnchor:
-      "Bill Clinton married Hillary Rodham in 1975. This public event is used to validate convergence timing logic.",
+      "Bill Clinton married Hillary Rodham in 1975. The timing is interpreted through Venus-supported dasha activation, Moon-based partnership-house transit contact, and D9 confirmation of formal continuity.",
     timingPoints: [
-      "Dasha lens: Venus-linked and relationship-significator periods are primary windows.",
-      "Transit lens: Moon-based partnership-house confirmation is reviewed.",
-      "Divisional lens: D9 support is used to test durability and formalization.",
-      "Method note: timing confidence increases when all three lenses agree.",
+      "Venus lens: Venus-linked dasha windows are treated as the first qualifying layer for marriage timing.",
+      "Moon lens: 7th-from-Moon transit confirmation is used to refine the event period.",
+      "Jupiter lens: Jupiter transit support is checked for social sanction and expansion of marital role.",
+      "D9 lens: Navamsa durability must confirm the window before final acceptance.",
     ],
     notes:
-      "The purpose is to show consistent timing methodology across different public examples rather than one-off interpretation.",
+      "This is a Venus-Moon-Jupiter model finalized through D9 validation.",
     images: [
       "/images/wiki/bill_clinton_-cropped_4-.jpg",
       "/images/wiki/hillary_clinton_by_gage_skidmore_4_-cropped-.jpg",
