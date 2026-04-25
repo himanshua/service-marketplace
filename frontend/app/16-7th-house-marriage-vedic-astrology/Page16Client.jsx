@@ -953,29 +953,18 @@ export default function Page16Client() {
             leftColWidth={380}
             imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
           >
-            <h2>Public Institutions, Sacred Spaces, and the 7th House</h2>
-            <p>
-              In the 7th-house context, the left panel now highlights a grand wedding-place style architecture frame.
-              This represents where union becomes public, ceremonial, and socially acknowledged.
+            <h2>Church, Marriage, and the 7th House</h2>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              The 7th house represents formal union, vows, and publicly witnessed commitment.
+              A church setting symbolizes sacred partnership, social acknowledgment, and the step from private love to recognized marriage.
             </p>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              On the right side, wedding-focused visuals reinforce the lived meaning of Saptam Bhava:
-              relationship is not just attraction, but witnessed commitment, ritual, and long-term social recognition.
+              In Saptam Bhava terms, marriage is not only emotional bonding; it is also ritual, responsibility,
+              and a covenant carried in front of family, community, and dharmic values.
             </p>
-            <div style={{ width: "100%", display: "flex", gap: 8, marginBottom: 10 }}>
-              <img src={wikiImages.thematic.weddingCouple} alt="Wedding couple" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-              <img src={wikiImages.couples.elizabethPhilip} alt="Royal wedding portrait" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-              <img src={wikiImages.couples.margaretDenis} alt="Public marriage partnership example" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-            </div>
-            <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              This keeps the row emotionally warm while still tied to real partnership case-study logic.
-            </p>
-            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            <p style={{ color: "#5f6f82", lineHeight: 1.4, fontSize: 12 }}>
               <strong>Media Credits:</strong>{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Salisbury_Cathedral_Nave,_Wiltshire,_UK_-_Diliff.jpg" target="_blank" rel="noopener noreferrer">Cathedral (CC BY-SA 3.0)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Couple_from_a_Belarus_wedding.jpg" target="_blank" rel="noopener noreferrer">Wedding Couple (CC BY-SA 4.0)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Princess_Elizabeth_and_Duke_of_Edinburgh_wedding_portrait.jpg" target="_blank" rel="noopener noreferrer">Elizabeth & Philip wedding portrait (Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Denis_and_Margaret_Thatcher.jpg" target="_blank" rel="noopener noreferrer">Margaret & Denis Thatcher (Wikimedia Commons)</a>
+              <a href="https://commons.wikimedia.org/wiki/File:Salisbury_Cathedral_Nave,_Wiltshire,_UK_-_Diliff.jpg" target="_blank" rel="noopener noreferrer">Cathedral (CC BY-SA 3.0)</a>
             </p>
           </HomeRow>
 
