@@ -151,6 +151,7 @@ export default function UniversalShareBar({
   const [showHint, setShowHint] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState("");
   const [desktopWhatsappFallback, setDesktopWhatsappFallback] = useState(null);
+  const [detectedImages, setDetectedImages] = useState({});
   const desktopWhatsappRef = useRef({
     timer: null,
     finalizer: null,
@@ -159,13 +160,31 @@ export default function UniversalShareBar({
     handleFocus: null,
   });
 
-  const normalizedChoices = useMemo(
-    () =>
-      shareChoices
-        .map((choice) => (typeof choice === "string" ? choice : choice?.key))
-        .filter((key) => key && shareImages[key]),
-    [shareChoices, shareImages]
+  const absolutizeUrl = (value) => {
+    if (!value || typeof value !== "string") return "";
+    try {
+      return new URL(value, window.location.origin).href;
+    } catch (_error) {
+      return value;
+    }
+  };
+
+  const allShareImages = useMemo(
+    () => ({
+      ...shareImages,
+      ...detectedImages,
+    }),
+    [shareImages, detectedImages]
   );
+
+  const normalizedChoices = useMemo(() => {
+    const explicit = shareChoices
+      .map((choice) => (typeof choice === "string" ? choice : choice?.key))
+      .filter((key) => key && allShareImages[key]);
+
+    const extra = Object.keys(allShareImages).filter((key) => !explicit.includes(key));
+    return [...explicit, ...extra];
+  }, [shareChoices, allShareImages]);
 
   const hasChoices = normalizedChoices.length > 0;
 
@@ -270,7 +289,7 @@ export default function UniversalShareBar({
 
   const openShare = (platformKey, shareKey, payloadSnapshot) => {
     const platform = platformMeta[platformKey];
-    const payload = payloadSnapshot || shareImages[shareKey];
+    const payload = payloadSnapshot || allShareImages[shareKey];
     if (!platform || !payload) return;
     if (payload.copy) {
       attemptCopy(payload.copy);
@@ -419,6 +438,68 @@ export default function UniversalShareBar({
     return () => window.clearTimeout(timer);
   }, [copyFeedback]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const existingImageUrls = new Set(
+      Object.values(shareImages)
+        .map((item) => absolutizeUrl(item?.image))
+        .filter(Boolean)
+    );
+
+    const scan = () => {
+      const nodes = Array.from(document.querySelectorAll("main img, article img, .home-container img"));
+      const next = {};
+      let idx = 1;
+
+      for (const node of nodes) {
+        const src = node.getAttribute("src") || "";
+        if (!src || src.startsWith("data:") || src.startsWith("blob:")) continue;
+
+        const abs = absolutizeUrl(src);
+        if (!abs || existingImageUrls.has(abs)) continue;
+        if (!abs.includes("/images/")) continue;
+
+        const w = node.naturalWidth || node.width || 0;
+        const h = node.naturalHeight || node.height || 0;
+        if (w > 0 && h > 0 && (w < 240 || h < 140)) continue;
+
+        const key = `auto-${idx}`;
+        const alt = (node.getAttribute("alt") || "").trim();
+        next[key] = {
+          label: alt || `Page image ${idx}`,
+          image: abs,
+          title: document.title || "AheadTerra",
+          description: alt || "Shared from AheadTerra",
+          copy: alt || "Shared from AheadTerra",
+          url: window.location.href.split("#")[0],
+        };
+        idx += 1;
+      }
+
+      setDetectedImages(next);
+    };
+
+    const timer = window.setTimeout(scan, 700);
+    let scanTimer = null;
+    const observer = new MutationObserver(() => {
+      if (scanTimer) {
+        window.clearTimeout(scanTimer);
+      }
+      scanTimer = window.setTimeout(scan, 300);
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      if (scanTimer) {
+        window.clearTimeout(scanTimer);
+      }
+      observer.disconnect();
+    };
+  }, [shareImages]);
+
   // Render the share bar into a fixed portal attached to document.body so
   // it remains fixed to the viewport and is not affected by transformed parents.
   const [portalEl, setPortalEl] = useState(null);
@@ -489,7 +570,7 @@ export default function UniversalShareBar({
           }}
           onClick={() => {
             const first = normalizedChoices[0];
-            const link = first ? (shareImages[first]?.url || `${shareBaseUrl}/${first}`) : shareBaseUrl;
+            const link = first ? (allShareImages[first]?.url || `${shareBaseUrl}/${first}`) : shareBaseUrl;
             attemptCopy(link, 'Link copied to clipboard.');
           }}
         >
@@ -550,7 +631,7 @@ export default function UniversalShareBar({
             </p>
             <div style={styles.choiceGrid}>
               {normalizedChoices.map((choiceKey) => {
-                const data = shareImages[choiceKey];
+                const data = allShareImages[choiceKey];
                 return (
                   <div key={choiceKey} style={styles.choiceCard}>
                     <button

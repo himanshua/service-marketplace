@@ -86,6 +86,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   const websiteId = `${CANONICAL_ORIGIN}/#website`;
+  const orgId = `${CANONICAL_ORIGIN}/#organization`;
   const personId = `${CANONICAL_ORIGIN}/#himanshu-tiwari`;
   return (
     <html lang="en">
@@ -113,12 +114,20 @@ export default function RootLayout({ children }) {
                   },
                 },
                 {
+                  "@type": "Organization",
+                  "@id": orgId,
+                  name: SITE_NAME,
+                  url: `${CANONICAL_ORIGIN}/`,
+                  email: "mailto:himanshu@aheadterra.com",
+                },
+                {
                   "@type": "Person",
                   "@id": personId,
                   name: "Himanshu Tiwari",
                   alternateName: ["Astrobhai"],
                   url: `${CANONICAL_ORIGIN}/astrobhai`,
                   jobTitle: "Psychic, Tarot Reader, Vedic Astrologer",
+                  worksFor: { "@id": orgId },
                   sameAs: [
                     "https://www.fiverr.com/himanshutiwari",
                     "https://www.asknebula.com/app/expert/927d1789-984b-48a1-8e65-a74a6239d955",
