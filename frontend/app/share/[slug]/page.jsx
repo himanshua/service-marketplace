@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { shareItems } from "../data";
 
@@ -13,6 +12,8 @@ export async function generateMetadata({ params }) {
   const resolvedTitle = item.title || item.label || "AheadTerra";
   const resolvedDescription = item.description || "AheadTerra share page";
   const resolvedImage = item.ogImage || item.image;
+  const resolvedWidth = item.ogWidth || 1200;
+  const resolvedHeight = item.ogHeight || 630;
   const absoluteImage = resolvedImage
     ? resolvedImage.startsWith("http")
       ? resolvedImage
@@ -27,13 +28,16 @@ export async function generateMetadata({ params }) {
       title: resolvedTitle,
       description: resolvedDescription,
       url: `https://aheadterra.com/share/${params.slug}`,
-      images: [{ url: absoluteImage, width: 1200, height: 630, alt: resolvedAlt }],
+      images: [{ url: absoluteImage, width: resolvedWidth, height: resolvedHeight, alt: resolvedAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: resolvedTitle,
       description: resolvedDescription,
       images: [absoluteImage],
+    },
+    alternates: {
+      canonical: `https://aheadterra.com/share/${params.slug}`,
     },
   };
 }

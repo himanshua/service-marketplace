@@ -315,3 +315,34 @@ export const shareItems = {
     body: "High-conversion property service pages with WhatsApp CTA.",
   },
 };
+
+const OG_DEFAULT_WIDTH = 1200;
+const OG_DEFAULT_HEIGHT = 630;
+
+Object.entries(shareItems).forEach(([slug, item]) => {
+  if (!item || typeof item !== "object") return;
+
+  if (!item.image && item.ogImage) {
+    item.image = item.ogImage;
+  }
+
+  if (!item.ogImage && item.image) {
+    item.ogImage = item.image;
+  }
+
+  if (!item.ogWidth) {
+    item.ogWidth = OG_DEFAULT_WIDTH;
+  }
+
+  if (!item.ogHeight) {
+    item.ogHeight = OG_DEFAULT_HEIGHT;
+  }
+
+  if (!item.slug) {
+    item.slug = slug;
+  }
+
+  if (!item.imageAlt) {
+    item.imageAlt = item.label || item.title || "AheadTerra share image";
+  }
+});
