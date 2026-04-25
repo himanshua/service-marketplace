@@ -358,7 +358,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="case-mahatma-gandhi-sixth-house"
-          imgSrc="https://upload.wikimedia.org/wikipedia/commons/d/d1/Portrait_Gandhi.jpg"
+          imgSrc="/images/case-study/gandhi-portrait.jpg"
           imgAlt="Mahatma Gandhi case study for 6th house themes"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
@@ -386,7 +386,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="case-florence-nightingale-sixth-house"
-          imgSrc="https://upload.wikimedia.org/wikipedia/commons/a/ab/Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg"
+          imgSrc="/images/case-study/florence-hering.jpg"
           imgAlt="Florence Nightingale case study for 6th house health and service"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
@@ -414,7 +414,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="case-nelson-mandela-sixth-house"
-          imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/02/Nelson_Mandela_1994.jpg"
+          imgSrc="/images/case-study/mandela-1994.jpg"
           imgAlt="Nelson Mandela case study for 6th house adversity and victory"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
