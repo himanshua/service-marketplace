@@ -970,6 +970,14 @@ export default function Page16Client() {
               phases through Saptam Bhava. His three marriages (Ivana, Marla, Melania) are useful
               for observing how partnership timing can manifest in distinct life periods.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6, marginBottom: 6 }}>
+              <strong>Marriage dates (Month Day, Year):</strong>
+            </p>
+            <ol style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+              <li>Ivana Trump — April 7, 1977</li>
+              <li>Marla Maples — December 20, 1993</li>
+              <li>Melania Trump — January 22, 2005</li>
+            </ol>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               For readers searching <strong>Donald Trump marriage astrology</strong> and <strong>Trump-Melania relationship timing</strong>,
               this row highlights a practical 7th-house approach: relationship events appear in recurring windows,
