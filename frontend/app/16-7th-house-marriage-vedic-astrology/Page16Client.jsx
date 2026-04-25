@@ -90,10 +90,6 @@ export default function Page16Client() {
   };
 
   const [selected, setSelected] = useState("16-house7-a");
-  const [lightboxImage, setLightboxImage] = useState(null);
-
-  const openLightbox = (src, alt) => setLightboxImage({ src, alt });
-  const closeLightbox = () => setLightboxImage(null);
 
   // --- small helpers (copied from 6th-house file) ---
   async function fetchFileFromUrl(url, name) {
@@ -958,7 +954,6 @@ export default function Page16Client() {
                     <img
                       src={item.src}
                       alt={item.alt}
-                      onClick={() => openLightbox(item.src, item.alt)}
                       style={{ width: "100%", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10, cursor: "zoom-in" }}
                     />
                     <p style={{ margin: 0, fontSize: 12, color: "#4a6071", lineHeight: 1.3 }}>{item.caption}</p>
@@ -998,30 +993,6 @@ export default function Page16Client() {
               <a href="https://www.flickr.com/photos/148748355@N05/45862650911" target="_blank" rel="noopener noreferrer">Trump & Melania at Ambassador's Residence (White House, Public Domain)</a>
             </p>
           </HomeRow>
-
-          {lightboxImage && (
-            <div
-              onClick={closeLightbox}
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(0,0,0,0.85)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 20,
-                zIndex: 10000,
-                cursor: "zoom-out",
-              }}
-            >
-              <img
-                src={lightboxImage.src}
-                alt={lightboxImage.alt}
-                onClick={(e) => e.stopPropagation()}
-                style={{ maxWidth: "92vw", maxHeight: "92vh", borderRadius: 12, boxShadow: "0 14px 40px rgba(0,0,0,0.45)" }}
-              />
-            </div>
-          )}
       </div>
     </main>
   );
