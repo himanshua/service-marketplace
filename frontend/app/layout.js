@@ -11,21 +11,52 @@ import Script from "next/script";
 import ImageFallbackGuard from "./components/ImageFallbackGuard";
 
 export const metadata = {
-  metadataBase: new URL("https://astro.aheadterra.com"),
-  title: "AheadTerra - astrobhai nebula",
+  metadataBase: new URL("https://aheadterra.com"),
+  title: {
+    default: "AheadTerra",
+    template: "%s | AheadTerra",
+  },
   description:
-    "astrobhai.in 10K followers • 0 following. Find your perfect spouse, career, and life path ✨ Astrologer | Business Leader | Robotics Engineer. DM me to secure your future journey 🚀 🔮",
-  keywords:
-    "astrobhai, nebula, astrobhai.in, astrologer, business leader, robotics engineer, spouse, career, life path",
+    "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
+  keywords: [
+    "AheadTerra",
+    "astrobhai",
+    "Himanshu Tiwari",
+    "services gateway",
+    "astrology",
+    "web development",
+    "real estate",
+    "tax consultant",
+    "travel",
+    "security",
+  ],
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "AheadTerra - astrobhai nebula",
+    title: "AheadTerra",
     description:
-      "Find your perfect spouse, career, and life path ✨ Astrologer | Business Leader | Robotics Engineer",
-    images: ["/images/Himanshu-Tiwari.png"],
+      "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
+    url: "https://aheadterra.com",
+    siteName: "AheadTerra",
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: "/images/Himanshu-Tiwari1.jpg",
+        width: 1200,
+        height: 630,
+        alt: "AheadTerra services gateway",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/images/Himanshu-Tiwari.png"],
+    title: "AheadTerra",
+    description:
+      "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
+    images: ["/images/Himanshu-Tiwari1.jpg"],
+    creator: "@aheadterra",
   },
   icons: {
     icon: [
