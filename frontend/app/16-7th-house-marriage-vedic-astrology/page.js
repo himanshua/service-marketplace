@@ -8,7 +8,7 @@ const PAGE_URL = `${ASTRO_URL}/16-7th-house-marriage-vedic-astrology`;
 const SAPTAM_OG = "/images/saptam3.jpeg";
 const PAGE_TITLE = "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide";
 const PAGE_DESCRIPTION =
-  "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Saptam Bhava guide with examples and timing framework.";
+  "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Includes celebrity examples such as Donald Trump relationship timeline in Saptam Bhava analysis.";
 
 export const metadata = {
   metadataBase: new URL(ASTRO_URL),
@@ -21,6 +21,9 @@ export const metadata = {
     "navamsa marriage indicators",
     "moon transit marriage timing",
     "rahu ketu marriage triggers",
+    "donald trump marriage astrology",
+    "trump melania relationship astrology",
+    "celebrity marriage timing vedic astrology",
   ],
   alternates: {
     canonical: PAGE_URL,

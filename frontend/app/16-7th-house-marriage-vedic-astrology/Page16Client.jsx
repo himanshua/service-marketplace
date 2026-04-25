@@ -42,6 +42,7 @@ export default function Page16Client() {
       hillary: "/images/wiki/hillary_clinton_by_gage_skidmore_4_-cropped-.jpg",
     },
     couples: {
+      trumpMelania: "/images/wiki/donald_melania_trump_2018.jpg",
       margaretDenis: "/images/wiki/denis_and_margaret_thatcher.jpg",
       nehruKamala: "/images/wiki/kamala_and_jawaharlal_nehru_1916.jpg",
       obamaMichelle: "/images/wiki/barack_michelle.jpg",
@@ -935,17 +936,18 @@ export default function Page16Client() {
 
           <HomeRow
             id="case-donald-trump"
-            imgSrc={wikiImages.people.trump}
-            imgAlt="Donald Trump relationship case context"
+            imgSrc={wikiImages.couples.trumpMelania}
+            imgAlt="Donald Trump and Melania Trump together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", gap: 8 }}>
-                <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(33.333% - 6px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(33.333% - 6px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(33.333% - 6px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src="/images/saptam3.jpeg" alt="Saptam Bhava marriage timing framework" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
-            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
           >
             <h2>Case Study: Donald Trump’s Marriage Timeline Through 7th-House Lens</h2>
             <p>
@@ -953,12 +955,24 @@ export default function Page16Client() {
               phases through Saptam Bhava. His three marriages (Ivana, Marla, Melania) are useful
               for observing how partnership timing can manifest in distinct life periods.
             </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              For readers searching <strong>Donald Trump marriage astrology</strong> and <strong>Trump-Melania relationship timing</strong>,
+              this row highlights a practical 7th-house approach: relationship events appear in recurring windows,
+              and each marriage phase can activate different dasha/transit signatures.
+            </p>
             <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
               <li><strong>Marriage sequence:</strong> multiple formal unions across separate timing windows.</li>
               <li><strong>7th-house teaching:</strong> one chart may show repeated partnership activation, not only one event.</li>
               <li><strong>Node/Venus relevance:</strong> attraction phases and formal commitment phases can differ.</li>
               <li><strong>Teaching point:</strong> timing must be read as recurring windows with context, maturity, and social conditions.</li>
             </ul>
+            <p style={{ color: "#5f6f82", lineHeight: 1.4, fontSize: 12 }}>
+              <strong>Media Credits:</strong>{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Donald_%26_Melania_Trump_2018-07-12_03.jpg" target="_blank" rel="noopener noreferrer">Donald & Melania (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Ivana_Trump_cropped_retouched.jpg" target="_blank" rel="noopener noreferrer">Ivana Trump (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Marla_Maples_2014.jpg" target="_blank" rel="noopener noreferrer">Marla Maples (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump (Wikimedia Commons)</a>
+            </p>
           </HomeRow>
       </div>
     </main>
