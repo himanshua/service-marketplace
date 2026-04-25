@@ -1,4 +1,5 @@
 import ServicesClient from "./ServicesClient";
+import { Suspense } from "react";
 
 const SITE_URL = "https://others.aheadterra.com";
 
@@ -32,5 +33,9 @@ export const metadata = {
 };
 
 export default function ServicesPage() {
-  return <ServicesClient />;
+  return (
+    <Suspense fallback={<main style={{ padding: 20 }}>Loading services…</main>}>
+      <ServicesClient />
+    </Suspense>
+  );
 }

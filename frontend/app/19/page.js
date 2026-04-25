@@ -1,9 +1,12 @@
+const ASTRO_URL = "https://astro.aheadterra.com";
+
 export const metadata = {
+  metadataBase: new URL(ASTRO_URL),
   title: "Ninth House (Navam Bhava) — Travel & Fortune | Lucknow Driver-Guide & Private Car Booking | India & Nepal Multi-Day Tours",
   description:
     "Ninth House (Navam Bhava / नवम भाव) relates to dharma, fortune, and long journeys. Read the Navam Bhava guide and book Lucknow Airport (Amausi / LKO) pickup & drop, local sightseeing, and outstation trips across Uttar Pradesh (Ayodhya, Varanasi, Prayagraj, Chitrakoot, Vindhyachal, Gorakhpur, Kanpur) and North India tours like Agra (Taj Mahal). Also available: premium multi-day driver-guide travel support for India & Nepal trips (itinerary planning + private car). Key person: Himanshu Tiwari. WhatsApp +91 9336254564.",
   alternates: {
-    canonical: "https://astro.aheadterra.com/19",
+    canonical: "/19",
   },
   robots: {
     index: true,

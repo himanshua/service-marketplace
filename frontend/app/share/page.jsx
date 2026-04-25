@@ -1,10 +1,24 @@
+const DEFAULT_ORIGIN = "https://aheadterra.com";
+const CANONICAL_ORIGIN = (() => {
+  const raw = process.env.NEXT_PUBLIC_CANONICAL_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_ORIGIN;
+  try {
+    return new URL(raw).origin;
+  } catch (_error) {
+    return DEFAULT_ORIGIN;
+  }
+})();
+
 export const metadata = {
+  metadataBase: new URL(CANONICAL_ORIGIN),
   title: "Terra – Psychic & Jyotishvidya Readings",
   description: "Discover Terra and connect with the best online psychic.",
+  alternates: {
+    canonical: "/share",
+  },
   openGraph: {
     title: "Terra – Psychic & Jyotishvidya Readings",
     description: "Discover Terra and connect with the best online psychic.",
-    url: "https://aheadterra.com/share",
+    url: `${CANONICAL_ORIGIN}/share`,
     images: [
       {
         url: "/images/himanshu-tiwari-og.jpg",

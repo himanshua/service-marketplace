@@ -1,9 +1,12 @@
+const ASTRO_URL = "https://astro.aheadterra.com";
+
 export const metadata = {
+  metadataBase: new URL(ASTRO_URL),
   title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development Company (Lucknow, UP, India) — Himanshu Tiwari",
   description:
     "Tenth House (Dasham Bhava / दशम भाव) relates to karma, career, status, and public reputation. Read a practical 10th house guide and contact Himanshu Tiwari (Lucknow, Uttar Pradesh, India) for web development services: Next.js/React, Node.js/Express, MongoDB. WhatsApp +91 9336254564.",
   alternates: {
-    canonical: "https://astro.aheadterra.com/20",
+    canonical: "/20",
   },
   robots: {
     index: true,

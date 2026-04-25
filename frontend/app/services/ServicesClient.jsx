@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const defaultAvatar = "/images/default-avatar.png";
@@ -13,7 +13,14 @@ export default function ServicesClient() {
   const [err, setErr] = useState("");
   const [user, setUser] = useState(null);
   const [userRole, setUserRole] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const nextValue = (searchParams.get("q") || "").trim();
+    setSearchTerm(nextValue);
+  }, [searchParams]);
 
   useEffect(() => {
     (async () => {
@@ -59,15 +66,67 @@ export default function ServicesClient() {
     });
   }
 
+  function updateSearchInUrl(value) {
+    const params = new URLSearchParams(searchParams.toString());
+    const trimmed = value.trim();
+    if (trimmed) {
+      params.set("q", trimmed);
+    } else {
+      params.delete("q");
+    }
+    const query = params.toString();
+    router.replace(`/services${query ? `?${query}` : ""}`);
+  }
+
+  const normalizedQuery = searchTerm.toLowerCase();
+  const visibleServices = normalizedQuery
+    ? services.filter((service) => {
+        const haystack = [
+          service?.title,
+          service?.description,
+          service?.category,
+          service?.provider?.name,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(normalizedQuery);
+      })
+    : services;
+
   if (loading) return <main style={{ padding: 20 }}>Loading services…</main>;
   if (err) return <main style={{ padding: 20, color: "crimson" }}>{err}</main>;
 
   return (
     <main style={{ padding: 20, maxWidth: 800, margin: "40px auto" }}>
       <h1>Services</h1>
+      <div style={{ margin: "12px 0 18px" }}>
+        <label htmlFor="services-search" style={{ display: "block", fontWeight: 600, marginBottom: 8 }}>
+          Search services
+        </label>
+        <input
+          id="services-search"
+          type="search"
+          value={searchTerm}
+          onChange={(event) => {
+            const next = event.target.value;
+            setSearchTerm(next);
+            updateSearchInUrl(next);
+          }}
+          placeholder="Try tarot, astrology, chat, career..."
+          style={{
+            width: "100%",
+            maxWidth: 460,
+            padding: "10px 12px",
+            border: "1px solid #c4cedf",
+            borderRadius: 8,
+            fontSize: 15,
+          }}
+        />
+      </div>
       {userRole === "useradmin" && <p><Link href="/services/create">+ Create New Service</Link></p>}
 
-      {services.length === 0 ? (
+      {visibleServices.length === 0 ? (
         <p>No services available.</p>
       ) : (
         <ul
@@ -79,7 +138,7 @@ export default function ServicesClient() {
             gap: 20,
           }}
         >
-          {services.map((service) => (
+          {visibleServices.map((service) => (
             <li key={service._id} style={{ border: "1px solid #ccc", padding: 16 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <img

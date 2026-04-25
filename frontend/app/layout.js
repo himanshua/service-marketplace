@@ -10,11 +10,22 @@ import Header from "../components/Header";
 import Script from "next/script";
 import ImageFallbackGuard from "./components/ImageFallbackGuard";
 
+const DEFAULT_ORIGIN = "https://aheadterra.com";
+const CANONICAL_ORIGIN = (() => {
+  const raw = process.env.NEXT_PUBLIC_CANONICAL_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_ORIGIN;
+  try {
+    return new URL(raw).origin;
+  } catch (_error) {
+    return DEFAULT_ORIGIN;
+  }
+})();
+const SITE_NAME = "AheadTerra";
+
 export const metadata = {
-  metadataBase: new URL("https://aheadterra.com"),
+  metadataBase: new URL(CANONICAL_ORIGIN),
   title: {
-    default: "AheadTerra",
-    template: "%s | AheadTerra",
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
   },
   description:
     "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
@@ -34,11 +45,11 @@ export const metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "AheadTerra",
+    title: SITE_NAME,
     description:
       "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
-    url: "https://aheadterra.com",
-    siteName: "AheadTerra",
+    url: CANONICAL_ORIGIN,
+    siteName: SITE_NAME,
     locale: "en_IN",
     type: "website",
     images: [
@@ -52,7 +63,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AheadTerra",
+    title: SITE_NAME,
     description:
       "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
@@ -74,6 +85,8 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+  const websiteId = `${CANONICAL_ORIGIN}/#website`;
+  const personId = `${CANONICAL_ORIGIN}/#himanshu-tiwari`;
   return (
     <html lang="en">
       <head />
@@ -86,17 +99,25 @@ export default function RootLayout({ children }) {
               "@graph": [
                 {
                   "@type": "WebSite",
-                  "@id": "https://aheadterra.com/#website",
-                  url: "https://aheadterra.com/",
-                  name: "AheadTerra",
+                  "@id": websiteId,
+                  url: `${CANONICAL_ORIGIN}/`,
+                  name: SITE_NAME,
                   inLanguage: "en-US",
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: {
+                      "@type": "EntryPoint",
+                      urlTemplate: `${CANONICAL_ORIGIN}/services?q={search_term_string}`,
+                    },
+                    "query-input": "required name=search_term_string",
+                  },
                 },
                 {
                   "@type": "Person",
-                  "@id": "https://aheadterra.com/#himanshu-tiwari",
+                  "@id": personId,
                   name: "Himanshu Tiwari",
                   alternateName: ["Astrobhai"],
-                  url: "https://aheadterra.com/astrobhai",
+                  url: `${CANONICAL_ORIGIN}/astrobhai`,
                   jobTitle: "Psychic, Tarot Reader, Vedic Astrologer",
                   sameAs: [
                     "https://www.fiverr.com/himanshutiwari",
