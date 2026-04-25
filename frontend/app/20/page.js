@@ -72,6 +72,7 @@ export const metadata = {
 };
 
 import Page20Client from "./Page20Client";
+import BhavaQuickLinks from "../components/BhavaQuickLinks";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -144,6 +145,7 @@ export default function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <BhavaQuickLinks currentPath="/20" />
       <Page20Client />
     </>
   );

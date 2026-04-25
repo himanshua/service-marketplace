@@ -1,14 +1,18 @@
 import "../globals.css";
 import "../profile/profile.css";
 import Page13Client from "./Page13Client";
+import BhavaQuickLinks from "../components/BhavaQuickLinks";
 
 const ASTRO_URL = "https://astro.aheadterra.com";
 const SUKHA_OG = "/images/sukha.jpg";
+const PAGE_URL = `${ASTRO_URL}/13`;
+const PAGE_TITLE = "4th House – Sukha Bhava";
+const PAGE_DESCRIPTION = "Home, happiness, mother, property, inner peace, and emotional foundation.";
 
 export const metadata = {
   metadataBase: new URL(ASTRO_URL),
-  title: "4th House – Sukha Bhava",
-  description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
+  title: PAGE_TITLE,
+  description: PAGE_DESCRIPTION,
   keywords: [
     "4th house sukha bhava",
     "mother home property astrology",
@@ -17,12 +21,12 @@ export const metadata = {
     "sukha house meaning",
   ],
   alternates: {
-    canonical: `${ASTRO_URL}/13`,
+    canonical: PAGE_URL,
   },
   openGraph: {
-    title: "4th House – Sukha Bhava",
-    description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
-    url: `${ASTRO_URL}/13`,
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+    url: PAGE_URL,
     siteName: "AheadTerra",
     type: "website",
     locale: "en_US",
@@ -37,8 +41,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "4th House – Sukha Bhava",
-    description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
     images: [SUKHA_OG],
     creator: "@aheadterra",
   },
@@ -48,6 +52,45 @@ export const metadata = {
   },
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: PAGE_TITLE,
+      description: PAGE_DESCRIPTION,
+      inLanguage: "en-IN",
+      primaryImageOfPage: { "@type": "ImageObject", url: `${ASTRO_URL}${SUKHA_OG}` },
+    },
+    {
+      "@type": "Article",
+      "@id": `${PAGE_URL}#article`,
+      mainEntityOfPage: PAGE_URL,
+      headline: PAGE_TITLE,
+      description: PAGE_DESCRIPTION,
+      image: [`${ASTRO_URL}${SUKHA_OG}`],
+      author: { "@type": "Person", name: "Himanshu Tiwari" },
+      publisher: { "@type": "Organization", name: "AheadTerra" },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${PAGE_URL}#breadcrumbs`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
+        { "@type": "ListItem", position: 2, name: "Fourth House (Sukha)", item: PAGE_URL },
+      ],
+    },
+  ],
+};
+
 export default function Page13() {
-  return <Page13Client />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <BhavaQuickLinks currentPath="/13" />
+      <Page13Client />
+    </>
+  );
 }
