@@ -410,7 +410,7 @@ export default function Page16Client() {
 
         <HomeRow
           id="house7-section-5"
-          imgSrc="/images/layout.png"
+          imgSrc="/images/saptam3.jpeg"
           imgAlt="7th house applied checklist"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}

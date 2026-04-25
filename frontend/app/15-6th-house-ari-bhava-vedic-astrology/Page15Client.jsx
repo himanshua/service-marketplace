@@ -463,7 +463,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="yoga-vipareeta-raja"
-          imgSrc="/images/layout.png"
+          imgSrc="/images/ari1.png"
           imgAlt="Vipareeta Raja Yoga practical checklist for 6th house"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
