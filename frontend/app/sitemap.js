@@ -1,6 +1,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { shareItems } from "./share/data";
 
 const BASE_URL = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
@@ -57,6 +58,35 @@ const STATIC_ROUTES = [
 ];
 
 const EXCLUDED_ROUTE_PREFIXES = ["/admin"];
+const DEFAULT_IMAGE = "/images/himanshu-tiwari-og.jpg";
+
+const ROUTE_IMAGE_MAP = {
+  "/": ["/images/Himanshu-Tiwari1.jpg"],
+  "/astrobhai": ["/images/astrobhai.JPG"],
+  "/tarot": ["/images/reading.jpg"],
+  "/planetpulse": ["/images/focus1.png"],
+  "/how-to-order": ["/images/reading.jpg"],
+  "/web-development": ["/images/Himanshu-Tiwari1.jpg"],
+  "/real-estate": ["/images/realestate1.JPG"],
+  "/tax-consultant": ["/images/tax1.JPG"],
+  "/travel": ["/images/travel11.jpeg"],
+  "/cab": ["/images/travel11.jpeg"],
+  "/hotels": ["/images/Travel10.jpg"],
+  "/security": ["/images/Terra2.png"],
+  "/services": ["/images/Himanshu-Tiwari1.jpg"],
+  "/10": ["/images/First.png"],
+  "/11": ["/images/Raghuvansh.jpg"],
+  "/12": ["/images/sahaj1.png"],
+  "/13": ["/images/sukha.jpg"],
+  "/14": ["/images/putra.jpg"],
+  "/15": ["/images/ari.png"],
+  "/15-6th-house-ari-bhava-vedic-astrology": ["/images/ari.png"],
+  "/16": ["/images/saptam3.jpeg"],
+  "/16-7th-house-marriage-vedic-astrology": ["/images/saptam3.jpeg"],
+  "/18": ["/images/ashtam.jpg"],
+  "/19": ["/images/navam.jpg"],
+  "/20": ["/images/career.jpg"],
+};
 
 function readNumberedRoutes(relativeDir) {
   try {
@@ -118,15 +148,7 @@ function readStaticAppRoutes() {
   }
 }
 
-const SHARE_SLUGS = [
-  "default",
-  "ganesha",
-  "destiny",
-  "fortuna",
-  "oracle",
-  "prosperity",
-  "zenith",
-];
+const SHARE_SLUGS = Object.keys(shareItems);
 
 const TAROT_SHARE_SLUGS = [
   "love",
@@ -142,12 +164,50 @@ function resolveUrl(pathname) {
   return `${BASE_URL}${pathname}`;
 }
 
+function toAbsoluteImageUrl(imagePath, pageUrl) {
+  if (!imagePath) return null;
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  try {
+    return new URL(imagePath, pageUrl).toString();
+  } catch (_error) {
+    return null;
+  }
+}
+
+function resolveImagesForPath(pathname, pageUrl) {
+  let candidateImages = ROUTE_IMAGE_MAP[pathname] || [];
+
+  if (pathname.startsWith("/share/")) {
+    const slug = pathname.replace("/share/", "");
+    const item = shareItems[slug];
+    candidateImages = item ? [item.ogImage || item.image || DEFAULT_IMAGE] : [DEFAULT_IMAGE];
+  }
+
+  if (/^\/\d+$/.test(pathname)) {
+    const numberItem = shareItems[pathname.slice(1)];
+    if (numberItem?.ogImage || numberItem?.image) {
+      candidateImages = [numberItem.ogImage || numberItem.image];
+    }
+  }
+
+  if (pathname === "/share") {
+    candidateImages = [DEFAULT_IMAGE];
+  }
+
+  const imageSet = new Set(candidateImages.map((img) => toAbsoluteImageUrl(img, pageUrl)).filter(Boolean));
+  return Array.from(imageSet);
+}
+
 function buildEntry(pathname, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
+  const url = resolveUrl(pathname);
+  const images = resolveImagesForPath(pathname, url);
+
   return {
-    url: resolveUrl(pathname),
+    url,
     lastModified: lastModified || new Date().toISOString(),
     changeFrequency,
     priority,
+    ...(images.length ? { images } : {}),
   };
 }
 
@@ -216,7 +276,20 @@ export default function sitemap() {
 
   const dedupedByUrl = new Map();
   for (const entry of entries) {
-    dedupedByUrl.set(entry.url, entry);
+    if (!dedupedByUrl.has(entry.url)) {
+      dedupedByUrl.set(entry.url, entry);
+      continue;
+    }
+
+    const existing = dedupedByUrl.get(entry.url);
+    const mergedImages = Array.from(new Set([...(existing.images || []), ...(entry.images || [])]));
+
+    dedupedByUrl.set(entry.url, {
+      ...existing,
+      ...entry,
+      images: mergedImages,
+      priority: Math.max(existing.priority || 0, entry.priority || 0),
+    });
   }
 
   return Array.from(dedupedByUrl.values());
