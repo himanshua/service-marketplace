@@ -386,7 +386,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="case-florence-nightingale-sixth-house"
-          imgSrc="https://upload.wikimedia.org/wikipedia/commons/a/a9/Florence_Nightingale%2C_by_Henry_Hering_%28cropped%29.jpg"
+          imgSrc="https://upload.wikimedia.org/wikipedia/commons/a/ab/Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg"
           imgAlt="Florence Nightingale case study for 6th house health and service"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}

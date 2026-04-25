@@ -331,9 +331,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline with explicit Moon-Mercury-Saturn emphasis.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/a/a9/Florence_Nightingale%2C_by_Henry_Hering_%28cropped%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/9/95/Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/6/6d/Florence_Nightingale%2C_c._1858%2C_by_Goodman.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/a/ab/Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/5/58/Florence_Nightingale_by_Henry_Hering%2C_1858.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/7/71/Florence_Nightingale_by_Goodman%2C_1858-crop.jpg",
     ],
     imageAlts: [
       "Florence Nightingale portrait",
@@ -370,7 +370,7 @@ export const CASE_STUDY_DATA = {
       "Use this case as a model for reading 6th-house struggle as strategic development rather than pure suffering, with explicit Saturn-Mars-Sun-Jupiter calibration.",
     images: [
       "https://upload.wikimedia.org/wikipedia/commons/0/02/Nelson_Mandela_1994.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/6/62/Nelson_Mandela-2008_%28edit%29.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/1/14/Nelson_Mandela-2008_%28edit%29.jpg",
       "https://upload.wikimedia.org/wikipedia/commons/9/98/Mandela_and_Obama.jpg",
     ],
     imageAlts: [
