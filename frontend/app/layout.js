@@ -11,6 +11,7 @@ import Script from "next/script";
 import ImageFallbackGuard from "./components/ImageFallbackGuard";
 
 export const metadata = {
+  metadataBase: new URL("https://astro.aheadterra.com"),
   title: "AheadTerra - astrobhai nebula",
   description:
     "astrobhai.in 10K followers • 0 following. Find your perfect spouse, career, and life path ✨ Astrologer | Business Leader | Robotics Engineer. DM me to secure your future journey 🚀 🔮",
@@ -20,6 +21,11 @@ export const metadata = {
     title: "AheadTerra - astrobhai nebula",
     description:
       "Find your perfect spouse, career, and life path ✨ Astrologer | Business Leader | Robotics Engineer",
+    images: ["/images/Himanshu-Tiwari.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/images/Himanshu-Tiwari.png"],
   },
   icons: {
     icon: [

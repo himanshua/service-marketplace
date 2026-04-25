@@ -1848,14 +1848,14 @@ export default function Page19Client() {
                   </a>
                   <div>
                     <a
-                      href="https://upload.wikimedia.org/wikipedia/commons/6/62/Naimisharanya_%28Neemsar%29_05.jpg"
+                      href="/images/wiki/naimisharanya_-neemsar-_05.jpg"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ display: "block", textDecoration: "none" }}
                       title="Open full image"
                     >
                       <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/6/62/Naimisharanya_%28Neemsar%29_05.jpg"
+                        src="/images/wiki/naimisharanya_-neemsar-_05.jpg"
                         alt="Naimisharanya (Neemsar) — destination photo"
                         loading="lazy"
                         referrerPolicy="no-referrer"
@@ -1957,14 +1957,14 @@ export default function Page19Client() {
                   </a>
                   <div>
                     <a
-                      href="https://upload.wikimedia.org/wikipedia/commons/d/df/Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
+                      href="/images/wiki/ayodhya_ram_mandir_inauguration_day_picture.jpg"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ display: "block", textDecoration: "none" }}
                       title="Open full image"
                     >
                       <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/d/df/Ayodhya_Ram_Mandir_Inauguration_Day_Picture.jpg"
+                        src="/images/wiki/ayodhya_ram_mandir_inauguration_day_picture.jpg"
                         alt="Ayodhya Ram Mandir — destination photo"
                         loading="lazy"
                         referrerPolicy="no-referrer"
@@ -2060,14 +2060,14 @@ export default function Page19Client() {
                   </a>
                   <div>
                     <a
-                      href="https://upload.wikimedia.org/wikipedia/commons/5/52/20160628_021143293_iOS.jpg"
+                      href="/images/wiki/20160628_021143293_ios.jpg"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ display: "block", textDecoration: "none" }}
                       title="Open full image"
                     >
                       <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/5/52/20160628_021143293_iOS.jpg"
+                        src="/images/wiki/20160628_021143293_ios.jpg"
                         alt="Varanasi (Kashi) — destination photo"
                         loading="lazy"
                         referrerPolicy="no-referrer"
@@ -2163,14 +2163,14 @@ export default function Page19Client() {
                   </a>
                   <div>
                     <a
-                      href="https://upload.wikimedia.org/wikipedia/commons/0/06/Akbar_Fort_Allahabad.jpg"
+                      href="/images/wiki/akbar_fort_allahabad.jpg"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ display: "block", textDecoration: "none" }}
                       title="Open full image"
                     >
                       <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/0/06/Akbar_Fort_Allahabad.jpg"
+                        src="/images/wiki/akbar_fort_allahabad.jpg"
                         alt="Prayagraj (Allahabad) — destination photo"
                         loading="lazy"
                         referrerPolicy="no-referrer"
@@ -2266,14 +2266,14 @@ export default function Page19Client() {
                   </a>
                   <div>
                     <a
-                      href="https://upload.wikimedia.org/wikipedia/commons/e/e2/Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
+                      href="/images/wiki/chitrakoot_bathing_ghats_on_the_mandakini_river_india.jpg"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ display: "block", textDecoration: "none" }}
                       title="Open full image"
                     >
                       <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/e/e2/Chitrakoot_bathing_ghats_on_the_Mandakini_River_INDIA.jpg"
+                        src="/images/wiki/chitrakoot_bathing_ghats_on_the_mandakini_river_india.jpg"
                         alt="Chitrakoot — Mandakini river ghats destination photo"
                         loading="lazy"
                         referrerPolicy="no-referrer"
@@ -2369,14 +2369,14 @@ export default function Page19Client() {
                   </a>
                   <div>
                     <a
-                      href="https://upload.wikimedia.org/wikipedia/commons/2/24/Maa_Vindhyavasini_temple%2C_Vindhyachal.jpg"
+                      href="/images/wiki/maa_vindhyavasini_temple-_vindhyachal.jpg"
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ display: "block", textDecoration: "none" }}
                       title="Open full image"
                     >
                       <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/2/24/Maa_Vindhyavasini_temple%2C_Vindhyachal.jpg"
+                        src="/images/wiki/maa_vindhyavasini_temple-_vindhyachal.jpg"
                         alt="Vindhyachal (Mirzapur) — Maa Vindhyavasini temple destination photo"
                         loading="lazy"
                         referrerPolicy="no-referrer"

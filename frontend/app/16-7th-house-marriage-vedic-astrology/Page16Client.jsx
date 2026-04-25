@@ -13,38 +13,38 @@ export default function Page16Client() {
   const sharePageBase = "https://aheadterra.com/share";
   const wikiImages = {
     planets: {
-      mars: "https://upload.wikimedia.org/wikipedia/commons/0/0c/Mars_-_August_30_2021_-_Flickr_-_Kevin_M._Gill.png",
-      jupiter: "https://upload.wikimedia.org/wikipedia/commons/e/e2/Jupiter_OPAL_2024.png",
-      venus: "https://upload.wikimedia.org/wikipedia/commons/b/b2/Venus_2_Approach_Image.jpg",
-      mercury: "https://upload.wikimedia.org/wikipedia/commons/4/4a/Mercury_in_true_color.jpg",
-      saturn: "https://upload.wikimedia.org/wikipedia/commons/c/c7/Saturn_during_Equinox.jpg",
-      sun: "https://upload.wikimedia.org/wikipedia/commons/8/83/The_Sun_in_white_light.jpg",
-      rahuNode: "https://upload.wikimedia.org/wikipedia/commons/3/34/Lunar_eclipse_diagram-en.svg",
+      mars: "/images/wiki/mars_-_august_30_2021_-_flickr_-_kevin_m._gill.png",
+      jupiter: "/images/wiki/jupiter_opal_2024.png",
+      venus: "/images/wiki/venus_2_approach_image.jpg",
+      mercury: "/images/wiki/mercury_in_true_color.jpg",
+      saturn: "/images/wiki/saturn_during_equinox.jpg",
+      sun: "/images/wiki/the_sun_in_white_light.jpg",
+      rahuNode: "/images/wiki/lunar_eclipse_diagram-en.svg",
     },
     people: {
-      margaret: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Margaret_Thatcher_stock_portrait_%28cropped%29.jpg",
-      denis: "https://upload.wikimedia.org/wikipedia/commons/b/be/Denis_Thatcher_%28cropped%29.jpg",
-      nehru: "https://upload.wikimedia.org/wikipedia/commons/a/ac/Portrait_of_Jawaharlal_Nehru.jpg",
-      kamala: "https://upload.wikimedia.org/wikipedia/commons/9/9e/Kamala_Nehru_4cr.jpg",
-      obama: "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg",
-      michelle: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Michelle_Obama_2013_official_portrait.jpg",
-      elizabeth: "https://upload.wikimedia.org/wikipedia/commons/1/11/Queen_Elizabeth_II_official_portrait_for_1959_tour_%28retouched%29_%28cropped%29_%283-to-4_aspect_ratio%29.jpg",
-      philip: "https://upload.wikimedia.org/wikipedia/commons/e/e2/Duke_of_Edinburgh_33_Allan_Warren.jpg",
-      jfk: "https://upload.wikimedia.org/wikipedia/commons/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg",
-      jackie: "https://upload.wikimedia.org/wikipedia/commons/7/79/Jackie_Kennedy_Color_Portrait_%283x4_cropped%29.jpg",
-      reagan: "https://upload.wikimedia.org/wikipedia/commons/1/16/Official_Portrait_of_President_Reagan_1981.jpg",
-      nancy: "https://upload.wikimedia.org/wikipedia/commons/1/18/Nancy_Reagan.jpg",
-      bill: "https://upload.wikimedia.org/wikipedia/commons/5/50/Bill_Clinton_%28cropped_4%29.jpg",
-      hillary: "https://upload.wikimedia.org/wikipedia/commons/e/ec/Hillary_Clinton_by_Gage_Skidmore_4_%28cropped%29.jpg",
+      margaret: "/images/wiki/margaret_thatcher_stock_portrait_-cropped-.jpg",
+      denis: "/images/wiki/denis_thatcher_-cropped-.jpg",
+      nehru: "/images/wiki/portrait_of_jawaharlal_nehru.jpg",
+      kamala: "/images/wiki/kamala_nehru_4cr.jpg",
+      obama: "/images/wiki/president_barack_obama.jpg",
+      michelle: "/images/wiki/michelle_obama_2013_official_portrait.jpg",
+      elizabeth: "/images/wiki/queen_elizabeth_ii_official_portrait_for_1959_tour_-retouched-_-cropped-_-3-to-4_aspect_ratio-.jpg",
+      philip: "/images/wiki/duke_of_edinburgh_33_allan_warren.jpg",
+      jfk: "/images/wiki/john_f._kennedy-_white_house_color_photo_portrait.jpg",
+      jackie: "/images/wiki/jackie_kennedy_color_portrait_-3x4_cropped-.jpg",
+      reagan: "/images/wiki/official_portrait_of_president_reagan_1981.jpg",
+      nancy: "/images/wiki/nancy_reagan.jpg",
+      bill: "/images/wiki/bill_clinton_-cropped_4-.jpg",
+      hillary: "/images/wiki/hillary_clinton_by_gage_skidmore_4_-cropped-.jpg",
     },
     couples: {
-      margaretDenis: "https://upload.wikimedia.org/wikipedia/commons/c/cf/Denis_and_Margaret_Thatcher.jpg",
-      nehruKamala: "https://upload.wikimedia.org/wikipedia/commons/2/2c/Kamala_and_Jawaharlal_Nehru_1916.jpg",
-      obamaMichelle: "https://upload.wikimedia.org/wikipedia/commons/8/81/Barack_Michelle.jpg",
-      elizabethPhilip: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Princess_Elizabeth_and_Duke_of_Edinburgh_wedding_portrait.jpg",
-      jfkJackie: "https://upload.wikimedia.org/wikipedia/commons/5/5e/John_and_Jacqueline_Kennedy_27_March_1963.jpg",
-      reaganNancy: "https://upload.wikimedia.org/wikipedia/commons/9/93/Ronald_and_Nancy_Reagan_NASA_1982.jpg",
-      billHillary: "https://upload.wikimedia.org/wikipedia/commons/f/fd/Hillary_and_Bill_Clinton_in_2006.jpg",
+      margaretDenis: "/images/wiki/denis_and_margaret_thatcher.jpg",
+      nehruKamala: "/images/wiki/kamala_and_jawaharlal_nehru_1916.jpg",
+      obamaMichelle: "/images/wiki/barack_michelle.jpg",
+      elizabethPhilip: "/images/wiki/princess_elizabeth_and_duke_of_edinburgh_wedding_portrait.jpg",
+      jfkJackie: "/images/wiki/john_and_jacqueline_kennedy_27_march_1963.jpg",
+      reaganNancy: "/images/wiki/ronald_and_nancy_reagan_nasa_1982.jpg",
+      billHillary: "/images/wiki/hillary_and_bill_clinton_in_2006.jpg",
     },
   };
   const shareImages = {
@@ -474,7 +474,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-guru-mangal"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/4/4a/Conjunction_%28Mars%2C_the_Moon%2C_Saturn_and_Jupiter%29_-_May_13%2C_2020_-_03%CB%9038_AM.jpg"
+            imgSrc="/images/wiki/conjunction_-mars-_the_moon-_saturn_and_jupiter-_-_may_13-_2020_-_03-38_am.jpg"
             imgAlt="Guru Mangal Yoga - Mars and Jupiter in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>
@@ -497,7 +497,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-venus-mercury-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/03/Venus_and_Mercury_2020-05-26%2C_200735.jpg"
+            imgSrc="/images/wiki/venus_and_mercury_2020-05-26-_200735.jpg"
             imgAlt="Venus and Mercury in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>
@@ -527,7 +527,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-jupiter-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/2/23/Jupiter_-_Venus_Conjunction.jpg"
+            imgSrc="/images/wiki/jupiter_-_venus_conjunction.jpg"
             imgAlt="Jupiter and Venus in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>
@@ -557,7 +557,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-rahu-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/0/0f/Navagraha_Pooja.jpg"
+            imgSrc="/images/wiki/navagraha_pooja.jpg"
             imgAlt="Rahu and Venus in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>
@@ -707,7 +707,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-saturn-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/1/1b/Mercury_Venus_Saturn_lineup_formation.jpg"
+            imgSrc="/images/wiki/mercury_venus_saturn_lineup_formation.jpg"
             imgAlt="Saturn and Venus in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>
@@ -737,7 +737,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-sun-venus-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/4/4d/2012_Transit_of_Venus_from_SF.jpg"
+            imgSrc="/images/wiki/2012_transit_of_venus_from_sf.jpg"
             imgAlt="Sun and Venus in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>
@@ -767,7 +767,7 @@ export default function Page16Client() {
 
           <HomeRow
             id="yoga-mercury-jupiter-7th-moon"
-            imgSrc="https://upload.wikimedia.org/wikipedia/commons/7/7e/Venus%2C_Mercury_and_Jupiter_%2828479103954%29.jpg"
+            imgSrc="/images/wiki/venus-_mercury_and_jupiter_-28479103954-.jpg"
             imgAlt="Mercury and Jupiter in 7th from Moon"
             leftContent={(
               <div style={{ width: "100%", display: "flex", gap: 8 }}>

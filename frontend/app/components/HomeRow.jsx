@@ -21,6 +21,10 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
               src={imgSrc}
               alt={imgAlt}
               className="home-hero-image"
+              loading="lazy"
+              decoding="async"
+              width={420}
+              height={320}
               style={{
                 borderRadius: "12px",
                 width: "100%",

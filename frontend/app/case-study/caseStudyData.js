@@ -27,9 +27,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "This is used as a timing-method benchmark, not celebrity summary content. The goal is to test method discipline against a known event date.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/3/3d/Margaret_Thatcher_stock_portrait_%28cropped%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/b/be/Denis_Thatcher_%28cropped%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/c/cf/Denis_and_Margaret_Thatcher.jpg",
+      "/images/wiki/margaret_thatcher_stock_portrait_-cropped-.jpg",
+      "/images/wiki/denis_thatcher_-cropped-.jpg",
+      "/images/wiki/denis_and_margaret_thatcher.jpg",
     ],
     imageAlts: [
       "Margaret Thatcher portrait",
@@ -65,9 +65,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "The value of this case is methodological: using a known public marriage event to test whether the model was aligned before the event occurred.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/1/11/Queen_Elizabeth_II_official_portrait_for_1959_tour_%28retouched%29_%28cropped%29_%283-to-4_aspect_ratio%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/e/e2/Duke_of_Edinburgh_33_Allan_Warren.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/6/6b/Princess_Elizabeth_and_Duke_of_Edinburgh_wedding_portrait.jpg",
+      "/images/wiki/queen_elizabeth_ii_official_portrait_for_1959_tour_-retouched-_-cropped-_-3-to-4_aspect_ratio-.jpg",
+      "/images/wiki/duke_of_edinburgh_33_allan_warren.jpg",
+      "/images/wiki/princess_elizabeth_and_duke_of_edinburgh_wedding_portrait.jpg",
     ],
     imageAlts: [
       "Queen Elizabeth II portrait",
@@ -103,9 +103,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "This case is especially useful for understanding how nodal emphasis can still require structural support from other timing layers.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/a/ac/Portrait_of_Jawaharlal_Nehru.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/9/9e/Kamala_Nehru_4cr.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/2/2c/Kamala_and_Jawaharlal_Nehru_1916.jpg",
+      "/images/wiki/portrait_of_jawaharlal_nehru.jpg",
+      "/images/wiki/kamala_nehru_4cr.jpg",
+      "/images/wiki/kamala_and_jawaharlal_nehru_1916.jpg",
     ],
     imageAlts: [
       "Jawaharlal Nehru portrait",
@@ -141,9 +141,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "The objective is not biography ranking; it is practical timing validation against known marriage dates.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/7/79/Jackie_Kennedy_Color_Portrait_%283x4_cropped%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/5/5e/John_and_Jacqueline_Kennedy_27_March_1963.jpg",
+      "/images/wiki/john_f._kennedy-_white_house_color_photo_portrait.jpg",
+      "/images/wiki/jackie_kennedy_color_portrait_-3x4_cropped-.jpg",
+      "/images/wiki/john_and_jacqueline_kennedy_27_march_1963.jpg",
     ],
     imageAlts: [
       "John F. Kennedy portrait",
@@ -179,9 +179,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "This case helps demonstrate that modern examples are best read through synthesis rather than one-factor shortcuts.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/8/8d/President_Barack_Obama.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/4/4b/Michelle_Obama_2013_official_portrait.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/8/81/Barack_Michelle.jpg",
+      "/images/wiki/president_barack_obama.jpg",
+      "/images/wiki/michelle_obama_2013_official_portrait.jpg",
+      "/images/wiki/barack_michelle.jpg",
     ],
     imageAlts: [
       "Barack Obama portrait",
@@ -217,9 +217,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "This case improves practical calibration where relationship history requires higher confirmation thresholds.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/1/16/Official_Portrait_of_President_Reagan_1981.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/1/18/Nancy_Reagan.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/9/93/Ronald_and_Nancy_Reagan_NASA_1982.jpg",
+      "/images/wiki/official_portrait_of_president_reagan_1981.jpg",
+      "/images/wiki/nancy_reagan.jpg",
+      "/images/wiki/ronald_and_nancy_reagan_nasa_1982.jpg",
     ],
     imageAlts: [
       "Ronald Reagan portrait",
@@ -255,9 +255,9 @@ export const CASE_STUDY_DATA = {
     notes:
       "The purpose is to show consistent timing methodology across different public examples rather than one-off interpretation.",
     images: [
-      "https://upload.wikimedia.org/wikipedia/commons/5/50/Bill_Clinton_%28cropped_4%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/e/ec/Hillary_Clinton_by_Gage_Skidmore_4_%28cropped%29.jpg",
-      "https://upload.wikimedia.org/wikipedia/commons/f/fd/Hillary_and_Bill_Clinton_in_2006.jpg",
+      "/images/wiki/bill_clinton_-cropped_4-.jpg",
+      "/images/wiki/hillary_clinton_by_gage_skidmore_4_-cropped-.jpg",
+      "/images/wiki/hillary_and_bill_clinton_in_2006.jpg",
     ],
     imageAlts: [
       "Bill Clinton portrait",
