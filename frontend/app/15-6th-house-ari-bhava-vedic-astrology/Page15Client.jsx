@@ -442,8 +442,8 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="case-donald-trump-sixth-house"
-          imgSrc="/images/wiki/donald_trump_official_portrait_2025.jpg"
-          imgAlt="Donald Trump case image for Bhava 6 interpretation"
+          imgSrc="/images/trumpchart.jpg"
+          imgAlt="Donald Trump chart for Bhava 6 interpretation"
           leftContent={(
             <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               <img src="/images/trumpchart.jpg" alt="Donald Trump chart snapshot" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
@@ -465,6 +465,13 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
             competitive positioning. This is useful for understanding Ari Bhava in real-world
             leadership conditions.
           </p>
+          <div style={{ margin: "10px 0 16px" }}>
+            <img
+              src="/images/trumpchart.jpg"
+              alt="Donald Trump chart shown in right column"
+              style={{ width: "100%", maxWidth: 340, height: "auto", borderRadius: 10, border: "1px solid #d7dee8", display: "block" }}
+            />
+          </div>
           <h3>Harsha Vipreet Rajyoga (6th Lord in 12th) - Applied Reading</h3>
           <p style={{ color: "#274153", lineHeight: 1.6 }}>
             In this working interpretation, the <strong>6th lord Saturn</strong> is read in the
