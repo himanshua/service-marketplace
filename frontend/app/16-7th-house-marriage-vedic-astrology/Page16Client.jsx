@@ -912,41 +912,6 @@ export default function Page16Client() {
           </HomeRow>
 
           <HomeRow
-            id="house7-fascinating-couple-visuals"
-            imgSrc={wikiImages.couples.margaretDenis}
-            imgAlt="Real public-couple case visuals for 7th-house storytelling"
-            leftContent={(
-              <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <img src={wikiImages.couples.margaretDenis} alt="Margaret and Denis Thatcher" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.couples.jfkJackie} alt="John and Jacqueline Kennedy" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.trump} alt="Donald Trump portrait" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump portrait" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-              </div>
-            )}
-            leftColWidth={380}
-            imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
-          >
-            <h2>Fascinating Couple Visual Layer (Engagement-First Design)</h2>
-            <p>
-              This visual layer now uses only real public-couple references from the same case-study ecosystem
-              (Thatcher, Kennedy, and Trump timeline context), instead of generic romance stock imagery.
-              The goal is to keep the page emotionally engaging while staying aligned with actual chart examples.
-            </p>
-            <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-              <li><strong>Visitor psychology:</strong> real personalities hold attention better than abstract symbolic couples.</li>
-              <li><strong>Brand effect:</strong> case-linked visuals make the page feel premium and evidence-based.</li>
-              <li><strong>Conversion context:</strong> trust improves when visuals and timing logic point to the same examples.</li>
-            </ul>
-            <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              <strong>Media Credits:</strong>{" "}
-              <a href="https://commons.wikimedia.org/wiki/File:Denis_and_Margaret_Thatcher.jpg" target="_blank" rel="noopener noreferrer">Margaret & Denis Thatcher (Wikimedia Commons)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:John_and_Jacqueline_Kennedy_27_March_1963.jpg" target="_blank" rel="noopener noreferrer">John & Jacqueline Kennedy (Wikimedia Commons)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Donald_Trump_official_portrait_2025.jpg" target="_blank" rel="noopener noreferrer">Donald Trump portrait (Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump portrait (Public Domain)</a>
-            </p>
-          </HomeRow>
-
-          <HomeRow
             id="house7-architecture-power-visuals"
             imgSrc={wikiImages.thematic.churchCathedral}
             imgAlt="Grand wedding venue architecture symbolizing sacred union"
