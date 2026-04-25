@@ -90,6 +90,10 @@ export default function Page16Client() {
   };
 
   const [selected, setSelected] = useState("16-house7-a");
+  const [lightboxImage, setLightboxImage] = useState(null);
+
+  const openLightbox = (src, alt) => setLightboxImage({ src, alt });
+  const closeLightbox = () => setLightboxImage(null);
 
   // --- small helpers (copied from 6th-house file) ---
   async function fetchFileFromUrl(url, name) {
@@ -940,17 +944,30 @@ export default function Page16Client() {
             imgSrc={wikiImages.couples.trumpMelania}
             imgAlt="Donald Trump and Melania Trump together"
             leftContent={(
-              <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.couples.trumpIvanaYoung} alt="Donald and Ivana Trump (younger-era public photo)" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src="/images/nonwiki/donald_melania_flickr_by.jpg" alt="Donald and Melania (non-wiki licensed photo)" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src="/images/nonwiki/trump_melania_whitehouse_pdm.jpg" alt="Donald and Melania White House photo" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+                {[
+                  { src: wikiImages.people.trump, alt: "Donald Trump", caption: "Donald Trump (individual portrait)" },
+                  { src: wikiImages.people.ivanaTrump, alt: "Ivana Trump", caption: "Ivana Trump" },
+                  { src: wikiImages.people.marlaMaples, alt: "Marla Maples", caption: "Marla Maples" },
+                  { src: wikiImages.people.melaniaTrump, alt: "Melania Trump", caption: "Melania Trump" },
+                  { src: wikiImages.couples.trumpIvanaYoung, alt: "Donald and Ivana Trump (younger-era public photo)", caption: "Donald & Ivana (younger-era)" },
+                  { src: "/images/nonwiki/donald_melania_flickr_by.jpg", alt: "Donald and Melania (non-wiki licensed photo)", caption: "Donald & Melania (Flickr)" },
+                  { src: "/images/nonwiki/trump_melania_whitehouse_pdm.jpg", alt: "Donald and Melania White House photo", caption: "Donald & Melania (White House)" },
+                ].map((item) => (
+                  <div key={item.src} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      onClick={() => openLightbox(item.src, item.alt)}
+                      style={{ width: "100%", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10, cursor: "zoom-in" }}
+                    />
+                    <p style={{ margin: 0, fontSize: 12, color: "#4a6071", lineHeight: 1.3 }}>{item.caption}</p>
+                  </div>
+                ))}
               </div>
             )}
-            leftColWidth={380}
-            imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
+            leftColWidth={400}
+            imgStyle={{ height: 520, maxHeight: 520, objectFit: "cover" }}
           >
             <h2>Case Study: Donald Trump’s Marriage Timeline Through 7th-House Lens</h2>
             <p>
@@ -972,6 +989,7 @@ export default function Page16Client() {
             <p style={{ color: "#5f6f82", lineHeight: 1.4, fontSize: 12 }}>
               <strong>Media Credits:</strong>{" "}
               <a href="https://commons.wikimedia.org/wiki/File:Donald_%26_Melania_Trump_2018-07-12_03.jpg" target="_blank" rel="noopener noreferrer">Donald & Melania (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Donald_Trump_official_portrait_2025.jpg" target="_blank" rel="noopener noreferrer">Donald Trump portrait (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Ivana_Trump_cropped_retouched.jpg" target="_blank" rel="noopener noreferrer">Ivana Trump (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Marla_Maples_2014.jpg" target="_blank" rel="noopener noreferrer">Marla Maples (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump (Wikimedia Commons)</a>{" | "}
@@ -980,6 +998,30 @@ export default function Page16Client() {
               <a href="https://www.flickr.com/photos/148748355@N05/45862650911" target="_blank" rel="noopener noreferrer">Trump & Melania at Ambassador's Residence (White House, Public Domain)</a>
             </p>
           </HomeRow>
+
+          {lightboxImage && (
+            <div
+              onClick={closeLightbox}
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(0,0,0,0.85)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 20,
+                zIndex: 10000,
+                cursor: "zoom-out",
+              }}
+            >
+              <img
+                src={lightboxImage.src}
+                alt={lightboxImage.alt}
+                onClick={(e) => e.stopPropagation()}
+                style={{ maxWidth: "92vw", maxHeight: "92vh", borderRadius: 12, boxShadow: "0 14px 40px rgba(0,0,0,0.45)" }}
+              />
+            </div>
+          )}
       </div>
     </main>
   );
