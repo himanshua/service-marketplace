@@ -35,7 +35,7 @@ export const metadata = {
     title: "Ari Bhava Meaning (6th House) in Vedic Astrology",
     description: "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.",
     images: ["/images/ari1.png"],
-    site: "@your_twitter_handle",
+    creator: "@aheadterra",
   },
   robots: {
     index: true,

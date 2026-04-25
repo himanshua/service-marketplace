@@ -108,6 +108,11 @@ export default function RealEstatePage() {
               <img
                 src="/images/realestate1.JPG"
                 alt="Real estate website demo"
+                width={1200}
+                height={630}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="home-hero-image"
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", margin: 0 }}
               />
@@ -211,6 +216,10 @@ export default function RealEstatePage() {
             <img
               src="/images/Himanshu-Tiwari.png"
               alt="Himanshu Tiwari web development services"
+              width={1200}
+              height={630}
+              loading="lazy"
+              decoding="async"
               className="home-hero-image"
               style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
             />

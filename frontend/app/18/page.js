@@ -2,7 +2,11 @@ import "../globals.css";
 import "../profile/profile.css";
 import Page18Client from "./Page18Client";
 
+const ASTRO_URL = "https://astro.aheadterra.com";
+const ASHTAM_OG = "/images/ashtam.jpg";
+
 export const metadata = {
+  metadataBase: new URL(ASTRO_URL),
   title: "8th House – Ashtam Bhava",
   description: "Transformation, shared resources, inheritances, occult knowledge, deep intimacy.",
   keywords: [
@@ -13,16 +17,18 @@ export const metadata = {
     "randhra bhava meaning",
   ],
   alternates: {
-    canonical: "https://astro.aheadterra.com/18",
+    canonical: `${ASTRO_URL}/18`,
   },
   openGraph: {
     title: "8th House – Ashtam Bhava",
     description: "Transformation, shared resources, inheritances, occult knowledge, deep intimacy.",
-    // point OG URL at the human-readable share page
-    url: "https://astro.aheadterra.com/18",
+    url: `${ASTRO_URL}/18`,
+    siteName: "AheadTerra",
+    type: "website",
+    locale: "en_US",
     images: [
       {
-        url: "/images/ashtam.jpg",
+        url: ASHTAM_OG,
         width: 1200,
         height: 630,
         alt: "8th House – Ashtam Bhava",
@@ -33,8 +39,8 @@ export const metadata = {
     card: "summary_large_image",
     title: "8th House – Ashtam Bhava",
     description: "Transformation, shared resources, inheritances, occult knowledge, deep intimacy.",
-    images: ["/images/ashtam.jpg"],
-    site: "@your_twitter_handle",
+    images: [ASHTAM_OG],
+    creator: "@aheadterra",
   },
 };
 

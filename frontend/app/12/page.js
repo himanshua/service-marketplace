@@ -2,7 +2,11 @@ import "../globals.css";
 import "../profile/profile.css";
 import Page12Client from "./Page12Client";
 
+const ASTRO_URL = "https://astro.aheadterra.com";
+const SAHAJA_OG = "/images/sahaj1.png";
+
 export const metadata = {
+  metadataBase: new URL(ASTRO_URL),
   title: "3rd House – Sahaja Bhava",
   description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
   keywords: [
@@ -13,15 +17,18 @@ export const metadata = {
     "parakram bhava meaning",
   ],
   alternates: {
-    canonical: "https://astro.aheadterra.com/12",
+    canonical: `${ASTRO_URL}/12`,
   },
   openGraph: {
     title: "3rd House – Sahaja Bhava",
     description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
-    url: "https://astro.aheadterra.com/12",
+    url: `${ASTRO_URL}/12`,
+    siteName: "AheadTerra",
+    type: "website",
+    locale: "en_US",
     images: [
       {
-        url: "/images/sahaj1.png",
+        url: SAHAJA_OG,
         width: 1200,
         height: 630,
         alt: "3rd House – Sahaja Bhava",
@@ -32,8 +39,12 @@ export const metadata = {
     card: "summary_large_image",
     title: "3rd House – Sahaja Bhava",
     description: "Effort, courage, skills, siblings, and progress through one’s own actions.",
-    images: ["/images/sahaj1.png"],
-    site: "@your_twitter_handle", // optional, replace with your X handle
+    images: [SAHAJA_OG],
+    creator: "@aheadterra",
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 

@@ -2,7 +2,11 @@ import "../globals.css";
 import "../profile/profile.css";
 import Page13Client from "./Page13Client";
 
+const ASTRO_URL = "https://astro.aheadterra.com";
+const SUKHA_OG = "/images/sukha.jpg";
+
 export const metadata = {
+  metadataBase: new URL(ASTRO_URL),
   title: "4th House – Sukha Bhava",
   description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
   keywords: [
@@ -13,15 +17,18 @@ export const metadata = {
     "sukha house meaning",
   ],
   alternates: {
-    canonical: "https://astro.aheadterra.com/13",
+    canonical: `${ASTRO_URL}/13`,
   },
   openGraph: {
     title: "4th House – Sukha Bhava",
     description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
-    url: "https://astro.aheadterra.com/13",
+    url: `${ASTRO_URL}/13`,
+    siteName: "AheadTerra",
+    type: "website",
+    locale: "en_US",
     images: [
       {
-        url: "/images/sukha.jpg", // <-- Make sure this matches your Sukha Bhava image!
+        url: SUKHA_OG,
         width: 1200,
         height: 630,
         alt: "4th House – Sukha Bhava",
@@ -32,8 +39,12 @@ export const metadata = {
     card: "summary_large_image",
     title: "4th House – Sukha Bhava",
     description: "Home, happiness, mother, property, inner peace, and emotional foundation.",
-    images: ["/images/sukha.jpg"], // <-- Same here
-    site: "@your_twitter_handle", // optional
+    images: [SUKHA_OG],
+    creator: "@aheadterra",
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 

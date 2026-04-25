@@ -87,6 +87,11 @@ export default function TaxConsultantPage() {
               <img
                 src="/images/tax1.JPG"
                 alt="Tax consultant website design sample"
+                width={1200}
+                height={630}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="home-hero-image"
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", margin: 0 }}
               />
