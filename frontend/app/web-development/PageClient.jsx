@@ -302,7 +302,7 @@ export default function PageClient({ hireLinks = [] }) {
 
         <div className="home-row webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col webdev-image-col">
-            <img src="/images/webdeveloper1.jpeg" alt="Google Apps Script projects and automation" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
+            <img src="/images/layout.png" alt="Google Apps Script projects and automation" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
           </div>
           <div className="home-content-col">
             <h2>50+ Google Apps Script Projects Delivered</h2>
@@ -317,7 +317,7 @@ export default function PageClient({ hireLinks = [] }) {
 
         <div className="home-row webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col webdev-image-col">
-            <img src="/images/career.jpg" alt="Automation and data scraping services" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
+            <img src="/images/typing1.JPG" alt="Automation and data scraping services" className="home-hero-image" style={{ width: "100%", height: "auto", display: "block", margin: 0 }} />
           </div>
           <div className="home-content-col">
             <h2>Automation & Data Scraping (PhantomJS + Node.js)</h2>
@@ -333,7 +333,7 @@ export default function PageClient({ hireLinks = [] }) {
         <div className="home-row webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col webdev-image-col">
             <img
-              src="/images/Himanshu-Tiwari.png"
+              src="/images/Himanshu-Tiwari1.jpg"
               alt="Himanshu Tiwari - Project Quote"
               className="home-hero-image"
               style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
@@ -415,7 +415,7 @@ export default function PageClient({ hireLinks = [] }) {
         <div className="home-row webdev-row" style={{ background: "#f3f4f6" }}>
           <div className="home-image-col webdev-image-col">
             <img
-              src="/images/webdeveloper1.jpeg"
+              src="/images/Himanshu-Tiwari.jpg"
               alt="Web Development FAQ"
               className="home-hero-image"
               style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}

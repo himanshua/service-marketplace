@@ -144,26 +144,6 @@ export default function Page16Client() {
       const img = shareImages[k].image;
       if (img) window.open(img, "_blank", "noopener");
     });
-            <HomeRow
-              image="/images/saptam3.jpeg"
-              alt="D1 7th Lord Bhukti Not Sole Key"
-              title="Why D1 7th Lord Bhukti Alone Is Not Key"
-            >
-              <ul>
-                <li>
-                  <strong>Do not rely solely on the D1 7th lord's bhukti for marriage timing.</strong> While the bhukti (sub-period) of the 7th lord in the main birth chart (D1) is often present at marriage, it is not a universal trigger. Many people pass through this period without marrying, and many marry in other bhuktis.
-                </li>
-                <li>
-                  <strong>Marriage is a multi-factor event.</strong> The 7th lord's bhukti may create circumstances for partnership, but marriage requires the support of other factors—especially the dasha/bhukti of planets connected to the 7th house in the D9 (Navamsa) and D7 (Saptamsa) charts, as well as strong transits and positive yogas.
-                </li>
-                <li>
-                  <strong>Context matters.</strong> If the 7th lord is weak, afflicted, or not connected to marriage in divisional charts, its bhukti may bring relationship themes but not result in marriage. Conversely, marriage can occur in the bhukti of other planets if they are strongly linked to marriage in the D9/D7 or by transit.
-                </li>
-                <li>
-                  <strong>Best practice:</strong> Use the D1 7th lord's bhukti as a supportive factor, not the sole key. Always cross-check with divisional charts, yogas, and transits for a reliable marriage window.
-                </li>
-              </ul>
-            </HomeRow>
   }
   // --- end helpers ---
 
@@ -410,7 +390,7 @@ export default function Page16Client() {
 
         <HomeRow
           id="house7-section-5"
-          imgSrc="/images/saptam3.jpeg"
+          imgSrc="/images/saptam_attraction.svg"
           imgAlt="7th house applied checklist"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}

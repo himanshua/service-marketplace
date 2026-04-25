@@ -26,7 +26,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Your Terra Profile",
     description: "Manage your Terra bookings and readings.",
-    images: ["/images/himanshu-tiwari-og.jpg"],
+    images: ["/images/Himanshu-Tiwari1.jpg"],
   },
 };
 

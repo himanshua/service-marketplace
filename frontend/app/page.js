@@ -39,7 +39,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "AheadTerra | Services Gateway",
     description: "Choose the right AheadTerra service via dedicated subdomains.",
-    images: ["/images/Himanshu-Tiwari.png"],
+    images: ["/images/Himanshu-Tiwari1.jpg"],
   },
   robots: {
     index: true,

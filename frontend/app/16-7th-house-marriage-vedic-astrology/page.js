@@ -37,7 +37,7 @@ export const metadata = {
     title: "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide",
     description:
       "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Saptam Bhava guide with examples and timing framework.",
-    images: ["/images/saptam3.jpeg"],
+    images: ["/images/saptam1.jpeg"],
   },
   robots: {
     index: true,

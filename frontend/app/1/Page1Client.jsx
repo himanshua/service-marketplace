@@ -149,7 +149,7 @@ export default function Page1Client() {
 
         <HomeRow
           id="solar-installation"
-          imgSrc="/images/Sun.jpeg"
+          imgSrc="/images/Swastik.jpeg"
           imgAlt="Solar panel installation service"
           label="Solar Service"
           leftContent={

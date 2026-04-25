@@ -1424,7 +1424,7 @@ Believe in yourself - success is within your reach!
 </HomeRow>
 <HomeRow
   label="Who is Himanshu Tiwari"
-  imgSrc="/images/Himanshu-Tiwari1.jpg"
+  imgSrc="/images/Himanshu-Tiwari.jpg"
   imgAlt="Who is Himanshu Tiwari"
   id="who-himanshu-section"
   imgStyle={{
@@ -1451,7 +1451,7 @@ Believe in yourself - success is within your reach!
 </HomeRow>
 
 <HomeRow
-  imgSrc="/images/signup-reminder.jpg"
+  imgSrc="/images/focus.jpg"
   imgAlt="Join AheadTerra"
   id="signup-reminder-section"
 >

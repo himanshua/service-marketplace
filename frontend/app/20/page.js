@@ -37,7 +37,7 @@ export const metadata = {
     title: "Tenth House (Dasham Bhava) — Career & Karma | Web Development (Lucknow)",
     description:
       "Dasham Bhava (10th house) relates to karma and career. Read the 10th house guide and contact Himanshu Tiwari (Lucknow, UP, India) for web development services. WhatsApp +91 9336254564.",
-    images: ["/images/career.jpg"],
+    images: ["/images/webdeveloper1.jpeg"],
   },
   keywords: [
     "Tenth House",
@@ -87,7 +87,7 @@ const jsonLd = {
       isPartOf: { "@id": "https://astro.aheadterra.com/#website" },
       primaryImageOfPage: {
         "@type": "ImageObject",
-        url: "/images/career.jpg",
+        url: "/images/layout.png",
       },
     },
     {

@@ -1942,14 +1942,14 @@ export default function Page19Client() {
                 <h3 style={{ margin: "0 0 6px 0", color: "#0d366e" }}>Lucknow to Ayodhya — Outstation Taxi (Ram Mandir Visit)</h3>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10, margin: "8px 0 10px 0" }}>
                   <a
-                    href="/images/Rama.JPG"
+                    href="/images/Travel14.jpeg"
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{ display: "block", textDecoration: "none" }}
                     title="Open full image"
                   >
                     <img
-                      src="/images/Rama.JPG"
+                      src="/images/Travel14.jpeg"
                       alt="Lucknow to Ayodhya cab — Ram Mandir visit private taxi"
                       loading="lazy"
                       style={{ width: "100%", height: ROUTE_THUMB_HEIGHT, objectFit: "cover", borderRadius: 12, border: "1px solid #e5e7eb", cursor: "zoom-in" }}
