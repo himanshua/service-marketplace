@@ -2,8 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { compressToEncodedURIComponent } from "lz-string";
+import { shareItems } from "../share/data";
 
 const DYNAMIC_SHARE_ORIGIN = "https://astro.aheadterra.com";
+const SHARE_SLUG_ORIGIN = "https://aheadterra.com";
 
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
@@ -232,12 +234,7 @@ export default function UniversalShareBar({
       return payload.url;
     }
     if (payload?.slug) {
-      try {
-        const origin = new URL(shareBaseUrl, window.location.origin).origin;
-        return `${origin}/share/${payload.slug}`;
-      } catch (_error) {
-        return `${shareBaseUrl}/${payload.slug}`;
-      }
+      return `${SHARE_SLUG_ORIGIN}/share/${payload.slug}`;
     }
     return buildDynamicSharePreviewUrl(payload, choiceKey);
   };
@@ -249,6 +246,24 @@ export default function UniversalShareBar({
     }),
     [shareImages, detectedImages]
   );
+
+  const shareItemImageIndex = useMemo(() => {
+    const index = new Map();
+    Object.values(shareItems).forEach((item) => {
+      if (!item || typeof item !== "object") return;
+      const src = item.image || item.ogImage;
+      if (!src || !item.slug) return;
+      const abs = absolutizeUrl(src);
+      if (!abs) return;
+      index.set(abs, {
+        slug: item.slug,
+        title: item.title || item.label,
+        description: item.description,
+        label: item.label,
+      });
+    });
+    return index;
+  }, []);
 
   const normalizedChoices = useMemo(() => {
     const explicit = shareChoices
@@ -540,11 +555,13 @@ export default function UniversalShareBar({
 
         const key = `auto-${idx}`;
         const alt = (node.getAttribute("alt") || "").trim();
+        const matchedShareItem = shareItemImageIndex.get(abs);
         next[key] = {
-          label: alt || `Page image ${idx}`,
+          label: matchedShareItem?.label || alt || `Page image ${idx}`,
           image: abs,
-          title: document.title || "AheadTerra",
-          description: alt || "Shared from AheadTerra",
+          title: matchedShareItem?.title || document.title || "AheadTerra",
+          description: matchedShareItem?.description || alt || "Shared from AheadTerra",
+          slug: matchedShareItem?.slug,
         };
         idx += 1;
       }
@@ -570,7 +587,7 @@ export default function UniversalShareBar({
       }
       observer.disconnect();
     };
-  }, [shareImages]);
+  }, [shareImages, shareItemImageIndex]);
 
   // Render the share bar into a fixed portal attached to document.body so
   // it remains fixed to the viewport and is not affected by transformed parents.
