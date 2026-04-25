@@ -992,50 +992,6 @@ export default function Page16Client() {
                 from Saturn's Dara Karaka significance in this framework.
               </li>
             </ol>
-            <h3>Harsha Vipreet Rajyoga Reading in This Trump Framework</h3>
-            <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              In this interpretive model, Trump's <strong>6th lord Saturn</strong> is treated as placed in the
-              <strong> 12th house</strong>, forming a <strong>Harsha Vipreet Rajyoga</strong> pattern.
-              The core logic is that adversity, enemies, and litigation themes can reverse over time:
-              opposition becomes intense, but opponents may damage themselves through overextension.
-            </p>
-            <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-              <li><strong>Classical principle:</strong> Harsha-type Vipareeta effects are read when the 6th lord is in the 6th, 8th, or 12th.</li>
-              <li><strong>Applied outcome:</strong> strong enemy environment, but eventual self-cancelling opposition.</li>
-              <li><strong>Health/service angle:</strong> stress cycles can rise, yet recovery and strategic adaptation also rise.</li>
-              <li><strong>Material angle:</strong> struggle-linked gains may appear after pressure and conflict phases.</li>
-            </ul>
-
-            <h3>Current Timing Window: Jupiter Dasha, Venus Bhukti (Until October 2026)</h3>
-            <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              Based on your provided timing screenshot, this section reads an active <strong>Jupiter maha-dasha</strong>
-              with <strong>Venus bhukti</strong> running up to approximately <strong>October 2026</strong>.
-              In this framework, Venus is read in the 12th and closely associated with Saturn (the 6th lord),
-              so conflict, legal friction, political confrontation, and relationship strain can intensify in the same period.
-            </p>
-            <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-              <li><strong>Shukra in 12th:</strong> expenditure, hidden negotiations, private pressure, and image-management costs.</li>
-              <li><strong>Shukra + Shani linkage:</strong> duty-heavy partnerships, karmic strain, and structured conflict resolution.</li>
-              <li><strong>Rahu/Shani-type activation logic:</strong> quarrels, authority friction, legal risk, and social polarization themes.</li>
-              <li><strong>Practical reading:</strong> fight windows are high, but outcomes depend on discipline, legal strategy, and timing control.</li>
-            </ul>
-
-            <h3>Chart Evidence Snapshot (Right-Column Interpretation)</h3>
-            <p style={{ color: "#274153", lineHeight: 1.6 }}>
-              The dasha panel you shared indicates Jupiter MD from <strong>March 19, 2016</strong> to <strong>March 20, 2032</strong>,
-              with Venus AD from <strong>February 1, 2024</strong> to approximately <strong>October 5, 2026</strong>.
-              This is the timing basis used for the above interpretation.
-            </p>
-
-            <h3>Modern Conflict Visual Layer (Trump Context)</h3>
-            <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 8 }}>
-              <img src={wikiImages.thematic.fighterJet} alt="Modern fighter jet" style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, background: "#fff" }} />
-              <img src={wikiImages.thematic.aircraftCarrier} alt="Aircraft carrier operations" style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, background: "#fff" }} />
-              <img src={wikiImages.thematic.submarine} alt="Strategic submarine" style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, background: "#fff" }} />
-              <img src={wikiImages.thematic.mushroomCloud} alt="High-stakes deterrence imagery" style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, background: "#fff" }} />
-              <img src="/images/nonwiki/f15_afterburner_nonwiki.jpg" alt="F-15 afterburner image" style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, background: "#fff" }} />
-              <img src="/images/nonwiki/aircraft_carrier_nonwiki.jpg" alt="Modern aircraft carrier image" style={{ width: "100%", height: 140, objectFit: "cover", borderRadius: 10, background: "#fff" }} />
-            </div>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               For readers searching <strong>Donald Trump marriage astrology</strong> and <strong>Trump-Melania relationship timing</strong>,
               this row highlights a practical 7th-house approach: relationship events appear in recurring windows,
@@ -1056,13 +1012,7 @@ export default function Page16Client() {
               <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Reagan_with_Donald_and_Ivana_Trump.jpg" target="_blank" rel="noopener noreferrer">Donald & Ivana (younger-era, Wikimedia Commons)</a>{" | "}
               <a href="https://www.flickr.com/photos/39027316@N00/254102797" target="_blank" rel="noopener noreferrer">Donald & Melania (Flickr, CC BY)</a>{" | "}
-              <a href="https://www.flickr.com/photos/148748355@N05/45862650911" target="_blank" rel="noopener noreferrer">Trump & Melania at Ambassador's Residence (White House, Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:F-15_vertical_deploy.jpg" target="_blank" rel="noopener noreferrer">Fighter Jet (Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:An_F-A-18C_Hornet_launches_from_the_flight_deck_of_the_conventionally_powered_aircraft_carrier.jpg" target="_blank" rel="noopener noreferrer">Aircraft Carrier (Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G2.jpg" target="_blank" rel="noopener noreferrer">Submarine (Public Domain)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Operation_Crossroads_Baker_Edit.jpg" target="_blank" rel="noopener noreferrer">Mushroom Cloud (Public Domain)</a>{" | "}
-              <a href="https://www.flickr.com/photos/16638697@N00/276981732" target="_blank" rel="noopener noreferrer">F-15 Afterburner (Flickr, CC BY-SA)</a>{" | "}
-              <a href="https://www.flickr.com/photos/48399297@N04/7844700644" target="_blank" rel="noopener noreferrer">Aircraft Carrier (Flickr, CC BY-SA)</a>
+              <a href="https://www.flickr.com/photos/148748355@N05/45862650911" target="_blank" rel="noopener noreferrer">Trump & Melania at Ambassador's Residence (White House, Public Domain)</a>
             </p>
           </HomeRow>
       </div>

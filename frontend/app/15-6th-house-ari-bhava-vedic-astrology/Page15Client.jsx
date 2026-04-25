@@ -442,10 +442,20 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="case-donald-trump-sixth-house"
-          imgSrc="/images/wiki/donald_trump_official_portrait_2025.jpg"
-          imgAlt="Donald Trump case study for 6th house competition and conflict"
-          leftColWidth={320}
-          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+          imgSrc="/images/trumpchart.jpg"
+          imgAlt="Donald Trump chart snapshot for Bhava 6 interpretation"
+          leftContent={(
+            <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+              <img src="/images/wiki/fighter_jet.jpg" alt="Modern fighter jet" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/aircraft_carrier.jpg" alt="Aircraft carrier" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/submarine.jpg" alt="Strategic submarine" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/mushroom_cloud.jpg" alt="High-stakes deterrence" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/nonwiki/f15_afterburner_nonwiki.jpg" alt="F-15 afterburner" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/nonwiki/aircraft_carrier_nonwiki.jpg" alt="Aircraft carrier non-wiki image" style={{ width: "100%", height: 110, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+            </div>
+          )}
+          leftColWidth={400}
+          imgStyle={{ height: 420, maxHeight: 420, objectFit: "contain" }}
         >
           <h2>Case Study: Donald Trump - Competition, Opposition, and Executive Combat Mode</h2>
           <p>
@@ -454,12 +464,41 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
             competitive positioning. This is useful for understanding Ari Bhava in real-world
             leadership conditions.
           </p>
+          <h3>Harsha Vipreet Rajyoga (6th Lord in 12th) - Applied Reading</h3>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            In this working interpretation, the <strong>6th lord Saturn</strong> is read in the
+            <strong> 12th house</strong>, forming a <strong>Harsha Vipreet Rajyoga</strong> pattern.
+            Classical logic: when the 6th lord goes to the 6th, 8th, or 12th, adversarial pressure can reverse over time.
+            Enemies may rise strongly, yet eventually weaken through their own excess.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li><strong>Enemy pattern:</strong> strong opponents, but self-defeating opposition cycles.</li>
+            <li><strong>Health pattern:</strong> stress episodes can occur, but recovery potential remains active.</li>
+            <li><strong>Service pattern:</strong> foreign/institutional struggle can still produce material gains.</li>
+          </ul>
+
+          <h3>Timing Note: Jupiter Dasha with Venus Bhukti (to October 2026)</h3>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            Based on the provided chart timeline, Jupiter maha-dasha runs from <strong>March 19, 2016</strong> to
+            <strong> March 20, 2032</strong>, while Venus antardasha runs from <strong>February 1, 2024</strong> to
+            approximately <strong>October 5, 2026</strong>. In this model, Venus in the 12th and its close link with Saturn
+            can increase quarrels, legal/institutional friction, expenditure, and relationship pressure.
+          </p>
           <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
             <li><strong>Enemy theme:</strong> persistent open opposition and conflict-oriented public narrative.</li>
             <li><strong>Litigation theme:</strong> repeated legal and procedural battles in public institutions.</li>
             <li><strong>Service-power theme:</strong> strong execution under pressure in administrative settings.</li>
             <li><strong>Teaching point:</strong> Bhava 6 can produce a survival-through-conflict leadership style.</li>
           </ul>
+          <p style={{ color: "#5f6f82", lineHeight: 1.4, fontSize: 12 }}>
+            <strong>Media Credits:</strong>{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:F-15_vertical_deploy.jpg" target="_blank" rel="noopener noreferrer">Fighter Jet (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:An_F-A-18C_Hornet_launches_from_the_flight_deck_of_the_conventionally_powered_aircraft_carrier.jpg" target="_blank" rel="noopener noreferrer">Aircraft Carrier (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G2.jpg" target="_blank" rel="noopener noreferrer">Submarine (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Operation_Crossroads_Baker_Edit.jpg" target="_blank" rel="noopener noreferrer">Mushroom Cloud (Public Domain)</a>{" | "}
+            <a href="https://www.flickr.com/photos/16638697@N00/276981732" target="_blank" rel="noopener noreferrer">F-15 Afterburner (Flickr, CC BY-SA)</a>{" | "}
+            <a href="https://www.flickr.com/photos/48399297@N04/7844700644" target="_blank" rel="noopener noreferrer">Aircraft Carrier (Flickr, CC BY-SA)</a>
+          </p>
         </HomeRow>
 
         <HomeRow
