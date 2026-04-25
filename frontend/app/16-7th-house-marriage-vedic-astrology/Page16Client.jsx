@@ -22,6 +22,10 @@ export default function Page16Client() {
       rahuNode: "/images/wiki/lunar_eclipse_diagram-en.svg",
     },
     people: {
+      trump: "/images/wiki/donald_trump_official_portrait_2025.jpg",
+      melaniaTrump: "/images/wiki/melania_trump_2026.jpg",
+      ivanaTrump: "/images/wiki/ivana_trump_cropped_retouched.jpg",
+      marlaMaples: "/images/wiki/marla_maples_2014.jpg",
       margaret: "/images/wiki/margaret_thatcher_stock_portrait_-cropped-.jpg",
       denis: "/images/wiki/denis_thatcher_-cropped-.jpg",
       nehru: "/images/wiki/portrait_of_jawaharlal_nehru.jpg",
@@ -45,6 +49,18 @@ export default function Page16Client() {
       jfkJackie: "/images/wiki/john_and_jacqueline_kennedy_27_march_1963.jpg",
       reaganNancy: "/images/wiki/ronald_and_nancy_reagan_nasa_1982.jpg",
       billHillary: "/images/wiki/hillary_and_bill_clinton_in_2006.jpg",
+    },
+    thematic: {
+      fighterJet: "/images/wiki/fighter_jet.jpg",
+      aircraftCarrier: "/images/wiki/aircraft_carrier.jpg",
+      submarine: "/images/wiki/submarine.jpg",
+      mushroomCloud: "/images/wiki/mushroom_cloud.jpg",
+      whiteHouse: "/images/wiki/white_house.jpg",
+      hinduTemple: "/images/wiki/hindu_temple.jpg",
+      churchCathedral: "/images/wiki/church_cathedral.jpg",
+      mosque: "/images/wiki/mosque.jpg",
+      weddingCouple: "/images/wiki/wedding_couple.jpg",
+      romanticCouple: "/images/wiki/romantic_couple.jpg",
     },
   };
   const shareImages = {
@@ -892,6 +908,94 @@ export default function Page16Client() {
               <li>
                 <strong>Teaching Point:</strong> timing accuracy improves when dasha, transit, and Moon-based partnership logic agree.
               </li>
+            </ul>
+          </HomeRow>
+
+          <HomeRow
+            id="house7-fascinating-couple-visuals"
+            imgSrc={wikiImages.thematic.weddingCouple}
+            imgAlt="Cinematic couple imagery for relationship storytelling"
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.thematic.weddingCouple} alt="Wedding couple" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.thematic.romanticCouple} alt="Romantic silhouette couple" style={{ width: "calc(50% - 4px)", height: 190, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
+          >
+            <h2>Fascinating Couple Visual Layer (Engagement-First Design)</h2>
+            <p>
+              To make this page feel less textbook and more emotionally magnetic, this section uses
+              cinematic couple imagery alongside case-study logic. It helps visitors connect with
+              the 7th-house theme through mood, romance, and public-relationship symbolism.
+            </p>
+            <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+              <li><strong>Visitor psychology:</strong> strong visual storytelling increases time-on-page.</li>
+              <li><strong>Brand effect:</strong> premium imagery makes astrological guidance feel modern and valuable.</li>
+              <li><strong>Conversion context:</strong> emotionally resonant visuals improve trust before consultation CTA.</li>
+            </ul>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              <strong>Media Credits:</strong>{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Couple_from_a_Belarus_wedding.jpg" target="_blank" rel="noopener noreferrer">Wedding Couple (CC BY-SA 4.0)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Couple-love-romantic-silhouette_(24243648131).jpg" target="_blank" rel="noopener noreferrer">Romantic Silhouette (CC0)</a>
+            </p>
+          </HomeRow>
+
+          <HomeRow
+            id="house7-architecture-power-visuals"
+            imgSrc={wikiImages.thematic.whiteHouse}
+            imgAlt="White House, temple, church, and mosque visual montage"
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.thematic.hinduTemple} alt="Temple architecture" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.thematic.churchCathedral} alt="Church architecture" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.thematic.mosque} alt="Mosque architecture" style={{ width: "calc(33.333% - 6px)", height: 160, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "cover" }}
+          >
+            <h2>Public Institutions, Sacred Spaces, and the 7th House</h2>
+            <p>
+              The 7th house governs agreements, social contracts, and visible partnerships. Showing
+              political institutions and sacred architecture reinforces this symbolism: unions are not
+              only private, they are social, legal, and cultural.
+            </p>
+            <p style={{ color: "#274153", lineHeight: 1.6 }}>
+              <strong>Media Credits:</strong>{" "}
+              <a href="https://commons.wikimedia.org/wiki/File:Latrobe_White_House_cropa2.jpg" target="_blank" rel="noopener noreferrer">White House (Public Domain)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Shirgul_Maharaj_Temple,_Churdhar,_Himachal_Pradesh,_India.jpg" target="_blank" rel="noopener noreferrer">Temple (CC BY 4.0)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Salisbury_Cathedral_Nave,_Wiltshire,_UK_-_Diliff.jpg" target="_blank" rel="noopener noreferrer">Cathedral (CC BY-SA 3.0)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Bab_Doukalla-Moschee,_Marrakesch_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">Mosque (CC BY 3.0)</a>
+            </p>
+          </HomeRow>
+
+          <HomeRow
+            id="case-donald-trump"
+            imgSrc={wikiImages.people.trump}
+            imgAlt="Donald Trump relationship case context"
+            leftContent={(
+              <div style={{ width: "100%", display: "flex", gap: 8 }}>
+                <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(33.333% - 6px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(33.333% - 6px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(33.333% - 6px)", height: 180, objectFit: "contain", background: "#fff", borderRadius: 10 }} />
+              </div>
+            )}
+            leftColWidth={380}
+            imgStyle={{ height: 460, maxHeight: 460, objectFit: "contain" }}
+          >
+            <h2>Case Study: Donald Trump’s Marriage Timeline Through 7th-House Lens</h2>
+            <p>
+              <strong>Donald Trump</strong> is a modern public example for studying multiple marriage
+              phases through Saptam Bhava. His three marriages (Ivana, Marla, Melania) are useful
+              for observing how partnership timing can manifest in distinct life periods.
+            </p>
+            <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+              <li><strong>Marriage sequence:</strong> multiple formal unions across separate timing windows.</li>
+              <li><strong>7th-house teaching:</strong> one chart may show repeated partnership activation, not only one event.</li>
+              <li><strong>Node/Venus relevance:</strong> attraction phases and formal commitment phases can differ.</li>
+              <li><strong>Teaching point:</strong> timing must be read as recurring windows with context, maturity, and social conditions.</li>
             </ul>
           </HomeRow>
       </div>

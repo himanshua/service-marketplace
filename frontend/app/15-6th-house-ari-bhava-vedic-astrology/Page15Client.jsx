@@ -441,6 +441,28 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
         </HomeRow>
 
         <HomeRow
+          id="case-donald-trump-sixth-house"
+          imgSrc="/images/wiki/donald_trump_official_portrait_2025.jpg"
+          imgAlt="Donald Trump case study for 6th house competition and conflict"
+          leftColWidth={320}
+          imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
+        >
+          <h2>Case Study: Donald Trump - Competition, Opposition, and Executive Combat Mode</h2>
+          <p>
+            <strong>Donald Trump</strong> is a contemporary public example of intense 6th-house
+            expression: rivalry, legal confrontation, political opposition, and high-pressure
+            competitive positioning. This is useful for understanding Ari Bhava in real-world
+            leadership conditions.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li><strong>Enemy theme:</strong> persistent open opposition and conflict-oriented public narrative.</li>
+            <li><strong>Litigation theme:</strong> repeated legal and procedural battles in public institutions.</li>
+            <li><strong>Service-power theme:</strong> strong execution under pressure in administrative settings.</li>
+            <li><strong>Teaching point:</strong> Bhava 6 can produce a survival-through-conflict leadership style.</li>
+          </ul>
+        </HomeRow>
+
+        <HomeRow
           id="yoga-harsha"
           imgSrc="/images/sahaj1.png"
           imgAlt="Harsha Yoga - 6th house strength"
@@ -515,6 +537,70 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
               before final prediction.
             </li>
           </ul>
+        </HomeRow>
+
+        <HomeRow
+          id="house6-fascinating-power-visuals"
+          imgSrc="/images/wiki/white_house.jpg"
+          imgAlt="Power visuals with White House, fighter jet, aircraft carrier, submarine, and mushroom cloud"
+          leftContent={(
+            <div style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <img src="/images/wiki/fighter_jet.jpg" alt="Fighter jet" style={{ width: "100%", height: 120, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/aircraft_carrier.jpg" alt="Aircraft carrier" style={{ width: "100%", height: 120, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/submarine.jpg" alt="Submarine" style={{ width: "100%", height: 120, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/mushroom_cloud.jpg" alt="Mushroom cloud" style={{ width: "100%", height: 120, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+            </div>
+          )}
+          leftColWidth={380}
+          imgStyle={{ height: 420, maxHeight: 420, objectFit: "cover" }}
+        >
+          <h2>High-Impact Conflict Visuals (Ari Bhava Energy)</h2>
+          <p>
+            This media layer is intentionally bold. Ari Bhava is not passive; it is where conflict,
+            pressure, strategy, and institutional power become visible. High-intensity imagery helps
+            visitors understand the core psychological tone of Bhava 6 immediately.
+          </p>
+          <ul style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
+            <li><strong>Theme fit:</strong> enemies, defense, competition, endurance, and survival logic.</li>
+            <li><strong>Audience impact:</strong> stronger visuals increase attention and memorability.</li>
+            <li><strong>Business effect:</strong> premium framing improves trust and consultation intent.</li>
+          </ul>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            <strong>Media Credits:</strong>{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:F-15_vertical_deploy.jpg" target="_blank" rel="noopener noreferrer">Fighter Jet (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:An_F-A-18C_Hornet_launches_from_the_flight_deck_of_the_conventionally_powered_aircraft_carrier.jpg" target="_blank" rel="noopener noreferrer">Aircraft Carrier (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Submarine_M-296_2016_G2.jpg" target="_blank" rel="noopener noreferrer">Submarine (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Operation_Crossroads_Baker_Edit.jpg" target="_blank" rel="noopener noreferrer">Mushroom Cloud (Public Domain)</a>
+          </p>
+        </HomeRow>
+
+        <HomeRow
+          id="house6-civilizational-architecture"
+          imgSrc="/images/wiki/white_house.jpg"
+          imgAlt="Temple, church, mosque, and White House architecture"
+          leftContent={(
+            <div style={{ width: "100%", display: "flex", gap: 8 }}>
+              <img src="/images/wiki/hindu_temple.jpg" alt="Hindu temple" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/church_cathedral.jpg" alt="Church cathedral" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+              <img src="/images/wiki/mosque.jpg" alt="Mosque architecture" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+            </div>
+          )}
+          leftColWidth={380}
+          imgStyle={{ height: 420, maxHeight: 420, objectFit: "cover" }}
+        >
+          <h2>Institutions, Faith, and Social Order</h2>
+          <p>
+            The 6th house is also where order is defended through systems: law, institutions,
+            administration, and moral frameworks. These architecture visuals add civilizational depth
+            and make the page feel globally relevant and visually rich.
+          </p>
+          <p style={{ color: "#274153", lineHeight: 1.6 }}>
+            <strong>Media Credits:</strong>{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:Latrobe_White_House_cropa2.jpg" target="_blank" rel="noopener noreferrer">White House (Public Domain)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Shirgul_Maharaj_Temple,_Churdhar,_Himachal_Pradesh,_India.jpg" target="_blank" rel="noopener noreferrer">Temple (CC BY 4.0)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Salisbury_Cathedral_Nave,_Wiltshire,_UK_-_Diliff.jpg" target="_blank" rel="noopener noreferrer">Cathedral (CC BY-SA 3.0)</a>{" | "}
+            <a href="https://commons.wikimedia.org/wiki/File:Bab_Doukalla-Moschee,_Marrakesch_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">Mosque (CC BY 3.0)</a>
+          </p>
         </HomeRow>
       </div>
     </main>
