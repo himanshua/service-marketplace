@@ -43,6 +43,7 @@ export default function Page16Client() {
     },
     couples: {
       trumpMelania: "/images/wiki/donald_melania_trump_2018.jpg",
+      trumpIvanaYoung: "/images/wiki/reagan_donald_ivana_trump.jpg",
       margaretDenis: "/images/wiki/denis_and_margaret_thatcher.jpg",
       nehruKamala: "/images/wiki/kamala_and_jawaharlal_nehru_1916.jpg",
       obamaMichelle: "/images/wiki/barack_michelle.jpg",
@@ -943,7 +944,7 @@ export default function Page16Client() {
                 <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
                 <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
                 <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src="/images/saptam3.jpeg" alt="Saptam Bhava marriage timing framework" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.couples.trumpIvanaYoung} alt="Donald and Ivana Trump (younger-era public photo)" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -971,7 +972,8 @@ export default function Page16Client() {
               <a href="https://commons.wikimedia.org/wiki/File:Donald_%26_Melania_Trump_2018-07-12_03.jpg" target="_blank" rel="noopener noreferrer">Donald & Melania (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Ivana_Trump_cropped_retouched.jpg" target="_blank" rel="noopener noreferrer">Ivana Trump (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Marla_Maples_2014.jpg" target="_blank" rel="noopener noreferrer">Marla Maples (Wikimedia Commons)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump (Wikimedia Commons)</a>
+              <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump (Wikimedia Commons)</a>{" | "}
+              <a href="https://commons.wikimedia.org/wiki/File:Reagan_with_Donald_and_Ivana_Trump.jpg" target="_blank" rel="noopener noreferrer">Donald & Ivana (younger-era, Wikimedia Commons)</a>
             </p>
           </HomeRow>
       </div>
