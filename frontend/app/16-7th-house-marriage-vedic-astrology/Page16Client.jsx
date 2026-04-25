@@ -13,8 +13,8 @@ export default function Page16Client() {
   const sharePageBase = "https://aheadterra.com/share";
   const wikiImages = {
     planets: {
-      mars: "/images/wiki/mars_-_august_30_2021_-_flickr_-_kevin_m._gill.png",
-      jupiter: "/images/wiki/jupiter_opal_2024.png",
+      mars: "/images/wiki/mars_-_august_30_2021_-_flickr_-_kevin_m._gill.jpg",
+      jupiter: "/images/wiki/jupiter_opal_2024.jpg",
       venus: "/images/wiki/venus_2_approach_image.jpg",
       mercury: "/images/wiki/mercury_in_true_color.jpg",
       saturn: "/images/wiki/saturn_during_equinox.jpg",
