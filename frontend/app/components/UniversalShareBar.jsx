@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { compressToEncodedURIComponent } from "lz-string";
 import { shareItems } from "../share/data";
 
-const DYNAMIC_SHARE_ORIGIN = "https://astro.aheadterra.com";
 const SHARE_SLUG_ORIGIN = "https://aheadterra.com";
 
 // Add X (Twitter) and Instagram to platforms
@@ -198,35 +197,36 @@ export default function UniversalShareBar({
     const title = payload?.title || payload?.label || document.title || "AheadTerra";
     const description = payload?.description || "Shared from AheadTerra";
     const image = absolutizeUrl(payload?.image || "");
-    const stamp = `${Date.now()}-${hashText(image || choiceKey)}`;
+    const imageForToken = (() => {
+      try {
+        const parsed = new URL(image);
+        if (parsed.origin === window.location.origin) {
+          return `${parsed.pathname}${parsed.search}`;
+        }
+      } catch (_error) {
+        // keep original value when URL parsing fails
+      }
+      return image;
+    })();
 
-    // Prefer compact payload token URLs for better crawler compatibility.
     const compactPayload = {
       t: title,
       d: description,
-      i: image,
+      i: imageForToken,
       m: "aheadterra",
       c: String(choiceKey || "share"),
-      s: "quick",
-      k: stamp,
     };
+
     const token = compressToEncodedURIComponent(JSON.stringify(compactPayload));
     if (token) {
-      const compactUrl = new URL(`${DYNAMIC_SHARE_ORIGIN}/tarot/share`);
-      compactUrl.searchParams.set("p", token);
-      compactUrl.searchParams.set("b", hashText(stamp));
-      return compactUrl.toString();
+      return `${SHARE_SLUG_ORIGIN}/share/preview/${token}`;
     }
 
-    const params = new URLSearchParams();
-    params.set("title", title);
-    params.set("description", description);
-    if (image) params.set("image", image);
-    params.set("theme", "aheadterra");
-    params.set("card", String(choiceKey || "share"));
-    params.set("stamp", stamp);
-
-    return `${DYNAMIC_SHARE_ORIGIN}/tarot/share?${params.toString()}`;
+    const fallback = new URL(`${SHARE_SLUG_ORIGIN}/share`);
+    fallback.searchParams.set("title", title);
+    fallback.searchParams.set("description", description);
+    if (image) fallback.searchParams.set("image", image);
+    return fallback.toString();
   };
 
   const resolveShareTargetUrl = (payload, choiceKey) => {
