@@ -941,10 +941,12 @@ export default function Page16Client() {
             imgAlt="Donald Trump and Melania Trump together"
             leftContent={(
               <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
-                <img src={wikiImages.couples.trumpIvanaYoung} alt="Donald and Ivana Trump (younger-era public photo)" style={{ width: "calc(50% - 4px)", height: 170, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.ivanaTrump} alt="Ivana Trump" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.marlaMaples} alt="Marla Maples" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.people.melaniaTrump} alt="Melania Trump" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src={wikiImages.couples.trumpIvanaYoung} alt="Donald and Ivana Trump (younger-era public photo)" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src="/images/nonwiki/donald_melania_flickr_by.jpg" alt="Donald and Melania (non-wiki licensed photo)" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
+                <img src="/images/nonwiki/trump_melania_whitehouse_pdm.jpg" alt="Donald and Melania White House photo" style={{ width: "calc(33.333% - 6px)", height: 150, objectFit: "cover", background: "#fff", borderRadius: 10 }} />
               </div>
             )}
             leftColWidth={380}
@@ -973,7 +975,9 @@ export default function Page16Client() {
               <a href="https://commons.wikimedia.org/wiki/File:Ivana_Trump_cropped_retouched.jpg" target="_blank" rel="noopener noreferrer">Ivana Trump (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Marla_Maples_2014.jpg" target="_blank" rel="noopener noreferrer">Marla Maples (Wikimedia Commons)</a>{" | "}
               <a href="https://commons.wikimedia.org/wiki/File:Melania_Trump_2026.jpg" target="_blank" rel="noopener noreferrer">Melania Trump (Wikimedia Commons)</a>{" | "}
-              <a href="https://commons.wikimedia.org/wiki/File:Reagan_with_Donald_and_Ivana_Trump.jpg" target="_blank" rel="noopener noreferrer">Donald & Ivana (younger-era, Wikimedia Commons)</a>
+              <a href="https://commons.wikimedia.org/wiki/File:Reagan_with_Donald_and_Ivana_Trump.jpg" target="_blank" rel="noopener noreferrer">Donald & Ivana (younger-era, Wikimedia Commons)</a>{" | "}
+              <a href="https://www.flickr.com/photos/39027316@N00/254102797" target="_blank" rel="noopener noreferrer">Donald & Melania (Flickr, CC BY)</a>{" | "}
+              <a href="https://www.flickr.com/photos/148748355@N05/45862650911" target="_blank" rel="noopener noreferrer">Trump & Melania at Ambassador's Residence (White House, Public Domain)</a>
             </p>
           </HomeRow>
       </div>
