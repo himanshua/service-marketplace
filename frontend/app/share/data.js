@@ -6,38 +6,24 @@ export const shareItems = {
     image: "/images/Ganesha1.JPG",
     body: "9 Graha Beej Mantra. Read the First House (Lagna): https://astro.aheadterra.com/10",
   },
-
-  // default fallback
-  // default fallback
-  "default": {
+  default: {
     title: "AheadTerra",
-    description: "AheadTerra astrology content",
+    description: "Rama and Sita under the tree of horoscope.",
     image: "/images/Rama.JPG",
     ogImage: "/images/Rama.JPG",
-    description: "Rama and Sita under the tree of horoscope.",
-
     ogWidth: 1200,
     ogHeight: 630,
     slug: "default",
   },
-
-  
   destiny: {
     label: "Destiny Poster",
-    title: "ज्योतिषशास्त्र – 2026 Rashifal",
+    title: "2026 Rashifal",
     description: "Research notes for the 2026 Rashifal project.",
     image: "/images/Destiny.jpg",
     body: "Details about the Rashifal update.",
   },
   naseeb: {
-    label: "Jyotish Reminder",
-    title: "Jyotish is Divination",
-    description: "Understanding Jyotisha as pure divination.",
-    image: "/images/Naseeb.JPG",
-    body: "Explanation text for this reminder.",
-  },
-  naseeb: {
-    label: "भाग्य कसैको पेवा होइन",
+    label: "Bhagya Reminder",
     title: "भाग्य कसैको पेवा होइन – AheadTerra",
     description: "Nepali proverb: everyone can create fortune.",
     image: "/images/Naseeb1.jpg",
@@ -57,7 +43,6 @@ export const shareItems = {
     image: "/images/12-house4.JPG",
     body: "Learn about the 12 houses in Jyotish.",
   },
-  // explicit numeric page share entries
   "10": {
     label: "First House – Lagna",
     title: "First House (Lagna) – AheadTerra",
@@ -110,7 +95,7 @@ export const shareItems = {
     label: "Value of Time",
     title: "समय का महत्व समझें",
     description: "Understand the value of time.",
-    image: "/images/webdeveloper1.jpeg",
+    image: "/images/Speed1.JPG",
     body: "Time is the most valuable resource.",
   },
   becomePerson: {
@@ -137,7 +122,7 @@ export const shareItems = {
   bestsellers: {
     label: "Bestsellers",
     title: "Best-Selling Fiverr Readings",
-    description: "Predict your future & spouse insights.",
+    description: "Predict your future and spouse insights.",
     image: "/images/bestsellers.jpeg",
     body: "Our most popular readings on Fiverr.",
   },
@@ -165,29 +150,32 @@ export const shareItems = {
   nakshatraWheel: {
     label: "Nakshatra Wheel",
     title: "27 Nakshatra Wheel",
-    description: "Lunar houses / constellations.",
+    description: "Lunar houses and constellations.",
     image: "/images/nakshatra-wheel.png",
     body: "See all 27 nakshatras in one wheel.",
   },
-
-  // Add / fix Ari Bhava share entries
   "ari-bhava": {
     title: "6th House – Ari Bhava (षष्ठ भाव)",
     label: "6th House – Ari Bhava",
     description: "Enemies, illness, service, debts, daily work — Ari Bhava.",
-    // use absolute URL so OG and metadata use the correct image
     image: "/images/ari.png",
+    ogImage: "/images/ari.png",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "ari-bhava",
     body: "Ari Bhava — enemies, health, debt, service and routine work.",
   },
-
   "ari-bhava-2": {
     title: "6th House – Ari Bhava (Alternate)",
     label: "6th House – Ari Bhava (Alt)",
-    description: "Alternate illustration for Ari Bhava — service & health.",
+    description: "Alternate illustration for Ari Bhava — service and health.",
     image: "/images/ari1.png",
-    body: "Alternate Ari Bhava illustration — service & health.",
+    ogImage: "/images/ari1.png",
+    ogWidth: 1200,
+    ogHeight: 630,
+    slug: "ari-bhava-2",
+    body: "Alternate Ari Bhava illustration — service and health.",
   },
-
   "saptam-bhava": {
     title: "7th House – Saptam Bhava",
     description: "Partnerships, marriage, contracts, open enemies, public relationships.",
@@ -197,9 +185,8 @@ export const shareItems = {
     ogHeight: 630,
     slug: "saptam-bhava",
   },
-
   "saptam-bhava-2": {
-    title: "7th House – Saptam Bhava (alt)",
+    title: "7th House – Saptam Bhava (Alt)",
     description: "Alternate illustration for Saptam Bhava — spouse, partners, public relations.",
     image: "/images/saptam1.jpeg",
     ogImage: "/images/saptam1.jpeg",
@@ -207,40 +194,15 @@ export const shareItems = {
     ogHeight: 630,
     slug: "saptam-bhava-2",
   },
-
-  
-
-// 7th house items (absolute URLs so Facebook can fetch)
-  "saptam-bhava": {
-    title: "7th House – Saptam Bhava",
-    description: "Partnerships, marriage, contracts, open enemies, public relationships.",
-    image: "/images/saptam.jpg",
-    ogImage: "/images/saptam.jpg",
-    ogWidth: 1200,
-    ogHeight: 630,
-    slug: "saptam-bhava",
-  },
-
-  "saptam-bhava-2": {
-    title: "7th House – Saptam Bhava (alt)",
-    description: "Alternate illustration for Saptam Bhava — spouse, partners, public relations.",
-    image: "/images/saptam1.jpeg",
-    ogImage: "/images/saptam1.jpeg",
-    ogWidth: 1200,
-    ogHeight: 630,
-    slug: "saptam-bhava-2",
-  },
-
   "michael-jordan-deal": {
-    title: "7th House – Saptam Bhava (alt)",
-    description: "Alternate illustration for Saptam Bhava — spouse, partners, public relations.",
+    title: "Michael Jordan Partnership Case",
+    description: "Deal-making, negotiation strategy, and partnership outcomes.",
     image: "/images/MichaelJordan.jpg",
     ogImage: "/images/MichaelJordan.jpg",
     ogWidth: 1200,
     ogHeight: 630,
     slug: "michael-jordan-deal",
   },
-  // 9th house (Navam) share entries
   "navam-bhava": {
     title: "9th House – Navam Bhava",
     label: "9th House – Navam Bhava",
@@ -251,7 +213,6 @@ export const shareItems = {
     ogHeight: 630,
     slug: "navam-bhava",
   },
-
   "navam-bhava-2": {
     title: "9th House – Navam Bhava (Alt)",
     label: "9th House – Navam Bhava (Alt)",
@@ -262,7 +223,6 @@ export const shareItems = {
     ogHeight: 630,
     slug: "navam-bhava-2",
   },
-  // 8th house (Ashtam) share entries
   "ashtam-bhava": {
     title: "8th House – Ashtam Bhava",
     label: "8th House – Ashtam Bhava",
@@ -273,7 +233,6 @@ export const shareItems = {
     ogHeight: 630,
     slug: "ashtam-bhava",
   },
-
   "ashtam-bhava-2": {
     title: "8th House – Ashtam Bhava (Alt)",
     label: "8th House – Ashtam Bhava (Alt)",
@@ -284,8 +243,6 @@ export const shareItems = {
     ogHeight: 630,
     slug: "ashtam-bhava-2",
   },
- 
-  // Top page sections: include Reviews and FAQ so the universal share bar can reference them
   reviews: {
     label: "Testimonials",
     title: "Client Testimonials – AheadTerra",
@@ -294,7 +251,6 @@ export const shareItems = {
     body: "Real client highlights and reviews from Fiverr.",
     slug: "reviews",
   },
-
   faq: {
     label: "FAQ",
     title: "AheadTerra FAQ",
@@ -303,19 +259,17 @@ export const shareItems = {
     body: "Common questions and answers about AheadTerra.",
     slug: "faq",
   },
-
   "web-development": {
     label: "Web Dev - Main",
     title: "Himanshu Tiwari: MERN/Next.js Developer",
     description: "MERN, Next.js, Node.js, SEO, deployment support.",
-    image: "/images/Himanshu-Tiwari.png",
-    ogImage: "/images/Himanshu-Tiwari.png",
+    image: "/images/Himanshu-Tiwari1.jpg",
+    ogImage: "/images/Himanshu-Tiwari1.jpg",
     ogWidth: 1200,
     ogHeight: 630,
     slug: "web-development",
-    body: "Web Development services by Himanshu Tiwari at AheadTerra.",
+    body: "Web development services by Himanshu Tiwari at AheadTerra.",
   },
-
   "web-development-2": {
     label: "Web Dev - Services",
     title: "React + Node.js Full-Stack Delivery",
@@ -327,19 +281,17 @@ export const shareItems = {
     slug: "web-development-2",
     body: "Full-stack React + Node.js development support.",
   },
-
   "web-development-3": {
     label: "Web Dev - SEO/Performance",
     title: "Vercel, SEO, Performance Support",
-    description: "Deployments, Core Web Vitals, long-term maintenance.",
-    image: "/images/career.jpg",
-    ogImage: "/images/career.jpg",
+    description: "Deployments, Core Web Vitals, and long-term maintenance.",
+    image: "/images/layout.png",
+    ogImage: "/images/layout.png",
     ogWidth: 1200,
     ogHeight: 630,
     slug: "web-development-3",
     body: "Vercel deployment, technical SEO, and scaling support.",
   },
-
   "real-estate": {
     label: "Real Estate Demo",
     title: "Real Estate Website Demo | Terra Enterprises",
@@ -351,18 +303,15 @@ export const shareItems = {
     slug: "real-estate",
     body: "Get a real estate website demo from Terra Enterprises.",
   },
-
   "real-estate-2": {
     label: "Real Estate Services",
     title: "Web Solutions for Brokers & Builders",
     description: "Lead-focused pages for brokers, builders, and consultants.",
-    image: "/images/Himanshu-Tiwari.png",
-    ogImage: "/images/Himanshu-Tiwari.png",
+    image: "/images/Terra2.png",
+    ogImage: "/images/Terra2.png",
     ogWidth: 1200,
     ogHeight: 630,
     slug: "real-estate-2",
     body: "High-conversion property service pages with WhatsApp CTA.",
   },
-
-  // ...existing code...
 };

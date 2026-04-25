@@ -155,7 +155,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="house6-section-2"
-          imgSrc="/images/Rama.JPG"
+          imgSrc="/images/Raghuvansh.jpg"
           imgAlt="Lord Rama - Sixth House example"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -442,7 +442,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="yoga-harsha"
-          imgSrc="/images/ari.png"
+          imgSrc="/images/sahaj1.png"
           imgAlt="Harsha Yoga - 6th house strength"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
@@ -463,7 +463,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="yoga-vipareeta-raja"
-          imgSrc="/images/ari1.png"
+          imgSrc="/images/12-house3.jpg"
           imgAlt="Vipareeta Raja Yoga practical checklist for 6th house"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
@@ -486,7 +486,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="yoga-neech-bhanga-sun-libra"
-          imgSrc="/images/ari1.png"
+          imgSrc="/images/12-house2.png"
           imgAlt="Neecha Bhanga pattern for Sun in Libra lagna via Venus in 6th"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}
