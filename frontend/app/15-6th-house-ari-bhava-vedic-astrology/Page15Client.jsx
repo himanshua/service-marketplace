@@ -15,14 +15,14 @@ export default function Page15Client() {
   const shareImages = {
     "15-house6-a": {
       label: "6th House – Ari Bhava (Image 1)",
-      image: "/images/ari.png",
+      image: "/images/ari.jpg",
       description: "Enemies, health, service, debts, daily work, litigation, and obstacles.",
       slug: "ari-bhava",
       url: sharePageBase + "/ari-bhava",
     },
     "15-house6-b": {
       label: "6th House – Ari Bhava (Image 2)",
-      image: "/images/ari1.png",
+      image: "/images/ari1.jpg",
       description: "Alternate illustration for Ari Bhava — service & health.",
       slug: "ari-bhava-2",
       url: sharePageBase + "/ari-bhava-2",
@@ -111,7 +111,7 @@ export default function Page15Client() {
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           id="house6-section-1"
-          imgSrc="/images/ari.png"
+          imgSrc="/images/ari.jpg"
           imgAlt="Ari Bhava – 6th House"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "contain" }}
@@ -226,7 +226,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="house6-section-3"
-          imgSrc="/images/ari1.png"
+          imgSrc="/images/ari1.jpg"
           imgAlt="Ari Bhava – service and health"
           leftColWidth={320}
           imgStyle={{ height: 300, maxHeight: 300, objectFit: "cover" }}
@@ -464,7 +464,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
 
         <HomeRow
           id="yoga-harsha"
-          imgSrc="/images/sahaj1.png"
+          imgSrc="/images/sahaj1.jpg"
           imgAlt="Harsha Yoga - 6th house strength"
           leftColWidth={320}
           imgStyle={{ height: 320, maxHeight: 320, objectFit: "contain" }}

@@ -5,7 +5,7 @@ import BhavaQuickLinks from "../components/BhavaQuickLinks";
 
 const ASTRO_URL = "https://astro.aheadterra.com";
 const PAGE_URL = `${ASTRO_URL}/15-6th-house-ari-bhava-vedic-astrology`;
-const ARI_OG = "/images/ari.png";
+const ARI_OG = "/images/ari.jpg";
 const PAGE_TITLE = "Ari Bhava Meaning (6th House) in Vedic Astrology";
 const PAGE_DESCRIPTION = "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.";
 
@@ -41,7 +41,7 @@ export const metadata = {
     card: "summary_large_image",
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
-    images: ["/images/ari1.png"],
+    images: ["/images/ari1.jpg"],
     creator: "@aheadterra",
   },
   robots: {

@@ -4,7 +4,7 @@ import Page12Client from "./Page12Client";
 import BhavaQuickLinks from "../components/BhavaQuickLinks";
 
 const ASTRO_URL = "https://astro.aheadterra.com";
-const SAHAJA_OG = "/images/sahaj1.png";
+const SAHAJA_OG = "/images/sahaj1.jpg";
 const PAGE_URL = `${ASTRO_URL}/12`;
 const PAGE_TITLE = "3rd House – Sahaja Bhava";
 const PAGE_DESCRIPTION = "Effort, courage, skills, siblings, and progress through one’s own actions.";
