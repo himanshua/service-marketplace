@@ -269,7 +269,7 @@ export const CASE_STUDY_DATA = {
     slug: "mahatma-gandhi-sixth-house-case-study-vedic-astrology",
     title: "Mahatma Gandhi Sixth House Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Mahatma Gandhi through 6th house themes: service, disciplined struggle, and ethical conflict handling.",
+      "Planet-specific Vedic astrology case study of Mahatma Gandhi with Jupiter as 6th lord from Lagna and Chandra, linked to mass-movement expansion and national outcomes.",
     keywords: [
       "mahatma gandhi sixth house vedic astrology",
       "ari bhava case study gandhi",
@@ -281,17 +281,17 @@ export const CASE_STUDY_DATA = {
     h1: "Mahatma Gandhi Sixth House Pattern: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/mahatma-gandhi-sixth-house-case-study-vedic-astrology",
     intro:
-      "This dedicated page expands Gandhi's 6th-house style example from the Ari Bhava guide and focuses on service, disciplined resistance, and ethical endurance.",
+      "This case study is written around one specific rule: Gandhi's 6th lord is Jupiter from both Lagna and Chandra, so the 6th-house conflict-and-service agenda scales into national-level action.",
     historicalAnchor:
-      "Mahatma Gandhi's public life is often used as a reference for non-reactive conflict strategy, disciplined routine, and duty-first service under sustained pressure. In 6th-house interpretation this is commonly read through Saturn-like restraint, Venus-like ethics/civility, and Mars energy redirected into controlled action rather than reactive conflict.",
+      "In this interpretation, Jupiter as 6th lord connects struggle with expansion. The Quit India movement (1942) and India's independence phase are read through Jupiter dasha activation, with Jupiter placed 7th from Lagna and 10th from Chandra, turning 6th-house contest into visible mass leadership and institutional outcome.",
     timingPoints: [
-      "Service emphasis: stronger Venus/Mercury signatures can express as civility, negotiation, and service-first execution in daily conflict zones.",
-      "Conflict logic: disciplined Saturn plus directed Mars often gives structure, restraint, and repeatable tactical response.",
-      "Resilience layer: Sun confidence improves through Saturn-style routine and duty under pressure, a practical Ari-Bhava maturation pattern.",
-      "Method note: validate with dasha/transit activation of 6th lord, Mars, Saturn, and Rahu/Ketu before final prediction.",
+      "Core placement: Jupiter is treated as 6th lord from both Lagna and Chandra, so conflict, service, and resistance are judged through Jupiter first, not through generic Mars-only conflict logic.",
+      "Dasha event link: Quit India (1942) is mapped to Jupiter dasha activation, where the 6th-house agenda expands from local resistance into nationwide mobilization.",
+      "House expression: Jupiter in the 7th from Lagna shows public-facing negotiation and alliance building; the same Jupiter in the 10th from Chandra shows mass visibility, authority, and policy-level impact.",
+      "Result pattern: when 6th-lord Jupiter is strong and activated, adversarial pressure is converted into large-scale social movement, institutional leverage, and historical expansion.",
     ],
     notes:
-      "Use this case to understand how Ari Bhava can express as controlled struggle and practical service instead of impulsive confrontation; planet-level judgment should include Mars-Saturn handling style, Venus ethics, and condition of the 6th lord.",
+      "This case should be read as a Jupiter-led 6th-house model: disciplined resistance is present, but the decisive output comes from Jupiter's expansion, public legitimacy, and national-scale reach.",
     images: [
       "/images/case-study/gandhi-portrait.jpg",
       "/images/case-study/gandhi-smiling.jpg",
@@ -307,7 +307,7 @@ export const CASE_STUDY_DATA = {
     slug: "florence-nightingale-sixth-house-case-study-vedic-astrology",
     title: "Florence Nightingale Sixth House Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Florence Nightingale through 6th house themes of healing, service, and disciplined daily systems.",
+      "Planet-specific Vedic astrology case study of Florence Nightingale using Moon-Mercury-Saturn signatures for healing systems, hospital discipline, and measurable service outcomes.",
     keywords: [
       "florence nightingale sixth house vedic astrology",
       "6th house healing service case study",
@@ -319,17 +319,17 @@ export const CASE_STUDY_DATA = {
     h1: "Florence Nightingale Sixth House Pattern: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology",
     intro:
-      "This case page expands Nightingale's example from the Ari Bhava guide and focuses on practical healing, system discipline, and service execution.",
+      "This case isolates a concrete Moon-Mercury-Saturn service model: Moon for patient care, Mercury for records and method, and Saturn for strict hospital routine.",
     historicalAnchor:
-      "Florence Nightingale's work in nursing reform is used as a classic 6th-house service model where routine, health duty, and method transformed outcomes. This pattern is frequently read through Moon care-orientation, Mercury systems thinking, and Saturn discipline in daily service.",
+      "During the Crimean War service period, Nightingale's outcomes are read through Moon-Mercury-Saturn coordination: Moon for bedside care, Mercury for data-driven ward management, and Saturn for enforceable hygiene discipline that reduced mortality.",
     timingPoints: [
-      "Health axis: Moon and Mercury involvement can improve diagnosis-to-routine conversion and practical recovery systems.",
-      "Service axis: Saturn in strength supports duty-based work under stress, often with low ego display and high consistency.",
-      "Routine axis: Mars applied through method (not aggression) helps execution speed in crisis-care environments.",
-      "Method note: check 6th lord, Moon, Mercury, Saturn, and transit triggers before concluding service/health outcomes.",
+      "Moon role: Moon signifies patient response and care continuity, so improvement is judged by sustained recovery patterns rather than one-time intervention.",
+      "Mercury role: Mercury governs recording, categorization, and protocol design, so medical service becomes repeatable and auditable across wards.",
+      "Saturn role: Saturn enforces sanitation, schedule, and compliance; this is the planet that converts intent into durable hospital standards.",
+      "Integrated result: Moon-Mercury-Saturn together convert 6th-house disease pressure into operational health reform with measurable public-health expansion.",
     ],
     notes:
-      "This case is useful for readers who want to understand 6th-house excellence in healing professions, operations, and daily service discipline with explicit Moon-Mercury-Saturn emphasis.",
+      "This is a strict Moon-Mercury-Saturn case, not a general service narrative: care, method, and discipline are each assigned to a specific planetary function.",
     images: [
       "/images/case-study/florence-hering.jpg",
       "/images/case-study/florence-henry-hering-1858.jpg",
@@ -345,7 +345,7 @@ export const CASE_STUDY_DATA = {
     slug: "nelson-mandela-sixth-house-case-study-vedic-astrology",
     title: "Nelson Mandela Sixth House Case Study | Vedic Astrology",
     description:
-      "Vedic astrology case study of Nelson Mandela through 6th house themes of adversity, legal struggle, resilience, and eventual victory.",
+      "Planet-specific Vedic astrology case study of Nelson Mandela using Saturn-Mars-Sun-Jupiter signatures for legal struggle, endurance, authority recovery, and state-level reconciliation.",
     keywords: [
       "nelson mandela sixth house vedic astrology",
       "6th house adversity victory case study",
@@ -357,17 +357,17 @@ export const CASE_STUDY_DATA = {
     h1: "Nelson Mandela Sixth House Pattern: Vedic Astrology Case Study",
     pageUrl: "https://astro.aheadterra.com/case-study/nelson-mandela-sixth-house-case-study-vedic-astrology",
     intro:
-      "This dedicated case expands Mandela's Ari Bhava example with focus on conflict endurance, legal pressure, and disciplined long-horizon strategy.",
+      "This case uses a defined planetary sequence: Saturn for long endurance, Mars for resistance under pressure, Sun for leadership restoration, and Jupiter for reconciliation after victory.",
     historicalAnchor:
-      "Nelson Mandela's life is studied as a 6th-house adversity arc: prolonged struggle, institutional conflict, and victory through resilient ethical discipline. In planetary terms, this is often mapped through strong Saturn endurance, Mars courage under pressure, and Sun recovery of authority after prolonged resistance.",
+      "Mandela's imprisonment period is read primarily through Saturn-Mars pressure, while the transition to presidency and nation-building is read through Sun-Jupiter recovery: authority is restored (Sun) and then expanded into inclusive state-level reconciliation (Jupiter).",
     timingPoints: [
-      "Litigation theme: Rahu/Ketu and Saturn activation often correlate with institutional/legal pressure phases in 6th-house stories.",
-      "Enemy-pressure theme: Mars drive plus Saturn patience builds durable resistance under stress.",
-      "Duty theme: Sun-Jupiter support can convert hardship into principled leadership and social duty.",
-      "Method note: finalize only after checking 6th lord condition, Saturn/Mars balance, nodal transit, and dasha timing.",
+      "Saturn phase: Saturn signifies prolonged institutional burden, legal delay, and disciplined survival during adversarial confinement.",
+      "Mars phase: Mars signifies resistance capacity and tactical courage, keeping agency active inside high-pressure conflict environments.",
+      "Sun phase: Sun signifies restoration of recognized authority, where personal struggle becomes legitimate public leadership.",
+      "Jupiter phase: Jupiter signifies post-conflict expansion into constitutional repair and reconciliation, turning 6th-house victory into national integration.",
     ],
     notes:
-      "Use this case as a model for reading 6th-house struggle as strategic development rather than pure suffering, with explicit Saturn-Mars-Sun-Jupiter calibration.",
+      "This case is interpreted through a Saturn-Mars-Sun-Jupiter progression, with each phase tied to a distinct political outcome rather than generic resilience language.",
     images: [
       "/images/case-study/mandela-1994.jpg",
       "/images/case-study/mandela-2008.jpg",
