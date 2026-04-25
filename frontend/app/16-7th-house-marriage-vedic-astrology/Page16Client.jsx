@@ -971,12 +971,26 @@ export default function Page16Client() {
               for observing how partnership timing can manifest in distinct life periods.
             </p>
             <p style={{ color: "#274153", lineHeight: 1.6, marginBottom: 6 }}>
-              <strong>Marriage dates (Month Day, Year):</strong>
+              <strong>Marriage dates and dasha-bhukti interpretation (Month Day, Year):</strong>
             </p>
             <ol style={{ marginLeft: 20, color: "#1f2a44", lineHeight: 1.6 }}>
-              <li>Ivana Trump — April 7, 1977</li>
-              <li>Marla Maples — December 20, 1993</li>
-              <li>Melania Trump — January 22, 2005</li>
+              <li>
+                <strong>Ivana Trump — April 7, 1977:</strong> In this analysis model, the marriage is read during
+                <strong> Jupiter bhukti</strong>. Jupiter is treated as the <strong>7th Navamsa lord</strong>, and the
+                Jupiter sub-period under <strong>Sun dasha</strong> is interpreted as a direct partnership-activation window.
+              </li>
+              <li>
+                <strong>Marla Maples — December 20, 1993:</strong> This marriage is interpreted in
+                <strong> Saturn bhukti</strong> of <strong>Mars dasha</strong>. In practical Vedic timing work, Saturn can trigger
+                marriage under duty, pressure, remarriage context, scarcity psychology, or social obligation. Saturn is also
+                treated here as an important <strong>Dara Karaka</strong> factor.
+              </li>
+              <li>
+                <strong>Melania Trump — January 22, 2005:</strong> This marriage is also interpreted in
+                <strong> Saturn bhukti</strong>, but under <strong>Rahu dasha</strong>. The reading remains consistent:
+                Saturn can formalize union through responsibility, social structure, and practical pressure, with added emphasis
+                from Saturn's Dara Karaka significance in this framework.
+              </li>
             </ol>
             <p style={{ color: "#274153", lineHeight: 1.6 }}>
               For readers searching <strong>Donald Trump marriage astrology</strong> and <strong>Trump-Melania relationship timing</strong>,
