@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { compressToEncodedURIComponent } from "lz-string";
+
+const DYNAMIC_SHARE_ORIGIN = "https://astro.aheadterra.com";
 
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
@@ -190,27 +193,38 @@ export default function UniversalShareBar({
   };
 
   const buildDynamicSharePreviewUrl = (payload, choiceKey) => {
-    const origin = (() => {
-      try {
-        return new URL(shareBaseUrl, window.location.origin).origin;
-      } catch (_error) {
-        return window.location.origin;
-      }
-    })();
-
-    const params = new URLSearchParams();
     const title = payload?.title || payload?.label || document.title || "AheadTerra";
     const description = payload?.description || "Shared from AheadTerra";
     const image = absolutizeUrl(payload?.image || "");
+    const stamp = `${Date.now()}-${hashText(image || choiceKey)}`;
 
+    // Prefer compact payload token URLs for better crawler compatibility.
+    const compactPayload = {
+      t: title,
+      d: description,
+      i: image,
+      m: "aheadterra",
+      c: String(choiceKey || "share"),
+      s: "quick",
+      k: stamp,
+    };
+    const token = compressToEncodedURIComponent(JSON.stringify(compactPayload));
+    if (token) {
+      const compactUrl = new URL(`${DYNAMIC_SHARE_ORIGIN}/tarot/share`);
+      compactUrl.searchParams.set("p", token);
+      compactUrl.searchParams.set("b", hashText(stamp));
+      return compactUrl.toString();
+    }
+
+    const params = new URLSearchParams();
     params.set("title", title);
     params.set("description", description);
     if (image) params.set("image", image);
     params.set("theme", "aheadterra");
     params.set("card", String(choiceKey || "share"));
-    params.set("stamp", `${Date.now()}-${hashText(image || choiceKey)}`);
+    params.set("stamp", stamp);
 
-    return `${origin}/tarot/share?${params.toString()}`;
+    return `${DYNAMIC_SHARE_ORIGIN}/tarot/share?${params.toString()}`;
   };
 
   const resolveShareTargetUrl = (payload, choiceKey) => {
