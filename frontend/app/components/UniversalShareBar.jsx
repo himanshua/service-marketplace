@@ -169,6 +169,65 @@ export default function UniversalShareBar({
     }
   };
 
+  const hashText = (value) => {
+    const source = String(value || "");
+    let hash = 0;
+    for (let i = 0; i < source.length; i += 1) {
+      hash = ((hash << 5) - hash + source.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash).toString(36);
+  };
+
+  const appendQueryParam = (rawUrl, key, val) => {
+    try {
+      const parsed = new URL(rawUrl, window.location.origin);
+      parsed.searchParams.set(key, val);
+      return parsed.toString();
+    } catch (_error) {
+      const glue = rawUrl.includes("?") ? "&" : "?";
+      return `${rawUrl}${glue}${encodeURIComponent(key)}=${encodeURIComponent(val)}`;
+    }
+  };
+
+  const buildDynamicSharePreviewUrl = (payload, choiceKey) => {
+    const origin = (() => {
+      try {
+        return new URL(shareBaseUrl, window.location.origin).origin;
+      } catch (_error) {
+        return window.location.origin;
+      }
+    })();
+
+    const params = new URLSearchParams();
+    const title = payload?.title || payload?.label || document.title || "AheadTerra";
+    const description = payload?.description || "Shared from AheadTerra";
+    const image = absolutizeUrl(payload?.image || "");
+
+    params.set("title", title);
+    params.set("description", description);
+    if (image) params.set("image", image);
+    params.set("theme", "aheadterra");
+    params.set("card", String(choiceKey || "share"));
+    params.set("stamp", `${Date.now()}-${hashText(image || choiceKey)}`);
+
+    return `${origin}/tarot/share?${params.toString()}`;
+  };
+
+  const resolveShareTargetUrl = (payload, choiceKey) => {
+    if (payload?.url) {
+      return payload.url;
+    }
+    if (payload?.slug) {
+      try {
+        const origin = new URL(shareBaseUrl, window.location.origin).origin;
+        return `${origin}/share/${payload.slug}`;
+      } catch (_error) {
+        return `${shareBaseUrl}/${payload.slug}`;
+      }
+    }
+    return buildDynamicSharePreviewUrl(payload, choiceKey);
+  };
+
   const allShareImages = useMemo(
     () => ({
       ...shareImages,
@@ -291,18 +350,19 @@ export default function UniversalShareBar({
     const platform = platformMeta[platformKey];
     const payload = payloadSnapshot || allShareImages[shareKey];
     if (!platform || !payload) return;
-    if (payload.copy) {
-      attemptCopy(payload.copy);
-    }
-    const targetUrl = payload.url || `${shareBaseUrl}/${shareKey}`;
+    const targetUrl = resolveShareTargetUrl(payload, shareKey);
+    const imageSignature = hashText(payload?.image || shareKey);
+    const targetForPlatform = platformKey === "facebook"
+      ? appendQueryParam(targetUrl, "v", imageSignature)
+      : targetUrl;
     const shareTitle = payload.title || payload.label || "AheadTerra";
     const shareHref = platform.buildUrl({
-      url: targetUrl,
+      url: targetForPlatform,
       title: shareTitle,
     });
 
     if (platformKey === "whatsapp") {
-      const shareText = `${shareTitle} ${targetUrl}`.trim();
+      const shareText = `${shareTitle} ${targetForPlatform}`.trim();
       const encodedShareText = encodeURIComponent(shareText);
       const whatsappPrimaryLink = `whatsapp://send/?text=${encodedShareText}`;
       const whatsappSecondaryLink = `whatsapp://send?text=${encodedShareText}`;
@@ -471,8 +531,6 @@ export default function UniversalShareBar({
           image: abs,
           title: document.title || "AheadTerra",
           description: alt || "Shared from AheadTerra",
-          copy: alt || "Shared from AheadTerra",
-          url: window.location.href.split("#")[0],
         };
         idx += 1;
       }
@@ -570,7 +628,7 @@ export default function UniversalShareBar({
           }}
           onClick={() => {
             const first = normalizedChoices[0];
-            const link = first ? (allShareImages[first]?.url || `${shareBaseUrl}/${first}`) : shareBaseUrl;
+            const link = first ? resolveShareTargetUrl(allShareImages[first], first) : shareBaseUrl;
             attemptCopy(link, 'Link copied to clipboard.');
           }}
         >
@@ -627,11 +685,12 @@ export default function UniversalShareBar({
               Choose what to share on {platformMeta[pendingPlatform].label}
             </h4>
             <p style={{ marginTop: 0, marginBottom: 14, fontSize: 13, color: "#475569" }}>
-              Selecting a preview copies the caption for you automatically. You can also copy it manually below each card.
+              Pick an image, then click Share so users clearly know the next step.
             </p>
             <div style={styles.choiceGrid}>
               {normalizedChoices.map((choiceKey) => {
                 const data = allShareImages[choiceKey];
+                const resolvedLink = resolveShareTargetUrl(data, choiceKey);
                 return (
                   <div key={choiceKey} style={styles.choiceCard}>
                     <button
@@ -648,21 +707,18 @@ export default function UniversalShareBar({
                         <span style={styles.choiceLabel}>{data.label}</span>
                       )}
                     </button>
-                    {data.copy && (
-                      <button
-                        type="button"
-                        style={styles.copyButton}
-                        onClick={() => attemptCopy(data.copy)}
-                      >
-                        Copy caption
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      style={styles.copyButton}
+                      onClick={() => handleChoiceSelect(choiceKey)}
+                    >
+                      Share
+                    </button>
                     <button
                       type="button"
                       style={styles.copyLinkButton}
                       onClick={() => {
-                        const link = data.url || `${shareBaseUrl}/${choiceKey}`;
-                        attemptCopy(link, 'Link copied to clipboard.');
+                        attemptCopy(resolvedLink, 'Link copied to clipboard.');
                       }}
                     >
                       Copy link
