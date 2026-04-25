@@ -8,6 +8,7 @@ import VisitorWidget from "./components/VisitorWidget";
 import ClientVisitLogger from "./ClientVisitLogger";
 import Header from "../components/Header";
 import Script from "next/script";
+import ImageFallbackGuard from "./components/ImageFallbackGuard";
 
 export const metadata = {
   title: "AheadTerra - astrobhai nebula",
@@ -75,6 +76,7 @@ export default function RootLayout({ children }) {
           <Footer />
         </ClientProvider>
         <ClientVisitLogger />
+        <ImageFallbackGuard />
         <VisitorWidget />
         <Analytics />
       </body>
