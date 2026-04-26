@@ -1,24 +1,40 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const UPI_ID = "9336254564.1@hdfc";
 const PAYEE_NAME = "Himanshu Tiwari";
-const AMOUNT = "1001";
-const NOTE = "AheadTerra Reading/Chat";
-
-const UPI_INTENT_URL = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(
-  PAYEE_NAME
-)}&am=${AMOUNT}&cu=INR&tn=${encodeURIComponent(NOTE)}`;
 
 export default function UpiPaymentPage() {
+  const [amount, setAmount] = useState("1001");
+  const [note, setNote] = useState("AheadTerra Reading/Chat");
+  const [ref, setRef] = useState("AT-UNKNOWN");
+
+  const upiIntentUrl = useMemo(
+    () =>
+      `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${encodeURIComponent(
+        amount
+      )}&cu=INR&tn=${encodeURIComponent(note)}`,
+    [amount, note]
+  );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search || "");
+    const amountParam = params.get("amount");
+    const noteParam = params.get("note");
+    const refParam = params.get("ref");
+    if (amountParam && /^\d+(\.\d{1,2})?$/.test(amountParam)) setAmount(amountParam);
+    if (noteParam) setNote(noteParam);
+    if (refParam) setRef(refParam);
+  }, []);
+
   useEffect(() => {
     // Try to open UPI apps automatically when this page loads on mobile.
     const timer = window.setTimeout(() => {
-      window.location.href = UPI_INTENT_URL;
+      window.location.href = upiIntentUrl;
     }, 150);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [upiIntentUrl]);
 
   return (
     <main
@@ -45,10 +61,11 @@ export default function UpiPaymentPage() {
       >
         <h1 style={{ margin: "0 0 8px", fontSize: 24 }}>Pay Now via UPI</h1>
         <p style={{ margin: "0 0 16px", color: "#cbd5e1" }}>
-          UPI ID: {UPI_ID}
+          UPI ID: {UPI_ID} | Amount: INR {amount}
         </p>
+        <p style={{ margin: "0 0 10px", color: "#94a3b8", fontSize: 13 }}>Payment Ref: {ref}</p>
         <a
-          href={UPI_INTENT_URL}
+          href={upiIntentUrl}
           style={{
             display: "inline-block",
             background: "#2563eb",

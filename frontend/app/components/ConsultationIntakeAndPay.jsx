@@ -40,6 +40,11 @@ export default function ConsultationIntakeAndPay({ offers }) {
     selectedOffer?.source || "homepage_intake"
   )}`;
 
+  const upiAmountInr = Math.round((selectedOffer?.priceUsd || 21) * 83);
+  const upiHref = `/pay/upi?amount=${upiAmountInr}&note=${encodeURIComponent(
+    `${selectedOffer?.title || "Consultation"} | ${paymentRef}`
+  )}&ref=${encodeURIComponent(paymentRef)}`;
+
   const whatsappHref = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
     `Hi, I have filled my consultation details.\n\n${intakeText}`
   )}`;
@@ -159,8 +164,22 @@ export default function ConsultationIntakeAndPay({ offers }) {
             cursor: "pointer",
           }}
         >
-          Step 2: Pay Now ({selectedOffer?.price})
+          Step 2: Pay with PayPal ({selectedOffer?.price})
         </button>
+
+        <a
+          href={upiHref}
+          style={{
+            textDecoration: "none",
+            background: "#7c3aed",
+            color: "#fff",
+            fontWeight: 700,
+            borderRadius: 8,
+            padding: "10px 14px",
+          }}
+        >
+          India UPI Option (~INR {upiAmountInr})
+        </a>
 
         <a
           href={whatsappHref}
@@ -196,7 +215,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
       </div>
 
       <p style={{ margin: "10px 0 0", color: "#7c2d12", fontSize: 12 }}>
-        Global payment is handled by PayPal. After payment, share your details on WhatsApp with payment ref: {paymentRef}.
+        Primary payment is PayPal for global users. If you are in India, you can use the UPI option. After payment, share details on WhatsApp with ref: {paymentRef}.
       </p>
       {error ? <p style={{ margin: "6px 0 0", color: "#9f1239", fontSize: 12 }}>{error}</p> : null}
     </section>
