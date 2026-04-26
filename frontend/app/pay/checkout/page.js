@@ -29,22 +29,12 @@ function formatMoney(amount, currency) {
 }
 
 export default function CheckoutPage() {
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
   const [amountUsd, setAmountUsd] = useState(21);
   const [orderRef, setOrderRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
   const [serviceTitle, setServiceTitle] = useState("Astrology Consultation");
   const [displayPrice, setDisplayPrice] = useState("$21");
-  const [billingName, setBillingName] = useState("");
-  const [country, setCountry] = useState("India");
-  const [taxId, setTaxId] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("card");
   const [currency, setCurrency] = useState("INR");
-  const [cardholderName, setCardholderName] = useState("");
-  const [cardDisplayName, setCardDisplayName] = useState("");
-  const [saveCard, setSaveCard] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [paymentError, setPaymentError] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -60,8 +50,6 @@ export default function CheckoutPage() {
     setSource(src);
     setServiceTitle(title);
     setDisplayPrice(display);
-    setBillingName(name);
-    setCardholderName(name);
   }, []);
 
   const rate = USD_TO_CURRENCY[currency] || 1;
@@ -74,41 +62,8 @@ export default function CheckoutPage() {
     [amountUsd, orderRef, source]
   );
 
-  const handlePay = async () => {
-    setPaymentError("");
-    if (paymentMethod === "paypal") {
-      window.location.assign(paypalHref);
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      const response = await fetch(`${API_BASE}/api/payments/stripe-checkout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          amountUsd,
-          currency,
-          ref: orderRef,
-          source,
-          title: serviceTitle,
-          customerName: cardholderName || billingName,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data?.url) {
-        throw new Error(data?.message || "Could not start card payment.");
-      }
-
-      window.location.assign(data.url);
-    } catch (error) {
-      setPaymentError(error?.message || "Could not start card payment.");
-    } finally {
-      setSubmitting(false);
-    }
+  const handlePay = () => {
+    window.location.assign(paypalHref);
   };
 
   return (
@@ -224,91 +179,40 @@ export default function CheckoutPage() {
             <p style={{ margin: "0 0 10px", color: "#475569", fontSize: 14 }}>Guaranteed secure payments</p>
 
             <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
-              <label style={{ display: "flex", gap: 8, alignItems: "center", border: "1px solid #dbe4f0", borderRadius: 10, padding: 10 }}>
-                <input
-                  type="radio"
-                  name="payment-method"
-                  value="card"
-                  checked={paymentMethod === "card"}
-                  onChange={(event) => setPaymentMethod(event.target.value)}
-                />
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  border: "1px solid #dbe4f0",
+                  borderRadius: 10,
+                  padding: 10,
+                  background: "#f8fafc",
+                }}
+              >
                 <span style={{ color: "#0f172a", fontWeight: 700 }}>Credit & Debit Cards</span>
-              </label>
-              <label style={{ display: "flex", gap: 8, alignItems: "center", border: "1px solid #dbe4f0", borderRadius: 10, padding: 10 }}>
-                <input
-                  type="radio"
-                  name="payment-method"
-                  value="paypal"
-                  checked={paymentMethod === "paypal"}
-                  onChange={(event) => setPaymentMethod(event.target.value)}
-                />
-                <span style={{ color: "#0f172a", fontWeight: 700 }}>PayPal</span>
-              </label>
-            </div>
-
-            {(paymentMethod === "card" || paymentMethod === "paypal") && (
-              <div style={{ display: "grid", gap: 10, marginBottom: 12 }}>
-                <label style={{ display: "grid", gap: 4 }}>
-                  <span style={{ color: "#334155", fontSize: 13 }}>Cardholder's name</span>
-                  <input
-                    value={cardholderName}
-                    onChange={(event) => setCardholderName(event.target.value)}
-                    placeholder="As written on card"
-                    style={{ padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                  />
-                </label>
-                <label style={{ display: "grid", gap: 4 }}>
-                  <span style={{ color: "#334155", fontSize: 13 }}>Card display name (optional)</span>
-                  <input
-                    value={cardDisplayName}
-                    maxLength={30}
-                    onChange={(event) => setCardDisplayName(event.target.value)}
-                    placeholder="e.g. Personal card"
-                    style={{ padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                  />
-                </label>
-                <label style={{ display: "flex", gap: 8, alignItems: "center", color: "#334155", fontSize: 13 }}>
-                  <input type="checkbox" checked={saveCard} onChange={(event) => setSaveCard(event.target.checked)} />
-                  Save this card for future payments
-                </label>
+                <span style={{ color: "#b45309", fontSize: 12, fontWeight: 700 }}>Coming soon</span>
               </div>
-            )}
 
-            <h3 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 16 }}>Billing information</h3>
-            <div style={{ display: "grid", gap: 10 }}>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#334155", fontSize: 13 }}>Billing name</span>
-                <input
-                  value={billingName}
-                  onChange={(event) => setBillingName(event.target.value)}
-                  placeholder="Your billing name"
-                  style={{ padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                />
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#334155", fontSize: 13 }}>Country</span>
-                <input
-                  value={country}
-                  onChange={(event) => setCountry(event.target.value)}
-                  placeholder="Country"
-                  style={{ padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                />
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#334155", fontSize: 13 }}>Tax ID (optional)</span>
-                <input
-                  value={taxId}
-                  onChange={(event) => setTaxId(event.target.value)}
-                  placeholder="Tax/GST number"
-                  style={{ padding: 10, borderRadius: 8, border: "1px solid #cbd5e1" }}
-                />
-              </label>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  border: "1px solid #dbeafe",
+                  borderRadius: 10,
+                  padding: 10,
+                  background: "#eff6ff",
+                }}
+              >
+                <span style={{ color: "#1e3a8a", fontWeight: 700 }}>PayPal</span>
+                <span style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700 }}>Available now</span>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={handlePay}
-              disabled={submitting}
               style={{
                 marginTop: 16,
                 width: "100%",
@@ -318,16 +222,11 @@ export default function CheckoutPage() {
                 fontWeight: 800,
                 padding: "12px 14px",
                 borderRadius: 10,
-                cursor: submitting ? "not-allowed" : "pointer",
-                opacity: submitting ? 0.85 : 1,
+                cursor: "pointer",
               }}
             >
-              {submitting ? "Starting secure payment..." : `Pay ${formatMoney(total, currency)}`}
+              Pay with PayPal {formatMoney(total, currency)}
             </button>
-
-            {paymentError ? (
-              <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{paymentError}</p>
-            ) : null}
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
               By clicking Pay, you agree to terms and payment policy. Source: {source}
@@ -336,10 +235,10 @@ export default function CheckoutPage() {
               Safe and secure payment
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Method: Card / PayPal gateway | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
+              Method: PayPal (live), Card (coming soon) | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Card payments are processed by Stripe. PayPal is available as an alternate wallet.
+              Card payments will be enabled after Stripe activation.
             </p>
           </article>
         </div>
