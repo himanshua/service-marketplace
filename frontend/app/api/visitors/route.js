@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getVisitorsCollection, getVisitorSecurityEventsCollection } from "@/lib/mongo";
+import UAParser from "ua-parser-js";
 
 export const dynamic = "force-dynamic";
 
@@ -175,6 +176,96 @@ function asTrimmedString(value) {
   } catch {
     return "";
   }
+}
+
+function escapeRegex(value) {
+  return asTrimmedString(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function parseDateParam(value) {
+  const s = asTrimmedString(value);
+  if (!s) return null;
+  const d = new Date(s);
+  if (!Number.isFinite(d.getTime())) return null;
+  return d;
+}
+
+function maskIp(ip) {
+  const s = asTrimmedString(ip);
+  if (!s) return "";
+  if (s.includes(".")) {
+    const parts = s.split(".");
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.${parts[2]}.x`;
+  }
+  if (s.includes(":")) {
+    const parts = s.split(":").filter(Boolean);
+    if (parts.length >= 2) return `${parts[0]}:${parts[1]}::`;
+  }
+  return s;
+}
+
+function addAndClause(filter, clause) {
+  if (!filter || !clause || typeof clause !== "object") return;
+  if (!Array.isArray(filter.$and)) filter.$and = [];
+  filter.$and.push(clause);
+}
+
+function buildVisitorDetail(doc) {
+  const parsedFromDoc = doc?.parsed && typeof doc.parsed === "object" ? doc.parsed : null;
+  const ua = asTrimmedString(doc?.userAgent || doc?.ua);
+  const parsed = parsedFromDoc || (ua ? new UAParser(ua).getResult() : null);
+
+  const deviceLabel =
+    (doc?.deviceBrand && doc?.deviceModel && `${asTrimmedString(doc.deviceBrand)} ${asTrimmedString(doc.deviceModel)}`.trim()) ||
+    asTrimmedString(doc?.deviceModel) ||
+    asTrimmedString(doc?.deviceBrand) ||
+    asTrimmedString(doc?.deviceLabel) ||
+    extractDeviceLabel(doc) ||
+    "Other";
+
+  const identity = asTrimmedString(doc?.deviceId) || asTrimmedString(doc?.deviceFingerprint);
+
+  return {
+    _id: doc?._id,
+    createdAt: doc?.createdAt || null,
+    isBot: Boolean(doc?.isBot),
+    botReason: asTrimmedString(doc?.botReason) || null,
+    location: {
+      locality: doc?.locality || null,
+      city: doc?.city || null,
+      region: doc?.region || null,
+      country: doc?.country || null,
+      countryCode: doc?.countryCode || null,
+      postal: doc?.postal || null,
+      formattedAddress: doc?.formattedAddress || null,
+      latitude: doc?.latitude ?? null,
+      longitude: doc?.longitude ?? null,
+    },
+    network: {
+      ipMasked: maskIp(doc?.ip),
+      timezone: doc?.timezone || null,
+      languages: Array.isArray(doc?.languages) ? doc.languages : [],
+    },
+    device: {
+      label: deviceLabel,
+      brand: doc?.deviceBrand || parsed?.device?.vendor || null,
+      model: doc?.deviceModel || parsed?.device?.model || doc?.uaData?.model || null,
+      category: doc?.deviceCategory || parsed?.device?.type || null,
+      platform: doc?.platform || parsed?.os?.name || null,
+      screenSize: doc?.screenSize || null,
+      touchPoints: doc?.touchPoints ?? null,
+      memoryGb: doc?.deviceMemory ?? null,
+      hwConcurrency: doc?.hwConcurrency ?? null,
+      identity: identity || null,
+    },
+    browser: {
+      name: parsed?.browser?.name || null,
+      version: parsed?.browser?.version || null,
+      engine: parsed?.engine?.name || null,
+      engineVersion: parsed?.engine?.version || null,
+      userAgent: ua || null,
+    },
+  };
 }
 
 function normalizeCityRegionCountry(value) {
@@ -675,6 +766,15 @@ export async function GET(request) {
       Math.max(parseInt(url.searchParams.get("limit") || "500", 10) || 500, 1),
       5000
     );
+    const detailsRequested = url.searchParams.get("details") === "1" || url.searchParams.get("details") === "true";
+    const detailsLimit = Math.min(Math.max(parseInt(url.searchParams.get("detailsLimit") || "50", 10) || 50, 1), 500);
+    const detailsOffset = Math.max(parseInt(url.searchParams.get("detailsOffset") || "0", 10) || 0, 0);
+    const detailsSortOldest = url.searchParams.get("sort") === "oldest";
+    const detailsCountry = asTrimmedString(url.searchParams.get("country"));
+    const detailsDevice = asTrimmedString(url.searchParams.get("device"));
+    const detailsQuery = asTrimmedString(url.searchParams.get("q"));
+    const fromDate = parseDateParam(url.searchParams.get("from"));
+    const toDate = parseDateParam(url.searchParams.get("to"));
     const allowRaw = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_SHOW_RAW === "1";
 
     // Legacy bot filtering: old rows may not have isBot yet, so also filter by UA signatures.
@@ -714,6 +814,50 @@ export async function GET(request) {
       ...excludedDeviceFilter,
       ...excludedUAFilter,
     };
+
+    const detailsFilterMongo = {
+      ...baseFilterMongo,
+    };
+
+    if (fromDate || toDate) {
+      const createdAt = {};
+      if (fromDate) createdAt.$gte = fromDate;
+      if (toDate) createdAt.$lte = toDate;
+      addAndClause(detailsFilterMongo, { createdAt });
+    }
+
+    if (detailsCountry) {
+      addAndClause(detailsFilterMongo, {
+        $or: [
+          { country: { $regex: escapeRegex(detailsCountry), $options: "i" } },
+          { countryCode: { $regex: escapeRegex(detailsCountry), $options: "i" } },
+        ],
+      });
+    }
+
+    if (detailsDevice) {
+      addAndClause(detailsFilterMongo, {
+        $or: [
+          { deviceBrand: { $regex: escapeRegex(detailsDevice), $options: "i" } },
+          { deviceModel: { $regex: escapeRegex(detailsDevice), $options: "i" } },
+          { deviceLabel: { $regex: escapeRegex(detailsDevice), $options: "i" } },
+          { userAgent: { $regex: escapeRegex(detailsDevice), $options: "i" } },
+        ],
+      });
+    }
+
+    if (detailsQuery) {
+      addAndClause(detailsFilterMongo, {
+        $or: [
+          { locality: { $regex: escapeRegex(detailsQuery), $options: "i" } },
+          { city: { $regex: escapeRegex(detailsQuery), $options: "i" } },
+          { region: { $regex: escapeRegex(detailsQuery), $options: "i" } },
+          { country: { $regex: escapeRegex(detailsQuery), $options: "i" } },
+          { postal: { $regex: escapeRegex(detailsQuery), $options: "i" } },
+          { userAgent: { $regex: escapeRegex(detailsQuery), $options: "i" } },
+        ],
+      });
+    }
 
     const looksLikeBot = (v) => {
       if (v?.isBot === true) return true;
@@ -842,6 +986,53 @@ export async function GET(request) {
 
     const countsByDevice = [];
 
+    let details = [];
+    let detailsTotal = 0;
+    if (detailsRequested) {
+      detailsTotal = await col.countDocuments(detailsFilterMongo).catch(() => 0);
+      const detailRows = await col
+        .find(detailsFilterMongo, {
+          projection: {
+            ip: 1,
+            locality: 1,
+            formattedAddress: 1,
+            city: 1,
+            region: 1,
+            country: 1,
+            countryCode: 1,
+            postal: 1,
+            latitude: 1,
+            longitude: 1,
+            userAgent: 1,
+            deviceId: 1,
+            deviceFingerprint: 1,
+            uaData: 1,
+            parsed: 1,
+            deviceLabel: 1,
+            deviceBrand: 1,
+            deviceModel: 1,
+            deviceCategory: 1,
+            platform: 1,
+            languages: 1,
+            timezone: 1,
+            screenSize: 1,
+            hwConcurrency: 1,
+            deviceMemory: 1,
+            touchPoints: 1,
+            createdAt: 1,
+            isBot: 1,
+            botReason: 1,
+          },
+        })
+        .sort({ createdAt: detailsSortOldest ? 1 : -1 })
+        .skip(detailsOffset)
+        .limit(detailsLimit)
+        .toArray()
+        .catch(() => []);
+
+      details = filterBotsIfNeeded(detailRows).map((row) => buildVisitorDetail(row));
+    }
+
     // Unique visitor entries for widget (dedupe by location key)
     const seen = new Set();
     const unique = [];
@@ -963,6 +1154,16 @@ export async function GET(request) {
       blockedToday,
       countsByLocation,
       countsByDevice,
+      details,
+      detailsRequested,
+      detailsPagination: detailsRequested
+        ? {
+            total: detailsTotal,
+            limit: detailsLimit,
+            offset: detailsOffset,
+            hasMore: detailsOffset + details.length < detailsTotal,
+          }
+        : null,
       googleGeocodingEnabled: Boolean(process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY),
       botsIncluded: includeBots,
     };
