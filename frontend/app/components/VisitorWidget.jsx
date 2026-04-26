@@ -19,6 +19,24 @@ const formatUTC = (iso) => {
   }
 };
 
+const formatAgo = (iso) => {
+  if (!iso) return "just now";
+  try {
+    const then = new Date(iso).getTime();
+    if (!Number.isFinite(then)) return "just now";
+    const diffMs = Math.max(0, Date.now() - then);
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return "just now";
+    if (mins < 60) return `${mins} min ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours} hr ago`;
+    const days = Math.floor(hours / 24);
+    return `${days} day ago${days > 1 ? "s" : ""}`;
+  } catch (e) {
+    return "just now";
+  }
+};
+
 export default function VisitorWidget() {
   const [visitors, setVisitors] = useState([]);
   const [totalRecent, setTotalRecent] = useState(0);
@@ -749,7 +767,9 @@ export default function VisitorWidget() {
                         }
                         return label;
                       })()}</div>
-                      <div style={{ fontSize: 10, color: "#7e8ea3", marginTop: 4 }}>{formatUTC(visit.createdAt)}</div>
+                      <div style={{ fontSize: 10, color: "#7e8ea3", marginTop: 4 }}>
+                        {formatUTC(visit.createdAt)} • {formatAgo(visit.createdAt)}
+                      </div>
             </div>
           </li>
         ))}
