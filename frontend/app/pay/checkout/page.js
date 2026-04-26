@@ -2,10 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-const USD_TO_CURRENCY = {
+const USD_TO_CURRENCY_FALLBACK = {
   USD: 1,
   INR: 95,
+  EUR: 0.92,
+  GBP: 0.78,
+  CAD: 1.37,
+  AUD: 1.53,
+  SGD: 1.35,
+  AED: 3.67,
 };
+
+const CURRENCY_OPTIONS = ["USD", "INR", "EUR", "GBP", "CAD", "AUD", "SGD", "AED"];
 
 const CURRENCY_SYMBOL = {
   USD: "$",
@@ -35,6 +43,7 @@ export default function CheckoutPage() {
   const [serviceTitle, setServiceTitle] = useState("Astrology Consultation");
   const [displayPrice, setDisplayPrice] = useState("$21");
   const [currency, setCurrency] = useState("INR");
+  const [usdToCurrency, setUsdToCurrency] = useState(USD_TO_CURRENCY_FALLBACK);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -52,7 +61,32 @@ export default function CheckoutPage() {
     setDisplayPrice(display);
   }, []);
 
-  const rate = USD_TO_CURRENCY[currency] || 1;
+  useEffect(() => {
+    let ignore = false;
+    async function fetchLiveRates() {
+      try {
+        const response = await fetch("https://api.frankfurter.app/latest?from=USD");
+        if (!response.ok) return;
+        const data = await response.json();
+        const liveRates = data?.rates && typeof data.rates === "object" ? data.rates : {};
+        if (ignore) return;
+        setUsdToCurrency({
+          ...USD_TO_CURRENCY_FALLBACK,
+          ...liveRates,
+          USD: 1,
+        });
+      } catch {
+        // Keep fallback rates when live fetch fails.
+      }
+    }
+
+    fetchLiveRates();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const rate = usdToCurrency[currency] || 1;
   const packageAmount = useMemo(() => amountUsd * rate, [amountUsd, rate]);
   const serviceFee = useMemo(() => amountUsd * 0.125 * rate, [amountUsd, rate]);
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
@@ -128,7 +162,7 @@ export default function CheckoutPage() {
             >
               <p style={{ margin: "0 0 6px", color: "#1e3a8a", fontWeight: 700 }}>Payment currency options</p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {Object.keys(USD_TO_CURRENCY).map((item) => (
+                {CURRENCY_OPTIONS.map((item) => (
                   <button
                     key={item}
                     type="button"

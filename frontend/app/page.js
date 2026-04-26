@@ -34,7 +34,7 @@ const COUNTRY_TO_CURRENCY = {
   JP: "JPY",
 };
 
-const USD_TO_CURRENCY = {
+const USD_TO_CURRENCY_FALLBACK = {
   USD: 1,
   INR: 95,
   EUR: 0.92,
@@ -52,14 +52,32 @@ const USD_TO_CURRENCY = {
   JPY: 155,
 };
 
+async function getUsdToCurrencyRates() {
+  try {
+    const response = await fetch("https://api.frankfurter.app/latest?from=USD", {
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) return USD_TO_CURRENCY_FALLBACK;
+    const data = await response.json();
+    const liveRates = data?.rates && typeof data.rates === "object" ? data.rates : {};
+    return {
+      ...USD_TO_CURRENCY_FALLBACK,
+      ...liveRates,
+      USD: 1,
+    };
+  } catch {
+    return USD_TO_CURRENCY_FALLBACK;
+  }
+}
+
 function getVisitorCurrency() {
   const requestHeaders = headers();
   const country = (requestHeaders.get("x-vercel-ip-country") || "").toUpperCase();
   return COUNTRY_TO_CURRENCY[country] || "USD";
 }
 
-function formatFromUsd(amountUsd, currency) {
-  const rate = USD_TO_CURRENCY[currency] || 1;
+function formatFromUsd(amountUsd, currency, usdToCurrencyRates) {
+  const rate = usdToCurrencyRates[currency] || 1;
   const converted = amountUsd * rate;
   const fractionDigits = currency === "JPY" ? 0 : 2;
   return new Intl.NumberFormat("en-US", {
@@ -126,8 +144,9 @@ export const metadata = {
   }
 };
 
-export default function Home() {
+export default async function Home() {
   const currency = getVisitorCurrency();
+  const usdToCurrencyRates = await getUsdToCurrencyRates();
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
   const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
@@ -164,7 +183,7 @@ export default function Home() {
 
   const offers = offerCatalog.map((offer) => {
     const basePrice = formatUsdBase(offer.priceUsd);
-    const localPrice = formatFromUsd(offer.priceUsd, currency);
+    const localPrice = formatFromUsd(offer.priceUsd, currency, usdToCurrencyRates);
     const displayPrice = `${basePrice} (~${localPrice})`;
     return {
       ...offer,
@@ -173,7 +192,7 @@ export default function Home() {
     };
   });
 
-  const discountAmount = formatFromUsd(2, currency);
+  const discountAmount = formatFromUsd(2, currency, usdToCurrencyRates);
   const consultationOffersJsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",

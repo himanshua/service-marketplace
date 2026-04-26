@@ -3,7 +3,28 @@ import Stripe from "stripe";
 
 const router = express.Router();
 
-const USD_TO_INR = 95;
+const USD_TO_INR_FALLBACK = 95;
+const FX_CACHE_TTL_MS = 60 * 60 * 1000;
+let cachedUsdToInrRate = USD_TO_INR_FALLBACK;
+let cachedUsdToInrAt = 0;
+
+async function getUsdToInrRate() {
+  const now = Date.now();
+  if (now - cachedUsdToInrAt < FX_CACHE_TTL_MS) return cachedUsdToInrRate;
+
+  try {
+    const response = await fetch("https://api.frankfurter.app/latest?from=USD");
+    if (!response.ok) return cachedUsdToInrRate;
+    const data = await response.json();
+    const parsed = Number(data?.rates?.INR);
+    if (!Number.isFinite(parsed) || parsed <= 0) return cachedUsdToInrRate;
+    cachedUsdToInrRate = parsed;
+    cachedUsdToInrAt = now;
+    return parsed;
+  } catch {
+    return cachedUsdToInrRate;
+  }
+}
 
 function normalizeCurrency(raw) {
   const value = String(raw || "usd").toLowerCase();
@@ -35,7 +56,8 @@ router.post("/stripe-checkout", async (req, res) => {
 
     const normalizedUsd = normalizeUsdAmount(amountUsd);
     const normalizedCurrency = normalizeCurrency(currency);
-    const finalAmount = normalizedCurrency === "inr" ? normalizedUsd * USD_TO_INR : normalizedUsd;
+    const usdToInrRate = await getUsdToInrRate();
+    const finalAmount = normalizedCurrency === "inr" ? normalizedUsd * usdToInrRate : normalizedUsd;
     const unitAmount = Math.round(finalAmount * 100);
 
     const frontendBaseUrl =
