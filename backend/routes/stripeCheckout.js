@@ -3,7 +3,7 @@ import Stripe from "stripe";
 
 const router = express.Router();
 
-const USD_TO_INR = 83;
+const USD_TO_INR = 95;
 
 function normalizeCurrency(raw) {
   const value = String(raw || "usd").toLowerCase();

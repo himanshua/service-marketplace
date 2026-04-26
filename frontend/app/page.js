@@ -36,7 +36,7 @@ const COUNTRY_TO_CURRENCY = {
 
 const USD_TO_CURRENCY = {
   USD: 1,
-  INR: 83,
+  INR: 95,
   EUR: 0.92,
   GBP: 0.78,
   CAD: 1.37,

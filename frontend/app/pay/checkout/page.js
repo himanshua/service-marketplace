@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 const USD_TO_CURRENCY = {
   USD: 1,
-  INR: 83,
+  INR: 95,
 };
 
 const CURRENCY_SYMBOL = {
