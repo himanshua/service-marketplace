@@ -219,8 +219,9 @@ export default function VisitorWidget() {
   }
 
   useEffect(() => {
-  setPos({ x: window.innerWidth / 1.7, y: 24 });
-}, []);
+    const isMobile = window.innerWidth <= 640;
+    setPos({ x: isMobile ? 6 : window.innerWidth / 1.7, y: 24 });
+  }, []);
   useEffect(() => {
     let mounted = true;
     const url = `/api/visitors${rawMode ? '?raw=1' : ''}`;
@@ -334,8 +335,9 @@ export default function VisitorWidget() {
     if (!dragging) return;
     const clientX = e.type === "touchmove" ? e.touches[0].clientX : e.clientX;
     const clientY = e.type === "touchmove" ? e.touches[0].clientY : e.clientY;
+    const maxWidgetWidth = (viewport.width > 0 && viewport.width <= 640) ? 210 : 320;
     // Constrain to viewport
-    let newX = Math.max(0, Math.min(window.innerWidth - 260, clientX - dragOffset.current.x));
+    let newX = Math.max(6, Math.min(window.innerWidth - maxWidgetWidth - 6, clientX - dragOffset.current.x));
     let newY = Math.max(0, Math.min(window.innerHeight - 80, clientY - dragOffset.current.y));
     setPos({ x: newX, y: newY });
   };
@@ -361,6 +363,15 @@ export default function VisitorWidget() {
     };
     // eslint-disable-next-line
   }, [dragging]);
+
+  useEffect(() => {
+    if (!viewport.width) return;
+    const maxWidgetWidth = viewport.width <= 640 ? 210 : 320;
+    setPos((prev) => ({
+      ...prev,
+      x: Math.max(6, Math.min(prev.x, viewport.width - maxWidgetWidth - 6)),
+    }));
+  }, [viewport.width]);
 
   function isPlusCodeAddress(addr) {
     if (typeof addr !== "string") return false;
@@ -642,7 +653,10 @@ export default function VisitorWidget() {
 
   // Calculate reduced top and maxHeight
   const isMobileViewport = viewport.width > 0 && viewport.width <= 640;
-  const widgetWidth = isMobileViewport ? "min(240px, calc(72vw - 12px))" : "min(320px, calc(95vw - 24px))";
+  const widgetWidth = isMobileViewport ? "min(210px, calc(62vw - 10px))" : "min(320px, calc(95vw - 24px))";
+  const clampedLeft = viewport.width
+    ? Math.max(6, Math.min(pos.x, viewport.width - (isMobileViewport ? 210 : 320) - 6))
+    : pos.x;
   const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
   const reducedMaxHeight = viewport.height ? viewport.height * 0.80 - 38 : undefined;
 
@@ -650,7 +664,7 @@ export default function VisitorWidget() {
     <aside
       style={{
         position: "fixed",
-        left: pos.x,
+        left: clampedLeft,
         top: reducedTop,
         width: widgetWidth,
         maxHeight: reducedMaxHeight,
