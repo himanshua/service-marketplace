@@ -9,6 +9,10 @@ import { shareItems } from "../share/data"; // add this near top with other impo
 
 
 export default function Page15Client() {
+  const whatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+  const bottomCtaLink = `${whatsappBaseUrl}?text=${encodeURIComponent(
+    "Hi, I want a paid Ari Bhava (6th House) consultation after reading the full page. Source: page_6th_house_bottom_cta"
+  )}`;
   const shareChoices = ["15-house6-a", "15-house6-b"];
   const shareBaseUrl = "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology";
   const sharePageBase = "https://aheadterra.com/share"; // use /share/<slug> for readable links
@@ -588,6 +592,41 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
             </li>
           </ul>
         </HomeRow>
+
+        <section
+          style={{
+            margin: "6px 0 18px",
+            padding: "14px",
+            borderRadius: 12,
+            border: "1px solid #fdba74",
+            background: "#fff7ed",
+          }}
+        >
+          <h3 style={{ margin: "0 0 6px", color: "#7c2d12" }}>Need timing help for debt, enemies, or health issues?</h3>
+          <p style={{ margin: "0 0 10px", color: "#9a3412", lineHeight: 1.5 }}>
+            If this article fits your case, book a paid Ari Bhava reading for a clear plan.
+          </p>
+          <a
+            href={bottomCtaLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-block",
+              textDecoration: "none",
+              background: "#15803d",
+              color: "#fff",
+              fontWeight: 700,
+              padding: "10px 13px",
+              borderRadius: 8,
+              fontSize: 14,
+            }}
+          >
+            Book Paid Ari Bhava Reading
+          </a>
+          <p style={{ margin: "8px 0 0", color: "#7c2d12", fontSize: 12, lineHeight: 1.4 }}>
+            Only a few slots each day. Most messages get a reply in about 15 minutes during working hours.
+          </p>
+        </section>
 
       </div>
     </main>

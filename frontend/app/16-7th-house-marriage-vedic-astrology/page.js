@@ -9,6 +9,10 @@ const SAPTAM_OG = "/images/saptam3.jpeg";
 const PAGE_TITLE = "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide";
 const PAGE_DESCRIPTION =
   "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Includes celebrity examples such as Donald Trump relationship timeline in Saptam Bhava analysis.";
+const WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+const BOOKING_LINK = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
+  "Hi, I want to book a paid Saptam Bhava (7th House) marriage timing consultation. Source: page_7th_house_top_cta"
+)}`;
 
 export const metadata = {
   metadataBase: new URL(ASTRO_URL),
@@ -91,6 +95,40 @@ export default function Page() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <BhavaQuickLinks currentPath="/16-7th-house-marriage-vedic-astrology" />
+      <section
+        style={{
+          margin: "10px auto 16px",
+          maxWidth: 980,
+          padding: "12px 14px",
+          borderRadius: 12,
+          border: "1px solid #fdba74",
+          background: "#fff7ed",
+        }}
+      >
+        <p style={{ margin: 0, color: "#7c2d12", fontWeight: 700, fontSize: 15 }}>
+          Want clear marriage timing from your chart?
+        </p>
+        <p style={{ margin: "6px 0 10px", color: "#9a3412", fontSize: 14 }}>
+          Book a paid Saptam Bhava reading. Get timing from dasha and transit.
+        </p>
+        <a
+          href={BOOKING_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-block",
+            textDecoration: "none",
+            background: "#15803d",
+            color: "#fff",
+            fontWeight: 700,
+            fontSize: 14,
+            padding: "9px 12px",
+            borderRadius: 8,
+          }}
+        >
+          Book on WhatsApp
+        </a>
+      </section>
       <Page16Client />
     </>
   );

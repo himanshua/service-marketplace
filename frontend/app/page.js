@@ -1,4 +1,73 @@
 import ServiceDomainMenu from "./components/ServiceDomainMenu";
+import { headers } from "next/headers";
+
+const COUNTRY_TO_CURRENCY = {
+  IN: "INR",
+  US: "USD",
+  CA: "CAD",
+  GB: "GBP",
+  AU: "AUD",
+  NZ: "NZD",
+  SG: "SGD",
+  AE: "AED",
+  SA: "SAR",
+  QA: "QAR",
+  OM: "OMR",
+  KW: "KWD",
+  BH: "BHD",
+  EU: "EUR",
+  DE: "EUR",
+  FR: "EUR",
+  IT: "EUR",
+  ES: "EUR",
+  NL: "EUR",
+  IE: "EUR",
+  PT: "EUR",
+  BE: "EUR",
+  AT: "EUR",
+  FI: "EUR",
+  GR: "EUR",
+  LU: "EUR",
+  CY: "EUR",
+  MT: "EUR",
+  JP: "JPY",
+};
+
+const USD_TO_CURRENCY = {
+  USD: 1,
+  INR: 83,
+  EUR: 0.92,
+  GBP: 0.78,
+  CAD: 1.37,
+  AUD: 1.53,
+  NZD: 1.67,
+  SGD: 1.35,
+  AED: 3.67,
+  SAR: 3.75,
+  QAR: 3.64,
+  OMR: 0.38,
+  KWD: 0.31,
+  BHD: 0.38,
+  JPY: 155,
+};
+
+function getVisitorCurrency() {
+  const requestHeaders = headers();
+  const country = (requestHeaders.get("x-vercel-ip-country") || "").toUpperCase();
+  return COUNTRY_TO_CURRENCY[country] || "USD";
+}
+
+function formatFromUsd(amountUsd, currency) {
+  const rate = USD_TO_CURRENCY[currency] || 1;
+  const converted = amountUsd * rate;
+  const fractionDigits = currency === "JPY" ? 0 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: fractionDigits,
+    minimumFractionDigits: fractionDigits,
+  }).format(converted);
+}
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
@@ -48,36 +117,47 @@ export const metadata = {
 };
 
 export default function Home() {
-  const whatsappNumber = "919876543210";
-  const buildWaLink = (text) =>
-    `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
+  const currency = getVisitorCurrency();
+  const whatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+  const buildWaLink = (text) => `${whatsappBaseUrl}?text=${encodeURIComponent(text)}`;
 
-  const offers = [
+  const offerCatalog = [
     {
       title: "15-Min Quick Reading",
-      price: "Rs 299",
+      priceUsd: 4,
       detail: "Instant clarity for one urgent question.",
       cta: "Book Quick Reading",
-      message:
-        "Hi, I want to book the 15-Min Quick Reading (Rs 299). Please share next available slot.",
+      messageTemplate: "Hi, I want to book the 15-Min Quick Reading",
+      source: "home_offer_quick_reading",
     },
     {
       title: "Career + Money Check",
-      price: "Rs 799",
+      priceUsd: 10,
       detail: "Focused reading to unlock your next income move.",
       cta: "Book Career + Money",
-      message:
-        "Hi, I want to book the Career + Money Check (Rs 799). Please share details.",
+      messageTemplate: "Hi, I want to book the Career + Money Check",
+      source: "home_offer_career_money",
     },
     {
       title: "Marriage Timing Reading",
-      price: "Rs 999",
+      priceUsd: 12,
       detail: "Clear timeline insights with actionable guidance.",
       cta: "Book Marriage Timing",
-      message:
-        "Hi, I want to book the Marriage Timing Reading (Rs 999). Please share process.",
+      messageTemplate: "Hi, I want to book the Marriage Timing Reading",
+      source: "home_offer_marriage_timing",
     },
   ];
+
+  const offers = offerCatalog.map((offer) => {
+    const localPrice = formatFromUsd(offer.priceUsd, currency);
+    return {
+      ...offer,
+      price: localPrice,
+      message: `${offer.messageTemplate} (${localPrice}). Please share details. Source: ${offer.source}`,
+    };
+  });
+
+  const discountAmount = formatFromUsd(2, currency);
 
   return (
     <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
@@ -113,8 +193,7 @@ export default function Home() {
         </p>
         <h2 style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 24 }}>Book a Paid Consultation Today</h2>
         <p style={{ margin: "0 0 14px", color: "#7c2d12", lineHeight: 1.6 }}>
-          Low traffic still converts when the offer is clear. Pick one starter consultation and book instantly on
-          WhatsApp.
+          Choose one starter consultation and book on WhatsApp.
         </p>
 
         <div
@@ -172,8 +251,48 @@ export default function Home() {
             fontSize: 13,
           }}
         >
-          <strong>Only 5 paid slots/day for focused readings.</strong>
-          <span>Trusted by repeat clients for practical guidance and quick response.</span>
+          <strong>Only 5 paid slots each day.</strong>
+          <span>Many clients come back for clear guidance and fast replies.</span>
+        </div>
+
+        <div
+          style={{
+            marginTop: 12,
+            background: "#fff7ed",
+            border: "1px solid #fdba74",
+            borderRadius: 10,
+            padding: "10px 12px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 10,
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <p style={{ margin: 0, color: "#7c2d12", fontSize: 14 }}>
+            Not ready to book? Send "START" on WhatsApp to get <strong>{discountAmount} off</strong> your first paid
+            consultation.
+          </p>
+          <a
+            href={buildWaLink(
+              `START - I want ${discountAmount} off on my first paid consultation. Please guide me. Source: home_offer_discount_start`
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-block",
+              textDecoration: "none",
+              background: "#0f766e",
+              color: "#fff",
+              fontWeight: 700,
+              fontSize: 14,
+              padding: "9px 12px",
+              borderRadius: 8,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Claim Rs 100 Off
+          </a>
         </div>
       </section>
 

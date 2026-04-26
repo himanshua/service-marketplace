@@ -2,10 +2,18 @@
 
 import { useState } from "react";
 
+const WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+const toSourceTag = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+const buildWaLink = (text, source) => {
+  const message = source ? `${text} Source: ${source}` : text;
+  return `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(message)}`;
+};
+
 const SERVICE_DOMAINS = [
   {
     label: "Astrology & Tarot",
     href: "https://astro.aheadterra.com",
+    ctaMessage: "Hi, I want to book an Astrology or Tarot paid consultation. Please share today slots.",
     children: [
       { label: "Astro Home", href: "https://astro.aheadterra.com/" },
       { label: "Astrobhai", href: "https://astro.aheadterra.com/astrobhai" },
@@ -19,21 +27,25 @@ const SERVICE_DOMAINS = [
   {
     label: "Full Stack Web Development",
     href: "https://dev.aheadterra.com",
+    ctaMessage: "Hi, I need a paid Web Development audit call for my project. Please share next slot.",
     children: [{ label: "Web Development", href: "https://dev.aheadterra.com/web-development" }],
   },
   {
     label: "Real Estate",
     href: "https://realty.aheadterra.com",
+    ctaMessage: "Hi, I want paid consultation for Real Estate guidance. Please share process.",
     children: [{ label: "Real Estate Solutions", href: "https://realty.aheadterra.com/real-estate" }],
   },
   {
     label: "Tax Consultant",
     href: "https://tax.aheadterra.com",
+    ctaMessage: "Hi, I want to book a paid Tax Consultant call. Please share fees and available time.",
     children: [{ label: "Tax Consultant Website", href: "https://tax.aheadterra.com/tax-consultant" }],
   },
   {
     label: "Travel",
     href: "https://travel.aheadterra.com",
+    ctaMessage: "Hi, I want to book a paid Travel planning consultation. Please guide me.",
     children: [
       { label: "Travel Home", href: "https://travel.aheadterra.com/?src=service_menu_travel_home" },
       { label: "Travel Services", href: "https://travel.aheadterra.com/travel?src=service_menu_travel_services" },
@@ -55,6 +67,7 @@ const SERVICE_DOMAINS = [
   {
     label: "Security",
     href: "https://security.aheadterra.com",
+    ctaMessage: "Hi, I need paid Security consultation. Please share the next available slot.",
     children: [
       { label: "Security Services", href: "https://security.aheadterra.com/security" },
       { label: "Standards", href: "https://security.aheadterra.com/standards" },
@@ -65,6 +78,7 @@ const SERVICE_DOMAINS = [
   {
     label: "More Services",
     href: "https://others.aheadterra.com",
+    ctaMessage: "Hi, I want to discuss paid services from AheadTerra. Please share options.",
     children: [
       { label: "Tax Consultant Website", href: "https://tax.aheadterra.com/tax-consultant" },
       { label: "All Services", href: "https://others.aheadterra.com/services" },
@@ -147,6 +161,27 @@ export default function ServiceDomainMenu() {
                     {child.label}
                   </a>
                 ))}
+                <a
+                  href={buildWaLink(
+                    item.ctaMessage || `Hi, I want to book a paid consultation for ${item.label}.`,
+                    `service_menu_${toSourceTag(item.label)}_cta`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "block",
+                    color: "#fff",
+                    textDecoration: "none",
+                    padding: "9px 10px",
+                    borderRadius: 8,
+                    border: "1px solid #0f9f57",
+                    background: "#16a34a",
+                    fontWeight: 700,
+                    textAlign: "center",
+                  }}
+                >
+                  Book on WhatsApp
+                </a>
               </div>
             ) : null}
           </section>
