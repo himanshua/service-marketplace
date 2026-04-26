@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
 const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
@@ -21,6 +21,14 @@ export default function ConsultationIntakeAndPay({ offers }) {
     () => offers.find((offer) => offer.source === selectedSource) || offers[0],
     [offers, selectedSource]
   );
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search || "");
+    const preselectedOffer = params.get("offer") || "";
+    if (!preselectedOffer) return;
+    const found = offers.find((offer) => offer.source === preselectedOffer);
+    if (found) setSelectedSource(found.source);
+  }, [offers]);
 
   const paymentRef = useMemo(() => `AT-${Date.now()}`, [selectedSource]);
   const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
@@ -70,6 +78,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
   return (
     <section
+      id="consultation-intake"
       style={{
         marginTop: 14,
         padding: "14px",
@@ -78,27 +87,44 @@ export default function ConsultationIntakeAndPay({ offers }) {
         background: "#fff",
       }}
     >
-      <h3 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Step 1: Add your question and birth details</h3>
+      <h3 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Step 1: Choose package + add your details</h3>
       <p style={{ margin: "0 0 10px", color: "#9a3412", fontSize: 14 }}>
-        Fill details first. Then go to payment.
+        Click one package below. The payment amount updates automatically.
       </p>
 
-      <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-        <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ color: "#7c2d12", fontSize: 13 }}>Select Reading</span>
-          <select
-            value={selectedSource}
-            onChange={(event) => setSelectedSource(event.target.value)}
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
-          >
-            {offers.map((offer) => (
-              <option key={offer.source} value={offer.source}>
-                {offer.title} - {offer.price}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 10,
+          marginBottom: 12,
+        }}
+      >
+        {offers.map((offer) => {
+          const isSelected = selectedOffer?.source === offer.source;
+          return (
+            <button
+              key={offer.source}
+              type="button"
+              onClick={() => setSelectedSource(offer.source)}
+              style={{
+                textAlign: "left",
+                border: isSelected ? "2px solid #ea580c" : "1px solid #fed7aa",
+                background: isSelected ? "#fff7ed" : "#fff",
+                borderRadius: 10,
+                padding: "10px",
+                cursor: "pointer",
+              }}
+            >
+              <p style={{ margin: "0 0 4px", color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>{offer.title}</p>
+              <p style={{ margin: "0 0 6px", color: "#9a3412", fontWeight: 700, fontSize: 14 }}>{offer.price}</p>
+              <p style={{ margin: 0, color: "#7c2d12", fontSize: 12 }}>{offer.detail}</p>
+            </button>
+          );
+        })}
+      </div>
 
+      <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         <label style={{ display: "grid", gap: 4 }}>
           <span style={{ color: "#7c2d12", fontSize: 13 }}>Full Name</span>
           <input
@@ -202,7 +228,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
       </div>
 
       <p style={{ margin: "10px 0 0", color: "#7c2d12", fontSize: 12 }}>
-        Primary payment is Card/PayPal via secure checkout. After payment, share details on WhatsApp with ref: {paymentRef}.
+        Selected package: {selectedOffer?.title} - {selectedOffer?.price}. After payment, share details on WhatsApp with ref: {paymentRef}.
       </p>
       {error ? <p style={{ margin: "6px 0 0", color: "#9f1239", fontSize: 12 }}>{error}</p> : null}
     </section>

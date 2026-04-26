@@ -233,13 +233,11 @@ export default function Home() {
               <p style={{ margin: "0 0 8px", color: "#9a3412", fontWeight: 700 }}>{offer.price}</p>
               <p style={{ margin: "0 0 12px", color: "#7c2d12", fontSize: 14 }}>{offer.detail}</p>
               <a
-                href={buildWaLink(offer.message)}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/?offer=${encodeURIComponent(offer.source)}#consultation-intake`}
                 style={{
                   display: "inline-block",
                   textDecoration: "none",
-                  background: "#15803d",
+                  background: "#1d4ed8",
                   color: "#fff",
                   fontWeight: 700,
                   fontSize: 14,
@@ -247,7 +245,7 @@ export default function Home() {
                   borderRadius: 9,
                 }}
               >
-                {offer.cta}
+                Select This Package
               </a>
             </article>
           ))}
