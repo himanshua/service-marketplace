@@ -246,6 +246,7 @@ export default async function Home() {
     };
   });
 
+  const discountUsd = formatUsdBase(2);
   const discountAmount = formatFromUsd(2, currency, usdToCurrencyRates);
   const consultationOffersJsonLd = {
     "@context": "https://schema.org",
@@ -436,12 +437,12 @@ export default async function Home() {
           }}
         >
           <p style={{ margin: 0, color: "#7c2d12", fontSize: 14 }}>
-            Not ready to book? Send "START" on WhatsApp to get <strong>{discountAmount} off</strong> your first paid
+            Not ready to book? Send "START" on WhatsApp to get <strong>{discountUsd} off (~{discountAmount})</strong> your first paid
             consultation.
           </p>
           <a
             href={buildWaLink(
-              `START - I want ${discountAmount} off on my first paid consultation. Please guide me. Source: home_offer_discount_start`
+              `START - I want ${discountUsd} off (~${discountAmount}) on my first paid consultation. Please guide me. Source: home_offer_discount_start`
             )}
             target="_blank"
             rel="noopener noreferrer"
