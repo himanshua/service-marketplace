@@ -220,7 +220,9 @@ export default function VisitorWidget() {
 
   useEffect(() => {
     const isMobile = window.innerWidth <= 640;
-    setPos({ x: isMobile ? 6 : window.innerWidth / 1.7, y: 24 });
+    const defaultWidth = isMobile ? 210 : 320;
+    const rightAlignedX = Math.max(6, window.innerWidth - defaultWidth - 12);
+    setPos({ x: rightAlignedX, y: 24 });
   }, []);
   useEffect(() => {
     let mounted = true;
