@@ -1,4 +1,5 @@
 import ServiceDomainMenu from "./components/ServiceDomainMenu";
+import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
 import { headers } from "next/headers";
 
 const COUNTRY_TO_CURRENCY = {
@@ -69,6 +70,15 @@ function formatFromUsd(amountUsd, currency) {
   }).format(converted);
 }
 
+function formatUsdBase(amountUsd) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(amountUsd);
+}
+
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "AheadTerra | Services Gateway",
@@ -124,7 +134,7 @@ export default function Home() {
   const offerCatalog = [
     {
       title: "15-Min Quick Reading",
-      priceUsd: 4,
+      priceUsd: 21,
       detail: "Instant clarity for one urgent question.",
       cta: "Book Quick Reading",
       messageTemplate: "Hi, I want to book the 15-Min Quick Reading",
@@ -132,7 +142,7 @@ export default function Home() {
     },
     {
       title: "Career + Money Check",
-      priceUsd: 10,
+      priceUsd: 51,
       detail: "Focused reading to unlock your next income move.",
       cta: "Book Career + Money",
       messageTemplate: "Hi, I want to book the Career + Money Check",
@@ -140,7 +150,7 @@ export default function Home() {
     },
     {
       title: "Marriage Timing Reading",
-      priceUsd: 12,
+      priceUsd: 101,
       detail: "Clear timeline insights with actionable guidance.",
       cta: "Book Marriage Timing",
       messageTemplate: "Hi, I want to book the Marriage Timing Reading",
@@ -149,11 +159,13 @@ export default function Home() {
   ];
 
   const offers = offerCatalog.map((offer) => {
+    const basePrice = formatUsdBase(offer.priceUsd);
     const localPrice = formatFromUsd(offer.priceUsd, currency);
+    const displayPrice = `${basePrice} (~${localPrice})`;
     return {
       ...offer,
-      price: localPrice,
-      message: `${offer.messageTemplate} (${localPrice}). Please share details. Source: ${offer.source}`,
+      price: displayPrice,
+      message: `${offer.messageTemplate} (${displayPrice}). Please share details. Source: ${offer.source}`,
     };
   });
 
@@ -236,6 +248,8 @@ export default function Home() {
             </article>
           ))}
         </div>
+
+        <ConsultationIntakeAndPay offers={offers} />
 
         <div
           style={{
