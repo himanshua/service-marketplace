@@ -99,9 +99,9 @@ function formatUsdBase(amountUsd) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Astrology Reading Packages | AheadTerra",
+  title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
   description:
-    "Book astrology consultation packages with clear question limits: quick one-question reading, career and finance reading up to 3 questions, and love/relationship deep reading up to 5 questions.",
+    "Book premium astrology packages: 3-Card Starter (USD 21), 5-Card Advanced (USD 51), and 9-Card Master (USD 101) with KP Horary, divisional charts, transits, dashas, numerology, and Jaimini Karakas.",
   alternates: {
     canonical: "/",
   },
@@ -110,20 +110,22 @@ export const metadata = {
     "Himanshu Tiwari",
     "Terra Enterprises",
     "astrology reading packages",
-    "one question astrology reading",
+    "3 card astrology reading",
+    "5 card astrology reading",
+    "9 card astrology reading",
+    "KP horary astrology",
+    "Vimshottari dasha reading",
+    "Yogini dasha reading",
+    "Jaimini karaka reading",
+    "D1 D9 D10 chart reading",
     "career and finance astrology",
     "love and relationship astrology",
     "marriage timing astrology",
     "online astrology consultation",
-    "web development",
-    "real estate",
-    "tax consultant",
-    "travel",
-    "security",
   ],
   openGraph: {
-    title: "Astrology Reading Packages | AheadTerra",
-    description: "Choose quick clarity, career and finance, or love and relationship deep reading packages.",
+    title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
+    description: "Choose your package with KP Horary, chart analysis, transits, dashas, numerology, and revisions.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -138,8 +140,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Astrology Reading Packages | AheadTerra",
-    description: "Quick one-question reading, career and finance up to 3 questions, love and relationship up to 5 questions.",
+    title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
+    description: "3-Card Starter, 5-Card Advanced, and 9-Card Master readings with detailed report options.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
   },
   robots: {
