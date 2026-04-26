@@ -36,6 +36,10 @@ export default function VisitorWidget() {
   const [showHistory, setShowHistory] = useState(false);
   const [historyList, setHistoryList] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [historyLimit, setHistoryLimit] = useState(25);
+  const [historyFilters, setHistoryFilters] = useState({ country: "", device: "", q: "" });
   const [dbUnavailable, setDbUnavailable] = useState(false);
   const [pos, setPos] = useState({ x: 24, y: 24 }); // x = left, y = top
   const [dragging, setDragging] = useState(false);
@@ -275,20 +279,35 @@ export default function VisitorWidget() {
     };
   }, [rawMode]);
 
-  async function loadHistory(limit = 500) {
+  async function loadHistory(nextOffset = 0, nextLimit = historyLimit, filterOverrides = null) {
     setHistoryLoading(true);
     try {
-      const res = await fetch(`/api/visitors?raw=1&limit=${limit}`);
+      const activeFilters = filterOverrides || historyFilters;
+      const params = new URLSearchParams();
+      params.set("details", "1");
+      params.set("detailsOffset", String(Math.max(0, Number(nextOffset) || 0)));
+      params.set("detailsLimit", String(Math.max(1, Number(nextLimit) || 25)));
+      if (activeFilters.country) params.set("country", activeFilters.country);
+      if (activeFilters.device) params.set("device", activeFilters.device);
+      if (activeFilters.q) params.set("q", activeFilters.q);
+
+      const res = await fetch(`/api/visitors?${params.toString()}`);
       if (!res.ok) {
         setHistoryList([]);
+        setHistoryTotal(0);
         setHistoryLoading(false);
         return;
       }
       const data = await res.json();
-      const list = Array.isArray(data.visitors) ? data.visitors : [];
+      const list = Array.isArray(data.details) ? data.details : [];
+      const pagination = data.detailsPagination || {};
       setHistoryList(list);
+      setHistoryTotal(Number(pagination.total || 0));
+      setHistoryOffset(Number(pagination.offset || 0));
+      setHistoryLimit(Number(pagination.limit || nextLimit || 25));
     } catch (e) {
       setHistoryList([]);
+      setHistoryTotal(0);
     }
     setHistoryLoading(false);
   }
@@ -723,7 +742,7 @@ export default function VisitorWidget() {
               onClick={() => {
                 const next = !showHistory;
                 setShowHistory(next);
-                if (next && historyList.length === 0) loadHistory(500);
+                if (next && historyList.length === 0) loadHistory(0, historyLimit);
               }}
               style={{
                 border: '1px solid #ccd3dd',
@@ -740,18 +759,91 @@ export default function VisitorWidget() {
           </div>
           {showHistory && (
             <div style={{ marginTop: 8, maxHeight: 260, overflow: 'auto', border: '1px solid #eef2f7', padding: 8, borderRadius: 8, background: '#ffffff' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6, marginBottom: 8 }}>
+                <input
+                  value={historyFilters.country}
+                  onChange={(e) => setHistoryFilters((prev) => ({ ...prev, country: e.target.value }))}
+                  placeholder="Country"
+                  style={{ border: '1px solid #d9e1ec', borderRadius: 6, padding: '5px 6px', fontSize: 11 }}
+                />
+                <input
+                  value={historyFilters.device}
+                  onChange={(e) => setHistoryFilters((prev) => ({ ...prev, device: e.target.value }))}
+                  placeholder="Device"
+                  style={{ border: '1px solid #d9e1ec', borderRadius: 6, padding: '5px 6px', fontSize: 11 }}
+                />
+                <input
+                  value={historyFilters.q}
+                  onChange={(e) => setHistoryFilters((prev) => ({ ...prev, q: e.target.value }))}
+                  placeholder="Search"
+                  style={{ border: '1px solid #d9e1ec', borderRadius: 6, padding: '5px 6px', fontSize: 11 }}
+                />
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    onClick={() => loadHistory(0, historyLimit)}
+                    style={{ border: '1px solid #ccd3dd', borderRadius: 6, padding: '5px 7px', background: '#eef6ff', color: '#28425f', cursor: 'pointer', fontSize: 11 }}
+                  >
+                    Apply
+                  </button>
+                  <button
+                    onClick={() => {
+                      const cleared = { country: "", device: "", q: "" };
+                      setHistoryFilters(cleared);
+                      loadHistory(0, historyLimit, cleared);
+                    }}
+                    style={{ border: '1px solid #ccd3dd', borderRadius: 6, padding: '5px 7px', background: '#fff', color: '#41506a', cursor: 'pointer', fontSize: 11 }}
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div style={{ fontSize: 10, color: '#75859a' }}>
+                  {historyTotal} matching visitors
+                </div>
+              </div>
               {historyLoading ? (
                 <div style={{ fontSize: 12, color: '#6b7a8c' }}>Loading history…</div>
               ) : (
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                  {historyList.slice(0, 500).map((h, idx) => (
+                  {historyList.map((h, idx) => (
                     <li key={h._id ? `${h._id}` : `h-${idx}`} style={{ padding: '6px 0', borderBottom: '1px solid #f1f4f8', fontSize: 12 }}>
-                      <div style={{ fontWeight: 600 }}>{getLocationString(h)}{h.createdAt ? ` — ${formatUTC(h.createdAt)}` : ''}</div>
-                      <div style={{ color: '#7b8899', fontSize: 11, marginTop: 4 }}>{h.userAgent ? String(h.userAgent).slice(0, 140) : ''}</div>
+                      <div style={{ fontWeight: 600 }}>
+                        {[
+                          h?.location?.locality,
+                          h?.location?.city,
+                          h?.location?.region,
+                          h?.location?.country,
+                        ].filter(Boolean).join(', ') || 'Unknown Region'}
+                        {h.createdAt ? ` — ${formatUTC(h.createdAt)}` : ''}
+                      </div>
+                      <div style={{ color: '#7b8899', fontSize: 11, marginTop: 4 }}>
+                        {(h?.device?.label || 'Other')} • {(h?.browser?.name || 'Unknown Browser')}{h?.browser?.version ? ` ${h.browser.version}` : ''}
+                      </div>
+                      <div style={{ color: '#8a95a8', fontSize: 10, marginTop: 3 }}>
+                        {(h?.network?.ipMasked || 'ip hidden')} • {(h?.network?.timezone || 'timezone unknown')}
+                      </div>
                     </li>
                   ))}
                 </ul>
               )}
+              <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                <button
+                  onClick={() => loadHistory(Math.max(0, historyOffset - historyLimit), historyLimit)}
+                  disabled={historyOffset <= 0 || historyLoading}
+                  style={{ border: '1px solid #ccd3dd', borderRadius: 6, padding: '5px 7px', background: '#fff', color: '#41506a', cursor: historyOffset <= 0 || historyLoading ? 'not-allowed' : 'pointer', fontSize: 11, opacity: historyOffset <= 0 || historyLoading ? 0.5 : 1 }}
+                >
+                  Prev
+                </button>
+                <div style={{ fontSize: 10, color: '#75859a', alignSelf: 'center' }}>
+                  {Math.min(historyOffset + 1, historyTotal)}-{Math.min(historyOffset + historyLimit, historyTotal)} / {historyTotal}
+                </div>
+                <button
+                  onClick={() => loadHistory(historyOffset + historyLimit, historyLimit)}
+                  disabled={historyOffset + historyLimit >= historyTotal || historyLoading}
+                  style={{ border: '1px solid #ccd3dd', borderRadius: 6, padding: '5px 7px', background: '#fff', color: '#41506a', cursor: historyOffset + historyLimit >= historyTotal || historyLoading ? 'not-allowed' : 'pointer', fontSize: 11, opacity: historyOffset + historyLimit >= historyTotal || historyLoading ? 0.5 : 1 }}
+                >
+                  Next
+                </button>
+              </div>
             </div>
           )}
           <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
