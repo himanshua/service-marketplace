@@ -2,7 +2,11 @@
 
 import { useMemo, useState } from "react";
 
-const WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
+const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
+  ? ENV_WHATSAPP_BASE_URL
+  : DEFAULT_WHATSAPP_BASE_URL;
 
 export default function ConsultationIntakeAndPay({ offers }) {
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");

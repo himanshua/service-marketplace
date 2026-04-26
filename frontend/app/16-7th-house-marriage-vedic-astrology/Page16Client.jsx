@@ -8,7 +8,11 @@ import React, { useState } from "react";
 import { shareItems } from "../share/data";
 
 export default function Page16Client() {
-  const whatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+  const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
+  const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+  const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
+    ? envWhatsappBaseUrl
+    : defaultWhatsappBaseUrl;
   const bottomCtaLink = `${whatsappBaseUrl}?text=${encodeURIComponent(
     "Hi, I want a paid Saptam Bhava (7th House) marriage timing consultation after reading the full page. Source: page_7th_house_bottom_cta"
   )}`;

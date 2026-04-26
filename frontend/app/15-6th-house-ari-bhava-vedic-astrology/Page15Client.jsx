@@ -9,7 +9,11 @@ import { shareItems } from "../share/data"; // add this near top with other impo
 
 
 export default function Page15Client() {
-  const whatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+  const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
+  const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+  const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
+    ? envWhatsappBaseUrl
+    : defaultWhatsappBaseUrl;
   const bottomCtaLink = `${whatsappBaseUrl}?text=${encodeURIComponent(
     "Hi, I want a paid Ari Bhava (6th House) consultation after reading the full page. Source: page_6th_house_bottom_cta"
   )}`;

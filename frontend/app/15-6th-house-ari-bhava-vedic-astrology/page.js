@@ -8,7 +8,11 @@ const PAGE_URL = `${ASTRO_URL}/15-6th-house-ari-bhava-vedic-astrology`;
 const ARI_OG = "/images/ari.jpg";
 const PAGE_TITLE = "Ari Bhava Meaning (6th House) in Vedic Astrology";
 const PAGE_DESCRIPTION = "Enemies, health, service, debts, daily work, litigation, and overcoming obstacles.";
-const WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
+const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
+  ? ENV_WHATSAPP_BASE_URL
+  : DEFAULT_WHATSAPP_BASE_URL;
 const BOOKING_LINK = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
   "Hi, I want to book a paid Ari Bhava (6th House) consultation. Source: page_6th_house_top_cta"
 )}`;

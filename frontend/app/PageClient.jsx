@@ -19,8 +19,11 @@ const API =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://service-marketplace-backend.onrender.com";
 
-const WHATSAPP_URL =
-  process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+const DEFAULT_WHATSAPP_URL = "https://wa.me/919336254564";
+const ENV_WHATSAPP_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+const WHATSAPP_URL = ENV_WHATSAPP_URL.includes("9336254564")
+  ? ENV_WHATSAPP_URL
+  : DEFAULT_WHATSAPP_URL;
 
 const WHATSAPP_CALL_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_CALL_URL ||

@@ -128,7 +128,11 @@ export const metadata = {
 
 export default function Home() {
   const currency = getVisitorCurrency();
-  const whatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+  const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
+  const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+  const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
+    ? envWhatsappBaseUrl
+    : defaultWhatsappBaseUrl;
   const buildWaLink = (text) => `${whatsappBaseUrl}?text=${encodeURIComponent(text)}`;
 
   const offerCatalog = [

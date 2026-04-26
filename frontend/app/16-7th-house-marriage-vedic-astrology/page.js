@@ -9,7 +9,11 @@ const SAPTAM_OG = "/images/saptam3.jpeg";
 const PAGE_TITLE = "7th House Marriage Timing (Vedic Astrology) | Saptam Bhava Guide";
 const PAGE_DESCRIPTION =
   "Learn 7th House marriage timing in Vedic astrology using dasha, transit, Navamsa, and practical filters. Includes celebrity examples such as Donald Trump relationship timeline in Saptam Bhava analysis.";
-const WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564";
+const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
+const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
+  ? ENV_WHATSAPP_BASE_URL
+  : DEFAULT_WHATSAPP_BASE_URL;
 const BOOKING_LINK = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
   "Hi, I want to book a paid Saptam Bhava (7th House) marriage timing consultation. Source: page_7th_house_top_cta"
 )}`;
