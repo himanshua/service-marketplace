@@ -641,6 +641,8 @@ export default function VisitorWidget() {
   // groupLookup populated from raw recent visitors via separate fetch
 
   // Calculate reduced top and maxHeight
+  const isMobileViewport = viewport.width > 0 && viewport.width <= 640;
+  const widgetWidth = isMobileViewport ? "min(240px, calc(72vw - 12px))" : "min(320px, calc(95vw - 24px))";
   const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
   const reducedMaxHeight = viewport.height ? viewport.height * 0.80 - 38 : undefined;
 
@@ -650,7 +652,7 @@ export default function VisitorWidget() {
         position: "fixed",
         left: pos.x,
         top: reducedTop,
-        width: "min(320px, calc(95vw - 24px))",
+        width: widgetWidth,
         maxHeight: reducedMaxHeight,
         overflowY: "auto",
         padding: "14px 14px 12px",
