@@ -246,8 +246,8 @@ export default async function Home() {
     };
   });
 
-  const discountUsd = formatUsdBase(2);
-  const discountAmount = formatFromUsd(2, currency, usdToCurrencyRates);
+  const discountUsd = formatUsdBase(5);
+  const discountAmount = formatFromUsd(5, currency, usdToCurrencyRates);
   const consultationOffersJsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
