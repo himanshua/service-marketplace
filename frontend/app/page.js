@@ -174,9 +174,33 @@ export default function Home() {
   });
 
   const discountAmount = formatFromUsd(2, currency);
+  const consultationOffersJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "AheadTerra Astrology Consultation Packages",
+    provider: {
+      "@type": "Organization",
+      name: "AheadTerra",
+      url: "https://aheadterra.com",
+    },
+    areaServed: "Worldwide",
+    offers: offerCatalog.map((offer) => ({
+      "@type": "Offer",
+      name: offer.title,
+      description: offer.detail,
+      priceCurrency: "USD",
+      price: String(offer.priceUsd),
+      availability: "https://schema.org/InStock",
+      url: `https://aheadterra.com/?offer=${encodeURIComponent(offer.source)}#consultation-intake`,
+    })),
+  };
 
   return (
     <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(consultationOffersJsonLd) }}
+      />
       <h1 style={{ marginBottom: 8 }}>AheadTerra</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
         Welcome to AheadTerra, a brand gateway by Terra Enterprises. Choose your service domain below.
