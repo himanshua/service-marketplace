@@ -40,9 +40,11 @@ export default function ConsultationIntakeAndPay({ offers }) {
     ].join("\n");
   }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, paymentRef]);
 
-  const payHref = `/pay/paypal?amount=${selectedOffer?.priceUsd || 21}&ref=${encodeURIComponent(paymentRef)}&source=${encodeURIComponent(
-    selectedOffer?.source || "homepage_intake"
-  )}`;
+  const checkoutHref = `/pay/checkout?amount=${selectedOffer?.priceUsd || 21}&ref=${encodeURIComponent(
+    paymentRef
+  )}&source=${encodeURIComponent(selectedOffer?.source || "homepage_intake")}&title=${encodeURIComponent(
+    selectedOffer?.title || "Consultation"
+  )}&display=${encodeURIComponent(selectedOffer?.price || "$21")}&name=${encodeURIComponent(fullName || "")}`;
 
   const upiAmountInr = Math.round((selectedOffer?.priceUsd || 21) * 83);
   const upiHref = `/pay/upi?amount=${upiAmountInr}&note=${encodeURIComponent(
@@ -59,7 +61,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
       return;
     }
     setError("");
-    window.location.assign(payHref);
+    window.location.assign(checkoutHref);
   };
 
   const copyDetails = async () => {
