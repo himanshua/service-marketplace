@@ -650,13 +650,14 @@ export default function VisitorWidget() {
         position: "fixed",
         left: pos.x,
         top: reducedTop,
-        width: "min(156px, calc(60vw - 32px))", // 260px * 0.6 = 156px (40% less)
+        width: "min(320px, calc(95vw - 24px))",
         maxHeight: reducedMaxHeight,
         overflowY: "auto",
-        padding: "13px 14px 14px",
-        borderRadius: 16,
-        background: "#fff",
-        boxShadow: "0 18px 40px rgba(0,0,0,0.15)",
+        padding: "14px 14px 12px",
+        borderRadius: 14,
+        background: "#ffffff",
+        border: "1px solid #dde6f2",
+        boxShadow: "0 12px 30px rgba(18, 37, 63, 0.18)",
         zIndex: 2000,
         cursor: dragging ? "grabbing" : "grab",
         userSelect: dragging ? "none" : "auto",
@@ -687,14 +688,14 @@ export default function VisitorWidget() {
           Visitor DB is temporarily unavailable.
         </div>
       )}
-      <div style={{ fontSize: 12, color: '#5b6b80', marginBottom: 8 }}>
+      <div style={{ fontSize: 11, color: '#425871', marginBottom: 10, lineHeight: 1.45, background: '#f4f8fd', border: '1px solid #dbe6f4', borderRadius: 10, padding: '8px 9px' }}>
         {totalRecent} total • {uniqueCount} shown • Last 24h: {totalLast24h} total, {uniqueDevicesLast24h} devices • Blocked today: {blockedToday}
       </div>
       {/* groupLookup populated from raw recent visitors via separate fetch */}
 
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {list.map((visit) => (
-          <li key={visit._id} style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+          <li key={visit._id} style={{ display: "flex", gap: 8, marginBottom: 8, background: '#f9fbff', border: '1px solid #e3ebf7', borderRadius: 10, padding: '7px 8px' }}>
             {visit.countryCode ? (
               <img
                 src={`https://flagcdn.com/48x36/${visit.countryCode.toLowerCase()}.png`}
@@ -707,7 +708,7 @@ export default function VisitorWidget() {
               <div style={{ width: 20, height: 15, borderRadius: 4, background: "#e0e6ef" }} />
             )}
             <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 12 }}>{(() => {
+                      <div style={{ fontWeight: 600, fontSize: 11.5, lineHeight: 1.35, color: '#17324f' }}>{(() => {
                         const primary = getLocationString(visit);
                         const key = `${(visit.postal||"").toString().toLowerCase()}::${((visit.locality||visit._locality)||"").toString().toLowerCase()}::${(visit.city||"").toString().toLowerCase()}::${(visit.region||"").toString().toLowerCase()}::${(visit.country||"").toString().toLowerCase()}`;
                         // Prefer server-calculated locationCount (covers full DB); fall back to groupLookup built from recent raw data
@@ -730,7 +731,7 @@ export default function VisitorWidget() {
                         }
                         return label;
                       })()}</div>
-                      <div style={{ fontSize: 9, color: "#9da5b4", marginTop: 2 }}>{formatUTC(visit.createdAt)}</div>
+                      <div style={{ fontSize: 10, color: "#7e8ea3", marginTop: 4 }}>{formatUTC(visit.createdAt)}</div>
             </div>
           </li>
         ))}
