@@ -354,12 +354,18 @@ async function tryEnrichFromGoogleGeocoding(lat, lon) {
 
 function extractDeviceLabel(v) {
   try {
+    const isGenericPlatformLabel = (value) => {
+      const s = asTrimmedString(value).toLowerCase();
+      if (!s) return true;
+      return /^(linux|linux\s+x86_64|linux\s+armv8l|windows|windows\s+nt|macintosh|mac\s*os|android|ios)$/.test(s);
+    };
+
     if (v?.uaData?.model) return asTrimmedString(v.uaData.model);
     if (Array.isArray(v?.uaData?.brands) && v.uaData.brands.length) {
       const brands = v.uaData.brands
         .map((b) => asTrimmedString(b?.brand || b))
         .filter(Boolean)
-        .filter((b) => !/not\s*a\s*brand/i.test(b));
+        .filter((b) => !/not\s*a\W*brand/i.test(b));
       // Prefer human brands over Chromium tokens
       const prefer =
         brands.find((b) => /google\s*chrome/i.test(b)) ||
@@ -373,10 +379,10 @@ function extractDeviceLabel(v) {
     if (v?.deviceModel) return asTrimmedString(v.deviceModel);
     if (v?.deviceBrand) return asTrimmedString(v.deviceBrand);
     if (v?.deviceLabel) return asTrimmedString(v.deviceLabel);
-    if (v?.platform) return asTrimmedString(v.platform);
-    return "";
+    if (v?.platform && !isGenericPlatformLabel(v.platform)) return asTrimmedString(v.platform);
+    return "Other";
   } catch {
-    return "";
+    return "Other";
   }
 }
 
@@ -385,6 +391,11 @@ function detectBotFromPayload(payload) {
     const ua = asTrimmedString(payload?.userAgent).toLowerCase();
     const meta = payload?.meta && typeof payload.meta === "object" ? payload.meta : null;
     const webdriver = meta && meta.webdriver === true;
+    const uaDataBrands = Array.isArray(payload?.uaData?.brands)
+      ? payload.uaData.brands.map((b) => asTrimmedString(b?.brand || b).toLowerCase()).filter(Boolean)
+      : [];
+    const hasOnlyNotABrand = uaDataBrands.length > 0 && uaDataBrands.every((b) => /not\s*a\W*brand/i.test(b));
+    const hasStableDeviceIdentity = Boolean(asTrimmedString(payload?.deviceId) || asTrimmedString(payload?.deviceFingerprint));
 
     // High-signal automation indicators
     if (ua.includes("headlesschrome")) return { isBot: true, reason: "headlesschrome" };
@@ -421,6 +432,15 @@ function detectBotFromPayload(payload) {
     ];
     for (const m of markers) {
       if (ua.includes(m)) return { isBot: true, reason: m };
+    }
+
+    // Spoofed desktop-Linux Chrome traffic without stable identity is typically automation.
+    if (/\(x11;\s*linux\s*(x86_64|armv8l)\)/i.test(ua) && !ua.includes("mobile") && !hasStableDeviceIdentity) {
+      return { isBot: true, reason: "x11_linux_no_identity" };
+    }
+
+    if (hasOnlyNotABrand && !hasStableDeviceIdentity) {
+      return { isBot: true, reason: "not_a_brand_only" };
     }
 
     return { isBot: false, reason: "" };
@@ -659,7 +679,7 @@ export async function GET(request) {
 
     // Legacy bot filtering: old rows may not have isBot yet, so also filter by UA signatures.
     // Keep this regex conservative (avoid matching normal browsers).
-    const botUASignature = /(headlesschrome|puppeteer|playwright|selenium|cypress|lighthouse|pagespeed|phantomjs|slimerjs|bingpreview|facebookexternalhit|telegrambot|discordbot)/i;
+    const botUASignature = /(headlesschrome|puppeteer|playwright|selenium|cypress|lighthouse|pagespeed|phantomjs|slimerjs|bingpreview|facebookexternalhit|telegrambot|discordbot|python-requests|aiohttp|curl|wget|httpclient|go-http-client|spider|crawler|bot|slurp)/i;
     const botFilter = includeBots
       ? {}
       : {
