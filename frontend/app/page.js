@@ -164,8 +164,15 @@ export default async function Home() {
     {
       title: "3-Card Starter Reading",
       priceUsd: 21,
-      detail:
-        "Includes 3 cards, KP Horary (3 numbers), birth chart analysis (D1, D9, D10), Jupiter/Sun/Saturn transits, Vimshottari dasha, numerology (3 numbers), and 3 Jaimini Karakas. You receive a 3-page report with 1 revision.",
+      detail: `1. 3 cards
+2. KP Horary (3 numbers)
+3. Birth chart review: D1, D9, D10
+4. Transits: Jupiter, Sun, Saturn
+5. Vimshottari dasha
+6. Numerology: 3 numbers
+7. 3 Jaimini Karakas
+8. 3-page report
+9. 1 revision`,
       cta: "Book Quick Clarity",
       messageTemplate: "Hi, I want to book the 3-Card Starter Reading",
       source: "home_offer_quick_reading",
@@ -175,8 +182,15 @@ export default async function Home() {
     {
       title: "5-Card Advanced Reading",
       priceUsd: 51,
-      detail:
-        "Includes 5 cards, KP Horary (5 numbers), birth chart analysis (D1, D2, D7, D9, D10), all 7 planetary transits, numerology (5 numbers), Vimshottari and Yogini dashas, and 5 Jaimini Karakas. You receive a 5-page report with 2 revisions.",
+      detail: `1. 5 cards
+2. KP Horary (5 numbers)
+3. Birth chart review: D1, D2, D7, D9, D10
+4. All 7 planetary transits
+5. Numerology: 5 numbers
+6. Vimshottari + Yogini dashas
+7. 5 Jaimini Karakas
+8. 5-page report
+9. 2 revisions`,
       cta: "Book Career and Finance",
       messageTemplate: "Hi, I want to book the 5-Card Advanced Reading",
       source: "home_offer_career_money",
@@ -186,8 +200,15 @@ export default async function Home() {
     {
       title: "9-Card Master Reading",
       priceUsd: 101,
-      detail:
-        "Includes 9 cards, KP Horary (10 numbers), full divisional review (D1 to D10), all major planetary transits, numerology (9 numbers), Vimshottari and Yogini dashas, and all key Jaimini Karakas (7 to 8). You receive a detailed report with 3 revisions.",
+      detail: `1. 9 cards
+2. KP Horary (10 numbers)
+3. Full divisional review: D1 to D10
+4. All 9 planetary transits including Rahu and Ketu
+5. Numerology: 9 numbers
+6. Vimshottari + Yogini dashas
+7. All key Jaimini Karakas (7 to 8)
+8. Detailed report
+9. 3 revisions`,
       cta: "Book Love and Relationship",
       messageTemplate: "Hi, I want to book the 9-Card Master Reading",
       source: "home_offer_marriage_timing",
@@ -320,7 +341,9 @@ export default async function Home() {
               </div>
               <h3 style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 17 }}>{offer.title}</h3>
               <p style={{ margin: "0 0 8px", color: "#9a3412", fontWeight: 700 }}>{offer.price}</p>
-              <p style={{ margin: "0 0 12px", color: "#7c2d12", fontSize: 14 }}>{offer.detail}</p>
+              <p style={{ margin: "0 0 12px", color: "#7c2d12", fontSize: 14, whiteSpace: "pre-line", lineHeight: 1.5 }}>
+                {offer.detail}
+              </p>
               <a
                 href={`/?offer=${encodeURIComponent(offer.source)}#consultation-intake`}
                 style={{

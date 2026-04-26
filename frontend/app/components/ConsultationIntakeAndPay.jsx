@@ -118,7 +118,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
             >
               <p style={{ margin: "0 0 4px", color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>{offer.title}</p>
               <p style={{ margin: "0 0 6px", color: "#9a3412", fontWeight: 700, fontSize: 14 }}>{offer.price}</p>
-              <p style={{ margin: 0, color: "#7c2d12", fontSize: 12 }}>{offer.detail}</p>
+              <p style={{ margin: 0, color: "#7c2d12", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
+                {offer.detail}
+              </p>
             </button>
           );
         })}
