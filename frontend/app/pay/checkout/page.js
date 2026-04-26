@@ -29,6 +29,7 @@ function formatMoney(amount, currency) {
 }
 
 export default function CheckoutPage() {
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
   const [amountUsd, setAmountUsd] = useState(21);
   const [orderRef, setOrderRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
@@ -42,6 +43,8 @@ export default function CheckoutPage() {
   const [cardholderName, setCardholderName] = useState("");
   const [cardDisplayName, setCardDisplayName] = useState("");
   const [saveCard, setSaveCard] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [paymentError, setPaymentError] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -71,8 +74,41 @@ export default function CheckoutPage() {
     [amountUsd, orderRef, source]
   );
 
-  const handlePay = () => {
-    window.location.assign(paypalHref);
+  const handlePay = async () => {
+    setPaymentError("");
+    if (paymentMethod === "paypal") {
+      window.location.assign(paypalHref);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const response = await fetch(`${API_BASE}/api/payments/stripe-checkout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          amountUsd,
+          currency,
+          ref: orderRef,
+          source,
+          title: serviceTitle,
+          customerName: cardholderName || billingName,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.url) {
+        throw new Error(data?.message || "Could not start card payment.");
+      }
+
+      window.location.assign(data.url);
+    } catch (error) {
+      setPaymentError(error?.message || "Could not start card payment.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -272,6 +308,7 @@ export default function CheckoutPage() {
             <button
               type="button"
               onClick={handlePay}
+              disabled={submitting}
               style={{
                 marginTop: 16,
                 width: "100%",
@@ -281,11 +318,16 @@ export default function CheckoutPage() {
                 fontWeight: 800,
                 padding: "12px 14px",
                 borderRadius: 10,
-                cursor: "pointer",
+                cursor: submitting ? "not-allowed" : "pointer",
+                opacity: submitting ? 0.85 : 1,
               }}
             >
-              Pay {formatMoney(total, currency)}
+              {submitting ? "Starting secure payment..." : `Pay ${formatMoney(total, currency)}`}
             </button>
+
+            {paymentError ? (
+              <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{paymentError}</p>
+            ) : null}
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
               By clicking Pay, you agree to terms and payment policy. Source: {source}
@@ -295,6 +337,9 @@ export default function CheckoutPage() {
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
               Method: Card / PayPal gateway | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
+            </p>
+            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
+              Card payments are processed by Stripe. PayPal is available as an alternate wallet.
             </p>
           </article>
         </div>
