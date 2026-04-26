@@ -166,6 +166,8 @@ export default async function Home() {
       cta: "Book Quick Clarity",
       messageTemplate: "Hi, I want to book the Quick One-Question Clarity Reading",
       source: "home_offer_quick_reading",
+      image: "/images/reading.jpg",
+      imageAlt: "Quick one-question astrology reading",
     },
     {
       title: "Career and Finance Focus Reading (Up to 3 Questions)",
@@ -174,6 +176,8 @@ export default async function Home() {
       cta: "Book Career and Finance",
       messageTemplate: "Hi, I want to book the Career and Finance Focus Reading (Up to 3 Questions)",
       source: "home_offer_career_money",
+      image: "/images/Himanshu-Tiwari.jpg",
+      imageAlt: "Career and finance astrology consultation",
     },
     {
       title: "Love and Relationship Deep Reading (Up to 5 Questions)",
@@ -182,6 +186,8 @@ export default async function Home() {
       cta: "Book Love and Relationship",
       messageTemplate: "Hi, I want to book the Love and Relationship Deep Reading (Up to 5 Questions)",
       source: "home_offer_marriage_timing",
+      image: "/images/Ganesha.jpeg",
+      imageAlt: "Love and relationship deep reading with spiritual guidance",
     },
   ];
 
@@ -211,6 +217,7 @@ export default async function Home() {
       "@type": "Offer",
       name: offer.title,
       description: offer.detail,
+      image: `https://aheadterra.com${offer.image}`,
       priceCurrency: "USD",
       price: String(offer.priceUsd),
       availability: "https://schema.org/InStock",
@@ -274,8 +281,38 @@ export default async function Home() {
                 border: "1px solid #fed7aa",
                 borderRadius: 12,
                 padding: 12,
+                boxShadow: "0 8px 24px rgba(124, 45, 18, 0.08)",
+                overflow: "hidden",
               }}
             >
+              <div
+                style={{
+                  position: "relative",
+                  borderRadius: 10,
+                  overflow: "hidden",
+                  marginBottom: 10,
+                  border: "1px solid #fed7aa",
+                }}
+              >
+                <img
+                  src={offer.image}
+                  alt={offer.imageAlt}
+                  loading="lazy"
+                  style={{
+                    width: "100%",
+                    height: 150,
+                    objectFit: "cover",
+                    display: "block",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "linear-gradient(180deg, rgba(15,23,42,0.04) 0%, rgba(15,23,42,0.48) 100%)",
+                  }}
+                />
+              </div>
               <h3 style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 17 }}>{offer.title}</h3>
               <p style={{ margin: "0 0 8px", color: "#9a3412", fontWeight: 700 }}>{offer.price}</p>
               <p style={{ margin: "0 0 12px", color: "#7c2d12", fontSize: 14 }}>{offer.detail}</p>
