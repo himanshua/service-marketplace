@@ -1,7 +1,7 @@
 const SITE_URL = "https://tax.aheadterra.com";
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
-  "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
+  "https://www.paypal.com/paypalme/aheadterra";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),

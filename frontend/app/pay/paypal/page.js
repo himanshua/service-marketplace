@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-const PAYPAL_ME_BASE = process.env.NEXT_PUBLIC_PAYPAL_ME_URL || "https://paypal.me/himanshutiwari";
+const PAYPAL_ME_BASE = process.env.NEXT_PUBLIC_PAYPAL_ME_URL || "https://www.paypal.com/paypalme/aheadterra";
 
 function parseAmount(rawAmount) {
   const parsed = Number(rawAmount);

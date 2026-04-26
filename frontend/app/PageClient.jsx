@@ -40,7 +40,7 @@ const UPI_URL = "https://aheadterra.com/pay/upi";
 
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
-  "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
+  "https://www.paypal.com/paypalme/aheadterra";
 
 const REMINDER_INITIAL_DELAY = 6000;
 const REMINDER_SNOOZE_DELAY = 60000;

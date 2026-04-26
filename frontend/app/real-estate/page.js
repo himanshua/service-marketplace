@@ -3,7 +3,7 @@ import UniversalShareBar from "../components/UniversalShareBar";
 import { shareItems } from "../share/data";
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
-  "https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN";
+  "https://www.paypal.com/paypalme/aheadterra";
 
 const REAL_ESTATE_SHARE_KEYS = ["real-estate", "real-estate-2"];
 
