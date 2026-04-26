@@ -99,9 +99,9 @@ function formatUsdBase(amountUsd) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "AheadTerra | Services Gateway",
+  title: "Astrology Reading Packages | AheadTerra",
   description:
-    "AheadTerra brand gateway. Choose your service: Astrology, Web Development, Real Estate, Tax Consultant, Travel, Security, and More Services.",
+    "Book astrology consultation packages with clear question limits: quick one-question reading, career and finance reading up to 3 questions, and love/relationship deep reading up to 5 questions.",
   alternates: {
     canonical: "/",
   },
@@ -109,8 +109,12 @@ export const metadata = {
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
-    "services gateway",
-    "astrology",
+    "astrology reading packages",
+    "one question astrology reading",
+    "career and finance astrology",
+    "love and relationship astrology",
+    "marriage timing astrology",
+    "online astrology consultation",
     "web development",
     "real estate",
     "tax consultant",
@@ -118,8 +122,8 @@ export const metadata = {
     "security",
   ],
   openGraph: {
-    title: "AheadTerra | Services Gateway",
-    description: "Choose the right AheadTerra service via dedicated subdomains.",
+    title: "Astrology Reading Packages | AheadTerra",
+    description: "Choose quick clarity, career and finance, or love and relationship deep reading packages.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -134,8 +138,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AheadTerra | Services Gateway",
-    description: "Choose the right AheadTerra service via dedicated subdomains.",
+    title: "Astrology Reading Packages | AheadTerra",
+    description: "Quick one-question reading, career and finance up to 3 questions, love and relationship up to 5 questions.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
   },
   robots: {
@@ -156,27 +160,27 @@ export default async function Home() {
 
   const offerCatalog = [
     {
-      title: "15-Min Quick Reading",
+      title: "Quick One-Question Clarity Reading",
       priceUsd: 21,
-      detail: "Instant clarity for one urgent question.",
-      cta: "Book Quick Reading",
-      messageTemplate: "Hi, I want to book the 15-Min Quick Reading",
+      detail: "Best for one urgent concern. Fast, direct guidance for your next step.",
+      cta: "Book Quick Clarity",
+      messageTemplate: "Hi, I want to book the Quick One-Question Clarity Reading",
       source: "home_offer_quick_reading",
     },
     {
-      title: "Career + Money Check",
+      title: "Career and Finance Focus Reading (Up to 3 Questions)",
       priceUsd: 51,
-      detail: "Focused reading to unlock your next income move.",
-      cta: "Book Career + Money",
-      messageTemplate: "Hi, I want to book the Career + Money Check",
+      detail: "For job, promotion, business, and money concerns. Ask up to 3 focused questions.",
+      cta: "Book Career and Finance",
+      messageTemplate: "Hi, I want to book the Career and Finance Focus Reading (Up to 3 Questions)",
       source: "home_offer_career_money",
     },
     {
-      title: "Marriage Timing Reading",
+      title: "Love and Relationship Deep Reading (Up to 5 Questions)",
       priceUsd: 101,
-      detail: "Clear timeline insights with actionable guidance.",
-      cta: "Book Marriage Timing",
-      messageTemplate: "Hi, I want to book the Marriage Timing Reading",
+      detail: "For love, commitment, compatibility, marriage timing, and relationship healing. Ask up to 5 questions.",
+      cta: "Book Love and Relationship",
+      messageTemplate: "Hi, I want to book the Love and Relationship Deep Reading (Up to 5 Questions)",
       source: "home_offer_marriage_timing",
     },
   ];
