@@ -101,7 +101,7 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
   description:
-    "Book premium astrology packages and choose the right reading by topic: Love/Relationship (3 cards), Career (5 cards), Finance (5 cards), Success/Life Path (9 cards), Travel/Foreign Settlement (3 or 5 cards), and Overall Life Reading (9 cards).",
+    "Book premium astrology packages with clear best-fit topics: 3-Card Starter for love/relationship and quick travel checks, 5-Card Advanced for career/finance and deeper travel settlement checks, and 9-Card Master for success/life path and overall life reading.",
   alternates: {
     canonical: "/",
   },
@@ -131,7 +131,7 @@ export const metadata = {
   ],
   openGraph: {
     title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
-    description: "Choose your package with KP Horary, chart analysis, transits, dashas, numerology, and revisions.",
+    description: "Choose 3-card, 5-card, or 9-card readings based on your topic: love, career, finance, travel, success, or full life path.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -147,7 +147,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
-    description: "3-Card Starter, 5-Card Advanced, and 9-Card Master readings with detailed report options.",
+    description: "Best-for mapping included: love, career, finance, travel, success/life path, and overall life reading.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
   },
   robots: {
