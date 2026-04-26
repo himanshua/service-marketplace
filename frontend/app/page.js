@@ -1,6 +1,17 @@
 import ServiceDomainMenu from "./components/ServiceDomainMenu";
 import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
+import UniversalShareBar from "./components/UniversalShareBar";
+import { shareItems } from "./share/data";
 import { headers } from "next/headers";
+
+const HOME_SHARE_KEYS = ["bestsellers", "himanshu", "ganesha"];
+
+const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
+  if (shareItems?.[key]) acc[key] = shareItems[key];
+  return acc;
+}, {});
+
+const homeShareChoices = Object.keys(homeShareItems);
 
 const COUNTRY_TO_CURRENCY = {
   IN: "INR",
@@ -327,6 +338,25 @@ export default async function Home() {
         <p style={{ margin: "0 0 14px", color: "#7c2d12", lineHeight: 1.6 }}>
           Choose one starter consultation and book on WhatsApp.
         </p>
+
+        <div
+          style={{
+            marginBottom: 14,
+            padding: "10px 12px",
+            background: "#fff",
+            border: "1px solid #fed7aa",
+            borderRadius: 10,
+          }}
+        >
+          <p style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 14, fontWeight: 700 }}>
+            Share these consultation packages:
+          </p>
+          <UniversalShareBar
+            shareChoices={homeShareChoices}
+            shareImages={homeShareItems}
+            shareBaseUrl="https://aheadterra.com/share"
+          />
+        </div>
 
         <div
           style={{
