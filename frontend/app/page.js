@@ -160,31 +160,34 @@ export default async function Home() {
 
   const offerCatalog = [
     {
-      title: "Quick One-Question Clarity Reading",
+      title: "3-Card Starter Reading",
       priceUsd: 21,
-      detail: "Best for one urgent concern. Fast, direct guidance for your next step.",
+      detail:
+        "Includes 3 cards, KP Horary (3 numbers), birth chart analysis (D1, D9, D10), Jupiter/Sun/Saturn transits, Vimshottari dasha, numerology (3 numbers), and 3 Jaimini Karakas. You receive a 3-page report with 1 revision.",
       cta: "Book Quick Clarity",
-      messageTemplate: "Hi, I want to book the Quick One-Question Clarity Reading",
+      messageTemplate: "Hi, I want to book the 3-Card Starter Reading",
       source: "home_offer_quick_reading",
       image: "/images/reading.jpg",
       imageAlt: "Quick one-question astrology reading",
     },
     {
-      title: "Career and Finance Focus Reading (Up to 3 Questions)",
+      title: "5-Card Advanced Reading",
       priceUsd: 51,
-      detail: "For job, promotion, business, and money concerns. Ask up to 3 focused questions.",
+      detail:
+        "Includes 5 cards, KP Horary (5 numbers), birth chart analysis (D1, D2, D7, D9, D10), all 7 planetary transits, numerology (5 numbers), Vimshottari and Yogini dashas, and 5 Jaimini Karakas. You receive a 5-page report with 2 revisions.",
       cta: "Book Career and Finance",
-      messageTemplate: "Hi, I want to book the Career and Finance Focus Reading (Up to 3 Questions)",
+      messageTemplate: "Hi, I want to book the 5-Card Advanced Reading",
       source: "home_offer_career_money",
       image: "/images/Himanshu-Tiwari.jpg",
       imageAlt: "Career and finance astrology consultation",
     },
     {
-      title: "Love and Relationship Deep Reading (Up to 5 Questions)",
+      title: "9-Card Master Reading",
       priceUsd: 101,
-      detail: "For love, commitment, compatibility, marriage timing, and relationship healing. Ask up to 5 questions.",
+      detail:
+        "Includes 9 cards, KP Horary (10 numbers), full divisional review (D1 to D10), all major planetary transits, numerology (9 numbers), Vimshottari and Yogini dashas, and all key Jaimini Karakas (7 to 8). You receive a detailed report with 3 revisions.",
       cta: "Book Love and Relationship",
-      messageTemplate: "Hi, I want to book the Love and Relationship Deep Reading (Up to 5 Questions)",
+      messageTemplate: "Hi, I want to book the 9-Card Master Reading",
       source: "home_offer_marriage_timing",
       image: "/images/Ganesha.jpeg",
       imageAlt: "Love and relationship deep reading with spiritual guidance",
