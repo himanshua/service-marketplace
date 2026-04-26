@@ -170,6 +170,7 @@ export default async function Home() {
     {
       title: "3-Card Starter Reading",
       priceUsd: 21,
+      bestFor: "Love / Relationship, Travel / Foreign Settlement (quick check)",
       detail: `1. 3 cards
 2. KP Horary (3 numbers)
 3. Birth chart review: D1, D9, D10
@@ -188,6 +189,7 @@ export default async function Home() {
     {
       title: "5-Card Advanced Reading",
       priceUsd: 51,
+      bestFor: "Career, Finance / Money, Travel / Foreign Settlement (deep check)",
       detail: `1. 5 cards
 2. KP Horary (5 numbers)
 3. Birth chart review: D1, D2, D7, D9, D10
@@ -206,6 +208,7 @@ export default async function Home() {
     {
       title: "9-Card Master Reading",
       priceUsd: 101,
+      bestFor: "Success / Life Path, Overall Life Reading",
       detail: `1. 9 cards
 2. KP Horary (10 numbers)
 3. Full divisional review: D1 to D10
@@ -213,7 +216,7 @@ export default async function Home() {
 5. Numerology: 9 numbers
 6. Vimshottari + Yogini dashas
 7. All key Jaimini Karakas (7 to 8)
-8. Detailed report
+8. 10 page detailed report
 9. 3 revisions`,
       cta: "Book Love and Relationship",
       messageTemplate: "Hi, I want to book the 9-Card Master Reading",
@@ -326,37 +329,6 @@ export default async function Home() {
 
         <div
           style={{
-            marginBottom: 14,
-            background: "#fff",
-            border: "1px solid #fed7aa",
-            borderRadius: 10,
-            overflow: "hidden",
-          }}
-        >
-          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", background: "#fff7ed", padding: "10px 12px", fontWeight: 700, color: "#7c2d12" }}>
-            <span>Topic</span>
-            <span>Best card reading</span>
-          </div>
-          {topicRecommendations.map((item) => (
-            <div
-              key={item.topic}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1.4fr 1fr",
-                padding: "10px 12px",
-                borderTop: "1px solid #ffedd5",
-                color: "#7c2d12",
-                fontSize: 14,
-              }}
-            >
-              <span>{item.topic}</span>
-              <strong>{item.bestReading}</strong>
-            </div>
-          ))}
-        </div>
-
-        <div
-          style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
             gap: 12,
@@ -404,6 +376,9 @@ export default async function Home() {
               </div>
               <h3 style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 17 }}>{offer.title}</h3>
               <p style={{ margin: "0 0 8px", color: "#9a3412", fontWeight: 700 }}>{offer.price}</p>
+              <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 13, fontWeight: 700 }}>
+                Best for: {offer.bestFor}
+              </p>
               <p style={{ margin: "0 0 12px", color: "#7c2d12", fontSize: 14, whiteSpace: "pre-line", lineHeight: 1.5 }}>
                 {offer.detail}
               </p>
