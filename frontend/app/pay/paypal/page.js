@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 const PAYPAL_ME_BASE = process.env.NEXT_PUBLIC_PAYPAL_ME_URL || "https://paypal.me/himanshutiwari";
 
@@ -12,10 +11,16 @@ function parseAmount(rawAmount) {
 }
 
 export default function PaypalPaymentRedirectPage() {
-  const params = useSearchParams();
-  const amount = parseAmount(params.get("amount"));
-  const ref = params.get("ref") || "AT-UNKNOWN";
-  const source = params.get("source") || "homepage_intake";
+  const [amount, setAmount] = useState(21);
+  const [ref, setRef] = useState("AT-UNKNOWN");
+  const [source, setSource] = useState("homepage_intake");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search || "");
+    setAmount(parseAmount(params.get("amount")));
+    setRef(params.get("ref") || "AT-UNKNOWN");
+    setSource(params.get("source") || "homepage_intake");
+  }, []);
 
   const paypalUrl = useMemo(() => {
     const base = `${PAYPAL_ME_BASE}/${amount}`;
