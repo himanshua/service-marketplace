@@ -71,16 +71,7 @@ export default function CheckoutPage() {
     [amountUsd, orderRef, source]
   );
 
-  const upiHref = useMemo(() => {
-    const inrAmount = Math.round(amountUsd * USD_TO_CURRENCY.INR);
-    return `/pay/upi?amount=${inrAmount}&note=${encodeURIComponent(`${serviceTitle} | ${orderRef}`)}&ref=${encodeURIComponent(orderRef)}`;
-  }, [amountUsd, serviceTitle, orderRef]);
-
   const handlePay = () => {
-    if (paymentMethod === "upi") {
-      window.location.assign(upiHref);
-      return;
-    }
     window.location.assign(paypalHref);
   };
 
@@ -217,16 +208,6 @@ export default function CheckoutPage() {
                 />
                 <span style={{ color: "#0f172a", fontWeight: 700 }}>PayPal</span>
               </label>
-              <label style={{ display: "flex", gap: 8, alignItems: "center", border: "1px solid #dbe4f0", borderRadius: 10, padding: 10 }}>
-                <input
-                  type="radio"
-                  name="payment-method"
-                  value="upi"
-                  checked={paymentMethod === "upi"}
-                  onChange={(event) => setPaymentMethod(event.target.value)}
-                />
-                <span style={{ color: "#0f172a", fontWeight: 700 }}>UPI (India)</span>
-              </label>
             </div>
 
             {(paymentMethod === "card" || paymentMethod === "paypal") && (
@@ -313,7 +294,7 @@ export default function CheckoutPage() {
               Safe and secure payment
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Method: {paymentMethod === "upi" ? "UPI" : "Card / PayPal gateway"} | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
+              Method: Card / PayPal gateway | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
             </p>
           </article>
         </div>
