@@ -101,7 +101,7 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
   description:
-    "Book premium astrology packages: 3-Card Starter (USD 21), 5-Card Advanced (USD 51), and 9-Card Master (USD 101) with KP Horary, divisional charts, transits, dashas, numerology, and Jaimini Karakas.",
+    "Book premium astrology packages and choose the right reading by topic: Love/Relationship (3 cards), Career (5 cards), Finance (5 cards), Success/Life Path (9 cards), Travel/Foreign Settlement (3 or 5 cards), and Overall Life Reading (9 cards).",
   alternates: {
     canonical: "/",
   },
@@ -121,6 +121,12 @@ export const metadata = {
     "career and finance astrology",
     "love and relationship astrology",
     "marriage timing astrology",
+    "career card reading",
+    "finance card reading",
+    "love relationship card reading",
+    "success life path reading",
+    "travel foreign settlement reading",
+    "overall life reading",
     "online astrology consultation",
   ],
   openGraph: {
@@ -217,6 +223,15 @@ export default async function Home() {
     },
   ];
 
+  const topicRecommendations = [
+    { topic: "Love / Relationship", bestReading: "3 cards" },
+    { topic: "Career", bestReading: "5 cards" },
+    { topic: "Finance / Money", bestReading: "5 cards" },
+    { topic: "Success / Life Path", bestReading: "9 cards" },
+    { topic: "Travel / Foreign Settlement", bestReading: "3 or 5 cards" },
+    { topic: "Overall Life Reading", bestReading: "9 cards" },
+  ];
+
   const offers = offerCatalog.map((offer) => {
     const basePrice = formatUsdBase(offer.priceUsd);
     const localPrice = formatFromUsd(offer.priceUsd, currency, usdToCurrencyRates);
@@ -251,11 +266,28 @@ export default async function Home() {
     })),
   };
 
+  const topicFaqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: topicRecommendations.map((item) => ({
+      "@type": "Question",
+      name: `What is the best card reading for ${item.topic}?`,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: `${item.bestReading} is best for ${item.topic}.`,
+      },
+    })),
+  };
+
   return (
     <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(consultationOffersJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(topicFaqJsonLd) }}
       />
       <h1 style={{ marginBottom: 8 }}>AheadTerra</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
@@ -291,6 +323,37 @@ export default async function Home() {
         <p style={{ margin: "0 0 14px", color: "#7c2d12", lineHeight: 1.6 }}>
           Choose one starter consultation and book on WhatsApp.
         </p>
+
+        <div
+          style={{
+            marginBottom: 14,
+            background: "#fff",
+            border: "1px solid #fed7aa",
+            borderRadius: 10,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", background: "#fff7ed", padding: "10px 12px", fontWeight: 700, color: "#7c2d12" }}>
+            <span>Topic</span>
+            <span>Best card reading</span>
+          </div>
+          {topicRecommendations.map((item) => (
+            <div
+              key={item.topic}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1.4fr 1fr",
+                padding: "10px 12px",
+                borderTop: "1px solid #ffedd5",
+                color: "#7c2d12",
+                fontSize: 14,
+              }}
+            >
+              <span>{item.topic}</span>
+              <strong>{item.bestReading}</strong>
+            </div>
+          ))}
+        </div>
 
         <div
           style={{
