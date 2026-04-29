@@ -327,11 +327,10 @@ export default function CheckoutPage() {
             <h2 style={{ margin: "0 0 12px", color: "#0f172a", fontSize: 20 }}>Choose payment method</h2>
             <p style={{ margin: "0 0 10px", color: "#475569", fontSize: 14 }}>Guaranteed secure payments</p>
 
-            <div style={{ display: "grid", gap: 8, marginBottom: 14 }}>
+            <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
               <div
                 style={{
                   display: "flex",
-                  justifyContent: "space-between",
                   alignItems: "center",
                   border: "1px solid #dbeafe",
                   borderRadius: 10,
@@ -340,13 +339,28 @@ export default function CheckoutPage() {
                 }}
               >
                 <span style={{ color: "#1e3a8a", fontWeight: 700 }}>PayPal Checkout</span>
-                <span style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700 }}>Available now</span>
               </div>
+
+              <button
+                type="button"
+                onClick={handlePay}
+                style={{
+                  width: "100%",
+                  border: "none",
+                  background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+                  color: "#ffffff",
+                  fontWeight: 800,
+                  padding: "12px 14px",
+                  borderRadius: 10,
+                  cursor: "pointer",
+                }}
+              >
+                Pay with PayPal {formatMoney(total, currency)}
+              </button>
 
               <div
                 style={{
                   display: "flex",
-                  justifyContent: "space-between",
                   alignItems: "center",
                   border: "1px solid #dbe4f0",
                   borderRadius: 10,
@@ -355,48 +369,30 @@ export default function CheckoutPage() {
                 }}
               >
                 <span style={{ color: "#0f172a", fontWeight: 700 }}>Credit/Debit Cards (USD)</span>
-                <span style={{ color: "#166534", fontSize: 12, fontWeight: 700 }}>Available now</span>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={handleCardPay}
-              disabled={!razorpayReady || isPayingByCard}
-              style={{
-                width: "100%",
-                border: "none",
-                background: !razorpayReady || isPayingByCard ? "#94a3b8" : "linear-gradient(90deg, #0f4aa2 0%, #2563eb 100%)",
-                color: "#ffffff",
-                fontWeight: 800,
-                padding: "12px 14px",
-                borderRadius: 10,
-                cursor: !razorpayReady || isPayingByCard ? "not-allowed" : "pointer",
-              }}
-            >
-              {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${formatMoney(totalUsd, "USD")}`}
-            </button>
+              <button
+                type="button"
+                onClick={handleCardPay}
+                disabled={!razorpayReady || isPayingByCard}
+                style={{
+                  width: "100%",
+                  border: "none",
+                  background: !razorpayReady || isPayingByCard ? "#94a3b8" : "linear-gradient(90deg, #0f4aa2 0%, #2563eb 100%)",
+                  color: "#ffffff",
+                  fontWeight: 800,
+                  padding: "12px 14px",
+                  borderRadius: 10,
+                  cursor: !razorpayReady || isPayingByCard ? "not-allowed" : "pointer",
+                }}
+              >
+                {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${formatMoney(totalUsd, "USD")}`}
+              </button>
+            </div>
 
             {cardError ? (
               <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{cardError}</p>
             ) : null}
-
-            <button
-              type="button"
-              onClick={handlePay}
-              style={{
-                width: "100%",
-                border: "none",
-                background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
-                color: "#ffffff",
-                fontWeight: 800,
-                padding: "12px 14px",
-                borderRadius: 10,
-                cursor: "pointer",
-              }}
-            >
-              Pay with PayPal {formatMoney(total, currency)}
-            </button>
 
             <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
               Card checkout charges in USD. International cards are supported after Razorpay international activation.
