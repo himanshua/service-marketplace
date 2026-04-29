@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
 
 const USD_TO_CURRENCY_FALLBACK = {
   USD: 1,
@@ -44,6 +47,9 @@ export default function CheckoutPage() {
   const [displayPrice, setDisplayPrice] = useState("$21");
   const [currency, setCurrency] = useState("INR");
   const [usdToCurrency, setUsdToCurrency] = useState(USD_TO_CURRENCY_FALLBACK);
+  const [razorpayReady, setRazorpayReady] = useState(false);
+  const [isPayingByCard, setIsPayingByCard] = useState(false);
+  const [cardError, setCardError] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -90,6 +96,10 @@ export default function CheckoutPage() {
   const packageAmount = useMemo(() => amountUsd * rate, [amountUsd, rate]);
   const serviceFee = useMemo(() => amountUsd * 0.125 * rate, [amountUsd, rate]);
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
+  const totalInr = useMemo(() => {
+    const inrRate = usdToCurrency.INR || USD_TO_CURRENCY_FALLBACK.INR;
+    return (amountUsd + amountUsd * 0.125) * inrRate;
+  }, [amountUsd, usdToCurrency]);
 
   const paypalHref = useMemo(
     () => `/pay/paypal?amount=${amountUsd}&ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}`,
@@ -99,6 +109,113 @@ export default function CheckoutPage() {
   const handlePay = () => {
     window.location.assign(paypalHref);
   };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!RAZORPAY_KEY_ID) {
+      setCardError("Card checkout is not configured yet.");
+      return;
+    }
+
+    const scriptId = "razorpay-checkout-sdk";
+    const existingScript = document.getElementById(scriptId);
+    if (existingScript && window.Razorpay) {
+      setRazorpayReady(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => setRazorpayReady(true);
+    script.onerror = () => setCardError("Failed to load secure card checkout. Please refresh and try again.");
+    document.body.appendChild(script);
+
+    return () => {
+      script.onload = null;
+      script.onerror = null;
+    };
+  }, []);
+
+  const handleCardPay = useCallback(async () => {
+    setCardError("");
+    if (!window.Razorpay || !razorpayReady) {
+      setCardError("Card checkout is still loading. Please try again in a moment.");
+      return;
+    }
+
+    setIsPayingByCard(true);
+    try {
+      const orderResponse = await fetch(`${API}/api/razorpay/order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amountInr: Number(totalInr.toFixed(2)),
+          ref: orderRef,
+          source,
+          title: serviceTitle,
+        }),
+      });
+
+      const orderPayload = await orderResponse.json().catch(() => ({}));
+      if (!orderResponse.ok || !orderPayload?.id) {
+        throw new Error(orderPayload?.error || "Unable to create card payment order.");
+      }
+
+      const razorpay = new window.Razorpay({
+        key: orderPayload.keyId || RAZORPAY_KEY_ID,
+        order_id: orderPayload.id,
+        amount: orderPayload.amount,
+        currency: orderPayload.currency || "INR",
+        name: "AheadTerra",
+        description: `${serviceTitle} | ${orderRef}`,
+        notes: {
+          ref: orderRef,
+          source,
+        },
+        handler: async (response) => {
+          try {
+            const verifyResponse = await fetch(`${API}/api/razorpay/verify`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(response),
+            });
+            const verifyPayload = await verifyResponse.json().catch(() => ({}));
+            if (!verifyResponse.ok || !verifyPayload?.ok) {
+              throw new Error(verifyPayload?.error || "Card payment verification failed.");
+            }
+            window.location.assign(`/pay/success?ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}`);
+          } catch (error) {
+            setCardError(error.message || "Card payment verification failed. Please contact support.");
+          } finally {
+            setIsPayingByCard(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsPayingByCard(false);
+          },
+        },
+        method: {
+          card: true,
+          upi: false,
+          wallet: false,
+          netbanking: false,
+          emi: false,
+          paylater: false,
+        },
+        theme: {
+          color: "#0f4aa2",
+        },
+      });
+
+      razorpay.open();
+    } catch (error) {
+      setCardError(error.message || "Unable to start card payment right now.");
+      setIsPayingByCard(false);
+    }
+  }, [orderRef, razorpayReady, serviceTitle, source, totalInr]);
 
   return (
     <main
@@ -240,9 +357,31 @@ export default function CheckoutPage() {
                 }}
               >
                 <span style={{ color: "#0f172a", fontWeight: 700 }}>Credit/Debit Cards + India Wallets</span>
-                <span style={{ color: "#b45309", fontSize: 12, fontWeight: 700 }}>Coming soon</span>
+                <span style={{ color: "#166534", fontSize: 12, fontWeight: 700 }}>Available now</span>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleCardPay}
+              disabled={!razorpayReady || isPayingByCard}
+              style={{
+                width: "100%",
+                border: "none",
+                background: !razorpayReady || isPayingByCard ? "#94a3b8" : "linear-gradient(90deg, #0f4aa2 0%, #2563eb 100%)",
+                color: "#ffffff",
+                fontWeight: 800,
+                padding: "12px 14px",
+                borderRadius: 10,
+                cursor: !razorpayReady || isPayingByCard ? "not-allowed" : "pointer",
+              }}
+            >
+              {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${formatMoney(totalInr, "INR")}`}
+            </button>
+
+            {cardError ? (
+              <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{cardError}</p>
+            ) : null}
 
             <button
               type="button"
@@ -262,7 +401,7 @@ export default function CheckoutPage() {
             </button>
 
             <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
-              India note: PayPal has limits for some domestic India use-cases. Card, UPI, and Google Pay/PhonePe flows will be enabled via an India gateway in the next release.
+              Card checkout is optimized for domestic India payments. Use PayPal as backup for international payments.
             </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
@@ -272,10 +411,10 @@ export default function CheckoutPage() {
               Safe and secure payment
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Method: PayPal (live), Cards/India wallets (coming soon) | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
+              Method: Cards (live), PayPal (backup) | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              For India card payments and Google Pay style checkout, we will add a local processor (Razorpay/Cashfree) next.
+              This card flow uses Razorpay secure checkout with card-only method selection.
             </p>
           </article>
         </div>

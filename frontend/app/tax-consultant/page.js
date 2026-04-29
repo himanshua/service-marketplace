@@ -167,7 +167,7 @@ export default function TaxConsultantPage() {
                 💳 Pay $11 Advance (PayPal)
               </a>
               <a
-                href="/pay/upi"
+                href="/pay/checkout"
                 style={{
                   display: "inline-block",
                   padding: "11px 18px",
@@ -179,7 +179,7 @@ export default function TaxConsultantPage() {
                   border: "1px solid #fdba74",
                 }}
               >
-                🔗 Pay ₹1,001 Advance
+                🔗 Pay Advance by Card
               </a>
             </div>
           </div>

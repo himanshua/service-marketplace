@@ -79,7 +79,7 @@ export default function NavBar() {
         { label: "Tax Consultant Website", href: "/tax-consultant" },
         { label: "All Services", href: "/services", guarded: true },
         { label: "Share Pages", href: "/share" },
-        { label: "UPI Payment", href: "/pay/upi" },
+        { label: "Card Payment", href: "/pay/checkout" },
       ],
     },
   ];

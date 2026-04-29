@@ -189,7 +189,7 @@ export default function RealEstatePage() {
               </a>
 
               <a
-                href="/pay/upi"
+                href="/pay/checkout"
                 style={{
                   display: "inline-block",
                   padding: "11px 18px",
@@ -201,7 +201,7 @@ export default function RealEstatePage() {
                   border: "1px solid #bfd5ff",
                 }}
               >
-                Pay ₹1,001 Advance
+                Pay Advance by Card
               </a>
             </div>
 

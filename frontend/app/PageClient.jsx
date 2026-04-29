@@ -11,7 +11,7 @@ import { shareItems } from "./share/data";
 import FAQAccordion from "./components/FAQAccordion";
 import Testimonial from "./components/Testimonial";
 import { HomeRow } from "./components/HomeRow";
-import { FaWhatsapp, FaPaypal, FaPhoneAlt, FaSms, FaRupeeSign } from "react-icons/fa";
+import { FaWhatsapp, FaPaypal, FaPhoneAlt, FaSms } from "react-icons/fa";
 
 const shareChoices = Object.keys(shareItems);
 
@@ -36,7 +36,7 @@ const SMS_URL =
 const CALL_URL =
   process.env.NEXT_PUBLIC_CALL_URL || "tel:+919336254564";
 
-const UPI_URL = "https://aheadterra.com/pay/upi";
+const CARD_CHECKOUT_URL = "https://aheadterra.com/pay/checkout";
 
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
@@ -407,8 +407,8 @@ export default function PageClient(props) {
     <FaPhoneAlt size={15} /> Direct Call for Reading
   </a>
 
-  <a href={UPI_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-    <FaRupeeSign size={16} /> Secure Your Reading/Chat (₹1,001 UPI)
+  <a href={CARD_CHECKOUT_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#0d47a1", color: "#fff", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    Secure Your Reading/Chat (Card Checkout)
   </a>
 
   <a href={PAYPAL_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", background: "#fff", color: "#0d47a1", fontWeight: 800, textAlign: "center", padding: "10px 12px", borderRadius: 10, border: "1px solid #b9cde4", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
