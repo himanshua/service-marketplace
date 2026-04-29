@@ -14,7 +14,6 @@ import maturityRoutes from "./routes/maturity.js";
 import enquiriesRoutes from "./routes/enquiries.js";
 import paypalConsultationRoutes from "./routes/paypalConsultation.js";
 import cabLocationRoutes from "./routes/cabLocation.js";
-import stripeCheckoutRoutes from "./routes/stripeCheckout.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -126,9 +125,6 @@ console.log('Enquiries routes mounted at /api/enquiries');
 
 app.use('/api/cab-location', cabLocationRoutes);
 console.log('Cab location routes mounted at /api/cab-location');
-
-app.use('/api/payments', stripeCheckoutRoutes);
-console.log('Stripe checkout routes mounted at /api/payments');
 
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({
