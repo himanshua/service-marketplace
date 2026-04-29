@@ -361,7 +361,7 @@ export default function CheckoutPage() {
                   cursor: "pointer",
                 }}
               >
-                Pay with PayPal {formatMoney(total, currency)}
+                Pay with PayPal {dualAmountLabel}
               </button>
 
               <div
@@ -396,7 +396,7 @@ export default function CheckoutPage() {
               </button>
             </div>
 
-              Pay with PayPal {dualAmountLabel}
+            {cardError ? (
               <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{cardError}</p>
             ) : null}
 
