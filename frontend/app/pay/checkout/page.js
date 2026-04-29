@@ -417,6 +417,9 @@ export default function CheckoutPage() {
             <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
               International checkout: card payments are charged in USD. PayPal is available as a global backup option.
             </p>
+            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
+              Card verification prompts may vary by bank and card region.
+            </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
               By clicking Pay, you agree to
