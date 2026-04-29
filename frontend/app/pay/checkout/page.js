@@ -96,8 +96,18 @@ export default function CheckoutPage() {
     [amountUsd, orderRef, source]
   );
 
+  const upiHref = useMemo(() => {
+    const inrAmount = total.toFixed(2);
+    const note = `${serviceTitle} | ${orderRef}`;
+    return `/pay/upi?amount=${encodeURIComponent(inrAmount)}&note=${encodeURIComponent(note)}&ref=${encodeURIComponent(orderRef)}`;
+  }, [orderRef, serviceTitle, total]);
+
   const handlePay = () => {
     window.location.assign(paypalHref);
+  };
+
+  const handleUpiPay = () => {
+    window.location.assign(upiHref);
   };
 
   return (
@@ -242,7 +252,43 @@ export default function CheckoutPage() {
                 <span style={{ color: "#1e3a8a", fontWeight: 700 }}>PayPal</span>
                 <span style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700 }}>Available now</span>
               </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  border: "1px solid #dcfce7",
+                  borderRadius: 10,
+                  padding: 10,
+                  background: "#f0fdf4",
+                }}
+              >
+                <span style={{ color: "#166534", fontWeight: 700 }}>UPI (India)</span>
+                <span style={{ color: "#166534", fontSize: 12, fontWeight: 700 }}>Available now</span>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleUpiPay}
+              style={{
+                width: "100%",
+                border: "none",
+                background: "linear-gradient(90deg, #15803d 0%, #16a34a 100%)",
+                color: "#ffffff",
+                fontWeight: 800,
+                padding: "12px 14px",
+                borderRadius: 10,
+                cursor: "pointer",
+              }}
+            >
+              Pay with UPI (India) {formatMoney(total, currency === "INR" ? "INR" : "INR")}
+            </button>
+
+            <p style={{ margin: "8px 0 0", color: "#166534", fontSize: 12 }}>
+              For India domestic payments, use UPI. PayPal works best for international payments.
+            </p>
 
             <button
               type="button"
@@ -269,7 +315,7 @@ export default function CheckoutPage() {
               Safe and secure payment
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Method: PayPal (live), Card (coming soon) | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
+              Method: UPI (India), PayPal (international), Card (coming soon) | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
               Card payments will be enabled after Stripe activation.
