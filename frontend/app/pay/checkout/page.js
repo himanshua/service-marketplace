@@ -401,7 +401,7 @@ export default function CheckoutPage() {
             ) : null}
 
             <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
-              Card checkout charges in USD. International cards are supported after Razorpay international activation.
+              International checkout: card payments are charged in USD. PayPal is available as a global backup option.
             </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
