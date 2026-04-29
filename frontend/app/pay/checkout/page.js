@@ -24,6 +24,22 @@ const CURRENCY_SYMBOL = {
   INR: "INR ",
 };
 
+const REGION_TO_CURRENCY = {
+  US: "USD",
+  IN: "INR",
+  GB: "GBP",
+  CA: "CAD",
+  AU: "AUD",
+  SG: "SGD",
+  AE: "AED",
+  DE: "EUR",
+  FR: "EUR",
+  IT: "EUR",
+  ES: "EUR",
+  NL: "EUR",
+  IE: "EUR",
+};
+
 function parseAmount(rawAmount) {
   const parsed = Number(rawAmount);
   if (!Number.isFinite(parsed) || parsed <= 0) return 21;
@@ -38,6 +54,13 @@ function formatMoney(amount, currency) {
     maximumFractionDigits: currency === "INR" ? 2 : 2,
     minimumFractionDigits: 2,
   }).format(safeAmount);
+}
+
+function detectCurrencyFromLocale() {
+  if (typeof navigator === "undefined") return "USD";
+  const locale = navigator.language || "";
+  const region = locale.includes("-") ? locale.split("-")[1].toUpperCase() : "";
+  return REGION_TO_CURRENCY[region] || "USD";
 }
 
 export default function CheckoutPage() {
@@ -59,13 +82,18 @@ export default function CheckoutPage() {
     const src = params.get("source") || "homepage_intake";
     const title = params.get("title") || "Astrology Consultation";
     const display = params.get("display") || `$${amount}`;
-    const name = params.get("name") || "";
+    const requestedCurrency = (params.get("currency") || "").toUpperCase();
 
     setAmountUsd(amount);
     setOrderRef(ref);
     setSource(src);
     setServiceTitle(title);
     setDisplayPrice(display);
+    if (CURRENCY_OPTIONS.includes(requestedCurrency)) {
+      setCurrency(requestedCurrency);
+    } else {
+      setCurrency(detectCurrencyFromLocale());
+    }
   }, []);
 
   useEffect(() => {
@@ -99,10 +127,15 @@ export default function CheckoutPage() {
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
   const totalUsd = useMemo(() => amountUsd + amountUsd * 0.125, [amountUsd]);
   const dualAmountLabel = useMemo(() => {
+    const usdLabel = formatMoney(totalUsd, "USD");
+    const localLabel = formatMoney(total, currency);
     if (currency === "USD") {
-      return formatMoney(totalUsd, "USD");
+      return usdLabel;
     }
-    return `${formatMoney(totalUsd, "USD")} (~${formatMoney(total, currency)})`;
+    if (localLabel === usdLabel) {
+      return usdLabel;
+    }
+    return `${usdLabel} (~${localLabel})`;
   }, [currency, total, totalUsd]);
 
   const paypalHref = useMemo(
