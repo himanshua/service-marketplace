@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
 const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
@@ -14,6 +14,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [needType, setNeedType] = useState("not_sure");
   const [trustedStyle, setTrustedStyle] = useState("not_sure");
   const [customNeed, setCustomNeed] = useState("");
+  const fullNameInputRef = useRef(null);
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
@@ -54,6 +55,17 @@ export default function ConsultationIntakeAndPay({ offers }) {
     const found = offers.find((offer) => offer.source === preselectedOffer);
     if (found) setSelectedSource(found.source);
   }, [offers]);
+
+  useEffect(() => {
+    if ((window.location.hash || "") !== "#consultation-full-name") return;
+    const timer = window.setTimeout(() => {
+      const input = fullNameInputRef.current;
+      if (!input) return;
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
+      input.focus();
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const paymentRef = useMemo(() => `AT-${Date.now()}`, [selectedSource]);
   const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
@@ -258,6 +270,8 @@ export default function ConsultationIntakeAndPay({ offers }) {
         <label style={{ display: "grid", gap: 4 }}>
           <span style={{ color: "#7c2d12", fontSize: 13 }}>Full Name</span>
           <input
+            id="consultation-full-name"
+            ref={fullNameInputRef}
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
             placeholder="Your full name"

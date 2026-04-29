@@ -453,7 +453,7 @@ export default async function Home() {
                 {offer.detail}
               </p>
               <a
-                href={`/?offer=${encodeURIComponent(offer.source)}#consultation-intake`}
+                href={`/?offer=${encodeURIComponent(offer.source)}#consultation-full-name`}
                 style={{
                   display: "inline-block",
                   textDecoration: "none",
