@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const PAYPAL_MODE = (process.env.NEXT_PUBLIC_PAYPAL_MODE || "live").toLowerCase();
+const PAYPAL_CLIENT_ID =
+  PAYPAL_MODE === "live"
+    ? process.env.NEXT_PUBLIC_PAYPAL_LIVE_CLIENT_ID
+    : process.env.NEXT_PUBLIC_PAYPAL_SANDBOX_CLIENT_ID;
+const PAYPAL_CURRENCY = process.env.NEXT_PUBLIC_PAYPAL_CURRENCY || "USD";
 const PAYPAL_ME_BASE = process.env.NEXT_PUBLIC_PAYPAL_ME_URL || "https://www.paypal.com/paypalme/aheadterra";
+
+const PAYPAL_SDK_URL = PAYPAL_CLIENT_ID
+  ? `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=${PAYPAL_CURRENCY}`
+  : null;
 
 function parseAmount(rawAmount) {
   const parsed = Number(rawAmount);
@@ -14,6 +25,11 @@ export default function PaypalPaymentRedirectPage() {
   const [amount, setAmount] = useState(21);
   const [ref, setRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
+  const [paypalReady, setPaypalReady] = useState(false);
+  const [paypalError, setPaypalError] = useState("");
+  const [isLoadingPaypal, setIsLoadingPaypal] = useState(false);
+  const [isCapturingPayment, setIsCapturingPayment] = useState(false);
+  const paypalContainerRef = useRef(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -22,17 +38,162 @@ export default function PaypalPaymentRedirectPage() {
     setSource(params.get("source") || "homepage_intake");
   }, []);
 
-  const paypalUrl = useMemo(() => {
-    const base = `${PAYPAL_ME_BASE}/${amount}`;
-    return `${base}?locale.x=en_US`;
-  }, [amount]);
+  const paypalUrl = useMemo(() => `${PAYPAL_ME_BASE}/${amount}?locale.x=en_US`, [amount]);
+
+  const createOrder = useCallback(async () => {
+    const payload = {
+      amount: amount.toFixed(2),
+      currency: PAYPAL_CURRENCY,
+      intent: "CAPTURE",
+      description: `AheadTerra Consultation | ${ref}`,
+      metadata: {
+        product: "consultation",
+        source,
+        ref,
+      },
+    };
+
+    if (typeof window !== "undefined") {
+      payload.returnUrl = window.location.href;
+      payload.cancelUrl = window.location.href;
+    }
+
+    const response = await fetch(`${API}/api/paypal/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const raw = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok || !data?.id) {
+      throw new Error(data?.error || `Unable to create PayPal order (HTTP ${response.status}).`);
+    }
+
+    return data.id;
+  }, [amount, ref, source]);
+
+  const captureOrder = useCallback(async (orderId) => {
+    const response = await fetch(`${API}/api/paypal/order/${orderId}/capture`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        metadata: {
+          product: "consultation",
+          source,
+          ref,
+        },
+      }),
+    });
+
+    const raw = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok || !data) {
+      throw new Error(data?.error || `Unable to capture PayPal order (HTTP ${response.status}).`);
+    }
+
+    return data;
+  }, [ref, source]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      window.location.href = paypalUrl;
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [paypalUrl]);
+    if (!PAYPAL_SDK_URL) {
+      setPaypalError("PayPal is not configured yet. Missing client ID.");
+      return;
+    }
+
+    const scriptId = "paypal-checkout-sdk-script";
+    const existingScript = document.getElementById(scriptId);
+    if (existingScript) {
+      if (window.paypal?.Buttons) {
+        setPaypalReady(true);
+      }
+      return;
+    }
+
+    setIsLoadingPaypal(true);
+    const script = document.createElement("script");
+    script.id = scriptId;
+    script.src = PAYPAL_SDK_URL + (PAYPAL_MODE === "sandbox" ? "&debug=true" : "");
+    script.async = true;
+    script.onload = () => {
+      setPaypalReady(true);
+      setIsLoadingPaypal(false);
+    };
+    script.onerror = () => {
+      setPaypalError("Failed to load PayPal checkout. Please refresh and try again.");
+      setIsLoadingPaypal(false);
+    };
+    document.body.appendChild(script);
+
+    return () => {
+      script.onload = null;
+      script.onerror = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!paypalReady || !paypalContainerRef.current) return;
+    const paypal = window.paypal;
+    if (!paypal?.Buttons) {
+      setPaypalError("PayPal checkout did not initialize correctly.");
+      return;
+    }
+
+    setPaypalError("");
+    paypalContainerRef.current.innerHTML = "";
+
+    const buttons = paypal
+      .Buttons({
+        style: {
+          layout: "vertical",
+          color: "gold",
+          shape: "rect",
+          label: "paypal",
+        },
+        createOrder: () =>
+          createOrder().catch((error) => {
+            setPaypalError(error.message || "Unable to create PayPal order.");
+            throw error;
+          }),
+        onApprove: async (data) => {
+          setPaypalError("");
+          setIsCapturingPayment(true);
+          try {
+            await captureOrder(data.orderID);
+            window.location.assign(`/pay/success?ref=${encodeURIComponent(ref)}&source=${encodeURIComponent(source)}`);
+          } catch (error) {
+            setPaypalError(error.message || "Payment approval failed. Please try again.");
+          } finally {
+            setIsCapturingPayment(false);
+          }
+        },
+        onCancel: () => {
+          setPaypalError("PayPal checkout was cancelled. You can retry anytime.");
+        },
+        onError: () => {
+          setPaypalError("PayPal encountered an issue. Please refresh and retry.");
+        },
+      })
+      .render(paypalContainerRef.current);
+
+    return () => {
+      if (typeof buttons?.close === "function") {
+        buttons.close();
+      }
+    };
+  }, [paypalReady, createOrder, captureOrder, ref, source]);
 
   return (
     <main
@@ -64,6 +225,20 @@ export default function PaypalPaymentRedirectPage() {
         <p style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: 13 }}>
           Payment Ref: {ref} | Source: {source}
         </p>
+        <h1 style={{ margin: "0 0 8px", fontSize: 24 }}>Pay with PayPal Checkout</h1>
+        {isLoadingPaypal ? (
+          <p style={{ margin: "0 0 12px", color: "#cbd5e1" }}>Loading secure PayPal checkout...</p>
+        ) : null}
+        {isCapturingPayment ? (
+          <p style={{ margin: "0 0 12px", color: "#cbd5e1" }}>Confirming your payment...</p>
+        ) : null}
+        {paypalError ? (
+          <p style={{ margin: "0 0 12px", color: "#fca5a5", fontSize: 13 }}>{paypalError}</p>
+        ) : null}
+        <div ref={paypalContainerRef} style={{ minHeight: 44 }} />
+        <p style={{ margin: "12px 0 8px", color: "#94a3b8", fontSize: 13 }}>
+          Backup option if checkout does not load:
+        </p>
         <a
           href={paypalUrl}
           style={{
@@ -71,12 +246,12 @@ export default function PaypalPaymentRedirectPage() {
             background: "#2563eb",
             color: "#ffffff",
             textDecoration: "none",
-            fontWeight: 800,
+            fontWeight: 700,
             borderRadius: 999,
-            padding: "12px 20px",
+            padding: "10px 16px",
           }}
         >
-          Open PayPal Now
+          Open PayPal.Me backup
         </a>
       </section>
     </main>
