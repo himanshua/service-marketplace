@@ -419,6 +419,17 @@ export default function CheckoutPage() {
               <a href="/cancellation-policy" style={{ color: "#0f4aa2", fontWeight: 700 }}>
                 Cancellation Policy
               </a>
+              ,
+              {" "}
+              <a href="/business-compliance" style={{ color: "#0f4aa2", fontWeight: 700 }}>
+                Business & GST
+              </a>
+              {" "}
+              and
+              {" "}
+              <a href="/service-disclaimer" style={{ color: "#0f4aa2", fontWeight: 700 }}>
+                Service Disclaimer
+              </a>
               . Source: {source}
             </p>
             <p style={{ margin: "6px 0 0", color: "#0f172a", fontSize: 12, fontWeight: 700 }}>
