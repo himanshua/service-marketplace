@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FaPaypal, FaCreditCard } from "react-icons/fa";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
@@ -344,7 +345,9 @@ export default function CheckoutPage() {
                   background: "#eff6ff",
                 }}
               >
-                <span style={{ color: "#1e3a8a", fontWeight: 700 }}>PayPal Checkout</span>
+                <span style={{ color: "#1e3a8a", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <FaPaypal size={17} /> PayPal Checkout
+                </span>
               </div>
 
               <button
@@ -359,9 +362,13 @@ export default function CheckoutPage() {
                   padding: "12px 14px",
                   borderRadius: 10,
                   cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
                 }}
               >
-                Pay with PayPal {dualAmountLabel}
+                <FaPaypal size={17} /> Pay with PayPal {dualAmountLabel}
               </button>
 
               <div
@@ -374,7 +381,9 @@ export default function CheckoutPage() {
                   background: "#f8fafc",
                 }}
               >
-                <span style={{ color: "#0f172a", fontWeight: 700 }}>Credit/Debit Cards (USD)</span>
+                <span style={{ color: "#0f172a", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <FaCreditCard size={16} /> Credit/Debit Cards (USD)
+                </span>
               </div>
 
               <button
@@ -390,8 +399,13 @@ export default function CheckoutPage() {
                   padding: "12px 14px",
                   borderRadius: 10,
                   cursor: !razorpayReady || isPayingByCard ? "not-allowed" : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
                 }}
               >
+                <FaCreditCard size={16} />
                 {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${dualAmountLabel}`}
               </button>
             </div>
