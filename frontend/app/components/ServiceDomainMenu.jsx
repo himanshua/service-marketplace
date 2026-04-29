@@ -76,6 +76,8 @@ const SERVICE_DOMAINS = [
       { label: "Security Services", href: "https://security.aheadterra.com/security" },
       { label: "Standards", href: "https://security.aheadterra.com/standards" },
       { label: "Privacy Policy", href: "https://security.aheadterra.com/privacy" },
+      { label: "Refund Policy", href: "https://security.aheadterra.com/refund-policy" },
+      { label: "Cancellation Policy", href: "https://security.aheadterra.com/cancellation-policy" },
       { label: "Terms & Conditions", href: "https://security.aheadterra.com/terms" },
     ],
   },

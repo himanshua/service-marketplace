@@ -69,6 +69,8 @@ export default function NavBar() {
         { label: "Security Services", href: "/security" },
         { label: "Standards", href: "/standards" },
         { label: "Privacy Policy", href: "/privacy" },
+        { label: "Refund Policy", href: "/refund-policy" },
+        { label: "Cancellation Policy", href: "/cancellation-policy" },
         { label: "Terms & Conditions", href: "/terms" },
       ],
     },

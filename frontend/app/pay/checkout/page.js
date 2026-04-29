@@ -403,7 +403,23 @@ export default function CheckoutPage() {
             </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
-              By clicking Pay, you agree to terms and payment policy. Source: {source}
+              By clicking Pay, you agree to
+              {" "}
+              <a href="/terms" style={{ color: "#0f4aa2", fontWeight: 700 }}>
+                Terms
+              </a>
+              ,
+              {" "}
+              <a href="/refund-policy" style={{ color: "#0f4aa2", fontWeight: 700 }}>
+                Refund Policy
+              </a>
+              {" "}
+              and
+              {" "}
+              <a href="/cancellation-policy" style={{ color: "#0f4aa2", fontWeight: 700 }}>
+                Cancellation Policy
+              </a>
+              . Source: {source}
             </p>
             <p style={{ margin: "6px 0 0", color: "#0f172a", fontSize: 12, fontWeight: 700 }}>
               Safe and secure payment
