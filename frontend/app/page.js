@@ -18,15 +18,27 @@ const COUNTRY_TO_CURRENCY = {
   US: "USD",
   CA: "CAD",
   GB: "GBP",
+  CH: "CHF",
+  BR: "BRL",
+  MX: "MXN",
+  ZA: "ZAR",
   AU: "AUD",
   NZ: "NZD",
   SG: "SGD",
+  MY: "MYR",
+  TH: "THB",
+  ID: "IDR",
+  PH: "PHP",
+  VN: "VND",
   AE: "AED",
   SA: "SAR",
   QA: "QAR",
   OM: "OMR",
   KW: "KWD",
   BH: "BHD",
+  EG: "EGP",
+  TR: "TRY",
+  IL: "ILS",
   EU: "EUR",
   DE: "EUR",
   FR: "EUR",
@@ -42,7 +54,23 @@ const COUNTRY_TO_CURRENCY = {
   LU: "EUR",
   CY: "EUR",
   MT: "EUR",
+  NO: "NOK",
+  SE: "SEK",
+  DK: "DKK",
+  PL: "PLN",
+  CZ: "CZK",
+  HU: "HUF",
+  RO: "RON",
+  BG: "BGN",
   JP: "JPY",
+  KR: "KRW",
+  CN: "CNY",
+  HK: "HKD",
+  TW: "TWD",
+  AR: "ARS",
+  CL: "CLP",
+  CO: "COP",
+  PE: "PEN",
 };
 
 const USD_TO_CURRENCY_FALLBACK = {
@@ -54,13 +82,41 @@ const USD_TO_CURRENCY_FALLBACK = {
   AUD: 1.53,
   NZD: 1.67,
   SGD: 1.35,
+  CHF: 0.91,
+  BRL: 5.07,
+  MXN: 17.1,
+  ZAR: 18.5,
+  MYR: 4.72,
+  THB: 36.7,
+  IDR: 16200,
+  PHP: 57.5,
+  VND: 25400,
   AED: 3.67,
   SAR: 3.75,
   QAR: 3.64,
   OMR: 0.38,
   KWD: 0.31,
   BHD: 0.38,
+  EGP: 48.5,
+  TRY: 32.4,
+  ILS: 3.7,
+  NOK: 10.8,
+  SEK: 10.7,
+  DKK: 6.9,
+  PLN: 3.97,
+  CZK: 23.3,
+  HUF: 361,
+  RON: 4.58,
+  BGN: 1.8,
   JPY: 155,
+  KRW: 1380,
+  CNY: 7.24,
+  HKD: 7.82,
+  TWD: 32.3,
+  ARS: 880,
+  CLP: 950,
+  COP: 3900,
+  PEN: 3.72,
 };
 
 async function getUsdToCurrencyRates() {
@@ -254,7 +310,7 @@ export default async function Home() {
   const offers = offerCatalog.map((offer) => {
     const basePrice = formatUsdBase(offer.priceUsd);
     const localPrice = formatFromUsd(offer.priceUsd, currency, usdToCurrencyRates);
-    const displayPrice = `${basePrice} (~${localPrice})`;
+    const displayPrice = currency === "USD" ? basePrice : `${basePrice} (~${localPrice})`;
     return {
       ...offer,
       price: displayPrice,
@@ -506,12 +562,12 @@ export default async function Home() {
           }}
         >
           <p style={{ margin: 0, color: "#7c2d12", fontSize: 14 }}>
-            Not ready to book? Send "START" on WhatsApp to get <strong>{discountUsd} off (~{discountAmount})</strong> your first paid
+            Not ready to book? Send "START" on WhatsApp to get <strong>{currency === "USD" ? `${discountUsd} off` : `${discountUsd} off (~${discountAmount})`}</strong> your first paid
             consultation.
           </p>
           <a
             href={buildWaLink(
-              `START - I want ${discountUsd} off (~${discountAmount}) on my first paid consultation. Please guide me. Source: home_offer_discount_start`
+              `START - I want ${currency === "USD" ? `${discountUsd} off` : `${discountUsd} off (~${discountAmount})`} on my first paid consultation. Please guide me. Source: home_offer_discount_start`
             )}
             target="_blank"
             rel="noopener noreferrer"
