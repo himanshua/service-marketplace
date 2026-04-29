@@ -527,7 +527,7 @@ export default async function Home() {
               whiteSpace: "nowrap",
             }}
           >
-            Claim Rs 100 Off
+            Claim {discountUsd} Off (~{discountAmount})
           </a>
         </div>
       </section>
