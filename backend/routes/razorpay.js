@@ -24,18 +24,24 @@ router.post("/order", async (req, res) => {
       return res.status(503).json({ error: "Razorpay is not configured on server." });
     }
 
-    const { amountInr, ref, source, title } = req.body || {};
-    const parsedAmount = Number(amountInr);
+    const { amount, currency, ref, source, title } = req.body || {};
+    const parsedAmount = Number(amount);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       return res.status(400).json({ error: "Invalid amount for Razorpay order." });
     }
 
-    const amountPaise = Math.round(parsedAmount * 100);
+    const normalizedCurrency = String(currency || "USD").toUpperCase();
+    const supportedCurrencies = new Set(["USD", "INR", "EUR", "GBP", "AED", "CAD", "SGD"]);
+    if (!supportedCurrencies.has(normalizedCurrency)) {
+      return res.status(400).json({ error: `Unsupported currency: ${normalizedCurrency}` });
+    }
+
+    const amountMinorUnit = Math.round(parsedAmount * 100);
     const safeReceipt = String(ref || `AT-${Date.now()}`).slice(0, 40);
 
     const order = await client.orders.create({
-      amount: amountPaise,
-      currency: "INR",
+      amount: amountMinorUnit,
+      currency: normalizedCurrency,
       receipt: safeReceipt,
       notes: {
         ref: String(ref || "AT-UNKNOWN"),

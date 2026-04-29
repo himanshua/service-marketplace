@@ -96,10 +96,7 @@ export default function CheckoutPage() {
   const packageAmount = useMemo(() => amountUsd * rate, [amountUsd, rate]);
   const serviceFee = useMemo(() => amountUsd * 0.125 * rate, [amountUsd, rate]);
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
-  const totalInr = useMemo(() => {
-    const inrRate = usdToCurrency.INR || USD_TO_CURRENCY_FALLBACK.INR;
-    return (amountUsd + amountUsd * 0.125) * inrRate;
-  }, [amountUsd, usdToCurrency]);
+  const totalUsd = useMemo(() => amountUsd + amountUsd * 0.125, [amountUsd]);
 
   const paypalHref = useMemo(
     () => `/pay/paypal?amount=${amountUsd}&ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}`,
@@ -151,7 +148,8 @@ export default function CheckoutPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          amountInr: Number(totalInr.toFixed(2)),
+          amount: Number(totalUsd.toFixed(2)),
+          currency: "USD",
           ref: orderRef,
           source,
           title: serviceTitle,
@@ -167,7 +165,7 @@ export default function CheckoutPage() {
         key: orderPayload.keyId || RAZORPAY_KEY_ID,
         order_id: orderPayload.id,
         amount: orderPayload.amount,
-        currency: orderPayload.currency || "INR",
+        currency: orderPayload.currency || "USD",
         name: "AheadTerra",
         description: `${serviceTitle} | ${orderRef}`,
         notes: {
@@ -215,7 +213,7 @@ export default function CheckoutPage() {
       setCardError(error.message || "Unable to start card payment right now.");
       setIsPayingByCard(false);
     }
-  }, [orderRef, razorpayReady, serviceTitle, source, totalInr]);
+  }, [orderRef, razorpayReady, serviceTitle, source, totalUsd]);
 
   return (
     <main
@@ -356,7 +354,7 @@ export default function CheckoutPage() {
                   background: "#f8fafc",
                 }}
               >
-                <span style={{ color: "#0f172a", fontWeight: 700 }}>Credit/Debit Cards + India Wallets</span>
+                <span style={{ color: "#0f172a", fontWeight: 700 }}>Credit/Debit Cards (USD)</span>
                 <span style={{ color: "#166534", fontSize: 12, fontWeight: 700 }}>Available now</span>
               </div>
             </div>
@@ -376,7 +374,7 @@ export default function CheckoutPage() {
                 cursor: !razorpayReady || isPayingByCard ? "not-allowed" : "pointer",
               }}
             >
-              {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${formatMoney(totalInr, "INR")}`}
+              {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${formatMoney(totalUsd, "USD")}`}
             </button>
 
             {cardError ? (
@@ -401,7 +399,7 @@ export default function CheckoutPage() {
             </button>
 
             <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
-              Card checkout is optimized for domestic India payments. Use PayPal as backup for international payments.
+              Card checkout charges in USD. International cards are supported after Razorpay international activation.
             </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
@@ -411,7 +409,7 @@ export default function CheckoutPage() {
               Safe and secure payment
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Method: Cards (live), PayPal (backup) | Currency: {CURRENCY_SYMBOL[currency] ? currency : "USD"}
+              Method: Cards (live), PayPal (backup) | Card charge currency: USD
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
               This card flow uses Razorpay secure checkout with card-only method selection.
