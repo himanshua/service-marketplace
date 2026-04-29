@@ -311,10 +311,30 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
         <label style={{ display: "grid", gap: 4, gridColumn: "1 / -1" }}>
           <span style={{ color: "#7c2d12", fontSize: 13 }}>Your Question *</span>
+          <p
+            style={{
+              margin: "0 0 2px",
+              color: "#9a3412",
+              fontSize: 12,
+              lineHeight: 1.5,
+              background: "#fff7ed",
+              border: "1px solid #fed7aa",
+              borderRadius: 8,
+              padding: "8px 10px",
+              whiteSpace: "pre-line",
+            }}
+          >
+            {`Write clearly in 3 steps:
+1. What is your main concern?
+2. What outcome do you want?
+3. By when do you want this outcome?`}
+          </p>
           <textarea
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Write your main question clearly"
+            placeholder={`1. Main concern: (example: career growth)
+2. Desired outcome: (example: promotion or better job)
+3. Timeline: (example: within 3 months)`}
             rows={4}
             style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086", resize: "vertical" }}
           />
