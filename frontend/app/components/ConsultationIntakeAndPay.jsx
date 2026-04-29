@@ -10,6 +10,10 @@ const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
 
 export default function ConsultationIntakeAndPay({ offers }) {
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
+  const [budgetRange, setBudgetRange] = useState("not_sure");
+  const [needType, setNeedType] = useState("not_sure");
+  const [trustedStyle, setTrustedStyle] = useState("not_sure");
+  const [customNeed, setCustomNeed] = useState("");
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
@@ -20,6 +24,27 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const selectedOffer = useMemo(
     () => offers.find((offer) => offer.source === selectedSource) || offers[0],
     [offers, selectedSource]
+  );
+
+  const suggestedSource = useMemo(() => {
+    if (trustedStyle === "tarot") return "home_offer_quick_reading";
+    if (trustedStyle === "kp_numerology") return "home_offer_career_money";
+    if (trustedStyle === "vedic") return "home_offer_marriage_timing";
+
+    if (needType === "love") return "home_offer_quick_reading";
+    if (needType === "career" || needType === "money") return "home_offer_career_money";
+    if (needType === "life_path") return "home_offer_marriage_timing";
+
+    if (budgetRange === "low") return "home_offer_quick_reading";
+    if (budgetRange === "mid") return "home_offer_career_money";
+    if (budgetRange === "high") return "home_offer_marriage_timing";
+
+    return "";
+  }, [trustedStyle, needType, budgetRange]);
+
+  const suggestedOffer = useMemo(
+    () => offers.find((offer) => offer.source === suggestedSource) || null,
+    [offers, suggestedSource]
   );
 
   useEffect(() => {
@@ -43,10 +68,14 @@ export default function ConsultationIntakeAndPay({ offers }) {
       `Birth Time: ${birthTime || "Not provided"}`,
       `Birth Place: ${birthPlace || "Not provided"}`,
       `Question: ${question || "Not provided"}`,
+      `Budget Range: ${budgetRange}`,
+      `Need Type: ${needType}`,
+      `Trusted Style: ${trustedStyle}`,
+      `Custom Need: ${customNeed || "Not provided"}`,
       `Payment Ref: ${paymentRef}`,
       `Source: ${selectedOffer?.source || "homepage_intake"}`,
     ].join("\n");
-  }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, paymentRef]);
+  }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, budgetRange, needType, trustedStyle, customNeed, paymentRef]);
 
   const checkoutHref = `/pay/checkout?amount=${selectedOffer?.priceUsd || 21}&ref=${encodeURIComponent(
     paymentRef
@@ -91,6 +120,100 @@ export default function ConsultationIntakeAndPay({ offers }) {
       <p style={{ margin: "0 0 10px", color: "#9a3412", fontSize: 14 }}>
         Click one package below. The payment amount updates automatically.
       </p>
+
+      <div
+        style={{
+          marginBottom: 12,
+          border: "1px solid #fed7aa",
+          borderRadius: 10,
+          background: "#fff7ed",
+          padding: 10,
+        }}
+      >
+        <p style={{ margin: "0 0 8px", color: "#7c2d12", fontWeight: 700 }}>
+          Custom preference (optional): tell your budget and what you need
+        </p>
+        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+          <label style={{ display: "grid", gap: 4 }}>
+            <span style={{ color: "#7c2d12", fontSize: 13 }}>Your budget</span>
+            <select
+              value={budgetRange}
+              onChange={(event) => setBudgetRange(event.target.value)}
+              style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            >
+              <option value="not_sure">Not sure yet</option>
+              <option value="low">Up to $25</option>
+              <option value="mid">$26 to $60</option>
+              <option value="high">$61 to $120</option>
+            </select>
+          </label>
+
+          <label style={{ display: "grid", gap: 4 }}>
+            <span style={{ color: "#7c2d12", fontSize: 13 }}>What do you need help with?</span>
+            <select
+              value={needType}
+              onChange={(event) => setNeedType(event.target.value)}
+              style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            >
+              <option value="not_sure">Not sure yet</option>
+              <option value="love">Love / Relationship</option>
+              <option value="career">Career</option>
+              <option value="money">Finance / Money</option>
+              <option value="life_path">Success / Life Path</option>
+              <option value="travel">Travel / Foreign settlement</option>
+            </select>
+          </label>
+
+          <label style={{ display: "grid", gap: 4 }}>
+            <span style={{ color: "#7c2d12", fontSize: 13 }}>Choose what you trust most</span>
+            <select
+              value={trustedStyle}
+              onChange={(event) => setTrustedStyle(event.target.value)}
+              style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            >
+              <option value="not_sure">Not sure yet</option>
+              <option value="tarot">Tarot</option>
+              <option value="kp_numerology">KP Horary + Numerology</option>
+              <option value="vedic">Vedic Astrology</option>
+              <option value="blend">Blend of all methods</option>
+            </select>
+          </label>
+        </div>
+
+        <label style={{ display: "grid", gap: 4, marginTop: 8 }}>
+          <span style={{ color: "#7c2d12", fontSize: 13 }}>Custom note (optional)</span>
+          <textarea
+            value={customNeed}
+            onChange={(event) => setCustomNeed(event.target.value)}
+            placeholder="Type your exact need, expectations, or deadline"
+            rows={2}
+            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086", resize: "vertical" }}
+          />
+        </label>
+
+        {suggestedOffer ? (
+          <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <p style={{ margin: 0, color: "#7c2d12", fontSize: 13 }}>
+              Suggested package: <strong>{suggestedOffer.title}</strong> ({suggestedOffer.price})
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedSource(suggestedOffer.source)}
+              style={{
+                border: "1px solid #c87f33",
+                background: "#fff",
+                color: "#7c2d12",
+                fontWeight: 700,
+                borderRadius: 8,
+                padding: "7px 10px",
+                cursor: "pointer",
+              }}
+            >
+              Apply suggestion
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       <div
         style={{

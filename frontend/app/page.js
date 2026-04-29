@@ -110,9 +110,9 @@ function formatUsdBase(amountUsd) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
+  title: "Tarot, KP Horary, Numerology, Vedic Astrology Readings | AheadTerra",
   description:
-    "Book premium astrology packages with clear best-fit topics: 3-Card Starter for love/relationship and quick travel checks, 5-Card Advanced for career/finance and deeper travel settlement checks, and 9-Card Master for success/life path and overall life reading.",
+    "Choose your trusted style: Tarot-focused, KP Horary + Numerology-focused, or Vedic Astrology-focused reading packages. Share your budget, topic, and preference to get the best-fit consultation.",
   alternates: {
     canonical: "/",
   },
@@ -121,6 +121,11 @@ export const metadata = {
     "Himanshu Tiwari",
     "Terra Enterprises",
     "astrology reading packages",
+    "tarot reading online",
+    "kp horary reading",
+    "numerology consultation",
+    "vedic astrology consultation",
+    "choose astrology method",
     "3 card astrology reading",
     "5 card astrology reading",
     "9 card astrology reading",
@@ -141,8 +146,8 @@ export const metadata = {
     "online astrology consultation",
   ],
   openGraph: {
-    title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
-    description: "Choose 3-card, 5-card, or 9-card readings based on your topic: love, career, finance, travel, success, or full life path.",
+    title: "Tarot, KP Horary, Numerology, Vedic Astrology Readings | AheadTerra",
+    description: "Choose what you trust most and book a focused reading: Tarot, KP Horary + Numerology, or Vedic Astrology.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -157,8 +162,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "3-Card, 5-Card, 9-Card Astrology Packages | AheadTerra",
-    description: "Best-for mapping included: love, career, finance, travel, success/life path, and overall life reading.",
+    title: "Tarot, KP Horary, Numerology, Vedic Astrology Readings | AheadTerra",
+    description: "Choose what you trust most and get a reading aligned to your budget and life goals.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
   },
   robots: {
@@ -179,11 +184,11 @@ export default async function Home() {
 
   const offerCatalog = [
     {
-      title: "3-Card Starter Reading",
+    title: "Tarot-Focused Clarity Reading",
       priceUsd: 21,
-      bestFor: "Love / Relationship, Travel / Foreign Settlement (quick check)",
+    bestFor: "Love / Relationship, emotional clarity, and quick yes/no direction",
       detail: `1. 3 cards
-2. KP Horary (3 numbers)
+  2. Tarot-focused interpretation for your priority concern
 3. Birth chart review: D1, D9, D10
 4. Transits: Jupiter, Sun, Saturn
 5. Vimshottari dasha
@@ -191,16 +196,16 @@ export default async function Home() {
 7. 3 Jaimini Karakas
 8. 3-page report
 9. 1 revision`,
-      cta: "Book Quick Clarity",
-      messageTemplate: "Hi, I want to book the 3-Card Starter Reading",
+    cta: "Book Tarot Reading",
+    messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
       image: "/images/reading.jpg",
-      imageAlt: "Quick one-question astrology reading",
+    imageAlt: "Tarot focused clarity reading",
     },
     {
-      title: "5-Card Advanced Reading",
+    title: "KP Horary + Numerology Precision Reading",
       priceUsd: 51,
-      bestFor: "Career, Finance / Money, Travel / Foreign Settlement (deep check)",
+    bestFor: "Career, finance/money, and decision-heavy situations",
       detail: `1. 5 cards
 2. KP Horary (5 numbers)
 3. Birth chart review: D1, D2, D7, D9, D10
@@ -210,16 +215,16 @@ export default async function Home() {
 7. 5 Jaimini Karakas
 8. 5-page report
 9. 2 revisions`,
-      cta: "Book Career and Finance",
-      messageTemplate: "Hi, I want to book the 5-Card Advanced Reading",
+    cta: "Book KP + Numerology",
+    messageTemplate: "Hi, I want to book the KP Horary + Numerology Precision Reading",
       source: "home_offer_career_money",
       image: "/images/Himanshu-Tiwari.jpg",
-      imageAlt: "Career and finance astrology consultation",
+    imageAlt: "KP Horary and numerology precision reading",
     },
     {
-      title: "9-Card Master Reading",
+    title: "Vedic Astrology Deep Blueprint Reading",
       priceUsd: 101,
-      bestFor: "Success / Life Path, Overall Life Reading",
+    bestFor: "Success/life path, overall life reading, and long-term planning",
       detail: `1. 9 cards
 2. KP Horary (10 numbers)
 3. Full divisional review: D1 to D10
@@ -229,11 +234,11 @@ export default async function Home() {
 7. All key Jaimini Karakas (7 to 8)
 8. 10 page detailed report
 9. 3 revisions`,
-      cta: "Book Love and Relationship",
-      messageTemplate: "Hi, I want to book the 9-Card Master Reading",
+    cta: "Book Vedic Deep Reading",
+    messageTemplate: "Hi, I want to book the Vedic Astrology Deep Blueprint Reading",
       source: "home_offer_marriage_timing",
       image: "/images/Ganesha.jpeg",
-      imageAlt: "Love and relationship deep reading with spiritual guidance",
+    imageAlt: "Vedic astrology deep blueprint reading",
     },
   ];
 
@@ -284,14 +289,32 @@ export default async function Home() {
   const topicFaqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: topicRecommendations.map((item) => ({
-      "@type": "Question",
-      name: `What is the best card reading for ${item.topic}?`,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: `${item.bestReading} is best for ${item.topic}.`,
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "Which reading style should I choose?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Choose what you trust most: Tarot, KP Horary + Numerology, or Vedic Astrology. You can also share your budget and topic to get a best-fit recommendation.",
+        },
       },
-    })),
+      {
+        "@type": "Question",
+        name: "What is best for career and finance decisions?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "The KP Horary + Numerology Precision Reading is best for career and finance decision-heavy situations.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "What is best for life path and long-term planning?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "The Vedic Astrology Deep Blueprint Reading is best for overall life direction and long-term planning.",
+        },
+      },
+    ],
   };
 
   return (
@@ -338,6 +361,22 @@ export default async function Home() {
         <p style={{ margin: "0 0 14px", color: "#7c2d12", lineHeight: 1.6 }}>
           Choose one starter consultation and book on WhatsApp.
         </p>
+        <div
+          style={{
+            marginBottom: 14,
+            background: "#fff",
+            border: "1px solid #fed7aa",
+            borderRadius: 10,
+            padding: "10px 12px",
+          }}
+        >
+          <p style={{ margin: "0 0 6px", color: "#7c2d12", fontWeight: 700 }}>
+            Key theme for your answer: Tarot • KP Horary • Numerology • Vedic Astrology
+          </p>
+          <p style={{ margin: 0, color: "#9a3412", fontSize: 14 }}>
+            Choose what you trust most. We align your reading style to your concern and budget.
+          </p>
+        </div>
 
         <div
           style={{
