@@ -137,7 +137,11 @@ async function getUsdToCurrencyRates() {
   }
 }
 
-function getVisitorCurrency() {
+function getVisitorCurrency(searchParams) {
+  const testCountry = String(searchParams?.testCountry || "").toUpperCase();
+  if (testCountry && COUNTRY_TO_CURRENCY[testCountry]) {
+    return COUNTRY_TO_CURRENCY[testCountry];
+  }
   const requestHeaders = headers();
   const country = (requestHeaders.get("x-vercel-ip-country") || "").toUpperCase();
   return COUNTRY_TO_CURRENCY[country] || "USD";
@@ -228,8 +232,8 @@ export const metadata = {
   }
 };
 
-export default async function Home() {
-  const currency = getVisitorCurrency();
+export default async function Home({ searchParams }) {
+  const currency = getVisitorCurrency(searchParams);
   const usdToCurrencyRates = await getUsdToCurrencyRates();
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
