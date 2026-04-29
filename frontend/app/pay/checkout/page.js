@@ -97,6 +97,12 @@ export default function CheckoutPage() {
   const serviceFee = useMemo(() => amountUsd * 0.125 * rate, [amountUsd, rate]);
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
   const totalUsd = useMemo(() => amountUsd + amountUsd * 0.125, [amountUsd]);
+  const dualAmountLabel = useMemo(() => {
+    if (currency === "USD") {
+      return formatMoney(totalUsd, "USD");
+    }
+    return `${formatMoney(totalUsd, "USD")} (~${formatMoney(total, currency)})`;
+  }, [currency, total, totalUsd]);
 
   const paypalHref = useMemo(
     () => `/pay/paypal?amount=${amountUsd}&ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}`,
@@ -386,11 +392,11 @@ export default function CheckoutPage() {
                   cursor: !razorpayReady || isPayingByCard ? "not-allowed" : "pointer",
                 }}
               >
-                {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${formatMoney(totalUsd, "USD")}`}
+                {isPayingByCard ? "Opening secure card checkout..." : `Pay by Card ${dualAmountLabel}`}
               </button>
             </div>
 
-            {cardError ? (
+              Pay with PayPal {dualAmountLabel}
               <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{cardError}</p>
             ) : null}
 
