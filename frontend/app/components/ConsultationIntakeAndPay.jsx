@@ -149,9 +149,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
         background: "#fff",
       }}
     >
-      <h3 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Step 1: Select one package + add your details</h3>
+      <h3 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Step 1: Select One Package</h3>
       <p style={{ margin: "0 0 10px", color: "#9a3412", fontSize: 14 }}>
-        Pick one of 3 packages below. Or choose your preference and apply the suggested package.
+        Pick one of 3 packages below first. This section uses full-width package cards so selection is clear.
       </p>
 
       <div
@@ -164,8 +164,68 @@ export default function ConsultationIntakeAndPay({ offers }) {
         }}
       >
         <p style={{ margin: 0, color: "#9a3412", fontSize: 13, fontWeight: 800 }}>
-          Clearly choose one package now. Then continue to payment.
+          Clearly choose one package now. Or Make Your Own in the next section.
         </p>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: 10,
+          marginBottom: 12,
+        }}
+      >
+        {offers.map((offer) => {
+          const theme = offerThemeBySource[offer.source] || {
+            accent: "#7c2d12",
+            soft: "#fff",
+            border: "#fed7aa",
+            badge: "#7c2d12",
+          };
+          const isSelected = selectedOffer?.source === offer.source;
+          return (
+            <button
+              key={offer.source}
+              type="button"
+              onClick={() => setSelectedSource(offer.source)}
+              style={{
+                textAlign: "left",
+                border: isSelected ? `2px solid ${theme.accent}` : `1px solid ${theme.border}`,
+                background: isSelected ? theme.soft : "#fff",
+                borderRadius: 10,
+                padding: "10px",
+                cursor: "pointer",
+                boxShadow: isSelected ? "0 8px 20px rgba(15, 23, 42, 0.14)" : "none",
+              }}
+            >
+              <span
+                style={{
+                  display: "inline-block",
+                  marginBottom: 6,
+                  background: theme.badge,
+                  color: "#fff",
+                  fontSize: 11,
+                  fontWeight: 800,
+                  padding: "3px 7px",
+                  borderRadius: 999,
+                }}
+              >
+                {isSelected ? "SELECTED PACKAGE" : "PACKAGE OPTION"}
+              </span>
+              <p style={{ margin: "0 0 4px", color: "#111827", fontWeight: 800, fontSize: 14 }}>{offer.title}</p>
+              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 14 }}>{offer.price}</p>
+              {offer.bestFor ? (
+                <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 700, fontSize: 12 }}>
+                  Best for: {offer.bestFor}
+                </p>
+              ) : null}
+              <p style={{ margin: 0, color: "#374151", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
+                {offer.detail}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       <div
@@ -177,8 +237,11 @@ export default function ConsultationIntakeAndPay({ offers }) {
           padding: 10,
         }}
       >
-        <p style={{ margin: "0 0 8px", color: "#7c2d12", fontWeight: 700 }}>
-          Custom preference (optional): tell your budget and what you need
+        <p style={{ margin: "0 0 8px", color: "#7c2d12", fontWeight: 800 }}>
+          Or Make Your Own (Optional)
+        </p>
+        <p style={{ margin: "0 0 8px", color: "#9a3412", fontSize: 13 }}>
+          Share your budget and need. We will suggest the best package, then you can apply it instantly.
         </p>
         <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
           <label style={{ display: "grid", gap: 4 }}>
@@ -262,65 +325,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
         ) : null}
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 10,
-          marginBottom: 12,
-        }}
-      >
-        {offers.map((offer) => {
-          const theme = offerThemeBySource[offer.source] || {
-            accent: "#7c2d12",
-            soft: "#fff",
-            border: "#fed7aa",
-            badge: "#7c2d12",
-          };
-          const isSelected = selectedOffer?.source === offer.source;
-          return (
-            <button
-              key={offer.source}
-              type="button"
-              onClick={() => setSelectedSource(offer.source)}
-              style={{
-                textAlign: "left",
-                border: isSelected ? `2px solid ${theme.accent}` : `1px solid ${theme.border}`,
-                background: isSelected ? theme.soft : "#fff",
-                borderRadius: 10,
-                padding: "10px",
-                cursor: "pointer",
-                boxShadow: isSelected ? "0 8px 20px rgba(15, 23, 42, 0.14)" : "none",
-              }}
-            >
-              <span
-                style={{
-                  display: "inline-block",
-                  marginBottom: 6,
-                  background: theme.badge,
-                  color: "#fff",
-                  fontSize: 11,
-                  fontWeight: 800,
-                  padding: "3px 7px",
-                  borderRadius: 999,
-                }}
-              >
-                {isSelected ? "SELECTED PACKAGE" : "PACKAGE OPTION"}
-              </span>
-              <p style={{ margin: "0 0 4px", color: "#111827", fontWeight: 800, fontSize: 14 }}>{offer.title}</p>
-              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 14 }}>{offer.price}</p>
-              {offer.bestFor ? (
-                <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 700, fontSize: 12 }}>
-                  Best for: {offer.bestFor}
-                </p>
-              ) : null}
-              <p style={{ margin: 0, color: "#374151", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
-                {offer.detail}
-              </p>
-            </button>
-          );
-        })}
-      </div>
+      <h4 style={{ margin: "6px 0 8px", color: "#7c2d12", fontSize: 16 }}>Step 2: Add Your Birth Details + Question</h4>
 
       <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         <label style={{ display: "grid", gap: 4 }}>
@@ -411,7 +416,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
             cursor: "pointer",
           }}
         >
-          Step 2: Continue to Secure Checkout ({selectedOffer?.price})
+          Step 3: Continue to Secure Checkout ({selectedOffer?.price})
         </button>
 
         <a

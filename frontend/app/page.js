@@ -632,7 +632,7 @@ export default async function Home({ searchParams }) {
             Option A: Tarot-focused | Option B: KP Horary + Numerology | Option C: Vedic Deep Blueprint
           </p>
           <p style={{ margin: "6px 0 0", color: "#7c2d12", fontSize: 13, fontWeight: 700 }}>
-            Or Make Your Own Package using custom preference below.
+            Or Make Your Own Package below.
           </p>
         </div>
         <div
