@@ -611,10 +611,7 @@ export default async function Home({ searchParams }) {
         >
           START HERE
         </p>
-        <h2 style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 24 }}>Choose 1 of 3 Consultation Packages</h2>
-        <p style={{ margin: "0 0 14px", color: "#7c2d12", lineHeight: 1.6 }}>
-          Clear start: pick one package below, or use custom preference to build your own fit.
-        </p>
+        <h2 style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 24 }}>Choose 1 of 3 Packages</h2>
 
         <div
           style={{
@@ -625,30 +622,8 @@ export default async function Home({ searchParams }) {
             padding: "10px 12px",
           }}
         >
-          <p style={{ margin: "0 0 4px", color: "#9a3412", fontWeight: 800, fontSize: 15 }}>
-            Clearly Select One Package
-          </p>
-          <p style={{ margin: 0, color: "#7c2d12", fontSize: 13 }}>
-            Option A: Tarot-focused | Option B: KP Horary + Numerology | Option C: Vedic Deep Blueprint
-          </p>
-          <p style={{ margin: "6px 0 0", color: "#7c2d12", fontSize: 13, fontWeight: 700 }}>
-            Or Make Your Own Package below.
-          </p>
-        </div>
-        <div
-          style={{
-            marginBottom: 14,
-            background: "#fff",
-            border: "1px solid #fed7aa",
-            borderRadius: 10,
-            padding: "10px 12px",
-          }}
-        >
-          <p style={{ margin: "0 0 6px", color: "#7c2d12", fontWeight: 700 }}>
-            Key theme for your answer: Tarot • KP Horary • Numerology • Vedic Astrology
-          </p>
-          <p style={{ margin: 0, color: "#9a3412", fontSize: 14 }}>
-            Choose what you trust most. We align your reading style to your concern and budget.
+          <p style={{ margin: 0, color: "#9a3412", fontWeight: 800, fontSize: 15 }}>
+            Select one package, or make your own below.
           </p>
         </div>
 
@@ -662,7 +637,7 @@ export default async function Home({ searchParams }) {
           }}
         >
           <p style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 14, fontWeight: 700 }}>
-            Share this 3-package menu:
+            Share packages:
           </p>
           <UniversalShareBar
             shareChoices={homeShareChoices}
