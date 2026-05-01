@@ -572,7 +572,7 @@ export default async function Home({ searchParams }) {
   };
 
   return (
-    <main className="home-main" style={{ maxWidth: 980, margin: "28px auto", padding: "0 14px" }}>
+    <main className="home-main" style={{ maxWidth: 1320, margin: "28px auto", padding: "0 14px" }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(consultationOffersJsonLd) }}
@@ -634,7 +634,7 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
             gap: 12,
           }}
         >
@@ -776,6 +776,56 @@ Custom note (optional)`}
             >
               Make Your Own
             </span>
+          </article>
+
+          <article
+            style={{
+              background: "#fffbeb",
+              border: "2px solid #fcd34d",
+              borderRadius: 12,
+              padding: 12,
+              boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: 8,
+                background: "#b45309",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 12,
+                padding: "4px 8px",
+                borderRadius: 999,
+              }}
+            >
+              SMART MATCH
+            </div>
+            <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>SUGGEST YOUR PACKAGE</h3>
+            <p style={{ margin: "0 0 8px", color: "#92400e", fontWeight: 800, fontSize: 15 }}>
+              Not sure what to pick?
+            </p>
+            <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
+              Share your concern and budget, and get an instant recommendation from our side.
+            </p>
+            <a
+              href={buildWaLink("Hi, please suggest the best package for me based on my concern and budget. Source: home_offer_suggest_package")}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "inline-block",
+                textDecoration: "none",
+                background: "#b45309",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 14,
+                padding: "10px 14px",
+                borderRadius: 9,
+              }}
+            >
+              Suggest My Package
+            </a>
           </article>
         </div>
 
