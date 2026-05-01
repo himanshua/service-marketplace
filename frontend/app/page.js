@@ -1,6 +1,7 @@
 import ServiceDomainMenu from "./components/ServiceDomainMenu";
 import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
 import UniversalShareBar from "./components/UniversalShareBar";
+import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
@@ -875,6 +876,8 @@ export default async function Home({ searchParams }) {
               Suggest My Package
             </a>
           </article>
+
+          <MostAskedQuestionsCard waBaseUrl={whatsappBaseUrl} />
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />
