@@ -763,11 +763,9 @@ What do you need help with?
 Choose what you trust most
 Custom note (optional)`}
             </p>
-            <a
-              href="#consultation-custom"
+            <span
               style={{
                 display: "inline-block",
-                textDecoration: "none",
                 background: "#0f766e",
                 color: "#fff",
                 fontWeight: 800,
@@ -776,8 +774,8 @@ Custom note (optional)`}
                 borderRadius: 9,
               }}
             >
-              Open Make Your Own
-            </a>
+              Make Your Own
+            </span>
           </article>
         </div>
 
