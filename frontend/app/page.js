@@ -611,7 +611,7 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
             gap: 12,
           }}
         >
@@ -878,7 +878,7 @@ export default async function Home({ searchParams }) {
             </a>
           </article>
 
-          <MostAskedQuestionsCard waBaseUrl={whatsappBaseUrl} />
+          <MostAskedQuestionsCard />
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />

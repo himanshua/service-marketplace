@@ -13,7 +13,7 @@ const MOST_ASKED_QUESTIONS = [
   "Is this the right time to move abroad?",
 ];
 
-export default function MostAskedQuestionsCard({ waBaseUrl }) {
+export default function MostAskedQuestionsCard() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
   const [soundOn, setSoundOn] = useState(true);
@@ -38,10 +38,6 @@ export default function MostAskedQuestionsCard({ waBaseUrl }) {
     [currentIndex]
   );
 
-  const waHref = `${waBaseUrl}?text=${encodeURIComponent(
-    `Hi, I want guidance on this question: ${currentQuestion} Source: home_offer_most_asked`
-  )}`;
-
   return (
     <article
       style={{
@@ -65,7 +61,7 @@ export default function MostAskedQuestionsCard({ waBaseUrl }) {
           borderRadius: 999,
         }}
       >
-        MOST ASKED
+        CHOOSE PACKAGE
       </div>
 
       <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>What's bothering you most? ✨</h3>
@@ -95,44 +91,22 @@ export default function MostAskedQuestionsCard({ waBaseUrl }) {
         Ask this now, or wait {countdown} seconds for the next idea.
       </p>
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <a
-          href="#consultation-full-name"
-          style={{
-            textDecoration: "none",
-            background: "#fff",
-            color: "#7e22ce",
-            border: "1px solid #d8b4fe",
-            fontWeight: 800,
-            fontSize: 13,
-            padding: "8px 10px",
-            borderRadius: 9,
-          }}
-        >
-          📝 Ask on Terra form
-        </a>
-        <a
-          href={waHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            textDecoration: "none",
-            background: "#7e22ce",
-            color: "#fff",
-            fontWeight: 800,
-            fontSize: 13,
-            padding: "8px 10px",
-            borderRadius: 9,
-          }}
-        >
-          💬 Ask via WhatsApp
-        </a>
-      </div>
-
-      <p style={{ margin: "0 0 6px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
-      <p style={{ margin: 0, color: "#6b21a8", fontSize: 12 }}>
-        Auto-rotates every 4 seconds.
-      </p>
+      <p style={{ margin: "0 0 10px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
+      <a
+        href={`/?offer=${encodeURIComponent("home_offer_most_asked")}#consultation-full-name`}
+        style={{
+          display: "inline-block",
+          textDecoration: "none",
+          background: "#7e22ce",
+          color: "#fff",
+          fontWeight: 800,
+          fontSize: 14,
+          padding: "10px 14px",
+          borderRadius: 9,
+        }}
+      >
+        Choose This Package
+      </a>
     </article>
   );
 }
