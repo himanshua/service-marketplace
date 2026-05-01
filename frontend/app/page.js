@@ -491,6 +491,30 @@ export default async function Home({ searchParams }) {
     };
   });
 
+  const offerThemeBySource = {
+    home_offer_quick_reading: {
+      accent: "#ec4899",
+      panel: "#fff0f6",
+      badge: "#be185d",
+      button: "#be185d",
+      border: "#f9a8d4",
+    },
+    home_offer_career_money: {
+      accent: "#2563eb",
+      panel: "#eff6ff",
+      badge: "#1d4ed8",
+      button: "#1d4ed8",
+      border: "#93c5fd",
+    },
+    home_offer_marriage_timing: {
+      accent: "#0f766e",
+      panel: "#ecfeff",
+      badge: "#0f766e",
+      button: "#0f766e",
+      border: "#67e8f9",
+    },
+  };
+
   const discountUsd = formatUsdBase(5);
   const hasDiscountLocalRate = Number.isFinite(usdToCurrencyRates[currency]) && usdToCurrencyRates[currency] > 0;
   const discountAmount = hasDiscountLocalRate ? formatFromUsd(5, currency, usdToCurrencyRates) : null;
@@ -587,10 +611,30 @@ export default async function Home({ searchParams }) {
         >
           START HERE
         </p>
-        <h2 style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 24 }}>Book a Paid Consultation Today</h2>
+        <h2 style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 24 }}>Choose 1 of 3 Consultation Packages</h2>
         <p style={{ margin: "0 0 14px", color: "#7c2d12", lineHeight: 1.6 }}>
-          Choose one starter consultation and book on WhatsApp.
+          Clear start: pick one package below, or use custom preference to build your own fit.
         </p>
+
+        <div
+          style={{
+            marginBottom: 14,
+            border: "2px solid #fb923c",
+            background: "linear-gradient(135deg, #fff 0%, #fff7ed 100%)",
+            borderRadius: 12,
+            padding: "10px 12px",
+          }}
+        >
+          <p style={{ margin: "0 0 4px", color: "#9a3412", fontWeight: 800, fontSize: 15 }}>
+            Clearly Select One Package
+          </p>
+          <p style={{ margin: 0, color: "#7c2d12", fontSize: 13 }}>
+            Option A: Tarot-focused | Option B: KP Horary + Numerology | Option C: Vedic Deep Blueprint
+          </p>
+          <p style={{ margin: "6px 0 0", color: "#7c2d12", fontSize: 13, fontWeight: 700 }}>
+            Or Make Your Own Package using custom preference below.
+          </p>
+        </div>
         <div
           style={{
             marginBottom: 14,
@@ -618,7 +662,7 @@ export default async function Home({ searchParams }) {
           }}
         >
           <p style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 14, fontWeight: 700 }}>
-            Share these consultation packages:
+            Share this 3-package menu:
           </p>
           <UniversalShareBar
             shareChoices={homeShareChoices}
@@ -634,25 +678,47 @@ export default async function Home({ searchParams }) {
             gap: 12,
           }}
         >
-          {offers.map((offer) => (
+          {offers.map((offer) => {
+            const theme = offerThemeBySource[offer.source] || {
+              accent: "#1d4ed8",
+              panel: "#fff",
+              badge: "#1d4ed8",
+              button: "#1d4ed8",
+              border: "#cbd5e1",
+            };
+            return (
             <article
               key={offer.title}
               style={{
-                background: "#fff",
-                border: "1px solid #fed7aa",
+                background: theme.panel,
+                border: `2px solid ${theme.border}`,
                 borderRadius: 12,
                 padding: 12,
-                boxShadow: "0 8px 24px rgba(124, 45, 18, 0.08)",
+                boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
                 overflow: "hidden",
               }}
             >
+              <div
+                style={{
+                  display: "inline-block",
+                  marginBottom: 8,
+                  background: theme.badge,
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  padding: "4px 8px",
+                  borderRadius: 999,
+                }}
+              >
+                CHOOSE PACKAGE
+              </div>
               <div
                 style={{
                   position: "relative",
                   borderRadius: 10,
                   overflow: "hidden",
                   marginBottom: 10,
-                  border: "1px solid #fed7aa",
+                  border: `1px solid ${theme.border}`,
                 }}
               >
                 <img
@@ -674,12 +740,12 @@ export default async function Home({ searchParams }) {
                   }}
                 />
               </div>
-              <h3 style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 17 }}>{offer.title}</h3>
-              <p style={{ margin: "0 0 8px", color: "#9a3412", fontWeight: 700 }}>{offer.price}</p>
-              <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 13, fontWeight: 700 }}>
+              <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 17 }}>{offer.title}</h3>
+              <p style={{ margin: "0 0 8px", color: theme.accent, fontWeight: 800, fontSize: 16 }}>{offer.price}</p>
+              <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 13, fontWeight: 800 }}>
                 Best for: {offer.bestFor}
               </p>
-              <p style={{ margin: "0 0 12px", color: "#7c2d12", fontSize: 14, whiteSpace: "pre-line", lineHeight: 1.5 }}>
+              <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 14, whiteSpace: "pre-line", lineHeight: 1.5 }}>
                 {offer.detail}
               </p>
               <a
@@ -687,18 +753,18 @@ export default async function Home({ searchParams }) {
                 style={{
                   display: "inline-block",
                   textDecoration: "none",
-                  background: "#1d4ed8",
+                  background: theme.button,
                   color: "#fff",
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: 14,
-                  padding: "10px 12px",
+                  padding: "10px 14px",
                   borderRadius: 9,
                 }}
               >
-                Select This Package
+                Choose This Package
               </a>
             </article>
-          ))}
+          )})}
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />

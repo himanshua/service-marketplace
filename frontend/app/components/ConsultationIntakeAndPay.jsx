@@ -9,6 +9,27 @@ const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
   : DEFAULT_WHATSAPP_BASE_URL;
 
 export default function ConsultationIntakeAndPay({ offers }) {
+  const offerThemeBySource = {
+    home_offer_quick_reading: {
+      accent: "#be185d",
+      soft: "#fff0f6",
+      border: "#f9a8d4",
+      badge: "#be185d",
+    },
+    home_offer_career_money: {
+      accent: "#1d4ed8",
+      soft: "#eff6ff",
+      border: "#93c5fd",
+      badge: "#1d4ed8",
+    },
+    home_offer_marriage_timing: {
+      accent: "#0f766e",
+      soft: "#ecfeff",
+      border: "#67e8f9",
+      badge: "#0f766e",
+    },
+  };
+
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
   const [budgetRange, setBudgetRange] = useState("not_sure");
   const [needType, setNeedType] = useState("not_sure");
@@ -128,10 +149,24 @@ export default function ConsultationIntakeAndPay({ offers }) {
         background: "#fff",
       }}
     >
-      <h3 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Step 1: Choose package + add your details</h3>
+      <h3 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Step 1: Select one package + add your details</h3>
       <p style={{ margin: "0 0 10px", color: "#9a3412", fontSize: 14 }}>
-        Click one package below. The payment amount updates automatically.
+        Pick one of 3 packages below. Or choose your preference and apply the suggested package.
       </p>
+
+      <div
+        style={{
+          marginBottom: 12,
+          border: "2px solid #fb923c",
+          borderRadius: 10,
+          background: "linear-gradient(135deg, #fff 0%, #fff7ed 100%)",
+          padding: "8px 10px",
+        }}
+      >
+        <p style={{ margin: 0, color: "#9a3412", fontSize: 13, fontWeight: 800 }}>
+          Clearly choose one package now. Then continue to payment.
+        </p>
+      </div>
 
       <div
         style={{
@@ -236,6 +271,12 @@ export default function ConsultationIntakeAndPay({ offers }) {
         }}
       >
         {offers.map((offer) => {
+          const theme = offerThemeBySource[offer.source] || {
+            accent: "#7c2d12",
+            soft: "#fff",
+            border: "#fed7aa",
+            badge: "#7c2d12",
+          };
           const isSelected = selectedOffer?.source === offer.source;
           return (
             <button
@@ -244,21 +285,36 @@ export default function ConsultationIntakeAndPay({ offers }) {
               onClick={() => setSelectedSource(offer.source)}
               style={{
                 textAlign: "left",
-                border: isSelected ? "2px solid #ea580c" : "1px solid #fed7aa",
-                background: isSelected ? "#fff7ed" : "#fff",
+                border: isSelected ? `2px solid ${theme.accent}` : `1px solid ${theme.border}`,
+                background: isSelected ? theme.soft : "#fff",
                 borderRadius: 10,
                 padding: "10px",
                 cursor: "pointer",
+                boxShadow: isSelected ? "0 8px 20px rgba(15, 23, 42, 0.14)" : "none",
               }}
             >
-              <p style={{ margin: "0 0 4px", color: "#7c2d12", fontWeight: 700, fontSize: 14 }}>{offer.title}</p>
-              <p style={{ margin: "0 0 6px", color: "#9a3412", fontWeight: 700, fontSize: 14 }}>{offer.price}</p>
+              <span
+                style={{
+                  display: "inline-block",
+                  marginBottom: 6,
+                  background: theme.badge,
+                  color: "#fff",
+                  fontSize: 11,
+                  fontWeight: 800,
+                  padding: "3px 7px",
+                  borderRadius: 999,
+                }}
+              >
+                {isSelected ? "SELECTED PACKAGE" : "PACKAGE OPTION"}
+              </span>
+              <p style={{ margin: "0 0 4px", color: "#111827", fontWeight: 800, fontSize: 14 }}>{offer.title}</p>
+              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 14 }}>{offer.price}</p>
               {offer.bestFor ? (
                 <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 700, fontSize: 12 }}>
                   Best for: {offer.bestFor}
                 </p>
               ) : null}
-              <p style={{ margin: 0, color: "#7c2d12", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
+              <p style={{ margin: 0, color: "#374151", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
                 {offer.detail}
               </p>
             </button>
