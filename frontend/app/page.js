@@ -725,6 +725,60 @@ export default async function Home({ searchParams }) {
               </a>
             </article>
           )})}
+
+          <article
+            style={{
+              background: "#ecfeff",
+              border: "2px solid #67e8f9",
+              borderRadius: 12,
+              padding: 12,
+              boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: 8,
+                background: "#0f766e",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 12,
+                padding: "4px 8px",
+                borderRadius: 999,
+              }}
+            >
+              MAKE YOUR OWN
+            </div>
+            <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
+            <p style={{ margin: "0 0 8px", color: "#0f766e", fontWeight: 800, fontSize: 15 }}>
+              Your need, your budget, your style.
+            </p>
+            <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
+              We suggest the best fit instantly.
+            </p>
+            <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 13, whiteSpace: "pre-line", lineHeight: 1.5 }}>
+              {`Your budget
+What do you need help with?
+Choose what you trust most
+Custom note (optional)`}
+            </p>
+            <a
+              href="#consultation-custom"
+              style={{
+                display: "inline-block",
+                textDecoration: "none",
+                background: "#0f766e",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 14,
+                padding: "10px 14px",
+                borderRadius: 9,
+              }}
+            >
+              Open Make Your Own
+            </a>
+          </article>
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />
