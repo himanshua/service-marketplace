@@ -13,7 +13,7 @@ const TURNSTILE_ENFORCEMENT_MODE = String(process.env.VISITOR_TURNSTILE_ENFORCEM
 const VISITOR_POST_WINDOW_MS = 60 * 1000;
 const VISITOR_POST_LIMIT_PER_IP = 90;
 const visitorPostRateMap = new Map();
-const VISITOR_DEVICE_COOLDOWN_MS = Number(process.env.VISITOR_DEVICE_COOLDOWN_MS || 6 * 60 * 60 * 1000);
+const VISITOR_DEVICE_COOLDOWN_MS = Number(process.env.VISITOR_DEVICE_COOLDOWN_MS || 30 * 60 * 1000);
 
 function normalizeDeviceId(value) {
   const s = asTrimmedString(value);
@@ -1119,28 +1119,49 @@ export async function GET(request) {
       }
     }
 
-    // Unique today (dedupe by location key within today's window, from recent)
-    let uniqueToday = 0;
-    try {
-      const seenToday = new Set();
-      for (const v of recent) {
-        const created = v?.createdAt ? new Date(v.createdAt) : null;
-        if (!created) continue;
-        if (created < startOfDay || created > endOfDay) continue;
-        const postalNorm = normalizePostal(v?.postal);
-        const localityNorm = normalizeCityRegionCountry(v?.locality);
-        const cityNorm = normalizeCityRegionCountry(v?.city);
-        const regionNorm = normalizeCityRegionCountry(v?.region);
-        const countryNorm = normalizeCityRegionCountry(v?.country);
-        const key = `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
-        if (key === ":::::") continue;
-        if (seenToday.has(key)) continue;
-        seenToday.add(key);
-        uniqueToday += 1;
-      }
-    } catch {
-      uniqueToday = 0;
-    }
+    // Unique today based on device identity, closer to analytics visitor semantics.
+    const uniqueToday = await col
+      .find(
+        { ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } },
+        {
+          projection: {
+            deviceId: 1,
+            deviceFingerprint: 1,
+            ip: 1,
+            userAgent: 1,
+            platform: 1,
+            timezone: 1,
+          },
+        }
+      )
+      .sort({ createdAt: -1 })
+      .limit(5000)
+      .toArray()
+      .then((rows) => {
+        const ids = new Set();
+        for (const row of Array.isArray(rows) ? rows : []) {
+          const fingerprint = asTrimmedString(row?.deviceFingerprint).toLowerCase();
+          if (fingerprint) {
+            ids.add(`fp:${fingerprint}`);
+            continue;
+          }
+
+          const normalizedId = normalizeDeviceId(row?.deviceId);
+          if (normalizedId) {
+            ids.add(`id:${normalizedId}`);
+            continue;
+          }
+
+          const ip = asTrimmedString(row?.ip).toLowerCase();
+          const ua = asTrimmedString(row?.userAgent).toLowerCase();
+          const platform = asTrimmedString(row?.platform).toLowerCase();
+          const timezone = asTrimmedString(row?.timezone).toLowerCase();
+          const fallback = `${ip}|${ua}|${platform}|${timezone}`;
+          if (fallback !== "|||") ids.add(`fp:${fallback}`);
+        }
+        return ids.size;
+      })
+      .catch(() => 0);
 
     const response = {
       visitors: rawRecent || unique,
