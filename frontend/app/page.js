@@ -611,21 +611,9 @@ export default async function Home({ searchParams }) {
         >
           START HERE
         </p>
-        <h2 style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 24 }}>Choose 1 of 3 Packages</h2>
-
-        <div
-          style={{
-            marginBottom: 14,
-            border: "2px solid #fb923c",
-            background: "linear-gradient(135deg, #fff 0%, #fff7ed 100%)",
-            borderRadius: 12,
-            padding: "10px 12px",
-          }}
-        >
-          <p style={{ margin: 0, color: "#9a3412", fontWeight: 800, fontSize: 15 }}>
-            Select one package, or make your own below.
-          </p>
-        </div>
+        <h2 style={{ margin: "0 0 14px", color: "#7c2d12", fontSize: 24 }}>
+          Choose 1 of 3 Packages - select one package, or make your own below.
+        </h2>
 
         <div
           style={{
@@ -636,9 +624,6 @@ export default async function Home({ searchParams }) {
             borderRadius: 10,
           }}
         >
-          <p style={{ margin: "0 0 8px", color: "#7c2d12", fontSize: 14, fontWeight: 700 }}>
-            Share packages:
-          </p>
           <UniversalShareBar
             shareChoices={homeShareChoices}
             shareImages={homeShareItems}
