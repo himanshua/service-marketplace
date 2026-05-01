@@ -824,23 +824,24 @@ export default async function Home({ searchParams }) {
             <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
               <label style={{ display: "grid", gap: 4 }}>
                 <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
-                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
+                <select defaultValue="21_50" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
+                  <option value="21_50">$21 to $50</option>
+                  <option value="51_100">$51 to $100</option>
+                  <option value="101_200">$101 to $200</option>
+                  <option value="201_plus">$201+</option>
                   <option value="not_sure">Not sure yet</option>
-                  <option value="low">Up to $25</option>
-                  <option value="mid">$26 to $60</option>
-                  <option value="high">$61 to $120</option>
                 </select>
               </label>
               <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>What do you need help with?</span>
-                <input
-                  type="text"
-                  placeholder="Career, love, finance, travel..."
-                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}
+                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Tell us exactly what package/forecast you want</span>
+                <textarea
+                  rows={2}
+                  placeholder="Example: I need a next 12 months business forecast with clear monthly guidance"
+                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d", resize: "vertical" }}
                 />
               </label>
               <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Choose what you trust most</span>
+                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Preferred method (optional)</span>
                 <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
                   <option value="not_sure">Not sure yet</option>
                   <option value="tarot">Tarot</option>
