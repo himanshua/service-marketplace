@@ -2,6 +2,7 @@ import ServiceDomainMenu from "./components/ServiceDomainMenu";
 import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
 import UniversalShareBar from "./components/UniversalShareBar";
 import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
+import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
@@ -597,7 +598,7 @@ export default async function Home({ searchParams }) {
         }}
       >
         <h2 style={{ margin: "0 0 14px", color: "#7c2d12", fontSize: 24 }}>
-          START HERE: Choose 1 of 3 Packages, or Make Your Own.
+          START HERE: Choose Any One Package, or Make Your Own.
         </h2>
 
         <div style={{ marginBottom: 14 }}>
@@ -790,93 +791,7 @@ export default async function Home({ searchParams }) {
             </a>
           </article>
 
-          <article
-            style={{
-              background: "#fffbeb",
-              border: "2px solid #fcd34d",
-              borderRadius: 12,
-              padding: 12,
-              boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                display: "inline-block",
-                marginBottom: 8,
-                background: "#b45309",
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: 12,
-                padding: "4px 8px",
-                borderRadius: 999,
-              }}
-            >
-              SMART MATCH
-            </div>
-            <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>SUGGEST YOUR PACKAGE</h3>
-            <p style={{ margin: "0 0 8px", color: "#92400e", fontWeight: 800, fontSize: 15 }}>
-              Not sure what to pick?
-            </p>
-            <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
-              Share your concern and budget, and get an instant recommendation from our side.
-            </p>
-            <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
-                <select defaultValue="21_50" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
-                  <option value="21_50">$21 to $50</option>
-                  <option value="51_100">$51 to $100</option>
-                  <option value="101_200">$101 to $200</option>
-                  <option value="201_plus">$201+</option>
-                  <option value="not_sure">Not sure yet</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Tell us exactly what package/forecast you want</span>
-                <textarea
-                  rows={2}
-                  placeholder="Example: I need a next 12 months business forecast with clear monthly guidance"
-                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d", resize: "vertical" }}
-                />
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Preferred method (optional)</span>
-                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
-                  <option value="not_sure">Not sure yet</option>
-                  <option value="tarot">Tarot</option>
-                  <option value="kp_numerology">KP Horary + Numerology</option>
-                  <option value="vedic">Vedic Astrology</option>
-                  <option value="blend">Blend of all methods</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Custom note (optional)</span>
-                <textarea
-                  rows={2}
-                  placeholder="Any context to help us suggest the best package"
-                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d", resize: "vertical" }}
-                />
-              </label>
-            </div>
-            <a
-              href={buildWaLink("Hi, please suggest the best package for me based on my concern and budget. Source: home_offer_suggest_package")}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: "inline-block",
-                textDecoration: "none",
-                background: "#b45309",
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: 14,
-                padding: "10px 14px",
-                borderRadius: 9,
-              }}
-            >
-              Suggest My Package
-            </a>
-          </article>
+          <SuggestYourPackageCard />
 
           <MostAskedQuestionsCard />
         </div>

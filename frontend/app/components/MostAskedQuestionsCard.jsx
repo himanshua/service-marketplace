@@ -38,6 +38,14 @@ export default function MostAskedQuestionsCard() {
     [currentIndex]
   );
 
+  const buildChooseHref = (questionText) => {
+    const params = new URLSearchParams();
+    params.set("offer", "home_offer_quick_reading");
+    params.set("source", "home_offer_most_asked");
+    params.set("question", questionText);
+    return `/?${params.toString()}#consultation-full-name`;
+  };
+
   return (
     <article
       style={{
@@ -90,10 +98,26 @@ export default function MostAskedQuestionsCard() {
       <p style={{ margin: "0 0 8px", color: "#6b21a8", fontSize: 13 }}>
         Ask this now, or wait {countdown} seconds for the next idea.
       </p>
+      <a
+        href={buildChooseHref(currentQuestion)}
+        style={{
+          display: "inline-block",
+          marginBottom: 10,
+          textDecoration: "none",
+          background: "#7e22ce",
+          color: "#fff",
+          fontWeight: 800,
+          fontSize: 14,
+          padding: "10px 14px",
+          borderRadius: 9,
+        }}
+      >
+        Choose This Package
+      </a>
 
       <p style={{ margin: "0 0 10px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
       <a
-        href={`/?offer=${encodeURIComponent("home_offer_most_asked")}#consultation-full-name`}
+        href={buildChooseHref(nextQuestion)}
         style={{
           display: "inline-block",
           textDecoration: "none",

@@ -10,6 +10,7 @@ const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
 
 export default function ConsultationIntakeAndPay({ offers }) {
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
+  const [hasExplicitOfferSelection, setHasExplicitOfferSelection] = useState(false);
   const fullNameInputRef = useRef(null);
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -26,9 +27,19 @@ export default function ConsultationIntakeAndPay({ offers }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
     const preselectedOffer = params.get("offer") || "";
-    if (!preselectedOffer) return;
-    const found = offers.find((offer) => offer.source === preselectedOffer);
-    if (found) setSelectedSource(found.source);
+    const prefilledQuestion = params.get("question") || "";
+
+    if (preselectedOffer) {
+      const found = offers.find((offer) => offer.source === preselectedOffer);
+      if (found) {
+        setSelectedSource(found.source);
+        setHasExplicitOfferSelection(true);
+      }
+    }
+
+    if (prefilledQuestion) {
+      setQuestion(prefilledQuestion);
+    }
   }, [offers]);
 
   useEffect(() => {
@@ -99,22 +110,24 @@ export default function ConsultationIntakeAndPay({ offers }) {
         background: "#fff",
       }}
     >
-      <div
-        style={{
-          marginBottom: 12,
-          border: "2px solid #fb923c",
-          borderRadius: 10,
-          background: "linear-gradient(135deg, #fff 0%, #fff7ed 100%)",
-          padding: "10px 12px",
-        }}
-      >
-        <p style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 13, fontWeight: 700 }}>
-          Selected package
-        </p>
-        <p style={{ margin: 0, color: "#9a3412", fontSize: 15, fontWeight: 800 }}>
-          {selectedOffer?.title} ({selectedOffer?.price})
-        </p>
-      </div>
+      {hasExplicitOfferSelection ? (
+        <div
+          style={{
+            marginBottom: 12,
+            border: "2px solid #fb923c",
+            borderRadius: 10,
+            background: "linear-gradient(135deg, #fff 0%, #fff7ed 100%)",
+            padding: "10px 12px",
+          }}
+        >
+          <p style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 13, fontWeight: 700 }}>
+            Selected package
+          </p>
+          <p style={{ margin: 0, color: "#9a3412", fontSize: 15, fontWeight: 800 }}>
+            {selectedOffer?.title} ({selectedOffer?.price})
+          </p>
+        </div>
+      ) : null}
 
       <h4 style={{ margin: "6px 0 8px", color: "#7c2d12", fontSize: 16 }}>Add Your Birth Details + Question</h4>
 
