@@ -340,13 +340,19 @@ function formatUsdBase(amountUsd) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Online Astrology Consultation: Tarot, KP Horary, Numerology, Vedic | AheadTerra",
+  title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
   description:
-    "Book an online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology experts. Choose a package or request a custom forecast for love, career, marriage, money, and life path guidance.",
+    "Get clear online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology. Book fixed packages or request a custom 3, 6, or 12 month forecast for relationships, career, money, marriage, and life decisions.",
   alternates: {
     canonical: "/",
   },
   category: "Astrology Consultation Services",
+  creator: "AheadTerra",
+  publisher: "Terra Enterprises",
+  applicationName: "AheadTerra",
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+  },
   keywords: [
     "AheadTerra",
     "Himanshu Tiwari",
@@ -389,8 +395,8 @@ export const metadata = {
     "online astrology consultation",
   ],
   openGraph: {
-    title: "Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
-    description: "Choose Tarot, KP Horary + Numerology, or Vedic Astrology packages. Ask custom questions and get focused guidance for relationships, career growth, finance, and long-term life planning.",
+    title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
+    description: "Book Tarot, KP Horary + Numerology, and Vedic Astrology readings. Get custom forecasts and practical guidance for relationships, business, finance, and long-term life planning.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -406,9 +412,10 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AheadTerra: Online Astrology Consultation & Custom Forecasts",
-    description: "Book Tarot, KP Horary, Numerology, and Vedic Astrology consultation packages or request a custom forecast.",
+    title: "AheadTerra: Best Online Astrology Consultation & Custom Forecasts",
+    description: "Get online astrology guidance for love, marriage, career, money, and business with Tarot, KP Horary, Numerology, and Vedic Astrology.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
+    creator: "@aheadterra",
   },
   robots: {
     index: true,
@@ -591,6 +598,68 @@ export default async function Home({ searchParams }) {
           text: "The Vedic Astrology Deep Blueprint Reading is best for overall life direction and long-term planning.",
         },
       },
+      {
+        "@type": "Question",
+        name: "Can I request a custom 12-month forecast package?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Yes. You can submit your exact requirement and budget in the Suggest Your Package card to get a best-fit custom recommendation.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Do you offer online consultations for international clients?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Yes. AheadTerra serves clients worldwide with online consultations and multi-currency display for pricing guidance.",
+        },
+      },
+    ],
+  };
+
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "AheadTerra",
+    url: "https://aheadterra.com",
+    email: "himanshu@aheadterra.com",
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      telephone: "+91-9336254564",
+      areaServed: "Worldwide",
+      availableLanguage: ["English", "Hindi"],
+    },
+  };
+
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "AheadTerra",
+    url: "https://aheadterra.com",
+    inLanguage: "en",
+    publisher: {
+      "@type": "Organization",
+      name: "AheadTerra",
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: "https://aheadterra.com/",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Online Astrology Consultation",
+        item: "https://aheadterra.com/#consultation-intake",
+      },
     ],
   };
 
@@ -603,6 +672,18 @@ export default async function Home({ searchParams }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(topicFaqJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <h1 style={{ marginBottom: 8 }}>AheadTerra</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
@@ -876,6 +957,30 @@ export default async function Home({ searchParams }) {
             Claim {discountUsd} Off (~{discountAmount})
           </a>
         </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 24px",
+          padding: "16px",
+          borderRadius: 14,
+          background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)",
+          border: "1px solid #c7d2fe",
+        }}
+      >
+        <h2 style={{ margin: "0 0 8px", color: "#1e1b4b", fontSize: 24 }}>
+          Online Astrology Consultation for Love, Marriage, Career, Money and Business Forecast
+        </h2>
+        <p style={{ margin: "0 0 10px", color: "#312e81", lineHeight: 1.6 }}>
+          AheadTerra helps you choose the right astrology method for your exact problem: Tarot for fast clarity, KP Horary + Numerology for decision-heavy issues, and Vedic deep analysis for long-term planning.
+          If your need is specific, submit a custom request like a 12-month business forecast, promotion timeline, marriage improvement guidance, or relationship decision support.
+        </p>
+        <p style={{ margin: "0 0 10px", color: "#312e81", lineHeight: 1.6 }}>
+          Our online consultation flow is designed for lead-to-conversion clarity: choose package, fill birth details and question, and complete secure checkout. International users can view USD with local currency estimates.
+        </p>
+        <p style={{ margin: 0, color: "#3730a3", fontWeight: 700 }}>
+          Most searched intents we cover: online astrologer for marriage, career astrology consultation, finance prediction reading, business forecast astrology, and personalized life path guidance.
+        </p>
       </section>
 
       <ServiceDomainMenu />
