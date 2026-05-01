@@ -48,7 +48,6 @@ const STATIC_ROUTES = [
   "/terms",
   "/privacy",
   "/how-to-order",
-  "/share",
   // App-only / utility routes intentionally excluded from sitemap:
   // - /login, /signup
   // - /chat
@@ -57,7 +56,8 @@ const STATIC_ROUTES = [
   // admin routes removed: not public/indexable1
 ];
 
-const EXCLUDED_ROUTE_PREFIXES = ["/admin"];
+const EXCLUDED_ROUTE_PREFIXES = ["/admin", "/pay", "/share", "/tarot/share"];
+const EXCLUDED_INDEX_ROUTES = new Set(["/createpage", "/services/create", "/login", "/signup", "/chat"]);
 const DEFAULT_IMAGE = "/images/himanshu-tiwari-og.jpg";
 
 const ROUTE_IMAGE_MAP = {
@@ -106,6 +106,9 @@ function shouldIncludeRoute(route) {
   if (EXCLUDED_ROUTE_PREFIXES.some((prefix) => route === prefix || route.startsWith(`${prefix}/`))) {
     return false;
   }
+  if (EXCLUDED_INDEX_ROUTES.has(route)) {
+    return false;
+  }
 
   const segments = route.split("/").filter(Boolean);
   if (segments.some((segment) => segment.startsWith("[") || segment.startsWith("(") || segment.startsWith("@"))) {
@@ -147,17 +150,6 @@ function readStaticAppRoutes() {
     return [];
   }
 }
-
-const SHARE_SLUGS = Object.keys(shareItems);
-
-const TAROT_SHARE_SLUGS = [
-  "love",
-  "career",
-  "wellness",
-  "destiny",
-  "focus",
-];
-
 
 function resolveUrl(pathname) {
   if (CANONICAL_ROUTE_URLS[pathname]) return CANONICAL_ROUTE_URLS[pathname];
@@ -232,22 +224,6 @@ export default function sitemap() {
     })
   );
 
-  const shareEntries = SHARE_SLUGS.map((slug) =>
-    buildEntry(`/share/${slug}`, {
-      priority: 0.55,
-      changeFrequency: "weekly",
-      lastModified: now,
-    })
-  );
-
-  const tarotShareEntries = TAROT_SHARE_SLUGS.map((slug) =>
-    buildEntry(`/tarot/share/${slug}`, {
-      priority: 0.55,
-      changeFrequency: "weekly",
-      lastModified: now,
-    })
-  );
-
   const tarotPageEntries = readNumberedRoutes("tarot").map((path) =>
     buildEntry(path, {
       priority: 0.5,
@@ -268,8 +244,6 @@ export default function sitemap() {
     ...discoveredEntries,
     ...staticEntries,
     ...rootNumberEntries,
-    ...shareEntries,
-    ...tarotShareEntries,
     ...tarotPageEntries,
     // admin/user detail entries intentionally omitted
   ];
