@@ -340,16 +340,29 @@ function formatUsdBase(amountUsd) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Tarot, KP Horary, Numerology, Vedic Astrology Readings | AheadTerra",
+  title: "Online Astrology Consultation: Tarot, KP Horary, Numerology, Vedic | AheadTerra",
   description:
-    "Choose your trusted style: Tarot-focused, KP Horary + Numerology-focused, or Vedic Astrology-focused reading packages. Share your budget, topic, and preference to get the best-fit consultation.",
+    "Book an online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology experts. Choose a package or request a custom forecast for love, career, marriage, money, and life path guidance.",
   alternates: {
     canonical: "/",
   },
+  category: "Astrology Consultation Services",
   keywords: [
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
+    "online astrology consultation",
+    "astrology consultation online India",
+    "best astrologer online",
+    "astrology prediction service",
+    "custom astrology package",
+    "business forecast astrology",
+    "12 month business forecast astrology",
+    "marriage prediction consultation",
+    "career prediction consultation",
+    "love relationship prediction",
+    "foreign settlement astrology",
+    "finance and money astrology",
     "astrology reading packages",
     "tarot reading online",
     "kp horary reading",
@@ -376,11 +389,12 @@ export const metadata = {
     "online astrology consultation",
   ],
   openGraph: {
-    title: "Tarot, KP Horary, Numerology, Vedic Astrology Readings | AheadTerra",
-    description: "Choose what you trust most and book a focused reading: Tarot, KP Horary + Numerology, or Vedic Astrology.",
+    title: "Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
+    description: "Choose Tarot, KP Horary + Numerology, or Vedic Astrology packages. Ask custom questions and get focused guidance for relationships, career growth, finance, and long-term life planning.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
+    locale: "en_US",
     images: [
       {
         url: "/images/Himanshu-Tiwari.png",
@@ -392,13 +406,20 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tarot, KP Horary, Numerology, Vedic Astrology Readings | AheadTerra",
-    description: "Choose what you trust most and get a reading aligned to your budget and life goals.",
+    title: "AheadTerra: Online Astrology Consultation & Custom Forecasts",
+    description: "Book Tarot, KP Horary, Numerology, and Vedic Astrology consultation packages or request a custom forecast.",
     images: ["/images/Himanshu-Tiwari1.jpg"],
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   }
 };
 
