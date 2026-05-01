@@ -583,7 +583,7 @@ export default async function Home({ searchParams }) {
       />
       <h1 style={{ marginBottom: 8 }}>AheadTerra</h1>
       <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-        Welcome to AheadTerra, a brand gateway by Terra Enterprises. Choose your service domain below.
+        Welcome to AheadTerra by Terra Enterprises. Start here: choose 1 of 3 packages, or make your own.
       </p>
 
       <section
@@ -595,35 +595,11 @@ export default async function Home({ searchParams }) {
           border: "1px solid #ffd8a8",
         }}
       >
-        <p
-          style={{
-            display: "inline-block",
-            margin: 0,
-            marginBottom: 10,
-            background: "#b54708",
-            color: "#fff",
-            fontSize: 12,
-            fontWeight: 700,
-            letterSpacing: 0.3,
-            padding: "4px 8px",
-            borderRadius: 999,
-          }}
-        >
-          START HERE
-        </p>
         <h2 style={{ margin: "0 0 14px", color: "#7c2d12", fontSize: 24 }}>
-          Choose 1 of 3 Packages - select one package, or make your own below.
+          START HERE: Choose 1 of 3 Packages, or Make Your Own.
         </h2>
 
-        <div
-          style={{
-            marginBottom: 14,
-            padding: "10px 12px",
-            background: "#fff",
-            border: "1px solid #fed7aa",
-            borderRadius: 10,
-          }}
-        >
+        <div style={{ marginBottom: 14 }}>
           <UniversalShareBar
             shareChoices={homeShareChoices}
             shareImages={homeShareItems}
@@ -757,15 +733,50 @@ export default async function Home({ searchParams }) {
             <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
               We suggest the best fit instantly.
             </p>
-            <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 13, whiteSpace: "pre-line", lineHeight: 1.5 }}>
-              {`Your budget
-What do you need help with?
-Choose what you trust most
-Custom note (optional)`}
-            </p>
-            <span
+            <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
+                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
+                  <option value="not_sure">Not sure yet</option>
+                  <option value="low">Up to $25</option>
+                  <option value="mid">$26 to $60</option>
+                  <option value="high">$61 to $120</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>What do you need help with?</span>
+                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
+                  <option value="not_sure">Not sure yet</option>
+                  <option value="love">Love / Relationship</option>
+                  <option value="career">Career</option>
+                  <option value="money">Finance / Money</option>
+                  <option value="life_path">Success / Life Path</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Choose what you trust most</span>
+                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
+                  <option value="not_sure">Not sure yet</option>
+                  <option value="tarot">Tarot</option>
+                  <option value="kp_numerology">KP Horary + Numerology</option>
+                  <option value="vedic">Vedic Astrology</option>
+                  <option value="blend">Blend of all methods</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Custom note (optional)</span>
+                <textarea
+                  rows={2}
+                  placeholder="Type your exact need, expectations, or deadline"
+                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9", resize: "vertical" }}
+                />
+              </label>
+            </div>
+            <a
+              href="#consultation-full-name"
               style={{
                 display: "inline-block",
+                textDecoration: "none",
                 background: "#0f766e",
                 color: "#fff",
                 fontWeight: 800,
@@ -775,7 +786,7 @@ Custom note (optional)`}
               }}
             >
               Make Your Own
-            </span>
+            </a>
           </article>
 
           <article
@@ -809,6 +820,43 @@ Custom note (optional)`}
             <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
               Share your concern and budget, and get an instant recommendation from our side.
             </p>
+            <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
+                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
+                  <option value="not_sure">Not sure yet</option>
+                  <option value="low">Up to $25</option>
+                  <option value="mid">$26 to $60</option>
+                  <option value="high">$61 to $120</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>What do you need help with?</span>
+                <input
+                  type="text"
+                  placeholder="Career, love, finance, travel..."
+                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}
+                />
+              </label>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Choose what you trust most</span>
+                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d" }}>
+                  <option value="not_sure">Not sure yet</option>
+                  <option value="tarot">Tarot</option>
+                  <option value="kp_numerology">KP Horary + Numerology</option>
+                  <option value="vedic">Vedic Astrology</option>
+                  <option value="blend">Blend of all methods</option>
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Custom note (optional)</span>
+                <textarea
+                  rows={2}
+                  placeholder="Any context to help us suggest the best package"
+                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d", resize: "vertical" }}
+                />
+              </label>
+            </div>
             <a
               href={buildWaLink("Hi, please suggest the best package for me based on my concern and budget. Source: home_offer_suggest_package")}
               target="_blank"
