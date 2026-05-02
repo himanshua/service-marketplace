@@ -693,7 +693,7 @@ export default async function Home({ searchParams }) {
             alignItems: "stretch",
           }}
         >
-          <MostAskedQuestionsCard />
+          <MostAskedQuestionsCard currency={currency} usdToCurrencyRates={usdToCurrencyRates} />
 
           {offers.map((offer) => {
             const theme = offerThemeBySource[offer.source] || {

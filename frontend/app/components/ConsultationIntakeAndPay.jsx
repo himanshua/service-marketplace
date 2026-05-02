@@ -17,6 +17,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
   const [question, setQuestion] = useState("");
+  const [selectedQuestion, setSelectedQuestion] = useState("");
+  const [selectedPriceDisplay, setSelectedPriceDisplay] = useState("");
+  const [selectedPriceUsd, setSelectedPriceUsd] = useState(null);
   const [paymentRef, setPaymentRef] = useState("");
   const [error, setError] = useState("");
 
@@ -29,6 +32,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
     const params = new URLSearchParams(window.location.search || "");
     const preselectedOffer = params.get("offer") || "";
     const prefilledQuestion = params.get("question") || "";
+    const selectedQuestionParam = params.get("selectedQuestion") || "";
+    const selectedPriceDisplayParam = params.get("selectedPriceDisplay") || "";
+    const selectedPriceUsdParam = params.get("selectedPriceUsd") || "";
 
     if (preselectedOffer) {
       const found = offers.find((offer) => offer.source === preselectedOffer);
@@ -40,6 +46,19 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
     if (prefilledQuestion) {
       setQuestion(prefilledQuestion);
+    }
+
+    if (selectedQuestionParam) {
+      setSelectedQuestion(selectedQuestionParam);
+    }
+
+    if (selectedPriceDisplayParam) {
+      setSelectedPriceDisplay(selectedPriceDisplayParam);
+    }
+
+    const parsedUsd = Number(selectedPriceUsdParam);
+    if (Number.isFinite(parsedUsd) && parsedUsd >= 0) {
+      setSelectedPriceUsd(parsedUsd);
     }
   }, [offers]);
 
@@ -63,13 +82,15 @@ export default function ConsultationIntakeAndPay({ offers }) {
   }, [selectedSource]);
 
   const resolvedPaymentRef = paymentRef || "AT-PENDING";
+  const resolvedPriceDisplay = selectedPriceDisplay || selectedOffer?.price || "N/A";
+  const resolvedPriceUsd = Number.isFinite(selectedPriceUsd) ? selectedPriceUsd : selectedOffer?.priceUsd || 21;
   const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
 
   const intakeText = useMemo(() => {
     return [
       "Consultation Intake",
       `Offer: ${selectedOffer?.title || "N/A"}`,
-      `Price: ${selectedOffer?.price || "N/A"}`,
+      `Price: ${resolvedPriceDisplay}`,
       `Name: ${fullName || "Not provided"}`,
       `Birth Date: ${birthDate || "Not provided"}`,
       `Birth Time: ${birthTime || "Not provided"}`,
@@ -78,13 +99,13 @@ export default function ConsultationIntakeAndPay({ offers }) {
       `Payment Ref: ${resolvedPaymentRef}`,
       `Source: ${selectedOffer?.source || "homepage_intake"}`,
     ].join("\n");
-  }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, resolvedPaymentRef]);
+  }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, resolvedPaymentRef, resolvedPriceDisplay]);
 
-  const checkoutHref = `/pay/checkout?amount=${selectedOffer?.priceUsd || 21}&ref=${encodeURIComponent(
+  const checkoutHref = `/pay/checkout?amount=${resolvedPriceUsd}&ref=${encodeURIComponent(
     resolvedPaymentRef
   )}&source=${encodeURIComponent(selectedOffer?.source || "homepage_intake")}&title=${encodeURIComponent(
     selectedOffer?.title || "Consultation"
-  )}&display=${encodeURIComponent(selectedOffer?.price || "$21")}&name=${encodeURIComponent(fullName || "")}`;
+  )}&display=${encodeURIComponent(resolvedPriceDisplay)}&name=${encodeURIComponent(fullName || "")}`;
 
   const whatsappHref = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
     `Hi, I have filled my consultation details.\n\n${intakeText}`
@@ -133,8 +154,13 @@ export default function ConsultationIntakeAndPay({ offers }) {
             Selected package
           </p>
           <p style={{ margin: 0, color: "#9a3412", fontSize: 15, fontWeight: 800 }}>
-            {selectedOffer?.title} ({selectedOffer?.price})
+            {selectedOffer?.title} ({resolvedPriceDisplay})
           </p>
+          {selectedQuestion ? (
+            <p style={{ margin: "6px 0 0", color: "#7c2d12", fontSize: 13, lineHeight: 1.4 }}>
+              Question and $ value: {selectedQuestion} - {resolvedPriceDisplay}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -229,7 +255,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
             cursor: "pointer",
           }}
         >
-          Continue to Secure Checkout ({selectedOffer?.price})
+          Continue to Secure Checkout ({resolvedPriceDisplay})
         </button>
 
         <a
@@ -266,7 +292,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
       </div>
 
       <p style={{ margin: "10px 0 0", color: "#7c2d12", fontSize: 12 }}>
-        Selected package: {selectedOffer?.title} - {selectedOffer?.price}. After payment, share details on WhatsApp with ref: {resolvedPaymentRef}.
+        Selected package: {selectedOffer?.title} - {resolvedPriceDisplay}. After payment, share details on WhatsApp with ref: {resolvedPaymentRef}.
       </p>
       {error ? <p style={{ margin: "6px 0 0", color: "#9f1239", fontSize: 12 }}>{error}</p> : null}
     </section>

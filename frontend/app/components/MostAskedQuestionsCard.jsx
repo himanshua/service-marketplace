@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const ROTATE_SECONDS = 4;
+const ROTATE_SECONDS = 10;
+const PRICE_VALUES_USD = [0, 1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101];
 
 const MOST_ASKED_QUESTIONS = [
   "Will my marriage improve this month?",
@@ -22,11 +23,53 @@ const LOVE_FOCUS_QUESTIONS = [
   "Will marriage talks move forward soon?",
 ];
 
-export default function MostAskedQuestionsCard() {
+function pickNextPrice(prev) {
+  const pool = PRICE_VALUES_USD.filter((v) => v !== prev);
+  if (!pool.length) return prev;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function formatUsd(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(value);
+}
+
+export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrencyRates = {} }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
   const [soundOn, setSoundOn] = useState(true);
+  const [selectedUsdPrice, setSelectedUsdPrice] = useState(21);
   const audioContextRef = useRef(null);
+  const cycleRef = useRef(0);
+
+  const localRate = useMemo(() => {
+    const n = Number(usdToCurrencyRates?.[currency]);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  }, [usdToCurrencyRates, currency]);
+
+  const localPriceDisplay = useMemo(() => {
+    if (currency === "USD") return "";
+    try {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency,
+        maximumFractionDigits: currency === "JPY" ? 0 : 2,
+        minimumFractionDigits: currency === "JPY" ? 0 : 2,
+      }).format(selectedUsdPrice * localRate);
+    } catch {
+      return "";
+    }
+  }, [currency, selectedUsdPrice, localRate]);
+
+  const effectivePriceDisplay = useMemo(() => {
+    const usd = formatUsd(selectedUsdPrice);
+    if (currency === "USD" || !localPriceDisplay) return usd;
+    return `${usd} + ${localPriceDisplay}`;
+  }, [selectedUsdPrice, currency, localPriceDisplay]);
 
   const ensureAudioContext = () => {
     if (typeof window === "undefined") return null;
@@ -45,19 +88,29 @@ export default function MostAskedQuestionsCard() {
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(880, now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.17);
+      const motif = cycleRef.current % 4;
+      const motifs = [
+        [196, 247, 294],
+        [174, 220, 261],
+        [207, 261, 311],
+        [185, 233, 277],
+      ];
+      const freqs = motifs[motif];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx % 2 === 0 ? "triangle" : "sawtooth";
+        const start = now + idx * 0.035;
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.04, start + 0.12);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.03, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.28);
+      });
     } catch {
       // Ignore audio errors (browser policy/device restrictions).
     }
@@ -68,6 +121,8 @@ export default function MostAskedQuestionsCard() {
       setCountdown((prev) => {
         if (prev <= 1) {
           setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
+          cycleRef.current += 1;
+          setSelectedUsdPrice((v) => pickNextPrice(v));
           playRotationBeep();
           return ROTATE_SECONDS;
         }
@@ -96,7 +151,13 @@ export default function MostAskedQuestionsCard() {
     const params = new URLSearchParams();
     params.set("offer", "home_offer_quick_reading");
     params.set("source", "home_offer_most_asked");
-    params.set("question", questionText);
+    params.set("selectedQuestion", questionText);
+    params.set("selectedPriceUsd", String(selectedUsdPrice));
+    params.set("selectedPriceDisplay", effectivePriceDisplay);
+    params.set(
+      "question",
+      `Selected question: ${questionText}\nSelected price: ${effectivePriceDisplay}${currency !== "USD" ? ` (USD ${formatUsd(selectedUsdPrice)})` : ""}`
+    );
     return `/?${params.toString()}#consultation-full-name`;
   };
 
@@ -157,8 +218,21 @@ export default function MostAskedQuestionsCard() {
 
       <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>What's bothering you most? ✨</h3>
 
-      <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
         <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
+        <span
+          style={{
+            color: "#5b21b6",
+            fontWeight: 800,
+            fontSize: 13,
+            background: "#ede9fe",
+            border: "1px solid #c4b5fd",
+            borderRadius: 999,
+            padding: "3px 8px",
+          }}
+        >
+          {effectivePriceDisplay}
+        </span>
         <button
           type="button"
           onClick={() => {
