@@ -449,10 +449,10 @@ export default async function Home({ searchParams }) {
     cta: "Book Tarot Reading",
     messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
-      image: "/images/rider-waite-deck.svg",
+      image: "/images/tarot.jpg",
       imageFit: "contain",
       imagePosition: "center",
-    imageAlt: "Rider Waite tarot deck 10 card preview",
+    imageAlt: "Tarot reading card image",
     },
     {
     title: "KP Horary + Numerology Precision Reading",
@@ -462,8 +462,8 @@ export default async function Home({ searchParams }) {
     cta: "Book KP + Numerology",
     messageTemplate: "Hi, I want to book the KP Horary + Numerology Precision Reading",
       source: "home_offer_career_money",
-      image: "/images/career.jpg",
-    imageAlt: "Career and finance precision consultation",
+      image: "/images/Sun.jpeg",
+    imageAlt: "Sun image for astrology guidance",
     },
     {
     title: "Vedic Astrology Deep Blueprint Reading",
@@ -473,8 +473,8 @@ export default async function Home({ searchParams }) {
     cta: "Book Vedic Deep Reading",
     messageTemplate: "Hi, I want to book the Vedic Astrology Deep Blueprint Reading",
       source: "home_offer_marriage_timing",
-      image: "/images/Destiny.jpg",
-    imageAlt: "Vedic astrology deep blueprint consultation",
+      image: "/images/focus.jpg",
+    imageAlt: "Fool-style tarot focus image",
     },
   ];
 
