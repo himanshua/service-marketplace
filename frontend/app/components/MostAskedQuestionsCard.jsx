@@ -300,7 +300,8 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
             overflow: "hidden",
           }}
         >
-          Ask this now, or wait {countdown} seconds for the next idea.
+         Ask now, or wait {countdown}s for the next idea.
+
         </p>
       </div>
       <a

@@ -882,15 +882,34 @@ export default async function Home({ searchParams }) {
             </div>
             <div style={{ height: 165, overflow: "hidden" }}>
               <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
-              <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
-                Your need, budget, style.
+              <p style={{ margin: "0 0 8px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
+                Quick custom setup.
               </p>
-              <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>
-                Fast custom direction for your exact concern.
-              </p>
-              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 11, lineHeight: 1.5 }}>
-                Best for custom 3, 6, or 12-month forecasts.
-              </p>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 8,
+                }}
+              >
+                <label style={{ display: "grid", gap: 3 }}>
+                  <span style={{ color: HOME_THEME.textBody, fontSize: 11, fontWeight: 700 }}>Budget</span>
+                  <select defaultValue="not_sure" style={{ padding: "7px", borderRadius: 8, border: "1px solid #67e8f9", fontSize: 12 }}>
+                    <option value="not_sure">Not sure</option>
+                    <option value="up_to_50">Up to $50</option>
+                    <option value="51_120">$51 to $120</option>
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: 3 }}>
+                  <span style={{ color: HOME_THEME.textBody, fontSize: 11, fontWeight: 700 }}>Focus</span>
+                  <select defaultValue="not_sure" style={{ padding: "7px", borderRadius: 8, border: "1px solid #67e8f9", fontSize: 12 }}>
+                    <option value="not_sure">Not sure</option>
+                    <option value="love">Love</option>
+                    <option value="career">Career</option>
+                    <option value="money">Money</option>
+                  </select>
+                </label>
+              </div>
             </div>
             <a
               href="#consultation-full-name"
