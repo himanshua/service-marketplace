@@ -725,6 +725,7 @@ export default async function Home({ searchParams }) {
               button: "#1d4ed8",
               border: "#cbd5e1",
             };
+            const detailSummary = offer.detail.split("\n").slice(0, 3).join(" • ");
             return (
             <article
               key={offer.title}
@@ -792,18 +793,6 @@ export default async function Home({ searchParams }) {
               <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800, minHeight: 18 }}>
                 Best for: {offer.bestFor}
               </p>
-              <p
-                style={{
-                  margin: "0 0 10px",
-                  color: HOME_THEME.textBody,
-                  fontSize: 12,
-                  whiteSpace: "pre-line",
-                  lineHeight: 1.5,
-                  minHeight: 132,
-                }}
-              >
-                {offer.detail}
-              </p>
               <a
                 href={`/?offer=${encodeURIComponent(offer.source)}#consultation-full-name`}
                 style={{
@@ -815,12 +804,21 @@ export default async function Home({ searchParams }) {
                   fontSize: 13,
                   padding: "9px 12px",
                   borderRadius: 10,
-                  marginTop: "auto",
                   alignSelf: "flex-start",
                 }}
               >
                 Choose This Package
               </a>
+              <p
+                style={{
+                  margin: "10px 0 0",
+                  color: HOME_THEME.textBody,
+                  fontSize: 11,
+                  lineHeight: 1.45,
+                }}
+              >
+                {detailSummary}
+              </p>
             </article>
           )})}
 
