@@ -55,7 +55,7 @@ export default function SuggestYourPackageCard() {
         background: "#fffbeb",
         border: "2px solid #fcd34d",
         borderRadius: 12,
-        padding: 12,
+        padding: 10,
         boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
         overflow: "hidden",
       }}
@@ -102,14 +102,14 @@ export default function SuggestYourPackageCard() {
           }}
         />
       </div>
-      <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>SUGGEST YOUR PACKAGE</h3>
-      <p style={{ margin: "0 0 8px", color: "#92400e", fontWeight: 800, fontSize: 15 }}>
+      <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>SUGGEST YOUR PACKAGE</h3>
+      <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
         Not sure what to pick?
       </p>
-      <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
-        Share your concern and budget, and get an instant recommendation from our side.
+      <p style={{ margin: "0 0 10px", color: "#374151", fontSize: 12, lineHeight: 1.45 }}>
+        Share your concern and budget for an instant recommendation.
       </p>
-      <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+      <div style={{ display: "grid", gap: 7, marginBottom: 10 }}>
         <label style={{ display: "grid", gap: 4 }}>
           <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
           <select
@@ -125,12 +125,12 @@ export default function SuggestYourPackageCard() {
           </select>
         </label>
         <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Tell us exactly what package/forecast you want</span>
+          <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>What package/forecast do you want?</span>
           <textarea
             rows={2}
             value={requestText}
             onChange={(event) => setRequestText(event.target.value)}
-            placeholder="Example: I need a next 12 months business forecast with clear monthly guidance"
+            placeholder="Example: 12-month business forecast with monthly guidance"
             style={{ padding: "9px", borderRadius: 8, border: "1px solid #fcd34d", resize: "vertical" }}
           />
         </label>
@@ -169,8 +169,8 @@ export default function SuggestYourPackageCard() {
           background: "#b45309",
           color: "#fff",
           fontWeight: 800,
-          fontSize: 14,
-          padding: "10px 14px",
+          fontSize: 13,
+          padding: "8px 12px",
           borderRadius: 9,
           cursor: "pointer",
         }}

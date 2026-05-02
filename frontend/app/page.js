@@ -444,16 +444,8 @@ export default async function Home({ searchParams }) {
     {
     title: "Tarot-Focused Clarity Reading",
       priceUsd: 21,
-    bestFor: "Love / Relationship, emotional clarity, and quick yes/no direction",
-      detail: `1. 3 cards
-  2. Tarot-focused interpretation for your priority concern
-3. Birth chart review: D1, D9, D10
-4. Transits: Jupiter, Sun, Saturn
-5. Vimshottari dasha
-6. Numerology: 3 numbers
-7. 3 Jaimini Karakas
-8. 3-page report
-9. 1 revision`,
+    bestFor: "Love, emotional clarity, quick yes/no",
+      detail: `3 cards\nTarot focus on your top concern\nD1/D9/D10 + key transits\nVimshottari + 3-number numerology\n3 Jaimini karakas\n3-page report + 1 revision`,
     cta: "Book Tarot Reading",
     messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
@@ -463,16 +455,8 @@ export default async function Home({ searchParams }) {
     {
     title: "KP Horary + Numerology Precision Reading",
       priceUsd: 51,
-    bestFor: "Career, finance/money, and decision-heavy situations",
-      detail: `1. 5 cards
-2. KP Horary (5 numbers)
-3. Birth chart review: D1, D2, D7, D9, D10
-4. All 7 planetary transits
-5. Numerology: 5 numbers
-6. Vimshottari + Yogini dashas
-7. 5 Jaimini Karakas
-8. 5-page report
-9. 2 revisions`,
+    bestFor: "Career, money, decision-heavy phases",
+      detail: `5 cards\nKP Horary (5 numbers)\nD1/D2/D7/D9/D10 + 7 transits\n5-number numerology\nVimshottari + Yogini dashas\n5-page report + 2 revisions`,
     cta: "Book KP + Numerology",
     messageTemplate: "Hi, I want to book the KP Horary + Numerology Precision Reading",
       source: "home_offer_career_money",
@@ -482,16 +466,8 @@ export default async function Home({ searchParams }) {
     {
     title: "Vedic Astrology Deep Blueprint Reading",
       priceUsd: 101,
-    bestFor: "Success/life path, overall life reading, and long-term planning",
-      detail: `1. 9 cards
-2. KP Horary (10 numbers)
-3. Full divisional review: D1 to D10
-4. All 9 planetary transits including Rahu and Ketu
-5. Numerology: 9 numbers
-6. Vimshottari + Yogini dashas
-7. All key Jaimini Karakas (7 to 8)
-8. 10 page detailed report
-9. 3 revisions`,
+    bestFor: "Life path, full direction, long-term planning",
+      detail: `9 cards\nKP Horary (10 numbers)\nFull D1 to D10 review\nAll 9 transits incl. Rahu/Ketu\n9-number numerology + key karakas\n10-page report + 3 revisions`,
     cta: "Book Vedic Deep Reading",
     messageTemplate: "Hi, I want to book the Vedic Astrology Deep Blueprint Reading",
       source: "home_offer_marriage_timing",
@@ -710,7 +686,7 @@ export default async function Home({ searchParams }) {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-            gap: 12,
+            gap: 10,
           }}
         >
           {offers.map((offer) => {
@@ -728,7 +704,7 @@ export default async function Home({ searchParams }) {
                 background: theme.panel,
                 border: `2px solid ${theme.border}`,
                 borderRadius: 12,
-                padding: 12,
+                padding: 10,
                 boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
                 overflow: "hidden",
               }}
@@ -775,12 +751,12 @@ export default async function Home({ searchParams }) {
                   }}
                 />
               </div>
-              <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 17 }}>{offer.title}</h3>
-              <p style={{ margin: "0 0 8px", color: theme.accent, fontWeight: 800, fontSize: 16 }}>{offer.price}</p>
-              <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 13, fontWeight: 800 }}>
+              <h3 style={{ margin: "0 0 3px", color: "#111827", fontSize: 16, lineHeight: 1.3 }}>{offer.title}</h3>
+              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 15 }}>{offer.price}</p>
+              <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800 }}>
                 Best for: {offer.bestFor}
               </p>
-              <p style={{ margin: "0 0 12px", color: "#374151", fontSize: 14, whiteSpace: "pre-line", lineHeight: 1.5 }}>
+              <p style={{ margin: "0 0 10px", color: "#374151", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
                 {offer.detail}
               </p>
               <a
@@ -791,8 +767,8 @@ export default async function Home({ searchParams }) {
                   background: theme.button,
                   color: "#fff",
                   fontWeight: 800,
-                  fontSize: 14,
-                  padding: "10px 14px",
+                  fontSize: 13,
+                  padding: "8px 12px",
                   borderRadius: 9,
                 }}
               >
@@ -806,7 +782,7 @@ export default async function Home({ searchParams }) {
               background: "#ecfeff",
               border: "2px solid #67e8f9",
               borderRadius: 12,
-              padding: 12,
+              padding: 10,
               boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
               overflow: "hidden",
             }}
@@ -853,12 +829,12 @@ export default async function Home({ searchParams }) {
                 }}
               />
             </div>
-            <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
-            <p style={{ margin: "0 0 8px", color: "#0f766e", fontWeight: 800, fontSize: 15 }}>
-              Your need, your budget, your style.
+            <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>MAKE YOUR OWN PACKAGE</h3>
+            <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
+              Your need, budget, style.
             </p>
-            <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>
-              We suggest the best fit instantly.
+            <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 12, lineHeight: 1.45 }}>
+              Get a fast best-fit suggestion.
             </p>
             <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
               <label style={{ display: "grid", gap: 4 }}>
