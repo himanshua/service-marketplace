@@ -97,12 +97,12 @@ function isLikelyHumanBrowserUA(userAgent) {
 
 async function verifyTurnstileToken(token, remoteIp) {
   if (!TURNSTILE_SECRET_KEY) {
-    return { ok: true, reason: "turnstile_not_configured" };
+    return { ok: true, reason: "turnstile_not_configured", errorCodes: [] };
   }
 
   const tokenStr = asTrimmedString(token);
   if (!tokenStr) {
-    return { ok: false, reason: "missing_turnstile_token" };
+    return { ok: false, reason: "missing_turnstile_token", errorCodes: [] };
   }
 
   const body = new URLSearchParams();
@@ -122,35 +122,64 @@ async function verifyTurnstileToken(token, remoteIp) {
   );
 
   if (!data || data.success !== true) {
-    return { ok: false, reason: "turnstile_failed" };
+    return {
+      ok: false,
+      reason: "turnstile_failed",
+      errorCodes: Array.isArray(data?.["error-codes"]) ? data["error-codes"] : [],
+      action: asTrimmedString(data?.action) || null,
+      hostname: asTrimmedString(data?.hostname) || null,
+    };
   }
 
   if (data.action && data.action !== "visit_logger") {
-    return { ok: false, reason: "turnstile_action_mismatch" };
+    return {
+      ok: false,
+      reason: "turnstile_action_mismatch",
+      errorCodes: Array.isArray(data?.["error-codes"]) ? data["error-codes"] : [],
+      action: asTrimmedString(data.action),
+      hostname: asTrimmedString(data?.hostname) || null,
+    };
   }
 
-  return { ok: true, reason: "ok" };
+  return {
+    ok: true,
+    reason: "ok",
+    errorCodes: Array.isArray(data?.["error-codes"]) ? data["error-codes"] : [],
+    action: asTrimmedString(data?.action) || "visit_logger",
+    hostname: asTrimmedString(data?.hostname) || null,
+  };
 }
 
-async function logBlockedVisitorAttempt({ request, body, reason, status }) {
+async function logVisitorSecurityEvent({ type, request, body, reason, status, details = null }) {
   try {
     const secCol = await getVisitorSecurityEventsCollection();
     const ip = getClientIpFromRequest(request) || null;
     const ua = request.headers.get("user-agent") || null;
     const event = {
-      type: "visitor_blocked",
+      type: asTrimmedString(type) || "visitor_security_event",
       reason: asTrimmedString(reason) || "unknown",
-      status: Number(status) || 403,
+      status: Number(status) || 200,
       ip,
       userAgent: ua,
       deviceId: body?.deviceId || null,
       source: "api_visitors_post",
+      details: details && typeof details === "object" ? details : null,
       createdAt: new Date(),
     };
     await secCol.insertOne(event);
   } catch {
     // Best-effort metric logging only.
   }
+}
+
+async function logBlockedVisitorAttempt({ request, body, reason, status }) {
+  await logVisitorSecurityEvent({
+    type: "visitor_blocked",
+    request,
+    body,
+    reason,
+    status,
+  });
 }
 
 function hasMongoEnv() {
@@ -568,6 +597,19 @@ export async function POST(request) {
     if (!turnstile.ok) {
       if (softModeAllowsBypass) {
         turnstileBypassed = true;
+        await logVisitorSecurityEvent({
+          type: "visitor_turnstile_soft_bypass",
+          request,
+          body,
+          reason: turnstile.reason || "turnstile_failed",
+          status: 202,
+          details: {
+            errorCodes: Array.isArray(turnstile.errorCodes) ? turnstile.errorCodes : [],
+            action: turnstile.action || null,
+            hostname: turnstile.hostname || null,
+            enforcementMode: TURNSTILE_ENFORCEMENT_MODE,
+          },
+        });
       } else {
         await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
         return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
