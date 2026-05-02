@@ -68,7 +68,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
   const effectivePriceDisplay = useMemo(() => {
     const usd = formatUsd(selectedUsdPrice);
     if (currency === "USD" || !localPriceDisplay) return usd;
-    return `${usd} + ${localPriceDisplay}`;
+    return `${usd} (~${localPriceDisplay})`;
   }, [selectedUsdPrice, currency, localPriceDisplay]);
 
   const ensureAudioContext = () => {
@@ -81,35 +81,38 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
     return audioContextRef.current;
   };
 
-  const playRotationBeep = () => {
+  const playRotationBeep = async () => {
     if (!soundOn) return;
     try {
       const ctx = ensureAudioContext();
       if (!ctx) return;
+      if (ctx.state === "suspended") {
+        await ctx.resume().catch(() => {});
+      }
 
       const now = ctx.currentTime;
       const motif = cycleRef.current % 4;
       const motifs = [
-        [196, 247, 294],
-        [174, 220, 261],
-        [207, 261, 311],
-        [185, 233, 277],
+        [196, 247, 294, 392],
+        [174, 220, 261, 349],
+        [207, 261, 311, 415],
+        [185, 233, 277, 370],
       ];
       const freqs = motifs[motif];
       freqs.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? "triangle" : "sawtooth";
-        const start = now + idx * 0.035;
+        osc.type = idx % 2 === 0 ? "triangle" : "sine";
+        const start = now + idx * 0.055;
         osc.frequency.setValueAtTime(freq, start);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.04, start + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.035, start + 0.18);
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.03, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+        gain.gain.exponentialRampToValueAtTime(0.09, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(start);
-        osc.stop(start + 0.28);
+        osc.stop(start + 0.38);
       });
     } catch {
       // Ignore audio errors (browser policy/device restrictions).
@@ -123,7 +126,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
           setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
           cycleRef.current += 1;
           setSelectedUsdPrice((v) => pickNextPrice(v));
-          playRotationBeep();
+          void playRotationBeep();
           return ROTATE_SECONDS;
         }
         return prev - 1;
@@ -243,7 +246,9 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
             setSoundOn((v) => {
               const next = !v;
               if (next) {
-                setTimeout(() => playRotationBeep(), 0);
+                setTimeout(() => {
+                  void playRotationBeep();
+                }, 0);
               }
               return next;
             });
@@ -293,7 +298,10 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
       />
 
       <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>What&apos;s missing in love? ✨</h3>
-      <p style={{ margin: "0 0 10px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
+      <p style={{ margin: "0 0 6px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
+      <p style={{ margin: "0 0 10px", color: "#6b21a8", fontSize: 12, fontWeight: 700 }}>
+        Selected value: {effectivePriceDisplay}
+      </p>
       <a
         href={buildChooseHref(nextQuestion)}
         style={{

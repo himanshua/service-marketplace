@@ -642,7 +642,7 @@ export default async function Home({ searchParams }) {
   };
 
   return (
-    <main className="home-main" style={{ maxWidth: 1320, margin: "28px auto", padding: "0 14px" }}>
+    <main className="home-main" style={{ maxWidth: "none", width: "100%", margin: "20px 0 28px", padding: "0 10px 0 12px" }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(consultationOffersJsonLd) }}
