@@ -685,10 +685,9 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1 style={{ marginBottom: 8 }}>AheadTerra</h1>
-      <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-        AheadTerra by Terra Enterprises: start by choosing 1 of 3 packages, or create your own.
-      </p>
+      <h1 style={{ marginBottom: 8, color: "#1f2a44", fontSize: 28 }}>
+        AheadTerra by Terra Enterprises: Start Here by choosing any 1 of 3 packages, or make your own.
+      </h1>
 
       <section
         style={{
@@ -699,8 +698,6 @@ export default async function Home({ searchParams }) {
           border: "1px solid #ffd8a8",
         }}
       >
-        <h2 style={{ margin: "0 0 14px", color: "#7c2d12", fontSize: 24 }}>Start Here: Choose Any One Package, or Make Your Own.</h2>
-
         <div style={{ marginBottom: 14 }}>
           <UniversalShareBar
             shareChoices={homeShareChoices}
