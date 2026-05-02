@@ -219,20 +219,21 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         />
       </div>
 
-      <div style={{ minHeight: 165 }}>
+      <div style={{ height: 165, overflow: "hidden" }}>
         <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17, minHeight: 24 }}>What's bothering you most? ✨</h3>
 
-        <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap", minHeight: 30 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "nowrap", minHeight: 30 }}>
           <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
           <span
             style={{
               color: "#5b21b6",
               fontWeight: 800,
-              fontSize: 13,
+              fontSize: 12,
               background: "#ede9fe",
               border: "1px solid #c4b5fd",
               borderRadius: 999,
               padding: "3px 8px",
+              whiteSpace: "nowrap",
             }}
           >
             {effectivePriceDisplay}
@@ -263,16 +264,42 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
               fontWeight: 700,
               fontSize: 12,
               cursor: "pointer",
+              whiteSpace: "nowrap",
             }}
           >
             {soundOn ? "🔊 Sound on" : "🔈 Sound off"}
           </button>
         </div>
 
-        <p style={{ margin: "0 0 6px", color: "#581c87", fontWeight: 800, fontSize: 15, minHeight: 42, lineHeight: 1.35 }}>
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#581c87",
+            fontWeight: 800,
+            fontSize: 15,
+            minHeight: 42,
+            lineHeight: 1.35,
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
           ✨ {currentQuestion}
         </p>
-        <p style={{ margin: "0 0 8px", color: "#6b21a8", fontSize: 13, minHeight: 34, lineHeight: 1.35 }}>
+        <p
+          style={{
+            margin: "0 0 8px",
+            color: "#6b21a8",
+            fontSize: 13,
+            minHeight: 34,
+            lineHeight: 1.35,
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
           Ask this now, or wait {countdown} seconds for the next idea.
         </p>
       </div>
