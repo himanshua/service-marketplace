@@ -87,8 +87,8 @@ export default function SuggestYourPackageCard() {
         }}
       >
         <img
-          src="/images/Himanshu-Tiwari.jpg"
-          alt="Smart package recommendation for astrology consultation"
+          src="/images/Sun.jpeg"
+          alt="Sun tarot card for package recommendation"
           loading="lazy"
           style={{
             width: "100%",
