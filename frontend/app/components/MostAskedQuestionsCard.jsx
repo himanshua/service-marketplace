@@ -132,9 +132,7 @@ export default function MostAskedQuestionsCard() {
         }}
       />
 
-      <p style={{ margin: "0 0 6px", color: "#6b21a8", fontWeight: 800, fontSize: 13 }}>
-        1. What&apos;s missing in love? ✨
-      </p>
+      <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>What&apos;s missing in love? ✨</h3>
       <p style={{ margin: "0 0 10px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
       <a
         href={buildChooseHref(nextQuestion)}
