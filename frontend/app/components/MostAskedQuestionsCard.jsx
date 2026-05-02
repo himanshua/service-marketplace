@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const ROTATE_SECONDS = 4;
 
@@ -26,12 +26,49 @@ export default function MostAskedQuestionsCard() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
   const [soundOn, setSoundOn] = useState(true);
+  const audioContextRef = useRef(null);
+
+  const ensureAudioContext = () => {
+    if (typeof window === "undefined") return null;
+    if (!audioContextRef.current) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      audioContextRef.current = new AudioContextClass();
+    }
+    return audioContextRef.current;
+  };
+
+  const playRotationBeep = () => {
+    if (!soundOn) return;
+    try {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } catch {
+      // Ignore audio errors (browser policy/device restrictions).
+    }
+  };
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
+          playRotationBeep();
           return ROTATE_SECONDS;
         }
         return prev - 1;
@@ -39,6 +76,14 @@ export default function MostAskedQuestionsCard() {
     }, 1000);
 
     return () => window.clearInterval(timer);
+  }, [soundOn]);
+
+  useEffect(() => {
+    return () => {
+      if (audioContextRef.current && typeof audioContextRef.current.close === "function") {
+        audioContextRef.current.close().catch(() => {});
+      }
+    };
   }, []);
 
   const currentQuestion = MOST_ASKED_QUESTIONS[currentIndex];
@@ -116,7 +161,19 @@ export default function MostAskedQuestionsCard() {
         <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
         <button
           type="button"
-          onClick={() => setSoundOn((v) => !v)}
+          onClick={() => {
+            const ctx = ensureAudioContext();
+            if (ctx && ctx.state === "suspended") {
+              ctx.resume().catch(() => {});
+            }
+            setSoundOn((v) => {
+              const next = !v;
+              if (next) {
+                setTimeout(() => playRotationBeep(), 0);
+              }
+              return next;
+            });
+          }}
           style={{
             border: "1px solid #d8b4fe",
             background: "#fff",
