@@ -880,8 +880,8 @@ export default async function Home({ searchParams }) {
                 }}
               />
             </div>
-            <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
             <div style={{ height: 165, overflow: "hidden" }}>
+              <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
               <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
                 Your need, budget, style.
               </p>
