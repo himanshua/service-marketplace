@@ -298,6 +298,35 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
       />
 
       <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>What&apos;s missing in love? ✨</h3>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
+        <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
+        <span
+          style={{
+            color: "#5b21b6",
+            fontWeight: 800,
+            fontSize: 13,
+            background: "#ede9fe",
+            border: "1px solid #c4b5fd",
+            borderRadius: 999,
+            padding: "3px 8px",
+          }}
+        >
+          {effectivePriceDisplay}
+        </span>
+        <span
+          style={{
+            border: "1px solid #d8b4fe",
+            background: "#fff",
+            color: "#6b21a8",
+            borderRadius: 999,
+            padding: "4px 8px",
+            fontWeight: 700,
+            fontSize: 12,
+          }}
+        >
+          {soundOn ? "🔊 Sound on" : "🔈 Sound off"}
+        </span>
+      </div>
       <p style={{ margin: "0 0 6px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
       <p style={{ margin: "0 0 10px", color: "#6b21a8", fontSize: 12, fontWeight: 700 }}>
         Selected value: {effectivePriceDisplay}
