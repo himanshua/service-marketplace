@@ -122,7 +122,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
   useEffect(() => {
     const timer = window.setInterval(() => {
       setCountdown((prev) => {
-        if (prev <= 1) {
+        if (prev <= 0) {
           setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
           cycleRef.current += 1;
           setSelectedUsdPrice((v) => pickNextPrice(v));
