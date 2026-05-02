@@ -664,6 +664,34 @@ export default async function Home({ searchParams }) {
     "Get practical guidance with clear next steps",
   ];
 
+  const popularSearchLinks = [
+    { href: "/tarot", label: "Online tarot reading for love and relationship" },
+    { href: "/services", label: "Best online astrology consultation packages" },
+    { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
+    { href: "/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology", label: "Career and service house astrology case study" },
+    { href: "/travel-home", label: "Travel and foreign settlement guidance" },
+    { href: "/astro-home", label: "Astrology home for life, career, and money guidance" },
+  ];
+
+  const visibleFaq = [
+    {
+      q: "How quickly can I get a response after booking?",
+      a: "Most paid requests are acknowledged quickly on WhatsApp, and detailed guidance follows based on package scope.",
+    },
+    {
+      q: "Which package is best for career and money decisions?",
+      a: "KP Horary + Numerology Precision Reading is the best fit for decision-heavy career and financial situations.",
+    },
+    {
+      q: "Can I request a custom method like Western astrology or chakra healing approach?",
+      a: "Yes. Use Suggest Your Package and mention your preferred approach, budget, and timeline for a custom recommendation.",
+    },
+    {
+      q: "Do international clients get support?",
+      a: "Yes, services are available worldwide with USD pricing and local-currency estimates for convenience.",
+    },
+  ];
+
   return (
     <main
       className="home-main"
@@ -1121,6 +1149,63 @@ export default async function Home({ searchParams }) {
         <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
           Most searched intents we cover: online astrologer for marriage, career astrology consultation, finance prediction reading, business forecast astrology, and personalized life path guidance.
         </p>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 18px",
+          padding: "14px",
+          borderRadius: 14,
+          background: "#ffffff",
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+        }}
+      >
+        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
+        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+          Explore high-intent pages users search for before booking astrology consultation.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
+          {popularSearchLinks.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              style={{
+                textDecoration: "none",
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: "8px 10px",
+                color: "#1e3a8a",
+                fontWeight: 700,
+                fontSize: 13,
+                background: "#f8fafc",
+              }}
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 20px",
+          padding: "14px",
+          borderRadius: 14,
+          background: "#ffffff",
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+        }}
+      >
+        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Before Booking</h2>
+        <div style={{ display: "grid", gap: 8 }}>
+          {visibleFaq.map((item) => (
+            <div key={item.q} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#f8fafc" }}>
+              <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
+              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <ServiceDomainMenu />
