@@ -450,6 +450,8 @@ export default async function Home({ searchParams }) {
     messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
       image: "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg",
+      imageFit: "contain",
+      imagePosition: "center",
     imageAlt: "Rider Waite Tarot The Fool card",
     },
     {
@@ -744,7 +746,9 @@ export default async function Home({ searchParams }) {
                   style={{
                     width: "100%",
                     height: 150,
-                    objectFit: "cover",
+                    objectFit: offer.imageFit || "cover",
+                    objectPosition: offer.imagePosition || "center",
+                    background: "#fff",
                     display: "block",
                   }}
                 />
