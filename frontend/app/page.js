@@ -693,6 +693,8 @@ export default async function Home({ searchParams }) {
             alignItems: "stretch",
           }}
         >
+          <MostAskedQuestionsCard />
+
           {offers.map((offer) => {
             const theme = offerThemeBySource[offer.source] || {
               accent: "#1d4ed8",
@@ -909,8 +911,6 @@ export default async function Home({ searchParams }) {
           </article>
 
           <SuggestYourPackageCard />
-
-          <MostAskedQuestionsCard />
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />
