@@ -403,7 +403,7 @@ export const metadata = {
     locale: "en_US",
     images: [
       {
-        url: "/images/Himanshu-Tiwari.png",
+        url: "/images/Suntarot.jpg",
         width: 1200,
         height: 630,
         alt: "AheadTerra service gateway",
@@ -414,7 +414,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "AheadTerra: Best Online Astrology Consultation & Custom Forecasts",
     description: "Get online astrology guidance for love, marriage, career, money, and business with Tarot, KP Horary, Numerology, and Vedic Astrology.",
-    images: ["/images/Himanshu-Tiwari1.jpg"],
+    images: ["/images/Suntarot.jpg"],
     creator: "@aheadterra",
   },
   robots: {
