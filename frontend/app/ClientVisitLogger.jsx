@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
 let turnstileScriptPromise = null;
+let turnstileTokenPromise = null;
 const DEVICE_ID_KEY = "visitor_device_id";
 const DEVICE_ID_COOKIE = "visitor_device_id";
 
@@ -101,6 +102,9 @@ function ensureTurnstileScript() {
 }
 
 async function getTurnstileToken() {
+  if (turnstileTokenPromise) return turnstileTokenPromise;
+
+  turnstileTokenPromise = (async () => {
   try {
     if (!TURNSTILE_SITE_KEY || typeof window === "undefined" || typeof document === "undefined") {
       return null;
@@ -128,13 +132,6 @@ async function getTurnstileToken() {
         if (settled) return;
         settled = true;
         try {
-          if (widgetId != null && turnstile && typeof turnstile.remove === "function") {
-            turnstile.remove(widgetId);
-          }
-        } catch (e) {
-          // ignore cleanup issues
-        }
-        try {
           if (container.parentNode) container.parentNode.removeChild(container);
         } catch (e) {
           // ignore cleanup issues
@@ -147,7 +144,8 @@ async function getTurnstileToken() {
       try {
         widgetId = turnstile.render(container, {
           sitekey: TURNSTILE_SITE_KEY,
-          size: "invisible",
+          size: "normal",
+          appearance: "execute",
           action: "visit_logger",
           callback: (token) => {
             clearTimeout(timeout);
@@ -166,7 +164,12 @@ async function getTurnstileToken() {
             finish(null);
           },
         });
-        turnstile.execute(widgetId);
+        if (widgetId != null && typeof turnstile.execute === "function") {
+          turnstile.execute(widgetId);
+        } else {
+          clearTimeout(timeout);
+          finish(null);
+        }
       } catch (e) {
         clearTimeout(timeout);
         finish(null);
@@ -174,6 +177,13 @@ async function getTurnstileToken() {
     });
   } catch (e) {
     return null;
+  }
+  })();
+
+  try {
+    return await turnstileTokenPromise;
+  } finally {
+    turnstileTokenPromise = null;
   }
 }
 

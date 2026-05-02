@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 
+const ENABLE_POSTAL_LOCALITY_LOOKUP = process.env.NEXT_PUBLIC_ENABLE_POSTAL_LOOKUP === "1";
+
 const formatUTC = (iso) => {
   if (!iso) return "—";
   try {
@@ -581,6 +583,7 @@ export default function VisitorWidget() {
   }
 
   async function fetchLocality(postal, countryCode, cityGuess) {
+    if (!ENABLE_POSTAL_LOCALITY_LOOKUP) return "";
     if (!postal) return "";
     try {
       const key = `visitor_postal_locality:${countryCode || ""}:${postal}`;
