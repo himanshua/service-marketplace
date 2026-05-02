@@ -785,12 +785,23 @@ export default async function Home({ searchParams }) {
                   }}
                 />
               </div>
-              <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35 }}>{offer.title}</h3>
-              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 15 }}>{offer.price}</p>
-              <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800 }}>
+              <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35, minHeight: 46 }}>
+                {offer.title}
+              </h3>
+              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 15, minHeight: 22 }}>{offer.price}</p>
+              <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800, minHeight: 18 }}>
                 Best for: {offer.bestFor}
               </p>
-              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.5 }}>
+              <p
+                style={{
+                  margin: "0 0 10px",
+                  color: HOME_THEME.textBody,
+                  fontSize: 12,
+                  whiteSpace: "pre-line",
+                  lineHeight: 1.5,
+                  minHeight: 132,
+                }}
+              >
                 {offer.detail}
               </p>
               <a
