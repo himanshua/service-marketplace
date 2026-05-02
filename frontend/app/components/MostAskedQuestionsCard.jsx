@@ -13,6 +13,15 @@ const MOST_ASKED_QUESTIONS = [
   "Is this the right time to move abroad?",
 ];
 
+const LOVE_FOCUS_QUESTIONS = [
+  "Will my relationship become stable this year?",
+  "What is blocking my love life right now?",
+  "Will my partner become emotionally closer to me?",
+  "Will reconciliation happen in this relationship?",
+  "What is missing in love in my current phase?",
+  "Will marriage talks move forward soon?",
+];
+
 export default function MostAskedQuestionsCard() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
@@ -34,7 +43,7 @@ export default function MostAskedQuestionsCard() {
 
   const currentQuestion = MOST_ASKED_QUESTIONS[currentIndex];
   const nextQuestion = useMemo(
-    () => MOST_ASKED_QUESTIONS[(currentIndex + 1) % MOST_ASKED_QUESTIONS.length],
+    () => LOVE_FOCUS_QUESTIONS[currentIndex % LOVE_FOCUS_QUESTIONS.length],
     [currentIndex]
   );
 
@@ -123,6 +132,9 @@ export default function MostAskedQuestionsCard() {
         }}
       />
 
+      <p style={{ margin: "0 0 6px", color: "#6b21a8", fontWeight: 800, fontSize: 13 }}>
+        1. What&apos;s missing in love? ✨
+      </p>
       <p style={{ margin: "0 0 10px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
       <a
         href={buildChooseHref(nextQuestion)}
