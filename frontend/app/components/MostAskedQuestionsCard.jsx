@@ -115,6 +115,14 @@ export default function MostAskedQuestionsCard() {
         Choose This Package
       </a>
 
+      <div
+        style={{
+          margin: "2px 0 10px",
+          borderTop: "1px dashed #c084fc",
+          opacity: 0.9,
+        }}
+      />
+
       <p style={{ margin: "0 0 10px", color: "#581c87", fontWeight: 700, fontSize: 14 }}>💖 {nextQuestion}</p>
       <a
         href={buildChooseHref(nextQuestion)}
