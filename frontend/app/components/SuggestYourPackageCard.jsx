@@ -87,8 +87,8 @@ export default function SuggestYourPackageCard() {
         }}
       >
         <img
-          src="/images/Sun.jpeg"
-          alt="Sun tarot card for package recommendation"
+          src="/images/Suntarot.jpg"
+          alt="Sun tarot image for package recommendation"
           loading="lazy"
           style={{
             width: "100%",
