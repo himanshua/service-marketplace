@@ -1,9 +1,17 @@
 "use client";
 
+import { useState } from "react";
+
 export default function SuggestYourPackageCard() {
+  const [budgetInput, setBudgetInput] = useState("");
+  const [approachInput, setApproachInput] = useState("");
+
   const handleSuggest = () => {
-    const composedQuestion =
-      "Custom package request: please suggest the best-fit package for my goal, timeline, and budget.";
+    const composedQuestion = [
+      "Custom package request: please suggest the best-fit package for me.",
+      `Budget: ${budgetInput.trim() || "Not provided"}`,
+      `Preferred approach/method: ${approachInput.trim() || "Not provided"}`,
+    ].join("\n");
 
     const params = new URLSearchParams(window.location.search || "");
     params.set("question", composedQuestion);
@@ -74,12 +82,22 @@ export default function SuggestYourPackageCard() {
         <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
           Not sure what to pick?
         </p>
-        <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 12, lineHeight: 1.45 }}>
-          One-tap smart match for your exact need.
-        </p>
-        <p style={{ margin: 0, color: "#374151", fontSize: 11, lineHeight: 1.45 }}>
-          We will prefill your request and suggest the best package.
-        </p>
+        <div style={{ display: "grid", gap: 6 }}>
+          <input
+            type="text"
+            value={budgetInput}
+            onChange={(event) => setBudgetInput(event.target.value)}
+            placeholder="Tell your budget (example: $40 to $80)"
+            style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
+          />
+          <input
+            type="text"
+            value={approachInput}
+            onChange={(event) => setApproachInput(event.target.value)}
+            placeholder="Tell your approach (Western, Chakra Healing, Tarot, etc.)"
+            style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
+          />
+        </div>
       </div>
       <button
         type="button"
