@@ -449,8 +449,8 @@ export default async function Home({ searchParams }) {
     cta: "Book Tarot Reading",
     messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
-      image: "/tarot/share/og?title=Tarot%20Focused%20Clarity%20Reading&theme=Tarot&description=3-card%20tarot%20clarity%20reading%20for%20your%20priority%20question&v=2",
-    imageAlt: "Tarot themed clarity reading card",
+      image: "https://upload.wikimedia.org/wikipedia/commons/9/90/RWS_Tarot_00_Fool.jpg",
+    imageAlt: "Rider Waite Tarot The Fool card",
     },
     {
     title: "KP Horary + Numerology Precision Reading",
