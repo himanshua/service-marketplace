@@ -15,6 +15,16 @@ const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
 
 const homeShareChoices = Object.keys(homeShareItems);
 
+const HOME_THEME = {
+  pageBg: "linear-gradient(180deg, #f7f9fc 0%, #eef3fb 100%)",
+  surface: "#ffffff",
+  textStrong: "#0f172a",
+  textBody: "#334155",
+  textMuted: "#64748b",
+  border: "#dbe4f0",
+  shadow: "0 14px 36px rgba(15, 23, 42, 0.08)",
+};
+
 const COUNTRY_TO_CURRENCY = {
   US: "USD",
   PR: "USD",
@@ -501,25 +511,25 @@ export default async function Home({ searchParams }) {
 
   const offerThemeBySource = {
     home_offer_quick_reading: {
-      accent: "#ec4899",
-      panel: "#fff0f6",
-      badge: "#be185d",
-      button: "#be185d",
-      border: "#f9a8d4",
+      accent: "#1d4ed8",
+      panel: "#f8fbff",
+      badge: "#1d4ed8",
+      button: "#1e40af",
+      border: "#bfdbfe",
     },
     home_offer_career_money: {
-      accent: "#2563eb",
-      panel: "#eff6ff",
-      badge: "#1d4ed8",
-      button: "#1d4ed8",
-      border: "#93c5fd",
-    },
-    home_offer_marriage_timing: {
       accent: "#0f766e",
-      panel: "#ecfeff",
+      panel: "#f4fffd",
       badge: "#0f766e",
       button: "#0f766e",
-      border: "#67e8f9",
+      border: "#99f6e4",
+    },
+    home_offer_marriage_timing: {
+      accent: "#7c3aed",
+      panel: "#faf8ff",
+      badge: "#6d28d9",
+      button: "#6d28d9",
+      border: "#ddd6fe",
     },
   };
 
@@ -642,7 +652,18 @@ export default async function Home({ searchParams }) {
   };
 
   return (
-    <main className="home-main" style={{ maxWidth: "none", width: "100%", margin: "20px 0 28px", padding: "0 10px 0 12px" }}>
+    <main
+      className="home-main"
+      style={{
+        maxWidth: 1560,
+        width: "100%",
+        margin: "18px auto 30px",
+        padding: "0 14px",
+        background: HOME_THEME.pageBg,
+        borderRadius: 18,
+        fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
+      }}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(consultationOffersJsonLd) }}
@@ -663,17 +684,18 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1 style={{ marginBottom: 8, color: "#1f2a44", fontSize: 28 }}>
+      <h1 style={{ marginBottom: 8, color: HOME_THEME.textStrong, fontSize: 30, lineHeight: 1.25, letterSpacing: 0.1 }}>
         AheadTerra by Terra Enterprises: Start here by choosing a pre-built package, or create your own custom package.
       </h1>
 
       <section
         style={{
-          margin: "20px 0 24px",
-          padding: "16px",
-          borderRadius: 14,
-          background: "linear-gradient(135deg, #fff5e6 0%, #ffe8cc 100%)",
-          border: "1px solid #ffd8a8",
+          margin: "18px 0 24px",
+          padding: "18px",
+          borderRadius: 16,
+          background: HOME_THEME.surface,
+          border: `1px solid ${HOME_THEME.border}`,
+          boxShadow: HOME_THEME.shadow,
         }}
       >
         <div style={{ marginBottom: 14 }}>
@@ -687,8 +709,8 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-            gap: 10,
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 14,
             gridAutoRows: "1fr",
             alignItems: "stretch",
           }}
@@ -708,10 +730,10 @@ export default async function Home({ searchParams }) {
               key={offer.title}
               style={{
                 background: theme.panel,
-                border: `2px solid ${theme.border}`,
-                borderRadius: 12,
-                padding: 10,
-                boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
+                border: `1px solid ${theme.border}`,
+                borderRadius: 14,
+                padding: 12,
+                boxShadow: "0 12px 30px rgba(15, 23, 42, 0.10)",
                 overflow: "hidden",
                 display: "flex",
                 flexDirection: "column",
@@ -726,6 +748,7 @@ export default async function Home({ searchParams }) {
                   color: "#fff",
                   fontWeight: 800,
                   fontSize: 12,
+                  letterSpacing: 0.4,
                   padding: "4px 8px",
                   borderRadius: 999,
                 }}
@@ -762,12 +785,12 @@ export default async function Home({ searchParams }) {
                   }}
                 />
               </div>
-              <h3 style={{ margin: "0 0 3px", color: "#111827", fontSize: 16, lineHeight: 1.3 }}>{offer.title}</h3>
+              <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35 }}>{offer.title}</h3>
               <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 15 }}>{offer.price}</p>
               <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800 }}>
                 Best for: {offer.bestFor}
               </p>
-              <p style={{ margin: "0 0 10px", color: "#374151", fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.45 }}>
+              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 12, whiteSpace: "pre-line", lineHeight: 1.5 }}>
                 {offer.detail}
               </p>
               <a
@@ -779,8 +802,8 @@ export default async function Home({ searchParams }) {
                   color: "#fff",
                   fontWeight: 800,
                   fontSize: 13,
-                  padding: "8px 12px",
-                  borderRadius: 9,
+                  padding: "9px 12px",
+                  borderRadius: 10,
                   marginTop: "auto",
                   alignSelf: "flex-start",
                 }}
@@ -792,11 +815,11 @@ export default async function Home({ searchParams }) {
 
           <article
             style={{
-              background: "#ecfeff",
-              border: "2px solid #67e8f9",
-              borderRadius: 12,
-              padding: 10,
-              boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
+              background: "#f0fdfa",
+              border: "1px solid #99f6e4",
+              borderRadius: 14,
+              padding: 12,
+              boxShadow: "0 12px 30px rgba(15, 23, 42, 0.10)",
               overflow: "hidden",
               display: "flex",
               flexDirection: "column",
@@ -811,6 +834,7 @@ export default async function Home({ searchParams }) {
                 color: "#fff",
                 fontWeight: 800,
                 fontSize: 12,
+                letterSpacing: 0.4,
                 padding: "4px 8px",
                 borderRadius: 999,
               }}
@@ -845,11 +869,11 @@ export default async function Home({ searchParams }) {
                 }}
               />
             </div>
-            <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>MAKE YOUR OWN PACKAGE</h3>
+            <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
             <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
               Your need, budget, style.
             </p>
-            <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 12, lineHeight: 1.45 }}>
+            <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>
               Get a fast best-fit suggestion.
             </p>
             <div style={{ display: "grid", gap: 8, marginBottom: 12, flexGrow: 1 }}>
@@ -919,13 +943,13 @@ export default async function Home({ searchParams }) {
           style={{
             marginTop: 12,
             paddingTop: 12,
-            borderTop: "1px dashed #fdba74",
+            borderTop: "1px dashed #cbd5e1",
             display: "flex",
             flexWrap: "wrap",
             gap: 10,
             alignItems: "center",
             justifyContent: "space-between",
-            color: "#7c2d12",
+            color: HOME_THEME.textBody,
             fontSize: 13,
           }}
         >
@@ -936,9 +960,9 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             marginTop: 12,
-            background: "#fff7ed",
-            border: "1px solid #fdba74",
-            borderRadius: 10,
+            background: "#f8fafc",
+            border: "1px solid #cbd5e1",
+            borderRadius: 12,
             padding: "10px 12px",
             display: "flex",
             flexWrap: "wrap",
@@ -947,7 +971,7 @@ export default async function Home({ searchParams }) {
             justifyContent: "space-between",
           }}
         >
-          <p style={{ margin: 0, color: "#7c2d12", fontSize: 14 }}>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14 }}>
             Not ready to book? Send "START" on WhatsApp to get <strong>{currency === "USD" || !discountAmount ? `${discountUsd} off` : `${discountUsd} off (~${discountAmount})`}</strong> your first paid
             consultation.
           </p>
@@ -965,7 +989,7 @@ export default async function Home({ searchParams }) {
               fontWeight: 700,
               fontSize: 14,
               padding: "9px 12px",
-              borderRadius: 8,
+              borderRadius: 10,
               whiteSpace: "nowrap",
             }}
           >
@@ -977,30 +1001,31 @@ export default async function Home({ searchParams }) {
       <section
         style={{
           margin: "0 0 24px",
-          padding: "16px",
-          borderRadius: 14,
-          background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)",
-          border: "1px solid #c7d2fe",
+          padding: "18px",
+          borderRadius: 16,
+          background: "linear-gradient(135deg, #ffffff 0%, #f5f8ff 100%)",
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
         }}
       >
-        <h2 style={{ margin: "0 0 8px", color: "#1e1b4b", fontSize: 24 }}>
+        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.3 }}>
           Online Astrology Consultation for Love, Marriage, Career, Money and Business Forecast
         </h2>
-        <p style={{ margin: "0 0 10px", color: "#312e81", lineHeight: 1.6 }}>
+        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
           AheadTerra helps you choose the right astrology method for your exact problem: Tarot for fast clarity, KP Horary + Numerology for decision-heavy issues, and Vedic deep analysis for long-term planning.
           If your need is specific, submit a custom request like a 12-month business forecast, promotion timeline, marriage improvement guidance, or relationship decision support.
         </p>
-        <p style={{ margin: "0 0 10px", color: "#312e81", lineHeight: 1.6 }}>
+        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
           Our online consultation flow is designed for lead-to-conversion clarity: choose package, fill birth details and question, and complete secure checkout. International users can view USD with local currency estimates.
         </p>
-        <p style={{ margin: 0, color: "#3730a3", fontWeight: 700 }}>
+        <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
           Most searched intents we cover: online astrologer for marriage, career astrology consultation, finance prediction reading, business forecast astrology, and personalized life path guidance.
         </p>
       </section>
 
       <ServiceDomainMenu />
 
-      <p style={{ marginTop: 18, color: "#4a6071", fontSize: 14 }}>
+      <p style={{ marginTop: 18, color: HOME_THEME.textMuted, fontSize: 14 }}>
         GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
       </p>
     </main>
