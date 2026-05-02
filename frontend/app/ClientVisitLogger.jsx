@@ -7,6 +7,28 @@ let turnstileTokenPromise = null;
 const DEVICE_ID_KEY = "visitor_device_id";
 const DEVICE_ID_COOKIE = "visitor_device_id";
 
+function getTurnstileState() {
+  if (typeof window === "undefined") {
+    return {
+      scriptPromise: null,
+      tokenPromise: null,
+      widgetId: null,
+      container: null,
+      executing: false,
+    };
+  }
+  if (!window.__aheadterraTurnstileState) {
+    window.__aheadterraTurnstileState = {
+      scriptPromise: null,
+      tokenPromise: null,
+      widgetId: null,
+      container: null,
+      executing: false,
+    };
+  }
+  return window.__aheadterraTurnstileState;
+}
+
 function readCookie(name) {
   try {
     if (typeof document === "undefined") return "";
@@ -78,6 +100,8 @@ function getOrCreateStableDeviceId() {
 function ensureTurnstileScript() {
   if (typeof window === "undefined") return Promise.resolve(null);
   if (window.turnstile) return Promise.resolve(window.turnstile);
+  const state = getTurnstileState();
+  if (state.scriptPromise) return state.scriptPromise;
   if (turnstileScriptPromise) return turnstileScriptPromise;
 
   turnstileScriptPromise = new Promise((resolve) => {
@@ -98,13 +122,18 @@ function ensureTurnstileScript() {
     document.head.appendChild(script);
   });
 
+  state.scriptPromise = turnstileScriptPromise;
+
   return turnstileScriptPromise;
 }
 
 async function getTurnstileToken() {
+  const state = getTurnstileState();
+  if (state.tokenPromise) return state.tokenPromise;
   if (turnstileTokenPromise) return turnstileTokenPromise;
 
   turnstileTokenPromise = (async () => {
+  state.tokenPromise = turnstileTokenPromise;
   try {
     if (!TURNSTILE_SITE_KEY || typeof window === "undefined" || typeof document === "undefined") {
       return null;
@@ -115,62 +144,72 @@ async function getTurnstileToken() {
       return null;
     }
 
-    const container = document.createElement("div");
-    container.style.position = "fixed";
-    container.style.left = "-10000px";
-    container.style.top = "-10000px";
-    container.style.width = "1px";
-    container.style.height = "1px";
-    container.setAttribute("aria-hidden", "true");
-    document.body.appendChild(container);
+    if (!state.container || !state.container.isConnected) {
+      const container = document.createElement("div");
+      container.style.position = "fixed";
+      container.style.left = "-10000px";
+      container.style.top = "-10000px";
+      container.style.width = "1px";
+      container.style.height = "1px";
+      container.setAttribute("aria-hidden", "true");
+      document.body.appendChild(container);
+      state.container = container;
+      state.widgetId = null;
+    }
+    const container = state.container;
 
     return await new Promise((resolve) => {
       let settled = false;
-      let widgetId = null;
 
       const finish = (value) => {
         if (settled) return;
         settled = true;
-        try {
-          if (container.parentNode) container.parentNode.removeChild(container);
-        } catch (e) {
-          // ignore cleanup issues
-        }
+        state.executing = false;
         resolve(value || null);
       };
 
       const timeout = setTimeout(() => finish(null), 8000);
 
       try {
-        widgetId = turnstile.render(container, {
-          sitekey: TURNSTILE_SITE_KEY,
-          size: "normal",
-          appearance: "execute",
-          action: "visit_logger",
-          callback: (token) => {
-            clearTimeout(timeout);
-            finish(token || null);
-          },
-          "error-callback": () => {
+        if (state.widgetId == null) {
+          state.widgetId = turnstile.render(container, {
+            sitekey: TURNSTILE_SITE_KEY,
+            size: "normal",
+            appearance: "execute",
+            action: "visit_logger",
+            callback: (token) => {
+              clearTimeout(timeout);
+              finish(token || null);
+            },
+            "error-callback": () => {
+              clearTimeout(timeout);
+              finish(null);
+            },
+            "expired-callback": () => {
+              clearTimeout(timeout);
+              finish(null);
+            },
+            "timeout-callback": () => {
+              clearTimeout(timeout);
+              finish(null);
+            },
+          });
+        }
+
+        if (state.widgetId != null && typeof turnstile.execute === "function") {
+          if (state.executing) {
             clearTimeout(timeout);
             finish(null);
-          },
-          "expired-callback": () => {
-            clearTimeout(timeout);
-            finish(null);
-          },
-          "timeout-callback": () => {
-            clearTimeout(timeout);
-            finish(null);
-          },
-        });
-        if (widgetId != null && typeof turnstile.execute === "function") {
-          turnstile.execute(widgetId);
+            return;
+          }
+          state.executing = true;
+          turnstile.execute(state.widgetId);
         } else {
           clearTimeout(timeout);
           finish(null);
         }
       } catch (e) {
+        state.executing = false;
         clearTimeout(timeout);
         finish(null);
       }
@@ -183,6 +222,7 @@ async function getTurnstileToken() {
   try {
     return await turnstileTokenPromise;
   } finally {
+    state.tokenPromise = null;
     turnstileTokenPromise = null;
   }
 }

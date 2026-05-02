@@ -17,6 +17,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
   const [question, setQuestion] = useState("");
+  const [paymentRef, setPaymentRef] = useState("");
   const [error, setError] = useState("");
 
   const selectedOffer = useMemo(
@@ -53,7 +54,15 @@ export default function ConsultationIntakeAndPay({ offers }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const paymentRef = useMemo(() => `AT-${Date.now()}`, [selectedSource]);
+  useEffect(() => {
+    const uniqueSuffix =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().slice(0, 8)
+        : Math.random().toString(36).slice(2, 10);
+    setPaymentRef(`AT-${Date.now()}-${uniqueSuffix}`);
+  }, [selectedSource]);
+
+  const resolvedPaymentRef = paymentRef || "AT-PENDING";
   const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
 
   const intakeText = useMemo(() => {
@@ -66,13 +75,13 @@ export default function ConsultationIntakeAndPay({ offers }) {
       `Birth Time: ${birthTime || "Not provided"}`,
       `Birth Place: ${birthPlace || "Not provided"}`,
       `Question: ${question || "Not provided"}`,
-      `Payment Ref: ${paymentRef}`,
+      `Payment Ref: ${resolvedPaymentRef}`,
       `Source: ${selectedOffer?.source || "homepage_intake"}`,
     ].join("\n");
-  }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, paymentRef]);
+  }, [selectedOffer, fullName, birthDate, birthTime, birthPlace, question, resolvedPaymentRef]);
 
   const checkoutHref = `/pay/checkout?amount=${selectedOffer?.priceUsd || 21}&ref=${encodeURIComponent(
-    paymentRef
+    resolvedPaymentRef
   )}&source=${encodeURIComponent(selectedOffer?.source || "homepage_intake")}&title=${encodeURIComponent(
     selectedOffer?.title || "Consultation"
   )}&display=${encodeURIComponent(selectedOffer?.price || "$21")}&name=${encodeURIComponent(fullName || "")}`;
@@ -257,7 +266,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
       </div>
 
       <p style={{ margin: "10px 0 0", color: "#7c2d12", fontSize: 12 }}>
-        Selected package: {selectedOffer?.title} - {selectedOffer?.price}. After payment, share details on WhatsApp with ref: {paymentRef}.
+        Selected package: {selectedOffer?.title} - {selectedOffer?.price}. After payment, share details on WhatsApp with ref: {resolvedPaymentRef}.
       </p>
       {error ? <p style={{ margin: "6px 0 0", color: "#9f1239", fontSize: 12 }}>{error}</p> : null}
     </section>
