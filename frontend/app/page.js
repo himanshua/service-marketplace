@@ -664,7 +664,7 @@ export default async function Home({ searchParams }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <h1 style={{ marginBottom: 8, color: "#1f2a44", fontSize: 28 }}>
-        AheadTerra by Terra Enterprises: Start Here by choosing any 1 of 3 packages, or make your own.
+        AheadTerra by Terra Enterprises: Start here by choosing a pre-built package, or create your own custom package.
       </h1>
 
       <section
