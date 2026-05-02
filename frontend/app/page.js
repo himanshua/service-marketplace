@@ -651,6 +651,19 @@ export default async function Home({ searchParams }) {
     ],
   };
 
+  const bookingHighlights = [
+    "Clear recommendation in 1 session",
+    "Secure checkout + WhatsApp follow-up",
+    "Human support (not AI auto-replies)",
+    "Works for India and international clients",
+  ];
+
+  const howItWorks = [
+    "Choose a package or ask for custom match",
+    "Share birth details + exact question",
+    "Get practical guidance with clear next steps",
+  ];
+
   return (
     <main
       className="home-main"
@@ -687,6 +700,65 @@ export default async function Home({ searchParams }) {
       <h1 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.2, letterSpacing: 0.05 }}>
         AheadTerra by Terra Enterprises: Start here by choosing a pre-built package, or create your own custom package.
       </h1>
+
+      <section
+        style={{
+          margin: "8px 0 14px",
+          padding: "12px",
+          borderRadius: 14,
+          background: "linear-gradient(135deg, #eff6ff 0%, #ecfeff 100%)",
+          border: "1px solid #bfdbfe",
+          boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
+        }}
+      >
+        <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 16 }}>
+          Book faster with confidence
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 8 }}>
+          {bookingHighlights.map((item) => (
+            <p
+              key={item}
+              style={{ margin: 0, color: "#1e293b", fontSize: 13, background: "#ffffff", border: "1px solid #dbeafe", borderRadius: 9, padding: "7px 8px" }}
+            >
+              ✓ {item}
+            </p>
+          ))}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+          <a
+            href="#consultation-full-name"
+            style={{
+              display: "inline-block",
+              textDecoration: "none",
+              background: "#1d4ed8",
+              color: "#fff",
+              fontWeight: 800,
+              fontSize: 13,
+              padding: "8px 12px",
+              borderRadius: 9,
+            }}
+          >
+            Start Booking Now
+          </a>
+          <a
+            href={buildWaLink("Hi, I want help choosing the best package today. Source: home_quick_help")}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-block",
+              textDecoration: "none",
+              background: "#0f766e",
+              color: "#fff",
+              fontWeight: 800,
+              fontSize: 13,
+              padding: "8px 12px",
+              borderRadius: 9,
+            }}
+          >
+            WhatsApp for Quick Help
+          </a>
+        </div>
+      </section>
 
       <section
         style={{
@@ -937,6 +1009,39 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             marginTop: 12,
+            borderRadius: 12,
+            padding: "10px 12px",
+            background: "#fff1f2",
+            border: "1px solid #fecdd3",
+            color: "#881337",
+            fontSize: 13,
+          }}
+        >
+          <strong>Risk-reversal promise:</strong> if your submitted question is unclear, we help you refine it before final interpretation so you get a useful answer, not a generic report.
+        </div>
+
+        <div
+          style={{
+            marginTop: 12,
+            borderRadius: 12,
+            padding: "10px 12px",
+            background: "#f8fafc",
+            border: "1px solid #cbd5e1",
+          }}
+        >
+          <p style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontWeight: 800, fontSize: 14 }}>How it works</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
+            {howItWorks.map((step, index) => (
+              <p key={step} style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.45 }}>
+                <strong>{index + 1}.</strong> {step}
+              </p>
+            ))}
+          </div>
+        </div>
+
+        <div
+          style={{
+            marginTop: 12,
             paddingTop: 12,
             borderTop: "1px dashed #cbd5e1",
             display: "flex",
@@ -1023,6 +1128,57 @@ export default async function Home({ searchParams }) {
       <p style={{ marginTop: 18, color: HOME_THEME.textMuted, fontSize: 14 }}>
         GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
       </p>
+
+      <div
+        style={{
+          position: "fixed",
+          left: 10,
+          right: 10,
+          bottom: 10,
+          zIndex: 40,
+          display: "flex",
+          gap: 8,
+          justifyContent: "center",
+          flexWrap: "wrap",
+          background: "rgba(15, 23, 42, 0.92)",
+          borderRadius: 12,
+          padding: "8px",
+          boxShadow: "0 14px 28px rgba(15, 23, 42, 0.30)",
+        }}
+      >
+        <a
+          href="#consultation-full-name"
+          style={{
+            textDecoration: "none",
+            background: "#2563eb",
+            color: "#fff",
+            fontWeight: 800,
+            fontSize: 13,
+            padding: "8px 12px",
+            borderRadius: 8,
+            whiteSpace: "nowrap",
+          }}
+        >
+          Book in 60 Seconds
+        </a>
+        <a
+          href={buildWaLink("Hi, I want to start now and need the best package recommendation. Source: home_sticky_cta")}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            textDecoration: "none",
+            background: "#0f766e",
+            color: "#fff",
+            fontWeight: 800,
+            fontSize: 13,
+            padding: "8px 12px",
+            borderRadius: 8,
+            whiteSpace: "nowrap",
+          }}
+        >
+          WhatsApp Instant Help
+        </a>
+      </div>
     </main>
   );
 }
