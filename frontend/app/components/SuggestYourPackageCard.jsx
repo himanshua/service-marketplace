@@ -58,6 +58,9 @@ export default function SuggestYourPackageCard() {
         padding: 10,
         boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
         overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
       }}
     >
       <div
@@ -109,7 +112,7 @@ export default function SuggestYourPackageCard() {
       <p style={{ margin: "0 0 10px", color: "#374151", fontSize: 12, lineHeight: 1.45 }}>
         Share your concern and budget for an instant recommendation.
       </p>
-      <div style={{ display: "grid", gap: 7, marginBottom: 10 }}>
+      <div style={{ display: "grid", gap: 7, marginBottom: 10, flexGrow: 1 }}>
         <label style={{ display: "grid", gap: 4 }}>
           <span style={{ color: "#92400e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
           <select
@@ -173,6 +176,8 @@ export default function SuggestYourPackageCard() {
           padding: "8px 12px",
           borderRadius: 9,
           cursor: "pointer",
+          marginTop: "auto",
+          alignSelf: "flex-start",
         }}
       >
         Suggest My Package

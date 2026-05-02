@@ -687,6 +687,8 @@ export default async function Home({ searchParams }) {
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
             gap: 10,
+            gridAutoRows: "1fr",
+            alignItems: "stretch",
           }}
         >
           {offers.map((offer) => {
@@ -707,6 +709,9 @@ export default async function Home({ searchParams }) {
                 padding: 10,
                 boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
                 overflow: "hidden",
+                display: "flex",
+                flexDirection: "column",
+                height: "100%",
               }}
             >
               <div
@@ -770,6 +775,8 @@ export default async function Home({ searchParams }) {
                   fontSize: 13,
                   padding: "8px 12px",
                   borderRadius: 9,
+                  marginTop: "auto",
+                  alignSelf: "flex-start",
                 }}
               >
                 Choose This Package
@@ -785,6 +792,9 @@ export default async function Home({ searchParams }) {
               padding: 10,
               boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
               overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
             }}
           >
             <div
@@ -836,7 +846,7 @@ export default async function Home({ searchParams }) {
             <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 12, lineHeight: 1.45 }}>
               Get a fast best-fit suggestion.
             </p>
-            <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
+            <div style={{ display: "grid", gap: 8, marginBottom: 12, flexGrow: 1 }}>
               <label style={{ display: "grid", gap: 4 }}>
                 <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
                 <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
@@ -886,6 +896,8 @@ export default async function Home({ searchParams }) {
                 fontSize: 14,
                 padding: "10px 14px",
                 borderRadius: 9,
+                marginTop: "auto",
+                alignSelf: "flex-start",
               }}
             >
               Make Your Own
