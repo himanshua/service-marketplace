@@ -74,6 +74,34 @@ export default function SuggestYourPackageCard() {
       >
         SMART MATCH
       </div>
+      <div
+        style={{
+          position: "relative",
+          borderRadius: 10,
+          overflow: "hidden",
+          marginBottom: 10,
+          border: "1px solid #fcd34d",
+        }}
+      >
+        <img
+          src="/images/Himanshu-Tiwari.jpg"
+          alt="Smart package recommendation for astrology consultation"
+          loading="lazy"
+          style={{
+            width: "100%",
+            height: 150,
+            objectFit: "cover",
+            display: "block",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(180deg, rgba(15,23,42,0.04) 0%, rgba(15,23,42,0.42) 100%)",
+          }}
+        />
+      </div>
       <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>SUGGEST YOUR PACKAGE</h3>
       <p style={{ margin: "0 0 8px", color: "#92400e", fontWeight: 800, fontSize: 15 }}>
         Not sure what to pick?

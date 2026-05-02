@@ -830,6 +830,34 @@ export default async function Home({ searchParams }) {
             >
               MAKE YOUR OWN
             </div>
+            <div
+              style={{
+                position: "relative",
+                borderRadius: 10,
+                overflow: "hidden",
+                marginBottom: 10,
+                border: "1px solid #67e8f9",
+              }}
+            >
+              <img
+                src="/images/Himanshu-Tiwari1.jpg"
+                alt="Custom make your own consultation package"
+                loading="lazy"
+                style={{
+                  width: "100%",
+                  height: 150,
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: "linear-gradient(180deg, rgba(15,23,42,0.04) 0%, rgba(15,23,42,0.42) 100%)",
+                }}
+              />
+            </div>
             <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
             <p style={{ margin: "0 0 8px", color: "#0f766e", fontWeight: 800, fontSize: 15 }}>
               Your need, your budget, your style.
