@@ -786,13 +786,15 @@ export default async function Home({ searchParams }) {
                   }}
                 />
               </div>
-              <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35, minHeight: 46 }}>
-                {offer.title}
-              </h3>
-              <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 15, minHeight: 22 }}>{offer.price}</p>
-              <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800, minHeight: 18 }}>
-                Best for: {offer.bestFor}
-              </p>
+              <div style={{ minHeight: 165 }}>
+                <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35, minHeight: 46 }}>
+                  {offer.title}
+                </h3>
+                <p style={{ margin: "0 0 6px", color: theme.accent, fontWeight: 800, fontSize: 15, minHeight: 22 }}>{offer.price}</p>
+                <p style={{ margin: "0 0 6px", color: "#0f766e", fontSize: 12, fontWeight: 800, minHeight: 18 }}>
+                  Best for: {offer.bestFor}
+                </p>
+              </div>
               <a
                 href={`/?offer=${encodeURIComponent(offer.source)}#consultation-full-name`}
                 style={{
@@ -879,50 +881,16 @@ export default async function Home({ searchParams }) {
               />
             </div>
             <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
-            <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
-              Your need, budget, style.
-            </p>
-            <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>
-              Get a fast best-fit suggestion.
-            </p>
-            <div style={{ display: "grid", gap: 8, marginBottom: 12, flexGrow: 1 }}>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Your budget</span>
-                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
-                  <option value="not_sure">Not sure yet</option>
-                  <option value="low">Up to $25</option>
-                  <option value="mid">$26 to $60</option>
-                  <option value="high">$61 to $120</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>What do you need help with?</span>
-                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
-                  <option value="not_sure">Not sure yet</option>
-                  <option value="love">Love / Relationship</option>
-                  <option value="career">Career</option>
-                  <option value="money">Finance / Money</option>
-                  <option value="life_path">Success / Life Path</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Choose what you trust most</span>
-                <select defaultValue="not_sure" style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9" }}>
-                  <option value="not_sure">Not sure yet</option>
-                  <option value="tarot">Tarot</option>
-                  <option value="kp_numerology">KP Horary + Numerology</option>
-                  <option value="vedic">Vedic Astrology</option>
-                  <option value="blend">Blend of all methods</option>
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>Custom note (optional)</span>
-                <textarea
-                  rows={2}
-                  placeholder="Type your exact need, expectations, or deadline"
-                  style={{ padding: "9px", borderRadius: 8, border: "1px solid #67e8f9", resize: "vertical" }}
-                />
-              </label>
+            <div style={{ minHeight: 165 }}>
+              <p style={{ margin: "0 0 6px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
+                Your need, budget, style.
+              </p>
+              <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>
+                Fast custom direction for your exact concern.
+              </p>
+              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 11, lineHeight: 1.5 }}>
+                Best for custom 3, 6, or 12-month forecasts.
+              </p>
             </div>
             <a
               href="#consultation-full-name"
@@ -935,11 +903,10 @@ export default async function Home({ searchParams }) {
                 fontSize: 14,
                 padding: "10px 14px",
                 borderRadius: 9,
-                marginTop: "auto",
                 alignSelf: "flex-start",
               }}
             >
-              Make Your Own
+              Choose This Package
             </a>
           </article>
 

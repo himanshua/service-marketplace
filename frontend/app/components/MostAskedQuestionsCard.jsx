@@ -219,61 +219,63 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         />
       </div>
 
-      <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17, minHeight: 24 }}>What's bothering you most? ✨</h3>
+      <div style={{ minHeight: 165 }}>
+        <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17, minHeight: 24 }}>What's bothering you most? ✨</h3>
 
-      <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap", minHeight: 30 }}>
-        <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
-        <span
-          style={{
-            color: "#5b21b6",
-            fontWeight: 800,
-            fontSize: 13,
-            background: "#ede9fe",
-            border: "1px solid #c4b5fd",
-            borderRadius: 999,
-            padding: "3px 8px",
-          }}
-        >
-          {effectivePriceDisplay}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            const ctx = ensureAudioContext();
-            if (ctx && ctx.state === "suspended") {
-              ctx.resume().catch(() => {});
-            }
-            setSoundOn((v) => {
-              const next = !v;
-              if (next) {
-                setTimeout(() => {
-                  void playRotationBeep();
-                }, 0);
+        <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8, flexWrap: "wrap", minHeight: 30 }}>
+          <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
+          <span
+            style={{
+              color: "#5b21b6",
+              fontWeight: 800,
+              fontSize: 13,
+              background: "#ede9fe",
+              border: "1px solid #c4b5fd",
+              borderRadius: 999,
+              padding: "3px 8px",
+            }}
+          >
+            {effectivePriceDisplay}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              const ctx = ensureAudioContext();
+              if (ctx && ctx.state === "suspended") {
+                ctx.resume().catch(() => {});
               }
-              return next;
-            });
-          }}
-          style={{
-            border: "1px solid #d8b4fe",
-            background: "#fff",
-            color: "#6b21a8",
-            borderRadius: 999,
-            padding: "4px 8px",
-            fontWeight: 700,
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
-          {soundOn ? "🔊 Sound on" : "🔈 Sound off"}
-        </button>
-      </div>
+              setSoundOn((v) => {
+                const next = !v;
+                if (next) {
+                  setTimeout(() => {
+                    void playRotationBeep();
+                  }, 0);
+                }
+                return next;
+              });
+            }}
+            style={{
+              border: "1px solid #d8b4fe",
+              background: "#fff",
+              color: "#6b21a8",
+              borderRadius: 999,
+              padding: "4px 8px",
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            {soundOn ? "🔊 Sound on" : "🔈 Sound off"}
+          </button>
+        </div>
 
-      <p style={{ margin: "0 0 6px", color: "#581c87", fontWeight: 800, fontSize: 15, minHeight: 42, lineHeight: 1.35 }}>
-        ✨ {currentQuestion}
-      </p>
-      <p style={{ margin: "0 0 8px", color: "#6b21a8", fontSize: 13, minHeight: 34, lineHeight: 1.35 }}>
-        Ask this now, or wait {countdown} seconds for the next idea.
-      </p>
+        <p style={{ margin: "0 0 6px", color: "#581c87", fontWeight: 800, fontSize: 15, minHeight: 42, lineHeight: 1.35 }}>
+          ✨ {currentQuestion}
+        </p>
+        <p style={{ margin: "0 0 8px", color: "#6b21a8", fontSize: 13, minHeight: 34, lineHeight: 1.35 }}>
+          Ask this now, or wait {countdown} seconds for the next idea.
+        </p>
+      </div>
       <a
         href={buildChooseHref(currentQuestion)}
         style={{
