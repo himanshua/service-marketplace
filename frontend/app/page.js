@@ -449,8 +449,8 @@ export default async function Home({ searchParams }) {
     cta: "Book Tarot Reading",
     messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
-      image: "/images/focus.jpg",
-    imageAlt: "Tarot focused clarity consultation",
+      image: "/images/reading.jpg",
+    imageAlt: "Tarot card reading consultation",
     },
     {
     title: "KP Horary + Numerology Precision Reading",
