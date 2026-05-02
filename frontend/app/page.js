@@ -657,7 +657,7 @@ export default async function Home({ searchParams }) {
       style={{
         maxWidth: 1560,
         width: "100%",
-        margin: "18px auto 30px",
+        margin: "8px auto 24px",
         padding: "0 14px",
         background: HOME_THEME.pageBg,
         borderRadius: 18,
@@ -684,21 +684,21 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1 style={{ marginBottom: 8, color: HOME_THEME.textStrong, fontSize: 30, lineHeight: 1.25, letterSpacing: 0.1 }}>
+      <h1 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.2, letterSpacing: 0.05 }}>
         AheadTerra by Terra Enterprises: Start here by choosing a pre-built package, or create your own custom package.
       </h1>
 
       <section
         style={{
-          margin: "18px 0 24px",
-          padding: "18px",
+          margin: "10px 0 20px",
+          padding: "12px",
           borderRadius: 16,
           background: HOME_THEME.surface,
           border: `1px solid ${HOME_THEME.border}`,
           boxShadow: HOME_THEME.shadow,
         }}
       >
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 10 }}>
           <UniversalShareBar
             shareChoices={homeShareChoices}
             shareImages={homeShareItems}
