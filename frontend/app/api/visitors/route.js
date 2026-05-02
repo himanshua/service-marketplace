@@ -1042,9 +1042,17 @@ export async function GET(request) {
       const cityNorm = normalizeCityRegionCountry(v?.city);
       const regionNorm = normalizeCityRegionCountry(v?.region);
       const countryNorm = normalizeCityRegionCountry(v?.country);
-      if (!postalNorm && !localityNorm && !cityNorm && !regionNorm && !countryNorm) continue;
+      const hasLocation = Boolean(postalNorm || localityNorm || cityNorm || regionNorm || countryNorm);
 
-      const key = `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`;
+      const fallbackIdentity =
+        normalizeDeviceId(v?.deviceId) ||
+        asTrimmedString(v?.deviceFingerprint).toLowerCase() ||
+        asTrimmedString(v?.ip).toLowerCase() ||
+        asTrimmedString(v?._id).toLowerCase();
+
+      const key = hasLocation
+        ? `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`
+        : `unknown::${fallbackIdentity || Math.random().toString(36).slice(2)}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const count = locationMap.get(key)?.count || 1;
