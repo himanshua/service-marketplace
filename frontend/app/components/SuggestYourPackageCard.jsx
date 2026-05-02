@@ -93,7 +93,9 @@ export default function SuggestYourPackageCard() {
           style={{
             width: "100%",
             height: 150,
-            objectFit: "cover",
+            objectFit: "contain",
+            objectPosition: "center",
+            background: "#fff7ed",
             display: "block",
           }}
         />
