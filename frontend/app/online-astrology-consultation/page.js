@@ -26,12 +26,12 @@ export const metadata = {
 
 export default function OnlineAstrologyConsultationPage() {
   const rowCount = 3;
-  const columnCount = 6;
+  const columnCount = 2;
 
   return (
     <main
       style={{
-        width: "min(1320px, 98vw)",
+        width: "min(980px, 96vw)",
         margin: "14px auto 26px",
         padding: "10px",
         background: "#ffffff",
@@ -45,7 +45,7 @@ export default function OnlineAstrologyConsultationPage() {
             key={`row-${rowIndex + 1}`}
             style={{
               display: "grid",
-              gridTemplateColumns: `repeat(${columnCount}, minmax(120px, 1fr))`,
+              gridTemplateColumns: `repeat(${columnCount}, minmax(240px, 1fr))`,
               gap: 10,
             }}
           >
