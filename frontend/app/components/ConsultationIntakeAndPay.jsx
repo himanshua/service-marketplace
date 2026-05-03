@@ -51,7 +51,22 @@ export default function ConsultationIntakeAndPay({ offers }) {
       if (found) {
         setSelectedSource(found.source);
         setHasExplicitOfferSelection(true);
+      } else {
+        // Still treat as explicit selection so summary card appears.
+        setHasExplicitOfferSelection(true);
       }
+    }
+
+    if (
+      selectedQuestionParam ||
+      selectedPriceDisplayParam ||
+      selectedPriceUsdParam ||
+      selectedPackageTitleParam ||
+      selectedFocusParam ||
+      selectedBudgetParam ||
+      selectedSmartMatchParam
+    ) {
+      setHasExplicitOfferSelection(true);
     }
 
     if (prefilledQuestion) {
