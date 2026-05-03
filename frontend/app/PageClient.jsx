@@ -65,6 +65,7 @@ export default function PageClient(props) {
   const [feedbackStage, setFeedbackStage] = useState("compose");
   const heroShareKey = shareChoices[0] || "";
   const reminderAudioRef = useRef(null);
+  const reminderAudioCtxRef = useRef(null);
   const reminderTimerRef = useRef(null);
   const reminderAudioUnlockedRef = useRef(false);
   const reminderShownRef = useRef(false);
@@ -75,24 +76,78 @@ export default function PageClient(props) {
   const loggedInUser = user || (session && session.user); // <-- move up before effects
 
   const playReminderChime = useCallback(() => {
-    if (!reminderAudioRef.current || !reminderAudioUnlockedRef.current) {
+    if (!reminderAudioUnlockedRef.current) {
       pendingChimeRef.current = true;
       return;
     }
+
+    const ctx = reminderAudioCtxRef.current;
+    if (ctx) {
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+
+      const notes = [
+        { freq: 396, start: 0.0, duration: 0.26, gain: 0.16, type: "sine" },
+        { freq: 528, start: 0.16, duration: 0.34, gain: 0.13, type: "triangle" },
+        { freq: 639, start: 0.34, duration: 0.42, gain: 0.11, type: "sine" },
+      ];
+      const now = ctx.currentTime;
+
+      notes.forEach((note) => {
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.type = note.type;
+        osc.frequency.value = note.freq;
+
+        gainNode.gain.setValueAtTime(0.0001, now + note.start);
+        gainNode.gain.exponentialRampToValueAtTime(note.gain, now + note.start + 0.03);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.start(now + note.start);
+        osc.stop(now + note.start + note.duration + 0.03);
+      });
+
+      pendingChimeRef.current = false;
+      return;
+    }
+
+    if (!reminderAudioRef.current) {
+      pendingChimeRef.current = true;
+      return;
+    }
+
     pendingChimeRef.current = false;
     reminderAudioRef.current.currentTime = 0;
     reminderAudioRef.current.play().catch(() => {});
   }, []);
 
   const unlockAudio = useCallback(async () => {
-    if (reminderAudioUnlockedRef.current || !reminderAudioRef.current) return;
+    if (reminderAudioUnlockedRef.current) return;
     try {
-      await reminderAudioRef.current.play();
-      reminderAudioRef.current.pause();
-      reminderAudioRef.current.currentTime = 0;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx && !reminderAudioCtxRef.current) {
+        reminderAudioCtxRef.current = new AudioCtx();
+      }
+
+      if (reminderAudioCtxRef.current && reminderAudioCtxRef.current.state !== "running") {
+        await reminderAudioCtxRef.current.resume();
+      }
+
       reminderAudioUnlockedRef.current = true;
       if (pendingChimeRef.current) playReminderChime();
-    } catch {}
+    } catch {
+      if (!reminderAudioRef.current) return;
+      try {
+        await reminderAudioRef.current.play();
+        reminderAudioRef.current.pause();
+        reminderAudioRef.current.currentTime = 0;
+        reminderAudioUnlockedRef.current = true;
+        if (pendingChimeRef.current) playReminderChime();
+      } catch {}
+    }
   }, [playReminderChime]);
 
   const showReminder = useCallback(() => {
@@ -137,6 +192,10 @@ export default function PageClient(props) {
     return () => {
       audio.pause();
       reminderAudioRef.current = null;
+      if (reminderAudioCtxRef.current) {
+        reminderAudioCtxRef.current.close().catch(() => {});
+        reminderAudioCtxRef.current = null;
+      }
     };
   }, []);
 
