@@ -10,7 +10,7 @@ export default function NavBar() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [isMobileView, setIsMobileView] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const navMenuRef = useRef(null);
 
   const mainMenus = [
@@ -30,16 +30,12 @@ export default function NavBar() {
     {
       key: "webdev",
       label: "Full Stack Web Development",
-      items: [
-        { label: "Web Development", href: "/web-development" },
-      ],
+      items: [{ label: "Web Development", href: "/web-development" }],
     },
     {
       key: "realestate",
       label: "Real Estate",
-      items: [
-        { label: "Real Estate Solutions", href: "/real-estate" },
-      ],
+      items: [{ label: "Real Estate Solutions", href: "/real-estate" }],
     },
     {
       key: "travel",
@@ -48,7 +44,10 @@ export default function NavBar() {
         { label: "Travel Home", href: "/travel-home?src=nav_travel_home" },
         { label: "Travel Services", href: "/travel?src=nav_travel_services" },
         { label: "Complete Travel Guide", href: "/travel-guide?src=nav_travel_guide" },
-        { label: "Taj Mahal & Agra from Lucknow", href: "/taj-mahal-agra-from-lucknow?src=nav_taj_agra" },
+        {
+          label: "Taj Mahal & Agra from Lucknow",
+          href: "/taj-mahal-agra-from-lucknow?src=nav_taj_agra",
+        },
         { label: "Become a Travel Partner", href: "/travel-partner?src=nav_travel_partner" },
         { label: "Cab Booking", href: "/cab?src=nav_cab" },
         { label: "Property & Hotels", href: "/hotels?src=nav_hotels" },
@@ -89,10 +88,8 @@ export default function NavBar() {
   ];
 
   useEffect(() => {
-    // Check for JWT user in localStorage
     const token = localStorage.getItem("token");
     if (token) {
-      // Optionally, fetch user info from your backend
       fetch(
         `${process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com"}/api/auth/me`,
         {
@@ -109,7 +106,10 @@ export default function NavBar() {
   }, []);
 
   useEffect(() => {
-    const handler = () => setUser(localStorage.getItem("token"));
+    const handler = () => {
+      const token = localStorage.getItem("token");
+      if (!token) setUser(null);
+    };
     window.addEventListener("storage", handler);
     return () => window.removeEventListener("storage", handler);
   }, []);
@@ -122,14 +122,6 @@ export default function NavBar() {
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, []);
-
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 700px)");
-    const updateMobile = () => setIsMobileView(media.matches);
-    updateMobile();
-    media.addEventListener("change", updateMobile);
-    return () => media.removeEventListener("change", updateMobile);
   }, []);
 
   const handleGuardedNavigation = (href) => {
@@ -145,6 +137,18 @@ export default function NavBar() {
     setOpenDropdown(null);
     setMenuOpen(false);
     window.location.assign(ROOT_HOME_URL);
+  };
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    const value = searchQuery.trim();
+    setOpenDropdown(null);
+    setMenuOpen(false);
+    if (!value) {
+      window.location.assign("/services");
+      return;
+    }
+    window.location.assign(`/services?q=${encodeURIComponent(value)}`);
   };
 
   const renderSubmenuItem = (item) => {
@@ -179,6 +183,38 @@ export default function NavBar() {
     );
   };
 
+  const renderDrawerItem = (item) => {
+    if (item.guarded) {
+      return (
+        <button
+          key={item.label}
+          className="nav-drawer-link"
+          onClick={() => {
+            handleGuardedNavigation(item.href);
+            setOpenDropdown(null);
+            setMenuOpen(false);
+          }}
+        >
+          {item.label}
+        </button>
+      );
+    }
+
+    return (
+      <Link
+        key={item.label}
+        href={item.href}
+        className="nav-drawer-link"
+        onClick={() => {
+          setOpenDropdown(null);
+          setMenuOpen(false);
+        }}
+      >
+        {item.label}
+      </Link>
+    );
+  };
+
   return (
     <>
       <nav
@@ -188,127 +224,103 @@ export default function NavBar() {
           top: 0,
           zIndex: 100,
           display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "10px 16px",
+          flexDirection: "column",
+          gap: 8,
+          padding: "10px 14px 8px",
           borderBottom: "1px solid #e2e8f0",
           background: "#ffffff",
           boxShadow: "0 2px 10px rgba(15, 23, 42, 0.06)",
         }}
       >
-        <a
-          href={ROOT_HOME_URL}
-          onClick={navigateRootHome}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
-            textDecoration: "none",
-            color: "#111827",
-          }}
-        >
-          <span
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: "50%",
-              background:
-                "radial-gradient(circle at 30% 30%, #fed7aa 0%, #f97316 55%, #c2410c 100%)",
-              boxShadow: "0 4px 12px rgba(249, 115, 22, 0.35)",
-              flex: "0 0 auto",
-            }}
-            aria-hidden="true"
-          />
-          <img
-            src="/images/Ganesha1.JPG"
-            alt="Lord Ganesha"
-            width={40}
-            height={40}
-            loading="eager"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: "50%",
-              objectFit: "cover",
-              border: "1px solid #e2e8f0",
-              boxShadow: "0 4px 12px rgba(15, 23, 42, 0.16)",
-            }}
-          />
-          <span
-            style={{
-              fontSize: "1.05rem",
-              fontWeight: 800,
-              letterSpacing: "0.16em",
-            }}
+        <div className="nav-top-row">
+          <a
+            href={ROOT_HOME_URL}
+            onClick={navigateRootHome}
+            className="nav-brand"
           >
-            TERRA
-          </span>
-        </a>
+            <span className="nav-brand-dot" aria-hidden="true" />
+            <img
+              src="/images/Ganesha1.JPG"
+              alt="Lord Ganesha"
+              width={40}
+              height={40}
+              loading="eager"
+              className="nav-brand-image"
+            />
+            <span className="nav-brand-text">TERRA</span>
+          </a>
 
-        <button
-          className="navbar-hamburger"
-          onClick={() => {
-            setMenuOpen((open) => !open);
-            setOpenDropdown(null);
-          }}
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            outline: "none",
-            color: "#1f2937",
-            fontSize: "1.8rem",
-            padding: 8,
-            transform: 'translateY(-10px)',
-          }}
-        >
-          {menuOpen ? '\u2715' : '\u2630'}
-          {/* × when open, ☰ when closed */}
-        </button>
-
-        <div
-          ref={navMenuRef}
-          className={`navbar-menu nav-menu-shell${menuOpen ? " open" : ""}`}
-         >
-          {menuOpen && (
-            <button
-              aria-label="Close menu"
-              onClick={() => setMenuOpen(false)}
-              style={{
-                position: 'absolute',
-                top: 0,
-                right: 8,
-                background: 'none',
-                border: 'none',
-                fontSize: '1.6rem',
-                cursor: 'pointer',
-                color: '#1f2937',
-                padding: 6,
-                transform: 'translateY(-8px)'
-              }}
-            >
-              ×
+          <form className="nav-search-form" onSubmit={handleSearchSubmit}>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search services, pages, or topics"
+              aria-label="Search"
+              className="nav-search-input"
+            />
+            <button type="submit" className="nav-search-btn">
+              Search
             </button>
-          )}
-          
-        
+          </form>
+
+          <div className="nav-auth-group">
+            {user ? (
+              <>
+                <span className="nav-user-chip">Hello, {user.name || "User"}</span>
+                <Link href="/profile" className="nav-login-link">
+                  Dashboard
+                </Link>
+                <button
+                  className="nav-logout-btn"
+                  onClick={async () => {
+                    setMenuOpen(false);
+                    setOpenDropdown(null);
+                    localStorage.clear();
+                    await signOut({ redirect: false });
+                    window.location.href = ROOT_HOME_URL;
+                  }}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <a href="mailto:himanshu@aheadterra.com" className="nav-email-link">
+                  Email Himanshu
+                </a>
+                <Link href="/login" className="nav-login-link">
+                  Login
+                </Link>
+                <Link href="/signup" className="nav-signup-link">
+                  Signup
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div ref={navMenuRef} className="nav-bottom-row">
+          <button
+            className="nav-all-btn"
+            onClick={() => {
+              setMenuOpen((open) => !open);
+              setOpenDropdown(null);
+            }}
+            aria-label={menuOpen ? "Close all menu" : "Open all menu"}
+          >
+            {menuOpen ? "\u00d7" : "\u2630"} All
+          </button>
+
           <div className="nav-main-list">
-            <a
-              href={ROOT_HOME_URL}
-              className="nav-home-link"
-              onClick={navigateRootHome}
-            >
+            <a href={ROOT_HOME_URL} className="nav-home-link" onClick={navigateRootHome}>
               Home
             </a>
 
             {mainMenus.map((menu) => {
               const isOpen = openDropdown === menu.key;
               return (
-                <div
-                  key={menu.key}
-                  className="nav-dropdown"
-                >
+                <div key={menu.key} className="nav-dropdown">
                   <button
                     className="nav-main-btn"
                     onClick={() => setOpenDropdown((prev) => (prev === menu.key ? null : menu.key))}
@@ -316,103 +328,233 @@ export default function NavBar() {
                     aria-label={`${menu.label} submenu`}
                   >
                     {menu.label}
-                    <span className="nav-caret">▾</span>
+                    <span className="nav-caret">\u25be</span>
                   </button>
 
-                  <div
-                    className={`nav-submenu ${isOpen ? "open" : ""}`}
-                  >
+                  <div className={`nav-submenu ${isOpen ? "open" : ""}`}>
                     {menu.items.map((item) => renderSubmenuItem(item))}
                   </div>
                 </div>
               );
             })}
           </div>
-
-          <div className="nav-auth-group">
-
-          {user ? (
-            <>
-              <span style={{ color: "#6b7280", fontSize: "0.95rem" }}>
-                {user.name} ({user.role})
-              </span>
-              <Link
-                href="/profile"
-                style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-                onClick={() => setMenuOpen(false)}
-              >
-                Dashboard
-              </Link>
-              {user.role === "useradmin" && (
-                <>
-                  <Link
-                    href="/services/create"
-                    style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Create Service
-                  </Link>
-                  <Link
-                    href="/admin/services"
-                    style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Admin Services
-                  </Link>
-                  <Link
-                    href="/admin"
-                    style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Admin Dashboard
-                  </Link>
-                </>
-              )}
-              <button
-                style={{ marginLeft: 16 }}
-                onClick={async () => {
-                  setMenuOpen(false);
-                  setOpenDropdown(null);
-                  localStorage.clear();
-                  await signOut({ redirect: false });
-                  window.location.href = ROOT_HOME_URL;
-                }}
-              >
-                Logout
-              </button>
-            </>
-          ) : (
-            <>
-              <a href="mailto:himanshu@aheadterra.com" className="nav-email-link" onClick={() => setMenuOpen(false)}>
-                Email Himanshu
-              </a>
-              <Link
-                href="/login"
-                className="nav-login-link"
-                onClick={() => setMenuOpen(false)}
-              >
-                Login
-              </Link>
-              <Link
-                href="/signup"
-                className="nav-signup-link"
-                onClick={() => setMenuOpen(false)}
-              >
-                Signup
-              </Link>
-            </>
-          )}
-          </div>
         </div>
       </nav>
+
+      <button
+        className={`nav-drawer-backdrop ${menuOpen ? "open" : ""}`}
+        aria-label="Close drawer"
+        onClick={() => setMenuOpen(false)}
+      />
+
+      <aside className={`nav-drawer ${menuOpen ? "open" : ""}`} aria-hidden={!menuOpen}>
+        <div className="nav-drawer-head">
+          <strong>{user ? `Hello, ${user.name || "User"}` : "Hello, sign in"}</strong>
+          <button
+            className="nav-drawer-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Close drawer"
+          >
+            \u00d7
+          </button>
+        </div>
+        <div className="nav-drawer-body">
+          <section className="nav-drawer-section">
+            <p className="nav-drawer-title">Quick Links</p>
+            <div className="nav-drawer-links">
+              <a href={ROOT_HOME_URL} className="nav-drawer-link" onClick={navigateRootHome}>
+                Home
+              </a>
+              <Link href="/services" className="nav-drawer-link" onClick={() => setMenuOpen(false)}>
+                All Services
+              </Link>
+            </div>
+          </section>
+
+          {mainMenus.map((menu) => (
+            <section key={menu.key} className="nav-drawer-section">
+              <p className="nav-drawer-title">{menu.label}</p>
+              <div className="nav-drawer-links">{menu.items.map((item) => renderDrawerItem(item))}</div>
+            </section>
+          ))}
+        </div>
+      </aside>
 
       <style
         dangerouslySetInnerHTML={{
           __html: `
-            .nav-menu-shell {
-              gap: 14px !important;
+            .nav-top-row {
+              display: flex;
+              align-items: center;
+              gap: 14px;
+            }
+
+            .nav-brand {
+              display: inline-flex;
+              align-items: center;
+              gap: 10px;
+              text-decoration: none;
+              color: #111827;
+              flex-shrink: 0;
+            }
+
+            .nav-brand-dot {
+              width: 28px;
+              height: 28px;
+              border-radius: 50%;
+              background: radial-gradient(circle at 30% 30%, #fed7aa 0%, #f97316 55%, #c2410c 100%);
+              box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+              flex: 0 0 auto;
+            }
+
+            .nav-brand-image {
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              object-fit: cover;
+              border: 1px solid #e2e8f0;
+              box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+            }
+
+            .nav-brand-text {
+              font-size: 1.05rem;
+              font-weight: 800;
+              letter-spacing: 0.16em;
+            }
+
+            .nav-search-form {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              flex: 1;
+              min-width: 220px;
+              max-width: 820px;
+            }
+
+            .nav-search-input {
+              flex: 1;
+              min-width: 0;
+              height: 40px;
+              border: 1px solid #cbd5e1;
+              border-radius: 999px;
+              padding: 0 14px;
+              font-size: 0.95rem;
+              color: #0f172a;
+              background: #fff;
+            }
+
+            .nav-search-input:focus {
+              outline: none;
+              border-color: #1d4ed8;
+              box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+            }
+
+            .nav-search-btn {
+              height: 40px;
+              border: none;
+              border-radius: 999px;
+              background: #0f172a;
+              color: #fff;
+              padding: 0 16px;
+              font-size: 0.9rem;
+              font-weight: 700;
+              cursor: pointer;
+            }
+
+            .nav-search-btn:hover,
+            .nav-search-btn:focus-visible {
+              background: #111827;
+              outline: none;
+            }
+
+            .nav-auth-group {
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+              flex-shrink: 0;
+            }
+
+            .nav-user-chip {
+              color: #334155;
+              font-size: 0.9rem;
+              font-weight: 700;
+              background: #f8fafc;
+              border: 1px solid #e2e8f0;
+              border-radius: 999px;
+              padding: 6px 10px;
+              max-width: 180px;
+              overflow: hidden;
+              white-space: nowrap;
+              text-overflow: ellipsis;
+            }
+
+            .nav-email-link,
+            .nav-login-link {
+              text-decoration: none;
+              color: #334155;
+              font-size: 0.92rem;
+              font-weight: 600;
+              padding: 7px 8px;
+              border-radius: 8px;
+            }
+
+            .nav-email-link:hover,
+            .nav-email-link:focus-visible,
+            .nav-login-link:hover,
+            .nav-login-link:focus-visible {
+              background: #f1f5f9;
+              color: #0f172a;
+              outline: none;
+            }
+
+            .nav-signup-link,
+            .nav-logout-btn {
+              text-decoration: none;
+              color: #fff;
+              background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+              padding: 8px 14px;
+              border-radius: 999px;
+              font-size: 0.9rem;
+              font-weight: 700;
+              text-align: center;
+              border: 1px solid #0f172a;
+              cursor: pointer;
+            }
+
+            .nav-signup-link:hover,
+            .nav-signup-link:focus-visible,
+            .nav-logout-btn:hover,
+            .nav-logout-btn:focus-visible {
+              background: #0b1220;
+              outline: none;
+            }
+
+            .nav-bottom-row {
+              display: flex;
+              align-items: center;
+              gap: 10px;
               width: 100%;
-              justify-content: space-between;
+              padding: 2px 0 0;
+            }
+
+            .nav-all-btn {
+              height: 36px;
+              border: 1px solid #cbd5e1;
+              border-radius: 10px;
+              padding: 0 12px;
+              background: #f8fafc;
+              color: #0f172a;
+              font-size: 0.9rem;
+              font-weight: 800;
+              cursor: pointer;
+              white-space: nowrap;
+            }
+
+            .nav-all-btn:hover,
+            .nav-all-btn:focus-visible {
+              background: #eef2ff;
+              border-color: #bfdbfe;
+              outline: none;
             }
 
             .nav-main-list {
@@ -421,6 +563,8 @@ export default function NavBar() {
               gap: 4px;
               flex-wrap: nowrap;
               min-width: 0;
+              overflow-x: auto;
+              scrollbar-width: thin;
             }
 
             .nav-dropdown {
@@ -431,7 +575,7 @@ export default function NavBar() {
             .nav-home-link {
               text-decoration: none;
               color: #0f172a;
-              font-size: 0.98rem;
+              font-size: 0.94rem;
               font-weight: 700;
               border: 1px solid #cbd5e1;
               border-radius: 10px;
@@ -443,7 +587,7 @@ export default function NavBar() {
 
             .nav-home-link:hover,
             .nav-home-link:focus-visible {
-              background: #f8fafc;
+              background: #f1f5f9;
               outline: none;
             }
 
@@ -452,7 +596,7 @@ export default function NavBar() {
               border: 1px solid transparent;
               border-radius: 8px;
               color: #0f172a;
-              font-size: 0.97rem;
+              font-size: 0.93rem;
               font-weight: 700;
               padding: 7px 9px;
               cursor: pointer;
@@ -486,7 +630,7 @@ export default function NavBar() {
               box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14);
               padding: 8px;
               display: none;
-              z-index: 200;
+              z-index: 140;
             }
 
             .nav-submenu.open {
@@ -515,124 +659,162 @@ export default function NavBar() {
               outline: none;
             }
 
-            .nav-auth-group {
-              display: inline-flex;
+            .nav-drawer-backdrop {
+              position: fixed;
+              inset: 0;
+              border: 0;
+              margin: 0;
+              padding: 0;
+              background: rgba(15, 23, 42, 0.3);
+              z-index: 160;
+              opacity: 0;
+              pointer-events: none;
+              transition: opacity 180ms ease;
+            }
+
+            .nav-drawer-backdrop.open {
+              opacity: 1;
+              pointer-events: auto;
+            }
+
+            .nav-drawer {
+              position: fixed;
+              top: 0;
+              left: 0;
+              height: 100dvh;
+              width: min(360px, 92vw);
+              background: #fff;
+              z-index: 170;
+              box-shadow: 18px 0 40px rgba(15, 23, 42, 0.25);
+              transform: translateX(-101%);
+              transition: transform 220ms ease;
+              display: flex;
+              flex-direction: column;
+            }
+
+            .nav-drawer.open {
+              transform: translateX(0);
+            }
+
+            .nav-drawer-head {
+              display: flex;
               align-items: center;
-              gap: 8px;
-              flex-shrink: 0;
-            }
-
-            .nav-email-link,
-            .nav-login-link {
-              text-decoration: none;
-              color: #334155;
-              font-size: 0.95rem;
-              font-weight: 600;
-              padding: 7px 8px;
-              border-radius: 8px;
-            }
-
-            .nav-email-link:hover,
-            .nav-email-link:focus-visible,
-            .nav-login-link:hover,
-            .nav-login-link:focus-visible {
-              background: #f1f5f9;
+              justify-content: space-between;
+              padding: 14px 14px 12px;
+              border-bottom: 1px solid #e2e8f0;
+              background: #f8fafc;
               color: #0f172a;
-              outline: none;
+              font-size: 1rem;
             }
 
-            .nav-signup-link {
+            .nav-drawer-close {
+              border: 0;
+              background: transparent;
+              color: #1f2937;
+              font-size: 1.6rem;
+              line-height: 1;
+              cursor: pointer;
+            }
+
+            .nav-drawer-body {
+              flex: 1;
+              overflow-y: auto;
+              padding: 10px 12px 18px;
+            }
+
+            .nav-drawer-section {
+              padding: 10px 4px;
+              border-bottom: 1px solid #eef2f7;
+            }
+
+            .nav-drawer-title {
+              margin: 0 0 8px;
+              font-size: 0.84rem;
+              font-weight: 800;
+              letter-spacing: 0.04em;
+              text-transform: uppercase;
+              color: #475569;
+            }
+
+            .nav-drawer-links {
+              display: flex;
+              flex-direction: column;
+              gap: 2px;
+            }
+
+            .nav-drawer-link {
+              border: 0;
+              background: transparent;
               text-decoration: none;
-              color: #ffffff;
-              background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-              padding: 8px 14px;
-              border-radius: 999px;
-              font-size: 0.92rem;
-              font-weight: 700;
-              text-align: center;
-              border: 1px solid #0f172a;
+              color: #0f172a;
+              text-align: left;
+              font-size: 0.93rem;
+              font-weight: 600;
+              border-radius: 8px;
+              padding: 9px 10px;
+              cursor: pointer;
             }
 
-            .nav-signup-link:hover,
-            .nav-signup-link:focus-visible {
-              background: #0b1220;
+            .nav-drawer-link:hover,
+            .nav-drawer-link:focus-visible {
+              background: #f1f5f9;
               outline: none;
             }
 
-            @media (max-width: 700px) {
-              .nav-menu-shell.open {
-                gap: 0 !important;
+            @media (max-width: 980px) {
+              .nav-top-row {
+                flex-wrap: wrap;
               }
 
-              .nav-main-list {
+              .nav-search-form {
+                order: 3;
                 width: 100%;
-                flex-direction: column;
-                align-items: stretch;
-                gap: 0;
-              }
-
-              .nav-dropdown {
-                width: 100%;
-                border-bottom: 1px solid #eef2f7;
-                padding: 6px 0;
-              }
-
-              .nav-home-link {
-                width: 100%;
-                box-sizing: border-box;
-                border: none;
-                border-bottom: 1px solid #eef2f7;
-                border-radius: 0;
-                padding: 10px 4px;
-              }
-
-              .nav-main-btn {
-                width: 100%;
-                justify-content: space-between;
-                border: none;
-                border-radius: 8px;
-              }
-
-              .nav-submenu,
-              .nav-submenu.open {
-                position: static;
-                min-width: 0;
-                box-shadow: none;
-                border: none;
-                background: transparent;
-                padding: 0 0 0 10px;
-                margin-top: 4px;
-                display: none;
-              }
-
-              .nav-submenu.open {
-                display: flex;
+                max-width: none;
               }
 
               .nav-auth-group {
-                width: 100%;
-                display: flex;
-                flex-direction: column;
-                align-items: stretch;
-                gap: 4px;
-                padding-top: 8px;
+                margin-left: auto;
+              }
+            }
+
+            @media (max-width: 700px) {
+              .nav-auth-group {
+                display: none;
               }
 
-              .nav-email-link,
-              .nav-login-link,
-              .nav-signup-link {
-                width: 100%;
-                box-sizing: border-box;
-                text-align: left;
+              .nav-brand-text {
+                letter-spacing: 0.11em;
               }
 
-              .nav-signup-link {
-                text-align: center;
+              .nav-bottom-row {
+                gap: 8px;
+              }
+
+              .nav-main-list {
+                gap: 2px;
+              }
+
+              .nav-main-btn,
+              .nav-home-link {
+                font-size: 0.88rem;
+                padding: 7px 8px;
+              }
+
+              .nav-submenu {
+                position: fixed;
+                top: auto;
+                left: 10px;
+                right: 10px;
+                bottom: 12px;
+                min-width: 0;
+                max-height: 55dvh;
+                overflow-y: auto;
               }
             }
           `,
         }}
       />
+
       {showAuthPrompt && (
         <div className="auth-modal-backdrop">
           <div className="auth-modal">
@@ -659,10 +841,7 @@ export default function NavBar() {
               >
                 <button className="profile-btn profile-btn-outline">Log in</button>
               </Link>
-              <Link
-                href="/signup"
-                onClick={() => setShowAuthPrompt(false)}
-              >
+              <Link href="/signup" onClick={() => setShowAuthPrompt(false)}>
                 <button className="profile-btn profile-btn-outline">Sign up</button>
               </Link>
             </div>
