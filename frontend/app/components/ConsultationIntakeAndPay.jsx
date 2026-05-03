@@ -136,7 +136,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
         marginTop: 14,
         padding: "14px",
         borderRadius: 12,
-        border: "1px solid #fdba74",
+        border: "1px solid #dbe4f0",
         background: "#fff",
       }}
     >
@@ -144,81 +144,81 @@ export default function ConsultationIntakeAndPay({ offers }) {
         <div
           style={{
             marginBottom: 12,
-            border: "2px solid #fb923c",
+            border: "1px solid #bfdbfe",
             borderRadius: 10,
-            background: "linear-gradient(135deg, #fff 0%, #fff7ed 100%)",
+            background: "linear-gradient(135deg, #ffffff 0%, #eff6ff 100%)",
             padding: "10px 12px",
           }}
         >
-          <p style={{ margin: "0 0 4px", color: "#7c2d12", fontSize: 13, fontWeight: 700 }}>
+          <p style={{ margin: "0 0 4px", color: "#1e3a8a", fontSize: 13, fontWeight: 700 }}>
             Selected package
           </p>
-          <p style={{ margin: 0, color: "#9a3412", fontSize: 15, fontWeight: 800 }}>
+          <p style={{ margin: 0, color: "#1e40af", fontSize: 15, fontWeight: 800 }}>
             {selectedOffer?.title} ({resolvedPriceDisplay})
           </p>
           {selectedQuestion ? (
-            <p style={{ margin: "6px 0 0", color: "#7c2d12", fontSize: 13, lineHeight: 1.4 }}>
+            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 13, lineHeight: 1.4 }}>
               Question and $ value: {selectedQuestion} - {resolvedPriceDisplay}
             </p>
           ) : null}
         </div>
       ) : null}
 
-      <h4 style={{ margin: "6px 0 8px", color: "#7c2d12", fontSize: 16 }}>Add Your Birth Details + Question</h4>
+      <h4 style={{ margin: "6px 0 8px", color: "#0f172a", fontSize: 16 }}>Add Your Birth Details + Question</h4>
 
       <div style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ color: "#7c2d12", fontSize: 13 }}>Full Name</span>
+          <span style={{ color: "#334155", fontSize: 13 }}>Full Name</span>
           <input
             id="consultation-full-name"
             ref={fullNameInputRef}
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
             placeholder="Your full name"
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
           />
         </label>
 
         <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ color: "#7c2d12", fontSize: 13 }}>Birth Date *</span>
+          <span style={{ color: "#334155", fontSize: 13 }}>Birth Date *</span>
           <input
             type="date"
             value={birthDate}
             onChange={(event) => setBirthDate(event.target.value)}
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
           />
         </label>
 
         <label style={{ display: "grid", gap: 4 }}>
-          <span style={{ color: "#7c2d12", fontSize: 13 }}>Birth Time (if known)</span>
+          <span style={{ color: "#334155", fontSize: 13 }}>Birth Time (if known)</span>
           <input
             type="time"
             value={birthTime}
             onChange={(event) => setBirthTime(event.target.value)}
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
           />
         </label>
 
         <label style={{ display: "grid", gap: 4, gridColumn: "1 / -1" }}>
-          <span style={{ color: "#7c2d12", fontSize: 13 }}>Birth Place *</span>
+          <span style={{ color: "#334155", fontSize: 13 }}>Birth Place *</span>
           <input
             value={birthPlace}
             onChange={(event) => setBirthPlace(event.target.value)}
             placeholder="City, State, Country"
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086" }}
+            style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
           />
         </label>
 
         <label style={{ display: "grid", gap: 4, gridColumn: "1 / -1" }}>
-          <span style={{ color: "#7c2d12", fontSize: 13 }}>Your Question *</span>
+          <span style={{ color: "#334155", fontSize: 13 }}>Your Question *</span>
           <p
             style={{
               margin: "0 0 2px",
-              color: "#9a3412",
+              color: "#334155",
               fontSize: 12,
               lineHeight: 1.5,
-              background: "#fff7ed",
-              border: "1px solid #fed7aa",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
               borderRadius: 8,
               padding: "8px 10px",
               whiteSpace: "pre-line",
@@ -236,7 +236,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
 2. Desired outcome: (example: promotion or better job)
 3. Timeline: (example: within 3 months)`}
             rows={4}
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #d6b086", resize: "vertical" }}
+            style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1", resize: "vertical" }}
           />
         </label>
       </div>
@@ -278,9 +278,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
           type="button"
           onClick={copyDetails}
           style={{
-            border: "1px solid #c87f33",
-            background: "#fff7ed",
-            color: "#7c2d12",
+            border: "1px solid #cbd5e1",
+            background: "#f8fafc",
+            color: "#334155",
             fontWeight: 700,
             borderRadius: 8,
             padding: "10px 14px",
@@ -291,7 +291,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
         </button>
       </div>
 
-      <p style={{ margin: "10px 0 0", color: "#7c2d12", fontSize: 12 }}>
+      <p style={{ margin: "10px 0 0", color: "#334155", fontSize: 12 }}>
         Selected package: {selectedOffer?.title} - {resolvedPriceDisplay}. After payment, share details on WhatsApp with ref: {resolvedPaymentRef}.
       </p>
       {error ? <p style={{ margin: "6px 0 0", color: "#9f1239", fontSize: 12 }}>{error}</p> : null}
