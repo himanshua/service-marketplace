@@ -93,7 +93,8 @@ export default function OnlineAstrologyConsultationPage() {
       lifePathNumber: "4",
       importantNumber: "Birth Day Number: 17/8",
       person: "J. P. Morgan (1837-1913)",
-      quote: "Millionaires don’t use astrology, but billionaires do.",
+      quote:
+        "J. P. Morgan had Kumbha Lagna, with Venus as Yogakaraka exalted in the 2nd house, creating a powerful investment Dhana Yoga. Lagna lord Saturn was also exalted in the 9th house, showing a true right-time, right-place personality. An exalted Sun in the 3rd house further reflected his stature as a major fund-transfer and wealth-management figure.",
       wikiUrl: "https://en.wikipedia.org/wiki/J._P._Morgan",
       imageSrc:
         "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/J.P._Morgan_%28cropped%29.jpg/500px-J.P._Morgan_%28cropped%29.jpg",
