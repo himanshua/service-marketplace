@@ -26,7 +26,7 @@ export const metadata = {
 
 export default function OnlineAstrologyConsultationPage() {
   const rows = [
-    { id: 1, minHeight: 126 },
+    { id: 1, minHeight: 260 },
     { id: 2, minHeight: 78 },
     { id: 3, minHeight: 78 },
   ];
@@ -56,17 +56,37 @@ export default function OnlineAstrologyConsultationPage() {
                 minHeight: row.minHeight,
                 borderRight: "2px solid #000",
                 display: "flex",
+                flexDirection: rowIndex === 0 ? "column" : "row",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: rowIndex === 0 ? 20 : 38,
+                fontSize: rowIndex === 0 ? 15 : 38,
                 color: "#111827",
                 fontWeight: 700,
-                fontStyle: "italic",
+                fontStyle: rowIndex === 0 ? "normal" : "italic",
                 textAlign: "center",
                 padding: rowIndex === 0 ? "8px 10px" : "0",
+                lineHeight: 1.35,
               }}
             >
-              {rowIndex === 0 ? "Millionaires don’t use astrology, but billionaires do." : "image"}
+              {rowIndex === 0 ? (
+                <>
+                  <span style={{ display: "block", marginBottom: 6, fontWeight: 800 }}>
+                    Why online astrology consultation
+                  </span>
+                  <span style={{ display: "block", fontStyle: "italic" }}>
+                    Millionaires don’t use astrology, but billionaires do.
+                  </span>
+                  <img
+                    src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/J.P._Morgan_%28cropped%29.jpg/500px-J.P._Morgan_%28cropped%29.jpg"
+                    alt="J. P. Morgan"
+                    loading="lazy"
+                    style={{ display: "block", width: "100%", maxWidth: 130, margin: "8px auto 0", borderRadius: 4 }}
+                  />
+                  <span style={{ display: "block", marginTop: 4, fontWeight: 700 }}>
+                    J. P. Morgan
+                  </span>
+                </>
+              ) : null}
             </div>
             <div
               style={{
@@ -82,7 +102,7 @@ export default function OnlineAstrologyConsultationPage() {
                 textAlign: "center",
               }}
             >
-              {rowIndex === 0 ? "Online Astrology Consultation" : "content"}
+              {rowIndex === 0 ? "Online Astrology Consultation" : null}
             </div>
           </section>
         ))}
