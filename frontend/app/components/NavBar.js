@@ -143,13 +143,48 @@ export default function NavBar() {
   const handleSearchSubmit = (event) => {
     event.preventDefault();
     const value = searchQuery.trim();
+    const normalized = value.toLowerCase();
     setOpenDropdown(null);
     setMenuOpen(false);
+
     if (!value) {
-      window.location.assign("/services");
+      window.location.assign(ROOT_HOME_URL);
       return;
     }
-    window.location.assign(`/services?q=${encodeURIComponent(value)}`);
+
+    const directMatches = [
+      {
+        test: (query) => query === "astrobhai" || query.includes("astro bhai"),
+        url: "https://astro.aheadterra.com/astrobhai",
+      },
+      {
+        test: (query) => query.includes("planetpulse") || query.includes("focus"),
+        url: "https://astro.aheadterra.com/planetpulse",
+      },
+      {
+        test: (query) => query.includes("tarot"),
+        url: "https://astro.aheadterra.com/tarot",
+      },
+      {
+        test: (query) => query.includes("services") || query.includes("marketplace"),
+        url: "https://others.aheadterra.com/services",
+      },
+      {
+        test: (query) => query.includes("chat"),
+        url: "https://others.aheadterra.com/chat",
+      },
+    ];
+
+    const match = directMatches.find((item) => item.test(normalized));
+    if (match) {
+      window.location.assign(match.url);
+      return;
+    }
+
+    const searchUrl = new URL("https://www.google.com/search");
+    const scope = "site:aheadterra.com OR site:astro.aheadterra.com OR site:others.aheadterra.com";
+    searchUrl.searchParams.set("q", `${value} ${scope}`);
+    window.location.assign(searchUrl.toString());
   };
 
   const renderSubmenuItem = (item) => {
@@ -256,7 +291,7 @@ export default function NavBar() {
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search services, pages, or topics"
+              placeholder="Search across AheadTerra sites"
               aria-label="Search"
               className="nav-search-input"
             />
