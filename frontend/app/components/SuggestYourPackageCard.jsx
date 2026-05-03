@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 const BUDGET_OPTIONS = [
-  { value: "not_sure", label: "Not sure", usd: 21 },
   { value: "up_to_50", label: "Up to $50", usd: 50 },
   { value: "up_to_120", label: "Up to $120", usd: 120 },
+  { value: "above_121", label: "$121+", usd: 121 },
 ];
 
 const FOCUS_OPTIONS = [
@@ -16,7 +16,6 @@ const FOCUS_OPTIONS = [
   { value: "finance", label: "Finance" },
   { value: "health", label: "Health" },
   { value: "family", label: "Family" },
-  { value: "not_sure", label: "Not sure" },
 ];
 
 function formatUsd(value) {
