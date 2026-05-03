@@ -19,7 +19,7 @@ const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
   pageBg:
-    "linear-gradient(180deg, rgba(15, 11, 8, 0.86) 0%, rgba(16, 28, 33, 0.84) 100%), url('/images/wiki/home_bg_wood_dark.jpg')",
+    "linear-gradient(180deg, #140f0a 0%, #0f242d 52%, #102634 100%)",
   surface: "#ffffff",
   textStrong: "#0f172a",
   textBody: "#334155",
@@ -700,9 +700,6 @@ export default async function Home({ searchParams }) {
         margin: "4px auto 20px",
          padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
-        backgroundBlendMode: "multiply",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
         border: "1px solid rgba(217, 119, 6, 0.45)",
         borderRadius: 18,
         boxShadow: "0 24px 70px rgba(2, 6, 23, 0.5)",
@@ -715,10 +712,14 @@ export default async function Home({ searchParams }) {
         aria-hidden="true"
         style={{
           position: "absolute",
-          inset: 0,
+          top: 0,
+          left: 0,
+          right: 0,
+          height: "30%",
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 18% 12%, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0) 24%), radial-gradient(circle at 82% 9%, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0) 24%), radial-gradient(circle at 50% 100%, rgba(20, 184, 166, 0.16) 0%, rgba(20, 184, 166, 0) 44%), radial-gradient(circle at 24% 56%, rgba(56, 189, 248, 0.2) 0%, rgba(56, 189, 248, 0) 28%), radial-gradient(circle at 74% 62%, rgba(45, 212, 191, 0.18) 0%, rgba(45, 212, 191, 0) 28%)",
+            "linear-gradient(180deg, rgba(20, 14, 10, 0.88) 0%, rgba(20, 14, 10, 0.34) 72%, rgba(20, 14, 10, 0) 100%), url('/images/wiki/home_bg_lion_pattern_drawing.jpg') center top / cover no-repeat",
+          opacity: 0.58,
           zIndex: 0,
         }}
       />
@@ -729,9 +730,8 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at center, rgba(250, 204, 21, 0.15) 0%, rgba(250, 204, 21, 0) 45%), url('/images/wiki/home_bg_lion_family.jpg') center 42% / cover no-repeat",
-          mixBlendMode: "soft-light",
-          opacity: 0.2,
+            "radial-gradient(circle at 52% 72%, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 38%), linear-gradient(180deg, rgba(16, 13, 10, 0.2) 0%, rgba(9, 27, 35, 0.52) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center 78% / 900px auto no-repeat",
+          opacity: 0.9,
           zIndex: 0,
         }}
       />
@@ -743,37 +743,7 @@ export default async function Home({ searchParams }) {
           pointerEvents: "none",
           background:
             "repeating-linear-gradient(8deg, rgba(217, 119, 6, 0.15) 0, rgba(217, 119, 6, 0.15) 1px, rgba(120, 53, 15, 0.08) 1px, rgba(120, 53, 15, 0.08) 4px, transparent 4px, transparent 11px), repeating-linear-gradient(172deg, rgba(120, 53, 15, 0.14) 0, rgba(120, 53, 15, 0.14) 1px, transparent 1px, transparent 13px)",
-          opacity: 0.45,
-          zIndex: 0,
-        }}
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          left: 0,
-          width: "94px",
-          pointerEvents: "none",
-          background:
-            "linear-gradient(180deg, rgba(25, 17, 9, 0.86) 0%, rgba(8, 29, 37, 0.68) 100%), url('/images/wiki/home_bg_peacock_feathers.jpg') center top / cover no-repeat",
-          borderRight: "1px solid rgba(217, 119, 6, 0.4)",
-          zIndex: 0,
-        }}
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: "94px",
-          pointerEvents: "none",
-          background:
-            "linear-gradient(180deg, rgba(25, 17, 9, 0.86) 0%, rgba(8, 29, 37, 0.68) 100%), url('/images/wiki/home_bg_peacock_feathers.jpg') center bottom / cover no-repeat",
-          borderLeft: "1px solid rgba(217, 119, 6, 0.4)",
+          opacity: 0.26,
           zIndex: 0,
         }}
       />
