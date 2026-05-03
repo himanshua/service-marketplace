@@ -929,7 +929,10 @@ export default async function Home({ searchParams }) {
             </article>
           )})}
 
-          <SuggestYourPackageCard />
+          <SuggestYourPackageCard
+            currency={currency}
+            usdToCurrencyRates={usdToCurrencyRates}
+          />
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />

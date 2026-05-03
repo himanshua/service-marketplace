@@ -27,12 +27,37 @@ function formatUsd(value) {
   }).format(value);
 }
 
-export default function SuggestYourPackageCard() {
+function formatLocalFromUsd(amountUsd, currency, usdToCurrencyRates) {
+  const rate = Number(usdToCurrencyRates?.[currency]);
+  if (!Number.isFinite(rate) || rate <= 0) return "";
+  const fractionDigits = currency === "JPY" ? 0 : 2;
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: fractionDigits,
+      minimumFractionDigits: fractionDigits,
+    }).format(amountUsd * rate);
+  } catch {
+    return "";
+  }
+}
+
+export default function SuggestYourPackageCard({ currency = "USD", usdToCurrencyRates = {} }) {
   const [selectedBudgetKey, setSelectedBudgetKey] = useState("");
   const [selectedFocusKey, setSelectedFocusKey] = useState("");
   const [smartMatchInput, setSmartMatchInput] = useState("");
 
   const canChoosePackage = Boolean(selectedBudgetKey && selectedFocusKey);
+
+  const budgetLabelWithLocal = (option) => {
+    if (!option) return "";
+    if (currency === "USD") return option.label;
+    const local = formatLocalFromUsd(option.usd, currency, usdToCurrencyRates);
+    if (!local) return option.label;
+    if (option.value === "above_121") return `${option.label} (~${local}+)`;
+    return `${option.label} (~${local})`;
+  };
 
   const handleSuggest = () => {
     if (!canChoosePackage) return;
@@ -148,7 +173,7 @@ export default function SuggestYourPackageCard() {
               </option>
               {BUDGET_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {budgetLabelWithLocal(option)}
                 </option>
               ))}
             </select>
