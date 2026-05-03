@@ -719,7 +719,7 @@ export default async function Home({ searchParams }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <h1 style={{ margin: "0 0 2px", color: HOME_THEME.textStrong, fontSize: 18, lineHeight: 1.15, letterSpacing: 0.02 }}>
-        AheadTerra by Terra Enterprises: Start here by choosing a pre-built package, or create your own custom package.
+        Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a package or create your own.
       </h1>
 
       <section
@@ -744,7 +744,7 @@ export default async function Home({ searchParams }) {
           }}
         >
           <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
-            Book faster with confidence • ✓ Clear recommendation in 1 session • ✓ Secure checkout + WhatsApp follow-up • ✓ Human support (not AI auto-replies)
+            Vedic Jyotisha • नक्षत्रनिर्देश • समयविद्या • clear guidance, secure checkout, human support.
           </span>
           <a
             href="#consultation-full-name"
