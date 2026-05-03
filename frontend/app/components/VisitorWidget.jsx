@@ -52,6 +52,7 @@ export default function VisitorWidget() {
   const [brandLookup, setBrandLookup] = useState({});
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [hidden, setHidden] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [rawMode, setRawMode] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -702,6 +703,33 @@ export default function VisitorWidget() {
   const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
   const reducedMaxHeight = viewport.height ? viewport.height * 0.68 - 38 : undefined;
 
+  if (isCollapsed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsCollapsed(false)}
+        aria-label="Show fellow visitors"
+        style={{
+          position: "fixed",
+          left: shiftedLeft,
+          top: reducedTop,
+          border: "1px solid #cbd5e1",
+          background: "#0f172a",
+          color: "#ffffff",
+          borderRadius: "999px",
+          padding: "8px 12px",
+          fontSize: 12,
+          fontWeight: 700,
+          cursor: "pointer",
+          zIndex: 2000,
+          boxShadow: "0 10px 24px rgba(15, 23, 42, 0.25)",
+        }}
+      >
+        Fellow Visitors
+      </button>
+    );
+  }
+
   return (
     <aside
       style={{
@@ -725,20 +753,23 @@ export default function VisitorWidget() {
       aria-label="Drag visitor widget"
     >
       <button
-        onClick={() => setHidden(true)}
-        aria-label="Close visitor widget"
+        onClick={() => setIsCollapsed(true)}
+        aria-label="Hide visitor widget"
         style={{
           position: "absolute",
           top: 8,
           right: 10,
-          border: "none",
-          background: "transparent",
-          fontSize: 16,
+          border: "1px solid #cbd5e1",
+          background: "#0f172a",
+          color: "#ffffff",
+          borderRadius: 999,
+          padding: "4px 9px",
+          fontSize: 11,
+          fontWeight: 700,
           cursor: "pointer",
-          color: "#7a8797",
         }}
       >
-        ×
+        Hide
       </button>
       <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors ({secondsLeft}s)</h4>
       {dbUnavailable && (
@@ -944,23 +975,6 @@ export default function VisitorWidget() {
           )}
         </>
       )}
-      <button
-        onClick={() => setHidden(true)}
-        style={{
-          marginTop: 8,
-          width: "100%",
-          border: "1px solid #ccd3dd",
-          borderRadius: 8,
-          padding: "6px 0",
-          background: "#f5f7fb",
-          color: "#41506a",
-          fontWeight: 600,
-          cursor: "pointer",
-          fontSize: 13,
-        }}
-      >
-        Close
-      </button>
     </aside>
   );
 }

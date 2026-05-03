@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 export default function FloatingQuickActions({ whatsappHref }) {
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [hidden, setHidden] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -24,6 +25,33 @@ export default function FloatingQuickActions({ whatsappHref }) {
   }, [secondsLeft]);
 
   if (hidden) return null;
+
+  if (isCollapsed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsCollapsed(false)}
+        aria-label="Show booking actions"
+        style={{
+          position: "fixed",
+          right: 34,
+          bottom: 12,
+          border: "1px solid rgba(148, 163, 184, 0.75)",
+          background: "#0f172a",
+          color: "#fff",
+          borderRadius: "999px 0 0 999px",
+          padding: "9px 13px",
+          fontSize: 12,
+          fontWeight: 800,
+          cursor: "pointer",
+          zIndex: 40,
+          boxShadow: "0 10px 20px rgba(15, 23, 42, 0.26)",
+        }}
+      >
+        Book
+      </button>
+    );
+  }
 
   return (
     <div
@@ -45,24 +73,24 @@ export default function FloatingQuickActions({ whatsappHref }) {
     >
       <button
         type="button"
-        onClick={() => setHidden(true)}
-        aria-label="Close quick actions"
+        onClick={() => setIsCollapsed(true)}
+        aria-label="Hide quick actions"
         style={{
           alignSelf: "flex-end",
           marginRight: 3,
-          width: 22,
+          minWidth: 48,
           height: 22,
           borderRadius: 999,
           border: "1px solid rgba(148, 163, 184, 0.6)",
           background: "rgba(15, 23, 42, 0.65)",
           color: "#fff",
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: 800,
           lineHeight: 1,
           cursor: "pointer",
         }}
       >
-        X
+        Hide
       </button>
 
       <a
