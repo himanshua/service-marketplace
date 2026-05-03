@@ -89,6 +89,9 @@ export default function OnlineAstrologyConsultationPage() {
     {
       name: "J. P. Morgan",
       timeline: "1837-1913",
+      birthDate: "17 April 1837",
+      lifePathNumber: "4",
+      importantNumber: "Birth Day Number: 17/8",
       person: "J. P. Morgan (1837-1913)",
       quote: "Millionaires don’t use astrology, but billionaires do.",
       wikiUrl: "https://en.wikipedia.org/wiki/J._P._Morgan",
@@ -99,6 +102,9 @@ export default function OnlineAstrologyConsultationPage() {
     {
       name: "Cheiro",
       timeline: "1866-1936",
+      birthDate: "1 November 1866",
+      lifePathNumber: "6",
+      importantNumber: "Birth Day Number: 1",
       person: "Cheiro (1866-1936)",
       quote:
         "It becomes a study not contrary to the dictates of reason, but in accordance with those natural laws that we observe in the shaping of even inanimate objects.",
@@ -109,6 +115,9 @@ export default function OnlineAstrologyConsultationPage() {
     {
       name: "B. V. Raman",
       timeline: "1912-1998",
+      birthDate: "8 August 1912",
+      lifePathNumber: "11/2",
+      importantNumber: "Birth Day Number: 8",
       person: "B. V. Raman (1912-1998)",
       quote: "Astrology was a science.",
       wikiUrl: "https://en.wikipedia.org/wiki/B._V._Raman",
@@ -182,6 +191,15 @@ export default function OnlineAstrologyConsultationPage() {
                   </span>
                   <span style={{ display: "block", marginTop: 1, fontWeight: 700, fontSize: 12 }}>
                     {quoteBlock.timeline}
+                  </span>
+                  <span style={{ display: "block", marginTop: 5, fontWeight: 600, fontSize: 11 }}>
+                    DOB: {quoteBlock.birthDate}
+                  </span>
+                  <span style={{ display: "block", marginTop: 1, fontWeight: 700, fontSize: 11 }}>
+                    Life Path: {quoteBlock.lifePathNumber}
+                  </span>
+                  <span style={{ display: "block", marginTop: 1, fontWeight: 600, fontSize: 11 }}>
+                    {quoteBlock.importantNumber}
                   </span>
                 </>
               ) : null}
