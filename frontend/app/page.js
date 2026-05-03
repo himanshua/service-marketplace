@@ -1095,7 +1095,12 @@ export default async function Home({ searchParams }) {
           If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage guidance, or relationship decision support.
         </p>
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-          Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates.
+          Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates. Start here for
+          {" "}
+          <a href="/services" style={{ color: "#1e40af", fontWeight: 700 }}>
+            online astrology consultation
+          </a>
+          .
         </p>
         <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
           Common consultation topics include marriage timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
