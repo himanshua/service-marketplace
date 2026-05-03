@@ -2,20 +2,67 @@
 
 import { useState } from "react";
 
+const BUDGET_OPTIONS = [
+  { value: "not_sure", label: "Not sure", usd: 21 },
+  { value: "up_to_50", label: "Up to $50", usd: 50 },
+  { value: "up_to_120", label: "Up to $120", usd: 120 },
+];
+
+const FOCUS_OPTIONS = [
+  { value: "career", label: "Career" },
+  { value: "love", label: "Love" },
+  { value: "marriage", label: "Marriage" },
+  { value: "business", label: "Business" },
+  { value: "finance", label: "Finance" },
+  { value: "health", label: "Health" },
+  { value: "family", label: "Family" },
+  { value: "not_sure", label: "Not sure" },
+];
+
+function formatUsd(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  }).format(value);
+}
+
 export default function SuggestYourPackageCard() {
-  const [budgetInput, setBudgetInput] = useState("");
-  const [approachInput, setApproachInput] = useState("");
+  const [selectedBudgetKey, setSelectedBudgetKey] = useState("not_sure");
+  const [selectedFocusKey, setSelectedFocusKey] = useState("career");
+  const [extraInput, setExtraInput] = useState("");
 
   const handleSuggest = () => {
+    const selectedBudget =
+      BUDGET_OPTIONS.find((item) => item.value === selectedBudgetKey) ||
+      BUDGET_OPTIONS[0];
+    const selectedFocus =
+      FOCUS_OPTIONS.find((item) => item.value === selectedFocusKey) ||
+      FOCUS_OPTIONS[0];
+
+    const selectedPriceUsd = selectedBudget.usd;
+    const selectedPriceDisplay = formatUsd(selectedPriceUsd);
+    const selectedPackageTitle = `${selectedFocus.label} in ${selectedPriceUsd}`;
+
     const composedQuestion = [
       "Custom package request: please suggest the best-fit package for me.",
-      `Budget: ${budgetInput.trim() || "Not provided"}`,
-      `Preferred approach/method: ${approachInput.trim() || "Not provided"}`,
+      `Focus: ${selectedFocus.label}`,
+      `Budget: ${selectedBudget.label}`,
+      `Selected package: ${selectedPackageTitle}`,
+      `Selected amount: ${selectedPriceDisplay}`,
+      `Additional details: ${extraInput.trim() || "Not provided"}`,
     ].join("\n");
 
     const params = new URLSearchParams(window.location.search || "");
+    params.set("offer", "home_offer_suggest_package");
     params.set("question", composedQuestion);
     params.set("source", "home_offer_suggest_package");
+    params.set("selectedFocus", selectedFocus.label);
+    params.set("selectedBudget", selectedBudget.label);
+    params.set("selectedPackageTitle", selectedPackageTitle);
+    params.set("selectedPriceUsd", String(selectedPriceUsd));
+    params.set("selectedPriceDisplay", selectedPriceDisplay);
     window.location.assign(`/?${params.toString()}#consultation-full-name`);
   };
 
@@ -78,23 +125,44 @@ export default function SuggestYourPackageCard() {
         />
       </div>
       <div style={{ minHeight: 165 }}>
-        <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>SUGGEST YOUR PACKAGE</h3>
+        <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>MAKE YOUR OWN PACKAGE</h3>
         <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
-          Not sure what to pick?
+          Quick custom setup.
         </p>
         <div style={{ display: "grid", gap: 6 }}>
+          <label style={{ display: "grid", gap: 4 }}>
+            <span style={{ color: "#7c2d12", fontWeight: 700, fontSize: 12 }}>Budget</span>
+            <select
+              value={selectedBudgetKey}
+              onChange={(event) => setSelectedBudgetKey(event.target.value)}
+              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
+            >
+              {BUDGET_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 4 }}>
+            <span style={{ color: "#7c2d12", fontWeight: 700, fontSize: 12 }}>Focus</span>
+            <select
+              value={selectedFocusKey}
+              onChange={(event) => setSelectedFocusKey(event.target.value)}
+              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
+            >
+              {FOCUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <input
             type="text"
-            value={budgetInput}
-            onChange={(event) => setBudgetInput(event.target.value)}
-            placeholder="Tell your budget (example: $40 to $80)"
-            style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
-          />
-          <input
-            type="text"
-            value={approachInput}
-            onChange={(event) => setApproachInput(event.target.value)}
-            placeholder="Tell your approach (Western, Chakra Healing, Tarot, etc.)"
+            value={extraInput}
+            onChange={(event) => setExtraInput(event.target.value)}
+            placeholder="Any extra detail (optional)"
             style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
           />
         </div>

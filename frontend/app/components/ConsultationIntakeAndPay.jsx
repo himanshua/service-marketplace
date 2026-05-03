@@ -21,6 +21,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const [selectedPriceDisplay, setSelectedPriceDisplay] = useState("");
   const [selectedPriceUsd, setSelectedPriceUsd] = useState(null);
+  const [selectedPackageTitleOverride, setSelectedPackageTitleOverride] = useState("");
+  const [selectedFocus, setSelectedFocus] = useState("");
+  const [selectedBudget, setSelectedBudget] = useState("");
   const [paymentRef, setPaymentRef] = useState("");
   const [error, setError] = useState("");
 
@@ -37,6 +40,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
     const selectedQuestionParam = params.get("selectedQuestion") || "";
     const selectedPriceDisplayParam = params.get("selectedPriceDisplay") || "";
     const selectedPriceUsdParam = params.get("selectedPriceUsd") || "";
+    const selectedPackageTitleParam = params.get("selectedPackageTitle") || "";
+    const selectedFocusParam = params.get("selectedFocus") || "";
+    const selectedBudgetParam = params.get("selectedBudget") || "";
 
     if (preselectedOffer) {
       const found = offers.find((offer) => offer.source === preselectedOffer);
@@ -56,6 +62,18 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
     if (selectedPriceDisplayParam) {
       setSelectedPriceDisplay(selectedPriceDisplayParam);
+    }
+
+    if (selectedPackageTitleParam) {
+      setSelectedPackageTitleOverride(selectedPackageTitleParam);
+    }
+
+    if (selectedFocusParam) {
+      setSelectedFocus(selectedFocusParam);
+    }
+
+    if (selectedBudgetParam) {
+      setSelectedBudget(selectedBudgetParam);
     }
 
     if (contextSource) {
@@ -97,7 +115,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
     Boolean(selectedQuestion);
   const selectedPackageTitle = isMostAskedSelection
     ? "What's bothering you most? ✨"
-    : selectedOffer?.title || "Consultation";
+    : selectedPackageTitleOverride || selectedOffer?.title || "Consultation";
   const checkoutCurrency = resolvedPriceDisplay.includes("₹") || resolvedPriceDisplay.toUpperCase().includes("INR")
     ? "INR"
     : "USD";
@@ -107,6 +125,8 @@ export default function ConsultationIntakeAndPay({ offers }) {
       "Consultation Intake",
       `Offer: ${selectedPackageTitle}`,
       ...(isMostAskedSelection && selectedQuestion ? [`Selected Question: ${selectedQuestion}`] : []),
+      ...(selectedFocus ? [`Selected Focus: ${selectedFocus}`] : []),
+      ...(selectedBudget ? [`Selected Budget: ${selectedBudget}`] : []),
       `Price: ${resolvedPriceDisplay}`,
       `Name: ${fullName || "Not provided"}`,
       `Birth Date: ${birthDate || "Not provided"}`,
@@ -133,7 +153,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const checkoutHref = `/pay/checkout?amount=${resolvedPriceUsd}&ref=${encodeURIComponent(
     resolvedPaymentRef
   )}&source=${encodeURIComponent(selectedOffer?.source || "homepage_intake")}&title=${encodeURIComponent(
-    selectedOffer?.title || "Consultation"
+    selectedPackageTitle
   )}&display=${encodeURIComponent(resolvedPriceDisplay)}&currency=${encodeURIComponent(checkoutCurrency)}&name=${encodeURIComponent(fullName || "")}`;
 
   const whatsappHref = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
@@ -188,6 +208,13 @@ export default function ConsultationIntakeAndPay({ offers }) {
           {selectedQuestion ? (
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 13, lineHeight: 1.4 }}>
               Question and $ value: {selectedQuestion} - {resolvedPriceDisplay}
+            </p>
+          ) : null}
+          {selectedFocus || selectedBudget ? (
+            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 13, lineHeight: 1.4 }}>
+              {selectedFocus ? `Focus: ${selectedFocus}` : ""}
+              {selectedFocus && selectedBudget ? " • " : ""}
+              {selectedBudget ? `Budget: ${selectedBudget}` : ""}
             </p>
           ) : null}
         </div>
