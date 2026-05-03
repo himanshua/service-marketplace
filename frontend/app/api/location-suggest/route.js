@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || "";
 
@@ -46,7 +49,6 @@ async function fetchGoogleByQuery(q) {
   const res = await fetch(url.toString(), {
     next: { revalidate: 0 },
     cache: "no-store",
-    headers: { "User-Agent": "service-marketplace-location-suggest" },
   });
   if (!res.ok) return [];
 
@@ -68,7 +70,6 @@ async function fetchGoogleByLatLng(lat, lng) {
   const res = await fetch(url.toString(), {
     next: { revalidate: 0 },
     cache: "no-store",
-    headers: { "User-Agent": "service-marketplace-location-suggest" },
   });
   if (!res.ok) return [];
 
@@ -88,7 +89,7 @@ async function fetchNominatimByQuery(q) {
     cache: "no-store",
     headers: {
       "Accept-Language": "en",
-      "User-Agent": "service-marketplace-location-suggest",
+      "User-Agent": "AheadTerra/1.0 (contact: himanshu@aheadterra.com)",
     },
   });
   if (!res.ok) return [];
@@ -109,7 +110,7 @@ async function fetchNominatimByLatLng(lat, lng) {
     cache: "no-store",
     headers: {
       "Accept-Language": "en",
-      "User-Agent": "service-marketplace-location-suggest",
+      "User-Agent": "AheadTerra/1.0 (contact: himanshu@aheadterra.com)",
     },
   });
   if (!res.ok) return [];

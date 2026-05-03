@@ -29,6 +29,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [birthPlaceSuggestOpen, setBirthPlaceSuggestOpen] = useState(false);
   const [birthPlaceSuggestLoading, setBirthPlaceSuggestLoading] = useState(false);
   const [birthPlaceSuggestError, setBirthPlaceSuggestError] = useState("");
+  const [birthPlaceSuggestHasTypedQuery, setBirthPlaceSuggestHasTypedQuery] = useState(false);
   const [birthPlaceGeoLoading, setBirthPlaceGeoLoading] = useState(false);
   const birthPlaceAbortRef = useRef(null);
   const [question, setQuestion] = useState("");
@@ -177,8 +178,12 @@ export default function ConsultationIntakeAndPay({ offers }) {
       setBirthPlaceSuggestOpen(false);
       setBirthPlaceSuggestLoading(false);
       setBirthPlaceSuggestError("");
+      setBirthPlaceSuggestHasTypedQuery(false);
       return;
     }
+
+    setBirthPlaceSuggestHasTypedQuery(true);
+    setBirthPlaceSuggestOpen(true);
 
     const timer = window.setTimeout(async () => {
       if (birthPlaceAbortRef.current) {
@@ -194,6 +199,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
         const res = await fetch(`/api/location-suggest?q=${encodeURIComponent(q)}`, {
           signal: controller.signal,
         });
+        if (!res.ok) {
+          throw new Error("location_suggest_request_failed");
+        }
         const data = await res.json().catch(() => ({}));
         const suggestions = Array.isArray(data?.suggestions)
           ? data.suggestions
@@ -202,11 +210,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
           : [];
 
         setBirthPlaceSuggestions(suggestions);
-        setBirthPlaceSuggestOpen(suggestions.length > 0);
       } catch (err) {
         if (err?.name !== "AbortError") {
           setBirthPlaceSuggestions([]);
-          setBirthPlaceSuggestOpen(false);
           setBirthPlaceSuggestError("Could not load place suggestions right now.");
         }
       } finally {
@@ -333,6 +339,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
     setBirthPlace(nextValue);
     setBirthPlaceSuggestions([]);
     setBirthPlaceSuggestOpen(false);
+    setBirthPlaceSuggestHasTypedQuery(false);
     setBirthPlaceSuggestError("");
   };
 
@@ -477,7 +484,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
               value={birthPlace}
               onChange={(event) => setBirthPlace(event.target.value)}
               onFocus={() => {
-                if (birthPlaceSuggestions.length) setBirthPlaceSuggestOpen(true);
+                if (birthPlaceSuggestions.length || birthPlaceSuggestHasTypedQuery) setBirthPlaceSuggestOpen(true);
               }}
               onBlur={() => {
                 window.setTimeout(() => setBirthPlaceSuggestOpen(false), 120);
@@ -487,7 +494,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
               style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1", width: "100%" }}
             />
 
-            {birthPlaceSuggestOpen && (birthPlaceSuggestLoading || birthPlaceSuggestions.length > 0) ? (
+            {birthPlaceSuggestOpen && (birthPlaceSuggestLoading || birthPlaceSuggestions.length > 0 || birthPlaceSuggestError || birthPlaceSuggestHasTypedQuery) ? (
               <div
                 style={{
                   position: "absolute",
@@ -505,6 +512,10 @@ export default function ConsultationIntakeAndPay({ offers }) {
               >
                 {birthPlaceSuggestLoading ? (
                   <p style={{ margin: 0, padding: "8px 10px", color: "#64748b", fontSize: 12 }}>Loading suggestions...</p>
+                ) : birthPlaceSuggestError ? (
+                  <p style={{ margin: 0, padding: "8px 10px", color: "#9f1239", fontSize: 12 }}>{birthPlaceSuggestError}</p>
+                ) : !birthPlaceSuggestions.length ? (
+                  <p style={{ margin: 0, padding: "8px 10px", color: "#64748b", fontSize: 12 }}>No suggestions found. Try city name with country.</p>
                 ) : (
                   birthPlaceSuggestions.map((item) => (
                     <button
