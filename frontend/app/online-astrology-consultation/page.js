@@ -41,18 +41,17 @@ export default function OnlineAstrologyConsultationPage() {
       imageAlt: "J. P. Morgan",
     },
     {
-      person: "Ronald Reagan (1911-2004)",
+      person: "Cheiro (1866-1936)",
       quote:
-        "After the 1981 assassination attempt, Nancy Reagan consulted astrologer Joan Quigley to help choose safer dates and times for presidential schedules.",
-      imageSrc: "/images/wiki/official_portrait_of_president_reagan_1981.jpg",
-      imageAlt: "Ronald Reagan portrait",
+        "It becomes a study not contrary to the dictates of reason, but in accordance with those natural laws that we observe in the shaping of even inanimate objects.",
+      imageSrc: "https://upload.wikimedia.org/wikipedia/en/b/b9/Cheiroy.jpg",
+      imageAlt: "Cheiro portrait",
     },
     {
-      person: "Nancy Reagan (1921-2016)",
-      quote:
-        "I was doing everything I could think of to protect my husband and keep him alive.",
-      imageSrc: "/images/wiki/nancy_reagan.jpg",
-      imageAlt: "Nancy Reagan portrait",
+      person: "B. V. Raman (1912-1998)",
+      quote: "Astrology was a science.",
+      imageSrc: "/images/wiki/navagraha_pooja.jpg",
+      imageAlt: "Vedic astrology symbolic image for B. V. Raman",
     },
   ];
 
@@ -97,17 +96,11 @@ export default function OnlineAstrologyConsultationPage() {
             >
               {quoteBlock ? (
                 <>
-                  <span style={{ display: "block", marginBottom: 6, fontWeight: 800 }}>
-                    {quoteBlock.person} once said:
-                  </span>
-                  <span style={{ display: "block", fontStyle: "italic" }}>
-                    {quoteBlock.quote}
-                  </span>
                   <img
                     src={quoteBlock.imageSrc}
                     alt={quoteBlock.imageAlt}
                     loading="lazy"
-                    style={{ display: "block", width: "100%", maxWidth: 130, margin: "8px auto 0", borderRadius: 4 }}
+                    style={{ display: "block", width: "100%", maxWidth: 140, margin: "8px auto 0", borderRadius: 4 }}
                   />
                 </>
               ) : null}
@@ -128,8 +121,15 @@ export default function OnlineAstrologyConsultationPage() {
                 textAlign: "center",
               }}
             >
-              {rowIndex === 0 ? (
+              {quoteBlock ? (
                 <>
+                  <span style={{ display: "block", marginBottom: 6, fontWeight: 800, fontSize: 18 }}>
+                    {quoteBlock.person} once said:
+                  </span>
+                  <span style={{ display: "block", fontStyle: "italic", fontSize: 20, lineHeight: 1.45 }}>
+                    {quoteBlock.quote}
+                  </span>
+                  {rowIndex === 0 ? (
                   <a
                     href="https://astro.aheadterra.com/"
                     style={{
@@ -145,6 +145,7 @@ export default function OnlineAstrologyConsultationPage() {
                   >
                     Take Consultation Now
                   </a>
+                  ) : null}
                 </>
               ) : null}
             </div>
