@@ -24,6 +24,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [selectedPackageTitleOverride, setSelectedPackageTitleOverride] = useState("");
   const [selectedFocus, setSelectedFocus] = useState("");
   const [selectedBudget, setSelectedBudget] = useState("");
+  const [selectedSmartMatch, setSelectedSmartMatch] = useState("");
   const [paymentRef, setPaymentRef] = useState("");
   const [error, setError] = useState("");
 
@@ -43,6 +44,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
     const selectedPackageTitleParam = params.get("selectedPackageTitle") || "";
     const selectedFocusParam = params.get("selectedFocus") || "";
     const selectedBudgetParam = params.get("selectedBudget") || "";
+    const selectedSmartMatchParam = params.get("selectedSmartMatch") || "";
 
     if (preselectedOffer) {
       const found = offers.find((offer) => offer.source === preselectedOffer);
@@ -74,6 +76,10 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
     if (selectedBudgetParam) {
       setSelectedBudget(selectedBudgetParam);
+    }
+
+    if (selectedSmartMatchParam) {
+      setSelectedSmartMatch(selectedSmartMatchParam);
     }
 
     if (contextSource) {
@@ -127,6 +133,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
       ...(isMostAskedSelection && selectedQuestion ? [`Selected Question: ${selectedQuestion}`] : []),
       ...(selectedFocus ? [`Selected Focus: ${selectedFocus}`] : []),
       ...(selectedBudget ? [`Selected Budget: ${selectedBudget}`] : []),
+      ...(selectedSmartMatch ? [`Selected Smart Match: ${selectedSmartMatch}`] : []),
       `Price: ${resolvedPriceDisplay}`,
       `Name: ${fullName || "Not provided"}`,
       `Birth Date: ${birthDate || "Not provided"}`,
@@ -141,6 +148,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
     selectedPackageTitle,
     isMostAskedSelection,
     selectedQuestion,
+    selectedFocus,
+    selectedBudget,
+    selectedSmartMatch,
     fullName,
     birthDate,
     birthTime,
@@ -215,6 +225,11 @@ export default function ConsultationIntakeAndPay({ offers }) {
               {selectedFocus ? `Focus: ${selectedFocus}` : ""}
               {selectedFocus && selectedBudget ? " • " : ""}
               {selectedBudget ? `Budget: ${selectedBudget}` : ""}
+            </p>
+          ) : null}
+          {selectedSmartMatch ? (
+            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 13, lineHeight: 1.4 }}>
+              Smart Match preference: {selectedSmartMatch}
             </p>
           ) : null}
         </div>

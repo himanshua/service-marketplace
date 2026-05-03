@@ -63,6 +63,7 @@ export default function SuggestYourPackageCard() {
     params.set("source", "home_offer_suggest_package");
     params.set("selectedFocus", selectedFocus.label);
     params.set("selectedBudget", selectedBudget.label);
+    params.set("selectedSmartMatch", smartMatchInput.trim() || "Not provided");
     params.set("selectedPackageTitle", selectedPackageTitle);
     params.set("selectedPriceUsd", String(selectedPriceUsd));
     params.set("selectedPriceDisplay", selectedPriceDisplay);
