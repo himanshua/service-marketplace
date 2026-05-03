@@ -100,7 +100,11 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
   return (
     <article
       style={{
-        background: "#fffbeb",
+        backgroundColor: "#fffbeb",
+        backgroundImage: "url('/images/wiki/home_bg_peacock_feathers1.jpg')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
         border: "2px solid #fcd34d",
         borderRadius: 12,
         padding: 10,

@@ -112,7 +112,7 @@ export default function RootLayout({ children }) {
             style={{
               position: "absolute",
               inset: 0,
-              background: "linear-gradient(180deg, #1b140d 0%, #12313b 56%, #0f2a37 100%)",
+              background: "transparent",
             }}
           />
           <div
@@ -122,16 +122,16 @@ export default function RootLayout({ children }) {
               left: 0,
               right: 0,
               height: "35vh",
-              background: "url('/images/wiki/home_bg_lion_pattern_drawing.jpg') center top / cover no-repeat",
-              opacity: 0.78,
+              background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center top / cover no-repeat",
+              opacity: 0.92,
             }}
           />
           <div
             style={{
               position: "absolute",
               inset: 0,
-              background: "url('/images/wiki/home_bg_peacock_drawing.png') center 76% / 1050px auto no-repeat",
-              opacity: 0.62,
+              background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center 76% / 1050px auto no-repeat",
+              opacity: 0.78,
             }}
           />
           <div
@@ -143,9 +143,8 @@ export default function RootLayout({ children }) {
               width: "12vw",
               minWidth: 56,
               maxWidth: 180,
-              background:
-                "linear-gradient(180deg, rgba(17, 41, 50, 0.1) 0%, rgba(17, 41, 50, 0.08) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
-              opacity: 0.94,
+              background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center / cover no-repeat",
+              opacity: 0.9,
             }}
           />
           <div
@@ -157,9 +156,8 @@ export default function RootLayout({ children }) {
               width: "12vw",
               minWidth: 56,
               maxWidth: 180,
-              background:
-                "linear-gradient(180deg, rgba(17, 41, 50, 0.1) 0%, rgba(17, 41, 50, 0.08) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
-              opacity: 0.94,
+              background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center / cover no-repeat",
+              opacity: 0.9,
             }}
           />
         </div>
