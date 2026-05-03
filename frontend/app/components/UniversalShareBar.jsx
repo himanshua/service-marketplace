@@ -694,24 +694,6 @@ export default function UniversalShareBar({
             style={styles.modal}
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              onClick={() => setPendingPlatform(null)}
-              aria-label="Close share modal"
-              style={{
-                position: "absolute",
-                top: 12,
-                right: 16,
-                border: "none",
-                background: "transparent",
-                fontSize: 22,
-                fontWeight: 700,
-                color: "#7a8797",
-                cursor: "pointer",
-                zIndex: 1,
-              }}
-            >
-              ×
-            </button>
             <h4 style={{ marginBottom: 12, marginTop: 0 }}>
               Choose what to share on {platformMeta[pendingPlatform].label}
             </h4>
@@ -758,20 +740,6 @@ export default function UniversalShareBar({
                 );
               })}
             </div>
-            <button
-              type="button"
-              style={{
-                ...styles.iconBtn,
-                backgroundColor: "#e0e6ef",
-                color: "#41506a",
-                width: "100%",
-                marginTop: 16,
-                fontWeight: 600,
-              }}
-              onClick={() => setPendingPlatform(null)}
-            >
-              Close
-            </button>
           </div>
         </div>
       )}

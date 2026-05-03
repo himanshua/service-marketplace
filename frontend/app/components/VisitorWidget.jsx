@@ -699,7 +699,7 @@ export default function VisitorWidget() {
     ? Math.max(6, Math.min(pos.x, viewport.width - (isMobileViewport ? 210 : 320) - 6))
     : pos.x;
   const shiftedLeft = Math.max(6, clampedLeft - (viewport.width ? viewport.width * 0.10 : 0));
-  const reducedTop = Math.max(6, pos.y - (viewport.height ? viewport.height * 0.10 : 0));
+  const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
   const reducedMaxHeight = viewport.height ? viewport.height * 0.68 - 38 : undefined;
 
   return (
