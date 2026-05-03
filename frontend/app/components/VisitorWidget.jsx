@@ -50,7 +50,8 @@ export default function VisitorWidget() {
   const [blockedToday, setBlockedToday] = useState(0);
   const [groupLookup, setGroupLookup] = useState({});
   const [brandLookup, setBrandLookup] = useState({});
-  const [visible, setVisible] = useState(true);
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [hidden, setHidden] = useState(false);
   const [rawMode, setRawMode] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -75,6 +76,23 @@ export default function VisitorWidget() {
   }, []);
 
   const allowRaw = (process.env.NODE_ENV !== 'production') || process.env.NEXT_PUBLIC_SHOW_RAW === '1';
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (secondsLeft !== 0) return;
+    setHidden(true);
+    const restartTimer = window.setTimeout(() => {
+      setSecondsLeft(60);
+      setHidden(false);
+    }, 60000);
+    return () => window.clearTimeout(restartTimer);
+  }, [secondsLeft]);
 
   function extractBrandModel(v) {
     try {
@@ -666,7 +684,7 @@ export default function VisitorWidget() {
     }
   }
 
-  if (!visible) return null;
+  if (hidden) return null;
 
   const list = visitors.length
     ? visitors
@@ -680,14 +698,15 @@ export default function VisitorWidget() {
   const clampedLeft = viewport.width
     ? Math.max(6, Math.min(pos.x, viewport.width - (isMobileViewport ? 210 : 320) - 6))
     : pos.x;
-  const reducedTop = pos.y + (viewport.height ? viewport.height * 0.10 : 0);
+  const shiftedLeft = Math.max(6, clampedLeft - (viewport.width ? viewport.width * 0.10 : 0));
+  const reducedTop = Math.max(6, pos.y - (viewport.height ? viewport.height * 0.10 : 0));
   const reducedMaxHeight = viewport.height ? viewport.height * 0.68 - 38 : undefined;
 
   return (
     <aside
       style={{
         position: "fixed",
-        left: clampedLeft,
+        left: shiftedLeft,
         top: reducedTop,
         width: widgetWidth,
         maxHeight: reducedMaxHeight,
@@ -706,7 +725,7 @@ export default function VisitorWidget() {
       aria-label="Drag visitor widget"
     >
       <button
-        onClick={() => setVisible(false)}
+        onClick={() => setHidden(true)}
         aria-label="Close visitor widget"
         style={{
           position: "absolute",
@@ -721,7 +740,7 @@ export default function VisitorWidget() {
       >
         ×
       </button>
-      <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors</h4>
+      <h4 style={{ margin: "0 0 6px", color: "#0c3c7a", fontSize: 15 }}>Recent visitors ({secondsLeft}s)</h4>
       {dbUnavailable && (
         <div style={{ fontSize: 11, color: "#7b3f00", marginBottom: 8, lineHeight: 1.4 }}>
           Visitor DB is temporarily unavailable.
@@ -926,7 +945,7 @@ export default function VisitorWidget() {
         </>
       )}
       <button
-        onClick={() => setVisible(false)}
+        onClick={() => setHidden(true)}
         style={{
           marginTop: 8,
           width: "100%",
