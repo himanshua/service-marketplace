@@ -19,7 +19,7 @@ const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
   pageBg:
-    "radial-gradient(circle at 14% 10%, rgba(45, 212, 191, 0.2) 0%, rgba(45, 212, 191, 0) 30%), radial-gradient(circle at 86% 8%, rgba(56, 189, 248, 0.18) 0%, rgba(56, 189, 248, 0) 30%), linear-gradient(180deg, #151108 0%, #1f1a10 36%, #0f2930 74%, #0a2028 100%)",
+    "linear-gradient(180deg, rgba(15, 11, 8, 0.86) 0%, rgba(16, 28, 33, 0.84) 100%), url('/images/wiki/home_bg_wood_dark.jpg')",
   surface: "#ffffff",
   textStrong: "#0f172a",
   textBody: "#334155",
@@ -700,6 +700,9 @@ export default async function Home({ searchParams }) {
         margin: "4px auto 20px",
          padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
+        backgroundBlendMode: "multiply",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
         border: "1px solid rgba(217, 119, 6, 0.45)",
         borderRadius: 18,
         boxShadow: "0 24px 70px rgba(2, 6, 23, 0.5)",
@@ -726,6 +729,19 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
+            "radial-gradient(circle at center, rgba(250, 204, 21, 0.15) 0%, rgba(250, 204, 21, 0) 45%), url('/images/wiki/home_bg_lion_family.jpg') center 42% / cover no-repeat",
+          mixBlendMode: "soft-light",
+          opacity: 0.2,
+          zIndex: 0,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
             "repeating-linear-gradient(8deg, rgba(217, 119, 6, 0.15) 0, rgba(217, 119, 6, 0.15) 1px, rgba(120, 53, 15, 0.08) 1px, rgba(120, 53, 15, 0.08) 4px, transparent 4px, transparent 11px), repeating-linear-gradient(172deg, rgba(120, 53, 15, 0.14) 0, rgba(120, 53, 15, 0.14) 1px, transparent 1px, transparent 13px)",
           opacity: 0.45,
           zIndex: 0,
@@ -741,7 +757,7 @@ export default async function Home({ searchParams }) {
           width: "94px",
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 44% 10%, rgba(250, 204, 21, 0.65) 0%, rgba(250, 204, 21, 0) 14%), radial-gradient(circle at 52% 10%, rgba(56, 189, 248, 0.9) 0%, rgba(56, 189, 248, 0.16) 25%, rgba(56, 189, 248, 0) 42%), radial-gradient(circle at 52% 10%, rgba(30, 64, 175, 0.78) 0%, rgba(30, 64, 175, 0) 16%), radial-gradient(circle at 44% 34%, rgba(250, 204, 21, 0.62) 0%, rgba(250, 204, 21, 0) 12%), radial-gradient(circle at 52% 34%, rgba(45, 212, 191, 0.86) 0%, rgba(45, 212, 191, 0.14) 24%, rgba(45, 212, 191, 0) 42%), radial-gradient(circle at 52% 34%, rgba(30, 64, 175, 0.74) 0%, rgba(30, 64, 175, 0) 16%), radial-gradient(circle at 44% 58%, rgba(250, 204, 21, 0.58) 0%, rgba(250, 204, 21, 0) 12%), radial-gradient(circle at 52% 58%, rgba(56, 189, 248, 0.84) 0%, rgba(56, 189, 248, 0.14) 24%, rgba(56, 189, 248, 0) 42%), radial-gradient(circle at 52% 58%, rgba(30, 64, 175, 0.7) 0%, rgba(30, 64, 175, 0) 16%), linear-gradient(180deg, rgba(25, 17, 9, 0.92) 0%, rgba(12, 34, 40, 0.78) 100%)",
+            "linear-gradient(180deg, rgba(25, 17, 9, 0.86) 0%, rgba(8, 29, 37, 0.68) 100%), url('/images/wiki/home_bg_peacock_feathers.jpg') center top / cover no-repeat",
           borderRight: "1px solid rgba(217, 119, 6, 0.4)",
           zIndex: 0,
         }}
@@ -756,7 +772,7 @@ export default async function Home({ searchParams }) {
           width: "94px",
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 56% 14%, rgba(250, 204, 21, 0.62) 0%, rgba(250, 204, 21, 0) 14%), radial-gradient(circle at 48% 14%, rgba(56, 189, 248, 0.88) 0%, rgba(56, 189, 248, 0.16) 25%, rgba(56, 189, 248, 0) 42%), radial-gradient(circle at 48% 14%, rgba(30, 64, 175, 0.76) 0%, rgba(30, 64, 175, 0) 16%), radial-gradient(circle at 56% 40%, rgba(250, 204, 21, 0.58) 0%, rgba(250, 204, 21, 0) 12%), radial-gradient(circle at 48% 40%, rgba(45, 212, 191, 0.84) 0%, rgba(45, 212, 191, 0.14) 24%, rgba(45, 212, 191, 0) 42%), radial-gradient(circle at 48% 40%, rgba(30, 64, 175, 0.72) 0%, rgba(30, 64, 175, 0) 16%), radial-gradient(circle at 56% 68%, rgba(250, 204, 21, 0.56) 0%, rgba(250, 204, 21, 0) 12%), radial-gradient(circle at 48% 68%, rgba(56, 189, 248, 0.8) 0%, rgba(56, 189, 248, 0.14) 24%, rgba(56, 189, 248, 0) 42%), radial-gradient(circle at 48% 68%, rgba(30, 64, 175, 0.68) 0%, rgba(30, 64, 175, 0) 16%), linear-gradient(180deg, rgba(25, 17, 9, 0.92) 0%, rgba(12, 34, 40, 0.78) 100%)",
+            "linear-gradient(180deg, rgba(25, 17, 9, 0.86) 0%, rgba(8, 29, 37, 0.68) 100%), url('/images/wiki/home_bg_peacock_feathers.jpg') center bottom / cover no-repeat",
           borderLeft: "1px solid rgba(217, 119, 6, 0.4)",
           zIndex: 0,
         }}
