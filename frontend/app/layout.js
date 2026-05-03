@@ -101,7 +101,7 @@ export default function RootLayout({ children }) {
         <div
           aria-hidden="true"
           style={{
-            position: "fixed",
+            position: "absolute",
             inset: 0,
             pointerEvents: "none",
             zIndex: 0,
