@@ -4,27 +4,80 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Online Astrology Consultation | AheadTerra",
   description:
-    "Understand what an online astrology consultation can do for you. Explore clarity for love, marriage, career, money, and business decisions.",
+    "Understand what an online astrology consultation can do for you. Explore clarity for love, marriage, career, money, and business decisions with practical Vedic guidance.",
   keywords: [
     "online astrology consultation",
     "astrology consultation online",
     "vedic astrology consultation",
     "tarot consultation",
     "career astrology guidance",
+    "marriage astrology consultation",
+    "business astrology consultation",
+    "best astrologer online",
+    "Bangalore Venkata Raman",
+    "Cheiro",
+    "J P Morgan astrology quote",
   ],
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: `${SITE_URL}/online-astrology-consultation`,
   },
   openGraph: {
     title: "Online Astrology Consultation | AheadTerra",
     description:
-      "Learn how online astrology consultation can support your life decisions with practical guidance.",
+      "Learn how online astrology consultation supports life decisions with practical Vedic and predictive guidance.",
     url: `${SITE_URL}/online-astrology-consultation`,
     type: "article",
+    siteName: "AheadTerra",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Online Astrology Consultation | AheadTerra",
+    description:
+      "Get practical online astrology guidance for love, marriage, career, and business decisions.",
   },
 };
 
 export default function OnlineAstrologyConsultationPage() {
+  const faqItems = [
+    {
+      question: "What can I ask in an online astrology consultation?",
+      answer:
+        "You can ask about career direction, marriage timing, relationship compatibility, finance, business planning, and personal decision-making windows.",
+    },
+    {
+      question: "Is online consultation as useful as offline consultation?",
+      answer:
+        "Yes. With accurate birth details and focused questions, online sessions provide clear guidance with practical next steps.",
+    },
+    {
+      question: "How should I prepare before booking?",
+      answer:
+        "Keep your birth date, exact birth time, and birthplace ready. Also prepare 3 to 5 priority questions to make the session more effective.",
+    },
+    {
+      question: "Do you provide remedies and action plans?",
+      answer:
+        "Yes. Sessions include practical recommendations such as timing strategy, behavioral guidance, and remedy suggestions where relevant.",
+    },
+  ];
+
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqItems.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+
   const rows = [
     { id: 1, minHeight: 260 },
     { id: 2, minHeight: 220 },
@@ -38,6 +91,7 @@ export default function OnlineAstrologyConsultationPage() {
       timeline: "1837-1913",
       person: "J. P. Morgan (1837-1913)",
       quote: "Millionaires don’t use astrology, but billionaires do.",
+      wikiUrl: "https://en.wikipedia.org/wiki/J._P._Morgan",
       imageSrc:
         "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/J.P._Morgan_%28cropped%29.jpg/500px-J.P._Morgan_%28cropped%29.jpg",
       imageAlt: "J. P. Morgan",
@@ -48,6 +102,7 @@ export default function OnlineAstrologyConsultationPage() {
       person: "Cheiro (1866-1936)",
       quote:
         "It becomes a study not contrary to the dictates of reason, but in accordance with those natural laws that we observe in the shaping of even inanimate objects.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Cheiro",
       imageSrc: "https://upload.wikimedia.org/wikipedia/en/b/b9/Cheiroy.jpg",
       imageAlt: "Cheiro portrait",
     },
@@ -56,6 +111,7 @@ export default function OnlineAstrologyConsultationPage() {
       timeline: "1912-1998",
       person: "B. V. Raman (1912-1998)",
       quote: "Astrology was a science.",
+      wikiUrl: "https://en.wikipedia.org/wiki/B._V._Raman",
       imageSrc: "/images/Bangalore_Venkata_Raman.jpg",
       imageAlt: "Bangalore Venkata Raman",
     },
@@ -70,6 +126,19 @@ export default function OnlineAstrologyConsultationPage() {
         background: "#ffffff",
       }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+
+      <header style={{ margin: "4px 4px 14px" }}>
+        <h1 style={{ fontSize: 28, lineHeight: 1.2, margin: "0 0 8px", color: "#111827" }}>
+          Online Astrology Consultation With Practical Guidance
+        </h1>
+        <p style={{ margin: 0, color: "#374151", fontSize: 15, lineHeight: 1.5 }}>
+          This consultation page highlights notable figures linked with astrology and helps you explore focused guidance for career, relationships, marriage, finance, and business decisions.
+        </p>
+      </header>
       <div style={{ display: "grid", gap: 0 }}>
         {rows.map((row, rowIndex) => {
           const quoteBlock = rowQuotes[rowIndex];
@@ -102,18 +171,18 @@ export default function OnlineAstrologyConsultationPage() {
             >
               {quoteBlock ? (
                 <>
-                  <span style={{ display: "block", marginBottom: 2, fontWeight: 800, fontSize: 14 }}>
-                    {quoteBlock.name}
-                  </span>
-                  <span style={{ display: "block", marginBottom: 6, fontWeight: 700, fontSize: 12 }}>
-                    {quoteBlock.timeline}
-                  </span>
                   <img
                     src={quoteBlock.imageSrc}
                     alt={quoteBlock.imageAlt}
                     loading="lazy"
                     style={{ display: "block", width: "100%", maxWidth: 140, margin: "8px auto 0", borderRadius: 4 }}
                   />
+                  <span style={{ display: "block", marginTop: 6, fontWeight: 800, fontSize: 14 }}>
+                    {quoteBlock.name}
+                  </span>
+                  <span style={{ display: "block", marginTop: 1, fontWeight: 700, fontSize: 12 }}>
+                    {quoteBlock.timeline}
+                  </span>
                 </>
               ) : null}
             </div>
@@ -141,6 +210,14 @@ export default function OnlineAstrologyConsultationPage() {
                   <span style={{ display: "block", fontStyle: "italic", fontSize: 20, lineHeight: 1.45 }}>
                     {quoteBlock.quote}
                   </span>
+                  <a
+                    href={quoteBlock.wikiUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ fontSize: 14, color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}
+                  >
+                    View Wikipedia Reference
+                  </a>
                   {rowIndex === 0 ? (
                   <a
                     href="https://astro.aheadterra.com/"
@@ -164,6 +241,105 @@ export default function OnlineAstrologyConsultationPage() {
           </section>
         );})}
       </div>
+
+      <section style={{ marginTop: 16, border: "2px solid #000", padding: "10px 12px" }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 20, color: "#111827" }}>Important Links</h2>
+        <p style={{ margin: "0 0 8px", color: "#374151", fontSize: 14 }}>
+          Explore related references and key pages from AheadTerra.
+        </p>
+        <div style={{ display: "grid", gap: 6 }}>
+          <a href="https://en.wikipedia.org/wiki/J._P._Morgan" target="_blank" rel="noopener noreferrer" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+            J. P. Morgan on Wikipedia
+          </a>
+          <a href="https://en.wikipedia.org/wiki/Cheiro" target="_blank" rel="noopener noreferrer" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+            Cheiro on Wikipedia
+          </a>
+          <a href="https://en.wikipedia.org/wiki/B._V._Raman" target="_blank" rel="noopener noreferrer" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+            B. V. Raman on Wikipedia
+          </a>
+          <a href="/astro-home" style={{ color: "#111827", fontWeight: 700 }}>
+            Astro Home
+          </a>
+          <a href="/services" style={{ color: "#111827", fontWeight: 700 }}>
+            Services
+          </a>
+          <a href="/tarot" style={{ color: "#111827", fontWeight: 700 }}>
+            Tarot
+          </a>
+          <a href="/privacy" style={{ color: "#111827", fontWeight: 700 }}>
+            Privacy Policy
+          </a>
+          <a href="/terms" style={{ color: "#111827", fontWeight: 700 }}>
+            Terms and Conditions
+          </a>
+        </div>
+      </section>
+
+      <section style={{ marginTop: 16, border: "2px solid #000", padding: "12px" }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 22, color: "#111827" }}>Popular Consultation Topics</h2>
+        <p style={{ margin: "0 0 10px", color: "#374151", fontSize: 14, lineHeight: 1.55 }}>
+          Explore modern and practical astrology guidance for the areas that matter most in day-to-day life.
+        </p>
+        <div style={{ display: "grid", gap: 8 }}>
+          <a href="/services" style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}>
+            Career and Business Astrology Guidance
+          </a>
+          <a href="/online-astrology-consultation" style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}>
+            Marriage and Relationship Consultation
+          </a>
+          <a href="/tarot" style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}>
+            Tarot Insights for Current Life Decisions
+          </a>
+          <a href="/astro-home" style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}>
+            Daily Astrology, Transit Trends, and Forecast Updates
+          </a>
+        </div>
+      </section>
+
+      <section style={{ marginTop: 16, border: "2px solid #000", padding: "12px" }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 22, color: "#111827" }}>Why Visitors Choose Online Consultation</h2>
+        <div style={{ display: "grid", gap: 8, color: "#374151", fontSize: 14, lineHeight: 1.55 }}>
+          <p style={{ margin: 0 }}>
+            Fast scheduling, focused sessions, and actionable advice help visitors move from confusion to clarity.
+          </p>
+          <p style={{ margin: 0 }}>
+            Guidance is tailored for modern realities: career switches, remote work stress, relationship timing, and business risk planning.
+          </p>
+          <p style={{ margin: 0 }}>
+            Sessions are designed to be practical, respectful, and easy to follow for first-time and returning users.
+          </p>
+        </div>
+      </section>
+
+      <section style={{ marginTop: 16, border: "2px solid #000", padding: "12px" }}>
+        <h2 style={{ margin: "0 0 8px", fontSize: 22, color: "#111827" }}>Frequently Asked Questions</h2>
+        <div style={{ display: "grid", gap: 8 }}>
+          {faqItems.map((item) => (
+            <details key={item.question} style={{ border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px" }}>
+              <summary style={{ cursor: "pointer", fontWeight: 700, color: "#111827" }}>{item.question}</summary>
+              <p style={{ margin: "8px 0 0", color: "#374151", fontSize: 14, lineHeight: 1.5 }}>{item.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ marginTop: 16, padding: "8px 2px", textAlign: "center" }}>
+        <a
+          href="https://astro.aheadterra.com/"
+          style={{
+            display: "inline-block",
+            textDecoration: "none",
+            background: "#1d4ed8",
+            color: "#ffffff",
+            borderRadius: 8,
+            padding: "10px 14px",
+            fontSize: 16,
+            fontWeight: 800,
+          }}
+        >
+          Book Your Online Astrology Consultation
+        </a>
+      </section>
     </main>
   );
 }
