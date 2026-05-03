@@ -562,13 +562,7 @@ export default function NavBar() {
               width: 100%;
               padding: 4px 0;
               background: #131921;
-              overflow-x: auto;
-              scrollbar-width: none;
-              -ms-overflow-style: none;
-            }
-
-            .nav-bottom-row::-webkit-scrollbar {
-              display: none;
+              overflow: visible;
             }
 
             .nav-all-btn {
@@ -617,13 +611,7 @@ export default function NavBar() {
               gap: 4px;
               flex-wrap: nowrap;
               min-width: 0;
-              overflow-x: auto;
-              scrollbar-width: none;
-              -ms-overflow-style: none;
-            }
-
-            .nav-main-list::-webkit-scrollbar {
-              display: none;
+              overflow: visible;
             }
 
             .nav-dropdown {
@@ -874,10 +862,26 @@ export default function NavBar() {
 
               .nav-bottom-row {
                 gap: 8px;
+                overflow-x: auto;
+                overflow-y: visible;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+              }
+
+              .nav-bottom-row::-webkit-scrollbar {
+                display: none;
               }
 
               .nav-main-list {
                 gap: 2px;
+                overflow-x: auto;
+                overflow-y: visible;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+              }
+
+              .nav-main-list::-webkit-scrollbar {
+                display: none;
               }
 
               .nav-main-btn,
