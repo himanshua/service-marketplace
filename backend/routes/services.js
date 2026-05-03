@@ -7,6 +7,26 @@ import { requireAuth, requireRole } from "../middleware/auth.js";
 const router = express.Router(); // Create router
 console.log("Loaded routes/services.js");
 
+const normalizeProvider = (providerValue) => {
+  const provider = providerValue && typeof providerValue === "object" ? providerValue : {};
+  return {
+    _id: provider._id || null,
+    name: provider.name || "Service Provider",
+    email: provider.email || "",
+    role: provider.role || "user",
+    avatarUrl: provider.avatarUrl || "",
+  };
+};
+
+const normalizeService = (serviceDoc) => {
+  const service = serviceDoc?.toObject ? serviceDoc.toObject() : serviceDoc;
+  if (!service || typeof service !== "object") return service;
+  return {
+    ...service,
+    provider: normalizeProvider(service.provider),
+  };
+};
+
 
 /**
  * @swagger
@@ -24,9 +44,9 @@ router.get("/admin", requireAuth, requireRole("useradmin"), async (req, res) => 
   try {
     console.log("About to call Service.find()");
     //const services = await Service.find();
-    const services = await Service.find().populate("provider", "name email role");
+    const services = await Service.find().populate("provider", "name email role avatarUrl");
     console.log("Service.find() returned:", services);
-    res.json({ services });
+    res.json({ services: services.map(normalizeService) });
   } catch (err) {
     console.error("Admin get services error:", err && (err.stack || err.message || err));
     res.status(500).json({ message: "Internal server error" });
@@ -40,8 +60,8 @@ router.get("/", async (req, res) => {
     const query = {};
     if (provider) query.provider = provider;
     //const services = await Service.find(query);
-    const services = await Service.find(query).populate("provider", "name email role");
-    res.status(200).json(services);
+    const services = await Service.find(query).populate("provider", "name email role avatarUrl");
+    res.status(200).json(services.map(normalizeService));
   } catch (err) {
     console.error("Error in GET /api/services:", err);
     res.status(500).json({ message: "Server error" });
@@ -53,9 +73,9 @@ router.get("/", async (req, res) => {
 // GET /api/services/:id - Get a single service (public)
 router.get("/:id", async (req, res) => {
   try {
-    const service = await Service.findById(req.params.id).populate("provider", "name email role"); // Fetch service by ID
+    const service = await Service.findById(req.params.id).populate("provider", "name email role avatarUrl"); // Fetch service by ID
     if (!service) return res.status(404).json({ message: "Service not found" }); // Not found
-    res.json(service); // Return service
+    res.json(normalizeService(service)); // Return service
   } catch (err) {
     res.status(500).json({ message: "Server error" }); // Error
   }
