@@ -25,17 +25,57 @@ export const metadata = {
 };
 
 export default function OnlineAstrologyConsultationPage() {
+  const rowCount = 3;
+  const columnCount = 6;
+
   return (
-    <main style={{ width: "min(980px, 96vw)", margin: "18px auto", padding: "8px 10px" }}>
-      <p style={{ margin: "0 0 8px", fontSize: 28, fontWeight: 800, color: "#0f172a", lineHeight: 1.2 }}>
-        Online Astrology Consultation
-      </p>
-      <p style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700, color: "#1e293b", lineHeight: 1.3 }}>
-        Online Astrology Consultation
-      </p>
-      <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#334155", lineHeight: 1.4 }}>
-        Online Astrology Consultation
-      </p>
+    <main
+      style={{
+        width: "min(1320px, 98vw)",
+        margin: "14px auto 26px",
+        padding: "10px",
+        background: "#ffffff",
+        border: "1px solid #e2e8f0",
+        borderRadius: 12,
+      }}
+    >
+      <div style={{ display: "grid", gap: 10 }}>
+        {Array.from({ length: rowCount }).map((_, rowIndex) => (
+          <section
+            key={`row-${rowIndex + 1}`}
+            style={{
+              display: "grid",
+              gridTemplateColumns: `repeat(${columnCount}, minmax(120px, 1fr))`,
+              gap: 10,
+            }}
+          >
+            {Array.from({ length: columnCount }).map((_, colIndex) => {
+              const isTopLeft = rowIndex === 0 && colIndex === 0;
+              return (
+                <div
+                  key={`r${rowIndex + 1}-c${colIndex + 1}`}
+                  style={{
+                    minHeight: 96,
+                    border: "1px solid #dbe4f0",
+                    borderRadius: 10,
+                    background: "#ffffff",
+                    padding: isTopLeft ? "10px 12px" : "0",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "flex-start",
+                  }}
+                >
+                  {isTopLeft ? (
+                    <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.3, color: "#0f172a", fontWeight: 800 }}>
+                      Online Astrology Consultation
+                    </h1>
+                  ) : null}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
     </main>
   );
 }
