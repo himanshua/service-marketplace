@@ -1,22 +1,36 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 
 const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
 const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
 const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
   ? ENV_WHATSAPP_BASE_URL
   : DEFAULT_WHATSAPP_BASE_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
+const INTAKE_BIRTH_PREFILL_KEY = "aheadterra.consultation.birthPrefill.v1";
+const LOCATION_SUGGEST_DEBOUNCE_MS = 260;
+const LOCATION_SUGGEST_MIN_CHARS = 2;
 
 export default function ConsultationIntakeAndPay({ offers }) {
+  const { data: session } = useSession();
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
   const [selectionContextSource, setSelectionContextSource] = useState("");
   const [hasExplicitOfferSelection, setHasExplicitOfferSelection] = useState(false);
   const fullNameInputRef = useRef(null);
+  const fullNameTouchedRef = useRef(false);
   const [fullName, setFullName] = useState("");
+  const [fullNameAutofillSource, setFullNameAutofillSource] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
+  const [birthPlaceSuggestions, setBirthPlaceSuggestions] = useState([]);
+  const [birthPlaceSuggestOpen, setBirthPlaceSuggestOpen] = useState(false);
+  const [birthPlaceSuggestLoading, setBirthPlaceSuggestLoading] = useState(false);
+  const [birthPlaceSuggestError, setBirthPlaceSuggestError] = useState("");
+  const [birthPlaceGeoLoading, setBirthPlaceGeoLoading] = useState(false);
+  const birthPlaceAbortRef = useRef(null);
   const [question, setQuestion] = useState("");
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const [selectedPriceDisplay, setSelectedPriceDisplay] = useState("");
@@ -119,6 +133,124 @@ export default function ConsultationIntakeAndPay({ offers }) {
     setPaymentRef(`AT-${Date.now()}-${uniqueSuffix}`);
   }, [selectedSource]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(INTAKE_BIRTH_PREFILL_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || typeof saved !== "object") return;
+      if (saved.birthDate && !birthDate) setBirthDate(String(saved.birthDate));
+      if (saved.birthTime && !birthTime) setBirthTime(String(saved.birthTime));
+      if (saved.birthPlace && !birthPlace) setBirthPlace(String(saved.birthPlace));
+    } catch {
+      // Ignore malformed local storage values.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const payload = {
+      birthDate: birthDate || "",
+      birthTime: birthTime || "",
+      birthPlace: birthPlace || "",
+    };
+
+    const hasAnyValue = Boolean(payload.birthDate || payload.birthTime || payload.birthPlace);
+    if (!hasAnyValue) {
+      localStorage.removeItem(INTAKE_BIRTH_PREFILL_KEY);
+      return;
+    }
+
+    localStorage.setItem(INTAKE_BIRTH_PREFILL_KEY, JSON.stringify(payload));
+  }, [birthDate, birthTime, birthPlace]);
+
+  useEffect(() => {
+    const q = String(birthPlace || "").trim();
+
+    if (q.length < LOCATION_SUGGEST_MIN_CHARS) {
+      if (birthPlaceAbortRef.current) {
+        birthPlaceAbortRef.current.abort();
+        birthPlaceAbortRef.current = null;
+      }
+      setBirthPlaceSuggestions([]);
+      setBirthPlaceSuggestOpen(false);
+      setBirthPlaceSuggestLoading(false);
+      setBirthPlaceSuggestError("");
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      if (birthPlaceAbortRef.current) {
+        birthPlaceAbortRef.current.abort();
+      }
+
+      const controller = new AbortController();
+      birthPlaceAbortRef.current = controller;
+      setBirthPlaceSuggestLoading(true);
+      setBirthPlaceSuggestError("");
+
+      try {
+        const res = await fetch(`/api/location-suggest?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        const data = await res.json().catch(() => ({}));
+        const suggestions = Array.isArray(data?.suggestions)
+          ? data.suggestions
+              .map((item) => String(item?.label || "").trim())
+              .filter(Boolean)
+          : [];
+
+        setBirthPlaceSuggestions(suggestions);
+        setBirthPlaceSuggestOpen(suggestions.length > 0);
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          setBirthPlaceSuggestions([]);
+          setBirthPlaceSuggestOpen(false);
+          setBirthPlaceSuggestError("Could not load place suggestions right now.");
+        }
+      } finally {
+        setBirthPlaceSuggestLoading(false);
+      }
+    }, LOCATION_SUGGEST_DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [birthPlace]);
+
+  useEffect(() => {
+    if (fullNameTouchedRef.current || fullName.trim()) return;
+    const sessionName = String(session?.user?.name || "").trim();
+    if (!sessionName) return;
+    setFullName(sessionName);
+    setFullNameAutofillSource("Google profile");
+  }, [session, fullName]);
+
+  useEffect(() => {
+    let ignore = false;
+    if (fullNameTouchedRef.current || fullName.trim()) return;
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : "";
+    if (!token) return;
+
+    fetch(`${API_BASE_URL}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (ignore) return;
+        const apiName = String(data?.user?.name || "").trim();
+        if (!apiName) return;
+        setFullName((current) => (current.trim() ? current : apiName));
+        setFullNameAutofillSource((current) => current || "Saved account profile");
+      })
+      .catch(() => {});
+
+    return () => {
+      ignore = true;
+    };
+  }, [fullName]);
+
   const resolvedPaymentRef = paymentRef || "AT-PENDING";
   const resolvedPriceDisplay = selectedPriceDisplay || selectedOffer?.price || "N/A";
   const resolvedPriceUsd = Number.isFinite(selectedPriceUsd) ? selectedPriceUsd : selectedOffer?.priceUsd || 21;
@@ -195,6 +327,60 @@ export default function ConsultationIntakeAndPay({ offers }) {
     }
   };
 
+  const applyBirthPlaceSuggestion = (value) => {
+    const nextValue = String(value || "").trim();
+    if (!nextValue) return;
+    setBirthPlace(nextValue);
+    setBirthPlaceSuggestions([]);
+    setBirthPlaceSuggestOpen(false);
+    setBirthPlaceSuggestError("");
+  };
+
+  const autofillBirthPlaceFromGeo = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setBirthPlaceSuggestError("Location permission is not available in this browser.");
+      return;
+    }
+
+    setBirthPlaceGeoLoading(true);
+    setBirthPlaceSuggestError("");
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = Number(position?.coords?.latitude);
+        const lng = Number(position?.coords?.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          setBirthPlaceGeoLoading(false);
+          setBirthPlaceSuggestError("Could not detect your location coordinates.");
+          return;
+        }
+
+        try {
+          const res = await fetch(`/api/location-suggest?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+          const data = await res.json().catch(() => ({}));
+          const first = Array.isArray(data?.suggestions) && data.suggestions.length
+            ? String(data.suggestions[0]?.label || "").trim()
+            : "";
+
+          if (first) {
+            applyBirthPlaceSuggestion(first);
+          } else {
+            setBirthPlaceSuggestError("Could not resolve location to city/state/country.");
+          }
+        } catch {
+          setBirthPlaceSuggestError("Could not auto-fill from current location.");
+        } finally {
+          setBirthPlaceGeoLoading(false);
+        }
+      },
+      () => {
+        setBirthPlaceGeoLoading(false);
+        setBirthPlaceSuggestError("Please allow location permission to auto-fill birth place.");
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 180000 }
+    );
+  };
+
   return (
     <section
       id="consultation-intake"
@@ -249,10 +435,19 @@ export default function ConsultationIntakeAndPay({ offers }) {
             id="consultation-full-name"
             ref={fullNameInputRef}
             value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
+            onChange={(event) => {
+              fullNameTouchedRef.current = true;
+              setFullName(event.target.value);
+            }}
             placeholder="Your full name"
+            autoComplete="name"
             style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
           />
+          {fullNameAutofillSource ? (
+            <span style={{ color: "#0f766e", fontSize: 11 }}>
+              Auto-filled from {fullNameAutofillSource}. You can edit it.
+            </span>
+          ) : null}
         </label>
 
         <label style={{ display: "grid", gap: 4 }}>
@@ -277,12 +472,91 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
         <label style={{ display: "grid", gap: 4, gridColumn: "1 / -1" }}>
           <span style={{ color: "#334155", fontSize: 13 }}>Birth Place *</span>
-          <input
-            value={birthPlace}
-            onChange={(event) => setBirthPlace(event.target.value)}
-            placeholder="City, State, Country"
-            style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1" }}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              value={birthPlace}
+              onChange={(event) => setBirthPlace(event.target.value)}
+              onFocus={() => {
+                if (birthPlaceSuggestions.length) setBirthPlaceSuggestOpen(true);
+              }}
+              onBlur={() => {
+                window.setTimeout(() => setBirthPlaceSuggestOpen(false), 120);
+              }}
+              placeholder="City, State, Country"
+              autoComplete="off"
+              style={{ padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1", width: "100%" }}
+            />
+
+            {birthPlaceSuggestOpen && (birthPlaceSuggestLoading || birthPlaceSuggestions.length > 0) ? (
+              <div
+                style={{
+                  position: "absolute",
+                  zIndex: 20,
+                  left: 0,
+                  right: 0,
+                  top: "calc(100% + 4px)",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 8,
+                  background: "#ffffff",
+                  boxShadow: "0 10px 20px rgba(15, 23, 42, 0.12)",
+                  maxHeight: 220,
+                  overflowY: "auto",
+                }}
+              >
+                {birthPlaceSuggestLoading ? (
+                  <p style={{ margin: 0, padding: "8px 10px", color: "#64748b", fontSize: 12 }}>Loading suggestions...</p>
+                ) : (
+                  birthPlaceSuggestions.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        applyBirthPlaceSuggestion(item);
+                      }}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        border: "none",
+                        borderBottom: "1px solid #e2e8f0",
+                        background: "#ffffff",
+                        color: "#0f172a",
+                        fontSize: 13,
+                        padding: "8px 10px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={autofillBirthPlaceFromGeo}
+              style={{
+                border: "1px solid #cbd5e1",
+                background: "#f8fafc",
+                color: "#1e3a8a",
+                fontWeight: 700,
+                borderRadius: 7,
+                padding: "6px 9px",
+                cursor: "pointer",
+                fontSize: 12,
+              }}
+            >
+              {birthPlaceGeoLoading ? "Detecting..." : "Use current location"}
+            </button>
+            <span style={{ color: "#64748b", fontSize: 11 }}>Auto-suggest powered by existing map/geocoding setup.</span>
+          </div>
+
+          {birthPlaceSuggestError ? (
+            <span style={{ color: "#9f1239", fontSize: 11 }}>{birthPlaceSuggestError}</span>
+          ) : null}
         </label>
 
         <label style={{ display: "grid", gap: 4, gridColumn: "1 / -1" }}>
