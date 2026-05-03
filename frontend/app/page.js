@@ -793,7 +793,7 @@ export default async function Home({ searchParams }) {
           background: HOME_THEME.surface,
           border: `1px solid ${HOME_THEME.border}`,
           boxShadow: HOME_THEME.shadow,
-          overflow: "hidden",
+          overflow: "visible",
         }}
       >
         <div style={{ marginBottom: 10 }}>
@@ -835,7 +835,7 @@ export default async function Home({ searchParams }) {
                 border: `1px solid ${theme.border}`,
                 borderRadius: 14,
                 padding: 12,
-                boxShadow: "0 12px 30px rgba(15, 23, 42, 0.10)",
+                boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
                 overflow: "hidden",
                 display: "flex",
                 flexDirection: "column",
@@ -931,7 +931,7 @@ export default async function Home({ searchParams }) {
               border: "1px solid #99f6e4",
               borderRadius: 14,
               padding: 12,
-              boxShadow: "0 12px 30px rgba(15, 23, 42, 0.10)",
+              boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
               overflow: "hidden",
               display: "flex",
               flexDirection: "column",

@@ -26,7 +26,7 @@ export default function SuggestYourPackageCard() {
         border: "2px solid #fcd34d",
         borderRadius: 12,
         padding: 10,
-        boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
+        boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",

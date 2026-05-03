@@ -157,7 +157,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         border: "2px solid #f0abfc",
         borderRadius: 12,
         padding: 12,
-        boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
+        boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
