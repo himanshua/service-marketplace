@@ -655,7 +655,6 @@ export default async function Home({ searchParams }) {
     "Clear recommendation in 1 session",
     "Secure checkout + WhatsApp follow-up",
     "Human support (not AI auto-replies)",
-    "Works for India and international clients",
   ];
 
   const howItWorks = [
