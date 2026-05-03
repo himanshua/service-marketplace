@@ -10,6 +10,7 @@ const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
 
 export default function ConsultationIntakeAndPay({ offers }) {
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
+  const [selectionContextSource, setSelectionContextSource] = useState("");
   const [hasExplicitOfferSelection, setHasExplicitOfferSelection] = useState(false);
   const fullNameInputRef = useRef(null);
   const [fullName, setFullName] = useState("");
@@ -31,6 +32,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
     const preselectedOffer = params.get("offer") || "";
+    const contextSource = params.get("source") || "";
     const prefilledQuestion = params.get("question") || "";
     const selectedQuestionParam = params.get("selectedQuestion") || "";
     const selectedPriceDisplayParam = params.get("selectedPriceDisplay") || "";
@@ -54,6 +56,10 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
     if (selectedPriceDisplayParam) {
       setSelectedPriceDisplay(selectedPriceDisplayParam);
+    }
+
+    if (contextSource) {
+      setSelectionContextSource(contextSource);
     }
 
     const parsedUsd = Number(selectedPriceUsdParam);
@@ -85,7 +91,10 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const resolvedPriceDisplay = selectedPriceDisplay || selectedOffer?.price || "N/A";
   const resolvedPriceUsd = Number.isFinite(selectedPriceUsd) ? selectedPriceUsd : selectedOffer?.priceUsd || 21;
   const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
-  const isMostAskedSelection = selectedOffer?.source === "home_offer_most_asked";
+  const isMostAskedSelection =
+    selectionContextSource === "home_offer_most_asked" ||
+    selectedSource === "home_offer_most_asked" ||
+    Boolean(selectedQuestion);
   const selectedPackageTitle = isMostAskedSelection
     ? "What's bothering you most? ✨"
     : selectedOffer?.title || "Consultation";
