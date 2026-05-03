@@ -736,19 +736,21 @@ export default async function Home({ searchParams }) {
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: 8,
-            whiteSpace: "nowrap",
-            overflowX: "auto",
+            whiteSpace: "normal",
+            overflowX: "visible",
             paddingBottom: 2,
           }}
         >
-          <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14 }}>
+          <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
             Book faster with confidence • ✓ Clear recommendation in 1 session • ✓ Secure checkout + WhatsApp follow-up • ✓ Human support (not AI auto-replies)
           </span>
           <a
             href="#consultation-full-name"
             style={{
               display: "inline-flex",
+              justifyContent: "center",
               textDecoration: "none",
               background: "#1d4ed8",
               color: "#fff",
@@ -756,6 +758,7 @@ export default async function Home({ searchParams }) {
               fontSize: 12,
               padding: "7px 10px",
               borderRadius: 8,
+              flex: "1 1 190px",
             }}
           >
             Start Booking Now
@@ -766,6 +769,7 @@ export default async function Home({ searchParams }) {
             rel="noopener noreferrer"
             style={{
               display: "inline-flex",
+              justifyContent: "center",
               textDecoration: "none",
               background: "#0f766e",
               color: "#fff",
@@ -773,6 +777,7 @@ export default async function Home({ searchParams }) {
               fontSize: 12,
               padding: "7px 10px",
               borderRadius: 8,
+              flex: "1 1 210px",
             }}
           >
             WhatsApp for Quick Help

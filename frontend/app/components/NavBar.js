@@ -336,6 +336,40 @@ export default function NavBar() {
           </div>
         </div>
 
+        <div className="nav-mobile-auth-row">
+          {user ? (
+            <>
+              <Link href="/profile" className="nav-mobile-auth-link" onClick={() => setMenuOpen(false)}>
+                Dashboard
+              </Link>
+              <button
+                className="nav-mobile-auth-btn"
+                onClick={async () => {
+                  setMenuOpen(false);
+                  setOpenDropdown(null);
+                  localStorage.clear();
+                  await signOut({ redirect: false });
+                  window.location.href = ROOT_HOME_URL;
+                }}
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <a href="mailto:himanshu@aheadterra.com" className="nav-mobile-auth-link">
+                Email Himanshu
+              </a>
+              <Link href="/login" className="nav-mobile-auth-link" onClick={() => setMenuOpen(false)}>
+                Login
+              </Link>
+              <Link href="/signup" className="nav-mobile-auth-pill" onClick={() => setMenuOpen(false)}>
+                Signup
+              </Link>
+            </>
+          )}
+        </div>
+
         <div ref={navMenuRef} className="nav-bottom-row">
           <button
             className="nav-all-btn"
@@ -598,6 +632,10 @@ export default function NavBar() {
               padding: 4px 0;
               background: #131921;
               overflow: visible;
+            }
+
+            .nav-mobile-auth-row {
+              display: none;
             }
 
             .nav-all-btn {
@@ -889,6 +927,41 @@ export default function NavBar() {
             @media (max-width: 700px) {
               .nav-auth-group {
                 display: none;
+              }
+
+              .nav-mobile-auth-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                padding: 2px 0 0;
+              }
+
+              .nav-mobile-auth-link,
+              .nav-mobile-auth-btn {
+                text-decoration: none;
+                border: 1px solid #dbe4f0;
+                border-radius: 8px;
+                background: #ffffff;
+                color: #0f172a;
+                font-size: 0.88rem;
+                font-weight: 700;
+                padding: 7px 10px;
+              }
+
+              .nav-mobile-auth-btn {
+                cursor: pointer;
+              }
+
+              .nav-mobile-auth-pill {
+                text-decoration: none;
+                border: 1px solid #0f172a;
+                border-radius: 999px;
+                background: #0f172a;
+                color: #ffffff;
+                font-size: 0.88rem;
+                font-weight: 800;
+                padding: 7px 12px;
               }
 
               .nav-brand-text {
