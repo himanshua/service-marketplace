@@ -151,6 +151,7 @@ export default function UniversalShareBar({
   shareImages = {},
   shareBaseUrl = "https://aheadterra.com/share",
 }) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [pendingPlatform, setPendingPlatform] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState("");
@@ -619,56 +620,77 @@ export default function UniversalShareBar({
 
   const content = (
     <div style={styles.wrapper}>
-      <div style={styles.iconRow}>
-        {sharePlatforms.map(({ key, label, color }) => (
-          <button
-            key={key}
-            type="button"
-            aria-label={`Share on ${label}`}
-            aria-disabled={!hasChoices}
-            style={{
-              ...styles.iconBtn,
-              backgroundColor: color,
-              padding: 0,
-              width: 36,
-              height: 36,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: hasChoices ? 1 : 0.4,
-              cursor: hasChoices ? "pointer" : "not-allowed",
-              pointerEvents: hasChoices ? "auto" : "auto",
-            }}
-            onClick={() => handlePlatformClick(key)}
-          >
-            {platformIcons[key]}
-          </button>
-        ))}
+      {isCollapsed ? (
         <button
           type="button"
-          aria-label="Copy link"
-          title="Copy link"
-          style={{
-            ...styles.iconBtn,
-            backgroundColor: '#6b7280',
-            width: 36,
-            height: 36,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-          onClick={() => {
-            const first = normalizedChoices[0];
-            const link = first ? resolveShareTargetUrl(allShareImages[first], first) : shareBaseUrl;
-            attemptCopy(link, 'Link copied to clipboard.');
-          }}
+          onClick={() => setIsCollapsed(false)}
+          aria-label="Show social share options"
+          style={styles.expandTabBtn}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M10.59 13.41a1 1 0 010-1.41L13.17 9.42a3 3 0 014.24 0 3 3 0 010 4.24l-1.83 1.83" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M13.41 10.59a1 1 0 011.41 0L15.83 11a3 3 0 010 4.24l-1.83 1.83a3 3 0 01-4.24 0 3 3 0 010-4.24" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          Share
         </button>
-      </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setIsCollapsed(true)}
+            aria-label="Hide social share options"
+            style={styles.hideRailBtn}
+          >
+            Hide
+          </button>
+          <div style={styles.iconRow}>
+            {sharePlatforms.map(({ key, label, color }) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={`Share on ${label}`}
+                aria-disabled={!hasChoices}
+                style={{
+                  ...styles.iconBtn,
+                  backgroundColor: color,
+                  padding: 0,
+                  width: 36,
+                  height: 36,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: hasChoices ? 1 : 0.4,
+                  cursor: hasChoices ? "pointer" : "not-allowed",
+                  pointerEvents: hasChoices ? "auto" : "auto",
+                }}
+                onClick={() => handlePlatformClick(key)}
+              >
+                {platformIcons[key]}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-label="Copy link"
+              title="Copy link"
+              style={{
+                ...styles.iconBtn,
+                backgroundColor: '#6b7280',
+                width: 36,
+                height: 36,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onClick={() => {
+                const first = normalizedChoices[0];
+                const link = first ? resolveShareTargetUrl(allShareImages[first], first) : shareBaseUrl;
+                attemptCopy(link, 'Link copied to clipboard.');
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M10.59 13.41a1 1 0 010-1.41L13.17 9.42a3 3 0 014.24 0 3 3 0 010 4.24l-1.83 1.83" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M13.41 10.59a1 1 0 011.41 0L15.83 11a3 3 0 010 4.24l-1.83 1.83a3 3 0 01-4.24 0 3 3 0 010-4.24" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </button>
+          </div>
+        </>
+      )}
 
-      {showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
-      {copyFeedback && <span style={styles.feedbackText}>{copyFeedback}</span>}
+      {!isCollapsed && showHint && <span style={styles.hintText}>Draw a card to unlock sharing.</span>}
+      {!isCollapsed && copyFeedback && <span style={styles.feedbackText}>{copyFeedback}</span>}
       {desktopWhatsappFallback && (
         <div style={styles.whatsappFallbackBox}>
           <span style={styles.whatsappFallbackMessage}>
@@ -766,6 +788,27 @@ const styles = {
     zIndex: 1250,
   },
   iconRow: { display: "flex", flexDirection: "column", gap: 6, justifyContent: "center", alignItems: "center" },
+  hideRailBtn: {
+    border: "1px solid #cbd5e1",
+    background: "#0f172a",
+    color: "#ffffff",
+    borderRadius: 999,
+    padding: "5px 10px",
+    fontSize: 11,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  expandTabBtn: {
+    border: "1px solid #cbd5e1",
+    background: "#0f172a",
+    color: "#ffffff",
+    borderRadius: "999px 0 0 999px",
+    padding: "8px 12px",
+    fontSize: 12,
+    fontWeight: 700,
+    cursor: "pointer",
+    boxShadow: "0 10px 24px rgba(15, 23, 42, 0.25)",
+  },
   iconBtn: {
     border: "none",
     color: "#fff",
