@@ -793,6 +793,7 @@ export default async function Home({ searchParams }) {
           background: HOME_THEME.surface,
           border: `1px solid ${HOME_THEME.border}`,
           boxShadow: HOME_THEME.shadow,
+          overflow: "hidden",
         }}
       >
         <div style={{ marginBottom: 10 }}>
