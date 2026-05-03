@@ -699,7 +699,7 @@ export default async function Home({ searchParams }) {
         maxWidth: 1560,
         width: "100%",
         margin: "8px auto 24px",
-        padding: "0 14px",
+         padding: "0 14px 110px",
         background: HOME_THEME.pageBg,
         borderRadius: 18,
         fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
