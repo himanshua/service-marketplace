@@ -11,7 +11,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
     <div
       style={{
         position: "fixed",
-        right: 12,
+        right: 18,
         bottom: 12,
         width: "min(250px, calc(100% - 24px))",
         zIndex: 40,
@@ -31,6 +31,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
         aria-label="Close quick actions"
         style={{
           alignSelf: "flex-end",
+          marginRight: 3,
           width: 22,
           height: 22,
           borderRadius: 999,
