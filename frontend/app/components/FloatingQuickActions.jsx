@@ -1,11 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function FloatingQuickActions({ whatsappHref }) {
-  const [closed, setClosed] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [hidden, setHidden] = useState(false);
 
-  if (closed) return null;
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (secondsLeft !== 0) return;
+    setHidden(true);
+    const restartTimer = window.setTimeout(() => {
+      setSecondsLeft(60);
+      setHidden(false);
+    }, 1000);
+    return () => window.clearTimeout(restartTimer);
+  }, [secondsLeft]);
+
+  if (hidden) return null;
 
   return (
     <div
@@ -27,7 +45,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
     >
       <button
         type="button"
-        onClick={() => setClosed(true)}
+        onClick={() => setHidden(true)}
         aria-label="Close quick actions"
         style={{
           alignSelf: "flex-end",
@@ -61,7 +79,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
           borderRadius: 8,
         }}
       >
-        Book in 60 Seconds
+        Book in {secondsLeft} Seconds
       </a>
 
       <a
