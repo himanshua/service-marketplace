@@ -29,7 +29,7 @@ function formatUsd(value) {
   }).format(value);
 }
 
-export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrencyRates = {} }) {
+export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrencyRates = {}, cardMinHeight = 560 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
   const [soundOn, setSoundOn] = useState(true);
@@ -159,6 +159,10 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         padding: 12,
         boxShadow: "0 10px 28px rgba(15, 23, 42, 0.10)",
         overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        minHeight: cardMinHeight,
       }}
     >
       <div
@@ -293,6 +297,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         href={buildChooseHref(currentQuestion)}
         style={{
           display: "inline-block",
+          marginTop: "auto",
           marginBottom: 10,
           textDecoration: "none",
           background: "#7e22ce",
