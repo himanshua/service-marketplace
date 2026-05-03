@@ -13,6 +13,17 @@ const INTAKE_BIRTH_PREFILL_KEY = "aheadterra.consultation.birthPrefill.v1";
 const LOCATION_SUGGEST_DEBOUNCE_MS = 260;
 const LOCATION_SUGGEST_MIN_CHARS = 2;
 
+function normalizeClientFallbackLabel(displayName) {
+  const raw = String(displayName || "").trim();
+  if (!raw) return "";
+  const parts = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length <= 3) return parts.join(", ");
+  return `${parts[0]}, ${parts[parts.length - 2]}, ${parts[parts.length - 1]}`;
+}
+
 export default function ConsultationIntakeAndPay({ offers }) {
   const { data: session } = useSession();
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
@@ -203,11 +214,33 @@ export default function ConsultationIntakeAndPay({ offers }) {
           throw new Error("location_suggest_request_failed");
         }
         const data = await res.json().catch(() => ({}));
-        const suggestions = Array.isArray(data?.suggestions)
+        let suggestions = Array.isArray(data?.suggestions)
           ? data.suggestions
               .map((item) => String(item?.label || "").trim())
               .filter(Boolean)
           : [];
+
+        // Browser fallback if server-side providers return nothing.
+        if (!suggestions.length) {
+          const fallbackUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=en&q=${encodeURIComponent(q)}`;
+          const fallbackRes = await fetch(fallbackUrl, { signal: controller.signal });
+          const fallbackData = await fallbackRes.json().catch(() => []);
+          const fallbackSuggestions = Array.isArray(fallbackData)
+            ? fallbackData
+                .map((item) => normalizeClientFallbackLabel(item?.display_name))
+                .filter(Boolean)
+            : [];
+
+          if (fallbackSuggestions.length) {
+            const deduped = Array.from(new Set(fallbackSuggestions.map((item) => item.toLowerCase())));
+            const dedupeMap = new Map();
+            fallbackSuggestions.forEach((item) => {
+              const key = item.toLowerCase();
+              if (!dedupeMap.has(key)) dedupeMap.set(key, item);
+            });
+            suggestions = deduped.map((key) => dedupeMap.get(key)).filter(Boolean);
+          }
+        }
 
         setBirthPlaceSuggestions(suggestions);
       } catch (err) {
