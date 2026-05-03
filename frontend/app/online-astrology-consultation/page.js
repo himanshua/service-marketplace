@@ -45,15 +45,15 @@ export default function OnlineAstrologyConsultationPage() {
       title: "Timing matters in major decisions",
       quote: "The stars incline; they do not compel.",
       author: "Traditional astrological maxim",
-      imageSrc: "/images/wiki/home_bg_peacock_feathers1.jpg",
-      imageAlt: "Astrology background",
+      imageSrc: "/images/wiki/margaret_thatcher_stock_portrait_-cropped-.jpg",
+      imageAlt: "Margaret Thatcher portrait",
     },
     {
       title: "Clarity before action",
       quote: "Astrology gives perspective so your next step is more intentional.",
       author: "Consultation principle",
-      imageSrc: "/images/wiki/home_bg_peacock_feathers1.jpg",
-      imageAlt: "Astrology consultation theme",
+      imageSrc: "/images/wiki/official_portrait_of_president_reagan_1981.jpg",
+      imageAlt: "Ronald Reagan portrait",
     },
   ];
 
