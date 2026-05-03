@@ -109,7 +109,25 @@ export default function SharePage({ params }) {
       <p style={{ margin: "24px 0", color: "#213247", lineHeight: 1.6 }}>{item.body}</p>
 
       {/* Professional Share Icons */}
-      <div style={{ display: "flex", gap: 16, justifyContent: "center", margin: "32px 0" }}>
+      <details style={{ margin: "32px 0" }}>
+        <summary
+          style={{
+            display: "inline-block",
+            listStyle: "none",
+            border: "1px solid #cbd5e1",
+            background: "#0f172a",
+            color: "#ffffff",
+            borderRadius: 999,
+            padding: "8px 14px",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+            marginBottom: 14,
+          }}
+        >
+          Show / Hide Share
+        </summary>
+        <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
         {/* Facebook */}
         <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${CANONICAL_ORIGIN}/share/${params.slug}`)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
@@ -178,7 +196,8 @@ export default function SharePage({ params }) {
             <path d="M8 12l8 6 8-6" stroke="#7a8797" strokeWidth="1.5"/>
           </svg>
         </a>
-      </div>
+        </div>
+      </details>
 
       <Link
         href={`/#${sectionId}`}
