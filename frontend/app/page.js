@@ -724,7 +724,7 @@ export default async function Home({ searchParams }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <h1 style={{ margin: "0 0 2px", color: HOME_THEME.textStrong, fontSize: 18, lineHeight: 1.15, letterSpacing: 0.02 }}>
-        Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a package or create your own.
+        Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a consultation package or request a custom one.
       </h1>
 
       <section
@@ -749,7 +749,7 @@ export default async function Home({ searchParams }) {
           }}
         >
           <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
-            Vedic Jyotisha • नक्षत्रनिर्देश • समयविद्या • clear guidance, secure checkout, human support.
+            Vedic Jyotisha • नक्षत्रनिर्देश • समयविद्या • clear guidance, secure checkout, and responsive human support.
           </span>
           <a
             href="#consultation-full-name"
@@ -766,7 +766,7 @@ export default async function Home({ searchParams }) {
               flex: "1 1 190px",
             }}
           >
-            Start Booking Now
+            Start Your Booking
           </a>
           <a
             href={buildWaLink("Hi, I want help choosing the best package today. Source: home_quick_help")}
@@ -949,7 +949,7 @@ export default async function Home({ searchParams }) {
             fontSize: 13,
           }}
         >
-          <strong>Risk-reversal promise:</strong> if your submitted question is unclear, we help you refine it before final interpretation so you get a useful answer, not a generic report.
+          <strong>Quality promise:</strong> if your submitted question is unclear, we help you refine it before final interpretation so you receive practical guidance, not a generic response.
         </div>
 
         <div
@@ -985,8 +985,8 @@ export default async function Home({ searchParams }) {
             fontSize: 13,
           }}
         >
-          <strong>Only 5 paid slots each day.</strong>
-          <span>Many clients come back for clear guidance and fast replies.</span>
+          <strong>Limited daily capacity: 5 paid consultations.</strong>
+          <span>Many clients return for clear guidance and timely responses.</span>
         </div>
 
         <div
@@ -1004,8 +1004,7 @@ export default async function Home({ searchParams }) {
           }}
         >
           <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14 }}>
-            Not ready to book? Send "START" on WhatsApp to get <strong>{currency === "USD" || !discountAmount ? `${discountUsd} off` : `${discountUsd} off (~${discountAmount})`}</strong> your first paid
-            consultation.
+            Not ready to book yet? Send "START" on WhatsApp to claim <strong>{currency === "USD" || !discountAmount ? `${discountUsd} off` : `${discountUsd} off (~${discountAmount})`}</strong> on your first paid consultation.
           </p>
           <a
             href={buildWaLink(
@@ -1041,17 +1040,17 @@ export default async function Home({ searchParams }) {
         }}
       >
         <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.3 }}>
-          Online Astrology Consultation for Love, Marriage, Career, Money and Business Forecast
+          Online Astrology Consultation for Love, Marriage, Career, Finance, and Business Planning
         </h2>
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-          AheadTerra helps you choose the right astrology method for your exact problem: Tarot for fast clarity, KP Horary + Numerology for decision-heavy issues, and Vedic deep analysis for long-term planning.
-          If your need is specific, submit a custom request like a 12-month business forecast, promotion timeline, marriage improvement guidance, or relationship decision support.
+          AheadTerra helps you choose the right astrology method for your exact need: Tarot for quick clarity, KP Horary + Numerology for decision-heavy situations, and Vedic deep analysis for long-term planning.
+          If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage guidance, or relationship decision support.
         </p>
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-          Our online consultation flow is designed for lead-to-conversion clarity: choose package, fill birth details and question, and complete secure checkout. International users can view USD with local currency estimates.
+          Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates.
         </p>
         <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
-          Most searched intents we cover: online astrologer for marriage, career astrology consultation, finance prediction reading, business forecast astrology, and personalized life path guidance.
+          Common consultation topics include marriage timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
         </p>
       </section>
 
@@ -1067,7 +1066,7 @@ export default async function Home({ searchParams }) {
       >
         <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-          Explore high-intent pages users search for before booking astrology consultation.
+          Explore high-intent pages people commonly review before booking a consultation.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
           {popularSearchLinks.map((item) => (
@@ -1101,7 +1100,7 @@ export default async function Home({ searchParams }) {
           boxShadow: HOME_THEME.shadow,
         }}
       >
-        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Before Booking</h2>
+        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
         <div style={{ display: "grid", gap: 8 }}>
           {visibleFaq.map((item) => (
             <div key={item.q} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#f8fafc" }}>

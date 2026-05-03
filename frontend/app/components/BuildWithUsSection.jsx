@@ -11,7 +11,7 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
   const pathways = [
     {
       title: "Build Similar Site",
-      desc: "Want a conversion-focused service marketplace like this? We can build and launch it with your branding and business flow.",
+      desc: "Need a conversion-focused service marketplace like this? We can build and launch it with your brand, workflows, and business goals.",
       waText: "Hi, I want to build a similar conversion-focused website. Please share process, timeline, and pricing. Source: home_build_with_us",
     },
     {
@@ -21,7 +21,7 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
     },
     {
       title: "Invest With Us",
-      desc: "Interested in discussing growth, product expansion, or strategic investment conversations.",
+      desc: "Interested in discussing growth, product expansion, and strategic investment opportunities.",
       waText: "Hi, I am interested in discussing investment and growth opportunities. Source: home_invest_with_us",
     },
     {
@@ -31,7 +31,7 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
     },
     {
       title: "Advertise Your Business Here",
-      desc: "Want to advertise your business to our audience? Let's discuss sponsored placements and promotional collaborations.",
+      desc: "Want to promote your business to our audience? Let's discuss sponsored placements and promotional collaborations.",
       waText: "Hi, I want to advertise my business on AheadTerra. Please share ad and promotion options. Source: home_advertise_business_here",
     },
   ];
@@ -66,9 +66,9 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
         boxShadow: "0 14px 32px rgba(2, 132, 199, 0.12)",
       }}
     >
-      <h2 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21 }}>Build, Partner, Invest, Work, or Advertise Your Business Here</h2>
+      <h2 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21 }}>Build, Partner, Invest, Work, or Promote Your Business Here</h2>
       <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.6 }}>
-        If you want a website like this for your own business, or want to connect for partnership, investment, hiring, or advertising your own business here, choose the pathway below and contact us directly.
+        If you want a website like this for your business, or want to connect for partnership, investment, hiring, or promotion opportunities, choose a pathway below and contact us directly.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginBottom: 10 }}>
