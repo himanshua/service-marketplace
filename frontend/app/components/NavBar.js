@@ -190,7 +190,7 @@ export default function NavBar() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "calc(16px + 2vh) 24px",
+          padding: "10px 16px",
           borderBottom: "1px solid #e5e7eb",
           background: "#ffffffd9",
           backdropFilter: "blur(6px)",
@@ -202,15 +202,15 @@ export default function NavBar() {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 12,
+            gap: 10,
             textDecoration: "none",
             color: "#111827",
           }}
         >
           <span
             style={{
-              width: 32,
-              height: 32,
+              width: 28,
+              height: 28,
               borderRadius: "50%",
               background:
                 "radial-gradient(circle at 30% 30%, #fed7aa 0%, #f97316 55%, #c2410c 100%)",

@@ -698,8 +698,8 @@ export default async function Home({ searchParams }) {
       style={{
         maxWidth: 1560,
         width: "100%",
-        margin: "8px auto 24px",
-         padding: "0 14px 110px",
+        margin: "4px auto 20px",
+         padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
         borderRadius: 18,
         fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
@@ -725,34 +725,34 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.2, letterSpacing: 0.05 }}>
+      <h1 style={{ margin: "0 0 2px", color: HOME_THEME.textStrong, fontSize: 18, lineHeight: 1.15, letterSpacing: 0.02 }}>
         AheadTerra by Terra Enterprises: Start here by choosing a pre-built package, or create your own custom package.
       </h1>
 
       <section
         style={{
-          margin: "8px 0 14px",
-          padding: "12px",
-          borderRadius: 14,
+          margin: "6px 0 10px",
+          padding: "8px",
+          borderRadius: 12,
           background: "linear-gradient(135deg, #eff6ff 0%, #ecfeff 100%)",
           border: "1px solid #bfdbfe",
           boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
         }}
       >
-        <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 16 }}>
+        <p style={{ margin: "0 0 6px", color: "#0f172a", fontWeight: 800, fontSize: 15 }}>
           Book faster with confidence
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 6 }}>
           {bookingHighlights.map((item) => (
             <p
               key={item}
-              style={{ margin: 0, color: "#1e293b", fontSize: 13, background: "#ffffff", border: "1px solid #dbeafe", borderRadius: 9, padding: "7px 8px" }}
+              style={{ margin: 0, color: "#1e293b", fontSize: 12, background: "#ffffff", border: "1px solid #dbeafe", borderRadius: 8, padding: "5px 7px" }}
             >
               ✓ {item}
             </p>
           ))}
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
           <a
             href="#consultation-full-name"
             style={{
@@ -761,9 +761,9 @@ export default async function Home({ searchParams }) {
               background: "#1d4ed8",
               color: "#fff",
               fontWeight: 800,
-              fontSize: 13,
-              padding: "8px 12px",
-              borderRadius: 9,
+              fontSize: 12,
+              padding: "7px 10px",
+              borderRadius: 8,
             }}
           >
             Start Booking Now
@@ -778,9 +778,9 @@ export default async function Home({ searchParams }) {
               background: "#0f766e",
               color: "#fff",
               fontWeight: 800,
-              fontSize: 13,
-              padding: "8px 12px",
-              borderRadius: 9,
+              fontSize: 12,
+              padding: "7px 10px",
+              borderRadius: 8,
             }}
           >
             WhatsApp for Quick Help
