@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function SuggestYourPackageCard({ cardMinHeight = 560 }) {
+export default function SuggestYourPackageCard() {
   const [budgetInput, setBudgetInput] = useState("");
   const [approachInput, setApproachInput] = useState("");
 
@@ -31,7 +31,6 @@ export default function SuggestYourPackageCard({ cardMinHeight = 560 }) {
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        minHeight: cardMinHeight,
       }}
     >
       <div

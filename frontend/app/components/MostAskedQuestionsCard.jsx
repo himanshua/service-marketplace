@@ -29,7 +29,7 @@ function formatUsd(value) {
   }).format(value);
 }
 
-export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrencyRates = {}, cardMinHeight = 560 }) {
+export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrencyRates = {} }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
   const [soundOn, setSoundOn] = useState(true);
@@ -162,7 +162,6 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        minHeight: cardMinHeight,
       }}
     >
       <div

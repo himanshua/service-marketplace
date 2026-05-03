@@ -533,8 +533,6 @@ export default async function Home({ searchParams }) {
     },
   };
 
-  const packageCardMinHeight = 560;
-
   const discountUsd = formatUsdBase(5);
   const hasDiscountLocalRate = Number.isFinite(usdToCurrencyRates[currency]) && usdToCurrencyRates[currency] > 0;
   const discountAmount = hasDiscountLocalRate ? formatFromUsd(5, currency, usdToCurrencyRates) : null;
@@ -817,7 +815,6 @@ export default async function Home({ searchParams }) {
           <MostAskedQuestionsCard
             currency={currency}
             usdToCurrencyRates={usdToCurrencyRates}
-            cardMinHeight={packageCardMinHeight}
           />
 
           {offers.map((offer) => {
@@ -842,7 +839,6 @@ export default async function Home({ searchParams }) {
                 display: "flex",
                 flexDirection: "column",
                 height: "100%",
-                minHeight: packageCardMinHeight,
               }}
             >
               <div
@@ -939,7 +935,6 @@ export default async function Home({ searchParams }) {
               display: "flex",
               flexDirection: "column",
               height: "100%",
-              minHeight: packageCardMinHeight,
             }}
           >
             <div
@@ -1034,7 +1029,7 @@ export default async function Home({ searchParams }) {
             </a>
           </article>
 
-          <SuggestYourPackageCard cardMinHeight={packageCardMinHeight} />
+          <SuggestYourPackageCard />
         </div>
 
         <ConsultationIntakeAndPay offers={offers} />
