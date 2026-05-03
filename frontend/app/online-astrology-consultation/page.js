@@ -58,13 +58,15 @@ export default function OnlineAstrologyConsultationPage() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 38,
+                fontSize: rowIndex === 0 ? 20 : 38,
                 color: "#111827",
                 fontWeight: 700,
                 fontStyle: "italic",
+                textAlign: "center",
+                padding: rowIndex === 0 ? "8px 10px" : "0",
               }}
             >
-              image
+              {rowIndex === 0 ? "Millionaires don’t use astrology, but billionaires do." : "image"}
             </div>
             <div
               style={{
