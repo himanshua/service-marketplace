@@ -335,7 +335,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17, minHeight: 24 }}>What's bothering you most? ✨</h3>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "nowrap", minHeight: 30 }}>
-          <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>⏳{countdown}</span>
+          <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>{countdown}s</span>
           <span
             style={{
               color: "#5b21b6",
