@@ -30,7 +30,7 @@ function formatUsd(value) {
 export default function SuggestYourPackageCard() {
   const [selectedBudgetKey, setSelectedBudgetKey] = useState("");
   const [selectedFocusKey, setSelectedFocusKey] = useState("");
-  const [extraInput, setExtraInput] = useState("");
+  const [smartMatchInput, setSmartMatchInput] = useState("");
 
   const canChoosePackage = Boolean(selectedBudgetKey && selectedFocusKey);
 
@@ -54,7 +54,7 @@ export default function SuggestYourPackageCard() {
       `Budget: ${selectedBudget.label}`,
       `Selected package: ${selectedPackageTitle}`,
       `Selected amount: ${selectedPriceDisplay}`,
-      `Additional details: ${extraInput.trim() || "Not provided"}`,
+      `Smart Match preference: ${smartMatchInput.trim() || "Not provided"}`,
     ].join("\n");
 
     const params = new URLSearchParams(window.location.search || "");
@@ -95,7 +95,7 @@ export default function SuggestYourPackageCard() {
           borderRadius: 999,
         }}
       >
-        SMART MATCH
+        MAKE YOUR OWN
       </div>
       <div
         style={{
@@ -130,7 +130,7 @@ export default function SuggestYourPackageCard() {
       <div style={{ minHeight: 165 }}>
         <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>MAKE YOUR OWN PACKAGE</h3>
         <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
-          Quick custom setup.
+          Select budget + focus yourself.
         </p>
         <div style={{ display: "grid", gap: 6, gridTemplateColumns: "1fr" }}>
           <label style={{ display: "grid", gap: 4 }}>
@@ -167,13 +167,32 @@ export default function SuggestYourPackageCard() {
               ))}
             </select>
           </label>
-          <input
-            type="text"
-            value={extraInput}
-            onChange={(event) => setExtraInput(event.target.value)}
-            placeholder="Any extra detail (optional)"
-            style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
-          />
+          <div
+            style={{
+              marginTop: 2,
+              border: "1px dashed #f59e0b",
+              borderRadius: 8,
+              padding: "7px 8px",
+              background: "#fff7ed",
+            }}
+          >
+            <p style={{ margin: "0 0 5px", color: "#9a3412", fontSize: 11, fontWeight: 800 }}>
+              SMART MATCH
+            </p>
+            <p style={{ margin: "0 0 6px", color: "#7c2d12", fontSize: 11, lineHeight: 1.45 }}>
+              Tell us your preferred style and we will suggest the best-fit method for you.
+            </p>
+            <input
+              type="text"
+              value={smartMatchInput}
+              onChange={(event) => setSmartMatchInput(event.target.value)}
+              placeholder="Example: suggest Vastu, Chakra balancing, or Western for me"
+              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fdba74", fontSize: 12, width: "100%" }}
+            />
+            <p style={{ margin: "6px 0 0", color: "#9a3412", fontSize: 10 }}>
+              Examples: Vastu, Chakra balancing, Western astrology, Tarot, Numerology.
+            </p>
+          </div>
         </div>
       </div>
       <button
