@@ -310,7 +310,12 @@ export default function NavBar() {
             }}
             aria-label={menuOpen ? "Close all menu" : "Open all menu"}
           >
-            {menuOpen ? "X" : "|||"} All
+            <span className="nav-all-icon" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>{menuOpen ? "Close" : "All"}</span>
           </button>
 
           <div className="nav-main-list">
@@ -555,9 +560,15 @@ export default function NavBar() {
               align-items: center;
               gap: 10px;
               width: 100%;
-              padding: 4px 10px;
-              border-radius: 10px;
+              padding: 4px 0;
               background: #131921;
+              overflow-x: auto;
+              scrollbar-width: none;
+              -ms-overflow-style: none;
+            }
+
+            .nav-bottom-row::-webkit-scrollbar {
+              display: none;
             }
 
             .nav-all-btn {
@@ -570,7 +581,28 @@ export default function NavBar() {
               font-size: 0.9rem;
               font-weight: 800;
               cursor: pointer;
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
               white-space: nowrap;
+            }
+
+            .nav-all-icon {
+              display: inline-flex;
+              flex-direction: column;
+              justify-content: center;
+              gap: 3px;
+              width: 14px;
+              height: 14px;
+              flex-shrink: 0;
+            }
+
+            .nav-all-icon span {
+              display: block;
+              width: 14px;
+              height: 2px;
+              border-radius: 2px;
+              background: #ffffff;
             }
 
             .nav-all-btn:hover,
@@ -586,7 +618,12 @@ export default function NavBar() {
               flex-wrap: nowrap;
               min-width: 0;
               overflow-x: auto;
-              scrollbar-width: thin;
+              scrollbar-width: none;
+              -ms-overflow-style: none;
+            }
+
+            .nav-main-list::-webkit-scrollbar {
+              display: none;
             }
 
             .nav-dropdown {
