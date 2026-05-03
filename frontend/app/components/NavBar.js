@@ -10,6 +10,7 @@ export default function NavBar() {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [openDrawerSection, setOpenDrawerSection] = useState("quick");
   const [searchQuery, setSearchQuery] = useState("");
   const navMenuRef = useRef(null);
 
@@ -309,7 +310,7 @@ export default function NavBar() {
             }}
             aria-label={menuOpen ? "Close all menu" : "Open all menu"}
           >
-            {menuOpen ? "\u00d7" : "\u2630"} All
+            {menuOpen ? "X" : "|||"} All
           </button>
 
           <div className="nav-main-list">
@@ -328,7 +329,7 @@ export default function NavBar() {
                     aria-label={`${menu.label} submenu`}
                   >
                     {menu.label}
-                    <span className="nav-caret">\u25be</span>
+                    <span className="nav-caret">v</span>
                   </button>
 
                   <div className={`nav-submenu ${isOpen ? "open" : ""}`}>
@@ -355,13 +356,22 @@ export default function NavBar() {
             onClick={() => setMenuOpen(false)}
             aria-label="Close drawer"
           >
-            \u00d7
+            X
           </button>
         </div>
         <div className="nav-drawer-body">
           <section className="nav-drawer-section">
-            <p className="nav-drawer-title">Quick Links</p>
-            <div className="nav-drawer-links">
+            <button
+              className="nav-drawer-toggle"
+              onClick={() => setOpenDrawerSection((prev) => (prev === "quick" ? "" : "quick"))}
+              aria-expanded={openDrawerSection === "quick"}
+            >
+              <span className="nav-drawer-title">Quick Links</span>
+              <span className={`nav-drawer-chevron ${openDrawerSection === "quick" ? "open" : ""}`}>
+                &gt;
+              </span>
+            </button>
+            <div className={`nav-drawer-links ${openDrawerSection === "quick" ? "open" : ""}`}>
               <a href={ROOT_HOME_URL} className="nav-drawer-link" onClick={navigateRootHome}>
                 Home
               </a>
@@ -373,8 +383,19 @@ export default function NavBar() {
 
           {mainMenus.map((menu) => (
             <section key={menu.key} className="nav-drawer-section">
-              <p className="nav-drawer-title">{menu.label}</p>
-              <div className="nav-drawer-links">{menu.items.map((item) => renderDrawerItem(item))}</div>
+              <button
+                className="nav-drawer-toggle"
+                onClick={() => setOpenDrawerSection((prev) => (prev === menu.key ? "" : menu.key))}
+                aria-expanded={openDrawerSection === menu.key}
+              >
+                <span className="nav-drawer-title">{menu.label}</span>
+                <span className={`nav-drawer-chevron ${openDrawerSection === menu.key ? "open" : ""}`}>
+                  &gt;
+                </span>
+              </button>
+              <div className={`nav-drawer-links ${openDrawerSection === menu.key ? "open" : ""}`}>
+                {menu.items.map((item) => renderDrawerItem(item))}
+              </div>
             </section>
           ))}
         </div>
@@ -534,16 +555,18 @@ export default function NavBar() {
               align-items: center;
               gap: 10px;
               width: 100%;
-              padding: 2px 0 0;
+              padding: 4px 10px;
+              border-radius: 10px;
+              background: #131921;
             }
 
             .nav-all-btn {
               height: 36px;
-              border: 1px solid #cbd5e1;
-              border-radius: 10px;
-              padding: 0 12px;
-              background: #f8fafc;
-              color: #0f172a;
+              border: 1px solid transparent;
+              border-radius: 4px;
+              padding: 0 10px;
+              background: transparent;
+              color: #ffffff;
               font-size: 0.9rem;
               font-weight: 800;
               cursor: pointer;
@@ -552,8 +575,7 @@ export default function NavBar() {
 
             .nav-all-btn:hover,
             .nav-all-btn:focus-visible {
-              background: #eef2ff;
-              border-color: #bfdbfe;
+              border-color: #ffffff;
               outline: none;
             }
 
@@ -574,31 +596,31 @@ export default function NavBar() {
 
             .nav-home-link {
               text-decoration: none;
-              color: #0f172a;
+              color: #ffffff;
               font-size: 0.94rem;
-              font-weight: 700;
-              border: 1px solid #cbd5e1;
-              border-radius: 10px;
-              padding: 7px 11px;
-              background: #f8fafc;
+              font-weight: 600;
+              border: 1px solid transparent;
+              border-radius: 4px;
+              padding: 7px 10px;
+              background: transparent;
               white-space: nowrap;
               flex-shrink: 0;
             }
 
             .nav-home-link:hover,
             .nav-home-link:focus-visible {
-              background: #f1f5f9;
+              border-color: #ffffff;
               outline: none;
             }
 
             .nav-main-btn {
               background: transparent;
               border: 1px solid transparent;
-              border-radius: 8px;
-              color: #0f172a;
+              border-radius: 4px;
+              color: #ffffff;
               font-size: 0.93rem;
-              font-weight: 700;
-              padding: 7px 9px;
+              font-weight: 600;
+              padding: 7px 10px;
               cursor: pointer;
               display: inline-flex;
               align-items: center;
@@ -608,15 +630,14 @@ export default function NavBar() {
 
             .nav-main-btn:hover,
             .nav-main-btn:focus-visible {
-              background: #f1f5f9;
-              border-color: #cbd5e1;
+              border-color: #ffffff;
               outline: none;
             }
 
             .nav-caret {
               font-size: 10px;
               line-height: 1;
-              color: #64748b;
+              color: #e2e8f0;
             }
 
             .nav-submenu {
@@ -728,7 +749,7 @@ export default function NavBar() {
             }
 
             .nav-drawer-title {
-              margin: 0 0 8px;
+              margin: 0;
               font-size: 0.84rem;
               font-weight: 800;
               letter-spacing: 0.04em;
@@ -736,10 +757,38 @@ export default function NavBar() {
               color: #475569;
             }
 
-            .nav-drawer-links {
+            .nav-drawer-toggle {
+              width: 100%;
+              border: 0;
+              background: transparent;
               display: flex;
+              align-items: center;
+              justify-content: space-between;
+              padding: 0;
+              cursor: pointer;
+            }
+
+            .nav-drawer-chevron {
+              color: #64748b;
+              font-size: 1rem;
+              font-weight: 700;
+              transform: rotate(0deg);
+              transition: transform 180ms ease;
+            }
+
+            .nav-drawer-chevron.open {
+              transform: rotate(90deg);
+            }
+
+            .nav-drawer-links {
+              display: none;
               flex-direction: column;
               gap: 2px;
+              margin-top: 8px;
+            }
+
+            .nav-drawer-links.open {
+              display: flex;
             }
 
             .nav-drawer-link {
