@@ -34,26 +34,25 @@ export default function OnlineAstrologyConsultationPage() {
 
   const rowQuotes = [
     {
-      title: "Why online astrology consultation",
+      person: "J. P. Morgan (1837-1913)",
       quote: "Millionaires don’t use astrology, but billionaires do.",
-      author: "J. P. Morgan",
       imageSrc:
         "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/J.P._Morgan_%28cropped%29.jpg/500px-J.P._Morgan_%28cropped%29.jpg",
       imageAlt: "J. P. Morgan",
     },
     {
-      title: "Timing matters in major decisions",
-      quote: "The stars incline; they do not compel.",
-      author: "Traditional astrological maxim",
-      imageSrc: "/images/wiki/margaret_thatcher_stock_portrait_-cropped-.jpg",
-      imageAlt: "Margaret Thatcher portrait",
-    },
-    {
-      title: "Clarity before action",
-      quote: "Astrology gives perspective so your next step is more intentional.",
-      author: "Consultation principle",
+      person: "Ronald Reagan (1911-2004)",
+      quote:
+        "After the 1981 assassination attempt, Nancy Reagan consulted astrologer Joan Quigley to help choose safer dates and times for presidential schedules.",
       imageSrc: "/images/wiki/official_portrait_of_president_reagan_1981.jpg",
       imageAlt: "Ronald Reagan portrait",
+    },
+    {
+      person: "Nancy Reagan (1921-2016)",
+      quote:
+        "I was doing everything I could think of to protect my husband and keep him alive.",
+      imageSrc: "/images/wiki/nancy_reagan.jpg",
+      imageAlt: "Nancy Reagan portrait",
     },
   ];
 
@@ -99,7 +98,7 @@ export default function OnlineAstrologyConsultationPage() {
               {quoteBlock ? (
                 <>
                   <span style={{ display: "block", marginBottom: 6, fontWeight: 800 }}>
-                    {quoteBlock.title}
+                    {quoteBlock.person} once said:
                   </span>
                   <span style={{ display: "block", fontStyle: "italic" }}>
                     {quoteBlock.quote}
@@ -110,9 +109,6 @@ export default function OnlineAstrologyConsultationPage() {
                     loading="lazy"
                     style={{ display: "block", width: "100%", maxWidth: 130, margin: "8px auto 0", borderRadius: 4 }}
                   />
-                  <span style={{ display: "block", marginTop: 4, fontWeight: 700 }}>
-                    {quoteBlock.author}
-                  </span>
                 </>
               ) : null}
             </div>
@@ -132,26 +128,23 @@ export default function OnlineAstrologyConsultationPage() {
                 textAlign: "center",
               }}
             >
-              {rowIndex < 3 ? (
+              {rowIndex === 0 ? (
                 <>
-                  <span>Online Astrology Consultation</span>
-                  {rowIndex === 0 ? (
-                    <a
-                      href="https://astro.aheadterra.com/"
-                      style={{
-                        display: "inline-block",
-                        textDecoration: "none",
-                        background: "#1d4ed8",
-                        color: "#ffffff",
-                        borderRadius: 8,
-                        padding: "8px 12px",
-                        fontSize: 16,
-                        fontWeight: 800,
-                      }}
-                    >
-                      Take Consultation Now
-                    </a>
-                  ) : null}
+                  <a
+                    href="https://astro.aheadterra.com/"
+                    style={{
+                      display: "inline-block",
+                      textDecoration: "none",
+                      background: "#1d4ed8",
+                      color: "#ffffff",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      fontSize: 16,
+                      fontWeight: 800,
+                    }}
+                  >
+                    Take Consultation Now
+                  </a>
                 </>
               ) : null}
             </div>
