@@ -53,6 +53,7 @@ export default function PageClient(props) {
   const [loading, setLoading] = useState(true);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [showSignupReminder, setShowSignupReminder] = useState(false);
+  const [signupReminderSeconds, setSignupReminderSeconds] = useState(60);
   const [activeShareKey, setActiveShareKey] = useState(shareChoices[0] || "");
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackError, setFeedbackError] = useState("");
@@ -100,6 +101,7 @@ export default function PageClient(props) {
     if (Date.now() < reminderSnoozeUntilRef.current) return;
 
     reminderShownRef.current = true;
+    setSignupReminderSeconds(60);
     setShowSignupReminder(true);
     playReminderChime();
   }, [playReminderChime]);
@@ -115,10 +117,18 @@ export default function PageClient(props) {
 
   const handleDismissReminder = useCallback(() => {
     setShowSignupReminder(false);
+    setSignupReminderSeconds(60);
     reminderShownRef.current = false;
     reminderSnoozeUntilRef.current = Date.now() + REMINDER_SNOOZE_DELAY;
     scheduleReminder(REMINDER_SNOOZE_DELAY);
   }, [scheduleReminder]);
+
+  const handleShowReminderNow = useCallback(() => {
+    if (loggedInUser) return;
+    reminderSnoozeUntilRef.current = 0;
+    reminderShownRef.current = false;
+    showReminder();
+  }, [loggedInUser, showReminder]);
 
   useEffect(() => {
     const audio = new Audio("/sounds/reminder-chime.mp3");
@@ -150,6 +160,19 @@ export default function PageClient(props) {
       }
     };
   }, [loading, loggedInUser, scheduleReminder]);
+
+  useEffect(() => {
+    if (!showSignupReminder || !!loggedInUser) return undefined;
+    const timer = window.setInterval(() => {
+      setSignupReminderSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [showSignupReminder, loggedInUser]);
+
+  useEffect(() => {
+    if (!showSignupReminder || signupReminderSeconds !== 0) return;
+    handleDismissReminder();
+  }, [showSignupReminder, signupReminderSeconds, handleDismissReminder]);
 
   useEffect(() => {
     isLoggedInRef.current = !!loggedInUser;
@@ -1795,75 +1818,88 @@ Believe in yourself - success is within your reach!
 </HomeRow>
       </div>
 
-      {!loggedInUser && showSignupReminder && (
-        <div
-          style={{
-            position: "fixed",
-            bottom: 24,
-            right: 16,
-            width: "min(420px, calc(100% - 32px))",
-            maxHeight: "calc(100vh - 48px)",
-            overflowY: "auto",
-            zIndex: 1000,
-            padding: "18px 20px 24px",
-            borderRadius: 12,
-            background: "linear-gradient(135deg, #e0f2ff 0%, #f5fbff 100%)",
-            border: "1px solid #b3e0ff",
-            boxShadow: "0 12px 30px rgba(0,0,0,0.18)",
-          }}
-        >
-          <button
-            onClick={handleDismissReminder}
-            style={{
-              border: "none",
-              background: "transparent",
-              fontSize: 18,
-              cursor: "pointer",
-              color: "#4a6071",
-              float: "right",
-              lineHeight: 1,
-            }}
-            aria-label="Dismiss reminder"
-          >
-            ×
-          </button>
-          <strong style={{ color: "#0d5cab", fontSize: "1rem" }}>Stay in sync with AheadTerra</strong>
-          <p style={{ margin: "6px 0 12px 0", color: "#24445a" }}>
-            Sign up, log in, or continue with Google to access personalized Jyotishavidya services.
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <Link href="/signup">
-              <button className="profile-btn profile-btn-outline" style={{ flex: 1 }}>Sign up</button>
-            </Link>
-            <Link href="/login">
-              <button className="profile-btn profile-btn-outline" style={{ flex: 1 }}>Log in</button>
-            </Link>
+      {!loggedInUser && (
+        <>
+          {!showSignupReminder ? (
             <button
-              className="profile-btn profile-btn-google-blue"
-              style={{ width: "100%" }}
-              onClick={() => signIn("google", { callbackUrl: "https://aheadterra.com/how-to-order" })}
+              type="button"
+              onClick={handleShowReminderNow}
+              aria-label="Show signup reminder"
+              style={{
+                position: "fixed",
+                bottom: 24,
+                right: 16,
+                border: "1px solid #5b7ca0",
+                borderRadius: "999px 0 0 999px",
+                padding: "9px 14px",
+                background: "#0f172a",
+                color: "#fff",
+                fontWeight: 700,
+                cursor: "pointer",
+                zIndex: 1000,
+                boxShadow: "0 10px 24px rgba(0,0,0,0.22)",
+              }}
             >
-              <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google logo" className="profile-google-logo" />
-              Continue with Google
+              Show Sync
             </button>
-          </div>
-          <button
-            onClick={handleDismissReminder}
-            style={{
-              marginTop: 16,
-              width: "100%",
-              border: "1px solid #5b7ca0",
-              borderRadius: 8,
-              padding: "9px 12px",
-              background: "#fff",
-              color: "#24445a",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Close
-          </button>
-        </div>
+          ) : (
+            <div
+              style={{
+                position: "fixed",
+                bottom: 24,
+                right: 16,
+                width: "min(420px, calc(100% - 32px))",
+                maxHeight: "calc(100vh - 48px)",
+                overflowY: "auto",
+                zIndex: 1000,
+                padding: "18px 20px 24px",
+                borderRadius: 12,
+                background: "linear-gradient(135deg, #e0f2ff 0%, #f5fbff 100%)",
+                border: "1px solid #b3e0ff",
+                boxShadow: "0 12px 30px rgba(0,0,0,0.18)",
+              }}
+            >
+              <button
+                onClick={handleDismissReminder}
+                style={{
+                  border: "1px solid #5b7ca0",
+                  background: "#0f172a",
+                  color: "#fff",
+                  borderRadius: 999,
+                  padding: "4px 10px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  float: "right",
+                  lineHeight: 1,
+                }}
+                aria-label="Hide reminder"
+              >
+                Hide
+              </button>
+              <strong style={{ color: "#0d5cab", fontSize: "1rem" }}>Stay in sync with AheadTerra ({signupReminderSeconds}s)</strong>
+              <p style={{ margin: "6px 0 12px 0", color: "#24445a" }}>
+                Sign up, log in, or continue with Google to access personalized Jyotishavidya services.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                <Link href="/signup">
+                  <button className="profile-btn profile-btn-outline" style={{ flex: 1 }}>Sign up</button>
+                </Link>
+                <Link href="/login">
+                  <button className="profile-btn profile-btn-outline" style={{ flex: 1 }}>Log in</button>
+                </Link>
+                <button
+                  className="profile-btn profile-btn-google-blue"
+                  style={{ width: "100%" }}
+                  onClick={() => signIn("google", { callbackUrl: "https://aheadterra.com/how-to-order" })}
+                >
+                  <img src="https://developers.google.com/identity/images/g-logo.png" alt="Google logo" className="profile-google-logo" />
+                  Continue with Google
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </main>
   );
