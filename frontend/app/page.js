@@ -652,7 +652,7 @@ export default async function Home({ searchParams }) {
         "@type": "ListItem",
         position: 2,
         name: "Online Astrology Consultation",
-        item: "https://aheadterra.com/online-astrology-consultation",
+        item: "https://astro.aheadterra.com/online-astrology-consultation",
       },
     ],
   };
@@ -664,7 +664,7 @@ export default async function Home({ searchParams }) {
   ];
 
   const popularSearchLinks = [
-    { href: "/online-astrology-consultation", label: "Online astrology consultation" },
+    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Online astrology consultation" },
     { href: "/tarot", label: "Online tarot reading for love and relationship" },
     { href: "/services", label: "Best online astrology consultation packages" },
     { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
@@ -1090,7 +1090,7 @@ export default async function Home({ searchParams }) {
       >
         <h2 style={{ margin: "0 0 8px", fontSize: 20, lineHeight: 1.3 }}>
           <a
-            href="/online-astrology-consultation"
+            href="https://astro.aheadterra.com/online-astrology-consultation"
             style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 3 }}
           >
             Online Astrology Consultation
@@ -1106,7 +1106,7 @@ export default async function Home({ searchParams }) {
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
           Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates. Start here for
           {" "}
-          <a href="/online-astrology-consultation" style={{ color: "#1e40af", fontWeight: 700 }}>
+          <a href="https://astro.aheadterra.com/online-astrology-consultation" style={{ color: "#1e40af", fontWeight: 700 }}>
             online astrology consultation
           </a>
           .
@@ -1117,7 +1117,7 @@ export default async function Home({ searchParams }) {
         <p style={{ margin: "10px 0 0", color: HOME_THEME.textBody, lineHeight: 1.6 }}>
           Quick link:{" "}
           <a
-            href="/online-astrology-consultation"
+            href="https://astro.aheadterra.com/online-astrology-consultation"
             style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2 }}
           >
             Online Astrology Consultation

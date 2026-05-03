@@ -12,6 +12,7 @@ const CANONICAL_ROUTE_URLS = {
   "/16": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   "/16-7th-house-marriage-vedic-astrology": "https://astro.aheadterra.com/16-7th-house-marriage-vedic-astrology",
   "/astrobhai": "https://astro.aheadterra.com/astrobhai",
+  "/online-astrology-consultation": "https://astro.aheadterra.com/online-astrology-consultation",
   "/tarot": "https://astro.aheadterra.com/tarot",
   "/planetpulse": "https://astro.aheadterra.com/planetpulse",
   "/how-to-order": "https://astro.aheadterra.com/how-to-order",

@@ -1,6 +1,7 @@
-const SITE_URL = "https://aheadterra.com";
+const SITE_URL = "https://astro.aheadterra.com";
 
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Online Astrology Consultation | AheadTerra",
   description:
     "Understand what an online astrology consultation can do for you. Explore clarity for love, marriage, career, money, and business decisions.",
@@ -12,7 +13,7 @@ export const metadata = {
     "career astrology guidance",
   ],
   alternates: {
-    canonical: "/online-astrology-consultation",
+    canonical: `${SITE_URL}/online-astrology-consultation`,
   },
   openGraph: {
     title: "Online Astrology Consultation | AheadTerra",
