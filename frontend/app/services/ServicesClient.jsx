@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const defaultAvatar = "/images/default-avatar.png";
@@ -14,13 +13,11 @@ export default function ServicesClient() {
   const [user, setUser] = useState(null);
   const [userRole, setUserRole] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const router = useRouter();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
-    const nextValue = (searchParams.get("q") || "").trim();
+    const nextValue = new URLSearchParams(window.location.search).get("q") || "";
     setSearchTerm(nextValue);
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -60,19 +57,8 @@ export default function ServicesClient() {
     }
   }, []);
 
-  function handleStartChat(service) {
-    const user = JSON.parse(localStorage.getItem("user"));
-    router.push("/chat", {
-      state: {
-        expertName: service.provider.name,
-        serviceTitle: service.title,
-        userName: user?.name || "",
-      },
-    });
-  }
-
   function updateSearchInUrl(value) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     const trimmed = value.trim();
     if (trimmed) {
       params.set("q", trimmed);
@@ -80,7 +66,7 @@ export default function ServicesClient() {
       params.delete("q");
     }
     const query = params.toString();
-    router.replace(`/services${query ? `?${query}` : ""}`);
+    window.history.replaceState({}, "", `/services${query ? `?${query}` : ""}`);
   }
 
   const normalizedServices = services.filter((service) => service && typeof service === "object");
