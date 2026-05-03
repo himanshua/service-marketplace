@@ -103,6 +103,40 @@ export default function RootLayout({ children }) {
           backgroundAttachment: "fixed, fixed, fixed",
         }}
       >
+        <div
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            bottom: 0,
+            width: "12vw",
+            minWidth: 56,
+            maxWidth: 180,
+            pointerEvents: "none",
+            background:
+              "linear-gradient(180deg, rgba(9, 15, 22, 0.18) 0%, rgba(9, 15, 22, 0.12) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
+            opacity: 0.92,
+            zIndex: 0,
+          }}
+        />
+        <div
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: "12vw",
+            minWidth: 56,
+            maxWidth: 180,
+            pointerEvents: "none",
+            background:
+              "linear-gradient(180deg, rgba(9, 15, 22, 0.18) 0%, rgba(9, 15, 22, 0.12) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
+            opacity: 0.92,
+            zIndex: 0,
+          }}
+        />
         <div style={{ position: "relative", zIndex: 1 }}>
         <script
           type="application/ld+json"
