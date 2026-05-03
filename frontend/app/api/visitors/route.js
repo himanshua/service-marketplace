@@ -546,7 +546,6 @@ function detectBotFromPayload(payload) {
       "slurp",
       "bingpreview",
       "facebookexternalhit",
-      "whatsapp",
       "telegrambot",
       "discordbot",
     ];
@@ -679,16 +678,94 @@ export async function POST(request) {
           createdAt: { $gte: recentCutoff },
           isBot: { $ne: true },
         },
-        { projection: { _id: 1 }, sort: { createdAt: -1 } }
+        {
+          projection: {
+            _id: 1,
+            locality: 1,
+            city: 1,
+            region: 1,
+            country: 1,
+            countryCode: 1,
+            postal: 1,
+            latitude: 1,
+            longitude: 1,
+            formattedAddress: 1,
+            uaData: 1,
+            deviceBrand: 1,
+            deviceModel: 1,
+            deviceLabel: 1,
+            platform: 1,
+            timezone: 1,
+            screenSize: 1,
+            hwConcurrency: 1,
+            deviceMemory: 1,
+            touchPoints: 1,
+            antiBot: 1,
+          },
+          sort: { createdAt: -1 },
+        }
       );
       if (recentSameDevice) {
-        return NextResponse.json({ ok: true, skipped: "recent_device" });
+        const now = new Date();
+        const firstNonEmpty = (...values) => values.find((v) => asTrimmedString(v)) || null;
+
+        const mergedSet = {
+          createdAt: now,
+          lastSeenAt: now,
+          locality: firstNonEmpty(payload.locality, recentSameDevice.locality),
+          city: firstNonEmpty(payload.city, recentSameDevice.city),
+          region: firstNonEmpty(payload.region, recentSameDevice.region),
+          country: firstNonEmpty(payload.country, recentSameDevice.country),
+          countryCode: firstNonEmpty(payload.countryCode, recentSameDevice.countryCode),
+          postal: firstNonEmpty(payload.postal, recentSameDevice.postal),
+          formattedAddress: firstNonEmpty(payload.formattedAddress, recentSameDevice.formattedAddress),
+          latitude: Number.isFinite(toFiniteNumber(payload.latitude)) ? toFiniteNumber(payload.latitude) : recentSameDevice.latitude ?? null,
+          longitude: Number.isFinite(toFiniteNumber(payload.longitude)) ? toFiniteNumber(payload.longitude) : recentSameDevice.longitude ?? null,
+          uaData: payload.uaData || recentSameDevice.uaData || null,
+          deviceBrand: firstNonEmpty(payload.deviceBrand, recentSameDevice.deviceBrand),
+          deviceModel: firstNonEmpty(payload.deviceModel, recentSameDevice.deviceModel),
+          deviceLabel: firstNonEmpty(payload.deviceLabel, recentSameDevice.deviceLabel),
+          platform: firstNonEmpty(payload.platform, recentSameDevice.platform),
+          timezone: firstNonEmpty(payload.timezone, recentSameDevice.timezone),
+          screenSize: firstNonEmpty(payload.screenSize, recentSameDevice.screenSize),
+          hwConcurrency:
+            Number.isFinite(toFiniteNumber(payload.hwConcurrency))
+              ? toFiniteNumber(payload.hwConcurrency)
+              : recentSameDevice.hwConcurrency ?? null,
+          deviceMemory:
+            Number.isFinite(toFiniteNumber(payload.deviceMemory))
+              ? toFiniteNumber(payload.deviceMemory)
+              : recentSameDevice.deviceMemory ?? null,
+          touchPoints:
+            Number.isFinite(toFiniteNumber(payload.touchPoints))
+              ? toFiniteNumber(payload.touchPoints)
+              : recentSameDevice.touchPoints ?? null,
+          antiBot: {
+            ...(recentSameDevice.antiBot && typeof recentSameDevice.antiBot === "object" ? recentSameDevice.antiBot : {}),
+            turnstileVerified: turnstile.ok,
+            turnstileBypassed,
+            turnstileReason: turnstile.reason,
+            turnstileEnforcementMode: TURNSTILE_ENFORCEMENT_MODE,
+          },
+        };
+
+        await col.updateOne(
+          { _id: recentSameDevice._id },
+          {
+            $set: mergedSet,
+            $inc: { hitCount: 1 },
+          }
+        );
+
+        return NextResponse.json({ ok: true, merged: "recent_device" });
       }
     }
 
     const bot = detectBotFromPayload(payload);
     payload.isBot = Boolean(bot.isBot);
     payload.botReason = bot.isBot ? bot.reason || "" : "";
+    payload.hitCount = 1;
+    payload.lastSeenAt = payload.createdAt;
 
     // Best-effort IP enrichment
     if (payload.ip && (!payload.city || !payload.country || payload.latitude == null || payload.longitude == null)) {
@@ -807,6 +884,10 @@ export async function GET(request) {
     const requestedLimit = Math.min(
       Math.max(parseInt(url.searchParams.get("limit") || "500", 10) || 500, 1),
       5000
+    );
+    const widgetLimit = Math.min(
+      Math.max(parseInt(url.searchParams.get("widgetLimit") || "25", 10) || 25, 1),
+      100
     );
     const detailsRequested = url.searchParams.get("details") === "1" || url.searchParams.get("details") === "true";
     const detailsLimit = Math.min(Math.max(parseInt(url.searchParams.get("detailsLimit") || "50", 10) || 50, 1), 500);
@@ -1075,7 +1156,8 @@ export async function GET(request) {
       details = filterBotsIfNeeded(detailRows).map((row) => buildVisitorDetail(row));
     }
 
-    // Unique visitor entries for widget (dedupe by location key)
+    // Unique visitor entries for widget (dedupe by identity first so valid
+    // visitors in the same city are not collapsed into one row)
     const seen = new Set();
     const unique = [];
     for (const v of recent) {
@@ -1086,20 +1168,35 @@ export async function GET(request) {
       const countryNorm = normalizeCityRegionCountry(v?.country);
       const hasLocation = Boolean(postalNorm || localityNorm || cityNorm || regionNorm || countryNorm);
 
-      const fallbackIdentity =
-        normalizeDeviceId(v?.deviceId) ||
-        asTrimmedString(v?.deviceFingerprint).toLowerCase() ||
-        asTrimmedString(v?.ip).toLowerCase() ||
-        asTrimmedString(v?._id).toLowerCase();
+      const normalizedDeviceId = normalizeDeviceId(v?.deviceId);
+      const normalizedFingerprint = asTrimmedString(v?.deviceFingerprint).toLowerCase();
+      const fallbackComposite = (() => {
+        const ip = asTrimmedString(v?.ip).toLowerCase();
+        const ua = asTrimmedString(v?.userAgent).toLowerCase();
+        const platform = asTrimmedString(v?.platform).toLowerCase();
+        const timezone = asTrimmedString(v?.timezone).toLowerCase();
+        const composite = `${ip}|${ua}|${platform}|${timezone}`;
+        return composite === "|||" ? "" : composite;
+      })();
 
-      const key = hasLocation
+      const identityKey = normalizedDeviceId
+        ? `id:${normalizedDeviceId}`
+        : normalizedFingerprint
+          ? `fp:${normalizedFingerprint}`
+          : fallbackComposite
+            ? `fallback:${fallbackComposite}`
+            : `doc:${asTrimmedString(v?._id).toLowerCase()}`;
+
+      const locationKey = hasLocation
         ? `${postalNorm}::${localityNorm}::${cityNorm}::${regionNorm}::${countryNorm}`
-        : `unknown::${fallbackIdentity || Math.random().toString(36).slice(2)}`;
+        : "unknown";
+
+      const key = identityKey || `loc:${locationKey}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const count = locationMap.get(key)?.count || 1;
+      const count = locationMap.get(locationKey)?.count || v?.hitCount || 1;
       unique.push({ ...v, locationCount: count });
-      if (unique.length >= 10) break;
+      if (unique.length >= widgetLimit) break;
     }
 
     // Best-effort repair for older mixed-location rows:
