@@ -86,6 +86,7 @@ export default function ServicesClient() {
           service?.description,
           service?.category,
           service?.provider?.name,
+          service?.provider?.email,
         ]
           .filter(Boolean)
           .join(" ")
@@ -127,7 +128,11 @@ export default function ServicesClient() {
       {userRole === "useradmin" && <p><Link href="/services/create">+ Create New Service</Link></p>}
 
       {visibleServices.length === 0 ? (
-        <p>No services available.</p>
+        <p>
+          {normalizedQuery
+            ? `No services found for "${searchTerm.trim()}".`
+            : "No services available."}
+        </p>
       ) : (
         <ul
           style={{
