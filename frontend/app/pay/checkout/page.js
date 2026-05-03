@@ -63,6 +63,20 @@ function detectCurrencyFromLocale() {
   return REGION_TO_CURRENCY[region] || "USD";
 }
 
+function inferCurrencyFromDisplay(displayText) {
+  const text = String(displayText || "").toUpperCase();
+  if (!text) return "";
+  if (text.includes("INR") || text.includes("₹")) return "INR";
+  if (text.includes("GBP") || text.includes("£")) return "GBP";
+  if (text.includes("EUR") || text.includes("€")) return "EUR";
+  if (text.includes("AED")) return "AED";
+  if (text.includes("AUD")) return "AUD";
+  if (text.includes("CAD")) return "CAD";
+  if (text.includes("SGD")) return "SGD";
+  if (text.includes("USD") || text.includes("$")) return "USD";
+  return "";
+}
+
 export default function CheckoutPage() {
   const [amountUsd, setAmountUsd] = useState(21);
   const [orderRef, setOrderRef] = useState("AT-UNKNOWN");
@@ -83,6 +97,7 @@ export default function CheckoutPage() {
     const title = params.get("title") || "Astrology Consultation";
     const display = params.get("display") || `$${amount}`;
     const requestedCurrency = (params.get("currency") || "").toUpperCase();
+    const inferredCurrency = inferCurrencyFromDisplay(display);
 
     setAmountUsd(amount);
     setOrderRef(ref);
@@ -91,6 +106,8 @@ export default function CheckoutPage() {
     setDisplayPrice(display);
     if (CURRENCY_OPTIONS.includes(requestedCurrency)) {
       setCurrency(requestedCurrency);
+    } else if (CURRENCY_OPTIONS.includes(inferredCurrency)) {
+      setCurrency(inferredCurrency);
     } else {
       setCurrency(detectCurrencyFromLocale());
     }

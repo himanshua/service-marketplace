@@ -98,6 +98,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const selectedPackageTitle = isMostAskedSelection
     ? "What's bothering you most? ✨"
     : selectedOffer?.title || "Consultation";
+  const checkoutCurrency = resolvedPriceDisplay.includes("₹") || resolvedPriceDisplay.toUpperCase().includes("INR")
+    ? "INR"
+    : "USD";
 
   const intakeText = useMemo(() => {
     return [
@@ -131,7 +134,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
     resolvedPaymentRef
   )}&source=${encodeURIComponent(selectedOffer?.source || "homepage_intake")}&title=${encodeURIComponent(
     selectedOffer?.title || "Consultation"
-  )}&display=${encodeURIComponent(resolvedPriceDisplay)}&name=${encodeURIComponent(fullName || "")}`;
+  )}&display=${encodeURIComponent(resolvedPriceDisplay)}&currency=${encodeURIComponent(checkoutCurrency)}&name=${encodeURIComponent(fullName || "")}`;
 
   const whatsappHref = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
     `Hi, I have filled my consultation details.\n\n${intakeText}`
