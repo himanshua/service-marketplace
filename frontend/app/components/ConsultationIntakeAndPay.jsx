@@ -130,10 +130,11 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const resolvedPriceDisplay = selectedPriceDisplay || selectedOffer?.price || "N/A";
   const resolvedPriceUsd = Number.isFinite(selectedPriceUsd) ? selectedPriceUsd : selectedOffer?.priceUsd || 21;
   const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
+  const hasCustomPackageOverride = Boolean(selectedPackageTitleOverride || selectedFocus || selectedBudget || selectedSmartMatch);
   const isMostAskedSelection =
     selectionContextSource === "home_offer_most_asked" ||
     selectedSource === "home_offer_most_asked" ||
-    Boolean(selectedQuestion);
+    (Boolean(selectedQuestion) && !hasCustomPackageOverride);
   const selectedPackageTitle = isMostAskedSelection
     ? "What's bothering you most? ✨"
     : selectedPackageTitleOverride || selectedOffer?.title || "Consultation";

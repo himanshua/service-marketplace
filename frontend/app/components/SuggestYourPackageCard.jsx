@@ -57,7 +57,9 @@ export default function SuggestYourPackageCard() {
       `Smart Match preference: ${smartMatchInput.trim() || "Not provided"}`,
     ].join("\n");
 
-    const params = new URLSearchParams(window.location.search || "");
+    // Start fresh so previous flow params (like selectedQuestion from most-asked)
+    // do not leak into make-your-own selection.
+    const params = new URLSearchParams();
     params.set("offer", "home_offer_suggest_package");
     params.set("question", composedQuestion);
     params.set("source", "home_offer_suggest_package");
