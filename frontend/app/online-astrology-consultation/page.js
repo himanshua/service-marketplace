@@ -34,6 +34,8 @@ export default function OnlineAstrologyConsultationPage() {
 
   const rowQuotes = [
     {
+      name: "J. P. Morgan",
+      timeline: "1837-1913",
       person: "J. P. Morgan (1837-1913)",
       quote: "Millionaires don’t use astrology, but billionaires do.",
       imageSrc:
@@ -41,6 +43,8 @@ export default function OnlineAstrologyConsultationPage() {
       imageAlt: "J. P. Morgan",
     },
     {
+      name: "Cheiro",
+      timeline: "1866-1936",
       person: "Cheiro (1866-1936)",
       quote:
         "It becomes a study not contrary to the dictates of reason, but in accordance with those natural laws that we observe in the shaping of even inanimate objects.",
@@ -48,10 +52,12 @@ export default function OnlineAstrologyConsultationPage() {
       imageAlt: "Cheiro portrait",
     },
     {
+      name: "B. V. Raman",
+      timeline: "1912-1998",
       person: "B. V. Raman (1912-1998)",
       quote: "Astrology was a science.",
-      imageSrc: "/images/wiki/navagraha_pooja.jpg",
-      imageAlt: "Vedic astrology symbolic image for B. V. Raman",
+      imageSrc: "/images/Bangalore_Venkata_Raman.jpg",
+      imageAlt: "Bangalore Venkata Raman",
     },
   ];
 
@@ -96,6 +102,12 @@ export default function OnlineAstrologyConsultationPage() {
             >
               {quoteBlock ? (
                 <>
+                  <span style={{ display: "block", marginBottom: 2, fontWeight: 800, fontSize: 14 }}>
+                    {quoteBlock.name}
+                  </span>
+                  <span style={{ display: "block", marginBottom: 6, fontWeight: 700, fontSize: 12 }}>
+                    {quoteBlock.timeline}
+                  </span>
                   <img
                     src={quoteBlock.imageSrc}
                     alt={quoteBlock.imageAlt}
