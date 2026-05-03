@@ -77,7 +77,7 @@ export default function SuggestYourPackageCard() {
           }}
         />
       </div>
-      <div style={{ height: 165, overflow: "hidden" }}>
+      <div style={{ minHeight: 165 }}>
         <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>SUGGEST YOUR PACKAGE</h3>
         <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
           Not sure what to pick?

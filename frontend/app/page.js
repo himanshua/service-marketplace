@@ -887,7 +887,7 @@ export default async function Home({ searchParams }) {
                   }}
                 />
               </div>
-              <div style={{ height: 165, overflow: "hidden" }}>
+              <div style={{ minHeight: 165 }}>
                 <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35, minHeight: 46 }}>
                   {offer.title}
                 </h3>
@@ -981,7 +981,7 @@ export default async function Home({ searchParams }) {
                 }}
               />
             </div>
-            <div style={{ height: 165, overflow: "hidden" }}>
+            <div style={{ minHeight: 165 }}>
               <h3 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 17 }}>MAKE YOUR OWN PACKAGE</h3>
               <p style={{ margin: "0 0 8px", color: "#0f766e", fontWeight: 800, fontSize: 13 }}>
                 Quick custom setup.
