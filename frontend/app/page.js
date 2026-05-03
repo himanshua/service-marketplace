@@ -664,6 +664,7 @@ export default async function Home({ searchParams }) {
   ];
 
   const popularSearchLinks = [
+    { href: "/services", label: "Online astrology consultation" },
     { href: "/tarot", label: "Online tarot reading for love and relationship" },
     { href: "/services", label: "Best online astrology consultation packages" },
     { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
@@ -1104,6 +1105,15 @@ export default async function Home({ searchParams }) {
         </p>
         <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
           Common consultation topics include marriage timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
+        </p>
+        <p style={{ margin: "10px 0 0", color: HOME_THEME.textBody, lineHeight: 1.6 }}>
+          Quick link:{" "}
+          <a
+            href="/services"
+            style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2 }}
+          >
+            Online Astrology Consultation
+          </a>
         </p>
       </section>
 
