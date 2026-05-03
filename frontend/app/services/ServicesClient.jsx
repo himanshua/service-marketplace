@@ -28,7 +28,12 @@ export default function ServicesClient() {
         const res = await fetch(`${API}/api/services`);
         const data = await res.json();
         if (!res.ok) throw new Error("Failed to fetch services");
-        setServices(data);
+        const nextServices = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.services)
+            ? data.services
+            : [];
+        setServices(nextServices);
       } catch (e) {
         setErr(e.message);
       } finally {
@@ -78,9 +83,10 @@ export default function ServicesClient() {
     router.replace(`/services${query ? `?${query}` : ""}`);
   }
 
+  const normalizedServices = services.filter((service) => service && typeof service === "object");
   const normalizedQuery = searchTerm.toLowerCase();
   const visibleServices = normalizedQuery
-    ? services.filter((service) => {
+    ? normalizedServices.filter((service) => {
         const haystack = [
           service?.title,
           service?.description,
@@ -93,7 +99,7 @@ export default function ServicesClient() {
           .toLowerCase();
         return haystack.includes(normalizedQuery);
       })
-    : services;
+    : normalizedServices;
 
   if (loading) return <main style={{ padding: 20 }}>Loading services…</main>;
   if (err) return <main style={{ padding: 20, color: "crimson" }}>{err}</main>;
@@ -143,12 +149,18 @@ export default function ServicesClient() {
             gap: 20,
           }}
         >
-          {visibleServices.map((service) => (
-            <li key={service._id || service.title} style={{ border: "1px solid #ccc", padding: 16 }}>
+          {visibleServices.map((service, index) => {
+            const serviceId = service?._id || "";
+            const provider = service?.provider || {};
+            const serviceTitle = service?.title || "Service";
+            const detailHref = serviceId ? `/services/${serviceId}` : "";
+            const chatHref = `/chat?expertId=${provider?._id || ""}&serviceTitle=${encodeURIComponent(serviceTitle)}`;
+            return (
+            <li key={serviceId || `${serviceTitle}-${index}`} style={{ border: "1px solid #ccc", padding: 16 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <img
-                  src={service?.provider?.avatarUrl || defaultAvatar}
-                  alt={`${service?.provider?.name || "Provider"} avatar`}
+                  src={provider?.avatarUrl || defaultAvatar}
+                  alt={`${provider?.name || "Provider"} avatar`}
                   style={{
                     width: "100%",
                     maxHeight: 240,
@@ -158,16 +170,16 @@ export default function ServicesClient() {
                   }}
                 />
                 <div>
-                  <h3>{service.title}</h3>
-                  <p>{service.description}</p>
-                  <p>Price: ${service.price}</p>
+                  <h3>{serviceTitle}</h3>
+                  <p>{service?.description || "Description will be shared after booking."}</p>
+                  <p>Price: ${service?.price ?? "N/A"}</p>
                   <p style={{ fontWeight: 600 }}>
-                    Estimated delivery: {service.estimatedDays ? `${service.estimatedDays} days` : "2–3 days"}
+                    Estimated delivery: {service?.estimatedDays ? `${service.estimatedDays} days` : "2–3 days"}
                   </p>
-                  <p>Category: {service.category}</p>
+                  <p>Category: {service?.category || "General"}</p>
                   <p>
-                    Provider: {service?.provider?.name || "Service Provider"}
-                    {service?.provider?.email ? ` (${service.provider.email})` : ""}
+                    Provider: {provider?.name || "Service Provider"}
+                    {provider?.email ? ` (${provider.email})` : ""}
                   </p>
                   <div style={{ marginTop: 8 }}>
                     <a
@@ -182,54 +194,58 @@ export default function ServicesClient() {
 
                   {userRole === "useradmin" && (
                     <p>
-                      <Link href={`/admin/providers/${service?.provider?._id || ""}/image`}>Add / Update Image</Link>
+                      <Link href={`/admin/providers/${provider?._id || ""}/image`}>Add / Update Image</Link>
                     </p>
                   )}
 
                   <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-                    <Link href={`/services/${service._id}`}>
-                      <button
-                        style={{
-                          background: "#0b74de",
-                          color: "#fff",
-                          padding: "10px 14px",
-                          borderRadius: 8,
-                          border: "none",
-                          cursor: "pointer",
-                        }}
-                      >
-                        Order Now
-                      </button>
-                    </Link>
-                    <Link href={`/services/${service._id}`}>View Details</Link>
+                    {detailHref ? (
+                      <>
+                        <Link href={detailHref}>
+                          <button
+                            style={{
+                              background: "#0b74de",
+                              color: "#fff",
+                              padding: "10px 14px",
+                              borderRadius: 8,
+                              border: "none",
+                              cursor: "pointer",
+                            }}
+                          >
+                            Order Now
+                          </button>
+                        </Link>
+                        <Link href={detailHref}>View Details</Link>
+                      </>
+                    ) : (
+                      <span style={{ color: "#64748b", fontSize: 14 }}>Details unavailable for this listing</span>
+                    )}
                   </div>
 
                   {user && (
                     <div style={{ marginTop: 10 }}>
-                      <Link
-                        href={`/chat?expertId=${service?.provider?._id || ""}&serviceTitle=${encodeURIComponent(service.title || "")}`}
-                      >
+                      <Link href={chatHref}>
                         <button>Start Chat</button>
                       </Link>
                     </div>
                   )}
 
-                  {userRole === "useradmin" && (
+                  {userRole === "useradmin" && serviceId && (
                     <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                      <Link href={`/services/${service._id}/edit`}>
+                      <Link href={`/services/${serviceId}/edit`}>
                         <button>Edit</button>
                       </Link>
                       <button
                         onClick={async () => {
                           if (confirm("Are you sure you want to delete this service?")) {
                             const token = localStorage.getItem("token");
-                            const res = await fetch(`${API}/api/services/${service._id}`, {
+                            const res = await fetch(`${API}/api/services/${serviceId}`, {
                               method: "DELETE",
                               headers: { Authorization: `Bearer ${token}` },
                             });
                             if (res.ok) {
                               alert("Service deleted");
-                              setServices(services.filter((s) => s._id !== service._id));
+                              setServices(services.filter((s) => s?._id !== serviceId));
                             } else {
                               alert("Failed to delete service");
                             }
@@ -243,7 +259,7 @@ export default function ServicesClient() {
                 </div>
               </div>
             </li>
-          ))}
+          );})}
         </ul>
       )}
     </main>
