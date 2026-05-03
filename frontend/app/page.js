@@ -796,7 +796,14 @@ export default async function Home({ searchParams }) {
           }}
         >
           <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
-            Vedic Jyotisha • नक्षत्रनिर्देश • समयविद्या • clear guidance, secure checkout, and responsive human support.
+            <a
+              href="https://astro.aheadterra.com/online-astrology-consultation"
+              style={{ color: "#1e40af", textDecoration: "underline", textUnderlineOffset: 2 }}
+            >
+              Online Astrology Consultation
+            </a>
+            {" "}
+            • Vedic Jyotisha • नक्षत्रनिर्देश • समयविद्या • clear guidance, secure checkout, and responsive human support.
           </span>
           <a
             href="#consultation-full-name"
