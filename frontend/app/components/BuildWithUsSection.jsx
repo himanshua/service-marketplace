@@ -61,9 +61,10 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
         margin: "0 0 18px",
         padding: "14px",
         borderRadius: 14,
-        background: "linear-gradient(140deg, #ffffff 0%, #ecfeff 65%, #eff6ff 100%)",
-        border: "1px solid #bae6fd",
-        boxShadow: "0 14px 32px rgba(2, 132, 199, 0.12)",
+        background:
+          "linear-gradient(140deg, #ffffff 0%, #ecfeff 58%, #eef5ff 100%), repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.08) 0, rgba(148, 163, 184, 0.08) 1px, transparent 1px, transparent 12px)",
+        border: "1px solid #bfdbfe",
+        boxShadow: "0 16px 34px rgba(2, 132, 199, 0.12)",
       }}
     >
       <h2 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21 }}>Build, Partner, Invest, Work, or Promote Your Business Here</h2>
@@ -73,7 +74,16 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginBottom: 10 }}>
         {pathways.map((item) => (
-          <article key={item.title} style={{ border: "1px solid #bfdbfe", borderRadius: 10, padding: "10px", background: "#ffffff" }}>
+          <article
+            key={item.title}
+            style={{
+              border: "1px solid #bfdbfe",
+              borderRadius: 10,
+              padding: "10px",
+              background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+              boxShadow: "0 6px 16px rgba(15, 23, 42, 0.07)",
+            }}
+          >
             <p style={{ margin: "0 0 4px", color: "#1e3a8a", fontWeight: 800, fontSize: 14 }}>{item.title}</p>
             <p style={{ margin: "0 0 8px", color: "#475569", fontSize: 13, lineHeight: 1.5 }}>{item.desc}</p>
             <a
@@ -97,7 +107,15 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
         ))}
       </div>
 
-      <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: "10px", background: "#f8fafc" }}>
+      <div
+        style={{
+          border: "1px solid #cbd5e1",
+          borderRadius: 10,
+          padding: "10px",
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
+          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.06)",
+        }}
+      >
         <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 15 }}>Quick Contact Form</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
           <input
