@@ -95,37 +95,14 @@ export default function RootLayout({ children }) {
         style={{
           position: "relative",
           minHeight: "100vh",
-          background:
-            "linear-gradient(180deg, #130f0b 0%, #0f242d 52%, #102634 100%)",
+          backgroundImage:
+            "url('/images/wiki/home_bg_lion_pattern_drawing.jpg'), url('/images/wiki/home_bg_peacock_drawing.png'), linear-gradient(180deg, #1b140d 0%, #12313b 56%, #0f2a37 100%)",
+          backgroundPosition: "center top, center 76%, center",
+          backgroundRepeat: "no-repeat, no-repeat, no-repeat",
+          backgroundSize: "cover, 1050px auto, cover",
+          backgroundAttachment: "fixed, fixed, fixed",
         }}
       >
-        <div
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: "32vh",
-            pointerEvents: "none",
-            background:
-              "linear-gradient(180deg, rgba(17, 12, 8, 0.85) 0%, rgba(17, 12, 8, 0.32) 72%, rgba(17, 12, 8, 0) 100%), url('/images/wiki/home_bg_lion_pattern_drawing.jpg') center top / cover no-repeat",
-            opacity: 0.42,
-            zIndex: 0,
-          }}
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            pointerEvents: "none",
-            background:
-              "radial-gradient(circle at 52% 72%, rgba(56, 189, 248, 0.26) 0%, rgba(56, 189, 248, 0) 38%), linear-gradient(180deg, rgba(15, 11, 8, 0.16) 0%, rgba(9, 27, 35, 0.46) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center 78% / 900px auto no-repeat",
-            opacity: 0.55,
-            zIndex: 0,
-          }}
-        />
         <div style={{ position: "relative", zIndex: 1 }}>
         <script
           type="application/ld+json"

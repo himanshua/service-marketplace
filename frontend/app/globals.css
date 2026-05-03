@@ -2,7 +2,7 @@
 
 body {
   font-family: 'Segoe UI', Arial, sans-serif;
-  background: #fafbfc;
+  background: transparent;
   background-size: cover;
   color: #222;
   margin: 0;
@@ -108,11 +108,11 @@ html, body {
   max-width: 1360px;
   margin-left: auto;
   margin-right: auto;
-  border: 1px solid rgba(148, 163, 184, 0.45);
+  border: 1px solid rgba(226, 232, 240, 0.65);
   border-radius: 10px;
-  box-shadow: 0 16px 34px rgba(2, 6, 23, 0.14);
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(1px);
+  box-shadow: 0 16px 34px rgba(2, 6, 23, 0.18);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(2px);
   padding: 0;
 }
 
