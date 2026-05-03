@@ -19,7 +19,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
     const restartTimer = window.setTimeout(() => {
       setSecondsLeft(60);
       setHidden(false);
-    }, 1000);
+    }, 60000);
     return () => window.clearTimeout(restartTimer);
   }, [secondsLeft]);
 
@@ -29,7 +29,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
     <div
       style={{
         position: "fixed",
-        right: 26,
+        right: 34,
         bottom: 12,
         width: "min(250px, calc(100% - 24px))",
         zIndex: 40,
