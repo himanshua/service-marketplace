@@ -46,7 +46,6 @@ function formatLocalFromUsd(amountUsd, currency, usdToCurrencyRates) {
 export default function SuggestYourPackageCard({ currency = "USD", usdToCurrencyRates = {} }) {
   const [selectedBudgetKey, setSelectedBudgetKey] = useState("");
   const [selectedFocusKey, setSelectedFocusKey] = useState("");
-  const [smartMatchInput, setSmartMatchInput] = useState("");
 
   const canChoosePackage = Boolean(selectedBudgetKey && selectedFocusKey);
 
@@ -74,7 +73,7 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
     const localDisplay = currency === "USD" ? "" : formatLocalFromUsd(selectedPriceUsd, currency, usdToCurrencyRates);
     const selectedPriceDisplay = currency === "USD" || !localDisplay ? baseUsdDisplay : `${baseUsdDisplay} (~${localDisplay})`;
     const selectedBudgetLabel = budgetLabelWithLocal(selectedBudget);
-    const selectedPackageTitle = `${selectedFocus.label} in ${selectedPriceUsd}`;
+    const selectedPackageTitle = selectedFocus.label;
 
     const composedQuestion = [
       "Custom package request: please suggest the best-fit package for me.",
@@ -82,7 +81,6 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
       `Budget: ${selectedBudgetLabel}`,
       `Selected package: ${selectedPackageTitle}`,
       `Selected amount: ${selectedPriceDisplay}`,
-      `Smart Match preference: ${smartMatchInput.trim() || "Not provided"}`,
     ].join("\n");
 
     // Start fresh so previous flow params (like selectedQuestion from most-asked)
@@ -93,7 +91,6 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
     params.set("source", "home_offer_suggest_package");
     params.set("selectedFocus", selectedFocus.label);
     params.set("selectedBudget", selectedBudgetLabel);
-    params.set("selectedSmartMatch", smartMatchInput.trim() || "Not provided");
     params.set("selectedPackageTitle", selectedPackageTitle);
     params.set("selectedPriceUsd", String(selectedPriceUsd));
     params.set("selectedPriceDisplay", selectedPriceDisplay);
@@ -198,32 +195,6 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
               ))}
             </select>
           </label>
-          <div
-            style={{
-              marginTop: 2,
-              border: "1px dashed #f59e0b",
-              borderRadius: 8,
-              padding: "7px 8px",
-              background: "#fff7ed",
-            }}
-          >
-            <p style={{ margin: "0 0 5px", color: "#9a3412", fontSize: 11, fontWeight: 800 }}>
-              SMART MATCH
-            </p>
-            <p style={{ margin: "0 0 6px", color: "#7c2d12", fontSize: 11, lineHeight: 1.45 }}>
-              Tell us your preferred style and we will suggest the best-fit method for you.
-            </p>
-            <input
-              type="text"
-              value={smartMatchInput}
-              onChange={(event) => setSmartMatchInput(event.target.value)}
-              placeholder="Example: suggest Vastu, Chakra balancing, or Western for me"
-              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fdba74", fontSize: 12, width: "100%" }}
-            />
-            <p style={{ margin: "6px 0 0", color: "#9a3412", fontSize: 10 }}>
-              Examples: Vastu, Chakra balancing, Western astrology, Tarot, Numerology.
-            </p>
-          </div>
         </div>
       </div>
       <button
