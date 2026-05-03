@@ -718,7 +718,7 @@ export default async function Home({ searchParams }) {
           height: "30%",
           pointerEvents: "none",
           background:
-            "linear-gradient(180deg, rgba(20, 14, 10, 0.88) 0%, rgba(20, 14, 10, 0.34) 72%, rgba(20, 14, 10, 0) 100%), url('/images/wiki/home_bg_lion_pattern_drawing.jpg') center top / cover no-repeat",
+            "linear-gradient(180deg, rgba(20, 14, 10, 0.88) 0%, rgba(20, 14, 10, 0.34) 72%, rgba(20, 14, 10, 0) 100%), url('/images/wiki/home_bg_peacock_feathers1.jpg') center top / cover no-repeat",
           opacity: 0.58,
           zIndex: 0,
         }}
@@ -730,7 +730,7 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 52% 72%, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 38%), linear-gradient(180deg, rgba(16, 13, 10, 0.2) 0%, rgba(9, 27, 35, 0.52) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center 78% / 900px auto no-repeat",
+            "radial-gradient(circle at 52% 72%, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 38%), linear-gradient(180deg, rgba(16, 13, 10, 0.2) 0%, rgba(9, 27, 35, 0.52) 100%), url('/images/wiki/home_bg_peacock_feathers1.jpg') center 78% / 900px auto no-repeat",
           opacity: 0.9,
           zIndex: 0,
         }}
