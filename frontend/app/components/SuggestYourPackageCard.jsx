@@ -70,13 +70,16 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
       FOCUS_OPTIONS[0];
 
     const selectedPriceUsd = selectedBudget.usd;
-    const selectedPriceDisplay = formatUsd(selectedPriceUsd);
+    const baseUsdDisplay = formatUsd(selectedPriceUsd);
+    const localDisplay = currency === "USD" ? "" : formatLocalFromUsd(selectedPriceUsd, currency, usdToCurrencyRates);
+    const selectedPriceDisplay = currency === "USD" || !localDisplay ? baseUsdDisplay : `${baseUsdDisplay} (~${localDisplay})`;
+    const selectedBudgetLabel = budgetLabelWithLocal(selectedBudget);
     const selectedPackageTitle = `${selectedFocus.label} in ${selectedPriceUsd}`;
 
     const composedQuestion = [
       "Custom package request: please suggest the best-fit package for me.",
       `Focus: ${selectedFocus.label}`,
-      `Budget: ${selectedBudget.label}`,
+      `Budget: ${selectedBudgetLabel}`,
       `Selected package: ${selectedPackageTitle}`,
       `Selected amount: ${selectedPriceDisplay}`,
       `Smart Match preference: ${smartMatchInput.trim() || "Not provided"}`,
@@ -89,7 +92,7 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
     params.set("question", composedQuestion);
     params.set("source", "home_offer_suggest_package");
     params.set("selectedFocus", selectedFocus.label);
-    params.set("selectedBudget", selectedBudget.label);
+    params.set("selectedBudget", selectedBudgetLabel);
     params.set("selectedSmartMatch", smartMatchInput.trim() || "Not provided");
     params.set("selectedPackageTitle", selectedPackageTitle);
     params.set("selectedPriceUsd", String(selectedPriceUsd));
