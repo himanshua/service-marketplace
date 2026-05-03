@@ -232,6 +232,9 @@ export default function ConsultationIntakeAndPay({ offers }) {
               Smart Match preference: {selectedSmartMatch}
             </p>
           ) : null}
+          <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.4 }}>
+            After payment, share details on WhatsApp with ref: {resolvedPaymentRef}.
+          </p>
         </div>
       ) : null}
 
@@ -362,9 +365,6 @@ export default function ConsultationIntakeAndPay({ offers }) {
         </button>
       </div>
 
-      <p style={{ margin: "10px 0 0", color: "#334155", fontSize: 12 }}>
-        Selected package: {selectedPackageTitle} - {resolvedPriceDisplay}. After payment, share details on WhatsApp with ref: {resolvedPaymentRef}.
-      </p>
       {error ? <p style={{ margin: "6px 0 0", color: "#9f1239", fontSize: 12 }}>{error}</p> : null}
     </section>
   );
