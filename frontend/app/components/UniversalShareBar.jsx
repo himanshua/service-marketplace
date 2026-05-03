@@ -151,7 +151,7 @@ export default function UniversalShareBar({
   shareImages = {},
   shareBaseUrl = "https://aheadterra.com/share",
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [pendingPlatform, setPendingPlatform] = useState(null);
   const [showHint, setShowHint] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState("");
