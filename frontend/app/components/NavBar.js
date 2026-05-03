@@ -897,10 +897,9 @@ export default function NavBar() {
 
               .nav-bottom-row {
                 gap: 8px;
-                overflow-x: auto;
-                overflow-y: visible;
-                scrollbar-width: none;
-                -ms-overflow-style: none;
+                justify-content: flex-start;
+                padding: 6px 10px;
+                overflow: visible;
               }
 
               .nav-bottom-row::-webkit-scrollbar {
@@ -908,15 +907,15 @@ export default function NavBar() {
               }
 
               .nav-main-list {
-                gap: 2px;
-                overflow-x: auto;
-                overflow-y: visible;
-                scrollbar-width: none;
-                -ms-overflow-style: none;
+                display: none;
               }
 
               .nav-main-list::-webkit-scrollbar {
                 display: none;
+              }
+
+              .nav-all-btn {
+                padding: 0 12px;
               }
 
               .nav-main-btn,
@@ -926,14 +925,7 @@ export default function NavBar() {
               }
 
               .nav-submenu {
-                position: fixed;
-                top: auto;
-                left: 10px;
-                right: 10px;
-                bottom: 12px;
-                min-width: 0;
-                max-height: 55dvh;
-                overflow-y: auto;
+                display: none !important;
               }
             }
           `,
