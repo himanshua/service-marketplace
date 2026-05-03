@@ -297,7 +297,6 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         href={buildChooseHref(currentQuestion)}
         style={{
           display: "inline-block",
-          marginTop: "auto",
           marginBottom: 10,
           textDecoration: "none",
           background: "#7e22ce",
