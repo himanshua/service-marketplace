@@ -71,6 +71,8 @@ export default function ServiceDetailPage() {
   if (loading) return <main style={{ padding: 20 }}>Loading service…</main>; // Loading
   if (err) return <main style={{ padding: 20, color: "crimson" }}>{err}</main>; // Error
 
+  const provider = service?.provider && typeof service.provider === "object" ? service.provider : {};
+
   return (
     <>
       <Head>
@@ -92,18 +94,21 @@ export default function ServiceDetailPage() {
 
       <main style={{ padding: 20, maxWidth: 600, margin: "40px auto" }}>
       <Link href="/services">← Back to Services</Link> {/* Back link */}
-      <h1>{service.title}</h1> {/* Service title */}
-      <p>{service.description}</p> {/* Description */}
-      <p>Price: ${service.price}</p> {/* Price */}
-      <p>Category: {service.category}</p> {/* Category */}
-      <p>Provider: {service.provider.name} ({service.provider.email})</p> {/* Provider */}
-      <p>Status: {service.status}</p>
+      <h1>{service?.title || "Service"}</h1> {/* Service title */}
+      <p>{service?.description || "Description unavailable."}</p> {/* Description */}
+      <p>Price: ${service?.price ?? "N/A"}</p> {/* Price */}
+      <p>Category: {service?.category || "General"}</p> {/* Category */}
+      <p>
+        Provider: {provider?.name || "Service Provider"}
+        {provider?.email ? ` (${provider.email})` : ""}
+      </p> {/* Provider */}
+      <p>Status: {service?.status || "active"}</p>
       {currentUser && (
         <Link
-          href={`/chat?expertId=${service.provider._id}&serviceTitle=${encodeURIComponent(service.title)}`}
+          href={`/chat?expertId=${provider?._id || ""}&serviceTitle=${encodeURIComponent(service?.title || "")}`}
         >
           <button style={{ width: "100%", marginTop: 16 }}>
-            Chat | {service.price}/MIN
+            Chat | {service?.price ?? "N/A"}/MIN
           </button>
         </Link>
       )}

@@ -137,7 +137,8 @@ export default function ServicesClient() {
         >
           {visibleServices.map((service, index) => {
             const serviceId = service?._id || "";
-            const provider = service?.provider || {};
+            const provider = service?.provider && typeof service.provider === "object" ? service.provider : {};
+            const avatarSrc = defaultAvatar;
             const serviceTitle = service?.title || "Service";
             const detailHref = serviceId ? `/services/${serviceId}` : "";
             const chatHref = `/chat?expertId=${provider?._id || ""}&serviceTitle=${encodeURIComponent(serviceTitle)}`;
@@ -145,7 +146,7 @@ export default function ServicesClient() {
             <li key={serviceId || `${serviceTitle}-${index}`} style={{ border: "1px solid #ccc", padding: 16 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <img
-                  src={provider?.avatarUrl || defaultAvatar}
+                  src={avatarSrc}
                   alt={`${provider?.name || "Provider"} avatar`}
                   style={{
                     width: "100%",
