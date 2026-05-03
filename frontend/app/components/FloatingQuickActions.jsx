@@ -11,7 +11,7 @@ export default function FloatingQuickActions({ whatsappHref }) {
     <div
       style={{
         position: "fixed",
-        right: 18,
+        right: 26,
         bottom: 12,
         width: "min(250px, calc(100% - 24px))",
         zIndex: 40,
