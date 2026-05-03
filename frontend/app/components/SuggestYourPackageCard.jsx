@@ -29,11 +29,15 @@ function formatUsd(value) {
 }
 
 export default function SuggestYourPackageCard() {
-  const [selectedBudgetKey, setSelectedBudgetKey] = useState("not_sure");
-  const [selectedFocusKey, setSelectedFocusKey] = useState("career");
+  const [selectedBudgetKey, setSelectedBudgetKey] = useState("");
+  const [selectedFocusKey, setSelectedFocusKey] = useState("");
   const [extraInput, setExtraInput] = useState("");
 
+  const canChoosePackage = Boolean(selectedBudgetKey && selectedFocusKey);
+
   const handleSuggest = () => {
+    if (!canChoosePackage) return;
+
     const selectedBudget =
       BUDGET_OPTIONS.find((item) => item.value === selectedBudgetKey) ||
       BUDGET_OPTIONS[0];
@@ -129,7 +133,7 @@ export default function SuggestYourPackageCard() {
         <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
           Quick custom setup.
         </p>
-        <div style={{ display: "grid", gap: 6 }}>
+        <div style={{ display: "grid", gap: 6, gridTemplateColumns: "1fr" }}>
           <label style={{ display: "grid", gap: 4 }}>
             <span style={{ color: "#7c2d12", fontWeight: 700, fontSize: 12 }}>Budget</span>
             <select
@@ -137,6 +141,9 @@ export default function SuggestYourPackageCard() {
               onChange={(event) => setSelectedBudgetKey(event.target.value)}
               style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
             >
+              <option value="" disabled>
+                Select budget
+              </option>
               {BUDGET_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -151,6 +158,9 @@ export default function SuggestYourPackageCard() {
               onChange={(event) => setSelectedFocusKey(event.target.value)}
               style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
             >
+              <option value="" disabled>
+                Select focus
+              </option>
               {FOCUS_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -170,18 +180,20 @@ export default function SuggestYourPackageCard() {
       <button
         type="button"
         onClick={handleSuggest}
+        disabled={!canChoosePackage}
         style={{
           border: "none",
           display: "inline-block",
           textDecoration: "none",
-          background: "#b45309",
+          background: canChoosePackage ? "#b45309" : "#cbd5e1",
           color: "#fff",
           fontWeight: 800,
           fontSize: 13,
           padding: "8px 12px",
           borderRadius: 9,
-          cursor: "pointer",
+          cursor: canChoosePackage ? "pointer" : "not-allowed",
           alignSelf: "flex-start",
+          opacity: canChoosePackage ? 1 : 0.9,
         }}
       >
         Choose This Package
