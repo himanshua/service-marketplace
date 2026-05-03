@@ -331,7 +331,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         />
       </div>
 
-      <div style={{ minHeight: 150 }}>
+      <div style={{ minHeight: 150, display: "flex", flexDirection: "column" }}>
         <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17, minHeight: 24 }}>What's bothering you most? ✨</h3>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "nowrap", minHeight: 30 }}>
@@ -389,7 +389,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
             color: "#581c87",
             fontWeight: 800,
             fontSize: 15,
-            minHeight: 34,
+            height: 42,
             lineHeight: 1.35,
             display: "-webkit-box",
             WebkitLineClamp: 2,
@@ -404,7 +404,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
             margin: "0 0 6px",
             color: "#6b21a8",
             fontSize: 13,
-            minHeight: 22,
+            height: 18,
             lineHeight: 1.35,
             display: "-webkit-box",
             WebkitLineClamp: 1,
@@ -419,6 +419,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         href={buildChooseHref(currentQuestion)}
         style={{
           display: "inline-block",
+          marginTop: "auto",
           marginBottom: 10,
           textDecoration: "none",
           background: "#7e22ce",
