@@ -191,9 +191,9 @@ export default function NavBar() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "10px 16px",
-          borderBottom: "1px solid #e5e7eb",
-          background: "#ffffffd9",
-          backdropFilter: "blur(6px)",
+          borderBottom: "1px solid #e2e8f0",
+          background: "#ffffff",
+          boxShadow: "0 2px 10px rgba(15, 23, 42, 0.06)",
         }}
       >
         <a
@@ -236,9 +236,9 @@ export default function NavBar() {
           />
           <span
             style={{
-              fontSize: "1.1rem",
-              fontWeight: 700,
-              letterSpacing: "0.18em",
+              fontSize: "1.05rem",
+              fontWeight: 800,
+              letterSpacing: "0.16em",
             }}
           >
             TERRA
@@ -383,27 +383,19 @@ export default function NavBar() {
             </>
           ) : (
             <>
-              <a href="mailto:himanshu@aheadterra.com" style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0", display: "block" }} onClick={() => setMenuOpen(false)}>
+              <a href="mailto:himanshu@aheadterra.com" className="nav-email-link" onClick={() => setMenuOpen(false)}>
                 Email Himanshu
               </a>
               <Link
                 href="/login"
-                style={{ textDecoration: "none", color: "#1f2937", width: "100%", padding: "8px 0" }}
+                className="nav-login-link"
                 onClick={() => setMenuOpen(false)}
               >
                 Login
               </Link>
               <Link
                 href="/signup"
-                style={{
-                  textDecoration: "none",
-                  color: "#ffffff",
-                  background: "#111827",
-                  padding: "8px 20px",
-                  borderRadius: 999,
-                  width: "100%",
-                  textAlign: "center",
-                }}
+                className="nav-signup-link"
                 onClick={() => setMenuOpen(false)}
               >
                 Signup
@@ -419,12 +411,14 @@ export default function NavBar() {
           __html: `
             .nav-menu-shell {
               gap: 14px !important;
+              width: 100%;
+              justify-content: space-between;
             }
 
             .nav-main-list {
               display: flex;
               align-items: center;
-              gap: 10px;
+              gap: 4px;
               flex-wrap: nowrap;
               min-width: 0;
             }
@@ -436,13 +430,13 @@ export default function NavBar() {
 
             .nav-home-link {
               text-decoration: none;
-              color: #1f2937;
-              font-size: 0.95rem;
+              color: #0f172a;
+              font-size: 0.98rem;
               font-weight: 700;
-              border: 1px solid #e2e8f0;
+              border: 1px solid #cbd5e1;
               border-radius: 10px;
-              padding: 8px 12px;
-              background: #fff;
+              padding: 7px 11px;
+              background: #f8fafc;
               white-space: nowrap;
               flex-shrink: 0;
             }
@@ -456,39 +450,40 @@ export default function NavBar() {
             .nav-main-btn {
               background: transparent;
               border: 1px solid transparent;
-              border-radius: 10px;
-              color: #1f2937;
-              font-size: 0.95rem;
-              font-weight: 600;
-              padding: 8px 10px;
+              border-radius: 8px;
+              color: #0f172a;
+              font-size: 0.97rem;
+              font-weight: 700;
+              padding: 7px 9px;
               cursor: pointer;
               display: inline-flex;
               align-items: center;
-              gap: 6px;
+              gap: 4px;
               white-space: nowrap;
             }
 
             .nav-main-btn:hover,
             .nav-main-btn:focus-visible {
-              background: #f8fafc;
-              border-color: #e2e8f0;
+              background: #f1f5f9;
+              border-color: #cbd5e1;
               outline: none;
             }
 
             .nav-caret {
-              font-size: 11px;
+              font-size: 10px;
               line-height: 1;
+              color: #64748b;
             }
 
             .nav-submenu {
               position: absolute;
-              top: 100%;
+              top: calc(100% + 8px);
               left: 0;
-              min-width: 250px;
+              min-width: 280px;
               background: #fff;
-              border: 1px solid #e5e7eb;
+              border: 1px solid #dbe4ef;
               border-radius: 12px;
-              box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+              box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14);
               padding: 8px;
               display: none;
               z-index: 200;
@@ -502,14 +497,15 @@ export default function NavBar() {
 
             .nav-sub-link {
               text-decoration: none;
-              color: #1f2937;
+              color: #0f172a;
               width: 100%;
-              padding: 10px 12px;
+              padding: 9px 11px;
               border-radius: 8px;
               text-align: left;
               border: none;
               background: transparent;
-              font: inherit;
+              font-size: 0.92rem;
+              font-weight: 600;
               cursor: pointer;
             }
 
@@ -524,6 +520,43 @@ export default function NavBar() {
               align-items: center;
               gap: 8px;
               flex-shrink: 0;
+            }
+
+            .nav-email-link,
+            .nav-login-link {
+              text-decoration: none;
+              color: #334155;
+              font-size: 0.95rem;
+              font-weight: 600;
+              padding: 7px 8px;
+              border-radius: 8px;
+            }
+
+            .nav-email-link:hover,
+            .nav-email-link:focus-visible,
+            .nav-login-link:hover,
+            .nav-login-link:focus-visible {
+              background: #f1f5f9;
+              color: #0f172a;
+              outline: none;
+            }
+
+            .nav-signup-link {
+              text-decoration: none;
+              color: #ffffff;
+              background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+              padding: 8px 14px;
+              border-radius: 999px;
+              font-size: 0.92rem;
+              font-weight: 700;
+              text-align: center;
+              border: 1px solid #0f172a;
+            }
+
+            .nav-signup-link:hover,
+            .nav-signup-link:focus-visible {
+              background: #0b1220;
+              outline: none;
             }
 
             @media (max-width: 700px) {
@@ -583,6 +616,18 @@ export default function NavBar() {
                 align-items: stretch;
                 gap: 4px;
                 padding-top: 8px;
+              }
+
+              .nav-email-link,
+              .nav-login-link,
+              .nav-signup-link {
+                width: 100%;
+                box-sizing: border-box;
+                text-align: left;
+              }
+
+              .nav-signup-link {
+                text-align: center;
               }
             }
           `,
