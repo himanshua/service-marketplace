@@ -136,7 +136,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
         marginTop: 14,
         padding: "14px",
         borderRadius: 12,
-        border: "1px solid #dbe4f0",
+        border: "none",
         background: "#fff",
       }}
     >
