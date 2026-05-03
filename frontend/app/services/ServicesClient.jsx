@@ -144,11 +144,11 @@ export default function ServicesClient() {
           }}
         >
           {visibleServices.map((service) => (
-            <li key={service._id} style={{ border: "1px solid #ccc", padding: 16 }}>
+            <li key={service._id || service.title} style={{ border: "1px solid #ccc", padding: 16 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <img
-                  src={service.provider.avatarUrl || defaultAvatar}
-                  alt={`${service.provider.name} avatar`}
+                  src={service?.provider?.avatarUrl || defaultAvatar}
+                  alt={`${service?.provider?.name || "Provider"} avatar`}
                   style={{
                     width: "100%",
                     maxHeight: 240,
@@ -166,7 +166,8 @@ export default function ServicesClient() {
                   </p>
                   <p>Category: {service.category}</p>
                   <p>
-                    Provider: {service.provider.name} ({service.provider.email})
+                    Provider: {service?.provider?.name || "Service Provider"}
+                    {service?.provider?.email ? ` (${service.provider.email})` : ""}
                   </p>
                   <div style={{ marginTop: 8 }}>
                     <a
@@ -181,7 +182,7 @@ export default function ServicesClient() {
 
                   {userRole === "useradmin" && (
                     <p>
-                      <Link href={`/admin/providers/${service.provider._id}/image`}>Add / Update Image</Link>
+                      <Link href={`/admin/providers/${service?.provider?._id || ""}/image`}>Add / Update Image</Link>
                     </p>
                   )}
 
@@ -206,7 +207,7 @@ export default function ServicesClient() {
                   {user && (
                     <div style={{ marginTop: 10 }}>
                       <Link
-                        href={`/chat?expertId=${service.provider._id}&serviceTitle=${encodeURIComponent(service.title)}`}
+                        href={`/chat?expertId=${service?.provider?._id || ""}&serviceTitle=${encodeURIComponent(service.title || "")}`}
                       >
                         <button>Start Chat</button>
                       </Link>

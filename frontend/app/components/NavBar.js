@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { signOut, signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 
 const ROOT_HOME_URL = "https://aheadterra.com/";
 
@@ -14,7 +13,6 @@ export default function NavBar() {
   const [openDrawerSection, setOpenDrawerSection] = useState("quick");
   const [searchQuery, setSearchQuery] = useState("");
   const navMenuRef = useRef(null);
-  const router = useRouter();
 
   const mainMenus = [
     {
@@ -148,10 +146,10 @@ export default function NavBar() {
     setOpenDropdown(null);
     setMenuOpen(false);
     if (!value) {
-      router.push("/services");
+      window.location.assign("/services");
       return;
     }
-    router.push(`/services?q=${encodeURIComponent(value)}`);
+    window.location.assign(`/services?q=${encodeURIComponent(value)}`);
   };
 
   const renderSubmenuItem = (item) => {
