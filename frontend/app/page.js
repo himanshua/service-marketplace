@@ -1217,31 +1217,32 @@ export default async function Home({ searchParams }) {
       <div
         style={{
           position: "fixed",
-          left: 10,
-          right: 10,
-          bottom: 10,
+          right: 12,
+          bottom: 12,
+          width: "min(320px, calc(100% - 24px))",
           zIndex: 40,
           display: "flex",
-          gap: 8,
-          justifyContent: "center",
-          flexWrap: "wrap",
-          background: "rgba(15, 23, 42, 0.92)",
+          flexDirection: "column",
+          gap: 6,
+          justifyContent: "stretch",
+          background: "rgba(15, 23, 42, 0.88)",
           borderRadius: 12,
-          padding: "8px",
-          boxShadow: "0 14px 28px rgba(15, 23, 42, 0.30)",
+          padding: "6px",
+          boxShadow: "0 10px 20px rgba(15, 23, 42, 0.26)",
         }}
       >
         <a
           href="#consultation-full-name"
           style={{
+            display: "block",
             textDecoration: "none",
             background: "#2563eb",
             color: "#fff",
             fontWeight: 800,
             fontSize: 13,
-            padding: "8px 12px",
+            textAlign: "center",
+            padding: "8px 10px",
             borderRadius: 8,
-            whiteSpace: "nowrap",
           }}
         >
           Book in 60 Seconds
@@ -1251,14 +1252,15 @@ export default async function Home({ searchParams }) {
           target="_blank"
           rel="noopener noreferrer"
           style={{
+            display: "block",
             textDecoration: "none",
             background: "#0f766e",
             color: "#fff",
             fontWeight: 800,
             fontSize: 13,
-            padding: "8px 12px",
+            textAlign: "center",
+            padding: "8px 10px",
             borderRadius: 8,
-            whiteSpace: "nowrap",
           }}
         >
           WhatsApp Instant Help
