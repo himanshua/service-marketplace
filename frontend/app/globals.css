@@ -111,7 +111,7 @@ html, body {
   border: 1px solid rgba(226, 232, 240, 0.45);
   border-radius: 10px;
   box-shadow: 0 16px 34px rgba(2, 6, 23, 0.14);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.12) 100%);
+  background: transparent;
   padding: 0;
 }
 

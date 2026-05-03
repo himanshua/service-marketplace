@@ -95,48 +95,74 @@ export default function RootLayout({ children }) {
         style={{
           position: "relative",
           minHeight: "100vh",
-          backgroundImage:
-            "url('/images/wiki/home_bg_lion_pattern_drawing.jpg'), url('/images/wiki/home_bg_peacock_drawing.png'), linear-gradient(180deg, #1b140d 0%, #12313b 56%, #0f2a37 100%)",
-          backgroundPosition: "center top, center 76%, center",
-          backgroundRepeat: "no-repeat, no-repeat, no-repeat",
-          backgroundSize: "cover, 1050px auto, cover",
-          backgroundAttachment: "fixed, fixed, fixed",
+          background: "#0f2a37",
         }}
       >
         <div
           aria-hidden="true"
           style={{
             position: "fixed",
-            top: 0,
-            left: 0,
-            bottom: 0,
-            width: "12vw",
-            minWidth: 56,
-            maxWidth: 180,
+            inset: 0,
             pointerEvents: "none",
-            background:
-              "linear-gradient(180deg, rgba(9, 15, 22, 0.18) 0%, rgba(9, 15, 22, 0.12) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
-            opacity: 0.92,
             zIndex: 0,
+            overflow: "hidden",
           }}
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            top: 0,
-            right: 0,
-            bottom: 0,
-            width: "12vw",
-            minWidth: 56,
-            maxWidth: 180,
-            pointerEvents: "none",
-            background:
-              "linear-gradient(180deg, rgba(9, 15, 22, 0.18) 0%, rgba(9, 15, 22, 0.12) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
-            opacity: 0.92,
-            zIndex: 0,
-          }}
-        />
+        >
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "linear-gradient(180deg, #1b140d 0%, #12313b 56%, #0f2a37 100%)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: "35vh",
+              background: "url('/images/wiki/home_bg_lion_pattern_drawing.jpg') center top / cover no-repeat",
+              opacity: 0.78,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "url('/images/wiki/home_bg_peacock_drawing.png') center 76% / 1050px auto no-repeat",
+              opacity: 0.62,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              bottom: 0,
+              width: "12vw",
+              minWidth: 56,
+              maxWidth: 180,
+              background:
+                "linear-gradient(180deg, rgba(17, 41, 50, 0.1) 0%, rgba(17, 41, 50, 0.08) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
+              opacity: 0.94,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: "12vw",
+              minWidth: 56,
+              maxWidth: 180,
+              background:
+                "linear-gradient(180deg, rgba(17, 41, 50, 0.1) 0%, rgba(17, 41, 50, 0.08) 100%), url('/images/wiki/home_bg_peacock_drawing.png') center / cover no-repeat",
+              opacity: 0.94,
+            }}
+          />
+        </div>
         <div style={{ position: "relative", zIndex: 1 }}>
         <script
           type="application/ld+json"
