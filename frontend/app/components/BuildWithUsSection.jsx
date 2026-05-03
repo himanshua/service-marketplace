@@ -1,0 +1,171 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, contactPhone }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [inquiryType, setInquiryType] = useState("Build Similar Site");
+  const [message, setMessage] = useState("");
+
+  const pathways = [
+    {
+      title: "Build Similar Site",
+      desc: "Want a conversion-focused service marketplace like this? We can build and launch it with your branding and business flow.",
+      waText: "Hi, I want to build a similar conversion-focused website. Please share process, timeline, and pricing. Source: home_build_with_us",
+    },
+    {
+      title: "Partner With Us",
+      desc: "For agencies, growth partners, referral alliances, and strategic collaborations.",
+      waText: "Hi, I want to discuss a partnership opportunity with AheadTerra. Source: home_partner_with_us",
+    },
+    {
+      title: "Invest With Us",
+      desc: "Interested in discussing growth, product expansion, or strategic investment conversations.",
+      waText: "Hi, I am interested in discussing investment and growth opportunities. Source: home_invest_with_us",
+    },
+    {
+      title: "Work With Us",
+      desc: "Open to talent, consultants, and specialists in product, design, marketing, and operations.",
+      waText: "Hi, I want to explore working with AheadTerra. Source: home_work_with_us",
+    },
+  ];
+
+  const encodedInquiry = useMemo(() => {
+    const safeName = name.trim() || "Not shared";
+    const safeEmail = email.trim() || "Not shared";
+    const safeMessage = message.trim() || "Please contact me with next steps.";
+    const text = [
+      "Hi AheadTerra team,",
+      `Inquiry Type: ${inquiryType}`,
+      `Name: ${safeName}`,
+      `Email: ${safeEmail}`,
+      `Message: ${safeMessage}`,
+      "Source: home_business_contact_form",
+    ].join("\n");
+    return encodeURIComponent(text);
+  }, [name, email, inquiryType, message]);
+
+  const whatsappFormHref = `${whatsappBaseUrl}?text=${encodedInquiry}`;
+  const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(`AheadTerra Inquiry: ${inquiryType}`)}&body=${encodedInquiry}`;
+
+  return (
+    <section
+      id="build-with-us"
+      style={{
+        margin: "0 0 18px",
+        padding: "14px",
+        borderRadius: 14,
+        background: "linear-gradient(140deg, #ffffff 0%, #ecfeff 65%, #eff6ff 100%)",
+        border: "1px solid #bae6fd",
+        boxShadow: "0 14px 32px rgba(2, 132, 199, 0.12)",
+      }}
+    >
+      <h2 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21 }}>Build, Partner, Invest, or Work With Us</h2>
+      <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.6 }}>
+        If you want a website like this for your own business, or want to connect for partnership, investment, or hiring conversations, choose the pathway below and contact us directly.
+      </p>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginBottom: 10 }}>
+        {pathways.map((item) => (
+          <article key={item.title} style={{ border: "1px solid #bfdbfe", borderRadius: 10, padding: "10px", background: "#ffffff" }}>
+            <p style={{ margin: "0 0 4px", color: "#1e3a8a", fontWeight: 800, fontSize: 14 }}>{item.title}</p>
+            <p style={{ margin: "0 0 8px", color: "#475569", fontSize: 13, lineHeight: 1.5 }}>{item.desc}</p>
+            <a
+              href={`${whatsappBaseUrl}?text=${encodeURIComponent(item.waText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                textDecoration: "none",
+                display: "inline-block",
+                background: "#0f766e",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 12,
+                padding: "7px 9px",
+                borderRadius: 8,
+              }}
+            >
+              Discuss on WhatsApp
+            </a>
+          </article>
+        ))}
+      </div>
+
+      <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: "10px", background: "#f8fafc" }}>
+        <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 15 }}>Quick Contact Form</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Your name"
+            style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 13 }}
+          />
+          <input
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="Your email"
+            type="email"
+            style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 13 }}
+          />
+          <select
+            value={inquiryType}
+            onChange={(event) => setInquiryType(event.target.value)}
+            style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 13 }}
+          >
+            {pathways.map((item) => (
+              <option key={item.title} value={item.title}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+          <input
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            placeholder="Short note about your requirement"
+            style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 13 }}
+          />
+        </div>
+
+        <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <a
+            href={whatsappFormHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              textDecoration: "none",
+              background: "#1d4ed8",
+              color: "#ffffff",
+              fontWeight: 700,
+              fontSize: 13,
+              padding: "8px 11px",
+              borderRadius: 9,
+            }}
+          >
+            Send on WhatsApp
+          </a>
+          <a
+            href={mailtoHref}
+            style={{
+              textDecoration: "none",
+              background: "#0f172a",
+              color: "#ffffff",
+              fontWeight: 700,
+              fontSize: 13,
+              padding: "8px 11px",
+              borderRadius: 9,
+            }}
+          >
+            Send by Email
+          </a>
+          <a href={`mailto:${contactEmail}`} style={{ color: "#1e3a8a", fontWeight: 700, fontSize: 13 }}>
+            {contactEmail}
+          </a>
+          <a href={`tel:${contactPhone.replace(/\s+/g, "")}`} style={{ color: "#0f766e", fontWeight: 700, fontSize: 13 }}>
+            {contactPhone}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

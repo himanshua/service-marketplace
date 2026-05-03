@@ -4,6 +4,7 @@ import UniversalShareBar from "./components/UniversalShareBar";
 import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
 import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import FloatingQuickActions from "./components/FloatingQuickActions";
+import BuildWithUsSection from "./components/BuildWithUsSection";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
@@ -1110,6 +1111,12 @@ export default async function Home({ searchParams }) {
           ))}
         </div>
       </section>
+
+      <BuildWithUsSection
+        whatsappBaseUrl={whatsappBaseUrl}
+        contactEmail="himanshu@aheadterra.com"
+        contactPhone="+91 9336254564"
+      />
 
       <ServiceDomainMenu />
 
