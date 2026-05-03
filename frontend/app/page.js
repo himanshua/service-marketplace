@@ -19,7 +19,7 @@ const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
   pageBg:
-    "radial-gradient(circle at 6% 8%, rgba(14, 116, 144, 0.12) 0%, rgba(14, 116, 144, 0) 32%), radial-gradient(circle at 92% 3%, rgba(30, 64, 175, 0.12) 0%, rgba(30, 64, 175, 0) 34%), linear-gradient(180deg, #f8fbff 0%, #ecf3ff 48%, #eef8f7 100%)",
+    "radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.2) 0%, rgba(45, 212, 191, 0) 30%), radial-gradient(circle at 88% 5%, rgba(59, 130, 246, 0.2) 0%, rgba(59, 130, 246, 0) 28%), linear-gradient(180deg, #05121f 0%, #07233a 50%, #0a1a2d 100%)",
   surface: "#ffffff",
   textStrong: "#0f172a",
   textBody: "#334155",
@@ -700,9 +700,9 @@ export default async function Home({ searchParams }) {
         margin: "4px auto 20px",
          padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
-        border: "1px solid rgba(203, 213, 225, 0.65)",
+        border: "1px solid rgba(56, 189, 248, 0.25)",
         borderRadius: 18,
-        boxShadow: "0 20px 60px rgba(15, 23, 42, 0.08)",
+        boxShadow: "0 24px 70px rgba(2, 6, 23, 0.5)",
         position: "relative",
         overflow: "hidden",
         fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
@@ -715,7 +715,7 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 12% 14%, rgba(14, 116, 144, 0.16) 0%, rgba(14, 116, 144, 0) 36%), radial-gradient(circle at 88% 9%, rgba(30, 64, 175, 0.14) 0%, rgba(30, 64, 175, 0) 34%), radial-gradient(circle at 50% 100%, rgba(13, 148, 136, 0.12) 0%, rgba(13, 148, 136, 0) 42%)",
+            "radial-gradient(circle at 16% 10%, rgba(14, 165, 233, 0.22) 0%, rgba(14, 165, 233, 0) 34%), radial-gradient(circle at 84% 8%, rgba(59, 130, 246, 0.2) 0%, rgba(59, 130, 246, 0) 32%), radial-gradient(circle at 50% 100%, rgba(20, 184, 166, 0.16) 0%, rgba(20, 184, 166, 0) 44%)",
           zIndex: 0,
         }}
       />
@@ -726,9 +726,38 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
-            "repeating-linear-gradient(125deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 14px)",
-          maskImage: "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.15) 100%)",
-          WebkitMaskImage: "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.15) 100%)",
+            "repeating-linear-gradient(130deg, rgba(103, 232, 249, 0.1) 0, rgba(103, 232, 249, 0.1) 1px, transparent 1px, transparent 15px), repeating-linear-gradient(50deg, rgba(59, 130, 246, 0.08) 0, rgba(59, 130, 246, 0.08) 1px, transparent 1px, transparent 13px)",
+          opacity: 0.75,
+          zIndex: 0,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          left: 0,
+          width: "94px",
+          pointerEvents: "none",
+          background:
+            "radial-gradient(circle at 35% 9%, rgba(250, 204, 21, 0.5) 0%, rgba(250, 204, 21, 0) 18%), radial-gradient(circle at 52% 10%, rgba(56, 189, 248, 0.85) 0%, rgba(56, 189, 248, 0.08) 33%, rgba(56, 189, 248, 0) 54%), radial-gradient(circle at 38% 32%, rgba(250, 204, 21, 0.42) 0%, rgba(250, 204, 21, 0) 16%), radial-gradient(circle at 54% 34%, rgba(56, 189, 248, 0.78) 0%, rgba(56, 189, 248, 0.08) 30%, rgba(56, 189, 248, 0) 48%), radial-gradient(circle at 36% 58%, rgba(250, 204, 21, 0.38) 0%, rgba(250, 204, 21, 0) 14%), radial-gradient(circle at 54% 60%, rgba(45, 212, 191, 0.76) 0%, rgba(45, 212, 191, 0.08) 30%, rgba(45, 212, 191, 0) 48%), linear-gradient(180deg, rgba(6, 24, 41, 0.9) 0%, rgba(5, 20, 35, 0.55) 100%)",
+          borderRight: "1px solid rgba(103, 232, 249, 0.3)",
+          zIndex: 0,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: "94px",
+          pointerEvents: "none",
+          background:
+            "radial-gradient(circle at 65% 14%, rgba(250, 204, 21, 0.45) 0%, rgba(250, 204, 21, 0) 18%), radial-gradient(circle at 48% 15%, rgba(56, 189, 248, 0.8) 0%, rgba(56, 189, 248, 0.08) 33%, rgba(56, 189, 248, 0) 54%), radial-gradient(circle at 63% 40%, rgba(250, 204, 21, 0.36) 0%, rgba(250, 204, 21, 0) 14%), radial-gradient(circle at 46% 41%, rgba(45, 212, 191, 0.74) 0%, rgba(45, 212, 191, 0.08) 30%, rgba(45, 212, 191, 0) 48%), radial-gradient(circle at 62% 68%, rgba(250, 204, 21, 0.36) 0%, rgba(250, 204, 21, 0) 14%), radial-gradient(circle at 46% 69%, rgba(56, 189, 248, 0.72) 0%, rgba(56, 189, 248, 0.08) 30%, rgba(56, 189, 248, 0) 48%), linear-gradient(180deg, rgba(6, 24, 41, 0.9) 0%, rgba(5, 20, 35, 0.55) 100%)",
+          borderLeft: "1px solid rgba(103, 232, 249, 0.3)",
           zIndex: 0,
         }}
       />
@@ -753,7 +782,7 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1 style={{ margin: "0 0 2px", color: HOME_THEME.textStrong, fontSize: 18, lineHeight: 1.15, letterSpacing: 0.02 }}>
+      <h1 style={{ margin: "0 0 2px", color: "#dbeafe", fontSize: 18, lineHeight: 1.15, letterSpacing: 0.02, textShadow: "0 2px 10px rgba(8, 47, 73, 0.55)" }}>
         Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a consultation package or request a custom one.
       </h1>
 
