@@ -25,8 +25,11 @@ export const metadata = {
 };
 
 export default function OnlineAstrologyConsultationPage() {
-  const rowCount = 3;
-  const columnCount = 2;
+  const rows = [
+    { id: 1, minHeight: 126 },
+    { id: 2, minHeight: 78 },
+    { id: 3, minHeight: 78 },
+  ];
 
   return (
     <main
@@ -35,44 +38,50 @@ export default function OnlineAstrologyConsultationPage() {
         margin: "14px auto 26px",
         padding: "10px",
         background: "#ffffff",
-        border: "1px solid #e2e8f0",
-        borderRadius: 12,
       }}
     >
-      <div style={{ display: "grid", gap: 10 }}>
-        {Array.from({ length: rowCount }).map((_, rowIndex) => (
+      <div style={{ display: "grid", gap: 0 }}>
+        {rows.map((row, rowIndex) => (
           <section
-            key={`row-${rowIndex + 1}`}
+            key={`row-${row.id}`}
             style={{
               display: "grid",
-              gridTemplateColumns: `repeat(${columnCount}, minmax(240px, 1fr))`,
-              gap: 10,
+              gridTemplateColumns: "180px minmax(0, 1fr)",
+              borderTop: rowIndex === 0 ? "2px solid #000" : "0",
+              borderBottom: "2px solid #000",
             }}
           >
-            {Array.from({ length: columnCount }).map((_, colIndex) => {
-              const isTopLeft = rowIndex === 0 && colIndex === 0;
-              return (
-                <div
-                  key={`r${rowIndex + 1}-c${colIndex + 1}`}
-                  style={{
-                    minHeight: 96,
-                    border: "1px solid #dbe4f0",
-                    borderRadius: 10,
-                    background: "#ffffff",
-                    padding: isTopLeft ? "10px 12px" : "0",
-                    display: "flex",
-                    alignItems: "flex-start",
-                    justifyContent: "flex-start",
-                  }}
-                >
-                  {isTopLeft ? (
-                    <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.3, color: "#0f172a", fontWeight: 800 }}>
-                      Online Astrology Consultation
-                    </h1>
-                  ) : null}
-                </div>
-              );
-            })}
+            <div
+              style={{
+                minHeight: row.minHeight,
+                borderRight: "2px solid #000",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 38,
+                color: "#111827",
+                fontWeight: 700,
+                fontStyle: "italic",
+              }}
+            >
+              image
+            </div>
+            <div
+              style={{
+                minHeight: row.minHeight,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: rowIndex === 0 ? 38 : 36,
+                color: "#111827",
+                fontWeight: 700,
+                fontStyle: "italic",
+                padding: "8px 12px",
+                textAlign: "center",
+              }}
+            >
+              {rowIndex === 0 ? "Online Astrology Consultation" : "content"}
+            </div>
           </section>
         ))}
       </div>
