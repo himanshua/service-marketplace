@@ -3,6 +3,7 @@ import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
 import UniversalShareBar from "./components/UniversalShareBar";
 import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
 import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
+import FloatingQuickActions from "./components/FloatingQuickActions";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
@@ -449,6 +450,9 @@ export default async function Home({ searchParams }) {
     ? envWhatsappBaseUrl
     : defaultWhatsappBaseUrl;
   const buildWaLink = (text) => `${whatsappBaseUrl}?text=${encodeURIComponent(text)}`;
+  const stickyWhatsappHref = buildWaLink(
+    "Hi, I want to start now and need the best package recommendation. Source: home_sticky_cta"
+  );
 
   const offerCatalog = [
     {
@@ -1215,58 +1219,7 @@ export default async function Home({ searchParams }) {
         GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
       </p>
 
-      <div
-        style={{
-          position: "fixed",
-          right: 12,
-          bottom: 12,
-          width: "min(320px, calc(100% - 24px))",
-          zIndex: 40,
-          display: "flex",
-          flexDirection: "column",
-          gap: 6,
-          justifyContent: "stretch",
-          background: "rgba(15, 23, 42, 0.88)",
-          borderRadius: 12,
-          padding: "6px",
-          boxShadow: "0 10px 20px rgba(15, 23, 42, 0.26)",
-        }}
-      >
-        <a
-          href="#consultation-full-name"
-          style={{
-            display: "block",
-            textDecoration: "none",
-            background: "#2563eb",
-            color: "#fff",
-            fontWeight: 800,
-            fontSize: 13,
-            textAlign: "center",
-            padding: "8px 10px",
-            borderRadius: 8,
-          }}
-        >
-          Book in 60 Seconds
-        </a>
-        <a
-          href={buildWaLink("Hi, I want to start now and need the best package recommendation. Source: home_sticky_cta")}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: "block",
-            textDecoration: "none",
-            background: "#0f766e",
-            color: "#fff",
-            fontWeight: 800,
-            fontSize: 13,
-            textAlign: "center",
-            padding: "8px 10px",
-            borderRadius: 8,
-          }}
-        >
-          WhatsApp Instant Help
-        </a>
-      </div>
+      <FloatingQuickActions whatsappHref={stickyWhatsappHref} />
     </main>
   );
 }
