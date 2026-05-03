@@ -18,13 +18,14 @@ const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
 const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
-  pageBg: "linear-gradient(180deg, #f7f9fc 0%, #eef3fb 100%)",
+  pageBg:
+    "radial-gradient(circle at 6% 8%, rgba(14, 116, 144, 0.12) 0%, rgba(14, 116, 144, 0) 32%), radial-gradient(circle at 92% 3%, rgba(30, 64, 175, 0.12) 0%, rgba(30, 64, 175, 0) 34%), linear-gradient(180deg, #f8fbff 0%, #ecf3ff 48%, #eef8f7 100%)",
   surface: "#ffffff",
   textStrong: "#0f172a",
   textBody: "#334155",
   textMuted: "#64748b",
-  border: "#dbe4f0",
-  shadow: "0 14px 36px rgba(15, 23, 42, 0.08)",
+  border: "#d7e3f1",
+  shadow: "0 16px 40px rgba(15, 23, 42, 0.09)",
 };
 
 const COUNTRY_TO_CURRENCY = {
@@ -699,10 +700,39 @@ export default async function Home({ searchParams }) {
         margin: "4px auto 20px",
          padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
+        border: "1px solid rgba(203, 213, 225, 0.65)",
         borderRadius: 18,
+        boxShadow: "0 20px 60px rgba(15, 23, 42, 0.08)",
+        position: "relative",
+        overflow: "hidden",
         fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
       }}
     >
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
+            "radial-gradient(circle at 12% 14%, rgba(14, 116, 144, 0.16) 0%, rgba(14, 116, 144, 0) 36%), radial-gradient(circle at 88% 9%, rgba(30, 64, 175, 0.14) 0%, rgba(30, 64, 175, 0) 34%), radial-gradient(circle at 50% 100%, rgba(13, 148, 136, 0.12) 0%, rgba(13, 148, 136, 0) 42%)",
+          zIndex: 0,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
+            "repeating-linear-gradient(125deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 14px)",
+          maskImage: "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.15) 100%)",
+          WebkitMaskImage: "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.15) 100%)",
+          zIndex: 0,
+        }}
+      />
+      <div style={{ position: "relative", zIndex: 1 }}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(consultationOffersJsonLd) }}
@@ -730,11 +760,12 @@ export default async function Home({ searchParams }) {
       <section
         style={{
           margin: "6px 0 10px",
-          padding: "8px",
-          borderRadius: 12,
-          background: "linear-gradient(135deg, #eff6ff 0%, #ecfeff 100%)",
+          padding: "10px",
+          borderRadius: 14,
+          background:
+            "linear-gradient(120deg, rgba(239, 246, 255, 0.95) 0%, rgba(236, 254, 255, 0.93) 52%, rgba(240, 249, 255, 0.96) 100%), repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.08) 0, rgba(148, 163, 184, 0.08) 1px, transparent 1px, transparent 9px)",
           border: "1px solid #bfdbfe",
-          boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
+          boxShadow: "0 14px 28px rgba(15, 23, 42, 0.08)",
         }}
       >
         <div
@@ -795,7 +826,8 @@ export default async function Home({ searchParams }) {
           margin: "10px 0 20px",
           padding: "12px",
           borderRadius: 16,
-          background: HOME_THEME.surface,
+          background:
+            "linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(249, 252, 255, 0.97) 100%), repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.07) 0, rgba(148, 163, 184, 0.07) 1px, transparent 1px, transparent 10px)",
           border: `1px solid ${HOME_THEME.border}`,
           boxShadow: HOME_THEME.shadow,
           overflow: "visible",
@@ -836,11 +868,11 @@ export default async function Home({ searchParams }) {
             <article
               key={offer.title}
               style={{
-                background: theme.panel,
+                background: `linear-gradient(180deg, ${theme.panel} 0%, #ffffff 100%)`,
                 border: `1px solid ${theme.border}`,
                 borderRadius: 14,
                 padding: 12,
-                boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
+                boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
                 overflow: "hidden",
                 display: "flex",
                 flexDirection: "column",
@@ -1034,7 +1066,8 @@ export default async function Home({ searchParams }) {
           margin: "0 0 24px",
           padding: "18px",
           borderRadius: 16,
-          background: "linear-gradient(135deg, #ffffff 0%, #f5f8ff 100%)",
+          background:
+            "linear-gradient(135deg, #ffffff 0%, #f4f8ff 68%, #eefbf9 100%), repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 12px)",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
         }}
@@ -1059,7 +1092,8 @@ export default async function Home({ searchParams }) {
           margin: "0 0 18px",
           padding: "14px",
           borderRadius: 14,
-          background: "#ffffff",
+          background:
+            "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%), repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 14px)",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
         }}
@@ -1095,7 +1129,8 @@ export default async function Home({ searchParams }) {
           margin: "0 0 20px",
           padding: "14px",
           borderRadius: 14,
-          background: "#ffffff",
+          background:
+            "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%), repeating-linear-gradient(45deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 12px)",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
         }}
@@ -1124,6 +1159,7 @@ export default async function Home({ searchParams }) {
       </p>
 
       <FloatingQuickActions whatsappHref={stickyWhatsappHref} />
+      </div>
     </main>
   );
 }
