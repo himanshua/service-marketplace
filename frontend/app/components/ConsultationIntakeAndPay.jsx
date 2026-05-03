@@ -43,6 +43,7 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const [birthPlaceSuggestHasTypedQuery, setBirthPlaceSuggestHasTypedQuery] = useState(false);
   const [birthPlaceGeoLoading, setBirthPlaceGeoLoading] = useState(false);
   const birthPlaceAbortRef = useRef(null);
+  const skipNextBirthPlaceSuggestRef = useRef(false);
   const [question, setQuestion] = useState("");
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const [selectedPriceDisplay, setSelectedPriceDisplay] = useState("");
@@ -179,6 +180,12 @@ export default function ConsultationIntakeAndPay({ offers }) {
 
   useEffect(() => {
     const q = String(birthPlace || "").trim();
+
+    if (skipNextBirthPlaceSuggestRef.current) {
+      skipNextBirthPlaceSuggestRef.current = false;
+      setBirthPlaceSuggestLoading(false);
+      return;
+    }
 
     if (q.length < LOCATION_SUGGEST_MIN_CHARS) {
       if (birthPlaceAbortRef.current) {
@@ -369,9 +376,15 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const applyBirthPlaceSuggestion = (value) => {
     const nextValue = String(value || "").trim();
     if (!nextValue) return;
+    if (birthPlaceAbortRef.current) {
+      birthPlaceAbortRef.current.abort();
+      birthPlaceAbortRef.current = null;
+    }
+    skipNextBirthPlaceSuggestRef.current = true;
     setBirthPlace(nextValue);
     setBirthPlaceSuggestions([]);
     setBirthPlaceSuggestOpen(false);
+    setBirthPlaceSuggestLoading(false);
     setBirthPlaceSuggestHasTypedQuery(false);
     setBirthPlaceSuggestError("");
   };
