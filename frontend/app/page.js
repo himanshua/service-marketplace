@@ -651,12 +651,6 @@ export default async function Home({ searchParams }) {
     ],
   };
 
-  const bookingHighlights = [
-    "Clear recommendation in 1 session",
-    "Secure checkout + WhatsApp follow-up",
-    "Human support (not AI auto-replies)",
-  ];
-
   const howItWorks = [
     "Choose a package or ask for custom match",
     "Share birth details + exact question",
@@ -738,24 +732,23 @@ export default async function Home({ searchParams }) {
           boxShadow: "0 10px 24px rgba(15, 23, 42, 0.08)",
         }}
       >
-        <p style={{ margin: "0 0 6px", color: "#0f172a", fontWeight: 800, fontSize: 15 }}>
-          Book faster with confidence
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 6 }}>
-          {bookingHighlights.map((item) => (
-            <p
-              key={item}
-              style={{ margin: 0, color: "#1e293b", fontSize: 12, background: "#ffffff", border: "1px solid #dbeafe", borderRadius: 8, padding: "5px 7px" }}
-            >
-              ✓ {item}
-            </p>
-          ))}
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            whiteSpace: "nowrap",
+            overflowX: "auto",
+            paddingBottom: 2,
+          }}
+        >
+          <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14 }}>
+            Book faster with confidence • ✓ Clear recommendation in 1 session • ✓ Secure checkout + WhatsApp follow-up • ✓ Human support (not AI auto-replies)
+          </span>
           <a
             href="#consultation-full-name"
             style={{
-              display: "inline-block",
+              display: "inline-flex",
               textDecoration: "none",
               background: "#1d4ed8",
               color: "#fff",
@@ -772,7 +765,7 @@ export default async function Home({ searchParams }) {
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              display: "inline-block",
+              display: "inline-flex",
               textDecoration: "none",
               background: "#0f766e",
               color: "#fff",
