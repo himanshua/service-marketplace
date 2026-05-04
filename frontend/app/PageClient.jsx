@@ -91,6 +91,18 @@ export default function PageClient(props) {
   const chimePatternIndexRef = useRef(0);
   const isLoggedInRef = useRef(false);
 
+  const playFallbackReminderAudio = useCallback(() => {
+    if (!reminderAudioRef.current) {
+      pendingChimeRef.current = true;
+      return;
+    }
+    pendingChimeRef.current = false;
+    reminderAudioRef.current.currentTime = 0;
+    reminderAudioRef.current.play().catch(() => {
+      pendingChimeRef.current = true;
+    });
+  }, []);
+
   const loggedInUser = user || (session && session.user); // <-- move up before effects
 
   const playReminderChime = useCallback(() => {
@@ -105,40 +117,44 @@ export default function PageClient(props) {
         ctx.resume().catch(() => {});
       }
 
-      const patternIndex = chimePatternIndexRef.current % REMINDER_CHIME_PATTERNS.length;
-      const notes = REMINDER_CHIME_PATTERNS[patternIndex];
-      chimePatternIndexRef.current += 1;
-      const now = ctx.currentTime;
+      if (ctx.state !== "running") {
+        playFallbackReminderAudio();
+        return;
+      }
 
-      notes.forEach((note) => {
-        const osc = ctx.createOscillator();
-        const gainNode = ctx.createGain();
-        osc.type = note.type;
-        osc.frequency.value = note.freq;
+      try {
+        const patternIndex = chimePatternIndexRef.current % REMINDER_CHIME_PATTERNS.length;
+        const notes = REMINDER_CHIME_PATTERNS[patternIndex];
+        chimePatternIndexRef.current += 1;
+        const now = ctx.currentTime;
 
-        gainNode.gain.setValueAtTime(0.0001, now + note.start);
-        gainNode.gain.exponentialRampToValueAtTime(note.gain, now + note.start + 0.03);
-        gainNode.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+        notes.forEach((note) => {
+          const osc = ctx.createOscillator();
+          const gainNode = ctx.createGain();
+          osc.type = note.type;
+          osc.frequency.value = note.freq;
 
-        osc.connect(gainNode);
-        gainNode.connect(ctx.destination);
-        osc.start(now + note.start);
-        osc.stop(now + note.start + note.duration + 0.03);
-      });
+          gainNode.gain.setValueAtTime(0.0001, now + note.start);
+          gainNode.gain.exponentialRampToValueAtTime(note.gain, now + note.start + 0.03);
+          gainNode.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
 
-      pendingChimeRef.current = false;
-      return;
+          osc.connect(gainNode);
+          gainNode.connect(ctx.destination);
+          osc.start(now + note.start);
+          osc.stop(now + note.start + note.duration + 0.03);
+        });
+
+        pendingChimeRef.current = false;
+        return;
+      } catch {
+        playFallbackReminderAudio();
+        return;
+      }
+
     }
 
-    if (!reminderAudioRef.current) {
-      pendingChimeRef.current = true;
-      return;
-    }
-
-    pendingChimeRef.current = false;
-    reminderAudioRef.current.currentTime = 0;
-    reminderAudioRef.current.play().catch(() => {});
-  }, []);
+    playFallbackReminderAudio();
+  }, [playFallbackReminderAudio]);
 
   const unlockAudio = useCallback(async () => {
     if (reminderAudioUnlockedRef.current) return;
