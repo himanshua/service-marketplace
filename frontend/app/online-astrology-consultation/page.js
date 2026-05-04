@@ -2,12 +2,14 @@ const SITE_URL = "https://astro.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Online Astrology Consultation | AheadTerra",
+  title: "Online Astrology Consultation for Love, Career, Marriage and Business | AheadTerra",
   description:
-    "Understand what an online astrology consultation can do for you. Explore clarity for love, marriage, career, money, and business decisions with practical Vedic guidance.",
+    "Book online astrology consultation for love, marriage, career, money, and business decisions. Get practical Vedic guidance with clear next steps for clients across regions.",
   keywords: [
     "online astrology consultation",
     "astrology consultation online",
+    "online astrology consultation worldwide",
+    "online astrology consultation EU US Canada",
     "vedic astrology consultation",
     "tarot consultation",
     "career astrology guidance",
@@ -26,18 +28,28 @@ export const metadata = {
     canonical: `${SITE_URL}/online-astrology-consultation`,
   },
   openGraph: {
-    title: "Online Astrology Consultation | AheadTerra",
+    title: "Online Astrology Consultation for Love, Career, Marriage and Business | AheadTerra",
     description:
-      "Learn how online astrology consultation supports life decisions with practical Vedic and predictive guidance.",
+      "Get practical online astrology guidance for major life decisions with focused Vedic and predictive consultation.",
     url: `${SITE_URL}/online-astrology-consultation`,
     type: "article",
     siteName: "AheadTerra",
+    locale: "en_US",
+    images: [
+      {
+        url: `${SITE_URL}/images/wiki/home_bg_peacock_feathers1.jpg`,
+        width: 1200,
+        height: 630,
+        alt: "AheadTerra online astrology consultation",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Online Astrology Consultation | AheadTerra",
+    title: "Online Astrology Consultation for Love, Career, Marriage and Business | AheadTerra",
     description:
       "Get practical online astrology guidance for love, marriage, career, and business decisions.",
+    images: [`${SITE_URL}/images/wiki/home_bg_peacock_feathers1.jpg`],
   },
 };
 
@@ -76,6 +88,39 @@ export default function OnlineAstrologyConsultationPage() {
         text: item.answer,
       },
     })),
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: `${SITE_URL}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Online Astrology Consultation",
+        item: `${SITE_URL}/online-astrology-consultation`,
+      },
+    ],
+  };
+
+  const serviceJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Online Astrology Consultation",
+    provider: {
+      "@type": "Organization",
+      name: "AheadTerra",
+      url: SITE_URL,
+    },
+    areaServed: "Worldwide",
+    serviceType: "Astrology Consultation",
+    url: `${SITE_URL}/online-astrology-consultation`,
   };
 
   const rows = [
@@ -139,6 +184,14 @@ export default function OnlineAstrologyConsultationPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }}
       />
 
       <header style={{ margin: "4px 4px 14px" }}>
