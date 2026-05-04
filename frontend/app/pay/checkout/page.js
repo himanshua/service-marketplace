@@ -465,7 +465,7 @@ export default function CheckoutPage() {
             ) : null}
 
             <p style={{ margin: "8px 0 0", color: "#0f172a", fontSize: 14, fontWeight: 700 }}>
-              Payment routing: PayPal for all countries except India. Razorpay card checkout for Indian users currently.
+              Payment routing: PayPal is available for customers across most countries and regions, including the EU, US, and Canada. For customers in India, checkout is currently processed via Razorpay cards.
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
               Card verification prompts may vary by bank and card region.
