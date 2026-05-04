@@ -159,6 +159,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
   const [selectedUsdPrice, setSelectedUsdPrice] = useState(21);
   const audioContextRef = useRef(null);
   const cycleRef = useRef(0);
+  const lastMotifRef = useRef(-1);
 
   const localRate = useMemo(() => {
     const n = Number(usdToCurrencyRates?.[currency]);
@@ -205,23 +206,47 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
       }
 
       const now = ctx.currentTime;
-      const motif = cycleRef.current % 4;
       const motifs = [
-        [196, 247, 294, 392],
-        [174, 220, 261, 349],
-        [207, 261, 311, 415],
-        [185, 233, 277, 370],
+        {
+          freqs: [196, 247, 294, 392],
+          steps: [0, 0.055, 0.11, 0.165],
+          types: ["triangle", "sine", "triangle", "sine"],
+          swell: 0.09,
+        },
+        {
+          freqs: [174, 220, 261, 349],
+          steps: [0, 0.07, 0.145, 0.23],
+          types: ["sine", "triangle", "sine", "triangle"],
+          swell: 0.08,
+        },
+        {
+          freqs: [207, 261, 311, 415],
+          steps: [0, 0.05, 0.105, 0.18],
+          types: ["triangle", "triangle", "sine", "triangle"],
+          swell: 0.1,
+        },
+        {
+          freqs: [185, 233, 277, 370],
+          steps: [0, 0.09, 0.16, 0.245],
+          types: ["sine", "sine", "triangle", "sine"],
+          swell: 0.085,
+        },
       ];
-      const freqs = motifs[motif];
-      freqs.forEach((freq, idx) => {
+
+      const candidates = motifs.map((_, idx) => idx).filter((idx) => idx !== lastMotifRef.current);
+      const motifIndex = candidates[Math.floor(Math.random() * candidates.length)];
+      const selectedMotif = motifs[motifIndex];
+      lastMotifRef.current = motifIndex;
+
+      selectedMotif.freqs.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? "triangle" : "sine";
-        const start = now + idx * 0.055;
+        osc.type = selectedMotif.types[idx] || "triangle";
+        const start = now + (selectedMotif.steps[idx] || idx * 0.06);
         osc.frequency.setValueAtTime(freq, start);
         osc.frequency.exponentialRampToValueAtTime(freq * 1.035, start + 0.18);
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.09, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(selectedMotif.swell, start + 0.025);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36);
         osc.connect(gain);
         gain.connect(ctx.destination);
