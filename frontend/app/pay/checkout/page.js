@@ -465,7 +465,7 @@ export default function CheckoutPage() {
             ) : null}
 
             <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
-              International checkout: card payments are charged in USD. PayPal is available as a global backup option.
+              Payment routing: PayPal for all countries except India. Razorpay card checkout for Indian users currently.
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
               Card verification prompts may vary by bank and card region.
@@ -505,7 +505,7 @@ export default function CheckoutPage() {
               Safe and secure payment
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Method: Cards (live), PayPal (backup) | Card charge currency: USD
+              Method: PayPal (non-India) | Razorpay Cards (India) | Card charge currency: USD
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
               This card flow uses Razorpay secure checkout with card-only method selection.
