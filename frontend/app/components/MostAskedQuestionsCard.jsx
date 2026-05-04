@@ -158,8 +158,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
   const [soundOn, setSoundOn] = useState(true);
   const [selectedUsdPrice, setSelectedUsdPrice] = useState(21);
   const audioContextRef = useRef(null);
-  const cycleRef = useRef(0);
-  const lastMotifRef = useRef(-1);
+  const motifIndexRef = useRef(0);
 
   const localRate = useMemo(() => {
     const n = Number(usdToCurrencyRates?.[currency]);
@@ -208,35 +207,45 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
       const now = ctx.currentTime;
       const motifs = [
         {
-          freqs: [196, 247, 294, 392],
-          steps: [0, 0.055, 0.11, 0.165],
-          types: ["triangle", "sine", "triangle", "sine"],
-          swell: 0.09,
-        },
-        {
-          freqs: [174, 220, 261, 349],
-          steps: [0, 0.07, 0.145, 0.23],
+          // Warm rising temple chime
+          freqs: [196, 247, 311, 392],
+          steps: [0, 0.07, 0.15, 0.23],
           types: ["sine", "triangle", "sine", "triangle"],
-          swell: 0.08,
-        },
-        {
-          freqs: [207, 261, 311, 415],
-          steps: [0, 0.05, 0.105, 0.18],
-          types: ["triangle", "triangle", "sine", "triangle"],
-          swell: 0.1,
-        },
-        {
-          freqs: [185, 233, 277, 370],
-          steps: [0, 0.09, 0.16, 0.245],
-          types: ["sine", "sine", "triangle", "sine"],
           swell: 0.085,
+          tail: 0.44,
+          glide: 1.02,
+        },
+        {
+          // Deep descending gong-like pulse
+          freqs: [392, 330, 262, 196],
+          steps: [0, 0.1, 0.21, 0.34],
+          types: ["triangle", "triangle", "sine", "sine"],
+          swell: 0.1,
+          tail: 0.52,
+          glide: 0.985,
+        },
+        {
+          // Bright celestial sparkle
+          freqs: [523, 659, 784, 659, 523],
+          steps: [0, 0.05, 0.1, 0.16, 0.24],
+          types: ["sine", "sine", "triangle", "sine", "triangle"],
+          swell: 0.075,
+          tail: 0.33,
+          glide: 1.03,
+        },
+        {
+          // Mystic drone + soft bell accents
+          freqs: [146, 220, 146, 277, 330],
+          steps: [0, 0.12, 0.2, 0.34, 0.48],
+          types: ["triangle", "sine", "triangle", "sine", "triangle"],
+          swell: 0.095,
+          tail: 0.58,
+          glide: 1.01,
         },
       ];
 
-      const candidates = motifs.map((_, idx) => idx).filter((idx) => idx !== lastMotifRef.current);
-      const motifIndex = candidates[Math.floor(Math.random() * candidates.length)];
-      const selectedMotif = motifs[motifIndex];
-      lastMotifRef.current = motifIndex;
+      const selectedMotif = motifs[motifIndexRef.current % motifs.length];
+      motifIndexRef.current += 1;
 
       selectedMotif.freqs.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
@@ -244,14 +253,14 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
         osc.type = selectedMotif.types[idx] || "triangle";
         const start = now + (selectedMotif.steps[idx] || idx * 0.06);
         osc.frequency.setValueAtTime(freq, start);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.035, start + 0.18);
+        osc.frequency.exponentialRampToValueAtTime(freq * (selectedMotif.glide || 1.02), start + 0.2);
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.exponentialRampToValueAtTime(selectedMotif.swell, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.36);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + (selectedMotif.tail || 0.38));
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(start);
-        osc.stop(start + 0.38);
+        osc.stop(start + (selectedMotif.tail || 0.38));
       });
     } catch {
       // Ignore audio errors (browser policy/device restrictions).
@@ -263,7 +272,6 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
       setCountdown((prev) => {
         if (prev <= 0) {
           setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
-          cycleRef.current += 1;
           setSelectedUsdPrice((v) => pickNextPrice(v));
           void playRotationBeep();
           return ROTATE_SECONDS;
