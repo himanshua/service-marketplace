@@ -44,6 +44,23 @@ const PAYPAL_URL =
 
 const REMINDER_INITIAL_DELAY = 6000;
 const REMINDER_SNOOZE_DELAY = 60000;
+const REMINDER_CHIME_PATTERNS = [
+  [
+    { freq: 396, start: 0.0, duration: 0.26, gain: 0.16, type: "sine" },
+    { freq: 528, start: 0.16, duration: 0.34, gain: 0.13, type: "triangle" },
+    { freq: 639, start: 0.34, duration: 0.42, gain: 0.11, type: "sine" },
+  ],
+  [
+    { freq: 417, start: 0.0, duration: 0.22, gain: 0.16, type: "triangle" },
+    { freq: 528, start: 0.12, duration: 0.3, gain: 0.13, type: "sine" },
+    { freq: 741, start: 0.3, duration: 0.42, gain: 0.11, type: "triangle" },
+  ],
+  [
+    { freq: 432, start: 0.0, duration: 0.24, gain: 0.15, type: "sine" },
+    { freq: 594, start: 0.14, duration: 0.28, gain: 0.13, type: "triangle" },
+    { freq: 704, start: 0.31, duration: 0.44, gain: 0.1, type: "sine" },
+  ],
+];
 
 export default function PageClient(props) {
   const router = useRouter();
@@ -71,6 +88,7 @@ export default function PageClient(props) {
   const reminderShownRef = useRef(false);
   const reminderSnoozeUntilRef = useRef(0);
   const pendingChimeRef = useRef(false);
+  const chimePatternIndexRef = useRef(0);
   const isLoggedInRef = useRef(false);
 
   const loggedInUser = user || (session && session.user); // <-- move up before effects
@@ -87,11 +105,9 @@ export default function PageClient(props) {
         ctx.resume().catch(() => {});
       }
 
-      const notes = [
-        { freq: 396, start: 0.0, duration: 0.26, gain: 0.16, type: "sine" },
-        { freq: 528, start: 0.16, duration: 0.34, gain: 0.13, type: "triangle" },
-        { freq: 639, start: 0.34, duration: 0.42, gain: 0.11, type: "sine" },
-      ];
+      const patternIndex = chimePatternIndexRef.current % REMINDER_CHIME_PATTERNS.length;
+      const notes = REMINDER_CHIME_PATTERNS[patternIndex];
+      chimePatternIndexRef.current += 1;
       const now = ctx.currentTime;
 
       notes.forEach((note) => {
