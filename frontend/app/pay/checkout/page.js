@@ -464,7 +464,7 @@ export default function CheckoutPage() {
               <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{cardError}</p>
             ) : null}
 
-            <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12 }}>
+            <p style={{ margin: "8px 0 0", color: "#0f172a", fontSize: 14, fontWeight: 700 }}>
               Payment routing: PayPal for all countries except India. Razorpay card checkout for Indian users currently.
             </p>
             <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
