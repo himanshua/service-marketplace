@@ -300,7 +300,6 @@ export default function ConsultationIntakeAndPay({ offers }) {
   const resolvedPaymentRef = paymentRef || "AT-PENDING";
   const resolvedPriceDisplay = selectedPriceDisplay || selectedOffer?.price || "N/A";
   const resolvedPriceUsd = Number.isFinite(selectedPriceUsd) ? selectedPriceUsd : selectedOffer?.priceUsd || 21;
-  const isValid = Boolean(birthDate && birthPlace.trim() && question.trim());
   const hasCustomPackageOverride = Boolean(selectedPackageTitleOverride || selectedFocus || selectedBudget);
   const isMostAskedSelection =
     selectionContextSource === "home_offer_most_asked" ||
@@ -356,8 +355,27 @@ export default function ConsultationIntakeAndPay({ offers }) {
   )}`;
 
   const handlePay = () => {
-    if (!isValid) {
-      setError("Please enter your question, birth date, and birth place before payment.");
+    const hasBirthDate = Boolean(String(birthDate || "").trim());
+    const hasBirthPlace = Boolean(String(birthPlace || "").trim());
+    const hasQuestion = Boolean(String(question || "").trim());
+
+    if (!hasQuestion) {
+      setError("Please enter your question before payment.");
+      return;
+    }
+
+    if (!hasBirthDate && !hasBirthPlace) {
+      setError("Please enter your birth date and birth place before payment.");
+      return;
+    }
+
+    if (!hasBirthDate) {
+      setError("Please enter your birth date before payment.");
+      return;
+    }
+
+    if (!hasBirthPlace) {
+      setError("Please enter your birth place before payment.");
       return;
     }
     setError("");
