@@ -1,4 +1,5 @@
 import { HomeRow } from "../components/HomeRow";
+import VenusMaturityPlanner from "../components/VenusMaturityPlanner";
 
 const SITE_URL = "https://astro.aheadterra.com";
 
@@ -148,22 +149,24 @@ export default function MarriagePredictionByDobPage() {
         </HomeRow>
 
         {coreRows.map((row) => (
-          <HomeRow
-            key={row.title}
-            leftColWidth={230}
-            minHeight={180}
-            imgSrc={row.image}
-            imgAlt={row.imageAlt}
-            imgStyle={{ height: 145, maxHeight: 145, objectFit: "cover" }}
-            leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Vedic Guidance</span>}
-          >
-            <h2 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 21 }}>{row.title}</h2>
-            <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", lineHeight: 1.7 }}>
-              {row.points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </HomeRow>
+          <div key={row.title}>
+            <HomeRow
+              leftColWidth={230}
+              minHeight={180}
+              imgSrc={row.image}
+              imgAlt={row.imageAlt}
+              imgStyle={{ height: 145, maxHeight: 145, objectFit: "cover" }}
+              leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Vedic Guidance</span>}
+            >
+              <h2 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 21 }}>{row.title}</h2>
+              <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", lineHeight: 1.7 }}>
+                {row.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </HomeRow>
+            {row.title === "Marriage Timing: Venus Maturity Insight" ? <VenusMaturityPlanner /> : null}
+          </div>
         ))}
 
         {faqItems.map((item, index) => (
