@@ -5,6 +5,7 @@ import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
 import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
+import { HomeRow } from "./components/HomeRow";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
@@ -674,6 +675,64 @@ export default async function Home({ searchParams }) {
     { href: "/astro-home", label: "Astrology home for life, career, and money guidance" },
   ];
 
+  const keyJyotishaTopics = [
+    {
+      title: "Marriage and Relationship",
+      imgSrc: "/images/saptam3.jpeg",
+      imgAlt: "Marriage and relationship astrology",
+      description:
+        "Understand marriage timing, compatibility patterns, and decision clarity for long-term relationships.",
+      keywords: [
+        { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage prediction by date of birth" },
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Marriage astrology consultation" },
+      ],
+    },
+    {
+      title: "Career and Promotion Timing",
+      imgSrc: "/images/career.jpg",
+      imgAlt: "Career astrology timing",
+      description:
+        "Get guidance on job changes, promotion periods, and high-probability timing for career decisions.",
+      keywords: [
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Career astrology guidance" },
+        { href: "/services", label: "Promotion timing consultation" },
+      ],
+    },
+    {
+      title: "Money and Business Planning",
+      imgSrc: "/images/reading.jpg",
+      imgAlt: "Finance and business astrology",
+      description:
+        "Assess financial risk windows, business expansion timing, and practical planning strategies.",
+      keywords: [
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Business astrology consultation" },
+        { href: "/services", label: "Finance decision astrology" },
+      ],
+    },
+    {
+      title: "Life Path and Personal Clarity",
+      imgSrc: "/images/astrobhai.JPG",
+      imgAlt: "Life path and clarity astrology",
+      description:
+        "Use focused questions to get clarity on major life direction, purpose, and near-term priorities.",
+      keywords: [
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Life path astrology reading" },
+        { href: "/astro-home", label: "Daily astrology insights" },
+      ],
+    },
+    {
+      title: "Tarot and Quick Decision Support",
+      imgSrc: "/images/First.png",
+      imgAlt: "Tarot quick clarity",
+      description:
+        "When you need fast guidance, tarot-based sessions help with immediate decision support and clarity.",
+      keywords: [
+        { href: "/tarot", label: "Online tarot reading" },
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Quick clarity consultation" },
+      ],
+    },
+  ];
+
   const visibleFaq = [
     {
       q: "How quickly can I get a response after booking?",
@@ -690,6 +749,52 @@ export default async function Home({ searchParams }) {
     {
       q: "Do international clients get support?",
       a: "Yes, services are available worldwide with USD pricing and local-currency estimates for convenience.",
+    },
+  ];
+
+  const popularSearchRows = [
+    {
+      title: "Consultation Starters",
+      imgSrc: "/images/reading.jpg",
+      imgAlt: "Consultation starter topics",
+      links: [
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Online astrology consultation" },
+        { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage prediction by date of birth" },
+      ],
+    },
+    {
+      title: "Love and Relationship",
+      imgSrc: "/images/saptam3.jpeg",
+      imgAlt: "Love and relationship astrology topics",
+      links: [
+        { href: "/tarot", label: "Online tarot reading for love and relationship" },
+        { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
+      ],
+    },
+    {
+      title: "Career and Service Focus",
+      imgSrc: "/images/career.jpg",
+      imgAlt: "Career and service astrology topics",
+      links: [
+        { href: "/services", label: "Best online astrology consultation packages" },
+        { href: "/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology", label: "Career and service house astrology case study" },
+      ],
+    },
+    {
+      title: "Travel and Settlement",
+      imgSrc: "/images/travel11.jpeg",
+      imgAlt: "Travel and settlement guidance",
+      links: [
+        { href: "/travel-home", label: "Travel and foreign settlement guidance" },
+      ],
+    },
+    {
+      title: "Astrology Knowledge Hub",
+      imgSrc: "/images/astrobhai.JPG",
+      imgAlt: "Astrology learning topics",
+      links: [
+        { href: "/astro-home", label: "Astrology home for life, career, and money guidance" },
+      ],
     },
   ];
 
@@ -857,6 +962,57 @@ export default async function Home({ searchParams }) {
             WhatsApp for Quick Help
           </a>
         </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 18px",
+          borderRadius: 14,
+          overflow: "hidden",
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "#ffffff",
+        }}
+      >
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Key Jyotisha Topics</h2>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+            Explore high-intent Jyotisha themes and top keywords people search before booking.
+          </p>
+        </div>
+
+        {keyJyotishaTopics.map((topic) => (
+          <HomeRow
+            key={topic.title}
+            imgSrc={topic.imgSrc}
+            imgAlt={topic.imgAlt}
+            leftColWidth={260}
+            imgStyle={{ height: 220, maxHeight: 220, objectFit: "cover", borderRadius: 10 }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21, lineHeight: 1.3 }}>{topic.title}</h3>
+            <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>{topic.description}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {topic.keywords.map((item) => (
+                <a
+                  key={item.href + item.label}
+                  href={item.href}
+                  style={{
+                    textDecoration: "none",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 999,
+                    padding: "6px 10px",
+                    color: "#1e3a8a",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    background: "#f8fafc",
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </HomeRow>
+        ))}
       </section>
 
       <section
@@ -1159,60 +1315,79 @@ export default async function Home({ searchParams }) {
       <section
         style={{
           margin: "0 0 18px",
-          padding: "14px",
           borderRadius: 14,
-          background:
-            "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%), repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 14px)",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
+          background: "#ffffff",
+          overflow: "hidden",
         }}
       >
-        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
-        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-          Explore high-intent pages people commonly review before booking a consultation.
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
-          {popularSearchLinks.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              style={{
-                textDecoration: "none",
-                border: "1px solid #cbd5e1",
-                borderRadius: 10,
-                padding: "8px 10px",
-                color: "#1e3a8a",
-                fontWeight: 700,
-                fontSize: 13,
-                background: "#f8fafc",
-              }}
-            >
-              {item.label}
-            </a>
-          ))}
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+            Explore high-intent pages people commonly review before booking a consultation.
+          </p>
         </div>
+
+        {popularSearchRows.map((row) => (
+          <HomeRow
+            key={row.title}
+            imgSrc={row.imgSrc}
+            imgAlt={row.imgAlt}
+            leftColWidth={250}
+            imgStyle={{ height: 210, maxHeight: 210, objectFit: "cover", borderRadius: 10 }}
+          >
+            <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 20 }}>{row.title}</h3>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {row.links.map((item) => (
+                <a
+                  key={item.href + item.label}
+                  href={item.href}
+                  style={{
+                    textDecoration: "none",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 999,
+                    padding: "6px 10px",
+                    color: "#1e3a8a",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    background: "#f8fafc",
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </HomeRow>
+        ))}
       </section>
 
       <section
         style={{
           margin: "0 0 20px",
-          padding: "14px",
           borderRadius: 14,
-          background:
-            "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%), repeating-linear-gradient(45deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 12px)",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
+          background: "#ffffff",
+          overflow: "hidden",
         }}
       >
-        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
-        <div style={{ display: "grid", gap: 8 }}>
-          {visibleFaq.map((item) => (
-            <div key={item.q} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#f8fafc" }}>
-              <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
-              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
-            </div>
-          ))}
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
         </div>
+
+        {visibleFaq.map((item, index) => (
+          <HomeRow
+            key={item.q}
+            imgSrc={index % 2 === 0 ? "/images/Ganesha1.JPG" : "/images/reading.jpg"}
+            imgAlt="Frequently asked consultation question"
+            leftColWidth={220}
+            imgStyle={{ height: 170, maxHeight: 170, objectFit: "cover", borderRadius: 10 }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontWeight: 800, fontSize: 18, lineHeight: 1.4 }}>{item.q}</h3>
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.7 }}>{item.a}</p>
+          </HomeRow>
+        ))}
       </section>
 
       <BuildWithUsSection
