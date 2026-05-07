@@ -858,7 +858,7 @@ export default async function Home({ searchParams }) {
               fontFamily: "Noto Sans Devanagari, Mangal, Nirmala UI, serif",
             }}
           >
-            ज्योतिषविद्या
+            ज्योतिष विद्या
           </span>
           )
         </span>
