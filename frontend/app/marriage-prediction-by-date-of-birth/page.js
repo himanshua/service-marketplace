@@ -184,7 +184,7 @@ export default function MarriagePredictionByDobPage() {
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Start Now</strong>}
         >
           <a
-            href="https://astro.aheadterra.com/online-astrology-consultation"
+            href="/pay/checkout"
             style={{
               display: "inline-block",
               textDecoration: "none",
