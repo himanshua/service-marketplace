@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { shareItems } from "./share/data";
 
-const BASE_URL = "https://aheadterra.com";
+const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
   "/15": "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
   "/15-6th-house-ari-bhava-vedic-astrology": "https://astro.aheadterra.com/15-6th-house-ari-bhava-vedic-astrology",
@@ -152,9 +152,9 @@ function readStaticAppRoutes() {
   }
 }
 
-function resolveUrl(pathname) {
+function resolveUrl(pathname, baseOrigin) {
   if (CANONICAL_ROUTE_URLS[pathname]) return CANONICAL_ROUTE_URLS[pathname];
-  return `${BASE_URL}${pathname}`;
+  return `${baseOrigin}${pathname}`;
 }
 
 function toAbsoluteImageUrl(imagePath, pageUrl) {
@@ -191,8 +191,8 @@ function resolveImagesForPath(pathname, pageUrl) {
   return Array.from(imageSet);
 }
 
-function buildEntry(pathname, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
-  const url = resolveUrl(pathname);
+function buildEntry(pathname, baseOrigin, { priority = 0.6, changeFrequency = "weekly", lastModified } = {}) {
+  const url = resolveUrl(pathname, baseOrigin);
   const images = resolveImagesForPath(pathname, url);
 
   return {
@@ -206,11 +206,13 @@ function buildEntry(pathname, { priority = 0.6, changeFrequency = "weekly", last
 
 export default function sitemap() {
   const now = new Date().toISOString();
+  const canonicalOrigin = resolveCanonicalOrigin();
+  const canonicalHost = new URL(canonicalOrigin).host;
 
   const discoveredRoutes = readStaticAppRoutes();
 
   const staticEntries = STATIC_ROUTES.map((route) =>
-    buildEntry(route, {
+    buildEntry(route, canonicalOrigin, {
       priority: route === "/" ? 1.0 : 0.6,
       changeFrequency: route === "/" ? "daily" : "weekly",
       lastModified: now,
@@ -218,7 +220,7 @@ export default function sitemap() {
   );
 
   const rootNumberEntries = readNumberedRoutes("").map((path) =>
-    buildEntry(path, {
+    buildEntry(path, canonicalOrigin, {
       priority: 0.6,
       changeFrequency: "weekly",
       lastModified: now,
@@ -226,7 +228,7 @@ export default function sitemap() {
   );
 
   const tarotPageEntries = readNumberedRoutes("tarot").map((path) =>
-    buildEntry(path, {
+    buildEntry(path, canonicalOrigin, {
       priority: 0.5,
       changeFrequency: "weekly",
       lastModified: now,
@@ -234,7 +236,7 @@ export default function sitemap() {
   );
 
   const discoveredEntries = discoveredRoutes.map((route) =>
-    buildEntry(route, {
+    buildEntry(route, canonicalOrigin, {
       priority: route === "/" ? 1.0 : 0.6,
       changeFrequency: route === "/" ? "daily" : "weekly",
       lastModified: now,
@@ -247,7 +249,13 @@ export default function sitemap() {
     ...rootNumberEntries,
     ...tarotPageEntries,
     // admin/user detail entries intentionally omitted
-  ];
+  ].filter((entry) => {
+    try {
+      return new URL(entry.url).host === canonicalHost;
+    } catch (_error) {
+      return false;
+    }
+  });
 
   const dedupedByUrl = new Map();
   for (const entry of entries) {
@@ -268,4 +276,13 @@ export default function sitemap() {
   }
 
   return Array.from(dedupedByUrl.values());
+}
+
+function resolveCanonicalOrigin() {
+  const raw = process.env.NEXT_PUBLIC_CANONICAL_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_ORIGIN;
+  try {
+    return new URL(raw).origin;
+  } catch (_error) {
+    return DEFAULT_ORIGIN;
+  }
 }
