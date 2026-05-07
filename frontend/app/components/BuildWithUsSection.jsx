@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { HomeRow } from "./HomeRow";
 
 export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, contactPhone }) {
   const [name, setName] = useState("");
@@ -71,19 +72,14 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
         If you want a website like this for your business, or want to connect for partnership, investment, hiring, or promotion opportunities, choose a pathway below and contact us directly.
       </p>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginBottom: 10 }}>
-        {pathways.map((item) => (
-          <article
+      <div style={{ border: "1px solid #dbe4f0", borderRadius: 10, overflow: "hidden", marginBottom: 10 }}>
+        {pathways.map((item, index) => (
+          <HomeRow
             key={item.title}
-            style={{
-              border: "1px solid #bfdbfe",
-              borderRadius: 10,
-              padding: "10px",
-              background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-              boxShadow: "0 6px 16px rgba(15, 23, 42, 0.07)",
-            }}
+            leftColWidth={220}
+            minHeight={130}
+            leftContent={<strong style={{ color: "#1e3a8a", fontSize: 15 }}>{item.title}</strong>}
           >
-            <p style={{ margin: "0 0 4px", color: "#1e3a8a", fontWeight: 800, fontSize: 14 }}>{item.title}</p>
             <p style={{ margin: "0 0 8px", color: "#475569", fontSize: 13, lineHeight: 1.5 }}>{item.desc}</p>
             <a
               href={`${whatsappBaseUrl}?text=${encodeURIComponent(item.waText)}`}
@@ -102,18 +98,14 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
             >
               Discuss on WhatsApp
             </a>
-          </article>
+          </HomeRow>
         ))}
       </div>
 
-      <div
-        style={{
-          border: "1px solid #cbd5e1",
-          borderRadius: 10,
-          padding: "10px",
-          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
-          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.06)",
-        }}
+      <HomeRow
+        leftColWidth={220}
+        minHeight={170}
+        leftContent={<strong style={{ color: "#0f172a", fontSize: 15 }}>Quick Contact Form</strong>}
       >
         <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 15 }}>Quick Contact Form</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
@@ -187,7 +179,7 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
             {contactPhone}
           </a>
         </div>
-      </div>
+      </HomeRow>
     </section>
   );
 }

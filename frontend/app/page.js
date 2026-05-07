@@ -1205,21 +1205,20 @@ export default async function Home({ searchParams }) {
             ))}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+          <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, overflow: "hidden" }}>
             {keyJyotishaTopics.map((topic) => (
-              <div
+              <HomeRow
                 key={topic.title}
-                style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#ffffff" }}
+                imgSrc={topic.imageUrl}
+                imgAlt={topic.imageAlt}
+                leftColWidth={170}
+                minHeight={165}
+                imgStyle={{ height: 120, maxHeight: 120, objectFit: "cover", borderRadius: 8 }}
+                leftContent={
+                  <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>{topic.imageAlt}</span>
+                }
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                  <img
-                    src={topic.imageUrl}
-                    alt={topic.imageAlt}
-                    loading="lazy"
-                    style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover", border: "1px solid #cbd5e1", background: "#f8fafc", flexShrink: 0 }}
-                  />
-                  <p style={{ margin: 0, color: "#0f172a", fontWeight: 800, fontSize: 16, lineHeight: 1.3 }}>{topic.title}</p>
-                </div>
+                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>{topic.title}</p>
                 <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{topic.description}</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {topic.keywords.map((item) => (
@@ -1241,7 +1240,7 @@ export default async function Home({ searchParams }) {
                     </a>
                   ))}
                 </div>
-              </div>
+              </HomeRow>
             ))}
           </div>
         </div>
@@ -1327,26 +1326,28 @@ export default async function Home({ searchParams }) {
           </p>
         </div>
 
-        <div style={{ padding: "12px 14px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
-          {popularSearchLinks.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              style={{
-                textDecoration: "none",
-                border: "1px solid #cbd5e1",
-                borderRadius: 10,
-                padding: "8px 10px",
-                color: "#1e3a8a",
-                fontWeight: 700,
-                fontSize: 13,
-                background: "#f8fafc",
-              }}
-            >
-              {item.label}
-            </a>
-          ))}
-        </div>
+        <HomeRow leftColWidth={200} minHeight={160} leftContent={<strong style={{ color: "#0f172a" }}>Popular Search Topics</strong>}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
+            {popularSearchLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                style={{
+                  textDecoration: "none",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 10,
+                  padding: "8px 10px",
+                  color: "#1e3a8a",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  background: "#f8fafc",
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </HomeRow>
       </section>
 
       <section
@@ -1363,14 +1364,17 @@ export default async function Home({ searchParams }) {
           <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
         </div>
 
-        <div style={{ padding: "12px 14px", display: "grid", gap: 8 }}>
-          {visibleFaq.map((item) => (
-            <div key={item.q} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#f8fafc" }}>
-              <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
-              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
-            </div>
-          ))}
-        </div>
+        {visibleFaq.map((item, idx) => (
+          <HomeRow
+            key={item.q}
+            leftColWidth={200}
+            minHeight={140}
+            leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>{`FAQ ${idx + 1}`}</strong>}
+          >
+            <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
+          </HomeRow>
+        ))}
       </section>
 
       <BuildWithUsSection

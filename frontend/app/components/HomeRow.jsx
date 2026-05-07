@@ -1,8 +1,10 @@
-export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320 }) {
+export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320, minHeight = 250 }) {
   const parsedWidth = Number(leftColWidth);
   const colWidth = Number.isFinite(parsedWidth) && parsedWidth > 0 ? parsedWidth : 320;
+  const parsedMinHeight = Number(minHeight);
+  const rowMinHeight = Number.isFinite(parsedMinHeight) && parsedMinHeight > 0 ? parsedMinHeight : 250;
   return (
-    <div id={id} style={{ display: "flex", borderBottom: "2px solid #bdbdbd", alignItems: "stretch", minHeight: 250 }}>
+    <div id={id} style={{ display: "flex", borderBottom: "2px solid #bdbdbd", alignItems: "stretch", minHeight: rowMinHeight }}>
       <div className="home-image-col" style={{ minWidth: colWidth, maxWidth: colWidth, width: colWidth }}>
         <div
           style={{
