@@ -1258,58 +1258,64 @@ export default async function Home({ searchParams }) {
       <section
         style={{
           margin: "0 0 24px",
-          padding: "18px",
           borderRadius: 16,
-          background:
-            "linear-gradient(135deg, #ffffff 0%, #f4f8ff 68%, #eefbf9 100%), repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.06) 0, rgba(148, 163, 184, 0.06) 1px, transparent 1px, transparent 12px)",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
+          background: "#ffffff",
+          overflow: "hidden",
         }}
       >
-        <h2 style={{ margin: "0 0 8px", fontSize: 20, lineHeight: 1.3 }}>
-          <a
-            href="https://astro.aheadterra.com/online-astrology-consultation"
-            style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 3 }}
-          >
-            Online Astrology Consultation
-          </a>
-        </h2>
-        <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.3 }}>
-          Online Astrology Consultation for Love, Marriage, Career, Finance, and Business Planning
-        </h2>
-        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-          AheadTerra helps you choose the right astrology method for your exact need: Tarot for quick clarity, KP Horary + Numerology for decision-heavy situations, and Vedic deep analysis for long-term planning.
-          If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage guidance, or relationship decision support.
-        </p>
-        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-          If you are specifically looking for relationship timelines, start with
-          {" "}
-          <a href="https://astro.aheadterra.com/marriage-prediction-by-date-of-birth" style={{ color: "#1e40af", fontWeight: 700 }}>
-            marriage prediction by date of birth
-          </a>
-          {" "}
-          for focused guidance.
-        </p>
-        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-          Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates. Start here for
-          {" "}
-          <a href="https://astro.aheadterra.com/online-astrology-consultation" style={{ color: "#1e40af", fontWeight: 700 }}>
-            online astrology consultation
-          </a>
-          .
-        </p>
-        <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
-          Common consultation topics include marriage timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
-        </p>
-        <p style={{ margin: "10px 0 0", color: HOME_THEME.textBody, lineHeight: 1.6 }}>
-          Quick link:{" "}
-          <a
-            href="https://astro.aheadterra.com/online-astrology-consultation"
-            style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2 }}
-          >
-            Online Astrology Consultation
-          </a>
-        </p>
+        <HomeRow
+          imgSrc="/images/reading.jpg"
+          imgAlt="Online astrology consultation"
+          leftColWidth={280}
+          imgStyle={{ height: 250, maxHeight: 250, objectFit: "cover", borderRadius: 10 }}
+        >
+          <h2 style={{ margin: "0 0 8px", fontSize: 20, lineHeight: 1.3 }}>
+            <a
+              href="https://astro.aheadterra.com/online-astrology-consultation"
+              style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 3 }}
+            >
+              Online Astrology Consultation
+            </a>
+          </h2>
+          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.3 }}>
+            Online Astrology Consultation for Love, Marriage, Career, Finance, and Business Planning
+          </h2>
+          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
+            AheadTerra helps you choose the right astrology method for your exact need: Tarot for quick clarity, KP Horary + Numerology for decision-heavy situations, and Vedic deep analysis for long-term planning.
+            If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage guidance, or relationship decision support.
+          </p>
+          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
+            If you are specifically looking for relationship timelines, start with
+            {" "}
+            <a href="https://astro.aheadterra.com/marriage-prediction-by-date-of-birth" style={{ color: "#1e40af", fontWeight: 700 }}>
+              marriage prediction by date of birth
+            </a>
+            {" "}
+            for focused guidance.
+          </p>
+          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
+            Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates. Start here for
+            {" "}
+            <a href="https://astro.aheadterra.com/online-astrology-consultation" style={{ color: "#1e40af", fontWeight: 700 }}>
+              online astrology consultation
+            </a>
+            .
+          </p>
+          <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
+            Common consultation topics include marriage timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
+          </p>
+          <p style={{ margin: "10px 0 0", color: HOME_THEME.textBody, lineHeight: 1.6 }}>
+            Quick link:{" "}
+            <a
+              href="https://astro.aheadterra.com/online-astrology-consultation"
+              style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2 }}
+            >
+              Online Astrology Consultation
+            </a>
+          </p>
+        </HomeRow>
       </section>
 
       <section
