@@ -1,3 +1,5 @@
+import { HomeRow } from "../components/HomeRow";
+
 const SITE_URL = "https://astro.aheadterra.com";
 
 export const metadata = {
@@ -87,67 +89,115 @@ export default function MarriagePredictionByDobPage() {
     ],
   };
 
+  const coreRows = [
+    {
+      title: "What This Page Helps You With",
+      image: "/images/saptam_7th_real.svg",
+      imageAlt: "7th house relationship theme",
+      points: [
+        "Likely timing windows for marriage",
+        "Delay indicators and how to plan around them",
+        "Compatibility focus areas before commitment",
+        "Clear question framework before consultation",
+      ],
+    },
+    {
+      title: "Marriage Timing: Venus Maturity Insight",
+      image: "/images/navam.jpg",
+      imageAlt: "Vedic bhava and timing guidance",
+      points: [
+        "In marriage analysis, Venus is one of the key relationship planets.",
+        "Venus matures from the 24th till the 25th year; around this stage, important relationship developments can happen.",
+        "Some practitioners extend this practical maturity window to around 24 to 27 depending on chart context.",
+        "If natal Venus is strong, one may meet an important partner. If Venus is challenged, this period often brings a major relationship lesson.",
+        "This is also a stage where many people become mature enough for an equal one-to-one relationship.",
+      ],
+    },
+    {
+      title: "How Marriage Prediction Works",
+      image: "/images/12-house.jpg",
+      imageAlt: "12 house style Vedic analysis board",
+      points: [
+        "A focused reading checks relationship houses, dasha periods, and practical timing alignment.",
+        "The goal is clarity and action, not vague statements.",
+        "For best accuracy, keep birth date, exact birth time, and birthplace ready before booking.",
+      ],
+    },
+  ];
+
   return (
-    <main style={{ width: "min(920px, 96vw)", margin: "16px auto 28px", padding: "12px", background: "#ffffff" }}>
+    <main style={{ width: "min(1080px, 96vw)", margin: "16px auto 28px", padding: "12px", background: "#ffffff" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <header style={{ margin: "4px 4px 12px" }}>
-        <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>
-          Marriage Prediction by Date of Birth
-        </h1>
-        <p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.6 }}>
-          Understand marriage timing, compatibility indicators, and practical next steps through focused Vedic astrology guidance.
-        </p>
-      </header>
-
-      <section style={{ border: "1px solid #dbe4f0", borderRadius: 12, padding: "12px", background: "#f8fbff" }}>
-        <h2 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 22 }}>What This Page Helps You With</h2>
-        <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", lineHeight: 1.7 }}>
-          <li>Likely timing windows for marriage</li>
-          <li>Delay indicators and how to plan around them</li>
-          <li>Compatibility focus areas before commitment</li>
-          <li>Clear question framework before consultation</li>
-        </ul>
-      </section>
-
-      <section style={{ marginTop: 14, border: "1px solid #dbe4f0", borderRadius: 12, padding: "12px", background: "#ffffff" }}>
-        <h2 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 21 }}>How Marriage Prediction Works</h2>
-        <p style={{ margin: "0 0 8px", color: "#334155", lineHeight: 1.65 }}>
-          A focused reading checks relationship houses, dasha periods, and practical timing alignment. The goal is clarity and action, not vague statements.
-        </p>
-        <p style={{ margin: 0, color: "#334155", lineHeight: 1.65 }}>
-          For best accuracy, keep birth date, exact birth time, and birthplace ready before booking.
-        </p>
-      </section>
-
-      <section style={{ marginTop: 14, border: "1px solid #dbe4f0", borderRadius: 12, padding: "12px", background: "#ffffff" }}>
-        <h2 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 21 }}>Frequently Asked Questions</h2>
-        <div style={{ display: "grid", gap: 8 }}>
-          {faqItems.map((item) => (
-            <details key={item.question} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px" }}>
-              <summary style={{ cursor: "pointer", fontWeight: 700, color: "#111827" }}>{item.question}</summary>
-              <p style={{ margin: "8px 0 0", color: "#374151", lineHeight: 1.6 }}>{item.answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <section style={{ marginTop: 16, textAlign: "center" }}>
-        <a
-          href="https://astro.aheadterra.com/online-astrology-consultation"
-          style={{
-            display: "inline-block",
-            textDecoration: "none",
-            background: "#1d4ed8",
-            color: "#ffffff",
-            borderRadius: 10,
-            padding: "10px 14px",
-            fontWeight: 800,
-          }}
+      <section style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
+        <HomeRow
+          leftColWidth={230}
+          minHeight={170}
+          imgSrc="/images/saptam.jpg"
+          imgAlt="Marriage prediction by date of birth"
+          imgStyle={{ height: 140, maxHeight: 140, objectFit: "cover" }}
+          leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Marriage Forecast</span>}
         >
-          Start Marriage Consultation Booking
-        </a>
+          <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>
+            Marriage Prediction by Date of Birth
+          </h1>
+          <p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.6 }}>
+            Understand marriage timing, compatibility indicators, and practical next steps through focused Vedic astrology guidance.
+          </p>
+        </HomeRow>
+
+        {coreRows.map((row) => (
+          <HomeRow
+            key={row.title}
+            leftColWidth={230}
+            minHeight={180}
+            imgSrc={row.image}
+            imgAlt={row.imageAlt}
+            imgStyle={{ height: 145, maxHeight: 145, objectFit: "cover" }}
+            leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Vedic Guidance</span>}
+          >
+            <h2 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 21 }}>{row.title}</h2>
+            <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", lineHeight: 1.7 }}>
+              {row.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </HomeRow>
+        ))}
+
+        {faqItems.map((item, index) => (
+          <HomeRow
+            key={item.question}
+            leftColWidth={230}
+            minHeight={145}
+            leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>{`FAQ ${index + 1}`}</strong>}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 18 }}>{item.question}</h3>
+            <p style={{ margin: 0, color: "#374151", lineHeight: 1.6 }}>{item.answer}</p>
+          </HomeRow>
+        ))}
+
+        <HomeRow
+          leftColWidth={230}
+          minHeight={130}
+          leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Start Now</strong>}
+        >
+          <a
+            href="https://astro.aheadterra.com/online-astrology-consultation"
+            style={{
+              display: "inline-block",
+              textDecoration: "none",
+              background: "#1d4ed8",
+              color: "#ffffff",
+              borderRadius: 10,
+              padding: "10px 14px",
+              fontWeight: 800,
+            }}
+          >
+            Start Marriage Consultation Booking
+          </a>
+        </HomeRow>
       </section>
     </main>
   );
