@@ -100,12 +100,8 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
   return (
     <article
       style={{
-        backgroundColor: "#fffbeb",
-        backgroundImage: "url('/images/wiki/home_bg_peacock_feathers1.jpg')",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        border: "2px solid #fcd34d",
+        backgroundColor: "#ffffff",
+        border: "1px solid #ddd6fe",
         borderRadius: 12,
         padding: 10,
         boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
@@ -119,7 +115,7 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
         style={{
           display: "inline-block",
           marginBottom: 8,
-          background: "#b45309",
+          background: "#6d28d9",
           color: "#fff",
           fontWeight: 800,
           fontSize: 12,
@@ -135,7 +131,7 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
           borderRadius: 10,
           overflow: "hidden",
           marginBottom: 10,
-          border: "1px solid #fcd34d",
+          border: "1px solid #ddd6fe",
         }}
       >
         <img
@@ -161,16 +157,16 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
       </div>
       <div style={{ minHeight: 165 }}>
         <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 16 }}>MAKE YOUR OWN PACKAGE</h3>
-        <p style={{ margin: "0 0 6px", color: "#92400e", fontWeight: 800, fontSize: 13 }}>
+        <p style={{ margin: "0 0 6px", color: "#6d28d9", fontWeight: 800, fontSize: 13 }}>
           Select budget + focus yourself.
         </p>
         <div style={{ display: "grid", gap: 6, gridTemplateColumns: "1fr" }}>
           <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ color: "#7c2d12", fontWeight: 700, fontSize: 12 }}>Budget</span>
+            <span style={{ color: "#4c1d95", fontWeight: 700, fontSize: 12 }}>Budget</span>
             <select
               value={selectedBudgetKey}
               onChange={(event) => setSelectedBudgetKey(event.target.value)}
-              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
+              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #c4b5fd", fontSize: 12 }}
             >
               <option value="" disabled>
                 Select budget
@@ -183,11 +179,11 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
             </select>
           </label>
           <label style={{ display: "grid", gap: 4 }}>
-            <span style={{ color: "#7c2d12", fontWeight: 700, fontSize: 12 }}>Focus</span>
+            <span style={{ color: "#4c1d95", fontWeight: 700, fontSize: 12 }}>Focus</span>
             <select
               value={selectedFocusKey}
               onChange={(event) => setSelectedFocusKey(event.target.value)}
-              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #fcd34d", fontSize: 12 }}
+              style={{ padding: "7px 8px", borderRadius: 8, border: "1px solid #c4b5fd", fontSize: 12 }}
             >
               <option value="" disabled>
                 Select focus
@@ -209,7 +205,7 @@ export default function SuggestYourPackageCard({ currency = "USD", usdToCurrency
           border: "none",
           display: "inline-block",
           textDecoration: "none",
-          background: canChoosePackage ? "#b45309" : "#cbd5e1",
+          background: canChoosePackage ? "#6d28d9" : "#cbd5e1",
           color: "#fff",
           fontWeight: 800,
           fontSize: 13,
