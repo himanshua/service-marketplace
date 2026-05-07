@@ -353,6 +353,9 @@ export default function OnlineAstrologyConsultationPage() {
           Explore modern and practical astrology guidance for the areas that matter most in day-to-day life.
         </p>
         <div style={{ display: "grid", gap: 8 }}>
+          <a href="/marriage-prediction-by-date-of-birth" style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}>
+            Marriage Prediction by Date of Birth
+          </a>
           <a href="/services" style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "underline" }}>
             Career and Business Astrology Guidance
           </a>

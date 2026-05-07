@@ -665,6 +665,7 @@ export default async function Home({ searchParams }) {
 
   const popularSearchLinks = [
     { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Online astrology consultation" },
+    { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage prediction by date of birth" },
     { href: "/tarot", label: "Online tarot reading for love and relationship" },
     { href: "/services", label: "Best online astrology consultation packages" },
     { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
@@ -1123,6 +1124,15 @@ export default async function Home({ searchParams }) {
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
           AheadTerra helps you choose the right astrology method for your exact need: Tarot for quick clarity, KP Horary + Numerology for decision-heavy situations, and Vedic deep analysis for long-term planning.
           If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage guidance, or relationship decision support.
+        </p>
+        <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
+          If you are specifically looking for relationship timelines, start with
+          {" "}
+          <a href="https://astro.aheadterra.com/marriage-prediction-by-date-of-birth" style={{ color: "#1e40af", fontWeight: 700 }}>
+            marriage prediction by date of birth
+          </a>
+          {" "}
+          for focused guidance.
         </p>
         <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
           Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates. Start here for
