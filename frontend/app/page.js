@@ -769,7 +769,21 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1 style={{ margin: "0 0 2px", color: "#fef3c7", fontSize: 18, lineHeight: 1.15, letterSpacing: 0.02, textShadow: "0 2px 10px rgba(120, 53, 15, 0.55)" }}>
+      <h1
+        style={{
+          margin: "0 0 6px",
+          color: "#f8fafc",
+          fontSize: 18,
+          lineHeight: 1.2,
+          letterSpacing: 0.02,
+          background: "linear-gradient(120deg, rgba(6, 20, 36, 0.96) 0%, rgba(11, 40, 62, 0.95) 100%)",
+          border: "1px solid rgba(125, 211, 252, 0.36)",
+          borderRadius: 12,
+          padding: "8px 10px",
+          boxShadow: "0 10px 22px rgba(2, 6, 23, 0.24)",
+          textShadow: "0 1px 6px rgba(2, 6, 23, 0.45)",
+        }}
+      >
         Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a consultation package or request a custom one.
       </h1>
 
