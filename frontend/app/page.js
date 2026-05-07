@@ -678,7 +678,7 @@ export default async function Home({ searchParams }) {
   const keyJyotishaTopics = [
     {
       title: "Marriage and Relationship",
-      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Wedding_rings.jpg/320px-Wedding_rings.jpg",
+      imageUrl: "/images/saptam_7th_real.svg",
       imageAlt: "Wedding rings",
       description:
         "Understand marriage timing, compatibility patterns, and decision clarity for long-term relationships.",
@@ -689,7 +689,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Career and Promotion Timing",
-      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Empty_office.jpg/320px-Empty_office.jpg",
+      imageUrl: "/images/career.jpg",
       imageAlt: "Professional office workspace",
       description:
         "Get guidance on job changes, promotion periods, and high-probability timing for career decisions.",
@@ -700,7 +700,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Money and Business Planning",
-      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Us_dollar_banknotes.jpg/320px-Us_dollar_banknotes.jpg",
+      imageUrl: "/images/UPI.jpg",
       imageAlt: "Money and finance planning",
       description:
         "Assess financial risk windows, business expansion timing, and practical planning strategies.",
@@ -711,7 +711,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Life Path and Personal Clarity",
-      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Night_sky_milky_way.jpg/320px-Night_sky_milky_way.jpg",
+      imageUrl: "/images/Destiny.jpg",
       imageAlt: "Night sky and life path reflection",
       description:
         "Use focused questions to get clarity on major life direction, purpose, and near-term priorities.",
@@ -722,7 +722,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Tarot and Quick Decision Support",
-      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Tarot_cards.jpg/320px-Tarot_cards.jpg",
+      imageUrl: "/images/tarot.jpg",
       imageAlt: "Tarot cards",
       description:
         "When you need fast guidance, tarot-based sessions help with immediate decision support and clarity.",
