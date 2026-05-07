@@ -771,17 +771,12 @@ export default async function Home({ searchParams }) {
       />
       <h1
         style={{
-          margin: "0 0 6px",
-          color: "#f8fafc",
-          fontSize: 18,
-          lineHeight: 1.2,
+          margin: "0 0 8px",
+          color: "#0f172a",
+          fontSize: 20,
+          lineHeight: 1.25,
           letterSpacing: 0.02,
-          background: "linear-gradient(120deg, rgba(6, 20, 36, 0.96) 0%, rgba(11, 40, 62, 0.95) 100%)",
-          border: "1px solid rgba(125, 211, 252, 0.36)",
-          borderRadius: 12,
-          padding: "8px 10px",
-          boxShadow: "0 10px 22px rgba(2, 6, 23, 0.24)",
-          textShadow: "0 1px 6px rgba(2, 6, 23, 0.45)",
+          textShadow: "none",
         }}
       >
         Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a consultation package or request a custom one.
@@ -790,12 +785,12 @@ export default async function Home({ searchParams }) {
       <section
         style={{
           margin: "6px 0 10px",
-          padding: "10px",
-          borderRadius: 14,
+          padding: "12px",
+          borderRadius: 16,
           background:
-            "linear-gradient(120deg, rgba(12, 36, 56, 0.96) 0%, rgba(18, 63, 80, 0.95) 48%, rgba(24, 81, 95, 0.95) 100%), radial-gradient(circle at 16% 16%, rgba(125, 211, 252, 0.2) 0%, rgba(125, 211, 252, 0) 36%)",
-          border: "1px solid rgba(125, 211, 252, 0.34)",
-          boxShadow: "0 16px 34px rgba(2, 6, 23, 0.24)",
+            "linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.96) 54%, rgba(232, 250, 245, 0.94) 100%)",
+          border: "1px solid rgba(148, 163, 184, 0.34)",
+          boxShadow: "0 12px 26px rgba(15, 23, 42, 0.12)",
         }}
       >
         <div
@@ -809,10 +804,10 @@ export default async function Home({ searchParams }) {
             paddingBottom: 2,
           }}
         >
-          <span style={{ color: "#e2f1ff", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
+          <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.5, flex: "1 1 100%" }}>
             <a
               href="https://astro.aheadterra.com/online-astrology-consultation"
-              style={{ color: "#93c5fd", textDecoration: "underline", textUnderlineOffset: 2 }}
+              style={{ color: "#1d4ed8", textDecoration: "underline", textUnderlineOffset: 2 }}
             >
               Online Astrology Consultation
             </a>
@@ -825,12 +820,12 @@ export default async function Home({ searchParams }) {
               display: "inline-flex",
               justifyContent: "center",
               textDecoration: "none",
-              background: "#2563eb",
+              background: "#0f172a",
               color: "#fff",
               fontWeight: 800,
               fontSize: 12,
-              padding: "7px 10px",
-              borderRadius: 8,
+              padding: "8px 12px",
+              borderRadius: 10,
               flex: "1 1 190px",
             }}
           >
@@ -848,8 +843,8 @@ export default async function Home({ searchParams }) {
               color: "#fff",
               fontWeight: 800,
               fontSize: 12,
-              padding: "7px 10px",
-              borderRadius: 8,
+              padding: "8px 12px",
+              borderRadius: 10,
               flex: "1 1 210px",
             }}
           >
