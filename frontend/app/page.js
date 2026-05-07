@@ -490,8 +490,8 @@ export default async function Home({ searchParams }) {
     cta: "Book Vedic Deep Reading",
     messageTemplate: "Hi, I want to book the Vedic Astrology Deep Blueprint Reading",
       source: "home_offer_marriage_timing",
-      image: "/images/astro/candle-chart.jpg",
-    imageAlt: "Candle-lit natal chart and divination setup",
+      image: "/images/wiki/navagraha_pooja.jpg",
+    imageAlt: "Navagraha pooja setup for Vedic astrology guidance",
     },
   ];
 
