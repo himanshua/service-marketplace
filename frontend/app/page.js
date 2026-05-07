@@ -741,6 +741,81 @@ export default async function Home({ searchParams }) {
     { href: "/case-study/mahatma-gandhi-sixth-house-case-study-vedic-astrology", label: "Writers and Publication" },
   ];
 
+  const jyotishaTopicRows = [
+    {
+      title: "Jyotisha Topics",
+      subtitle: "Structured learning map for core Jyotishavidya topics.",
+      href: "/astro-home",
+      linkLabel: "Open Jyotisha Home",
+      imageUrl: "/images/jyotisha-topics.jpg",
+      imageAlt: "Jyotisha study topics",
+    },
+    {
+      title: "9 Graha = 7 classical planets plus Rahu-Ketu",
+      subtitle: "Planetary influence model used in practical Vedic consultation flow.",
+      href: "https://astro.aheadterra.com/online-astrology-consultation",
+      linkLabel: "See 9-graha consultation flow",
+      imageUrl: "/images/9-planets.png",
+      imageAlt: "9 graha and planetary system",
+    },
+    {
+      title: "12 Rashi = 12 zodiacal signs",
+      subtitle: "Rashi-based interpretation in relation to graha and bhava outcomes.",
+      href: "/services",
+      linkLabel: "Explore rashi-based services",
+      imageUrl: "/images/nakshatra-wheel.png",
+      imageAlt: "12 rashi wheel",
+    },
+    {
+      title: "12 Bhava = 12 houses",
+      subtitle: "Bhava framework for life domains such as marriage, career, and dharma.",
+      href: "/16-7th-house-marriage-vedic-astrology",
+      linkLabel: "Open Bhava guide pages",
+      imageUrl: "/images/saptam.jpg",
+      imageAlt: "12 bhava house framework",
+    },
+    {
+      title: "Names of the 12 houses in Sanskrit and English",
+      subtitle: "Understand house naming context used in readings and reports.",
+      href: "/15-6th-house-ari-bhava-vedic-astrology",
+      linkLabel: "Learn bhava naming context",
+      imageUrl: "/images/ari.jpg",
+      imageAlt: "Sanskrit and English bhava naming",
+    },
+    {
+      title: "27 Nakshatra = lunar constellations",
+      subtitle: "Nakshatra-level refinement for timing and psycho-emotional patterning.",
+      href: "/17",
+      linkLabel: "Open Nakshatra page",
+      imageUrl: "/images/pushya.jpg",
+      imageAlt: "27 nakshatra constellation mapping",
+    },
+    {
+      title: "Chandra in 27 Nakshatra",
+      subtitle: "Moon placement focus for relationship behavior and mind-pattern timing.",
+      href: "/17",
+      linkLabel: "See Chandra-Nakshatra focus",
+      imageUrl: "/images/pushya.jpg",
+      imageAlt: "Chandra in nakshatra analysis",
+    },
+    {
+      title: "Chakra",
+      subtitle: "Layered cycle perspective in practical Jyotisha analysis and guidance.",
+      href: "/19",
+      linkLabel: "Open Navam Bhava and chakra-linked context",
+      imageUrl: "/images/navam.jpg",
+      imageAlt: "Chakra and cyclic interpretation",
+    },
+    {
+      title: "Vimshottari Dasha Timeline",
+      subtitle: "Timeline logic for period-based events, decisions, and relationship milestones.",
+      href: "/16-7th-house-marriage-vedic-astrology",
+      linkLabel: "See dasha timing usage",
+      imageUrl: "/images/saptam1.jpeg",
+      imageAlt: "Vimshottari dasha timing timeline",
+    },
+  ];
+
   const visibleFaq = [
     {
       q: "How quickly can I get a response after booking?",
@@ -1319,6 +1394,55 @@ export default async function Home({ searchParams }) {
             </a>
           </p>
         </HomeRow>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 18px",
+          borderRadius: 14,
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "#ffffff",
+          overflow: "hidden",
+        }}
+      >
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Jyotisha Topics</h2>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+            Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages.
+          </p>
+        </div>
+
+        {jyotishaTopicRows.map((topic) => (
+          <HomeRow
+            key={topic.title}
+            imgSrc={topic.imageUrl}
+            imgAlt={topic.imageAlt}
+            leftColWidth={240}
+            minHeight={160}
+            imgStyle={{ height: 130, maxHeight: 130, objectFit: "cover", borderRadius: 8 }}
+            leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>}
+          >
+            <p style={{ margin: "0 0 5px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>{topic.title}</p>
+            <p style={{ margin: "0 0 9px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.6 }}>{topic.subtitle}</p>
+            <a
+              href={topic.href}
+              style={{
+                display: "inline-block",
+                textDecoration: "none",
+                border: "1px solid #cbd5e1",
+                borderRadius: 999,
+                padding: "6px 10px",
+                color: "#1e3a8a",
+                fontWeight: 700,
+                fontSize: 12,
+                background: "#f8fafc",
+              }}
+            >
+              {topic.linkLabel}
+            </a>
+          </HomeRow>
+        ))}
       </section>
 
       <section
