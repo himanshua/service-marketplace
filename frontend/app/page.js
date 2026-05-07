@@ -842,13 +842,25 @@ export default async function Home({ searchParams }) {
           margin: "0 0 10px",
           color: "#0f172a",
           fontSize: 22,
-          lineHeight: 1.2,
+          lineHeight: 1.3,
           letterSpacing: 0.01,
           textShadow: "none",
         }}
       >
         <span style={{ display: "block", fontWeight: 810 }}>
-          Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या)
+          Welcome to AheadTerra Jyotishavidya ({" "}
+          <span
+            style={{
+              display: "inline-block",
+              fontSize: "0.78em",
+              fontWeight: 650,
+              lineHeight: 1.45,
+              fontFamily: "Noto Sans Devanagari, Mangal, Nirmala UI, serif",
+            }}
+          >
+            ज्योतिषविद्या
+          </span>
+          )
         </span>
         <span style={{ display: "block", marginTop: 4, color: "#334155", fontSize: 15, fontWeight: 700 }}>
           Choose a consultation package or request a custom path for your question.
