@@ -139,6 +139,22 @@ export default function NineGrahaPage() {
       <section style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
         <HomeRow
           leftColWidth={240}
+          minHeight={180}
+          imgSrc="/images/9-planets.png"
+          imgAlt="9 graha beej mantra"
+          imgStyle={{ height: 150, maxHeight: 150, objectFit: "contain" }}
+          leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>9 Graha Beej Mantra</strong>}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#111827", fontSize: 24, lineHeight: 1.2 }}>9 Graha Beej Mantra</h2>
+          <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
+            Aum Hreem Hraum Suryayeh Namah, Aum Hreem Shreem Chandraya Namah, Aum Eim Hreem Shreem Mangalayeh Namah, Aum Aim Streem Bam Budhayeh Namah,
+            Aum Hreem Brahm Brihaspatayeh Namah, Aum Hreem Shreem Shukrayeh Namah, Aum Hreem Shreem Sam Sanneshcharayeh Namah, Aum Eim Hreem Rahuvey Namah,
+            Aum Eim Hreem Ketuvey Namah.
+          </p>
+        </HomeRow>
+
+        <HomeRow
+          leftColWidth={240}
           minHeight={190}
           imgSrc="/images/9-planets.png"
           imgAlt="9 graha in jyotisha"
