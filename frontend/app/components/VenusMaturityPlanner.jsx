@@ -136,7 +136,7 @@ export default function VenusMaturityPlanner() {
               fontSize: 13,
             }}
           >
-            Go To Booking Home
+            View Packages on AheadTerra Home
           </a>
         </div>
       }
@@ -155,6 +155,23 @@ export default function VenusMaturityPlanner() {
             ))}
           </ul>
           <p style={{ margin: 0, color: "#1d4ed8", fontWeight: 700 }}>{reading.years}</p>
+          <a
+            href="https://aheadterra.com/"
+            style={{
+              marginTop: 4,
+              display: "inline-block",
+              width: "fit-content",
+              textDecoration: "none",
+              background: "#0f766e",
+              color: "#ffffff",
+              borderRadius: 10,
+              padding: "10px 14px",
+              fontWeight: 800,
+              fontSize: 13,
+            }}
+          >
+            Start Marriage Consultation Booking
+          </a>
         </div>
       )}
     </HomeRow>
