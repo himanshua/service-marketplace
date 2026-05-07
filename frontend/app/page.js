@@ -1413,36 +1413,46 @@ export default async function Home({ searchParams }) {
           </p>
         </div>
 
-        {jyotishaTopicRows.map((topic) => (
-          <HomeRow
-            key={topic.title}
-            imgSrc={topic.imageUrl}
-            imgAlt={topic.imageAlt}
-            leftColWidth={240}
-            minHeight={160}
-            imgStyle={{ height: 130, maxHeight: 130, objectFit: "cover", borderRadius: 8 }}
-            leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>}
-          >
-            <p style={{ margin: "0 0 5px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>{topic.title}</p>
-            <p style={{ margin: "0 0 9px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.6 }}>{topic.subtitle}</p>
-            <a
-              href={topic.href}
-              style={{
-                display: "inline-block",
-                textDecoration: "none",
-                border: "1px solid #cbd5e1",
-                borderRadius: 999,
-                padding: "6px 10px",
-                color: "#1e3a8a",
-                fontWeight: 700,
-                fontSize: 12,
-                background: "#f8fafc",
-              }}
-            >
-              {topic.linkLabel}
-            </a>
-          </HomeRow>
-        ))}
+        <HomeRow
+          imgSrc="/images/jyotisha-topics.jpg"
+          imgAlt="Jyotisha study topics"
+          leftColWidth={240}
+          minHeight={230}
+          imgStyle={{ height: 190, maxHeight: 190, objectFit: "cover", borderRadius: 8 }}
+          leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>}
+        >
+          <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>Jyotisha Topics</p>
+          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.6 }}>
+            Structured learning map for core Jyotishavidya topics with direct links.
+          </p>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 8 }}>
+            {jyotishaTopicRows.map((topic) => (
+              <div key={topic.title} style={{ border: "1px solid #dbe4f0", borderRadius: 10, padding: "8px 9px", background: "#f8fbff" }}>
+                <p style={{ margin: "0 0 4px", color: "#475569", fontSize: 11, fontWeight: 700 }}>Jyotisha Topic</p>
+                <p style={{ margin: "0 0 4px", color: "#334155", fontSize: 11 }}>{topic.imageAlt}</p>
+                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{topic.title}</p>
+                <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>{topic.subtitle}</p>
+                <a
+                  href={topic.href}
+                  style={{
+                    display: "inline-block",
+                    textDecoration: "none",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 999,
+                    padding: "5px 9px",
+                    color: "#1e3a8a",
+                    fontWeight: 700,
+                    fontSize: 11,
+                    background: "#ffffff",
+                  }}
+                >
+                  {topic.linkLabel}
+                </a>
+              </div>
+            ))}
+          </div>
+        </HomeRow>
       </section>
 
       <section
