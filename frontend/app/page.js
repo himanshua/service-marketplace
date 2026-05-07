@@ -966,57 +966,6 @@ export default async function Home({ searchParams }) {
 
       <section
         style={{
-          margin: "0 0 18px",
-          borderRadius: 14,
-          overflow: "hidden",
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "#ffffff",
-        }}
-      >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
-          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Key Jyotisha Topics</h2>
-          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-            Explore high-intent Jyotisha themes and top keywords people search before booking.
-          </p>
-        </div>
-
-        {keyJyotishaTopics.map((topic) => (
-          <HomeRow
-            key={topic.title}
-            imgSrc={topic.imgSrc}
-            imgAlt={topic.imgAlt}
-            leftColWidth={260}
-            imgStyle={{ height: 220, maxHeight: 220, objectFit: "cover", borderRadius: 10 }}
-          >
-            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21, lineHeight: 1.3 }}>{topic.title}</h3>
-            <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>{topic.description}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {topic.keywords.map((item) => (
-                <a
-                  key={item.href + item.label}
-                  href={item.href}
-                  style={{
-                    textDecoration: "none",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 999,
-                    padding: "6px 10px",
-                    color: "#1e3a8a",
-                    fontWeight: 700,
-                    fontSize: 13,
-                    background: "#f8fafc",
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-          </HomeRow>
-        ))}
-      </section>
-
-      <section
-        style={{
           margin: "10px 0 20px",
           padding: "12px",
           borderRadius: 16,
@@ -1253,6 +1202,57 @@ export default async function Home({ searchParams }) {
             Claim {discountUsd} Off (~{discountAmount})
           </a>
         </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 18px",
+          borderRadius: 14,
+          overflow: "hidden",
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "#ffffff",
+        }}
+      >
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Key Jyotisha Topics</h2>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+            Explore high-intent Jyotisha themes and top keywords people search before booking.
+          </p>
+        </div>
+
+        {keyJyotishaTopics.map((topic) => (
+          <HomeRow
+            key={topic.title}
+            imgSrc={topic.imgSrc}
+            imgAlt={topic.imgAlt}
+            leftColWidth={260}
+            imgStyle={{ height: 220, maxHeight: 220, objectFit: "cover", borderRadius: 10 }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21, lineHeight: 1.3 }}>{topic.title}</h3>
+            <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>{topic.description}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {topic.keywords.map((item) => (
+                <a
+                  key={item.href + item.label}
+                  href={item.href}
+                  style={{
+                    textDecoration: "none",
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 999,
+                    padding: "6px 10px",
+                    color: "#1e3a8a",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    background: "#f8fafc",
+                  }}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
+          </HomeRow>
+        ))}
       </section>
 
       <section
