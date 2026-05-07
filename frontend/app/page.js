@@ -771,15 +771,20 @@ export default async function Home({ searchParams }) {
       />
       <h1
         style={{
-          margin: "0 0 8px",
+          margin: "0 0 10px",
           color: "#0f172a",
-          fontSize: 20,
-          lineHeight: 1.25,
-          letterSpacing: 0.02,
+          fontSize: 22,
+          lineHeight: 1.2,
+          letterSpacing: 0.01,
           textShadow: "none",
         }}
       >
-        Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या): choose a consultation package or request a custom one.
+        <span style={{ display: "block", fontWeight: 900 }}>
+          Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या)
+        </span>
+        <span style={{ display: "block", marginTop: 4, color: "#334155", fontSize: 15, fontWeight: 700 }}>
+          Choose a consultation package or request a custom path for your question.
+        </span>
       </h1>
 
       <section
