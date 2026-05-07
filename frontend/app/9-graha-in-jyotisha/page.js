@@ -2,6 +2,8 @@ import { HomeRow } from "../components/HomeRow";
 
 const SITE_URL = "https://astro.aheadterra.com";
 const PAGE_PATH = "/9-graha-in-jyotisha";
+const PAGE_URL = `${SITE_URL}${PAGE_PATH}`;
+const OG_IMAGE = "/images/9-planets.png";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -10,7 +12,11 @@ export const metadata = {
     "Learn 9 Graha in Jyotisha: Surya, Chandra, Mangala, Budha, Guru, Shukra, Shani, Rahu, and Ketu. Understand practical use for marriage, career, and wealth decisions.",
   keywords: [
     "9 graha in jyotisha",
+    "jyotisha topics",
     "navagraha meaning",
+    "surya chandra mangala budha guru shukra shani rahu ketu",
+    "graha and bhava analysis",
+    "vimshottari dasha and graha timing",
     "rahu ketu in vedic astrology",
     "shukra venus marriage timing",
     "shani career timing",
@@ -27,54 +33,109 @@ export const metadata = {
     title: "9 Graha in Jyotisha | AheadTerra",
     description:
       "Practical 9 Graha guide for marriage, relationship, career, and finance timing in Jyotishavidya.",
-    url: `${SITE_URL}${PAGE_PATH}`,
+    url: PAGE_URL,
     type: "article",
     siteName: "AheadTerra",
+    images: [
+      {
+        url: OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: "9 Graha in Jyotisha",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "9 Graha in Jyotisha | AheadTerra",
+    description: "Understand Navagraha meaning with practical links to marriage, career, and timing pages.",
+    images: [OG_IMAGE],
   },
 };
 
 export default function NineGrahaPage() {
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
+      { "@type": "ListItem", position: 2, name: "9 Graha in Jyotisha", item: PAGE_URL },
+    ],
+  };
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: "9 Graha in Jyotisha",
+    description:
+      "Learn Surya, Chandra, Mangala, Budha, Guru, Shukra, Shani, Rahu, and Ketu with practical Jyotisha application.",
+    mainEntityOfPage: PAGE_URL,
+    image: [`${SITE_URL}${OG_IMAGE}`],
+    author: { "@type": "Person", name: "Himanshu Tiwari" },
+    publisher: { "@type": "Organization", name: "AheadTerra" },
+  };
+
   const grahaRows = [
     {
       title: "Surya (Sun)",
       meaning: "Authority, vitality, ego-direction, father principle, leadership clarity.",
+      href: "/20",
+      linkLabel: "Relevant page: Dasham Bhava (career and karma)",
     },
     {
       title: "Chandra (Moon)",
       meaning: "Mind, emotional rhythm, nurturing behavior, daily psychological stability.",
+      href: "/17",
+      linkLabel: "Relevant page: Chandra and Nakshatra focus",
     },
     {
       title: "Mangala (Mars)",
       meaning: "Action energy, courage, conflict style, initiative and execution force.",
+      href: "/15-6th-house-ari-bhava-vedic-astrology",
+      linkLabel: "Relevant page: Ari Bhava (effort, challenge, overcoming)",
     },
     {
       title: "Budha (Mercury)",
       meaning: "Communication, learning, trade, analysis, and decision intelligence.",
+      href: "/services",
+      linkLabel: "Relevant page: practical consultation services",
     },
     {
       title: "Guru (Jupiter)",
       meaning: "Wisdom, expansion, dharma guidance, ethics, and blessings in growth.",
+      href: "/19",
+      linkLabel: "Relevant page: Navam Bhava (dharma and fortune)",
     },
     {
       title: "Shukra (Venus)",
       meaning: "Relationship quality, attraction, comfort, aesthetics, and marriage dynamics.",
+      href: "/marriage-prediction-by-date-of-birth",
+      linkLabel: "Relevant page: marriage prediction and Venus maturity",
     },
     {
       title: "Shani (Saturn)",
       meaning: "Responsibility, karmic pressure, maturity, discipline, and time-bound outcomes.",
+      href: "/20",
+      linkLabel: "Relevant page: career timing and karmic structure",
     },
     {
       title: "Rahu",
       meaning: "Amplification, obsession, unconventional desire, sudden worldly acceleration.",
+      href: "/16-7th-house-marriage-vedic-astrology",
+      linkLabel: "Relevant page: Rahu-Ketu relationship triggers",
     },
     {
       title: "Ketu",
       meaning: "Detachment, spiritualization, past-pattern release, and internalization.",
+      href: "/16-7th-house-marriage-vedic-astrology",
+      linkLabel: "Relevant page: Ketu timing context in relationships",
     },
   ];
 
   return (
     <main style={{ width: "min(1080px, 96vw)", margin: "16px auto 28px", padding: "12px", background: "#ffffff" }}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <section style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
         <HomeRow
           leftColWidth={240}
@@ -95,8 +156,15 @@ export default function NineGrahaPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 8 }}>
             {grahaRows.map((row) => (
               <div key={row.title} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 9px", background: "#f8fbff" }}>
-                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{row.title}</p>
+                <p style={{ margin: "0 0 4px", fontWeight: 800, fontSize: 14 }}>
+                  <a href={row.href} style={{ color: "#0f172a", textDecoration: "underline", textUnderlineOffset: 2 }}>
+                    {row.title}
+                  </a>
+                </p>
                 <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.55 }}>{row.meaning}</p>
+                <a href={row.href} style={{ display: "inline-block", marginTop: 6, color: "#1e40af", fontWeight: 700, fontSize: 11 }}>
+                  {row.linkLabel}
+                </a>
               </div>
             ))}
           </div>
