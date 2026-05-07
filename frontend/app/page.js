@@ -779,9 +779,9 @@ export default async function Home({ searchParams }) {
           padding: "10px",
           borderRadius: 14,
           background:
-            "linear-gradient(120deg, rgba(255, 251, 235, 0.95) 0%, rgba(254, 243, 199, 0.9) 48%, rgba(236, 253, 245, 0.92) 100%), repeating-linear-gradient(135deg, rgba(180, 83, 9, 0.08) 0, rgba(180, 83, 9, 0.08) 1px, transparent 1px, transparent 9px)",
-          border: "1px solid rgba(217, 119, 6, 0.35)",
-          boxShadow: "0 14px 28px rgba(15, 23, 42, 0.08)",
+            "linear-gradient(120deg, rgba(12, 36, 56, 0.96) 0%, rgba(18, 63, 80, 0.95) 48%, rgba(24, 81, 95, 0.95) 100%), radial-gradient(circle at 16% 16%, rgba(125, 211, 252, 0.2) 0%, rgba(125, 211, 252, 0) 36%)",
+          border: "1px solid rgba(125, 211, 252, 0.34)",
+          boxShadow: "0 16px 34px rgba(2, 6, 23, 0.24)",
         }}
       >
         <div
@@ -795,10 +795,10 @@ export default async function Home({ searchParams }) {
             paddingBottom: 2,
           }}
         >
-          <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
+          <span style={{ color: "#e2f1ff", fontWeight: 800, fontSize: 14, lineHeight: 1.45, flex: "1 1 100%" }}>
             <a
               href="https://astro.aheadterra.com/online-astrology-consultation"
-              style={{ color: "#1e40af", textDecoration: "underline", textUnderlineOffset: 2 }}
+              style={{ color: "#93c5fd", textDecoration: "underline", textUnderlineOffset: 2 }}
             >
               Online Astrology Consultation
             </a>
@@ -811,7 +811,7 @@ export default async function Home({ searchParams }) {
               display: "inline-flex",
               justifyContent: "center",
               textDecoration: "none",
-              background: "#1d4ed8",
+              background: "#2563eb",
               color: "#fff",
               fontWeight: 800,
               fontSize: 12,
