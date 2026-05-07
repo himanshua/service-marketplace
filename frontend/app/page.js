@@ -753,7 +753,7 @@ export default async function Home({ searchParams }) {
     {
       title: "9 Graha = 7 classical planets plus Rahu-Ketu",
       subtitle: "Planetary influence model used in practical Vedic consultation flow.",
-      href: "https://astro.aheadterra.com/online-astrology-consultation",
+      href: "/9-graha-in-jyotisha",
       linkLabel: "See 9-graha consultation flow",
       imageUrl: "/images/9-planets.png",
       imageAlt: "9 graha and planetary system",
