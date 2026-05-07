@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { HomeRow } from "./HomeRow";
 
 export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, contactPhone }) {
   const [name, setName] = useState("");
@@ -55,14 +54,6 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
   const whatsappFormHref = `${whatsappBaseUrl}?text=${encodedInquiry}`;
   const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(`AheadTerra Inquiry: ${inquiryType}`)}&body=${encodedInquiry}`;
 
-  const pathwayImageMap = {
-    "Build Similar Site": "/images/Himanshu-Tiwari1.jpg",
-    "Partner With Us": "/images/astrobhai.JPG",
-    "Invest With Us": "/images/Terra2.png",
-    "Work With Us": "/images/travel11.jpeg",
-    "Advertise Your Business Here": "/images/tax1.JPG",
-  };
-
   return (
     <section
       id="build-with-us"
@@ -71,52 +62,58 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
         borderRadius: 14,
         border: "1px solid #bfdbfe",
         boxShadow: "0 16px 34px rgba(2, 132, 199, 0.12)",
-        background: "#ffffff",
-        overflow: "hidden",
+        background:
+          "linear-gradient(140deg, #ffffff 0%, #ecfeff 58%, #eef5ff 100%), repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.08) 0, rgba(148, 163, 184, 0.08) 1px, transparent 1px, transparent 12px)",
       }}
     >
-      <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f0f9ff" }}>
-        <h2 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21 }}>Build, Partner, Invest, Work, or Promote Your Business Here</h2>
-        <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.6 }}>
-          If you want a website like this for your business, or want to connect for partnership, investment, hiring, or promotion opportunities, choose a pathway below and contact us directly.
-        </p>
-      </div>
+      <h2 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21 }}>Build, Partner, Invest, Work, or Promote Your Business Here</h2>
+      <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.6 }}>
+        If you want a website like this for your business, or want to connect for partnership, investment, hiring, or promotion opportunities, choose a pathway below and contact us directly.
+      </p>
 
-      {pathways.map((item) => (
-        <HomeRow
-          key={item.title}
-          imgSrc={pathwayImageMap[item.title] || "/images/reading.jpg"}
-          imgAlt={item.title}
-          leftColWidth={240}
-          imgStyle={{ height: 190, maxHeight: 190, objectFit: "cover", borderRadius: 10 }}
-        >
-          <p style={{ margin: "0 0 6px", color: "#1e3a8a", fontWeight: 800, fontSize: 20 }}>{item.title}</p>
-          <p style={{ margin: "0 0 10px", color: "#475569", fontSize: 14, lineHeight: 1.65 }}>{item.desc}</p>
-          <a
-            href={`${whatsappBaseUrl}?text=${encodeURIComponent(item.waText)}`}
-            target="_blank"
-            rel="noopener noreferrer"
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8, marginBottom: 10 }}>
+        {pathways.map((item) => (
+          <article
+            key={item.title}
             style={{
-              textDecoration: "none",
-              display: "inline-block",
-              background: "#0f766e",
-              color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 13,
-              padding: "8px 10px",
-              borderRadius: 8,
+              border: "1px solid #bfdbfe",
+              borderRadius: 10,
+              padding: "10px",
+              background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+              boxShadow: "0 6px 16px rgba(15, 23, 42, 0.07)",
             }}
           >
-            Discuss on WhatsApp
-          </a>
-        </HomeRow>
-      ))}
+            <p style={{ margin: "0 0 4px", color: "#1e3a8a", fontWeight: 800, fontSize: 14 }}>{item.title}</p>
+            <p style={{ margin: "0 0 8px", color: "#475569", fontSize: 13, lineHeight: 1.5 }}>{item.desc}</p>
+            <a
+              href={`${whatsappBaseUrl}?text=${encodeURIComponent(item.waText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                textDecoration: "none",
+                display: "inline-block",
+                background: "#0f766e",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 12,
+                padding: "7px 9px",
+                borderRadius: 8,
+              }}
+            >
+              Discuss on WhatsApp
+            </a>
+          </article>
+        ))}
+      </div>
 
-      <HomeRow
-        imgSrc="/images/Ganesha1.JPG"
-        imgAlt="Quick contact form"
-        leftColWidth={240}
-        imgStyle={{ height: 180, maxHeight: 180, objectFit: "cover", borderRadius: 10 }}
+      <div
+        style={{
+          border: "1px solid #cbd5e1",
+          borderRadius: 10,
+          padding: "10px",
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
+          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.06)",
+        }}
       >
         <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 15 }}>Quick Contact Form</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
@@ -190,7 +187,7 @@ export default function BuildWithUsSection({ whatsappBaseUrl, contactEmail, cont
             {contactPhone}
           </a>
         </div>
-      </HomeRow>
+      </div>
     </section>
   );
 }

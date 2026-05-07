@@ -678,8 +678,6 @@ export default async function Home({ searchParams }) {
   const keyJyotishaTopics = [
     {
       title: "Marriage and Relationship",
-      imgSrc: "/images/saptam3.jpeg",
-      imgAlt: "Marriage and relationship astrology",
       description:
         "Understand marriage timing, compatibility patterns, and decision clarity for long-term relationships.",
       keywords: [
@@ -689,8 +687,6 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Career and Promotion Timing",
-      imgSrc: "/images/career.jpg",
-      imgAlt: "Career astrology timing",
       description:
         "Get guidance on job changes, promotion periods, and high-probability timing for career decisions.",
       keywords: [
@@ -700,8 +696,6 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Money and Business Planning",
-      imgSrc: "/images/reading.jpg",
-      imgAlt: "Finance and business astrology",
       description:
         "Assess financial risk windows, business expansion timing, and practical planning strategies.",
       keywords: [
@@ -711,8 +705,6 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Life Path and Personal Clarity",
-      imgSrc: "/images/astrobhai.JPG",
-      imgAlt: "Life path and clarity astrology",
       description:
         "Use focused questions to get clarity on major life direction, purpose, and near-term priorities.",
       keywords: [
@@ -722,8 +714,6 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Tarot and Quick Decision Support",
-      imgSrc: "/images/First.png",
-      imgAlt: "Tarot quick clarity",
       description:
         "When you need fast guidance, tarot-based sessions help with immediate decision support and clarity.",
       keywords: [
@@ -731,6 +721,14 @@ export default async function Home({ searchParams }) {
         { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Quick clarity consultation" },
       ],
     },
+  ];
+
+  const keyJyotishaQuickLinks = [
+    { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage" },
+    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Profession and Career" },
+    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Wealth and Collecting Behavior" },
+    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Politics and Celebrity" },
+    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Writers and Publication" },
   ];
 
   const visibleFaq = [
@@ -749,52 +747,6 @@ export default async function Home({ searchParams }) {
     {
       q: "Do international clients get support?",
       a: "Yes, services are available worldwide with USD pricing and local-currency estimates for convenience.",
-    },
-  ];
-
-  const popularSearchRows = [
-    {
-      title: "Consultation Starters",
-      imgSrc: "/images/reading.jpg",
-      imgAlt: "Consultation starter topics",
-      links: [
-        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Online astrology consultation" },
-        { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage prediction by date of birth" },
-      ],
-    },
-    {
-      title: "Love and Relationship",
-      imgSrc: "/images/saptam3.jpeg",
-      imgAlt: "Love and relationship astrology topics",
-      links: [
-        { href: "/tarot", label: "Online tarot reading for love and relationship" },
-        { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
-      ],
-    },
-    {
-      title: "Career and Service Focus",
-      imgSrc: "/images/career.jpg",
-      imgAlt: "Career and service astrology topics",
-      links: [
-        { href: "/services", label: "Best online astrology consultation packages" },
-        { href: "/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology", label: "Career and service house astrology case study" },
-      ],
-    },
-    {
-      title: "Travel and Settlement",
-      imgSrc: "/images/travel11.jpeg",
-      imgAlt: "Travel and settlement guidance",
-      links: [
-        { href: "/travel-home", label: "Travel and foreign settlement guidance" },
-      ],
-    },
-    {
-      title: "Astrology Knowledge Hub",
-      imgSrc: "/images/astrobhai.JPG",
-      imgAlt: "Astrology learning topics",
-      links: [
-        { href: "/astro-home", label: "Astrology home for life, career, and money guidance" },
-      ],
     },
   ];
 
@@ -1221,38 +1173,60 @@ export default async function Home({ searchParams }) {
           </p>
         </div>
 
-        {keyJyotishaTopics.map((topic) => (
-          <HomeRow
-            key={topic.title}
-            imgSrc={topic.imgSrc}
-            imgAlt={topic.imgAlt}
-            leftColWidth={260}
-            imgStyle={{ height: 220, maxHeight: 220, objectFit: "cover", borderRadius: 10 }}
-          >
-            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 21, lineHeight: 1.3 }}>{topic.title}</h3>
-            <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>{topic.description}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {topic.keywords.map((item) => (
-                <a
-                  key={item.href + item.label}
-                  href={item.href}
-                  style={{
-                    textDecoration: "none",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 999,
-                    padding: "6px 10px",
-                    color: "#1e3a8a",
-                    fontWeight: 700,
-                    fontSize: 13,
-                    background: "#f8fafc",
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-          </HomeRow>
-        ))}
+        <div style={{ padding: "12px 14px", display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {keyJyotishaQuickLinks.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                style={{
+                  textDecoration: "none",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 8,
+                  padding: "6px 10px",
+                  color: "#0f172a",
+                  fontWeight: 800,
+                  fontSize: 15,
+                  background: "#f8fafc",
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+            {keyJyotishaTopics.map((topic) => (
+              <div
+                key={topic.title}
+                style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#ffffff" }}
+              >
+                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 16 }}>{topic.title}</p>
+                <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{topic.description}</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {topic.keywords.map((item) => (
+                    <a
+                      key={item.href + item.label}
+                      href={item.href}
+                      style={{
+                        textDecoration: "none",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 999,
+                        padding: "5px 9px",
+                        color: "#1e3a8a",
+                        fontWeight: 700,
+                        fontSize: 12,
+                        background: "#f8fafc",
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section
@@ -1335,37 +1309,26 @@ export default async function Home({ searchParams }) {
           </p>
         </div>
 
-        {popularSearchRows.map((row) => (
-          <HomeRow
-            key={row.title}
-            imgSrc={row.imgSrc}
-            imgAlt={row.imgAlt}
-            leftColWidth={250}
-            imgStyle={{ height: 210, maxHeight: 210, objectFit: "cover", borderRadius: 10 }}
-          >
-            <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 20 }}>{row.title}</h3>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {row.links.map((item) => (
-                <a
-                  key={item.href + item.label}
-                  href={item.href}
-                  style={{
-                    textDecoration: "none",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 999,
-                    padding: "6px 10px",
-                    color: "#1e3a8a",
-                    fontWeight: 700,
-                    fontSize: 13,
-                    background: "#f8fafc",
-                  }}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-          </HomeRow>
-        ))}
+        <div style={{ padding: "12px 14px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
+          {popularSearchLinks.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              style={{
+                textDecoration: "none",
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: "8px 10px",
+                color: "#1e3a8a",
+                fontWeight: 700,
+                fontSize: 13,
+                background: "#f8fafc",
+              }}
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
       </section>
 
       <section
@@ -1382,18 +1345,14 @@ export default async function Home({ searchParams }) {
           <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
         </div>
 
-        {visibleFaq.map((item, index) => (
-          <HomeRow
-            key={item.q}
-            imgSrc={index % 2 === 0 ? "/images/Ganesha1.JPG" : "/images/reading.jpg"}
-            imgAlt="Frequently asked consultation question"
-            leftColWidth={220}
-            imgStyle={{ height: 170, maxHeight: 170, objectFit: "cover", borderRadius: 10 }}
-          >
-            <h3 style={{ margin: "0 0 6px", color: "#0f172a", fontWeight: 800, fontSize: 18, lineHeight: 1.4 }}>{item.q}</h3>
-            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.7 }}>{item.a}</p>
-          </HomeRow>
-        ))}
+        <div style={{ padding: "12px 14px", display: "grid", gap: 8 }}>
+          {visibleFaq.map((item) => (
+            <div key={item.q} style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#f8fafc" }}>
+              <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
+              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <BuildWithUsSection
