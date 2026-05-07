@@ -678,6 +678,8 @@ export default async function Home({ searchParams }) {
   const keyJyotishaTopics = [
     {
       title: "Marriage and Relationship",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Wedding_rings.jpg/320px-Wedding_rings.jpg",
+      imageAlt: "Wedding rings",
       description:
         "Understand marriage timing, compatibility patterns, and decision clarity for long-term relationships.",
       keywords: [
@@ -687,6 +689,8 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Career and Promotion Timing",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Empty_office.jpg/320px-Empty_office.jpg",
+      imageAlt: "Professional office workspace",
       description:
         "Get guidance on job changes, promotion periods, and high-probability timing for career decisions.",
       keywords: [
@@ -696,6 +700,8 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Money and Business Planning",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Us_dollar_banknotes.jpg/320px-Us_dollar_banknotes.jpg",
+      imageAlt: "Money and finance planning",
       description:
         "Assess financial risk windows, business expansion timing, and practical planning strategies.",
       keywords: [
@@ -705,6 +711,8 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Life Path and Personal Clarity",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Night_sky_milky_way.jpg/320px-Night_sky_milky_way.jpg",
+      imageAlt: "Night sky and life path reflection",
       description:
         "Use focused questions to get clarity on major life direction, purpose, and near-term priorities.",
       keywords: [
@@ -714,6 +722,8 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Tarot and Quick Decision Support",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Tarot_cards.jpg/320px-Tarot_cards.jpg",
+      imageAlt: "Tarot cards",
       description:
         "When you need fast guidance, tarot-based sessions help with immediate decision support and clarity.",
       keywords: [
@@ -1201,7 +1211,15 @@ export default async function Home({ searchParams }) {
                 key={topic.title}
                 style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "9px 10px", background: "#ffffff" }}
               >
-                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 16 }}>{topic.title}</p>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <img
+                    src={topic.imageUrl}
+                    alt={topic.imageAlt}
+                    loading="lazy"
+                    style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover", border: "1px solid #cbd5e1", background: "#f8fafc", flexShrink: 0 }}
+                  />
+                  <p style={{ margin: 0, color: "#0f172a", fontWeight: 800, fontSize: 16, lineHeight: 1.3 }}>{topic.title}</p>
+                </div>
                 <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{topic.description}</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                   {topic.keywords.map((item) => (
