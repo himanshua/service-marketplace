@@ -207,7 +207,6 @@ function buildEntry(pathname, baseOrigin, { priority = 0.6, changeFrequency = "w
 export default function sitemap() {
   const now = new Date().toISOString();
   const canonicalOrigin = resolveCanonicalOrigin();
-  const canonicalHost = new URL(canonicalOrigin).host;
 
   const discoveredRoutes = readStaticAppRoutes();
 
@@ -249,13 +248,7 @@ export default function sitemap() {
     ...rootNumberEntries,
     ...tarotPageEntries,
     // admin/user detail entries intentionally omitted
-  ].filter((entry) => {
-    try {
-      return new URL(entry.url).host === canonicalHost;
-    } catch (_error) {
-      return false;
-    }
-  });
+  ];
 
   const dedupedByUrl = new Map();
   for (const entry of entries) {
