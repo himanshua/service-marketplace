@@ -735,10 +735,10 @@ export default async function Home({ searchParams }) {
 
   const keyJyotishaQuickLinks = [
     { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage" },
-    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Profession and Career" },
-    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Wealth and Collecting Behavior" },
-    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Politics and Celebrity" },
-    { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Writers and Publication" },
+    { href: "/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology", label: "Profession and Career" },
+    { href: "/services", label: "Wealth and Collecting Behavior" },
+    { href: "/case-study/barack-obama-marriage-timing-vedic-astrology", label: "Politics and Celebrity" },
+    { href: "/case-study/mahatma-gandhi-sixth-house-case-study-vedic-astrology", label: "Writers and Publication" },
   ];
 
   const visibleFaq = [
