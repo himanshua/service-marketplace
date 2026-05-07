@@ -678,7 +678,7 @@ export default async function Home({ searchParams }) {
   const keyJyotishaTopics = [
     {
       title: "Marriage and Relationship",
-      imageUrl: "/images/saptam_7th_real.svg",
+      imageUrl: "/images/wiki/wedding_couple.jpg",
       imageAlt: "Wedding rings",
       description:
         "Understand marriage timing, compatibility patterns, and decision clarity for long-term relationships.",
@@ -689,7 +689,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Career and Promotion Timing",
-      imageUrl: "/images/career.jpg",
+      imageUrl: "/images/wiki/career-office-workspace-flickr.jpg",
       imageAlt: "Professional office workspace",
       description:
         "Get guidance on job changes, promotion periods, and high-probability timing for career decisions.",
@@ -700,7 +700,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Money and Business Planning",
-      imageUrl: "/images/UPI.jpg",
+      imageUrl: "/images/wiki/money-finance-planning-flickr.jpg",
       imageAlt: "Money and finance planning",
       description:
         "Assess financial risk windows, business expansion timing, and practical planning strategies.",
@@ -711,7 +711,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Life Path and Personal Clarity",
-      imageUrl: "/images/Destiny.jpg",
+      imageUrl: "/images/wiki/jupiter_-_venus_conjunction.jpg",
       imageAlt: "Night sky and life path reflection",
       description:
         "Use focused questions to get clarity on major life direction, purpose, and near-term priorities.",
@@ -722,7 +722,7 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "Tarot and Quick Decision Support",
-      imageUrl: "/images/tarot.jpg",
+      imageUrl: "/images/wiki/tarot-cards-flickr.jpg",
       imageAlt: "Tarot cards",
       description:
         "When you need fast guidance, tarot-based sessions help with immediate decision support and clarity.",
@@ -847,7 +847,7 @@ export default async function Home({ searchParams }) {
           textShadow: "none",
         }}
       >
-        <span style={{ display: "block", fontWeight: 900 }}>
+        <span style={{ display: "block", fontWeight: 810 }}>
           Welcome to AheadTerra Jyotishavidya (ज्योतिषविद्या)
         </span>
         <span style={{ display: "block", marginTop: 4, color: "#334155", fontSize: 15, fontWeight: 700 }}>
