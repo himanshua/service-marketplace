@@ -156,8 +156,8 @@ export default function NineGrahaPage() {
         <HomeRow
           leftColWidth={240}
           minHeight={190}
-          imgSrc="/images/9-planets.png"
-          imgAlt="9 graha in jyotisha"
+          imgSrc="/images/nakshatra-wheel.png"
+          imgAlt="Jyotisha wheel and graha context"
           imgStyle={{ height: 160, maxHeight: 160, objectFit: "contain" }}
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Jyotishavidya Core Topic</strong>}
         >
