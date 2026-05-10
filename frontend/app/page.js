@@ -20,13 +20,13 @@ const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
   pageBg:
-    "linear-gradient(180deg, #f5efe2 0%, #d7eef4 46%, #c7e9f2 100%)",
+    "radial-gradient(circle at 8% 8%, rgba(255, 232, 194, 0.9) 0%, rgba(255, 232, 194, 0) 35%), radial-gradient(circle at 88% 14%, rgba(196, 236, 255, 0.9) 0%, rgba(196, 236, 255, 0) 36%), linear-gradient(180deg, #fff8ec 0%, #edf5ff 52%, #e7f8f3 100%)",
   surface: "#ffffff",
-  textStrong: "#0f172a",
-  textBody: "#334155",
-  textMuted: "#64748b",
-  border: "#d7e3f1",
-  shadow: "0 16px 40px rgba(15, 23, 42, 0.09)",
+  textStrong: "#0b1f3a",
+  textBody: "#2f4968",
+  textMuted: "#5d7492",
+  border: "#c8d8ea",
+  shadow: "0 18px 44px rgba(11, 31, 58, 0.14)",
 };
 
 const COUNTRY_TO_CURRENCY = {
@@ -869,9 +869,9 @@ export default async function Home({ searchParams }) {
         margin: "4px auto 20px",
          padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
-        border: "1px solid rgba(217, 119, 6, 0.22)",
-        borderRadius: 18,
-        boxShadow: "0 18px 42px rgba(15, 23, 42, 0.2)",
+        border: "1px solid rgba(30, 58, 138, 0.2)",
+        borderRadius: 22,
+        boxShadow: "0 22px 54px rgba(11, 31, 58, 0.19)",
         position: "relative",
         overflow: "hidden",
         fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
@@ -973,9 +973,9 @@ export default async function Home({ searchParams }) {
           padding: "12px",
           borderRadius: 16,
           background:
-            "linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.96) 54%, rgba(232, 250, 245, 0.94) 100%)",
-          border: "1px solid rgba(148, 163, 184, 0.34)",
-          boxShadow: "0 12px 26px rgba(15, 23, 42, 0.12)",
+            "linear-gradient(130deg, rgba(10, 36, 77, 0.94) 0%, rgba(14, 116, 144, 0.9) 56%, rgba(217, 119, 6, 0.86) 100%)",
+          border: "1px solid rgba(255, 255, 255, 0.34)",
+          boxShadow: "0 16px 30px rgba(15, 23, 42, 0.22)",
         }}
       >
         <div
@@ -989,10 +989,10 @@ export default async function Home({ searchParams }) {
             paddingBottom: 2,
           }}
         >
-          <span style={{ color: "#0f172a", fontWeight: 800, fontSize: 14, lineHeight: 1.5, flex: "1 1 100%" }}>
+          <span style={{ color: "#f8fafc", fontWeight: 800, fontSize: 14, lineHeight: 1.5, flex: "1 1 100%" }}>
             <a
               href="https://astro.aheadterra.com/online-astrology-consultation"
-              style={{ color: "#1d4ed8", textDecoration: "underline", textUnderlineOffset: 2 }}
+              style={{ color: "#fde68a", textDecoration: "underline", textUnderlineOffset: 2 }}
             >
               Online Astrology Consultation
             </a>
@@ -1005,8 +1005,8 @@ export default async function Home({ searchParams }) {
               display: "inline-flex",
               justifyContent: "center",
               textDecoration: "none",
-              background: "#0f172a",
-              color: "#fff",
+              background: "#ffffff",
+              color: "#0b1f3a",
               fontWeight: 800,
               fontSize: 12,
               padding: "8px 12px",
@@ -1024,7 +1024,7 @@ export default async function Home({ searchParams }) {
               display: "inline-flex",
               justifyContent: "center",
               textDecoration: "none",
-              background: "#0f766e",
+              background: "#f59e0b",
               color: "#fff",
               fontWeight: 800,
               fontSize: 12,
@@ -1044,7 +1044,7 @@ export default async function Home({ searchParams }) {
           padding: "12px",
           borderRadius: 16,
           background:
-            "linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(249, 252, 255, 0.97) 100%), repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.07) 0, rgba(148, 163, 184, 0.07) 1px, transparent 1px, transparent 10px)",
+            "linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.98) 100%), repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.07) 0, rgba(148, 163, 184, 0.07) 1px, transparent 1px, transparent 10px)",
           border: `1px solid ${HOME_THEME.border}`,
           boxShadow: HOME_THEME.shadow,
           overflow: "visible",
@@ -1286,10 +1286,10 @@ export default async function Home({ searchParams }) {
           overflow: "hidden",
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
-          background: "#ffffff",
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
         }}
       >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
           <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Key Jyotisha Topics</h2>
           <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
             Explore high-intent Jyotisha themes and top keywords people search before booking.
@@ -1304,13 +1304,13 @@ export default async function Home({ searchParams }) {
                 href={item.href}
                 style={{
                   textDecoration: "none",
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid #bae6fd",
                   borderRadius: 8,
                   padding: "6px 10px",
-                  color: "#0f172a",
+                  color: "#0c4a6e",
                   fontWeight: 800,
                   fontSize: 15,
-                  background: "#f8fafc",
+                  background: "#f0f9ff",
                 }}
               >
                 {item.label}
@@ -1365,7 +1365,7 @@ export default async function Home({ searchParams }) {
           borderRadius: 16,
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
-          background: "#ffffff",
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
           overflow: "hidden",
         }}
       >
@@ -1428,11 +1428,11 @@ export default async function Home({ searchParams }) {
           borderRadius: 14,
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
-          background: "#ffffff",
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
           overflow: "hidden",
         }}
       >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
           <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Jyotisha Topics</h2>
           <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
             Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages. This section is a quick directory; detailed 9 Graha content is on the dedicated main page.
@@ -1486,11 +1486,11 @@ export default async function Home({ searchParams }) {
           borderRadius: 14,
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
-          background: "#ffffff",
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
           overflow: "hidden",
         }}
       >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
           <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
           <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
             Explore high-intent pages people commonly review before booking a consultation.
@@ -1527,11 +1527,11 @@ export default async function Home({ searchParams }) {
           borderRadius: 14,
           border: "1px solid #dbe4f0",
           boxShadow: HOME_THEME.shadow,
-          background: "#ffffff",
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
           overflow: "hidden",
         }}
       >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
           <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
         </div>
 
