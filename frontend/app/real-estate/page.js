@@ -83,7 +83,19 @@ export const metadata = {
 
 export default function RealEstatePage() {
   return (
-    <main className="home-main realestate-page-fix" style={{ margin: "18px auto", padding: "0 6px" }}>
+    <main className="home-main realestate-page-fix at-landing-shell" style={{ margin: "18px auto", padding: "0 6px" }}>
+      <section className="at-landing-banner">
+        <p className="at-landing-banner-kicker">Real Estate Landing</p>
+        <h1 className="at-landing-banner-title">AheadTerra Real Estate Web Solutions</h1>
+        <p className="at-landing-banner-text">
+          Launch a high-conversion property website with WhatsApp-first lead flow, fast setup, and practical support.
+        </p>
+        <div className="at-landing-banner-actions">
+          <a href="https://wa.me/919336254564" className="at-cta-btn at-cta-primary">Start On WhatsApp</a>
+          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">Pay Advance by Card</a>
+        </div>
+      </section>
+
       <div
         className="home-container"
         style={{

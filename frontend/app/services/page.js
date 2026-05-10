@@ -34,8 +34,24 @@ export const metadata = {
 
 export default function ServicesPage() {
   return (
-    <Suspense fallback={<main style={{ padding: 20 }}>Loading services…</main>}>
-      <ServicesClient />
-    </Suspense>
+    <main className="at-landing-shell">
+      <section className="at-landing-banner">
+        <p className="at-landing-banner-kicker">Services Landing</p>
+        <h1 className="at-landing-banner-title">Psychic, Tarot And Jyotisha Services</h1>
+        <p className="at-landing-banner-text">
+          Browse service listings, compare offerings, and start chat or order flow with a cleaner modern experience.
+        </p>
+        <div className="at-landing-banner-actions">
+          <a href="https://others.aheadterra.com/services" className="at-cta-btn at-cta-primary">Browse Services</a>
+          <a href="https://astro.aheadterra.com/online-astrology-consultation" className="at-cta-btn at-cta-secondary">Consultation Hub</a>
+        </div>
+      </section>
+
+      <div className="at-landing-content-wrap">
+        <Suspense fallback={<main style={{ padding: 20 }}>Loading services…</main>}>
+          <ServicesClient />
+        </Suspense>
+      </div>
+    </main>
   );
 }

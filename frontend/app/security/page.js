@@ -32,7 +32,19 @@ export const metadata = {
 
 export default function SecurityPage() {
   return (
-    <main className="profile-main home-main">
+    <main className="profile-main home-main at-landing-shell">
+      <section className="at-landing-banner">
+        <p className="at-landing-banner-kicker">Security Landing</p>
+        <h1 className="at-landing-banner-title">AheadTerra Security Services</h1>
+        <p className="at-landing-banner-text">
+          Share your security-related requirements and get guided support with practical next steps.
+        </p>
+        <div className="at-landing-banner-actions">
+          <a href="mailto:himanshu@aheadterra.com" className="at-cta-btn at-cta-primary">Email Requirement</a>
+          <a href="/standards" className="at-cta-btn at-cta-secondary">Open Standards</a>
+        </div>
+      </section>
+
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           id="security-main"

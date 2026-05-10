@@ -292,14 +292,28 @@ export default async function WebDevelopmentPage() {
   };
 
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <Suspense fallback={<div>Loading...</div>}>
-        <PageClient hireLinks={hireLinks} />
-      </Suspense>
-    </>
+    <main className="at-landing-shell">
+      <section className="at-landing-banner">
+        <p className="at-landing-banner-kicker">Web Development Landing</p>
+        <h1 className="at-landing-banner-title">AheadTerra Full Stack Development</h1>
+        <p className="at-landing-banner-text">
+          Production-ready MERN and Next.js development for dashboards, portals, marketplaces, and long-term growth.
+        </p>
+        <div className="at-landing-banner-actions">
+          <a href="https://dev.aheadterra.com/" className="at-cta-btn at-cta-primary">Start Project Discussion</a>
+          <a href="https://others.aheadterra.com/services" className="at-cta-btn at-cta-secondary">Explore All Services</a>
+        </div>
+      </section>
+
+      <div className="at-landing-content-wrap">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <Suspense fallback={<div>Loading...</div>}>
+          <PageClient hireLinks={hireLinks} />
+        </Suspense>
+      </div>
+    </main>
   );
 }

@@ -560,7 +560,8 @@ html, body {
   }
 }
 
-.astro-home-shell {
+.astro-home-shell,
+.at-landing-shell {
   width: min(1540px, 100%);
   margin: 0 auto;
   padding: 8px 10px 16px;
@@ -573,7 +574,8 @@ html, body {
   box-shadow: 0 20px 48px rgba(15, 23, 42, 0.16);
 }
 
-.astro-home-banner {
+.astro-home-banner,
+.at-landing-banner {
   margin: 2px 0 10px;
   border-radius: 16px;
   padding: 14px;
@@ -583,7 +585,8 @@ html, body {
   color: #f8fafc;
 }
 
-.astro-home-banner-kicker {
+.astro-home-banner-kicker,
+.at-landing-banner-kicker {
   margin: 0;
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -592,14 +595,16 @@ html, body {
   color: #f0f9ff;
 }
 
-.astro-home-banner-title {
+.astro-home-banner-title,
+.at-landing-banner-title {
   margin: 4px 0 6px;
   font-size: clamp(25px, 3.3vw, 40px);
   line-height: 1.2;
   color: #ffffff;
 }
 
-.astro-home-banner-text {
+.astro-home-banner-text,
+.at-landing-banner-text {
   margin: 0;
   max-width: 72ch;
   font-size: 14px;
@@ -607,45 +612,52 @@ html, body {
   color: #e0f2fe;
 }
 
-.astro-home-banner-actions {
+.astro-home-banner-actions,
+.at-landing-banner-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
 }
 
-.astro-home-banner-reading {
+.astro-home-banner-reading,
+.at-landing-banner-reading {
   margin: 10px 0 0;
   color: #f8fafc;
   font-size: 14px;
   line-height: 1.5;
 }
 
-.astro-home-banner-reading a {
+.astro-home-banner-reading a,
+.at-landing-banner-reading a {
   color: #fde68a;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.astro-home-content-wrap {
+.astro-home-content-wrap,
+.at-landing-content-wrap {
   border-radius: 16px;
   overflow: hidden;
 }
 
 @media (max-width: 700px) {
-  .astro-home-shell {
+  .astro-home-shell,
+  .at-landing-shell {
     border-radius: 12px;
     padding: 6px 6px 12px;
     box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
   }
 
-  .astro-home-banner {
+  .astro-home-banner,
+  .at-landing-banner {
     padding: 12px;
     border-radius: 12px;
   }
 
-  .astro-home-banner-reading {
+  .astro-home-banner-reading,
+  .at-landing-banner-reading {
     font-size: 13px;
   }
 }

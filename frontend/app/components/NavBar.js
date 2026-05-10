@@ -263,9 +263,10 @@ export default function NavBar() {
           flexDirection: "column",
           gap: 8,
           padding: "10px 14px 8px",
-          borderBottom: "1px solid #e2e8f0",
-          background: "#ffffff",
-          boxShadow: "0 2px 10px rgba(15, 23, 42, 0.06)",
+          borderBottom: "1px solid rgba(186, 230, 253, 0.68)",
+          background: "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(240,249,255,0.95) 100%)",
+          boxShadow: "0 10px 24px rgba(15, 23, 42, 0.14)",
+          backdropFilter: "blur(6px)",
         }}
       >
         <div className="nav-top-row">
@@ -489,7 +490,7 @@ export default function NavBar() {
               align-items: center;
               gap: 10px;
               text-decoration: none;
-              color: #111827;
+              color: #0b1f3a;
               flex-shrink: 0;
             }
 
@@ -497,8 +498,8 @@ export default function NavBar() {
               width: 28px;
               height: 28px;
               border-radius: 50%;
-              background: radial-gradient(circle at 30% 30%, #fed7aa 0%, #f97316 55%, #c2410c 100%);
-              box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
+              background: radial-gradient(circle at 30% 30%, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+              box-shadow: 0 6px 14px rgba(245, 158, 11, 0.32);
               flex: 0 0 auto;
             }
 
@@ -530,12 +531,12 @@ export default function NavBar() {
               flex: 1;
               min-width: 0;
               height: 40px;
-              border: 1px solid #cbd5e1;
+              border: 1px solid #c7d2fe;
               border-radius: 999px;
               padding: 0 14px;
               font-size: 0.95rem;
               color: #0f172a;
-              background: #fff;
+              background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
             }
 
             .nav-search-input:focus {
@@ -548,7 +549,7 @@ export default function NavBar() {
               height: 40px;
               border: none;
               border-radius: 999px;
-              background: #0f172a;
+              background: linear-gradient(135deg, #0d6f7f 0%, #1e40af 100%);
               color: #fff;
               padding: 0 16px;
               font-size: 0.9rem;
@@ -558,7 +559,7 @@ export default function NavBar() {
 
             .nav-search-btn:hover,
             .nav-search-btn:focus-visible {
-              background: #111827;
+              filter: saturate(1.08);
               outline: none;
             }
 
@@ -606,13 +607,13 @@ export default function NavBar() {
             .nav-logout-btn {
               text-decoration: none;
               color: #fff;
-              background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+              background: linear-gradient(135deg, #0d6f7f 0%, #1e40af 100%);
               padding: 8px 14px;
               border-radius: 999px;
               font-size: 0.9rem;
               font-weight: 700;
               text-align: center;
-              border: 1px solid #0f172a;
+              border: 1px solid #1e3a8a;
               cursor: pointer;
             }
 
@@ -620,7 +621,7 @@ export default function NavBar() {
             .nav-signup-link:focus-visible,
             .nav-logout-btn:hover,
             .nav-logout-btn:focus-visible {
-              background: #0b1220;
+              filter: saturate(1.08);
               outline: none;
             }
 
@@ -630,8 +631,9 @@ export default function NavBar() {
               gap: 10px;
               width: 100%;
               padding: 4px 0;
-              background: #131921;
+              background: linear-gradient(135deg, #10243a 0%, #12365a 55%, #0f766e 100%);
               overflow: visible;
+              border-radius: 10px;
             }
 
             .nav-mobile-auth-row {
@@ -743,8 +745,8 @@ export default function NavBar() {
               top: calc(100% + 8px);
               left: 0;
               min-width: 280px;
-              background: #fff;
-              border: 1px solid #dbe4ef;
+              background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+              border: 1px solid #c7d2fe;
               border-radius: 12px;
               box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14);
               padding: 8px;

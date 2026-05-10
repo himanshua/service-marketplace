@@ -16,10 +16,12 @@ export default function Footer() {
   return (
     <footer
       style={{
-        background: "#121212",
-        color: "#f2f2f2",
-        padding: "24px 20px",
+        background: "linear-gradient(140deg, #0f2237 0%, #123a59 58%, #0f766e 100%)",
+        color: "#e2e8f0",
+        padding: "22px 20px",
         marginTop: "auto",
+        borderTop: "1px solid rgba(186, 230, 253, 0.45)",
+        boxShadow: "0 -8px 22px rgba(15, 23, 42, 0.2)",
       }}
     >
       <div
@@ -29,16 +31,20 @@ export default function Footer() {
           gap: 12,
           maxWidth: 960,
           margin: "0 auto",
+          background: "linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.03) 100%)",
+          border: "1px solid rgba(186, 230, 253, 0.34)",
+          borderRadius: 14,
+          padding: "14px 16px",
         }}
       >
         <div style={{ fontSize: "0.9rem", lineHeight: 1.6 }}>
           © 2007-2026 AheadTerra. Operated solely by Himanshu Tiwari —
           {" "}
-          <Link href="/how-to-order" style={{ color: "#f5b342", textDecoration: "underline" }}>
+          <Link href="/how-to-order" style={{ color: "#fde68a", textDecoration: "underline" }}>
             How to Request a Jyotishavidya Reading
           </Link>
           {" "}
-          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#f5b342" }}>[Contact]</a>
+          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#fde68a" }}>[Contact]</a>
         </div>
 
         {showBusinessLine ? (
@@ -65,13 +71,13 @@ export default function Footer() {
                 href={src}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#f5b342", textDecoration: "underline" }}
+                style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#fde68a", textDecoration: "underline" }}
               >
                 <img
                   src={src}
                   alt="Company board"
                   loading="lazy"
-                  style={{ height: 56, width: "auto", maxWidth: 260, objectFit: "contain", borderRadius: 8, border: "1px solid #2a2a2a", background: "#0f0f0f" }}
+                  style={{ height: 56, width: "auto", maxWidth: 260, objectFit: "contain", borderRadius: 8, border: "1px solid rgba(186, 230, 253, 0.45)", background: "#0d1b2f" }}
                 />
                 <span style={{ fontWeight: 800, fontSize: 13 }}>Open board</span>
               </a>
@@ -87,13 +93,13 @@ export default function Footer() {
             fontSize: "0.9rem",
           }}
         >
-          <Link href="/standards" style={{ color: "#f5b342" }}>
+          <Link href="/standards" style={{ color: "#fde68a" }}>
             Standards & Privacy
           </Link>
-          <Link href="/terms" style={{ color: "#f5b342" }}>
+          <Link href="/terms" style={{ color: "#fde68a" }}>
             Terms & Conditions
           </Link>
-          <Link href="/privacy" style={{ color: "#f5b342" }}>
+          <Link href="/privacy" style={{ color: "#fde68a" }}>
             Privacy Policy
           </Link>
         </nav>
