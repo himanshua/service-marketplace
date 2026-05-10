@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const ROTATE_SECONDS = 10;
+const ROTATE_SECONDS = 1;
 const PRICE_VALUES_USD = [0, 1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101];
+const DEFAULT_QUESTION = "Am I a naturally private person?";
 
 const MOST_ASKED_QUESTIONS = [
   "Will my marriage improve this month?",
@@ -153,10 +154,13 @@ function formatUsd(value) {
 }
 
 export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrencyRates = {} }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    const defaultIndex = MOST_ASKED_QUESTIONS.findIndex((q) => q === DEFAULT_QUESTION);
+    return defaultIndex >= 0 ? defaultIndex : 0;
+  });
   const [countdown, setCountdown] = useState(ROTATE_SECONDS);
   const [soundOn, setSoundOn] = useState(true);
-  const [selectedUsdPrice, setSelectedUsdPrice] = useState(21);
+  const [selectedUsdPrice, setSelectedUsdPrice] = useState(41);
   const audioContextRef = useRef(null);
   const motifIndexRef = useRef(0);
 
@@ -270,7 +274,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
   useEffect(() => {
     const timer = window.setInterval(() => {
       setCountdown((prev) => {
-        if (prev <= 0) {
+        if (prev <= 1) {
           setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
           setSelectedUsdPrice((v) => pickNextPrice(v));
           void playRotationBeep();
@@ -292,6 +296,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
   }, []);
 
   const currentQuestion = MOST_ASKED_QUESTIONS[currentIndex];
+  const displayCountdown = Math.max(1, countdown);
   const buildChooseHref = (questionText) => {
     const params = new URLSearchParams();
     params.set("offer", "home_offer_quick_reading");
@@ -365,10 +370,13 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
       </div>
 
       <div style={{ minHeight: 150, display: "flex", flexDirection: "column" }}>
+        <p style={{ margin: "0 0 5px", color: "#6b21a8", fontWeight: 800, fontSize: 12 }}>
+          Most asked astrology questions
+        </p>
         <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 17, minHeight: 24 }}>What's bothering you most? ✨</h3>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "nowrap", minHeight: 30 }}>
-          <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>{countdown}s</span>
+          <span style={{ color: "#86198f", fontWeight: 700, fontSize: 13 }}>{displayCountdown}s</span>
           <span
             style={{
               color: "#5b21b6",
@@ -445,7 +453,7 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
             overflow: "hidden",
           }}
         >
-        Want another? Wait {countdown}s.
+        Want another? Wait {displayCountdown}s.
         </p>
       </div>
       <a

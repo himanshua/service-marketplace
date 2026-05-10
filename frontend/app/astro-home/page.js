@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import PageClient from "../PageClient";
+import ReadingPromoModal from "../components/ReadingPromoModal";
 
 const SITE_URL = "https://astro.aheadterra.com";
 
@@ -51,6 +52,12 @@ export const metadata = {
 export default function AstroHomePage() {
   return (
     <main className="astro-home-shell">
+      <ReadingPromoModal
+        storageKey="at_reading_promo_astro"
+        imageSrc="/images/womanreading.jpg"
+        readingHref="/online-astrology-consultation"
+      />
+
       <section className="astro-home-banner">
         <p className="astro-home-banner-kicker">AheadTerra Landing</p>
         <h1 className="astro-home-banner-title">AheadTerra Astrology Services</h1>

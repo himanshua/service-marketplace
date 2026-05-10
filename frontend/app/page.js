@@ -3,6 +3,7 @@ import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
 import UniversalShareBar from "./components/UniversalShareBar";
 import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
 import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
+import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
 import { HomeRow } from "./components/HomeRow";
@@ -877,6 +878,12 @@ export default async function Home({ searchParams }) {
         fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
       }}
     >
+      <ReadingPromoModal
+        storageKey="at_reading_promo_home"
+        imageSrc="/images/womanreading.jpg"
+        readingHref="/online-astrology-consultation"
+      />
+
       <div
         aria-hidden="true"
         style={{
@@ -1070,6 +1077,116 @@ export default async function Home({ searchParams }) {
             currency={currency}
             usdToCurrencyRates={usdToCurrencyRates}
           />
+
+          <article
+            style={{
+              background: "linear-gradient(180deg, #ecfeff 0%, #f8fafc 100%)",
+              border: "1px solid #99f6e4",
+              borderRadius: 14,
+              padding: 12,
+              boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: 8,
+                background: "#0f766e",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 12,
+                letterSpacing: 0.4,
+                padding: "4px 8px",
+                borderRadius: 999,
+              }}
+            >
+              CHOOSE PACKAGE
+            </div>
+
+            <div
+              style={{
+                position: "relative",
+                borderRadius: 10,
+                overflow: "hidden",
+                marginBottom: 10,
+                border: "1px solid #99f6e4",
+              }}
+            >
+              <img
+                src="/images/womanreading.jpg"
+                alt="Woman reading offer card"
+                loading="lazy"
+                style={{
+                  width: "100%",
+                  height: 150,
+                  objectFit: "cover",
+                  objectPosition: "center",
+                  display: "block",
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: "linear-gradient(180deg, rgba(15,23,42,0.06) 0%, rgba(15,23,42,0.46) 100%)",
+                }}
+              />
+            </div>
+
+            <div style={{ minHeight: 145, display: "flex", flexDirection: "column", gap: 6 }}>
+              <h3 style={{ margin: 0, color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35 }}>
+                Get your furst readin at $5~ equivalent amount
+              </h3>
+              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.45 }}>
+                Start instantly with direct chat or call support.
+              </p>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: "auto" }}>
+              <a
+                href={buildWaLink("Hi, I want the first reading at $5 equivalent amount. Source: home_offer_chat_call")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="at-cta-btn at-cta-whatsapp"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textDecoration: "none",
+                  background: "#25D366",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: "9px 8px",
+                  borderRadius: 10,
+                }}
+              >
+                Chat
+              </a>
+              <a
+                href="tel:+919336254564"
+                className="at-cta-btn at-cta-secondary"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textDecoration: "none",
+                  background: "#1d4ed8",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: "9px 8px",
+                  borderRadius: 10,
+                }}
+              >
+                Call 9336254564
+              </a>
+            </div>
+          </article>
 
           {offers.map((offer) => {
             const theme = offerThemeBySource[offer.source] || {
