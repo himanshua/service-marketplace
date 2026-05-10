@@ -4,34 +4,57 @@ body {
   font-family: 'Segoe UI', Arial, sans-serif;
   background: transparent;
   background-size: cover;
-  color: #222;
+  color: #1f2a44;
   margin: 0;
   padding: 0;
 }
 
 button {
-  background: #9e2981;
+  background: linear-gradient(135deg, #0d6f7f 0%, #1e40af 100%);
   color: #fff;
   border: none;
   padding: 8px 16px;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 18px rgba(15, 23, 42, 0.22);
 }
 
 h1, h2 {
-  color: #1976d2;
+  color: #0b1f3a;
 }
 
 .profile-btn {
   margin-left: 8px;
-  background: #9e2981;
+  background: linear-gradient(135deg, #0d6f7f 0%, #1e40af 100%);
   color: #fff;
   border: none;
   padding: 6px 12px;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   text-decoration: none;
   display: inline-block;
+  box-shadow: 0 8px 16px rgba(30, 64, 175, 0.18);
+}
+
+a {
+  transition: color 0.2s ease, filter 0.2s ease;
+}
+
+a:hover {
+  filter: saturate(1.08);
+}
+
+.at-modern-site {
+  color: #e2e8f0;
+}
+
+.at-site-shell {
+  min-height: 100vh;
 }
 
 .hero-grid {
@@ -108,9 +131,9 @@ html, body {
   max-width: 1360px;
   margin-left: auto;
   margin-right: auto;
-  border: 1px solid rgba(226, 232, 240, 0.45);
-  border-radius: 10px;
-  box-shadow: 0 16px 34px rgba(2, 6, 23, 0.14);
+  border: 1px solid rgba(191, 219, 254, 0.42);
+  border-radius: 14px;
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.18);
   background: transparent;
   padding: 0;
 }

@@ -92,10 +92,12 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head />
       <body
+        className="at-modern-site"
         style={{
           position: "relative",
           minHeight: "100vh",
-          background: "#0f2a37",
+          background:
+            "radial-gradient(circle at 8% 9%, rgba(255, 227, 178, 0.26) 0%, rgba(255, 227, 178, 0) 36%), radial-gradient(circle at 90% 12%, rgba(186, 230, 253, 0.26) 0%, rgba(186, 230, 253, 0) 38%), linear-gradient(180deg, #0b2237 0%, #12324a 54%, #1a435d 100%)",
         }}
       >
         <div
@@ -112,7 +114,7 @@ export default function RootLayout({ children }) {
             style={{
               position: "absolute",
               inset: 0,
-              background: "transparent",
+              background: "linear-gradient(180deg, rgba(11, 34, 55, 0.22) 0%, rgba(11, 34, 55, 0.62) 100%)",
             }}
           />
           <div
@@ -123,7 +125,7 @@ export default function RootLayout({ children }) {
               right: 0,
               height: "35vh",
               background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center top / cover no-repeat",
-              opacity: 0.92,
+              opacity: 0.34,
             }}
           />
           <div
@@ -131,7 +133,7 @@ export default function RootLayout({ children }) {
               position: "absolute",
               inset: 0,
               background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center 76% / 1050px auto no-repeat",
-              opacity: 0.78,
+              opacity: 0.26,
             }}
           />
           <div
@@ -144,7 +146,7 @@ export default function RootLayout({ children }) {
               minWidth: 56,
               maxWidth: 180,
               background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center / cover no-repeat",
-              opacity: 0.9,
+              opacity: 0.3,
             }}
           />
           <div
@@ -157,11 +159,11 @@ export default function RootLayout({ children }) {
               minWidth: 56,
               maxWidth: 180,
               background: "url('/images/wiki/home_bg_peacock_feathers1.jpg') center / cover no-repeat",
-              opacity: 0.9,
+              opacity: 0.3,
             }}
           />
         </div>
-        <div style={{ position: "relative", zIndex: 1 }}>
+        <div className="at-site-shell" style={{ position: "relative", zIndex: 1 }}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
