@@ -667,6 +667,7 @@ export default async function Home({ searchParams }) {
   const popularSearchLinks = [
     { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Online astrology consultation" },
     { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage prediction by date of birth" },
+    { href: "/gochara-transit-main-page", label: "Gochara transit main page" },
     { href: "/tarot", label: "Online tarot reading for love and relationship" },
     { href: "/services", label: "Best online astrology consultation packages" },
     { href: "/case-study/margaret-thatcher-marriage-timing-vedic-astrology", label: "Marriage timing case study with Vedic astrology" },
@@ -731,10 +732,22 @@ export default async function Home({ searchParams }) {
         { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Quick clarity consultation" },
       ],
     },
+    {
+      title: "Gochara Transit Timing",
+      imageUrl: "/images/nakshatra-wheel.png",
+      imageAlt: "Planetary transit wheel",
+      description:
+        "Track Shani, Guru, and Rahu-Ketu transit windows with dasha coordination for practical event timing.",
+      keywords: [
+        { href: "/gochara-transit-main-page", label: "Gochara transit main page" },
+        { href: "https://astro.aheadterra.com/online-astrology-consultation", label: "Transit consultation support" },
+      ],
+    },
   ];
 
   const keyJyotishaQuickLinks = [
     { href: "https://astro.aheadterra.com/marriage-prediction-by-date-of-birth", label: "Marriage" },
+    { href: "/gochara-transit-main-page", label: "Gochara Transit" },
     { href: "/case-study/florence-nightingale-sixth-house-case-study-vedic-astrology", label: "Profession and Career" },
     { href: "/services", label: "Wealth and Collecting Behavior" },
     { href: "/case-study/barack-obama-marriage-timing-vedic-astrology", label: "Politics and Celebrity" },
@@ -757,6 +770,14 @@ export default async function Home({ searchParams }) {
       linkLabel: "Open 9-graha-in-jyotisha main page",
       imageUrl: "/images/9-planets.png",
       imageAlt: "9 graha and planetary system",
+    },
+    {
+      title: "Gochara = Transit movement across rashi and bhava",
+      subtitle: "Use transits with dasha context for stronger timing analysis and practical decision windows.",
+      href: "/gochara-transit-main-page",
+      linkLabel: "Open gochara-transit main page",
+      imageUrl: "/images/nakshatra-wheel.png",
+      imageAlt: "Gochara transit map",
     },
     {
       title: "12 Rashi = 12 zodiacal signs",
