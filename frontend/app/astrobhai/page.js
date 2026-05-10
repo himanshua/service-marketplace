@@ -55,5 +55,27 @@ export const metadata = {
 };
 
 export default function AstrobhaiPage() {
-  return <AstrobhaiClient />;
+  return (
+    <div className="astro-home-shell">
+      <section className="astro-home-banner">
+        <p className="astro-home-banner-kicker">Astrology Landing</p>
+        <h1 className="astro-home-banner-title">Astrobhai Is Now Himanshu Tiwari</h1>
+        <p className="astro-home-banner-text">
+          Continue your psychic, tarot, and Jyotisha journey here with a familiar experience and direct support.
+        </p>
+        <div className="astro-home-banner-actions">
+          <a href="/astrobhai" className="at-cta-btn at-cta-primary">
+            Start Astrobhai Chat
+          </a>
+          <a href="/online-astrology-consultation" className="at-cta-btn at-cta-secondary">
+            Book Consultation
+          </a>
+        </div>
+      </section>
+
+      <div className="astro-home-content-wrap">
+        <AstrobhaiClient />
+      </div>
+    </div>
+  );
 }
