@@ -1415,107 +1415,31 @@ Believe in yourself - success is within your reach!
   }}
 >
   <h2>
+    <a href="/9-graha-in-jyotisha" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>
+      Nine Planets (Quick Overview)
+    </a>
+  </h2>
+  <p>
+    To avoid duplicate content across pages, this section keeps a concise summary only. Read the full structured guide on the dedicated
+    <a href="/9-graha-in-jyotisha" style={{ marginLeft: 4, color: "#1976d2", fontWeight: 800 }}>
+      9-graha-in-jyotisha Main Page
+    </a>
+    .
+  </p>
+  <p>
+    Navagraha: Surya, Chandra, Budha, Shukra, Kuja, Guru, Shani, Rahu, Ketu.
+  </p>
+  <p>
+    Reference lineage note:
     <a
       href="https://barbarapijan.com/bpa/bAstrHom.htm#Planets"
       target="_blank"
       rel="noopener noreferrer"
-      style={{ color: "#1976d2", textDecoration: "underline" }}
+      style={{ marginLeft: 4, color: "#1976d2", textDecoration: "underline" }}
     >
-      Nine Planets
+      Barbara Pijan - planets index
     </a>
-  </h2>
-  <p>Planets 1 to 9</p>
-  <ol>
-    <li>
-      <a
-        href="/1"
-        rel="noopener noreferrer"
-      >
-        [Surya]
-      </a>
-      — Dimension 7 : creation, light, authority, vitality, purpose, identity, will
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Chandra/1Chandra_main_page.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Chandra]
-      </a>
-      — Dimension 6 : intuition, emotion, memory, nurturing, rhythm, sensitivity
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Budha/1Budha_main_page.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Budha]
-      </a>
-      — Dimension 5 : thinking, speaking, learning, analysis, logic
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Zukra/1Zukra_MainPage.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Shukra]
-      </a>
-      — Dimension 4 : love, beauty, harmony, attraction
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Mangala/1Mangala_main_page.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Kuja]
-      </a>
-      — Dimension 3 : action, courage, desire
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Guru/1Guru_main_page.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Guru]
-      </a>
-      — Dimension 2 : expansion, guidance
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Shani/1Shani_main_page.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Shani]
-      </a>
-      — Dimension 1 : structure
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Rahu/1Rahu_MainPage.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Rahu]
-      </a>
-      — materializing force
-    </li>
-    <li>
-      <a
-        href="https://barbarapijan.com/bpa/Graha/Ketu/1Ketu_main.htm"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        [Ketu]
-      </a>
-      — spiritualizing force
-    </li>
-  </ol>
+  </p>
 </HomeRow>
 <HomeRow
   label="Who is AheadTerra?"
