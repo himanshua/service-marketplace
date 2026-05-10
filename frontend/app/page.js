@@ -753,7 +753,7 @@ export default async function Home({ searchParams }) {
     {
       title: "9 Graha = 7 classical planets plus Rahu-Ketu",
       subtitle: "Quick summary here. Full mantra, meanings, and graha-wise guidance are on the dedicated main page.",
-      href: "/9-graha-in-jyotisha",
+      href: "/9-graha-in-jyotisha-main-page",
       linkLabel: "Open 9-graha-in-jyotisha main page",
       imageUrl: "/images/9-planets.png",
       imageAlt: "9 graha and planetary system",

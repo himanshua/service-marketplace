@@ -1415,13 +1415,13 @@ Believe in yourself - success is within your reach!
   }}
 >
   <h2>
-    <a href="/9-graha-in-jyotisha" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>
+    <a href="/9-graha-in-jyotisha-main-page" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>
       Nine Planets (Quick Overview)
     </a>
   </h2>
   <p>
     To avoid duplicate content across pages, this section keeps a concise summary only. Read the full structured guide on the dedicated
-    <a href="/9-graha-in-jyotisha" style={{ marginLeft: 4, color: "#1976d2", fontWeight: 800 }}>
+    <a href="/9-graha-in-jyotisha-main-page" style={{ marginLeft: 4, color: "#1976d2", fontWeight: 800 }}>
       9-graha-in-jyotisha Main Page
     </a>
     .
