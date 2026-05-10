@@ -97,6 +97,7 @@ export default function CheckoutPage() {
   const [isPayingByCard, setIsPayingByCard] = useState(false);
   const [cardError, setCardError] = useState("");
   const [postPayTarget, setPostPayTarget] = useState("");
+  const isFirstReadingFlow = String(serviceTitle || "").toLowerCase().includes("first");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -315,7 +316,11 @@ export default function CheckoutPage() {
           >
             <h2 style={{ margin: "0 0 12px", color: "#0f172a", fontSize: 20 }}>Order details</h2>
             <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 700 }}>{serviceTitle}</p>
-            <p style={{ margin: "0 0 10px", color: "#475569", fontSize: 14 }}>Includes: 100 credits | 2 days delivery</p>
+            <p style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 14 }}>
+              {isFirstReadingFlow
+                ? "Includes: First online chat/call | Immediate connection after payment | No delay"
+                : "Includes: Secure consultation activation after payment"}
+            </p>
             <p style={{ margin: "0 0 12px", color: "#1d4ed8", fontWeight: 700 }}>{displayPrice}</p>
 
             <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 10, display: "grid", gap: 8 }}>

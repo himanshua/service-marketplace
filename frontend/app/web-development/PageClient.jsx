@@ -83,7 +83,7 @@ function LinkCard({ title, href, subtitle, previewImage, isInternal = false }) {
         <div
           style={{
             fontSize: 13.5,
-            color: "#475569",
+            color: "#111827",
             lineHeight: 1.45,
             minHeight: 56,
             marginBottom: 10,
@@ -207,7 +207,7 @@ export default function PageClient({ hireLinks = [] }) {
   );
 
   return (
-    <main className="profile-main home-main webdev-page-fix">
+    <main className="profile-main home-main webdev-page-fix" style={{ color: "#111827" }}>
       <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
         <div className="home-row webdev-row" style={{ borderBottom: "2px solid #bdbdbd", background: "#f3f4f6" }}>
           <div className="home-image-col webdev-image-col">
@@ -222,7 +222,7 @@ export default function PageClient({ hireLinks = [] }) {
           <div className="home-content-col">
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
               <div style={{ textAlign: "right" }}>
-                <p style={{ margin: "0 0 6px 0", fontSize: 16, color: "#1f2a44" }}>
+                <p style={{ margin: "0 0 6px 0", fontSize: 16, color: "#111827" }}>
                   Share Terra with someone who’d love web development support:
                 </p>
                 <UniversalShareBar
@@ -230,7 +230,7 @@ export default function PageClient({ hireLinks = [] }) {
                   shareImages={webDevShareItems}
                   shareBaseUrl="https://aheadterra.com/share"
                 />
-                <p style={{ margin: "8px 0 0 0", fontSize: 14, color: "#374045" }}>
+                <p style={{ margin: "8px 0 0 0", fontSize: 14, color: "#111827" }}>
                   Contact:{" "}
                   <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>
                     Email Himanshu
@@ -467,13 +467,20 @@ export default function PageClient({ hireLinks = [] }) {
           min-width: 0 !important;
           overflow: visible !important;
           box-sizing: border-box !important;
+          color: #111827 !important;
         }
 
         .webdev-page-fix .home-content-col h1,
         .webdev-page-fix .home-content-col h2,
         .webdev-page-fix .home-content-col h3,
         .webdev-page-fix .home-content-col p,
-        .webdev-page-fix .home-content-col li {
+        .webdev-page-fix .home-content-col li,
+        .webdev-page-fix .home-content-col ul,
+        .webdev-page-fix .home-content-col ol,
+        .webdev-page-fix .home-content-col label,
+        .webdev-page-fix .home-content-col strong,
+        .webdev-page-fix .home-content-col span {
+          color: #111827 !important;
           text-align: left !important;
           white-space: normal !important;
           word-break: break-word !important;

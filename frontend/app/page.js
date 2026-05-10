@@ -563,7 +563,7 @@ export default async function Home({ searchParams }) {
       amount: "5",
       ref: channel === "call" ? "AT-FIRST-READING-CALL" : "AT-FIRST-READING-CHAT",
       source: channel === "call" ? "home_offer_first_reading_call" : "home_offer_first_reading_chat",
-      title: "First Reading Access",
+      title: "First Online Chat/Call",
       display: firstReadingDisplay,
       currency,
       next: channel === "call" ? firstReadingCallTarget : firstReadingChatTarget,
