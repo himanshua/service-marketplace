@@ -155,7 +155,7 @@ export default function NineGrahaMainPage() {
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>9 Graha Beej Mantra</strong>}
         >
           <h2 style={{ margin: "0 0 8px", color: "#111827", fontSize: 24, lineHeight: 1.2 }}>9 Graha Beej Mantra</h2>
-          <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
+          <p style={{ margin: 0, color: "#111827", fontSize: 14, lineHeight: 1.7 }}>
             Aum Hreem Hraum Suryayeh Namah, Aum Hreem Shreem Chandraya Namah, Aum Eim Hreem Shreem Mangalayeh Namah, Aum Aim Streem Bam Budhayeh Namah,
             Aum Hreem Brahm Brihaspatayeh Namah, Aum Hreem Shreem Shukrayeh Namah, Aum Hreem Shreem Sam Sanneshcharayeh Namah, Aum Eim Hreem Rahuvey Namah,
             Aum Eim Hreem Ketuvey Namah.
@@ -171,7 +171,7 @@ export default function NineGrahaMainPage() {
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Jyotishavidya Core Topic</strong>}
         >
           <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>9-graha-in-jyotisha Main Page</h1>
-          <p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.65 }}>
+          <p style={{ margin: 0, color: "#111827", fontSize: 15, lineHeight: 1.65 }}>
             Navagraha means 7 classical planets plus Rahu and Ketu. In practical Jyotisha consultation, graha strength and timing are interpreted with bhava,
             rashi, dasha, and transit context.
           </p>
@@ -186,7 +186,7 @@ export default function NineGrahaMainPage() {
                     {row.title}
                   </a>
                 </p>
-                <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.55 }}>{row.meaning}</p>
+                <p style={{ margin: 0, color: "#111827", fontSize: 12, lineHeight: 1.55 }}>{row.meaning}</p>
                 <p style={{ margin: "5px 0 0", color: "#0f172a", fontSize: 11, lineHeight: 1.5, fontWeight: 700 }}>{row.dimensionLine}</p>
                 <a href={row.href} style={{ display: "inline-block", marginTop: 6, color: "#1e40af", fontWeight: 700, fontSize: 11 }}>
                   {row.linkLabel}
@@ -197,7 +197,7 @@ export default function NineGrahaMainPage() {
         </HomeRow>
 
         <HomeRow leftColWidth={240} minHeight={160} leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Apply to Life Areas</strong>}>
-          <ul style={{ margin: 0, paddingLeft: 18, color: "#334155", lineHeight: 1.7 }}>
+          <ul style={{ margin: 0, paddingLeft: 18, color: "#111827", lineHeight: 1.7 }}>
             <li>Marriage and relationship timing: Venus, Moon, 7th-house links, and dasha support.</li>
             <li>Career and profession timing: Sun, Saturn, 10th-house factors, and transit triggers.</li>
             <li>Money and business patterning: Jupiter, Mercury, 2nd/11th house indicators.</li>
