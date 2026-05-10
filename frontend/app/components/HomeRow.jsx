@@ -4,8 +4,8 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
   const parsedMinHeight = Number(minHeight);
   const rowMinHeight = Number.isFinite(parsedMinHeight) && parsedMinHeight > 0 ? parsedMinHeight : 250;
   return (
-    <div id={id} className="home-row" style={{ display: "flex", borderBottom: "2px solid #bdbdbd", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
-      <div className="home-image-col" style={{ minWidth: colWidth, maxWidth: colWidth, width: colWidth }}>
+    <div id={id} className="home-row at-home-row" style={{ display: "flex", borderBottom: "1px solid rgba(186, 230, 253, 0.7)", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
+      <div className="home-image-col at-home-image-col" style={{ minWidth: colWidth, maxWidth: colWidth, width: colWidth }}>
         <div
           style={{
             flex: 1,
@@ -16,7 +16,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
             width: "100%",
           }}
         >
-          {label && <span style={{ marginBottom: 8, fontWeight: 600 }}>{label}</span>}
+          {label && <span className="at-home-row-label" style={{ marginBottom: 8, fontWeight: 700 }}>{label}</span>}
           {leftContent}
           {imgSrc && (
             <img
@@ -44,7 +44,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
         </div>
       </div>
       <div
-        className="home-content-col"
+        className="home-content-col at-home-content-col"
         style={{
           flex: 1,
           padding: "18px 24px",
@@ -55,7 +55,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
           justifyContent: "center",
         }}
       >
-        {children}
+        <div className="at-home-content-inner">{children}</div>
       </div>
     </div>
   );
