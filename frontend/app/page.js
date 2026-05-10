@@ -752,9 +752,9 @@ export default async function Home({ searchParams }) {
     },
     {
       title: "9 Graha = 7 classical planets plus Rahu-Ketu",
-      subtitle: "Planetary influence model used in practical Vedic consultation flow.",
+      subtitle: "Quick summary here. Full mantra, meanings, and graha-wise guidance are on the dedicated main page.",
       href: "/9-graha-in-jyotisha",
-      linkLabel: "See 9-graha consultation flow",
+      linkLabel: "Open 9-graha-in-jyotisha main page",
       imageUrl: "/images/9-planets.png",
       imageAlt: "9 graha and planetary system",
     },
@@ -1254,6 +1254,7 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
+        id="nine-planets-section"
         style={{
           margin: "0 0 18px",
           borderRadius: 14,
@@ -1409,7 +1410,7 @@ export default async function Home({ searchParams }) {
         <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "#f8fbff" }}>
           <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Jyotisha Topics</h2>
           <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-            Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages.
+            Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages. This section is a quick directory; detailed 9 Graha content is on the dedicated main page.
           </p>
         </div>
 

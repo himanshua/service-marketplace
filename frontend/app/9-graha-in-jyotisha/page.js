@@ -7,7 +7,7 @@ const OG_IMAGE = "/images/9-planets.png";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "9 Graha in Jyotisha | Navagraha Meaning and Practical Use | AheadTerra",
+  title: "9-graha-in-jyotisha Main Page | Navagraha Meaning and Practical Use | AheadTerra",
   description:
     "Learn 9 Graha in Jyotisha: Surya, Chandra, Mangala, Budha, Guru, Shukra, Shani, Rahu, and Ketu. Understand practical use for marriage, career, and wealth decisions.",
   keywords: [
@@ -30,7 +30,7 @@ export const metadata = {
     follow: true,
   },
   openGraph: {
-    title: "9 Graha in Jyotisha | AheadTerra",
+    title: "9-graha-in-jyotisha Main Page | AheadTerra",
     description:
       "Practical 9 Graha guide for marriage, relationship, career, and finance timing in Jyotishavidya.",
     url: PAGE_URL,
@@ -47,7 +47,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "9 Graha in Jyotisha | AheadTerra",
+    title: "9-graha-in-jyotisha Main Page | AheadTerra",
     description: "Understand Navagraha meaning with practical links to marriage, career, and timing pages.",
     images: [OG_IMAGE],
   },
@@ -59,14 +59,14 @@ export default function NineGrahaPage() {
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: "https://aheadterra.com/" },
-      { "@type": "ListItem", position: 2, name: "9 Graha in Jyotisha", item: PAGE_URL },
+      { "@type": "ListItem", position: 2, name: "9-graha-in-jyotisha Main Page", item: PAGE_URL },
     ],
   };
 
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: "9 Graha in Jyotisha",
+    headline: "9-graha-in-jyotisha Main Page",
     description:
       "Learn Surya, Chandra, Mangala, Budha, Guru, Shukra, Shani, Rahu, and Ketu with practical Jyotisha application.",
     mainEntityOfPage: PAGE_URL,
@@ -161,7 +161,7 @@ export default function NineGrahaPage() {
           imgStyle={{ height: 160, maxHeight: 160, objectFit: "contain" }}
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Jyotishavidya Core Topic</strong>}
         >
-          <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>9 Graha in Jyotisha</h1>
+          <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>9-graha-in-jyotisha Main Page</h1>
           <p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.65 }}>
             Navagraha means 7 classical planets plus Rahu and Ketu. In practical Jyotisha consultation, graha strength and timing are interpreted with bhava,
             rashi, dasha, and transit context.
