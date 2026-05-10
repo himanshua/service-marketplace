@@ -947,7 +947,7 @@ export default async function Home({ searchParams }) {
           textShadow: "none",
         }}
       >
-        <span style={{ display: "block", fontWeight: 810 }}>
+        <span style={{ fontWeight: 810 }}>
           Welcome to AheadTerra Jyotishavidya ({" "}
           <span
             style={{
@@ -960,10 +960,7 @@ export default async function Home({ searchParams }) {
           >
             ज्योतिष विद्या
           </span>
-          )
-        </span>
-        <span style={{ display: "block", marginTop: 4, color: "#334155", fontSize: 15, fontWeight: 700 }}>
-          Choose a consultation package or request a custom path for your question.
+          ) - Choose a consultation package or request a custom path for your question.
         </span>
       </h1>
 
