@@ -50,16 +50,31 @@ export const metadata = {
 
 export default function AstroHomePage() {
   return (
-    <>
-      <p style={{ margin: "8px 16px", fontSize: "0.95rem" }}>
-        Popular reading: {" "}
-        <a href="/16-7th-house-marriage-vedic-astrology">
-          7th House Marriage Timing (Vedic Astrology)
-        </a>
-      </p>
-      <Suspense fallback={<div>Loading...</div>}>
-        <PageClient />
-      </Suspense>
-    </>
+    <main className="astro-home-shell">
+      <section className="astro-home-banner">
+        <p className="astro-home-banner-kicker">Astrology Landing</p>
+        <h1 className="astro-home-banner-title">AheadTerra Astrology Home</h1>
+        <p className="astro-home-banner-text">
+          Explore gochara transit, 9 graha, marriage timing, and consultation paths with a modern experience.
+        </p>
+        <div className="astro-home-banner-actions">
+          <a href="/online-astrology-consultation" className="at-cta-btn at-cta-primary">
+            Start Consultation
+          </a>
+          <a href="/gochara-transit-main-page" className="at-cta-btn at-cta-secondary">
+            Open Gochara 2026
+          </a>
+        </div>
+        <p className="astro-home-banner-reading">
+          Popular reading: <a href="/16-7th-house-marriage-vedic-astrology">7th House Marriage Timing (Vedic Astrology)</a>
+        </p>
+      </section>
+
+      <div className="astro-home-content-wrap">
+        <Suspense fallback={<div>Loading...</div>}>
+          <PageClient />
+        </Suspense>
+      </div>
+    </main>
   );
 }
