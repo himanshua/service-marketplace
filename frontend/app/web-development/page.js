@@ -294,14 +294,14 @@ export default async function WebDevelopmentPage() {
   return (
     <main className="at-landing-shell">
       <section className="at-landing-banner">
-        <p className="at-landing-banner-kicker">Web Development Landing</p>
-        <h1 className="at-landing-banner-title">AheadTerra Full Stack Development</h1>
+        <p className="at-landing-banner-kicker">AheadTerra Landing</p>
+        <h1 className="at-landing-banner-title">AheadTerra Web Development Services</h1>
         <p className="at-landing-banner-text">
           Production-ready MERN and Next.js development for dashboards, portals, marketplaces, and long-term growth.
         </p>
         <div className="at-landing-banner-actions">
-          <a href="https://dev.aheadterra.com/" className="at-cta-btn at-cta-primary">Start Project Discussion</a>
-          <a href="https://others.aheadterra.com/services" className="at-cta-btn at-cta-secondary">Explore All Services</a>
+          <a href="https://dev.aheadterra.com/" className="at-cta-btn at-cta-primary">Start Now</a>
+          <a href="https://others.aheadterra.com/services" className="at-cta-btn at-cta-secondary">Explore More</a>
         </div>
       </section>
 

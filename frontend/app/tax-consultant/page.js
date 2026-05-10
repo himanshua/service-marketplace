@@ -75,14 +75,14 @@ export default function TaxConsultantPage() {
   return (
     <main className="home-main tax-page-fix at-landing-shell" style={{ margin: "18px auto", padding: "0 6px" }}>
       <section className="at-landing-banner">
-        <p className="at-landing-banner-kicker">Tax Landing</p>
-        <h1 className="at-landing-banner-title">AheadTerra Tax Consultant Website Demo</h1>
+        <p className="at-landing-banner-kicker">AheadTerra Landing</p>
+        <h1 className="at-landing-banner-title">AheadTerra Tax Consultant Services</h1>
         <p className="at-landing-banner-text">
           Get a modern tax service website for ITR, GST, accounting, and direct WhatsApp lead capture.
         </p>
         <div className="at-landing-banner-actions">
-          <a href="https://wa.me/919336254564" className="at-cta-btn at-cta-primary">Start on WhatsApp</a>
-          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">Pay Advance by Card</a>
+          <a href="https://wa.me/919336254564" className="at-cta-btn at-cta-primary">Start Now</a>
+          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">Explore More</a>
         </div>
       </section>
 

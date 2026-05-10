@@ -52,17 +52,17 @@ export default function AstroHomePage() {
   return (
     <main className="astro-home-shell">
       <section className="astro-home-banner">
-        <p className="astro-home-banner-kicker">Astrology Landing</p>
-        <h1 className="astro-home-banner-title">AheadTerra Astrology Home</h1>
+        <p className="astro-home-banner-kicker">AheadTerra Landing</p>
+        <h1 className="astro-home-banner-title">AheadTerra Astrology Services</h1>
         <p className="astro-home-banner-text">
           Explore gochara transit, 9 graha, marriage timing, and consultation paths with a modern experience.
         </p>
         <div className="astro-home-banner-actions">
           <a href="/online-astrology-consultation" className="at-cta-btn at-cta-primary">
-            Start Consultation
+            Start Now
           </a>
           <a href="/gochara-transit-main-page" className="at-cta-btn at-cta-secondary">
-            Open Gochara 2026
+            Explore More
           </a>
         </div>
         <p className="astro-home-banner-reading">

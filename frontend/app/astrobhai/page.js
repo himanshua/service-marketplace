@@ -58,17 +58,17 @@ export default function AstrobhaiPage() {
   return (
     <div className="astro-home-shell">
       <section className="astro-home-banner">
-        <p className="astro-home-banner-kicker">Astrology Landing</p>
-        <h1 className="astro-home-banner-title">Astrobhai Is Now Himanshu Tiwari</h1>
+        <p className="astro-home-banner-kicker">AheadTerra Landing</p>
+        <h1 className="astro-home-banner-title">AheadTerra Astrobhai Services</h1>
         <p className="astro-home-banner-text">
           Continue your psychic, tarot, and Jyotisha journey here with a familiar experience and direct support.
         </p>
         <div className="astro-home-banner-actions">
           <a href="/astrobhai" className="at-cta-btn at-cta-primary">
-            Start Astrobhai Chat
+            Start Now
           </a>
           <a href="/online-astrology-consultation" className="at-cta-btn at-cta-secondary">
-            Book Consultation
+            Explore More
           </a>
         </div>
       </section>

@@ -32,17 +32,17 @@ export default function TravelHomePage() {
   return (
     <main className="profile-main home-main astro-home-shell">
       <section className="astro-home-banner">
-        <p className="astro-home-banner-kicker">Travel Landing</p>
-        <h1 className="astro-home-banner-title">AheadTerra Travel Home</h1>
+        <p className="astro-home-banner-kicker">AheadTerra Landing</p>
+        <h1 className="astro-home-banner-title">AheadTerra Travel Services</h1>
         <p className="astro-home-banner-text">
           Plan your India route with practical city-wise support, car and stay coordination, and direct follow-up.
         </p>
         <div className="astro-home-banner-actions">
           <a href="#travel-home-form" className="at-cta-btn at-cta-primary">
-            Start Travel Plan
+            Start Now
           </a>
           <a href="/travel-guide" className="at-cta-btn at-cta-secondary">
-            Open Travel Guide
+            Explore More
           </a>
         </div>
       </section>
