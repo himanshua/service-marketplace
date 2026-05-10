@@ -134,6 +134,7 @@ export function middleware(request) {
 
   if (
     subdomain &&
+    subdomain !== "astro" &&
     SUBDOMAIN_ROOT_MAP[subdomain] &&
     pathname === "/" &&
     (refererHost === host || hasInternalNavCookie)
