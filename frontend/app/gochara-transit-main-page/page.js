@@ -77,41 +77,57 @@ export default function GocharaTransitMainPage() {
       title: "Surya Transit",
       pace: "~1 month per rashi",
       focus: "Authority, visibility, confidence, leadership themes.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Surya",
+      transit2026Url: "https://www.astromnc.com/?s=sun+transit+2026",
     },
     {
       title: "Chandra Transit",
       pace: "~2.25 days per rashi",
       focus: "Mood rhythm, family sensitivity, short-cycle mind fluctuations.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Chandra",
+      transit2026Url: "https://www.astromnc.com/?s=moon+transit+2026",
     },
     {
       title: "Mangala Transit",
       pace: "~45 days average (varies)",
       focus: "Action pressure, courage, conflict style, quick decisions.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Mangala",
+      transit2026Url: "https://www.astromnc.com/?s=mars+transit+2026",
     },
     {
       title: "Budha Transit",
       pace: "Fast and variable",
       focus: "Communication, paperwork, trade decisions, analysis speed.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Budha",
+      transit2026Url: "https://www.astromnc.com/?s=mercury+transit+2026",
     },
     {
       title: "Guru Transit",
       pace: "~1 year per rashi",
       focus: "Expansion, learning, blessings, mentorship and growth windows.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Guru",
+      transit2026Url: "https://www.astromnc.com/?s=jupiter+transit+2026",
     },
     {
       title: "Shukra Transit",
       pace: "~1 month average (varies)",
       focus: "Relationship tone, harmony, comfort, values and spending.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Shukra",
+      transit2026Url: "https://www.astromnc.com/?s=venus+transit+2026",
     },
     {
       title: "Shani Transit",
       pace: "~2.5 years per rashi",
       focus: "Responsibility, delays, maturity tests, stable long-term outcomes.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Shani",
+      transit2026Url: "https://www.astromnc.com/?s=saturn+transit+2026",
     },
     {
       title: "Rahu-Ketu Transit",
       pace: "~18 months per axis",
       focus: "Desire vs detachment axis, life redirection, sudden shifts.",
+      generalTransitUrl: "https://barbarapijan.com/bpa/Gochara_Shani/1GocharaTransits_mainpage.htm#Rahu",
+      transit2026Url: "https://www.astromnc.com/?s=rahu+ketu+transit+2026",
     },
   ];
 
@@ -166,6 +182,42 @@ export default function GocharaTransitMainPage() {
                 <p style={{ margin: "0 0 4px", fontWeight: 800, fontSize: 14, color: "#0f172a" }}>{row.title}</p>
                 <p style={{ margin: "0 0 4px", color: "#1e3a8a", fontSize: 11, fontWeight: 700 }}>{row.pace}</p>
                 <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.55 }}>{row.focus}</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 7 }}>
+                  <a
+                    href={row.generalTransitUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      textDecoration: "none",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 999,
+                      padding: "4px 8px",
+                      color: "#1e3a8a",
+                      fontWeight: 700,
+                      fontSize: 11,
+                      background: "#ffffff",
+                    }}
+                  >
+                    General Transit Source
+                  </a>
+                  <a
+                    href={row.transit2026Url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      textDecoration: "none",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: 999,
+                      padding: "4px 8px",
+                      color: "#0f766e",
+                      fontWeight: 700,
+                      fontSize: 11,
+                      background: "#ffffff",
+                    }}
+                  >
+                    2026 Transit Source
+                  </a>
+                </div>
               </div>
             ))}
           </div>
