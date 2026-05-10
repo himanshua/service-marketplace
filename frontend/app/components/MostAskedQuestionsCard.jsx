@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-const ROTATE_SECONDS = 1;
+const ROTATE_SECONDS = 10;
 const PRICE_VALUES_USD = [0, 1, 11, 21, 31, 41, 51, 61, 71, 81, 91, 101];
 const DEFAULT_QUESTION = "Am I a naturally private person?";
 
@@ -273,11 +273,16 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
-      setSelectedUsdPrice((v) => pickNextPrice(v));
-      setCountdown(ROTATE_SECONDS);
-      void playRotationBeep();
-    }, ROTATE_SECONDS * 1000);
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
+          setSelectedUsdPrice((v) => pickNextPrice(v));
+          void playRotationBeep();
+          return ROTATE_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
 
     return () => window.clearInterval(timer);
   }, [soundOn]);
