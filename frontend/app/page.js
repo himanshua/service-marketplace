@@ -548,6 +548,14 @@ export default async function Home({ searchParams }) {
   const discountUsd = formatUsdBase(5);
   const hasDiscountLocalRate = Number.isFinite(usdToCurrencyRates[currency]) && usdToCurrencyRates[currency] > 0;
   const discountAmount = hasDiscountLocalRate ? formatFromUsd(5, currency, usdToCurrencyRates) : null;
+  const firstReadingUsd = formatUsdBase(5);
+  const firstReadingLocalAmount = hasDiscountLocalRate ? formatFromUsd(5, currency, usdToCurrencyRates) : null;
+  const firstReadingDisplay = currency === "USD" || !firstReadingLocalAmount
+    ? firstReadingUsd
+    : `${firstReadingUsd} (~${firstReadingLocalAmount})`;
+  const firstReadingHeadline = currency === "USD" || !firstReadingLocalAmount
+    ? "Get your first reading at $5"
+    : `Get your first reading at $5 (~${firstReadingLocalAmount})`;
   const consultationOffersJsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -882,6 +890,7 @@ export default async function Home({ searchParams }) {
         storageKey="at_reading_promo_home"
         imageSrc="/images/womanreading.jpg"
         readingHref="/online-astrology-consultation"
+        offerHeadline={firstReadingHeadline}
       />
 
       <div
@@ -1139,7 +1148,7 @@ export default async function Home({ searchParams }) {
 
             <div style={{ minHeight: 145, display: "flex", flexDirection: "column", gap: 6 }}>
               <h3 style={{ margin: 0, color: HOME_THEME.textStrong, fontSize: 17, lineHeight: 1.35 }}>
-                Get your furst readin at $5~ equivalent amount
+                {firstReadingHeadline}
               </h3>
               <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.45 }}>
                 Start instantly with direct chat or call support.
@@ -1148,7 +1157,7 @@ export default async function Home({ searchParams }) {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: "auto" }}>
               <a
-                href={buildWaLink("Hi, I want the first reading at $5 equivalent amount. Source: home_offer_chat_call")}
+                href={buildWaLink(`Hi, I want the first reading at ${firstReadingDisplay}. Source: home_offer_chat_call`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="at-cta-btn at-cta-whatsapp"

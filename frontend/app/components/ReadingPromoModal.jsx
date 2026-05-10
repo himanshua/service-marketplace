@@ -8,6 +8,7 @@ export default function ReadingPromoModal({
   storageKey = "at_reading_promo_hidden",
   imageSrc = "/images/womanreading.jpg",
   readingHref = "/online-astrology-consultation",
+  offerHeadline = "Get your first reading at $5",
 }) {
   const [isVisible, setIsVisible] = useState(false);
 
@@ -112,7 +113,7 @@ export default function ReadingPromoModal({
               textAlign: "center",
             }}
           >
-            Get your furst readin at $5~ equivalent amount
+            {offerHeadline}
           </p>
 
           <p
@@ -123,7 +124,7 @@ export default function ReadingPromoModal({
               textAlign: "center",
             }}
           >
-            Auto hides in 60s
+            Auto-hides in 60 seconds
           </p>
 
           <a
