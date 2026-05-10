@@ -1001,12 +1001,13 @@ export default async function Home({ searchParams }) {
           </span>
           <a
             href="#consultation-full-name"
+            className="at-cta-btn at-cta-primary"
             style={{
               display: "inline-flex",
               justifyContent: "center",
               textDecoration: "none",
-              background: "#ffffff",
-              color: "#0b1f3a",
+              background: "#0f172a",
+              color: "#fff",
               fontWeight: 800,
               fontSize: 12,
               padding: "8px 12px",
@@ -1020,6 +1021,7 @@ export default async function Home({ searchParams }) {
             href={buildWaLink("Hi, I want help choosing the best package today. Source: home_quick_help")}
             target="_blank"
             rel="noopener noreferrer"
+            className="at-cta-btn at-cta-secondary"
             style={{
               display: "inline-flex",
               justifyContent: "center",
@@ -1152,6 +1154,7 @@ export default async function Home({ searchParams }) {
               </div>
               <a
                 href={`/?offer=${encodeURIComponent(offer.source)}#consultation-full-name`}
+                className="at-cta-btn at-cta-offer"
                 style={{
                   display: "inline-block",
                   textDecoration: "none",
@@ -1261,6 +1264,7 @@ export default async function Home({ searchParams }) {
             )}
             target="_blank"
             rel="noopener noreferrer"
+            className="at-cta-btn at-cta-whatsapp"
             style={{
               display: "inline-block",
               textDecoration: "none",
@@ -1302,6 +1306,7 @@ export default async function Home({ searchParams }) {
               <a
                 key={item.label}
                 href={item.href}
+                className="at-chip-link"
                 style={{
                   textDecoration: "none",
                   border: "1px solid #bae6fd",
@@ -1338,6 +1343,7 @@ export default async function Home({ searchParams }) {
                     <a
                       key={item.href + item.label}
                       href={item.href}
+                      className="at-chip-link at-chip-link-soft"
                       style={{
                         textDecoration: "none",
                         border: "1px solid #cbd5e1",
@@ -1503,6 +1509,7 @@ export default async function Home({ searchParams }) {
               <a
                 key={item.href}
                 href={item.href}
+                className="at-chip-link at-chip-link-wide"
                 style={{
                   textDecoration: "none",
                   border: "1px solid #cbd5e1",
