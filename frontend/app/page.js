@@ -356,7 +356,7 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
   description:
-    "Get clear online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology. Book fixed packages or request a custom 3, 6, or 12 month forecast for relationships, career, money, marriage, and life decisions.",
+    "Get clear online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology. Book fixed packages or request a custom 3, 6, or 12 month forecast for relationships, career, money, marriage, and life decisions. Explore dedicated 9 Graha and Gochara Transit main pages.",
   alternates: {
     canonical: "/",
   },
@@ -388,6 +388,10 @@ export const metadata = {
     "kp horary reading",
     "numerology consultation",
     "vedic astrology consultation",
+    "gochara transit main page",
+    "gochara transit 2026",
+    "9-graha-in-jyotisha main page",
+    "navagraha meaning",
     "choose astrology method",
     "3 card astrology reading",
     "5 card astrology reading",
@@ -410,7 +414,7 @@ export const metadata = {
   ],
   openGraph: {
     title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
-    description: "Book Tarot, KP Horary + Numerology, and Vedic Astrology readings. Get custom forecasts and practical guidance for relationships, business, finance, and long-term life planning.",
+    description: "Book Tarot, KP Horary + Numerology, and Vedic Astrology readings. Explore dedicated 9 Graha and Gochara Transit pages for deeper Jyotisha context.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -427,7 +431,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "AheadTerra: Best Online Astrology Consultation & Custom Forecasts",
-    description: "Get online astrology guidance for love, marriage, career, money, and business with Tarot, KP Horary, Numerology, and Vedic Astrology.",
+    description: "Get online astrology guidance for love, marriage, career, money, and business, with dedicated Navagraha and Gochara Transit pages.",
     images: ["/images/Suntarot.jpg"],
     creator: "@aheadterra",
   },

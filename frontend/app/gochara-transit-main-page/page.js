@@ -7,12 +7,22 @@ const OG_IMAGE = "/images/nakshatra-wheel.png";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Gochara Transit Main Page | Transit Reading Framework in Jyotisha | AheadTerra",
+  title: "Gochara Transit Main Page 2026 | Planetwise Transit Guide in Jyotisha | AheadTerra",
   description:
-    "Understand gochara (transit) in Jyotisha with practical rules for Shani, Guru, Rahu-Ketu, house transit effects, and dasha coordination.",
+    "Understand gochara (transit) in Jyotisha with practical rules for Shani, Guru, Rahu-Ketu, bhava effects, and dasha coordination, with general and 2026 planetwise transit links.",
   keywords: [
     "gochara transit main page",
+    "gochara transit 2026",
     "gochara in jyotisha",
+    "planet transit 2026 vedic astrology",
+    "surya transit 2026",
+    "chandra transit 2026",
+    "mangala transit 2026",
+    "budha transit 2026",
+    "guru transit 2026",
+    "shukra transit 2026",
+    "shani transit 2026",
+    "rahu ketu transit 2026",
     "shani transit meaning",
     "guru transit effects",
     "rahu ketu transit",
@@ -25,11 +35,22 @@ export const metadata = {
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
+  category: "Vedic Astrology Transit",
+  creator: "AheadTerra",
+  publisher: "Terra Enterprises",
+  applicationName: "AheadTerra",
   openGraph: {
-    title: "Gochara Transit Main Page | AheadTerra",
+    title: "Gochara Transit Main Page 2026 | AheadTerra",
     description:
-      "A practical transit map: what to track first, how to combine dasha + transit, and when to expect stronger event windows.",
+      "A practical transit map with planetwise general sources and 2026 links: combine dasha + transit for stronger event windows.",
     url: PAGE_URL,
     type: "article",
     siteName: "AheadTerra",
@@ -44,8 +65,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Gochara Transit Main Page | AheadTerra",
-    description: "Track Shani, Guru, and Rahu-Ketu transit effects with practical Jyotisha interpretation steps.",
+    title: "Gochara Transit Main Page 2026 | AheadTerra",
+    description: "Track Surya to Rahu-Ketu with practical Jyotisha interpretation plus dedicated 2026 transit links.",
     images: [OG_IMAGE],
   },
 };

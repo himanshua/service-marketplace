@@ -5,23 +5,46 @@ const SITE_URL = "https://astro.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Astrology & Tarot | AheadTerra",
-  description: "Astrology and tarot guidance on AheadTerra.",
+  title: "Astrology Home | Gochara Transit, 9 Graha, Tarot and Consultation | AheadTerra",
+  description: "Astrology home for Jyotisha topics including gochara transit, 9 graha, bhava guidance, tarot support, and online consultation booking.",
   keywords: [
     "astrology readings",
     "tarot guidance",
     "vedic astrology consultation",
     "astrobhai aheadterra",
     "online astrology services",
+    "gochara transit main page",
+    "9 graha in jyotisha",
+    "jyotisha topics",
+    "shani guru rahu ketu transit",
   ],
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: "Astrology & Tarot | AheadTerra",
-    description: "Astrology and tarot guidance on AheadTerra.",
+    title: "Astrology Home | Gochara Transit, 9 Graha, Tarot and Consultation",
+    description: "Explore Jyotisha topics, gochara transit insights, navagraha learning, and consultation paths on AheadTerra astrology home.",
     url: SITE_URL,
     type: "website",
+    siteName: "AheadTerra",
+    images: [
+      {
+        url: "/images/nakshatra-wheel.png",
+        width: 1200,
+        height: 630,
+        alt: "AheadTerra astrology home",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Astrology Home | Gochara Transit and 9 Graha",
+    description: "Start with gochara transit and navagraha pages, then book practical astrology consultation.",
+    images: ["/images/nakshatra-wheel.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
   },
 };
 
