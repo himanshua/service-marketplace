@@ -516,6 +516,16 @@ html, body {
 
 .at-home-content-col {
   background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%) !important;
+  color: #111827 !important;
+}
+
+.at-home-content-col p,
+.at-home-content-col li,
+.at-home-content-col span,
+.at-home-content-col div,
+.at-home-content-col ul,
+.at-home-content-col ol {
+  color: #111827;
 }
 
 .at-home-content-inner {
