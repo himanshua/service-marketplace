@@ -220,7 +220,8 @@ html, body {
   .home-container {
     padding: 0;
   }
-  .home-container > div {
+  .home-container > div,
+  .home-row {
     flex-direction: column !important;
     min-height: unset !important;
   }

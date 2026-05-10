@@ -4,7 +4,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
   const parsedMinHeight = Number(minHeight);
   const rowMinHeight = Number.isFinite(parsedMinHeight) && parsedMinHeight > 0 ? parsedMinHeight : 250;
   return (
-    <div id={id} style={{ display: "flex", borderBottom: "2px solid #bdbdbd", alignItems: "stretch", minHeight: rowMinHeight }}>
+    <div id={id} className="home-row" style={{ display: "flex", borderBottom: "2px solid #bdbdbd", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
       <div className="home-image-col" style={{ minWidth: colWidth, maxWidth: colWidth, width: colWidth }}>
         <div
           style={{

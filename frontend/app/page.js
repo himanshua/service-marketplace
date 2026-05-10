@@ -1303,7 +1303,7 @@ export default async function Home({ searchParams }) {
                 minHeight={165}
                 imgStyle={{ height: 120, maxHeight: 120, objectFit: "cover", borderRadius: 8 }}
                 leftContent={
-                  <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>{topic.imageAlt}</span>
+                  <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>
                 }
               >
                 <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>{topic.title}</p>
@@ -1431,7 +1431,6 @@ export default async function Home({ searchParams }) {
             {jyotishaTopicRows.map((topic) => (
               <div key={topic.title} style={{ border: "1px solid #dbe4f0", borderRadius: 10, padding: "8px 9px", background: "#f8fbff" }}>
                 <p style={{ margin: "0 0 4px", color: "#475569", fontSize: 11, fontWeight: 700 }}>Jyotisha Topic</p>
-                <p style={{ margin: "0 0 4px", color: "#334155", fontSize: 11 }}>{topic.imageAlt}</p>
                 <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{topic.title}</p>
                 <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>{topic.subtitle}</p>
                 <a
