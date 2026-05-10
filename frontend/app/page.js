@@ -556,6 +556,22 @@ export default async function Home({ searchParams }) {
   const firstReadingHeadline = currency === "USD" || !firstReadingLocalAmount
     ? "Get your first reading at $5"
     : `Get your first reading at $5 (~${firstReadingLocalAmount})`;
+  const firstReadingChatTarget = buildWaLink("Hi, payment done. Please continue my first reading consultation.");
+  const firstReadingCallTarget = "tel:+919336254564";
+  const buildFirstReadingCheckoutHref = (channel) => {
+    const params = new URLSearchParams({
+      amount: "5",
+      ref: channel === "call" ? "AT-FIRST-READING-CALL" : "AT-FIRST-READING-CHAT",
+      source: channel === "call" ? "home_offer_first_reading_call" : "home_offer_first_reading_chat",
+      title: "First Reading Access",
+      display: firstReadingDisplay,
+      currency,
+      next: channel === "call" ? firstReadingCallTarget : firstReadingChatTarget,
+    });
+    return `/pay/checkout?${params.toString()}`;
+  };
+  const firstReadingChatCheckoutHref = buildFirstReadingCheckoutHref("chat");
+  const firstReadingCallCheckoutHref = buildFirstReadingCheckoutHref("call");
   const consultationOffersJsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -891,6 +907,8 @@ export default async function Home({ searchParams }) {
         imageSrc="/images/womanreading.jpg"
         readingHref="/online-astrology-consultation"
         offerHeadline={firstReadingHeadline}
+        chatCheckoutHref={firstReadingChatCheckoutHref}
+        callCheckoutHref={firstReadingCallCheckoutHref}
       />
 
       <div
@@ -1157,9 +1175,7 @@ export default async function Home({ searchParams }) {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: "auto" }}>
               <a
-                href={buildWaLink(`Hi, I want the first reading at ${firstReadingDisplay}. Source: home_offer_chat_call`)}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={firstReadingChatCheckoutHref}
                 className="at-cta-btn at-cta-whatsapp"
                 style={{
                   display: "inline-flex",
@@ -1177,7 +1193,7 @@ export default async function Home({ searchParams }) {
                 Chat
               </a>
               <a
-                href="tel:+919336254564"
+                href={firstReadingCallCheckoutHref}
                 className="at-cta-btn at-cta-secondary"
                 style={{
                   display: "inline-flex",
@@ -1192,7 +1208,7 @@ export default async function Home({ searchParams }) {
                   borderRadius: 10,
                 }}
               >
-                Call 9336254564
+                Call
               </a>
             </div>
           </article>

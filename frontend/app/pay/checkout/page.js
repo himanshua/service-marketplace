@@ -77,6 +77,14 @@ function inferCurrencyFromDisplay(displayText) {
   return "";
 }
 
+function sanitizePostPayTarget(rawTarget) {
+  const value = String(rawTarget || "").trim();
+  if (!value) return "";
+  if (value.startsWith("https://wa.me/919336254564")) return value;
+  if (value === "tel:+919336254564") return value;
+  return "";
+}
+
 export default function CheckoutPage() {
   const [amountUsd, setAmountUsd] = useState(21);
   const [orderRef, setOrderRef] = useState("AT-UNKNOWN");
@@ -88,6 +96,7 @@ export default function CheckoutPage() {
   const [razorpayReady, setRazorpayReady] = useState(false);
   const [isPayingByCard, setIsPayingByCard] = useState(false);
   const [cardError, setCardError] = useState("");
+  const [postPayTarget, setPostPayTarget] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -98,12 +107,14 @@ export default function CheckoutPage() {
     const display = params.get("display") || `$${amount}`;
     const requestedCurrency = (params.get("currency") || "").toUpperCase();
     const inferredCurrency = inferCurrencyFromDisplay(display);
+    const nextTarget = sanitizePostPayTarget(params.get("next"));
 
     setAmountUsd(amount);
     setOrderRef(ref);
     setSource(src);
     setServiceTitle(title);
     setDisplayPrice(display);
+    setPostPayTarget(nextTarget);
     if (CURRENCY_OPTIONS.includes(requestedCurrency)) {
       setCurrency(requestedCurrency);
     } else if (CURRENCY_OPTIONS.includes(inferredCurrency)) {
@@ -156,8 +167,8 @@ export default function CheckoutPage() {
   }, [currency, total, totalUsd]);
 
   const paypalHref = useMemo(
-    () => `/pay/paypal?amount=${amountUsd}&ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}`,
-    [amountUsd, orderRef, source]
+    () => `/pay/paypal?amount=${amountUsd}&ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}${postPayTarget ? `&next=${encodeURIComponent(postPayTarget)}` : ""}`,
+    [amountUsd, orderRef, source, postPayTarget]
   );
 
   const handlePay = () => {
@@ -240,7 +251,7 @@ export default function CheckoutPage() {
             if (!verifyResponse.ok || !verifyPayload?.ok) {
               throw new Error(verifyPayload?.error || "Card payment verification failed.");
             }
-            window.location.assign(`/pay/success?ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}`);
+            window.location.assign(`/pay/success?ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}${postPayTarget ? `&next=${encodeURIComponent(postPayTarget)}` : ""}`);
           } catch (error) {
             setCardError(error.message || "Card payment verification failed. Please contact support.");
           } finally {
@@ -270,7 +281,7 @@ export default function CheckoutPage() {
       setCardError(error.message || "Unable to start card payment right now.");
       setIsPayingByCard(false);
     }
-  }, [orderRef, razorpayReady, serviceTitle, source, totalUsd]);
+  }, [orderRef, postPayTarget, razorpayReady, serviceTitle, source, totalUsd]);
 
   return (
     <main

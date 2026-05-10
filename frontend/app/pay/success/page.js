@@ -2,15 +2,37 @@
 
 import { useEffect, useState } from "react";
 
+function sanitizePostPayTarget(rawTarget) {
+  const value = String(rawTarget || "").trim();
+  if (!value) return "";
+  if (value.startsWith("https://wa.me/919336254564")) return value;
+  if (value === "tel:+919336254564") return value;
+  return "";
+}
+
 export default function PaymentSuccessPage() {
   const [ref, setRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
+  const [postPayTarget, setPostPayTarget] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
     setRef(params.get("ref") || "AT-UNKNOWN");
     setSource(params.get("source") || "homepage_intake");
+    setPostPayTarget(sanitizePostPayTarget(params.get("next")));
   }, []);
+
+  useEffect(() => {
+    if (!postPayTarget) return undefined;
+    const timer = window.setTimeout(() => {
+      window.location.assign(postPayTarget);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [postPayTarget]);
+
+  const defaultWhatsAppHref = `https://wa.me/919336254564?text=${encodeURIComponent(`Hi, payment done. Ref: ${ref}. Please continue my consultation.`)}`;
+  const continueHref = postPayTarget || defaultWhatsAppHref;
+  const continueLabel = postPayTarget === "tel:+919336254564" ? "Continue to Call" : "Continue to Chat";
 
   return (
     <main
@@ -41,10 +63,15 @@ export default function PaymentSuccessPage() {
         <p style={{ margin: "0 0 12px", color: "#166534", fontSize: 14 }}>
           Ref: {ref} | Source: {source}
         </p>
+        {postPayTarget ? (
+          <p style={{ margin: "0 0 12px", color: "#14532d", fontSize: 13 }}>
+            Payment verified. Connecting you now...
+          </p>
+        ) : null}
         <a
-          href={`https://wa.me/919336254564?text=${encodeURIComponent(`Hi, payment done. Ref: ${ref}. Please continue my consultation.`)}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={continueHref}
+          target={continueHref.startsWith("https://") ? "_blank" : undefined}
+          rel={continueHref.startsWith("https://") ? "noopener noreferrer" : undefined}
           style={{
             display: "inline-block",
             textDecoration: "none",
@@ -55,7 +82,7 @@ export default function PaymentSuccessPage() {
             padding: "10px 14px",
           }}
         >
-          Send Ref on WhatsApp
+          {continueLabel}
         </a>
       </section>
     </main>

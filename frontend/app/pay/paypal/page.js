@@ -21,6 +21,14 @@ function parseAmount(rawAmount) {
   return Math.round(parsed);
 }
 
+function sanitizePostPayTarget(rawTarget) {
+  const value = String(rawTarget || "").trim();
+  if (!value) return "";
+  if (value.startsWith("https://wa.me/919336254564")) return value;
+  if (value === "tel:+919336254564") return value;
+  return "";
+}
+
 export default function PaypalPaymentRedirectPage() {
   const [amount, setAmount] = useState(21);
   const [ref, setRef] = useState("AT-UNKNOWN");
@@ -29,6 +37,7 @@ export default function PaypalPaymentRedirectPage() {
   const [paypalError, setPaypalError] = useState("");
   const [isLoadingPaypal, setIsLoadingPaypal] = useState(false);
   const [isCapturingPayment, setIsCapturingPayment] = useState(false);
+  const [postPayTarget, setPostPayTarget] = useState("");
   const paypalContainerRef = useRef(null);
 
   useEffect(() => {
@@ -36,6 +45,7 @@ export default function PaypalPaymentRedirectPage() {
     setAmount(parseAmount(params.get("amount")));
     setRef(params.get("ref") || "AT-UNKNOWN");
     setSource(params.get("source") || "homepage_intake");
+    setPostPayTarget(sanitizePostPayTarget(params.get("next")));
   }, []);
 
   const paypalUrl = useMemo(() => `${PAYPAL_ME_BASE}/${amount}?locale.x=en_US`, [amount]);
@@ -172,7 +182,7 @@ export default function PaypalPaymentRedirectPage() {
           setIsCapturingPayment(true);
           try {
             await captureOrder(data.orderID);
-            window.location.assign(`/pay/success?ref=${encodeURIComponent(ref)}&source=${encodeURIComponent(source)}`);
+            window.location.assign(`/pay/success?ref=${encodeURIComponent(ref)}&source=${encodeURIComponent(source)}${postPayTarget ? `&next=${encodeURIComponent(postPayTarget)}` : ""}`);
           } catch (error) {
             setPaypalError(error.message || "Payment approval failed. Please try again.");
           } finally {
@@ -193,7 +203,7 @@ export default function PaypalPaymentRedirectPage() {
         buttons.close();
       }
     };
-  }, [paypalReady, createOrder, captureOrder, ref, source]);
+  }, [paypalReady, createOrder, captureOrder, postPayTarget, ref, source]);
 
   return (
     <main

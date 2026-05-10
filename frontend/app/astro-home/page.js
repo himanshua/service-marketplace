@@ -50,12 +50,36 @@ export const metadata = {
 };
 
 export default function AstroHomePage() {
+  const chatNext = "https://wa.me/919336254564?text=Hi%2C%20payment%20done.%20Please%20continue%20my%20first%20reading%20consultation.";
+  const callNext = "tel:+919336254564";
+  const chatCheckoutHref = `/pay/checkout?${new URLSearchParams({
+    amount: "5",
+    ref: "AT-FIRST-READING-ASTRO-CHAT",
+    source: "astro_offer_first_reading_chat",
+    title: "First Reading Access",
+    display: "$5",
+    currency: "USD",
+    next: chatNext,
+  }).toString()}`;
+  const callCheckoutHref = `/pay/checkout?${new URLSearchParams({
+    amount: "5",
+    ref: "AT-FIRST-READING-ASTRO-CALL",
+    source: "astro_offer_first_reading_call",
+    title: "First Reading Access",
+    display: "$5",
+    currency: "USD",
+    next: callNext,
+  }).toString()}`;
+
   return (
     <main className="astro-home-shell">
       <ReadingPromoModal
         storageKey="at_reading_promo_astro"
         imageSrc="/images/womanreading.jpg"
         readingHref="/online-astrology-consultation"
+        offerHeadline="Get your first reading at $5"
+        chatCheckoutHref={chatCheckoutHref}
+        callCheckoutHref={callCheckoutHref}
       />
 
       <section className="astro-home-banner">

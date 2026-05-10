@@ -10,6 +10,10 @@ export default function ReadingPromoModal({
   readingHref = "/online-astrology-consultation",
   offerHeadline = "Get your first reading at $5",
   persistHideInSession = false,
+  chatCheckoutHref = "",
+  callCheckoutHref = "",
+  chatLabel = "Chat",
+  callLabel = "Call",
 }) {
   const [isVisible, setIsVisible] = useState(true);
 
@@ -135,23 +139,70 @@ export default function ReadingPromoModal({
             Auto-hides in 60 seconds
           </p>
 
-          <a
-            href={readingHref}
-            onClick={closeModal}
-            style={{
-              display: "block",
-              textAlign: "center",
-              textDecoration: "none",
-              background: "#f5f5e8",
-              color: "#1f2740",
-              borderRadius: 999,
-              fontWeight: 800,
-              fontSize: 18,
-              padding: "14px 14px",
-            }}
-          >
-            Redeem Now
-          </a>
+          {chatCheckoutHref || callCheckoutHref ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {chatCheckoutHref ? (
+                <a
+                  href={chatCheckoutHref}
+                  onClick={closeModal}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    textAlign: "center",
+                    textDecoration: "none",
+                    background: "#25D366",
+                    color: "#ffffff",
+                    borderRadius: 999,
+                    fontWeight: 800,
+                    fontSize: 18,
+                    padding: "14px 14px",
+                  }}
+                >
+                  {chatLabel}
+                </a>
+              ) : null}
+              {callCheckoutHref ? (
+                <a
+                  href={callCheckoutHref}
+                  onClick={closeModal}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    textAlign: "center",
+                    textDecoration: "none",
+                    background: "#1d4ed8",
+                    color: "#ffffff",
+                    borderRadius: 999,
+                    fontWeight: 800,
+                    fontSize: 18,
+                    padding: "14px 14px",
+                  }}
+                >
+                  {callLabel}
+                </a>
+              ) : null}
+            </div>
+          ) : (
+            <a
+              href={readingHref}
+              onClick={closeModal}
+              style={{
+                display: "block",
+                textAlign: "center",
+                textDecoration: "none",
+                background: "#f5f5e8",
+                color: "#1f2740",
+                borderRadius: 999,
+                fontWeight: 800,
+                fontSize: 18,
+                padding: "14px 14px",
+              }}
+            >
+              Redeem Now
+            </a>
+          )}
 
           <button
             type="button"
