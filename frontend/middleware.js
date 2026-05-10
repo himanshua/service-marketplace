@@ -32,6 +32,8 @@ const PATH_SUBDOMAIN_MAP = {
   "/privacy": "security",
   "/terms": "security",
   "/services": "others",
+  "/gochara-transit": "astro",
+  "/gochara-transit-main-page": "astro",
 };
 
 const ASTRO_NUMBER_ROUTE_REGEX = /^\/(1|10|11|12|13|14|15|16|17|18|19|20)$/;

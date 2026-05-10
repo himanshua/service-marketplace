@@ -678,7 +678,12 @@ export default function PageClient(props) {
         </strong> In progress — symbolism, presiding deities, and modern interpretations gathered from classical sources.
       </li>
       <li>
-        <strong>Applied Topics:</strong> In progress — transits, dashas, yogas, tarot spreads, numerology methods, and how they interface with everyday decisions.
+        <strong>
+          <a href="/gochara-transit-main-page" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+            Applied Topics (Gochara Transit)
+          </a>
+          :
+        </strong> In progress — transits, dashas, yogas, tarot spreads, numerology methods, and how they interface with everyday decisions.
       </li>
     </ol>
       <ol style={{ margin: "18px 0", paddingLeft: 22, color: "#1f2a44", lineHeight: 1.6 }}>
@@ -1441,6 +1446,44 @@ Believe in yourself - success is within your reach!
     </a>
   </p>
 </HomeRow>
+
+<HomeRow
+  label="Gochara Transit"
+  imgSrc="/images/nakshatra-wheel.png"
+  imgAlt="Gochara transit movement"
+  id="gochara-transit-section"
+  imgStyle={{
+    width: "100%",
+    maxWidth: 340,
+    height: 260,
+    maxHeight: 260,
+    objectFit: "contain",
+    borderRadius: "12px",
+    background: "#fff",
+    display: "block",
+    margin: "0 auto",
+  }}
+>
+  <h2>
+    <a href="/gochara-transit-main-page" style={{ color: "#1976d2", textDecoration: "underline" }}>
+      Gochara Transit (Main Page)
+    </a>
+  </h2>
+  <p>
+    This section summarizes how graha transit timing is read with natal promise and active dasha periods.
+  </p>
+  <p>
+    Start with slow movers first: Shani, Guru, and Rahu-Ketu, then refine with house and sign transit context.
+  </p>
+  <p>
+    Open full page:
+    <a href="/gochara-transit-main-page" style={{ marginLeft: 4, color: "#1976d2", fontWeight: 800 }}>
+      gochara-transit main page
+    </a>
+    .
+  </p>
+</HomeRow>
+
 <HomeRow
   label="Who is AheadTerra?"
   imgSrc="/images/Earth_flag.jpg"
@@ -1739,6 +1782,11 @@ Believe in yourself - success is within your reach!
     <li>
       <a href="https://barbarapijan.com/bpa/Graha/Chakra_planets.htm" target="_blank" rel="noopener noreferrer">
         Chakra references
+      </a>
+    </li>
+    <li>
+      <a href="/gochara-transit-main-page">
+        Gochara = transit movement across rashi and bhava (internal guide)
       </a>
     </li>
     <li>
