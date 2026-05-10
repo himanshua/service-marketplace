@@ -79,54 +79,63 @@ export default function NineGrahaMainPage() {
     {
       title: "Surya (Sun)",
       meaning: "Authority, vitality, ego-direction, father principle, leadership clarity.",
+      dimensionLine: "[Surya] - Dimension 7: creation, light, authority, vitality, purpose, identity, will",
       href: "/20",
       linkLabel: "Relevant page: Dasham Bhava (career and karma)",
     },
     {
       title: "Chandra (Moon)",
       meaning: "Mind, emotional rhythm, nurturing behavior, daily psychological stability.",
+      dimensionLine: "[Chandra] - Dimension 6: intuition, emotion, memory, nurturing, rhythm, sensitivity",
       href: "/17",
       linkLabel: "Relevant page: Chandra and Nakshatra focus",
     },
     {
       title: "Mangala (Mars)",
       meaning: "Action energy, courage, conflict style, initiative and execution force.",
+      dimensionLine: "[Kuja] - Dimension 3: action, courage, desire",
       href: "/15-6th-house-ari-bhava-vedic-astrology",
       linkLabel: "Relevant page: Ari Bhava (effort, challenge, overcoming)",
     },
     {
       title: "Budha (Mercury)",
       meaning: "Communication, learning, trade, analysis, and decision intelligence.",
+      dimensionLine: "[Budha] - Dimension 5: thinking, speaking, learning, analysis, logic",
       href: "/services",
       linkLabel: "Relevant page: practical consultation services",
     },
     {
       title: "Guru (Jupiter)",
       meaning: "Wisdom, expansion, dharma guidance, ethics, and blessings in growth.",
+      dimensionLine: "[Guru] - Dimension 2: expansion, guidance",
       href: "/19",
       linkLabel: "Relevant page: Navam Bhava (dharma and fortune)",
     },
     {
       title: "Shukra (Venus)",
       meaning: "Relationship quality, attraction, comfort, aesthetics, and marriage dynamics.",
+      dimensionLine: "[Shukra] - Dimension 4: love, beauty, harmony, attraction",
       href: "/marriage-prediction-by-date-of-birth",
       linkLabel: "Relevant page: marriage prediction and Venus maturity",
     },
     {
       title: "Shani (Saturn)",
       meaning: "Responsibility, karmic pressure, maturity, discipline, and time-bound outcomes.",
+      dimensionLine: "[Shani] - Dimension 1: structure",
       href: "/20",
       linkLabel: "Relevant page: career timing and karmic structure",
     },
     {
       title: "Rahu",
       meaning: "Amplification, obsession, unconventional desire, sudden worldly acceleration.",
+      dimensionLine: "[Rahu] - materializing force",
       href: "/16-7th-house-marriage-vedic-astrology",
       linkLabel: "Relevant page: Rahu-Ketu relationship triggers",
     },
     {
       title: "Ketu",
       meaning: "Detachment, spiritualization, past-pattern release, and internalization.",
+      dimensionLine: "[Ketu] - spiritualizing force",
       href: "/16-7th-house-marriage-vedic-astrology",
       linkLabel: "Relevant page: Ketu timing context in relationships",
     },
@@ -178,6 +187,7 @@ export default function NineGrahaMainPage() {
                   </a>
                 </p>
                 <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.55 }}>{row.meaning}</p>
+                <p style={{ margin: "5px 0 0", color: "#0f172a", fontSize: 11, lineHeight: 1.5, fontWeight: 700 }}>{row.dimensionLine}</p>
                 <a href={row.href} style={{ display: "inline-block", marginTop: 6, color: "#1e40af", fontWeight: 700, fontSize: 11 }}>
                   {row.linkLabel}
                 </a>
