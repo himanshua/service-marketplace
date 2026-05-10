@@ -132,6 +132,7 @@ export function middleware(request) {
     return NextResponse.redirect(target, 308);
   }
 
+  // Keep astro root stable on refresh; redirect-to-main is only for other subdomains.
   if (
     subdomain &&
     subdomain !== "astro" &&
