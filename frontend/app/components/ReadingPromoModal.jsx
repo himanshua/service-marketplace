@@ -9,28 +9,36 @@ export default function ReadingPromoModal({
   imageSrc = "/images/womanreading.jpg",
   readingHref = "/online-astrology-consultation",
   offerHeadline = "Get your first reading at $5",
+  persistHideInSession = false,
 }) {
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
 
   const key = useMemo(() => storageKey || "at_reading_promo_hidden", [storageKey]);
 
   const closeModal = () => {
     setIsVisible(false);
-    try {
-      sessionStorage.setItem(key, "1");
-    } catch {
-      // ignore
+    if (persistHideInSession) {
+      try {
+        sessionStorage.setItem(key, "1");
+      } catch {
+        // ignore
+      }
     }
   };
 
   useEffect(() => {
+    if (!persistHideInSession) {
+      setIsVisible(true);
+      return;
+    }
+
     try {
       const hidden = sessionStorage.getItem(key) === "1";
-      if (!hidden) setIsVisible(true);
+      setIsVisible(!hidden);
     } catch {
       setIsVisible(true);
     }
-  }, [key]);
+  }, [key, persistHideInSession]);
 
   useEffect(() => {
     if (!isVisible) return undefined;

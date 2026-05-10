@@ -273,16 +273,11 @@ export default function MostAskedQuestionsCard({ currency = "USD", usdToCurrency
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
-          setSelectedUsdPrice((v) => pickNextPrice(v));
-          void playRotationBeep();
-          return ROTATE_SECONDS;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+      setCurrentIndex((idx) => (idx + 1) % MOST_ASKED_QUESTIONS.length);
+      setSelectedUsdPrice((v) => pickNextPrice(v));
+      setCountdown(ROTATE_SECONDS);
+      void playRotationBeep();
+    }, ROTATE_SECONDS * 1000);
 
     return () => window.clearInterval(timer);
   }, [soundOn]);
