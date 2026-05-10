@@ -242,25 +242,24 @@ export default function ClientVisitLogger() {
       try {
         const getGeoBestEffort = async () => {
           try {
-            if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
+            if (typeof navigator === "undefined" || !navigator.geolocation) return null;
 
-            // If the browser explicitly denies, don't prompt.
-            let permissionState = 'unknown';
-            if (navigator.permissions?.query) {
-              try {
-                const status = await navigator.permissions.query({ name: 'geolocation' });
-                if (status && status.state === 'denied') return null;
-                if (status && status.state) permissionState = status.state;
-              } catch (e) {
-                // ignore
-              }
+            // Avoid location popups on load (especially across subdomains).
+            // For passive visit logging, capture GPS only when already granted.
+            if (!navigator.permissions?.query) return null;
+
+            let permissionState = "unknown";
+            try {
+              const status = await navigator.permissions.query({ name: "geolocation" });
+              if (status && status.state) permissionState = status.state;
+            } catch (e) {
+              return null;
             }
+            if (permissionState !== "granted") return null;
 
-            // When permission is in "prompt" state, the user needs time to tap Allow.
-            // Use longer timeouts so we can capture GPS on first visit.
-            const overallTimeoutMs = permissionState === 'prompt' ? 22000 : 7000;
-            const geoTimeoutMs = permissionState === 'prompt' ? 20000 : 6000;
-            const maximumAgeMs = permissionState === 'prompt' ? 0 : 30000;
+            const overallTimeoutMs = 7000;
+            const geoTimeoutMs = 6000;
+            const maximumAgeMs = 30000;
 
             const pos = await new Promise((resolve) => {
               let done = false;
@@ -294,13 +293,13 @@ export default function ClientVisitLogger() {
             });
 
             if (!pos || !pos.coords) return null;
-            const lat = typeof pos.coords.latitude === 'number' ? pos.coords.latitude : Number(pos.coords.latitude);
-            const lon = typeof pos.coords.longitude === 'number' ? pos.coords.longitude : Number(pos.coords.longitude);
+            const lat = typeof pos.coords.latitude === "number" ? pos.coords.latitude : Number(pos.coords.latitude);
+            const lon = typeof pos.coords.longitude === "number" ? pos.coords.longitude : Number(pos.coords.longitude);
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
             return {
               latitude: lat,
               longitude: lon,
-              accuracy: typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : null,
+              accuracy: typeof pos.coords.accuracy === "number" ? pos.coords.accuracy : null,
             };
           } catch (e) {
             return null;
