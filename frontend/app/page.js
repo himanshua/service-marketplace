@@ -1074,7 +1074,7 @@ export default async function Home({ searchParams }) {
       }}
     >
       <ReadingPromoModal
-        storageKey="at_reading_promo_home"
+        storageKey="at_reading_promo_home_v2"
         imageSrc="/images/womanreading.jpg"
         readingHref="/online-astrology-consultation"
         offerHeadline={firstReadingHeadline}
