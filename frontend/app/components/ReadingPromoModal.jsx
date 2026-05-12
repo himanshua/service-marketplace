@@ -9,40 +9,36 @@ export default function ReadingPromoModal({
   imageSrc = "/images/womanreading.jpg",
   readingHref = "/online-astrology-consultation",
   offerHeadline = "Get your first reading at $5",
-  persistHideInSession = false,
   chatCheckoutHref = "",
   callCheckoutHref = "",
   chatLabel = "Chat",
   callLabel = "Call",
 }) {
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
 
   const key = useMemo(() => storageKey || "at_reading_promo_hidden", [storageKey]);
 
   const closeModal = () => {
     setIsVisible(false);
-    if (persistHideInSession) {
-      try {
-        sessionStorage.setItem(key, "1");
-      } catch {
-        // ignore
-      }
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch {
+      // ignore
     }
   };
 
   useEffect(() => {
-    if (!persistHideInSession) {
-      setIsVisible(true);
-      return;
-    }
-
+    // Check if modal was already shown/hidden in this session
     try {
       const hidden = sessionStorage.getItem(key) === "1";
-      setIsVisible(!hidden);
+      // Show modal only if not already hidden in this session
+      if (!hidden) {
+        setIsVisible(true);
+      }
     } catch {
       setIsVisible(true);
     }
-  }, [key, persistHideInSession]);
+  }, [key]);
 
   useEffect(() => {
     if (!isVisible) return undefined;
