@@ -358,31 +358,31 @@ const FIVERR_GIG_SOURCES = [
     href: "https://www.fiverr.com/himanshutiwari/predict-your-future-using-vedic-astrology-jyotish?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
     fallbackTitle: "Predict Your Future Using Vedic Astrology",
     fallbackDescription: "Personalized Jyotish reading for direction, timing, and practical next steps.",
-    fallbackImage: "/images/astro/tarot-spread.jpg",
+    fallbackImage: "/images/fiverr-gigs/gig1.jpg",
   },
   {
     href: "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
     fallbackTitle: "Relationship Prediction and Compatibility Insight",
     fallbackDescription: "Relationship-focused astrology guidance for clarity, communication, and timing.",
-    fallbackImage: "/images/astro/zodiac-hands.jpg",
+    fallbackImage: "/images/fiverr-gigs/gig2.jpg",
   },
   {
     href: "https://www.fiverr.com/himanshutiwari/answer-one-question-using-horary-astrology?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
     fallbackTitle: "Answer One Question Using Horary Astrology",
     fallbackDescription: "Focused one-question horary reading for quick decision windows.",
-    fallbackImage: "/images/reading.jpg",
+    fallbackImage: "/images/fiverr-gigs/gig3.jpg",
   },
   {
     href: "https://www.fiverr.com/himanshutiwari/predict-2016-for-you-personally?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
     fallbackTitle: "Personal Forecast Reading",
     fallbackDescription: "Event-timing and life-planning support from a Jyotisha perspective.",
-    fallbackImage: "/images/vedic.jpg",
+    fallbackImage: "/images/fiverr-gigs/gig4.jpg",
   },
   {
     href: "https://www.fiverr.com/himanshutiwari",
     fallbackTitle: "View All Fiverr Gigs",
     fallbackDescription: "Explore all active astrology gigs and choose the best fit directly on Fiverr.",
-    fallbackImage: "/images/Himanshu-Tiwari1.jpg",
+    fallbackImage: "/images/fiverr-gigs/gig5.jpg",
   },
 ];
 
@@ -689,7 +689,7 @@ export default async function Home({ searchParams }) {
         id: `home_fiverr_gig_${index + 1}`,
         title: live?.title || gig.fallbackTitle,
         description: live?.description || gig.fallbackDescription,
-        image: live?.image || gig.fallbackImage,
+        image: gig.fallbackImage,
       };
     })
   );
@@ -1459,7 +1459,7 @@ export default async function Home({ searchParams }) {
           }}
         >
           <h3 style={{ margin: "0 0 10px", color: HOME_THEME.textStrong, fontSize: 18 }}>
-            Top Fiverr Gigs
+            Order Using My Top Selling Gigs on Fiverr
           </h3>
           <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
             Live gig details are fetched from Fiverr when available. Choose any package below to order directly on Fiverr.
