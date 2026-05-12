@@ -467,10 +467,17 @@ export const metadata = {
   title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
   description:
     "Get clear online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology. Book fixed packages or request a custom 3, 6, or 12 month forecast for relationships, career, money, marriage, and life decisions. Explore dedicated 9 Graha and Gochara Transit main pages.",
+  referrer: "origin-when-cross-origin",
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
   alternates: {
     canonical: "/",
   },
   category: "Astrology Consultation Services",
+  authors: [{ name: "Himanshu Tiwari", url: "https://aheadterra.com" }],
   creator: "AheadTerra",
   publisher: "Terra Enterprises",
   applicationName: "AheadTerra",
@@ -524,25 +531,28 @@ export const metadata = {
   ],
   openGraph: {
     title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
-    description: "Book Tarot, KP Horary + Numerology, and Vedic Astrology readings. Explore dedicated 9 Graha and Gochara Transit pages for deeper Jyotisha context.",
+    description:
+      "Book Tarot, KP Horary + Numerology, and Vedic Astrology readings with custom forecasting options for love, marriage, career, money, and business decisions.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
     locale: "en_US",
     images: [
       {
-        url: "/images/Suntarot.jpg",
+        url: "https://aheadterra.com/images/Suntarot.jpg",
         width: 1200,
         height: 630,
-        alt: "AheadTerra service gateway",
+        alt: "AheadTerra online astrology consultation services",
       },
-    ]
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "AheadTerra: Best Online Astrology Consultation & Custom Forecasts",
-    description: "Get online astrology guidance for love, marriage, career, money, and business, with dedicated Navagraha and Gochara Transit pages.",
-    images: ["/images/Suntarot.jpg"],
+    description:
+      "Get online astrology guidance for love, marriage, career, money, and business, with dedicated Navagraha and Gochara Transit pages.",
+    images: ["https://aheadterra.com/images/Suntarot.jpg"],
+    site: "@aheadterra",
     creator: "@aheadterra",
   },
   robots: {
@@ -767,7 +777,9 @@ export default async function Home({ searchParams }) {
     "@type": "Organization",
     name: "AheadTerra",
     url: "https://aheadterra.com",
+    logo: "https://aheadterra.com/images/Suntarot.jpg",
     email: "himanshu@aheadterra.com",
+    sameAs: ["https://www.fiverr.com/himanshutiwari"],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",
@@ -787,6 +799,44 @@ export default async function Home({ searchParams }) {
       "@type": "Organization",
       name: "AheadTerra",
     },
+  };
+
+  const webPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: "AheadTerra Home",
+    url: "https://aheadterra.com/",
+    description:
+      "AheadTerra offers Tarot, KP Horary, Numerology, and Vedic astrology consultations with custom forecasting packages for love, career, marriage, and finance.",
+    inLanguage: "en",
+    isPartOf: {
+      "@type": "WebSite",
+      name: "AheadTerra",
+      url: "https://aheadterra.com",
+    },
+    about: {
+      "@type": "Thing",
+      name: "Online Astrology Consultation",
+    },
+    primaryImageOfPage: "https://aheadterra.com/images/Suntarot.jpg",
+  };
+
+  const professionalServiceJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    name: "AheadTerra Astrology Consultation",
+    image: "https://aheadterra.com/images/Suntarot.jpg",
+    url: "https://aheadterra.com/",
+    telephone: "+91-9336254564",
+    email: "himanshu@aheadterra.com",
+    areaServed: "Worldwide",
+    serviceType: ["Tarot Reading", "KP Horary Consultation", "Numerology Consultation", "Vedic Astrology Consultation"],
+    provider: {
+      "@type": "Organization",
+      name: "AheadTerra",
+      url: "https://aheadterra.com",
+    },
+    sameAs: ["https://www.fiverr.com/himanshutiwari"],
   };
 
   const breadcrumbJsonLd = {
@@ -1087,6 +1137,14 @@ export default async function Home({ searchParams }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(professionalServiceJsonLd) }}
       />
       <script
         type="application/ld+json"

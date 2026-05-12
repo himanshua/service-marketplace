@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 
 const ENABLE_POSTAL_LOCALITY_LOOKUP = process.env.NEXT_PUBLIC_ENABLE_POSTAL_LOOKUP === "1";
 
@@ -67,6 +68,7 @@ export default function VisitorWidget() {
   const [dragging, setDragging] = useState(false);
   const dragOffset = useRef({ x: 0, y: 0 });
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
+  const [portalEl, setPortalEl] = useState(null);
 
   const isMountedRef = useRef(true);
   useEffect(() => {
@@ -359,6 +361,17 @@ export default function VisitorWidget() {
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const el = document.createElement("div");
+    el.setAttribute("data-visitor-widget-root", "");
+    document.body.appendChild(el);
+    setPortalEl(el);
+    return () => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    };
   }, []);
 
   const onDragStart = (e) => {
@@ -704,14 +717,14 @@ export default function VisitorWidget() {
   const reducedMaxHeight = viewport.height ? viewport.height * 0.68 - 38 : undefined;
 
   if (isCollapsed) {
-    return (
+    const collapsedContent = (
       <button
         type="button"
         onClick={() => setIsCollapsed(false)}
         aria-label="Show fellow visitors"
         style={{
           position: "fixed",
-          left: shiftedLeft,
+          right: 12,
           top: reducedTop,
           border: "1px solid #cbd5e1",
           background: "#0f172a",
@@ -728,13 +741,15 @@ export default function VisitorWidget() {
         Fellow Visitors
       </button>
     );
+    if (portalEl) return createPortal(collapsedContent, portalEl);
+    return collapsedContent;
   }
 
-  return (
+  const expandedContent = (
     <aside
       style={{
         position: "fixed",
-        left: shiftedLeft,
+        right: 12,
         top: reducedTop,
         width: widgetWidth,
         maxHeight: reducedMaxHeight,
@@ -977,4 +992,7 @@ export default function VisitorWidget() {
       )}
     </aside>
   );
+
+  if (portalEl) return createPortal(expandedContent, portalEl);
+  return expandedContent;
 }
