@@ -1186,7 +1186,7 @@ export default async function Home({ searchParams }) {
         }}
       >
         <span style={{ fontWeight: 810 }}>
-          Stuck at a crossroads with no clear direction? Get precise Jyotisha guidance that shows you the right timing, the hidden pattern, and the next step forward.
+          Feeling stuck at a crossroads? Get clear, powerful Jyotisha guidance that reveals the right timing, uncovers hidden patterns, and lights up your best next step.
         </span>
       </h1>
 
