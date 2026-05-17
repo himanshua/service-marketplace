@@ -1177,23 +1177,26 @@ export default async function Home({ searchParams }) {
       />
       <h1
         style={{
-          margin: "2px 0 12px",
-          fontSize: "clamp(21px, 3.2vw, 33px)",
-          lineHeight: 1.22,
-          letterSpacing: 0.006,
-          color: "#0f172a",
-          background: "linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(248,250,252,0.86) 100%)",
-          border: "1px solid rgba(148, 163, 184, 0.45)",
-          borderRadius: 14,
-          padding: "10px 12px",
-          boxShadow: "0 8px 22px rgba(15, 23, 42, 0.12)",
-          textShadow: "0 1px 0 rgba(255,255,255,0.2)",
+          margin: "3px 0 13px",
+          fontSize: "clamp(20px, 3vw, 31px)",
+          lineHeight: 1.2,
+          letterSpacing: 0.005,
+          color: "#0b1f3a",
+          fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(247,250,252,0.93) 100%), radial-gradient(circle at 88% 18%, rgba(250, 204, 21, 0.2) 0%, rgba(250, 204, 21, 0) 45%)",
+          border: "1px solid rgba(186, 200, 216, 0.72)",
+          borderRadius: 16,
+          padding: "12px 14px",
+          boxShadow: "0 14px 34px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255,255,255,0.55)",
+          backdropFilter: "blur(2px)",
+          textShadow: "0 1px 0 rgba(255,255,255,0.34)",
         }}
       >
         <span
           style={{
-            fontWeight: 860,
-            color: "#0f172a",
+            fontWeight: 880,
+            color: "#0b1f3a",
             display: "inline-block",
           }}
         >
