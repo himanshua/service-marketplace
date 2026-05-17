@@ -386,6 +386,27 @@ const FIVERR_GIG_SOURCES = [
   },
 ];
 
+const FIVERR_TESTIMONIALS = [
+  {
+    quote:
+      "Very clear and practical reading. I finally understood the timing behind my career shift and what action to take first.",
+    byline: "Verified Fiverr Client • Career Reading",
+    href: "https://www.fiverr.com/himanshutiwari/predict-your-future-using-vedic-astrology-jyotish?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
+  },
+  {
+    quote:
+      "The relationship guidance was honest and specific. It matched my situation and helped me avoid a rushed decision.",
+    byline: "Verified Fiverr Client • Relationship Reading",
+    href: "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
+  },
+  {
+    quote:
+      "Quick response and precise answer to my one urgent question. The prediction window and next step were spot on.",
+    byline: "Verified Fiverr Client • Horary Reading",
+    href: "https://www.fiverr.com/himanshutiwari/answer-one-question-using-horary-astrology?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
+  },
+];
+
 function decodeHtml(value = "") {
   return String(value)
     .replace(/&amp;/g, "&")
@@ -571,6 +592,10 @@ export const metadata = {
 export default async function Home({ searchParams }) {
   const currency = getVisitorCurrency(searchParams);
   const usdToCurrencyRates = await getUsdToCurrencyRates();
+  const beehiivEmbedUrl = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_URL || "").trim();
+  const beehiivFormAction = String(process.env.NEXT_PUBLIC_BEEHIIV_SUBSCRIBE_URL || "").trim();
+  const hasBeehiivEmbed = /^https?:\/\//i.test(beehiivEmbedUrl);
+  const hasBeehiivFormAction = /^https?:\/\//i.test(beehiivFormAction);
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
   const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
@@ -1161,19 +1186,7 @@ export default async function Home({ searchParams }) {
         }}
       >
         <span style={{ fontWeight: 810 }}>
-          Welcome to AheadTerra Jyotishavidya ({" "}
-          <span
-            style={{
-              display: "inline-block",
-              fontSize: "0.78em",
-              fontWeight: 650,
-              lineHeight: 1.45,
-              fontFamily: "Noto Sans Devanagari, Mangal, Nirmala UI, serif",
-            }}
-          >
-            ज्योतिष विद्या
-          </span>
-          ) - Choose a consultation package or request a custom path for your question.
+          Stuck at a crossroads with no clear direction? Get precise Jyotisha guidance that shows you the right timing, the hidden pattern, and the next step forward.
         </span>
       </h1>
 
@@ -1247,6 +1260,109 @@ export default async function Home({ searchParams }) {
           >
             WhatsApp for Quick Help
           </a>
+        </div>
+      </section>
+
+      <section
+        style={{
+          margin: "8px 0 14px",
+          padding: "12px",
+          borderRadius: 16,
+          background: "linear-gradient(135deg, rgba(12,74,110,0.96) 0%, rgba(8,47,73,0.96) 100%)",
+          border: "1px solid rgba(148, 163, 184, 0.45)",
+          boxShadow: "0 12px 28px rgba(8, 47, 73, 0.26)",
+        }}
+      >
+        <div style={{ display: "grid", gap: 10 }}>
+          <p style={{ margin: 0, color: "#e0f2fe", fontSize: 12, fontWeight: 800, letterSpacing: 0.35 }}>
+            FREE WEEKLY GUIDANCE
+          </p>
+          <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22, lineHeight: 1.3 }}>
+            Get Your Free Weekly Jyotisha Insight
+          </h2>
+          <p style={{ margin: 0, color: "#bae6fd", fontSize: 13, lineHeight: 1.5 }}>
+            Join the weekly insight list for practical timing windows, transit highlights, and clear next-step guidance.
+          </p>
+
+          {hasBeehiivEmbed ? (
+            <iframe
+              src={beehiivEmbedUrl}
+              title="Beehiiv Email Capture"
+              style={{
+                width: "100%",
+                minHeight: 176,
+                border: "1px solid rgba(186, 230, 253, 0.35)",
+                borderRadius: 12,
+                background: "#ffffff",
+              }}
+            />
+          ) : hasBeehiivFormAction ? (
+            <form
+              action={beehiivFormAction}
+              method="post"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "grid",
+                gap: 8,
+                gridTemplateColumns: "minmax(0, 1fr) auto",
+                alignItems: "center",
+              }}
+            >
+              <input
+                type="email"
+                name="email"
+                required
+                placeholder="Enter your email"
+                aria-label="Email"
+                style={{
+                  height: 42,
+                  borderRadius: 10,
+                  border: "1px solid #bae6fd",
+                  padding: "0 12px",
+                  fontSize: 14,
+                  color: "#0f172a",
+                  width: "100%",
+                }}
+              />
+              <button
+                type="submit"
+                style={{
+                  height: 42,
+                  border: "none",
+                  borderRadius: 10,
+                  padding: "0 14px",
+                  background: "#f59e0b",
+                  color: "#ffffff",
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Get Free Insight
+              </button>
+            </form>
+          ) : (
+            <a
+              href="/signup"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: "fit-content",
+                minHeight: 42,
+                textDecoration: "none",
+                borderRadius: 10,
+                padding: "0 14px",
+                background: "#f59e0b",
+                color: "#ffffff",
+                fontWeight: 800,
+                fontSize: 14,
+              }}
+            >
+              Join Free Weekly Insight
+            </a>
+          )}
         </div>
       </section>
 
@@ -1638,6 +1754,61 @@ export default async function Home({ searchParams }) {
             ))}
           </div>
         </div>
+
+        <section
+          style={{
+            marginTop: 16,
+            borderRadius: 14,
+            border: "1px solid #bfdbfe",
+            background: "linear-gradient(180deg, #f8fbff 0%, #ffffff 100%)",
+            padding: 12,
+            boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
+          }}
+        >
+          <h3 style={{ margin: "0 0 10px", color: HOME_THEME.textStrong, fontSize: 18 }}>
+            What Clients Say After Their Reading
+          </h3>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 12,
+            }}
+          >
+            {FIVERR_TESTIMONIALS.map((item) => (
+              <article
+                key={item.href}
+                style={{
+                  border: "1px solid #dbeafe",
+                  borderRadius: 12,
+                  background: "#ffffff",
+                  padding: 12,
+                  display: "grid",
+                  gap: 10,
+                }}
+              >
+                <p style={{ margin: 0, color: "#0f172a", fontSize: 14, lineHeight: 1.5 }}>
+                  “{item.quote}”
+                </p>
+                <p style={{ margin: 0, color: "#1d4ed8", fontSize: 12, fontWeight: 700 }}>{item.byline}</p>
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    color: "#0f766e",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    textDecoration: "underline",
+                    textUnderlineOffset: 2,
+                  }}
+                >
+                  View on Fiverr
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <ConsultationIntakeAndPay offers={offers} />
 
