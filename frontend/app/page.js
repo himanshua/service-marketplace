@@ -1286,21 +1286,32 @@ export default async function Home({ searchParams }) {
           boxShadow: "0 12px 28px rgba(8, 47, 73, 0.26)",
         }}
       >
-        <div style={{ display: "grid", gap: 10 }}>
-          <p style={{ margin: 0, color: "#e0f2fe", fontSize: 12, fontWeight: 800, letterSpacing: 0.35 }}>
-            FREE WEEKLY GUIDANCE
-          </p>
-          <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22, lineHeight: 1.3 }}>
-            Get Your Free Weekly Jyotisha Insight
-          </h2>
-          <p style={{ margin: 0, color: "#bae6fd", fontSize: 13, lineHeight: 1.5 }}>
-            Join the weekly newsletter for practical timing windows, transit highlights, and clear next-step guidance.
-          </p>
+        <div
+          style={{
+            display: "grid",
+            gap: 12,
+            alignItems: "center",
+            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          }}
+        >
+          <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
+            <p style={{ margin: 0, color: "#e0f2fe", fontSize: 12, fontWeight: 800, letterSpacing: 0.35 }}>
+              FREE WEEKLY GUIDANCE
+            </p>
+            <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22, lineHeight: 1.3 }}>
+              Get Your Free Weekly Jyotisha Insight
+            </h2>
+            <p style={{ margin: 0, color: "#bae6fd", fontSize: 13, lineHeight: 1.5 }}>
+              Join the weekly newsletter for practical timing windows, transit highlights, and clear next-step guidance.
+            </p>
+          </div>
 
-          <BeehiivNewsletterEmbed
-            embedCode={beehiivEmbedCode}
-            embedUrl={beehiivEmbedUrl}
-          />
+          <div style={{ width: "100%", justifySelf: "end" }}>
+            <BeehiivNewsletterEmbed
+              embedCode={beehiivEmbedCode}
+              embedUrl={beehiivEmbedUrl}
+            />
+          </div>
         </div>
       </section>
 
