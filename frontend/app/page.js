@@ -1178,21 +1178,22 @@ export default async function Home({ searchParams }) {
       <h1
         style={{
           margin: "2px 0 12px",
-          fontSize: "clamp(24px, 4.2vw, 40px)",
-          lineHeight: 1.2,
-          letterSpacing: 0.01,
-          textShadow: "0 1px 0 rgba(255,255,255,0.35)",
+          fontSize: "clamp(21px, 3.2vw, 33px)",
+          lineHeight: 1.22,
+          letterSpacing: 0.006,
+          color: "#0f172a",
+          background: "linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(248,250,252,0.86) 100%)",
+          border: "1px solid rgba(148, 163, 184, 0.45)",
+          borderRadius: 14,
+          padding: "10px 12px",
+          boxShadow: "0 8px 22px rgba(15, 23, 42, 0.12)",
+          textShadow: "0 1px 0 rgba(255,255,255,0.2)",
         }}
       >
         <span
           style={{
             fontWeight: 860,
-            background:
-              "linear-gradient(92deg, #0f172a 0%, #1d4ed8 24%, #0f766e 52%, #d97706 78%, #7c3aed 100%)",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-            color: "transparent",
+            color: "#0f172a",
             display: "inline-block",
           }}
         >
