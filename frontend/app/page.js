@@ -6,6 +6,7 @@ import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
+import BeehiivNewsletterEmbed from "./components/BeehiivNewsletterEmbed";
 import { HomeRow } from "./components/HomeRow";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
@@ -594,12 +595,6 @@ export default async function Home({ searchParams }) {
   const usdToCurrencyRates = await getUsdToCurrencyRates();
   const beehiivEmbedCode = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_CODE || "").trim();
   const beehiivEmbedUrl = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_URL || "").trim();
-  const beehiivLoaderSrcMatch = beehiivEmbedCode.match(/src=["']([^"']+)["']/i);
-  const beehiivFormIdMatch = beehiivEmbedCode.match(/data-beehiiv-form=["']([^"']+)["']/i);
-  const beehiivLoaderSrc = beehiivLoaderSrcMatch?.[1] || "";
-  const beehiivFormId = beehiivFormIdMatch?.[1] || "";
-  const hasBeehiivScriptEmbed = /^https?:\/\//i.test(beehiivLoaderSrc) && beehiivFormId.length > 0;
-  const hasBeehiivEmbedUrl = /^https?:\/\//i.test(beehiivEmbedUrl);
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
   const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
@@ -1302,47 +1297,10 @@ export default async function Home({ searchParams }) {
             Join the weekly newsletter for practical timing windows, transit highlights, and clear next-step guidance.
           </p>
 
-          {hasBeehiivScriptEmbed ? (
-            <div
-              style={{
-                borderRadius: 12,
-                background: "#ffffff",
-                padding: 4,
-                overflow: "hidden",
-              }}
-            >
-              <script async src={beehiivLoaderSrc} data-beehiiv-form={beehiivFormId} />
-            </div>
-          ) : hasBeehiivEmbedUrl ? (
-            <iframe
-              src={beehiivEmbedUrl}
-              title="Beehiiv Weekly Newsletter Signup"
-              style={{
-                width: "100%",
-                minHeight: 176,
-                border: "1px solid rgba(186, 230, 253, 0.35)",
-                borderRadius: 12,
-                background: "#ffffff",
-              }}
-            />
-          ) : (
-            <div
-              style={{
-                display: "grid",
-                gap: 8,
-                padding: "12px 14px",
-                borderRadius: 12,
-                background: "rgba(255,255,255,0.96)",
-                color: "#0f172a",
-                border: "1px solid rgba(186, 230, 253, 0.35)",
-              }}
-            >
-              <strong style={{ fontSize: 14 }}>Beehiiv embed code needed</strong>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
-                Paste your Beehiiv subscribe form embed script into <code>NEXT_PUBLIC_BEEHIIV_EMBED_CODE</code> to show the weekly newsletter signup here.
-              </p>
-            </div>
-          )}
+          <BeehiivNewsletterEmbed
+            embedCode={beehiivEmbedCode}
+            embedUrl={beehiivEmbedUrl}
+          />
         </div>
       </section>
 
