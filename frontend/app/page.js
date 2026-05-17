@@ -1200,7 +1200,7 @@ export default async function Home({ searchParams }) {
             display: "inline-block",
           }}
         >
-          Feeling stuck at a crossroads? Get clear, powerful Jyotisha guidance that reveals the right timing, uncovers hidden patterns, and lights up your best next step.
+          Stuck at a crossroads with no clear direction? Get precise Jyotisha guidance that shows you the right timing, the hidden pattern, and the next step forward.
         </span>
       </h1>
 
