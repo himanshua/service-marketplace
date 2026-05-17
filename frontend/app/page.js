@@ -592,10 +592,14 @@ export const metadata = {
 export default async function Home({ searchParams }) {
   const currency = getVisitorCurrency(searchParams);
   const usdToCurrencyRates = await getUsdToCurrencyRates();
+  const beehiivEmbedCode = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_CODE || "").trim();
   const beehiivEmbedUrl = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_URL || "").trim();
-  const beehiivFormAction = String(process.env.NEXT_PUBLIC_BEEHIIV_SUBSCRIBE_URL || "").trim();
-  const hasBeehiivEmbed = /^https?:\/\//i.test(beehiivEmbedUrl);
-  const hasBeehiivFormAction = /^https?:\/\//i.test(beehiivFormAction);
+  const beehiivLoaderSrcMatch = beehiivEmbedCode.match(/src=["']([^"']+)["']/i);
+  const beehiivFormIdMatch = beehiivEmbedCode.match(/data-beehiiv-form=["']([^"']+)["']/i);
+  const beehiivLoaderSrc = beehiivLoaderSrcMatch?.[1] || "";
+  const beehiivFormId = beehiivFormIdMatch?.[1] || "";
+  const hasBeehiivScriptEmbed = /^https?:\/\//i.test(beehiivLoaderSrc) && beehiivFormId.length > 0;
+  const hasBeehiivEmbedUrl = /^https?:\/\//i.test(beehiivEmbedUrl);
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
   const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
@@ -1295,13 +1299,24 @@ export default async function Home({ searchParams }) {
             Get Your Free Weekly Jyotisha Insight
           </h2>
           <p style={{ margin: 0, color: "#bae6fd", fontSize: 13, lineHeight: 1.5 }}>
-            Join the weekly insight list for practical timing windows, transit highlights, and clear next-step guidance.
+            Join the weekly newsletter for practical timing windows, transit highlights, and clear next-step guidance.
           </p>
 
-          {hasBeehiivEmbed ? (
+          {hasBeehiivScriptEmbed ? (
+            <div
+              style={{
+                borderRadius: 12,
+                background: "#ffffff",
+                padding: 4,
+                overflow: "hidden",
+              }}
+            >
+              <script async src={beehiivLoaderSrc} data-beehiiv-form={beehiivFormId} />
+            </div>
+          ) : hasBeehiivEmbedUrl ? (
             <iframe
               src={beehiivEmbedUrl}
-              title="Beehiiv Email Capture"
+              title="Beehiiv Weekly Newsletter Signup"
               style={{
                 width: "100%",
                 minHeight: 176,
@@ -1310,72 +1325,23 @@ export default async function Home({ searchParams }) {
                 background: "#ffffff",
               }}
             />
-          ) : hasBeehiivFormAction ? (
-            <form
-              action={beehiivFormAction}
-              method="post"
-              target="_blank"
-              rel="noopener noreferrer"
+          ) : (
+            <div
               style={{
                 display: "grid",
                 gap: 8,
-                gridTemplateColumns: "minmax(0, 1fr) auto",
-                alignItems: "center",
+                padding: "12px 14px",
+                borderRadius: 12,
+                background: "rgba(255,255,255,0.96)",
+                color: "#0f172a",
+                border: "1px solid rgba(186, 230, 253, 0.35)",
               }}
             >
-              <input
-                type="email"
-                name="email"
-                required
-                placeholder="Enter your email"
-                aria-label="Email"
-                style={{
-                  height: 42,
-                  borderRadius: 10,
-                  border: "1px solid #bae6fd",
-                  padding: "0 12px",
-                  fontSize: 14,
-                  color: "#0f172a",
-                  width: "100%",
-                }}
-              />
-              <button
-                type="submit"
-                style={{
-                  height: 42,
-                  border: "none",
-                  borderRadius: 10,
-                  padding: "0 14px",
-                  background: "#f59e0b",
-                  color: "#ffffff",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Get Free Insight
-              </button>
-            </form>
-          ) : (
-            <a
-              href="/signup"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "fit-content",
-                minHeight: 42,
-                textDecoration: "none",
-                borderRadius: 10,
-                padding: "0 14px",
-                background: "#f59e0b",
-                color: "#ffffff",
-                fontWeight: 800,
-                fontSize: 14,
-              }}
-            >
-              Join Free Weekly Insight
-            </a>
+              <strong style={{ fontSize: 14 }}>Beehiiv embed code needed</strong>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>
+                Paste your Beehiiv subscribe form embed script into <code>NEXT_PUBLIC_BEEHIIV_EMBED_CODE</code> to show the weekly newsletter signup here.
+              </p>
+            </div>
           )}
         </div>
       </section>
