@@ -1177,15 +1177,25 @@ export default async function Home({ searchParams }) {
       />
       <h1
         style={{
-          margin: "0 0 10px",
-          color: "#0f172a",
-          fontSize: 22,
-          lineHeight: 1.3,
+          margin: "2px 0 12px",
+          fontSize: "clamp(24px, 4.2vw, 40px)",
+          lineHeight: 1.2,
           letterSpacing: 0.01,
-          textShadow: "none",
+          textShadow: "0 1px 0 rgba(255,255,255,0.35)",
         }}
       >
-        <span style={{ fontWeight: 810 }}>
+        <span
+          style={{
+            fontWeight: 860,
+            background:
+              "linear-gradient(92deg, #0f172a 0%, #1d4ed8 24%, #0f766e 52%, #d97706 78%, #7c3aed 100%)",
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            color: "transparent",
+            display: "inline-block",
+          }}
+        >
           Feeling stuck at a crossroads? Get clear, powerful Jyotisha guidance that reveals the right timing, uncovers hidden patterns, and lights up your best next step.
         </span>
       </h1>
