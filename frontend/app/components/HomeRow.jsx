@@ -27,11 +27,6 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
               decoding="async"
               width={420}
               height={320}
-              onError={(event) => {
-                const fallbackSrc = "/images/Terra2.png";
-                if (event.currentTarget.src.includes(fallbackSrc)) return;
-                event.currentTarget.src = fallbackSrc;
-              }}
               style={{
                 borderRadius: "12px",
                 width: "100%",
