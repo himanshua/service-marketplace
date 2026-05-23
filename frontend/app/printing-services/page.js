@@ -1,3 +1,5 @@
+import { HomeRow } from "../components/HomeRow";
+
 const SITE_URL = "https://others.aheadterra.com/printing-services";
 const WHATSAPP_URL = "https://wa.me/919336254564";
 
@@ -155,139 +157,136 @@ export default function PrintingServicesPage() {
         </div>
       </section>
 
-      <section
-        style={{
-          background: "#ffffff",
-          border: "1px solid #dbe5f1",
-          borderRadius: 14,
-          padding: 14,
-          marginBottom: 14,
-        }}
-      >
-        <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Services Menu</h2>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
-          <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
-          <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
-          <a href="#printing-faq" className="at-chip-link">FAQ</a>
-        </div>
-      </section>
+      <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
+        <HomeRow
+          id="printing-services-menu"
+          label="Services Menu"
+          imgSrc="/images/Terra2.png"
+          imgAlt="Terra Enterprises services overview"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Printing Services Navigation</h2>
+          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
+            Jump directly to any section: services list, custom workflow, contact details, and FAQ.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
+            <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
+            <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
+            <a href="#printing-faq" className="at-chip-link">FAQ</a>
+          </div>
+        </HomeRow>
 
-      <section
-        id="printing-services-list"
-        style={{
-          background: "#ffffff",
-          border: "1px solid #dbe5f1",
-          borderRadius: 14,
-          padding: 14,
-          marginBottom: 14,
-        }}
-      >
-        <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Complete Printing and Plotting Solutions</h2>
-        <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
-          We handle day-to-day commercial print work and custom branding requirements for businesses, events, and retail stores.
-          If you need quality output with practical turnaround and clear communication, this page covers our full service stack.
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
-          {SERVICE_LIST.map((service) => (
-            <article
-              key={service.title}
-              style={{
-                border: "1px solid #d9e2ec",
-                borderRadius: 12,
-                padding: 10,
-                background: "#f8fbff",
-              }}
-            >
-              <h3 style={{ margin: "0 0 8px", color: "#0d366e", fontSize: 18 }}>{service.title}</h3>
-              <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
-                {service.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
+        <HomeRow
+          id="printing-services-list"
+          label="Printing and Plotting"
+          imgSrc="/images/terrabanner.jpeg"
+          imgAlt="Printing, plotting, flex and vinyl service banner"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Complete Printing and Plotting Solutions</h2>
+          <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
+            We handle day-to-day commercial print work and custom branding requirements for businesses, events, and retail stores.
+            If you need quality output with practical turnaround and clear communication, this page covers our full service stack.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+            {SERVICE_LIST.map((service) => (
+              <article
+                key={service.title}
+                style={{
+                  border: "1px solid #d9e2ec",
+                  borderRadius: 12,
+                  padding: 10,
+                  background: "#f8fbff",
+                }}
+              >
+                <h3 style={{ margin: "0 0 8px", color: "#0d366e", fontSize: 18 }}>{service.title}</h3>
+                <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
+                  {service.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </HomeRow>
 
-      <section
-        id="custom-branding-flow"
-        style={{
-          background: "#ffffff",
-          border: "1px solid #dbe5f1",
-          borderRadius: 14,
-          padding: 14,
-          marginBottom: 14,
-        }}
-      >
-        <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>How Custom Printing Orders Work</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-          {[
-            "Share your requirement: size, quantity, material, and use case.",
-            "Receive quote options based on print type and finishing.",
-            "Approve artwork and print-ready file setup.",
-            "Production starts with quality checks before dispatch.",
-          ].map((step, index) => (
-            <p key={step} style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>
-              <strong>{index + 1}.</strong> {step}
-            </p>
-          ))}
-        </div>
-      </section>
+        <HomeRow
+          id="custom-branding-flow"
+          label="Custom Workflow"
+          imgSrc="/images/Himanshu-Tiwari1.jpg"
+          imgAlt="Custom printing order workflow"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>How Custom Printing Orders Work</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+            {[
+              "Share your requirement: size, quantity, material, and use case.",
+              "Receive quote options based on print type and finishing.",
+              "Approve artwork and print-ready file setup.",
+              "Production starts with quality checks before dispatch.",
+            ].map((step, index) => (
+              <p key={step} style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>
+                <strong>{index + 1}.</strong> {step}
+              </p>
+            ))}
+          </div>
+        </HomeRow>
 
-      <section
-        id="contact-terra-print"
-        style={{
-          background: "#fffaf0",
-          border: "1px solid #fcd9a7",
-          borderRadius: 14,
-          padding: 14,
-          marginBottom: 14,
-        }}
-      >
-        <h2 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Contact Terra Enterprises</h2>
-        <p style={{ margin: "0 0 8px", color: "#1f2a44", lineHeight: 1.6 }}>
-          Business Name: <strong>Terra Enterprises</strong>
-          <br />
-          Contact Person: <strong>Himanshu Tiwari</strong>
-          <br />
-          Phone: <a href="tel:+919336254564">+91 9336254564</a>
-          <br />
-          Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
-          <br />
-          Address: <strong>Lucknow, Uttar Pradesh, India</strong>
-          <br />
-          GSTIN: <strong>09AIIPT4568L2ZC</strong>
-        </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
-            Chat on WhatsApp
-          </a>
-          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">
-            Pay Advance by Card
-          </a>
-        </div>
-      </section>
+        <HomeRow
+          id="contact-terra-print"
+          label="Contact Terra Enterprises"
+          imgSrc="/images/Terra2.png"
+          imgAlt="Terra Enterprises contact and address"
+          imgStyle={{ objectFit: "contain" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Contact and Address</h2>
+          <p style={{ margin: "0 0 8px", color: "#1f2a44", lineHeight: 1.6 }}>
+            Business Name: <strong>Terra Enterprises</strong>
+            <br />
+            Contact Person: <strong>Himanshu Tiwari</strong>
+            <br />
+            Phone: <a href="tel:+919336254564">+91 9336254564</a>
+            <br />
+            Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
+            <br />
+            Address: <strong>Lucknow, Uttar Pradesh, India</strong>
+            <br />
+            GSTIN: <strong>09AIIPT4568L2ZC</strong>
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
+              Chat on WhatsApp
+            </a>
+            <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">
+              Pay Advance by Card
+            </a>
+          </div>
+        </HomeRow>
 
-      <section
-        id="printing-faq"
-        style={{
-          background: "#ffffff",
-          border: "1px solid #dbe5f1",
-          borderRadius: 14,
-          padding: 14,
-        }}
-      >
-        <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing Services FAQ</h2>
-        <div style={{ display: "grid", gap: 10 }}>
-          {FAQ_ITEMS.map((item) => (
-            <article key={item.q} style={{ border: "1px solid #e3ebf7", borderRadius: 10, padding: 10, background: "#f8fbff" }}>
-              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>{item.q}</h3>
-              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>{item.a}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+        <HomeRow
+          id="printing-faq"
+          label="FAQ"
+          imgSrc="/images/wiki/career-office-workspace-flickr.jpg"
+          imgAlt="Printing services frequently asked questions"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing Services FAQ</h2>
+          <div style={{ display: "grid", gap: 10 }}>
+            {FAQ_ITEMS.map((item) => (
+              <article key={item.q} style={{ border: "1px solid #e3ebf7", borderRadius: 10, padding: 10, background: "#f8fbff" }}>
+                <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>{item.q}</h3>
+                <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>{item.a}</p>
+              </article>
+            ))}
+          </div>
+        </HomeRow>
+      </div>
 
       <script
         type="application/ld+json"
