@@ -33,6 +33,7 @@ const CANONICAL_ROUTE_URLS = {
   "/standards": "https://security.aheadterra.com/standards",
   "/privacy": "https://security.aheadterra.com/privacy",
   "/terms": "https://security.aheadterra.com/terms",
+  "/printing-services": "https://others.aheadterra.com/printing-services",
   "/services": "https://others.aheadterra.com/",
 };
 
@@ -83,6 +84,7 @@ const ROUTE_IMAGE_MAP = {
   "/web-development": ["/images/Himanshu-Tiwari1.jpg"],
   "/real-estate": ["/images/realestate1.JPG"],
   "/tax-consultant": ["/images/tax1.JPG"],
+  "/printing-services": ["/images/Terra2.png"],
   "/travel": ["/images/travel11.jpeg"],
   "/cab": ["/images/travel11.jpeg"],
   "/hotels": ["/images/Travel10.jpg"],

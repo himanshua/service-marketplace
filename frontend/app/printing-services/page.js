@@ -1,0 +1,351 @@
+const SITE_URL = "https://others.aheadterra.com/printing-services";
+const WHATSAPP_URL = "https://wa.me/919336254564";
+
+export const metadata = {
+  metadataBase: new URL("https://others.aheadterra.com"),
+  title: "Printing, Plotting, Flex, Eco Solvent and Vinyl Services | Terra Enterprises",
+  description:
+    "Professional printing and plotting services by Terra Enterprises: flex banner printing, eco solvent printing, vinyl printing and cutting, CAD plotting, and custom branding solutions.",
+  keywords: [
+    "printing services",
+    "plotting services",
+    "radium printing",
+    "radium signage",
+    "flex printing",
+    "eco solvent printing",
+    "vinyl printing",
+    "custom branding",
+    "printing and plotting in Lucknow",
+    "Terra Enterprises",
+    "Himanshu Tiwari",
+    "AheadTerra services",
+  ],
+  authors: [{ name: "Himanshu Tiwari" }],
+  creator: "Himanshu Tiwari",
+  publisher: "Terra Enterprises",
+  category: "Printing and Plotting Services",
+  alternates: {
+    canonical: "/printing-services",
+  },
+  openGraph: {
+    title: "Printing, Plotting, Flex, Eco Solvent and Vinyl Services | Terra Enterprises",
+    description:
+      "Get complete printing and plotting support for signage, branding, and custom marketing material with fast turnaround.",
+    url: SITE_URL,
+    siteName: "AheadTerra",
+    locale: "en_IN",
+    type: "website",
+    images: [
+      {
+        url: "https://others.aheadterra.com/images/Terra2.png",
+        width: 1200,
+        height: 630,
+        alt: "Printing and plotting services by Terra Enterprises",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Printing and Plotting Services | Terra Enterprises",
+    description:
+      "Flex, eco solvent, vinyl, plotting and custom branding services with WhatsApp booking support.",
+    images: ["https://others.aheadterra.com/images/Terra2.png"],
+    creator: "@aheadterra",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+const SERVICE_LIST = [
+  {
+    title: "Large Format Plotting",
+    points: [
+      "CAD and architectural plotting",
+      "Blueprint plotting with clear line quality",
+      "A0, A1, A2 and custom sheet support",
+    ],
+  },
+  {
+    title: "Radium and Reflective Signage",
+    points: [
+      "Reflective radium stickers for visibility",
+      "Safety and directional reflective signage",
+      "Custom size radium labels and symbols",
+    ],
+  },
+  {
+    title: "Flex Banner Printing",
+    points: [
+      "Outdoor and indoor promotional banners",
+      "Shop opening, event, and campaign flex",
+      "Finishing options with eyelets and hemming",
+    ],
+  },
+  {
+    title: "Eco Solvent Printing",
+    points: [
+      "Durable eco solvent print for branding",
+      "High color consistency for premium visuals",
+      "Good weather resistance for outdoor use",
+    ],
+  },
+  {
+    title: "Vinyl Printing and Cutting",
+    points: [
+      "Self-adhesive vinyl for glass and wall branding",
+      "One-way vision and display vinyl options",
+      "Custom die-cut lettering and logos",
+    ],
+  },
+  {
+    title: "Custom Printing Packages",
+    points: [
+      "Combo packages for business launch branding",
+      "Design plus print plus installation planning",
+      "Custom quantity and size based quotations",
+    ],
+  },
+  {
+    title: "Corporate and Retail Branding",
+    points: [
+      "In-store branding kits for retail outlets",
+      "Office branding panels and directional signs",
+      "Campaign-based branding execution support",
+    ],
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "What printing services do you provide?",
+    a: "We provide plotting, flex printing, eco solvent printing, vinyl printing, and custom branding print solutions.",
+  },
+  {
+    q: "Can I get custom sizes and bulk order pricing?",
+    a: "Yes. We provide custom size production and volume-based quotations for business and event requirements.",
+  },
+  {
+    q: "Do you support urgent orders?",
+    a: "Yes, urgent orders are available based on production queue and material availability. Contact us on WhatsApp for a quick timeline.",
+  },
+  {
+    q: "How do I place an order?",
+    a: "Share your size, quantity, and artwork details by WhatsApp or email. We confirm quote, timeline, and delivery process.",
+  },
+];
+
+export default function PrintingServicesPage() {
+  return (
+    <main className="home-main at-landing-shell" style={{ margin: "16px auto", padding: "0 8px" }}>
+      <section className="at-landing-banner" style={{ marginBottom: 14 }}>
+        <p className="at-landing-banner-kicker">AheadTerra Landing</p>
+        <h1 className="at-landing-banner-title">Printing and Plotting Services</h1>
+        <p className="at-landing-banner-text">
+          Complete printing support for flex, eco solvent, vinyl, plotting, and custom branding jobs under Terra Enterprises.
+        </p>
+        <div className="at-landing-banner-actions">
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-primary">
+            Start Now
+          </a>
+          <a href="/services" className="at-cta-btn at-cta-secondary">
+            Explore More
+          </a>
+        </div>
+      </section>
+
+      <section
+        style={{
+          background: "#ffffff",
+          border: "1px solid #dbe5f1",
+          borderRadius: 14,
+          padding: 14,
+          marginBottom: 14,
+        }}
+      >
+        <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Services Menu</h2>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
+          <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
+          <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
+          <a href="#printing-faq" className="at-chip-link">FAQ</a>
+        </div>
+      </section>
+
+      <section
+        id="printing-services-list"
+        style={{
+          background: "#ffffff",
+          border: "1px solid #dbe5f1",
+          borderRadius: 14,
+          padding: 14,
+          marginBottom: 14,
+        }}
+      >
+        <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Complete Printing and Plotting Solutions</h2>
+        <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
+          We handle day-to-day commercial print work and custom branding requirements for businesses, events, and retail stores.
+          If you need quality output with practical turnaround and clear communication, this page covers our full service stack.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+          {SERVICE_LIST.map((service) => (
+            <article
+              key={service.title}
+              style={{
+                border: "1px solid #d9e2ec",
+                borderRadius: 12,
+                padding: 10,
+                background: "#f8fbff",
+              }}
+            >
+              <h3 style={{ margin: "0 0 8px", color: "#0d366e", fontSize: 18 }}>{service.title}</h3>
+              <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
+                {service.points.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="custom-branding-flow"
+        style={{
+          background: "#ffffff",
+          border: "1px solid #dbe5f1",
+          borderRadius: 14,
+          padding: 14,
+          marginBottom: 14,
+        }}
+      >
+        <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>How Custom Printing Orders Work</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+          {[
+            "Share your requirement: size, quantity, material, and use case.",
+            "Receive quote options based on print type and finishing.",
+            "Approve artwork and print-ready file setup.",
+            "Production starts with quality checks before dispatch.",
+          ].map((step, index) => (
+            <p key={step} style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>
+              <strong>{index + 1}.</strong> {step}
+            </p>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="contact-terra-print"
+        style={{
+          background: "#fffaf0",
+          border: "1px solid #fcd9a7",
+          borderRadius: 14,
+          padding: 14,
+          marginBottom: 14,
+        }}
+      >
+        <h2 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Contact Terra Enterprises</h2>
+        <p style={{ margin: "0 0 8px", color: "#1f2a44", lineHeight: 1.6 }}>
+          Business Name: <strong>Terra Enterprises</strong>
+          <br />
+          Contact Person: <strong>Himanshu Tiwari</strong>
+          <br />
+          Phone: <a href="tel:+919336254564">+91 9336254564</a>
+          <br />
+          Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
+          <br />
+          Address: <strong>Lucknow, Uttar Pradesh, India</strong>
+          <br />
+          GSTIN: <strong>09AIIPT4568L2ZC</strong>
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
+            Chat on WhatsApp
+          </a>
+          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">
+            Pay Advance by Card
+          </a>
+        </div>
+      </section>
+
+      <section
+        id="printing-faq"
+        style={{
+          background: "#ffffff",
+          border: "1px solid #dbe5f1",
+          borderRadius: 14,
+          padding: 14,
+        }}
+      >
+        <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing Services FAQ</h2>
+        <div style={{ display: "grid", gap: 10 }}>
+          {FAQ_ITEMS.map((item) => (
+            <article key={item.q} style={{ border: "1px solid #e3ebf7", borderRadius: 10, padding: 10, background: "#f8fbff" }}>
+              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>{item.q}</h3>
+              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>{item.a}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "WebPage",
+                "@id": `${SITE_URL}#webpage`,
+                url: SITE_URL,
+                name: "Printing, Plotting, Flex, Eco Solvent and Vinyl Services | Terra Enterprises",
+                description:
+                  "Professional printing and plotting services including flex, eco solvent, vinyl, and custom branding support.",
+              },
+              {
+                "@type": "ProfessionalService",
+                "@id": `${SITE_URL}#service`,
+                name: "Terra Enterprises Printing and Plotting Services",
+                url: SITE_URL,
+                areaServed: "India",
+                serviceType: [
+                  "Printing Services",
+                  "Plotting Services",
+                  "Flex Printing",
+                  "Radium and Reflective Signage",
+                  "Eco Solvent Printing",
+                  "Vinyl Printing",
+                  "Custom Branding",
+                ],
+                telephone: "+91-9336254564",
+                email: "himanshu@aheadterra.com",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: "Lucknow",
+                  addressRegion: "Uttar Pradesh",
+                  addressCountry: "IN",
+                },
+                provider: {
+                  "@type": "Organization",
+                  name: "Terra Enterprises",
+                },
+              },
+              {
+                "@type": "FAQPage",
+                mainEntity: FAQ_ITEMS.map((item) => ({
+                  "@type": "Question",
+                  name: item.q,
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: item.a,
+                  },
+                })),
+              },
+            ],
+          }),
+        }}
+      />
+    </main>
+  );
+}

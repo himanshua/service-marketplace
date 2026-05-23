@@ -89,6 +89,7 @@ const SERVICE_DOMAINS = [
     ctaMessage: "Hi, I want to discuss paid services from AheadTerra. Please share options.",
     children: [
       { label: "Tax Consultant Website", href: "https://tax.aheadterra.com/tax-consultant" },
+      { label: "Printing and Plotting", href: "https://others.aheadterra.com/printing-services" },
       { label: "All Services", href: "https://others.aheadterra.com/services" },
       { label: "Share Pages", href: "https://aheadterra.com/share" },
       { label: "Card Payment", href: "https://aheadterra.com/pay/checkout" },
