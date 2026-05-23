@@ -6,7 +6,6 @@ import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
-import BeehiivNewsletterEmbed from "./components/BeehiivNewsletterEmbed";
 import { HomeRow } from "./components/HomeRow";
 import { shareItems } from "./share/data";
 import { headers } from "next/headers";
@@ -593,8 +592,6 @@ export const metadata = {
 export default async function Home({ searchParams }) {
   const currency = getVisitorCurrency(searchParams);
   const usdToCurrencyRates = await getUsdToCurrencyRates();
-  const beehiivEmbedCode = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_CODE || "").trim();
-  const beehiivEmbedUrl = String(process.env.NEXT_PUBLIC_BEEHIIV_EMBED_URL || "").trim();
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
   const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
@@ -1273,45 +1270,6 @@ export default async function Home({ searchParams }) {
           >
             WhatsApp for Quick Help
           </a>
-        </div>
-      </section>
-
-      <section
-        style={{
-          margin: "8px 0 14px",
-          padding: "12px",
-          borderRadius: 16,
-          background: "linear-gradient(135deg, rgba(12,74,110,0.96) 0%, rgba(8,47,73,0.96) 100%)",
-          border: "1px solid rgba(148, 163, 184, 0.45)",
-          boxShadow: "0 12px 28px rgba(8, 47, 73, 0.26)",
-        }}
-      >
-        <div
-          style={{
-            display: "grid",
-            gap: 12,
-            alignItems: "center",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-          }}
-        >
-          <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <p style={{ margin: 0, color: "#e0f2fe", fontSize: 12, fontWeight: 800, letterSpacing: 0.35 }}>
-              FREE WEEKLY GUIDANCE
-            </p>
-            <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22, lineHeight: 1.3 }}>
-              Get Your Free Weekly Jyotisha Insight
-            </h2>
-            <p style={{ margin: 0, color: "#bae6fd", fontSize: 13, lineHeight: 1.5 }}>
-              Join the weekly newsletter for practical timing windows, transit highlights, and clear next-step guidance.
-            </p>
-          </div>
-
-          <div style={{ width: "100%", justifySelf: "end" }}>
-            <BeehiivNewsletterEmbed
-              embedCode={beehiivEmbedCode}
-              embedUrl={beehiivEmbedUrl}
-            />
-          </div>
         </div>
       </section>
 
