@@ -151,6 +151,89 @@ const FAQ_ITEMS = [
   },
 ];
 
+const LOCAL_SEO_BLOCKS = [
+  {
+    title: "Printing Services in Lucknow for Shops and Startups",
+    text: "If you are searching for dependable printing services in Lucknow, Terra Enterprises supports small shops, startup founders, coaching centers, cafes, clinics, and local brands with practical production timelines and consistent print quality.",
+  },
+  {
+    title: "Flex Printing in Kanpur with Custom Size Support",
+    text: "For businesses that need flex printing in Kanpur, we produce promotional flex banners in custom sizes for shop launches, political campaigns, festive offers, and retail discount communication with durable finishing options.",
+  },
+  {
+    title: "Eco Solvent Printing for Long-Term Outdoor Usage",
+    text: "Eco solvent printing is ideal when you need stronger outdoor durability. We provide eco solvent print outputs for signboards, storefront branding, event backdrops, and wall displays where weather resistance matters.",
+  },
+  {
+    title: "Vinyl Printing and Installation-Ready Branding",
+    text: "Our vinyl printing workflows are designed for practical brand execution. From glass branding stickers to indoor display graphics, we support print-ready production that works for offices, salons, and showrooms.",
+  },
+  {
+    title: "Radium Signage for Night Visibility",
+    text: "Radium and reflective signage is useful for hospitals, schools, factories, and transport hubs. We prepare reflective solutions for directional signage, warning symbols, and night-visibility safety boards.",
+  },
+  {
+    title: "CAD Plotting in Lucknow for Architects and Engineers",
+    text: "Architects, civil engineers, and students can order CAD plotting in Lucknow with clear line quality and practical turnaround. We support A0, A1, A2, and custom sheet formats based on technical requirement.",
+  },
+  {
+    title: "Sunboard Branding Panels for Retail Stores",
+    text: "Sunboard print and mounting support is available for product promotions, menu boards, temporary exhibition stalls, and retail in-store communication where lightweight branding is required.",
+  },
+  {
+    title: "Custom Print Packages for New Business Launches",
+    text: "If you are opening a new store in Lucknow or Kanpur, we can combine banners, stickers, display boards, and launch promotion materials into one custom print package tailored to your budget.",
+  },
+  {
+    title: "Fast Print Coordination over WhatsApp",
+    text: "To reduce delays, we accept requirements directly on WhatsApp. You can share size, quantity, city, artwork, and deadline. Our team responds with quotation and production timeline for faster approval.",
+  },
+  {
+    title: "Nearby Area Support Beyond Lucknow and Kanpur",
+    text: "We also support nearby areas including Unnao, Barabanki, Sitapur, and adjoining zones where businesses need reliable print partners for regular banner, sticker, and signage requirements.",
+  },
+  {
+    title: "Affordable Branding for Local Market Campaigns",
+    text: "Street-level campaigns and local market visibility need practical print execution. We help with offer banners, directional boards, standee graphics, and campaign panels that are cost-aware and useful.",
+  },
+  {
+    title: "Print Quality Checks before Dispatch",
+    text: "Every production run includes basic output checks for alignment, color consistency, and readability so your final material is usable in real business environments and not just acceptable in preview.",
+  },
+  {
+    title: "Signboard and Frontage Branding for Shops",
+    text: "Shop owners looking for clean frontage branding can order flex, vinyl, and board applications for storefront visibility, lane signage, and entry area branding that improves local discoverability.",
+  },
+  {
+    title: "Event Printing for Exhibitions and Seminars",
+    text: "Events need coordinated print assets such as gate banners, backdrop panels, entry directions, and sponsor branding. We support event managers and institutions with planned batch printing.",
+  },
+  {
+    title: "Institutional Printing for Schools and Coaching Centers",
+    text: "Schools and coaching institutes often require notice graphics, directional signage, and promotional display print materials. We provide repeatable workflows for routine institutional print usage.",
+  },
+  {
+    title: "Corporate Office Branding in Uttar Pradesh",
+    text: "Corporate and branch offices can use our service for reception branding, corridor signage, display communication, and campaign rollouts where timely execution and quality consistency are important.",
+  },
+  {
+    title: "Retail Festival Campaign Print Production",
+    text: "During festive seasons and sales windows, we help retailers scale campaign outputs quickly with counter cards, hanging prints, storefront graphics, and local promotion banners.",
+  },
+  {
+    title: "Print and Plot Partner for Agencies",
+    text: "Design and marketing agencies can use Terra Enterprises as a print execution partner for local campaign delivery in Lucknow and Kanpur, with support for custom materials and variable quantities.",
+  },
+  {
+    title: "Transparent Quotations and Practical Timelines",
+    text: "Before confirming an order, we share practical estimates based on size, media type, finishing, and quantity. This helps businesses plan budgets and avoid last-minute confusion.",
+  },
+  {
+    title: "Bulk Printing for Multi-Location Requirements",
+    text: "When your campaign spans multiple branches, we can organize bulk outputs with grouped specifications for each location so your teams get synchronized materials without repeated follow-up.",
+  },
+];
+
 export default function PrintingServicesPage() {
   return (
     <main className="home-main at-landing-shell" style={{ margin: "16px auto", padding: "0 8px" }}>
@@ -186,6 +269,7 @@ export default function PrintingServicesPage() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
             <a href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
+            <a href="#local-seo-coverage" className="at-chip-link">Lucknow and Kanpur SEO Content</a>
             <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
             <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
             <a href="#printing-faq" className="at-chip-link">FAQ</a>
@@ -257,6 +341,29 @@ export default function PrintingServicesPage() {
                     <li key={point}>{point}</li>
                   ))}
                 </ul>
+              </article>
+            ))}
+          </div>
+        </HomeRow>
+
+        <HomeRow
+          id="local-seo-coverage"
+          label="Local SEO Coverage"
+          imgSrc="/images/Terra2.jpeg"
+          imgAlt="Local printing and plotting SEO coverage for Lucknow and Kanpur"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing and Plotting in Lucknow, Kanpur and Nearby Areas</h2>
+          <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
+            This section is intentionally detailed so customers searching for local print help can understand exactly what we deliver, where we operate,
+            and how quickly they can start. If you are searching for print and plot near me in Uttar Pradesh, this page is built for that intent.
+          </p>
+          <div style={{ display: "grid", gap: 10 }}>
+            {LOCAL_SEO_BLOCKS.map((block) => (
+              <article key={block.title} style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 12, background: "#f8fbff" }}>
+                <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 17 }}>{block.title}</h3>
+                <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.62 }}>{block.text}</p>
               </article>
             ))}
           </div>
