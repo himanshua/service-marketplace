@@ -6,12 +6,24 @@ const WHATSAPP_URL = "https://wa.me/919336254564";
 
 export const metadata = {
   metadataBase: new URL("https://others.aheadterra.com"),
-  title: "Printing, Plotting, Flex, Eco Solvent and Vinyl Services | Terra Enterprises",
+  title: "Printing and Plotting in Lucknow, Kanpur and Nearby Areas | Terra Enterprises",
   description:
-    "Professional printing and plotting services by Terra Enterprises: flex banner printing, eco solvent printing, vinyl printing and cutting, CAD plotting, and custom branding solutions.",
+    "Local printing and plotting services by Terra Enterprises for Lucknow, Kanpur, Unnao, Barabanki and nearby areas: flex banner printing, eco solvent printing, vinyl printing, radium signage, CAD plotting, and custom branding.",
   keywords: [
     "printing services",
     "plotting services",
+    "printing shop in lucknow",
+    "printing shop in kanpur",
+    "print and plot near me",
+    "flex printing lucknow",
+    "flex printing kanpur",
+    "eco solvent printing lucknow",
+    "vinyl printing lucknow",
+    "radium signage lucknow",
+    "CAD plotting lucknow",
+    "sunboard print lucknow",
+    "printing in unnao",
+    "printing in barabanki",
     "radium printing",
     "radium signage",
     "flex printing",
@@ -31,9 +43,9 @@ export const metadata = {
     canonical: "/printing-services",
   },
   openGraph: {
-    title: "Printing, Plotting, Flex, Eco Solvent and Vinyl Services | Terra Enterprises",
+    title: "Printing and Plotting in Lucknow, Kanpur and Nearby Areas | Terra Enterprises",
     description:
-      "Get complete printing and plotting support for signage, branding, and custom marketing material with fast turnaround.",
+      "Get complete local printing and plotting support for signage, branding, and custom marketing material across Lucknow, Kanpur and nearby cities.",
     url: SITE_URL,
     siteName: "AheadTerra",
     locale: "en_IN",
@@ -49,9 +61,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Printing and Plotting Services | Terra Enterprises",
+    title: "Printing and Plotting in Lucknow and Kanpur | Terra Enterprises",
     description:
-      "Flex, eco solvent, vinyl, plotting and custom branding services with WhatsApp booking support.",
+      "Flex, eco solvent, vinyl, radium signage, and plotting services for Lucknow, Kanpur and nearby areas.",
     images: ["https://others.aheadterra.com/images/Terra2.png"],
     creator: "@aheadterra",
   },
@@ -146,7 +158,7 @@ export default function PrintingServicesPage() {
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
         <h1 className="at-landing-banner-title">Printing and Plotting Services</h1>
         <p className="at-landing-banner-text">
-          Complete printing support for flex, eco solvent, vinyl, plotting, and custom branding jobs under Terra Enterprises.
+          Complete print and plot support for Lucknow, Kanpur and nearby areas: flex, eco solvent, vinyl, radium, sunboard and custom branding jobs under Terra Enterprises.
         </p>
         <div className="at-landing-banner-actions">
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-primary">
@@ -173,9 +185,45 @@ export default function PrintingServicesPage() {
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
+            <a href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
             <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
             <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
             <a href="#printing-faq" className="at-chip-link">FAQ</a>
+          </div>
+        </HomeRow>
+
+        <HomeRow
+          id="local-print-shop"
+          label="Local Print Shop"
+          imgSrc="/images/shop.jpeg"
+          imgAlt="Terra Enterprises printing shop setup for local printing and plotting orders"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing Shop Setup for Lucknow, Kanpur and Nearby Orders</h2>
+          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
+            We have an active shop setup for regular print and plot production. Businesses, contractors, architects, and local stores can place orders for
+            daily printing, urgent branding material, and scheduled bulk jobs.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+            <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
+              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Primary service areas</h3>
+              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
+                Lucknow, Kanpur, Unnao, Barabanki, Sitapur and nearby belts.
+              </p>
+            </article>
+            <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
+              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Best for</h3>
+              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
+                Shop boards, flex banners, eco vinyl on sunboard, event branding, CAD plotting, and fast replacement prints.
+              </p>
+            </article>
+            <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
+              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Order process</h3>
+              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
+                Share size, quantity, file, and city on WhatsApp to get quote, timeline, and dispatch details.
+              </p>
+            </article>
           </div>
         </HomeRow>
 
@@ -308,7 +356,13 @@ export default function PrintingServicesPage() {
                 "@id": `${SITE_URL}#service`,
                 name: "Terra Enterprises Printing and Plotting Services",
                 url: SITE_URL,
-                areaServed: "India",
+                areaServed: [
+                  { "@type": "City", name: "Lucknow" },
+                  { "@type": "City", name: "Kanpur" },
+                  { "@type": "City", name: "Unnao" },
+                  { "@type": "City", name: "Barabanki" },
+                  { "@type": "State", name: "Uttar Pradesh" },
+                ],
                 serviceType: [
                   "Printing Services",
                   "Plotting Services",
@@ -316,6 +370,7 @@ export default function PrintingServicesPage() {
                   "Radium and Reflective Signage",
                   "Eco Solvent Printing",
                   "Vinyl Printing",
+                  "Sunboard Printing",
                   "Custom Branding",
                 ],
                 telephone: "+91-9336254564",
