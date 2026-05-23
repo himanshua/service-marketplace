@@ -1,0 +1,47 @@
+﻿[
+    {
+        "value":  [
+                      {
+                          "local_file":  "external-printing-press.jpg",
+                          "query":  "printing press machine",
+                          "title":  "Adana Model 2H/s Printing machine",
+                          "creator":  "edinburghcityofprint",
+                          "license":  "by",
+                          "license_url":  "https://creativecommons.org/licenses/by/2.0/",
+                          "source_url":  "https://www.flickr.com/photos/30239838@N04/4203029511",
+                          "file_url":  "https://live.staticflickr.com/2736/4203029511_e7062c4f54_m.jpg"
+                      },
+                      {
+                          "local_file":  "external-plotter-printer.jpg",
+                          "query":  "plotter printer",
+                          "title":  "MotÃ¶ri the Plotter",
+                          "creator":  "svofski",
+                          "license":  "by-sa",
+                          "license_url":  "https://creativecommons.org/licenses/by-sa/2.0/",
+                          "source_url":  "https://www.flickr.com/photos/68931440@N00/3643529405",
+                          "file_url":  "https://live.staticflickr.com/3645/3643529405_a972b9411a_b.jpg"
+                      },
+                      {
+                          "local_file":  "external-vinyl-cutter.jpg",
+                          "query":  "vinyl cutter machine",
+                          "title":  "CNC Snowflakes 16",
+                          "creator":  "oskay",
+                          "license":  "by",
+                          "license_url":  "https://creativecommons.org/licenses/by/2.0/",
+                          "source_url":  "https://www.flickr.com/photos/17425845@N00/8305275971",
+                          "file_url":  "https://live.staticflickr.com/8501/8305275971_fc81a18ae2_b.jpg"
+                      }
+                  ],
+        "Count":  3
+    },
+    {
+        "local_file":  "external-large-format-printer.jpg",
+        "query":  "large format printer",
+        "title":  "Large-format printer",
+        "creator":  "quinn.anya",
+        "license":  "by-sa",
+        "license_url":  "https://creativecommons.org/licenses/by-sa/2.0/",
+        "source_url":  "https://www.flickr.com/photos/19334076@N00/2341074213",
+        "file_url":  "https://live.staticflickr.com/2100/2341074213_2732e88317_b.jpg"
+    }
+]

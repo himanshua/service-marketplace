@@ -230,6 +230,61 @@ const MACHINE_IMAGE_ROWS = [
   },
 ];
 
+const EXTERNAL_MACHINE_ROWS = [
+  {
+    id: "external-large-format-printer",
+    label: "External Large-Format Reference",
+    imgSrc: "/images/printing/external-large-format-printer.jpg",
+    imgAlt: "External large-format printer reference image",
+    title: "Large-Format Printer Reference for Banner and Plot Work",
+    text: "This external reference image helps customers understand the scale and workflow of large-format print production used for posters, promotional graphics, and business display material.",
+    points: [
+      "Supports high-width campaign graphics",
+      "Useful for commercial banners and posters",
+      "Good fit for Lucknow and Kanpur retail marketing needs",
+    ],
+  },
+  {
+    id: "external-plotter-printer",
+    label: "External Plotter Reference",
+    imgSrc: "/images/printing/external-plotter-printer.jpg",
+    imgAlt: "External plotter printer reference image",
+    title: "Plotter Printer Reference for Technical and Display Output",
+    text: "Plotter hardware reference visuals are useful for clients ordering CAD plotting, precise line output, and larger technical sheet formats where print clarity is critical.",
+    points: [
+      "Relevant for CAD and blueprint plotting",
+      "Suitable for architects and engineering teams",
+      "Helps explain technical print capability before order confirmation",
+    ],
+  },
+  {
+    id: "external-vinyl-cutter",
+    label: "External Vinyl Cutter Reference",
+    imgSrc: "/images/printing/external-vinyl-cutter.jpg",
+    imgAlt: "External vinyl cutter machine reference image",
+    title: "Vinyl Cutter Reference for Sticker and Lettering Jobs",
+    text: "Vinyl cutter reference visuals help businesses plan logo cuts, glass branding, directional text, and shaped sticker production for shops, offices, and events.",
+    points: [
+      "Ideal for clean logo and letter cut jobs",
+      "Supports glass, wall, and panel branding workflows",
+      "Useful for repeat branding orders with standard dimensions",
+    ],
+  },
+  {
+    id: "external-printing-press",
+    label: "External Printing Press Reference",
+    imgSrc: "/images/printing/external-printing-press.jpg",
+    imgAlt: "External printing press machine reference image",
+    title: "Printing Press Reference for Production Workflow Context",
+    text: "Press reference imagery builds confidence by showing production-oriented print environments. It is useful when clients need batch output with predictable consistency.",
+    points: [
+      "Helps explain industrial print workflow",
+      "Supports confidence for larger batch orders",
+      "Adds visual context for production-quality expectations",
+    ],
+  },
+];
+
 const LOCAL_SEO_BLOCKS = [
   {
     title: "Printing Services in Lucknow for Shops and Startups",
@@ -350,6 +405,7 @@ export default function PrintingServicesPage() {
             <a href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
             <a href="#local-seo-coverage" className="at-chip-link">Lucknow and Kanpur SEO Content</a>
             <a href="#machine-image-seo" className="at-chip-link">Machine Images and SEO</a>
+            <a href="#external-machine-gallery" className="at-chip-link">External Machine Gallery</a>
             <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
             <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
             <a href="#printing-faq" className="at-chip-link">FAQ</a>
@@ -468,8 +524,47 @@ export default function PrintingServicesPage() {
             <a href="#print-shop-floor" className="at-chip-link">Print Shop Setup</a>
             <a href="#banner-production" className="at-chip-link">Banner Production</a>
             <a href="#prepress-workstation" className="at-chip-link">Prepress Workflow</a>
+            <a href="#external-machine-gallery" className="at-chip-link">External Gallery</a>
           </div>
         </HomeRow>
+
+        <HomeRow
+          id="external-machine-gallery"
+          label="External Machine Gallery"
+          imgSrc="/images/printing/external-large-format-printer.jpg"
+          imgAlt="Externally sourced machine gallery for printing references"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>External Machine and Print Reference Images</h2>
+          <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
+            As requested, this gallery includes outside reference images for large-format printing, plotter workflows, vinyl cutter applications, and printing press context.
+            These visuals improve content depth and support image SEO for print-service intent.
+          </p>
+          <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.65 }}>
+            Attribution details are stored in <strong>/images/printing/external-image-credits.json</strong>.
+          </p>
+        </HomeRow>
+
+        {EXTERNAL_MACHINE_ROWS.map((row) => (
+          <HomeRow
+            key={row.id}
+            id={row.id}
+            label={row.label}
+            imgSrc={row.imgSrc}
+            imgAlt={row.imgAlt}
+            imgStyle={{ objectFit: "cover" }}
+            leftColWidth={320}
+          >
+            <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>{row.title}</h2>
+            <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>{row.text}</p>
+            <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.62 }}>
+              {row.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </HomeRow>
+        ))}
 
         {MACHINE_IMAGE_ROWS.map((row) => (
           <HomeRow
