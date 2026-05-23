@@ -17,6 +17,17 @@ export const metadata = {
     "print and plot near me",
     "flex printing lucknow",
     "flex printing kanpur",
+    "uv printing lucknow",
+    "uv printing kanpur",
+    "eco solvent printer lucknow",
+    "vinyl printing machine lucknow",
+    "large format printer lucknow",
+    "printing machine services lucknow",
+    "print shop near gomti nagar",
+    "print shop near alambagh",
+    "print shop near hazratganj",
+    "print shop near indira nagar",
+    "signage printing uttar pradesh",
     "eco solvent printing lucknow",
     "vinyl printing lucknow",
     "radium signage lucknow",
@@ -151,6 +162,74 @@ const FAQ_ITEMS = [
   },
 ];
 
+const MACHINE_IMAGE_ROWS = [
+  {
+    id: "eco-solvent-machine",
+    label: "Eco Solvent Print",
+    imgSrc: "/images/printing/eco-solvent-print.jpg",
+    imgAlt: "Eco solvent printing sample for signage and branding",
+    title: "Eco Solvent Printing for Outdoor Branding",
+    text: "Eco solvent output is useful for outdoor promotions, long campaign banners, and storefront communication where fading resistance matters. We help businesses choose media and finish based on location and usage.",
+    points: [
+      "Best for long-duration display branding",
+      "Suitable for shop fronts and event backdrops",
+      "Practical for local campaign rollouts in Lucknow and Kanpur",
+    ],
+  },
+  {
+    id: "uv-printing-machine",
+    label: "UV Print Services",
+    imgSrc: "/images/printing/uv-printing-service.jpg",
+    imgAlt: "UV print support for business branding and display requirements",
+    title: "UV Printing Service Planning for Product and Display Work",
+    text: "Businesses searching for UV printing in Lucknow often need guidance on substrate compatibility, quantity planning, and timeline. We coordinate production-ready workflows so prints are usable in real commercial environments.",
+    points: [
+      "Useful for premium-looking display communication",
+      "Supports campaign-led retail and office branding",
+      "Prepared with clear quote and production scheduling",
+    ],
+  },
+  {
+    id: "print-shop-floor",
+    label: "Print Shop Setup",
+    imgSrc: "/images/printing/print-shop-setup.jpg",
+    imgAlt: "Print shop setup for local printing and plotting orders",
+    title: "Print Shop Setup for Daily and Bulk Orders",
+    text: "Our shop setup supports repeat print demand from local businesses, institutions, and agencies. From single urgent jobs to recurring monthly requirements, we provide responsive order handling.",
+    points: [
+      "Daily production support for local business demand",
+      "Suitable for both urgent and planned jobs",
+      "Order coordination through WhatsApp for faster turnaround",
+    ],
+  },
+  {
+    id: "banner-production",
+    label: "Banner Production",
+    imgSrc: "/images/printing/banner-print-production.jpg",
+    imgAlt: "Banner and signage print production workflow",
+    title: "Banner and Signage Production for Local Marketing",
+    text: "For openings, festive campaigns, and city-level promotions, banner production quality directly affects visibility. We help finalize print size, readability, and mounting finish for cleaner deployment.",
+    points: [
+      "Flex and signage output for campaign performance",
+      "Readable design support for on-road visibility",
+      "Delivery planning for Lucknow, Kanpur, and nearby areas",
+    ],
+  },
+  {
+    id: "prepress-workstation",
+    label: "Prepress and File Checks",
+    imgSrc: "/images/printing/prepress-workstation.jpg",
+    imgAlt: "Prepress workstation for artwork, sizing and print file checks",
+    title: "Prepress Workflow for File Accuracy and Reprint Reduction",
+    text: "Strong prepress handling reduces file errors and avoids expensive reprints. Before production, we verify dimensions, scale, visual hierarchy, and print readiness based on selected material.",
+    points: [
+      "Dimension checks before final print",
+      "Artwork cleanup support for better output",
+      "Helps reduce waste and repeated production",
+    ],
+  },
+];
+
 const LOCAL_SEO_BLOCKS = [
   {
     title: "Printing Services in Lucknow for Shops and Startups",
@@ -270,6 +349,7 @@ export default function PrintingServicesPage() {
             <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
             <a href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
             <a href="#local-seo-coverage" className="at-chip-link">Lucknow and Kanpur SEO Content</a>
+            <a href="#machine-image-seo" className="at-chip-link">Machine Images and SEO</a>
             <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
             <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
             <a href="#printing-faq" className="at-chip-link">FAQ</a>
@@ -368,6 +448,48 @@ export default function PrintingServicesPage() {
             ))}
           </div>
         </HomeRow>
+
+        <HomeRow
+          id="machine-image-seo"
+          label="Machine Images and SEO"
+          imgSrc="/images/printing/eco-solvent-print.jpg"
+          imgAlt="Printing machine and media showcase for SEO"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Free-Source and In-House Printing Visuals</h2>
+          <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
+            We use a mix of in-house and open-source style visuals to explain eco solvent, UV print support, prepress planning, and banner production workflows.
+            This helps local customers quickly understand service capability before placing an order.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href="#eco-solvent-machine" className="at-chip-link">Eco Solvent</a>
+            <a href="#uv-printing-machine" className="at-chip-link">UV Printing</a>
+            <a href="#print-shop-floor" className="at-chip-link">Print Shop Setup</a>
+            <a href="#banner-production" className="at-chip-link">Banner Production</a>
+            <a href="#prepress-workstation" className="at-chip-link">Prepress Workflow</a>
+          </div>
+        </HomeRow>
+
+        {MACHINE_IMAGE_ROWS.map((row) => (
+          <HomeRow
+            key={row.id}
+            id={row.id}
+            label={row.label}
+            imgSrc={row.imgSrc}
+            imgAlt={row.imgAlt}
+            imgStyle={{ objectFit: "cover" }}
+            leftColWidth={320}
+          >
+            <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>{row.title}</h2>
+            <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>{row.text}</p>
+            <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.62 }}>
+              {row.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </HomeRow>
+        ))}
 
         <HomeRow
           id="custom-branding-flow"
