@@ -181,8 +181,8 @@ export default function PrintingServicesPage() {
         <HomeRow
           id="printing-services-list"
           label="Printing and Plotting"
-          imgSrc="/images/terrabanner.jpeg"
-          imgAlt="Printing, plotting, flex and vinyl service banner"
+          imgSrc="/images/sunboard.jpeg"
+          imgAlt="Eco vinyl print on sun board sample for signage and branding"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
