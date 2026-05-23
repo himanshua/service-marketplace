@@ -422,9 +422,39 @@ export default function PrintingServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing Shop Setup for Lucknow, Kanpur and Nearby Orders</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
-            We have an active shop setup for regular print and plot production. Businesses, contractors, architects, and local stores can place orders for
-            daily printing, urgent branding material, and scheduled bulk jobs.
+            We have an active on-ground print shop setup for regular print and plot production. Businesses, contractors, architects, and local stores can place
+            orders for daily printing, urgent branding material, and scheduled bulk jobs with practical turnaround.
           </p>
+          <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
+            To make this section more realistic, we are showing your real shop image together with one external print-industry reference visual.
+            This helps customers understand both local trust and production context before they contact us.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 10, marginBottom: 12 }}>
+            <figure style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
+              <img
+                src="/images/shop.jpeg"
+                alt="Terra Enterprises local print shop in Lucknow"
+                loading="lazy"
+                decoding="async"
+                style={{ width: "100%", height: 180, objectFit: "cover", display: "block" }}
+              />
+              <figcaption style={{ padding: "8px 10px", color: "#1f2a44", fontSize: 13 }}>
+                Your real shop setup for local customer orders.
+              </figcaption>
+            </figure>
+            <figure style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
+              <img
+                src="/images/printing/external-large-format-printer.jpg"
+                alt="External large-format printing reference image"
+                loading="lazy"
+                decoding="async"
+                style={{ width: "100%", height: 180, objectFit: "cover", display: "block" }}
+              />
+              <figcaption style={{ padding: "8px 10px", color: "#1f2a44", fontSize: 13 }}>
+                External reference image for large-format print production.
+              </figcaption>
+            </figure>
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
             <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
               <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Primary service areas</h3>
