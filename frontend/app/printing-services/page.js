@@ -1,4 +1,5 @@
 import { HomeRow } from "../components/HomeRow";
+import PrintingAdvanceSelector from "./PrintingAdvanceSelector";
 
 const SITE_URL = "https://others.aheadterra.com/printing-services";
 const WHATSAPP_URL = "https://wa.me/919336254564";
@@ -262,9 +263,9 @@ export default function PrintingServicesPage() {
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
               Chat on WhatsApp
             </a>
-            <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">
-              Pay Advance by Card
-            </a>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <PrintingAdvanceSelector />
           </div>
         </HomeRow>
 
