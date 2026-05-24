@@ -191,6 +191,20 @@ export default function RootLayout({ children }) {
                   name: SITE_NAME,
                   url: `${CANONICAL_ORIGIN}/`,
                   email: "mailto:himanshu@aheadterra.com",
+                  sameAs: [
+                    "https://www.instagram.com/aheadterra",
+                    "https://www.fiverr.com/himanshutiwari",
+                    "https://www.linkedin.com/in/himanshu-tiwari-b32a602b/",
+                  ],
+                  contactPoint: [
+                    {
+                      "@type": "ContactPoint",
+                      telephone: "+91-9336254564",
+                      contactType: "customer support",
+                      areaServed: ["IN", "Delhi NCR", "Uttar Pradesh"],
+                      availableLanguage: ["en", "hi"],
+                    },
+                  ],
                 },
                 {
                   "@type": "Person",

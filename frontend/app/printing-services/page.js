@@ -193,6 +193,10 @@ const FAQ_ITEMS = [
     q: "What details should I send for a faster quote?",
     a: "Send material type, size, quantity, location, and delivery deadline. If possible, share artwork too. This helps us send an accurate quote quickly.",
   },
+  {
+    q: "Which number should I call for immediate print booking?",
+    a: "Call or WhatsApp +91 9336254564 for immediate response on print, plot, and branding requirements.",
+  },
 ];
 
 const FAST_QUOTE_CHECKLIST = [
@@ -201,6 +205,14 @@ const FAST_QUOTE_CHECKLIST = [
   "Delivery location: Lucknow, Delhi, UP, or NCR",
   "Delivery deadline and urgency",
   "Artwork file (if available)",
+];
+
+const WHY_CALL_US_POINTS = [
+  "Direct owner-level response on phone/WhatsApp",
+  "Practical timelines and transparent pricing",
+  "Support for urgent, bulk, and repeat jobs",
+  "Coverage across Lucknow, Delhi, UP, and NCR",
+  "Design + print + finishing guidance in one place",
 ];
 
 const MACHINE_IMAGE_ROWS = [
@@ -474,6 +486,30 @@ export default function PrintingServicesPage() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">Call: +91 9336254564</a>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">WhatsApp Quote</a>
+          </div>
+        </HomeRow>
+
+        <HomeRow
+          id="why-terra-print"
+          label="Why Businesses Call Terra"
+          imgSrc="/images/printing/banner-print-production.jpg"
+          imgAlt="Why local businesses choose Terra Enterprises for printing"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Why Businesses Choose Terra Enterprises</h2>
+          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>
+            People usually call us when they need dependable delivery, clear communication, and no confusion on pricing.
+            We keep the process simple from quote to final print.
+          </p>
+          <ul style={{ margin: "0 0 10px", paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
+            {WHY_CALL_US_POINTS.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">Talk to Us Now</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">Send Requirement on WhatsApp</a>
           </div>
         </HomeRow>
 
@@ -869,6 +905,26 @@ export default function PrintingServicesPage() {
                   sameAs: [
                     "https://www.aheadterra.com",
                     "https://www.instagram.com/aheadterra",
+                  ],
+                },
+                contactPoint: [
+                  {
+                    "@type": "ContactPoint",
+                    telephone: "+91-9336254564",
+                    contactType: "customer service",
+                    areaServed: ["IN", "Delhi NCR", "Uttar Pradesh"],
+                    availableLanguage: ["en", "hi"],
+                  },
+                ],
+                hasOfferCatalog: {
+                  "@type": "OfferCatalog",
+                  name: "Printing and Plotting Services",
+                  itemListElement: [
+                    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Flex Banner Printing" } },
+                    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Eco Solvent Printing" } },
+                    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Vinyl Printing and Cutting" } },
+                    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Radium Sticker Design" } },
+                    { "@type": "Offer", itemOffered: { "@type": "Service", name: "CAD Plotting" } },
                   ],
                 },
               },
