@@ -239,7 +239,7 @@ export default function FurnitureServicesPage() {
           id="furniture-services-menu"
           label="Services Menu"
           imgSrc="/images/carpenter-frame-1.jpg"
-          imgAlt="Furniture frame extracted from carpenter.mp4"
+          imgAlt="Custom furniture workmanship by Terra Enterprises"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -262,7 +262,7 @@ export default function FurnitureServicesPage() {
           id="fast-quote-furniture"
           label="Get Quote Fast"
           imgSrc="/images/carpenter-frame-2.jpg"
-          imgAlt="Carpentry frame showing furniture work extracted from carpenter.mp4"
+          imgAlt="Carpentry work sample for home and office furniture"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -285,7 +285,7 @@ export default function FurnitureServicesPage() {
           id="furniture-services-list"
           label="Furniture and Carpentry"
           imgSrc="/images/carpenter-frame-3.jpg"
-          imgAlt="Custom furniture frame extracted from carpenter.mp4"
+          imgAlt="Custom furniture design and finishing sample"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -319,7 +319,7 @@ export default function FurnitureServicesPage() {
           id="furniture-material-guide"
           label="Material and Budget Guide"
           imgSrc="/images/carpenter-frame-4.jpg"
-          imgAlt="Plywood and carpentry frame extracted from carpenter.mp4"
+          imgAlt="Plywood and carpentry finishing sample"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -361,20 +361,20 @@ export default function FurnitureServicesPage() {
           id="furniture-gallery"
           label="Work Gallery"
           imgSrc="/images/carpenter-frame-2.jpg"
-          imgAlt="Carpenter video still gallery preview"
+          imgAlt="Furniture work gallery preview"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Furniture Work Visuals</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
-            These gallery images were captured from our carpenter.mp4 work video so you can see the style, finish, and project type before you call.
+            Gallery images from recent furniture projects to help you review build quality, finish style, and practical design before you book.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
             {[
-              { src: "/images/carpenter-frame-1.jpg", alt: "Carpenter video frame 1" },
-              { src: "/images/carpenter-frame-2.jpg", alt: "Carpenter video frame 2" },
-              { src: "/images/carpenter-frame-3.jpg", alt: "Carpenter video frame 3" },
-              { src: "/images/carpenter-frame-4.jpg", alt: "Carpenter video frame 4" },
+              { src: "/images/carpenter-frame-1.jpg", alt: "Custom furniture work sample 1" },
+              { src: "/images/carpenter-frame-2.jpg", alt: "Custom furniture work sample 2" },
+              { src: "/images/carpenter-frame-3.jpg", alt: "Custom furniture work sample 3" },
+              { src: "/images/carpenter-frame-4.jpg", alt: "Custom furniture work sample 4" },
             ].map((item) => (
               <figure key={item.src} style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
                 <img
