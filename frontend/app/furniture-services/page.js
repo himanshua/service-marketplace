@@ -192,6 +192,17 @@ const QUICK_QUOTE_POINTS = [
   "Timeline and urgency",
 ];
 
+const GALLERY_IMAGES = [
+  { src: "/images/deewan.jpeg", alt: "Custom deewan woodwork sample" },
+  { src: "/images/counter.jpeg", alt: "Custom counter furniture sample" },
+  { src: "/images/table.jpeg", alt: "Custom table carpentry sample" },
+  { src: "/images/ply.jpeg", alt: "Plywood furniture finishing sample" },
+  { src: "/images/carpenter-frame-1.jpg", alt: "Furniture work sample 1" },
+  { src: "/images/carpenter-frame-2.jpg", alt: "Furniture work sample 2" },
+  { src: "/images/carpenter-frame-3.jpg", alt: "Furniture work sample 3" },
+  { src: "/images/carpenter-frame-4.jpg", alt: "Furniture work sample 4" },
+];
+
 const FAQ_ITEMS = [
   {
     q: "What furniture services do you provide?",
@@ -238,7 +249,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-services-menu"
           label="Services Menu"
-          imgSrc="/images/carpenter-frame-1.jpg"
+          imgSrc="/images/deewan.jpeg"
           imgAlt="Custom furniture workmanship by Terra Enterprises"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -261,7 +272,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="fast-quote-furniture"
           label="Get Quote Fast"
-          imgSrc="/images/carpenter-frame-2.jpg"
+          imgSrc="/images/counter.jpeg"
           imgAlt="Carpentry work sample for home and office furniture"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -284,7 +295,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-services-list"
           label="Furniture and Carpentry"
-          imgSrc="/images/carpenter-frame-3.jpg"
+          imgSrc="/images/table.jpeg"
           imgAlt="Custom furniture design and finishing sample"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -318,7 +329,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-material-guide"
           label="Material and Budget Guide"
-          imgSrc="/images/carpenter-frame-4.jpg"
+          imgSrc="/images/ply.jpeg"
           imgAlt="Plywood and carpentry finishing sample"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -337,7 +348,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-local-seo"
           label="Local Coverage"
-          imgSrc="/images/carpenter-frame-1.jpg"
+          imgSrc="/images/deewan.jpeg"
           imgAlt="Furniture and carpentry services in Lucknow and Delhi NCR"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -360,22 +371,17 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-gallery"
           label="Work Gallery"
-          imgSrc="/images/carpenter-frame-2.jpg"
+          imgSrc="/images/counter.jpeg"
           imgAlt="Furniture work gallery preview"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Furniture Work Visuals</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
-            Gallery images from recent furniture projects to help you review build quality, finish style, and practical design before you book.
+            Woodwork gallery showing counters, tables, deewan, plywood finishes, and additional furniture project visuals.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-            {[
-              { src: "/images/carpenter-frame-1.jpg", alt: "Custom furniture work sample 1" },
-              { src: "/images/carpenter-frame-2.jpg", alt: "Custom furniture work sample 2" },
-              { src: "/images/carpenter-frame-3.jpg", alt: "Custom furniture work sample 3" },
-              { src: "/images/carpenter-frame-4.jpg", alt: "Custom furniture work sample 4" },
-            ].map((item) => (
+            {GALLERY_IMAGES.map((item) => (
               <figure key={item.src} style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
                 <img
                   src={item.src}
@@ -426,7 +432,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-faq"
           label="FAQ"
-          imgSrc="/images/carpenter-frame-3.jpg"
+          imgSrc="/images/table.jpeg"
           imgAlt="Furniture and carpentry frequently asked questions"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
