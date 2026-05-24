@@ -87,7 +87,7 @@ const ROUTE_IMAGE_MAP = {
   "/real-estate": ["/images/realestate1.JPG"],
   "/tax-consultant": ["/images/tax1.JPG"],
   "/printing-services": ["/images/Terra2.png"],
-  "/furniture-services": ["/images/deewan.jpeg"],
+  "/furniture-services": ["/images/carpenter-frame-1.jpg"],
   "/travel": ["/images/travel11.jpeg"],
   "/cab": ["/images/travel11.jpeg"],
   "/hotels": ["/images/Travel10.jpg"],

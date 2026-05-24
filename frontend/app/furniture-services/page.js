@@ -50,7 +50,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://others.aheadterra.com/images/deewan.jpeg",
+        url: "https://others.aheadterra.com/images/carpenter-frame-1.jpg",
         width: 1200,
         height: 630,
         alt: "Custom furniture and carpentry by Terra Enterprises",
@@ -62,7 +62,7 @@ export const metadata = {
     title: "Furniture and Carpentry Services in Lucknow and Delhi NCR | Terra Enterprises",
     description:
       "Custom tables, counters, deewan, plywood work, and complete woodwork solutions by Terra Enterprises.",
-    images: ["https://others.aheadterra.com/images/deewan.jpeg"],
+    images: ["https://others.aheadterra.com/images/carpenter-frame-1.jpg"],
     creator: "@aheadterra",
   },
   robots: {
@@ -238,8 +238,8 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-services-menu"
           label="Services Menu"
-          imgSrc="/images/deewan.jpeg"
-          imgAlt="Custom deewan furniture work by Terra Enterprises"
+          imgSrc="/images/carpenter-frame-1.jpg"
+          imgAlt="Furniture frame extracted from carpenter.mp4"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -261,8 +261,8 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="fast-quote-furniture"
           label="Get Quote Fast"
-          imgSrc="/images/counter.jpeg"
-          imgAlt="Custom counter and reception furniture setup"
+          imgSrc="/images/carpenter-frame-2.jpg"
+          imgAlt="Carpentry frame showing furniture work extracted from carpenter.mp4"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -284,8 +284,8 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-services-list"
           label="Furniture and Carpentry"
-          imgSrc="/images/table.jpeg"
-          imgAlt="Custom table woodwork and carpentry"
+          imgSrc="/images/carpenter-frame-3.jpg"
+          imgAlt="Custom furniture frame extracted from carpenter.mp4"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -318,8 +318,8 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-material-guide"
           label="Material and Budget Guide"
-          imgSrc="/images/ply.jpeg"
-          imgAlt="Plywood and laminate material selection for furniture"
+          imgSrc="/images/carpenter-frame-4.jpg"
+          imgAlt="Plywood and carpentry frame extracted from carpenter.mp4"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
@@ -337,7 +337,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-local-seo"
           label="Local Coverage"
-          imgSrc="/images/deewan.jpeg"
+          imgSrc="/images/carpenter-frame-1.jpg"
           imgAlt="Furniture and carpentry services in Lucknow and Delhi NCR"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
@@ -360,21 +360,21 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-gallery"
           label="Work Gallery"
-          imgSrc="/images/counter.jpeg"
-          imgAlt="Counter and furniture gallery preview"
+          imgSrc="/images/carpenter-frame-2.jpg"
+          imgAlt="Carpenter video still gallery preview"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Furniture Work Visuals</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
-            Reference visuals from your provided assets.
+            These are still frames cut from the carpenter.mp4 video asset you provided.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
             {[
-              { src: "/images/deewan.jpeg", alt: "Custom deewan woodwork" },
-              { src: "/images/counter.jpeg", alt: "Custom counter furniture" },
-              { src: "/images/table.jpeg", alt: "Custom table design" },
-              { src: "/images/ply.jpeg", alt: "Plywood furniture work" },
+              { src: "/images/carpenter-frame-1.jpg", alt: "Carpenter video frame 1" },
+              { src: "/images/carpenter-frame-2.jpg", alt: "Carpenter video frame 2" },
+              { src: "/images/carpenter-frame-3.jpg", alt: "Carpenter video frame 3" },
+              { src: "/images/carpenter-frame-4.jpg", alt: "Carpenter video frame 4" },
             ].map((item) => (
               <figure key={item.src} style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
                 <img
@@ -426,7 +426,7 @@ export default function FurnitureServicesPage() {
         <HomeRow
           id="furniture-faq"
           label="FAQ"
-          imgSrc="/images/counter.jpeg"
+          imgSrc="/images/carpenter-frame-3.jpg"
           imgAlt="Furniture and carpentry frequently asked questions"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
