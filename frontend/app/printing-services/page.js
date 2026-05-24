@@ -6,14 +6,33 @@ const WHATSAPP_URL = "https://wa.me/919336254564";
 
 export const metadata = {
   metadataBase: new URL("https://others.aheadterra.com"),
-  title: "Printing and Plotting in Lucknow, Kanpur and Nearby Areas | Terra Enterprises",
+  title: "Design, Printing and Plotting in Lucknow, Delhi, UP and NCR | Terra Enterprises",
   description:
-    "Local printing and plotting services by Terra Enterprises for Lucknow, Kanpur, Unnao, Barabanki and nearby areas: flex banner printing, eco solvent printing, vinyl printing, radium signage, CAD plotting, and custom branding.",
+    "Terra Enterprises offers design, printing and plotting services across Lucknow, Delhi, UP and NCR: flex banner printing, eco solvent printing, vinyl printing, radium signage, CAD plotting, sticker cutting and custom branding.",
   keywords: [
     "printing services",
     "plotting services",
     "printing shop in lucknow",
     "printing shop in kanpur",
+    "printing shop in delhi",
+    "printing shop in ncr",
+    "print shop in up",
+    "design print plot lucknow",
+    "design print plot delhi",
+    "print and plot delhi ncr",
+    "printing and plotting up ncr",
+    "radium design lucknow",
+    "sticker cutting lucknow",
+    "vinyl branding delhi ncr",
+    "urgent banner printing lucknow",
+    "same day printing lucknow",
+    "same day flex printing delhi ncr",
+    "custom sticker printing lucknow",
+    "truck bus radium sticker up",
+    "shop board printing delhi ncr",
+    "fast plotting service lucknow",
+    "print quote on whatsapp",
+    "best printing shop sitapur road lucknow",
     "print and plot near me",
     "flex printing lucknow",
     "flex printing kanpur",
@@ -27,6 +46,8 @@ export const metadata = {
     "print shop near alambagh",
     "print shop near hazratganj",
     "print shop near indira nagar",
+    "print shop near palika bazar kapoorthala",
+    "printing services kapoorthala lucknow",
     "signage printing uttar pradesh",
     "eco solvent printing lucknow",
     "vinyl printing lucknow",
@@ -54,9 +75,9 @@ export const metadata = {
     canonical: "/printing-services",
   },
   openGraph: {
-    title: "Printing and Plotting in Lucknow, Kanpur and Nearby Areas | Terra Enterprises",
+    title: "Design, Printing and Plotting in Lucknow, Delhi, UP and NCR | Terra Enterprises",
     description:
-      "Get complete local printing and plotting support for signage, branding, and custom marketing material across Lucknow, Kanpur and nearby cities.",
+      "Get complete design, printing and plotting support for signage, branding, and custom marketing material across Lucknow, Delhi, UP and NCR.",
     url: SITE_URL,
     siteName: "AheadTerra",
     locale: "en_IN",
@@ -72,9 +93,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Printing and Plotting in Lucknow and Kanpur | Terra Enterprises",
+    title: "Design, Printing and Plotting in Lucknow, Delhi and NCR | Terra Enterprises",
     description:
-      "Flex, eco solvent, vinyl, radium signage, and plotting services for Lucknow, Kanpur and nearby areas.",
+      "Flex, eco solvent, vinyl, radium signage, sticker cutting, and plotting services for Lucknow, Delhi, UP and NCR.",
     images: ["https://others.aheadterra.com/images/Terra2.png"],
     creator: "@aheadterra",
   },
@@ -160,6 +181,26 @@ const FAQ_ITEMS = [
     q: "How do I place an order?",
     a: "Share your size, quantity, and artwork details by WhatsApp or email. We confirm quote, timeline, and delivery process.",
   },
+  {
+    q: "Do you take Delhi NCR printing orders?",
+    a: "Yes. We handle design, print, and plotting requests for Delhi, Noida, Ghaziabad, Gurugram, and nearby NCR areas based on order size and dispatch schedule.",
+  },
+  {
+    q: "Can I get same-day or next-day printing?",
+    a: "For many jobs, yes. Same-day or next-day delivery depends on artwork readiness, size, quantity, and current queue. Call or WhatsApp for a quick confirmation.",
+  },
+  {
+    q: "What details should I send for a faster quote?",
+    a: "Send material type, size, quantity, location, and delivery deadline. If possible, share artwork too. This helps us send an accurate quote quickly.",
+  },
+];
+
+const FAST_QUOTE_CHECKLIST = [
+  "Material: flex, vinyl, radium, sunboard, or plotting paper",
+  "Size and quantity",
+  "Delivery location: Lucknow, Delhi, UP, or NCR",
+  "Delivery deadline and urgency",
+  "Artwork file (if available)",
 ];
 
 const MACHINE_IMAGE_ROWS = [
@@ -375,7 +416,7 @@ export default function PrintingServicesPage() {
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
         <h1 className="at-landing-banner-title">Printing and Plotting Services!</h1>
         <p className="at-landing-banner-text">
-          Complete print and plot support for Lucknow, Kanpur and nearby areas: flex, eco solvent, vinyl, radium, sunboard and custom branding jobs under Terra Enterprises.
+          Complete design, print, and plot support for Lucknow, Delhi, UP and NCR: flex, eco solvent, vinyl, radium, sunboard and custom branding jobs under Terra Enterprises.
         </p>
         <div className="at-landing-banner-actions">
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-primary">
@@ -401,6 +442,7 @@ export default function PrintingServicesPage() {
             Jump directly to any section: services list, custom workflow, contact details, and FAQ.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href="#fast-quote-printing" className="at-chip-link">Get Quote Fast</a>
             <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
             <a href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
             <a href="#local-seo-coverage" className="at-chip-link">Lucknow and Kanpur SEO Content</a>
@@ -409,6 +451,29 @@ export default function PrintingServicesPage() {
             <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
             <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
             <a href="#printing-faq" className="at-chip-link">FAQ</a>
+          </div>
+        </HomeRow>
+
+        <HomeRow
+          id="fast-quote-printing"
+          label="Get Quote Fast"
+          imgSrc="/images/printing/print-shop-setup.jpg"
+          imgAlt="Quick printing quote support by Terra Enterprises"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Need Printing Work Urgently? Call or WhatsApp Now</h2>
+          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>
+            For urgent print jobs, the fastest way is direct call or WhatsApp. Share your requirement in one message and we will reply with a practical quote and timeline.
+          </p>
+          <ul style={{ margin: "0 0 10px", paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
+            {FAST_QUOTE_CHECKLIST.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">Call: +91 9336254564</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">WhatsApp Quote</a>
           </div>
         </HomeRow>
 
@@ -459,7 +524,7 @@ export default function PrintingServicesPage() {
             <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
               <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Primary service areas</h3>
               <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
-                Lucknow, Kanpur, Unnao, Barabanki, Sitapur and nearby belts.
+                Lucknow, Kanpur, Unnao, Barabanki, Sitapur, Palika Bazar Kapoorthala (Lucknow), Delhi, Noida, Ghaziabad, Gurugram and nearby NCR belts.
               </p>
             </article>
             <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
@@ -661,6 +726,10 @@ export default function PrintingServicesPage() {
             <br />
             GSTIN: <strong>09AIIPT4568L2ZC</strong>
           </p>
+          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
+            Need design, print, or plotting work in Lucknow, Delhi, UP, or NCR? Call or WhatsApp us directly and share your size, quantity, and location.
+            We reply with a practical quote and timeline in plain language.
+          </p>
           <article
             style={{
               margin: "0 0 10px",
@@ -691,8 +760,14 @@ export default function PrintingServicesPage() {
             <p style={{ margin: 0 }}><strong>Like &amp; Follow us:</strong> Facebook | Instagram (@aheadterra)</p>
           </article>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">
+              Call Now
+            </a>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
               Chat on WhatsApp
+            </a>
+            <a href="https://www.aheadterra.com" target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-secondary">
+              Visit Website
             </a>
           </div>
           <div style={{ marginTop: 10 }}>
@@ -739,12 +814,36 @@ export default function PrintingServicesPage() {
                 "@id": `${SITE_URL}#service`,
                 name: "Terra Enterprises Printing and Plotting Services",
                 url: SITE_URL,
+                priceRange: "$$",
+                openingHoursSpecification: [
+                  {
+                    "@type": "OpeningHoursSpecification",
+                    dayOfWeek: [
+                      "Monday",
+                      "Tuesday",
+                      "Wednesday",
+                      "Thursday",
+                      "Friday",
+                      "Saturday",
+                      "Sunday",
+                    ],
+                    opens: "09:00",
+                    closes: "21:00",
+                  },
+                ],
                 areaServed: [
                   { "@type": "City", name: "Lucknow" },
+                  { "@type": "Place", name: "Palika Bazar Kapoorthala, Lucknow" },
                   { "@type": "City", name: "Kanpur" },
+                  { "@type": "City", name: "Delhi" },
+                  { "@type": "City", name: "Noida" },
+                  { "@type": "City", name: "Greater Noida" },
+                  { "@type": "City", name: "Ghaziabad" },
+                  { "@type": "City", name: "Gurugram" },
                   { "@type": "City", name: "Unnao" },
                   { "@type": "City", name: "Barabanki" },
                   { "@type": "State", name: "Uttar Pradesh" },
+                  { "@type": "AdministrativeArea", name: "NCR" },
                 ],
                 serviceType: [
                   "Printing Services",
@@ -767,6 +866,10 @@ export default function PrintingServicesPage() {
                 provider: {
                   "@type": "Organization",
                   name: "Terra Enterprises",
+                  sameAs: [
+                    "https://www.aheadterra.com",
+                    "https://www.instagram.com/aheadterra",
+                  ],
                 },
               },
               {
