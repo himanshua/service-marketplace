@@ -1970,7 +1970,7 @@ export default async function Home({ searchParams }) {
         <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
           <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Jyotisha Topics</h2>
           <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-            Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages. This section is a quick directory; detailed 9 Graha content is on the dedicated main page.
+            Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages. Use this as a quick directory; detailed 9 Graha content is on the dedicated main page.
           </p>
         </div>
 

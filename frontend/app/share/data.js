@@ -303,7 +303,7 @@ export const shareItems = {
   "web-development-2": {
     label: "Web Dev - Services",
     title: "React + Node.js Full-Stack Delivery",
-    description: "Reusable UI, APIs, auth, DB, production-ready apps.",
+    description: "Reusable UI, APIs, auth, DB, and launch-ready apps.",
     image: "/images/webdeveloper1.jpeg",
     ogImage: "/images/webdeveloper1.jpeg",
     ogWidth: 1200,

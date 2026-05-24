@@ -46,7 +46,7 @@ export const metadata = {
   openGraph: {
     title: "Web Development Services | Himanshu Tiwari | AheadTerra",
     description:
-      "Full-stack MERN/Next.js development for production-ready business apps, APIs, and scalable platforms.",
+      "MERN and Next.js development for business apps, APIs, dashboards, and scalable platforms.",
     url: SITE_URL,
     siteName: "AheadTerra",
     type: "website",
@@ -297,7 +297,7 @@ export default async function WebDevelopmentPage() {
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
         <h1 className="at-landing-banner-title">AheadTerra Web Development Services</h1>
         <p className="at-landing-banner-text">
-          Production-ready MERN and Next.js development for dashboards, portals, marketplaces, and long-term growth.
+          MERN and Next.js development for dashboards, portals, marketplaces, and long-term growth.
         </p>
         <div className="at-landing-banner-actions">
           <a href="https://dev.aheadterra.com/" className="at-cta-btn at-cta-primary">Start Now</a>

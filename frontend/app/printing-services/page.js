@@ -182,7 +182,7 @@ const MACHINE_IMAGE_ROWS = [
     imgSrc: "/images/printing/uv-printing-service.jpg",
     imgAlt: "UV print support for business branding and display requirements",
     title: "UV Printing Service Planning for Product and Display Work",
-    text: "Businesses searching for UV printing in Lucknow often need guidance on substrate compatibility, quantity planning, and timeline. We coordinate production-ready workflows so prints are usable in real commercial environments.",
+    text: "If you need UV printing in Lucknow, we help you choose the right material, finalize quantity, and lock a realistic timeline so your final output is ready for actual use, not just sample display.",
     points: [
       "Useful for premium-looking display communication",
       "Supports campaign-led retail and office branding",
@@ -237,7 +237,7 @@ const EXTERNAL_MACHINE_ROWS = [
     imgSrc: "/images/printing/external-large-format-printer.jpg",
     imgAlt: "External large-format printer reference image",
     title: "Large-Format Printer Reference for Banner and Plot Work",
-    text: "This external reference image helps customers understand the scale and workflow of large-format print production used for posters, promotional graphics, and business display material.",
+    text: "This outside reference image gives a clear idea of how large-format printing looks in practice for posters, promotional graphics, and business display material.",
     points: [
       "Supports high-width campaign graphics",
       "Useful for commercial banners and posters",
@@ -275,11 +275,11 @@ const EXTERNAL_MACHINE_ROWS = [
     label: "External Printing Press Reference",
     imgSrc: "/images/printing/external-printing-press.jpg",
     imgAlt: "External printing press machine reference image",
-    title: "Printing Press Reference for Production Workflow Context",
-    text: "Press reference imagery builds confidence by showing production-oriented print environments. It is useful when clients need batch output with predictable consistency.",
+    title: "Printing Press Reference for Production Work",
+    text: "This printing press reference shows a real production setup and helps customers understand how bulk jobs are handled with consistent output.",
     points: [
       "Helps explain industrial print workflow",
-      "Supports confidence for larger batch orders",
+      "Builds trust for larger batch orders",
       "Adds visual context for production-quality expectations",
     ],
   },
@@ -426,8 +426,8 @@ export default function PrintingServicesPage() {
             orders for daily printing, urgent branding material, and scheduled bulk jobs with practical turnaround.
           </p>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
-            To make this section more realistic, we are showing your real shop image together with one external print-industry reference visual.
-            This helps customers understand both local trust and production context before they contact us.
+            Along with your real shop image, we have added one outside print-industry reference image so visitors can see the style and scale of work at a glance.
+            It helps them understand what to expect before they contact you.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 10, marginBottom: 12 }}>
             <figure style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
@@ -488,7 +488,7 @@ export default function PrintingServicesPage() {
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Complete Printing and Plotting Solutions</h2>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
             We handle day-to-day commercial print work and custom branding requirements for businesses, events, and retail stores.
-            If you need quality output with practical turnaround and clear communication, this page covers our full service stack.
+            If you need dependable quality and fast updates, this page explains what we can deliver.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
             {SERVICE_LIST.map((service) => (
@@ -522,8 +522,8 @@ export default function PrintingServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing and Plotting in Lucknow, Kanpur and Nearby Areas</h2>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
-            This section is intentionally detailed so customers searching for local print help can understand exactly what we deliver, where we operate,
-            and how quickly they can start. If you are searching for print and plot near me in Uttar Pradesh, this page is built for that intent.
+            We have shared detailed service information so you can quickly check what we print, where we deliver, and how soon we can start.
+            If you need print or plotting work in Lucknow, Kanpur, or nearby Uttar Pradesh areas, this section will help you decide quickly.
           </p>
           <div style={{ display: "grid", gap: 10 }}>
             {LOCAL_SEO_BLOCKS.map((block) => (
@@ -545,8 +545,8 @@ export default function PrintingServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Free-Source and In-House Printing Visuals</h2>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
-            We use a mix of in-house and open-source style visuals to explain eco solvent, UV print support, prepress planning, and banner production workflows.
-            This helps local customers quickly understand service capability before placing an order.
+            We use a mix of in-house and open-source visuals to show eco solvent work, UV print support, prepress checks, and banner production.
+            This makes it easier to understand our process before placing an order.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href="#eco-solvent-machine" className="at-chip-link">Eco Solvent</a>
@@ -568,8 +568,8 @@ export default function PrintingServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>External Machine and Print Reference Images</h2>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
-            As requested, this gallery includes outside reference images for large-format printing, plotter workflows, vinyl cutter applications, and printing press context.
-            These visuals improve content depth and support image SEO for print-service intent.
+            This gallery includes outside reference images for large-format printing, plotter work, vinyl cutting, and printing press setups.
+            It gives visitors a clearer visual idea of the type of print work we handle.
           </p>
           <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.65 }}>
             Attribution details are stored in <strong>/images/printing/external-image-credits.json</strong>.
