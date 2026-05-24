@@ -5,12 +5,12 @@ const WHATSAPP_URL = "https://wa.me/919336254564";
 
 export const metadata = {
   metadataBase: new URL("https://others.aheadterra.com"),
-  title: "Furniture, Wood Work and Carpentry Services in Lucknow, Delhi, UP and NCR | Terra Enterprises",
+  title: "Furniture and Carpentry Services in Lucknow, Delhi, UP and NCR | Terra Enterprises",
   description:
-    "Terra Enterprises offers furniture making, modular woodwork, custom carpentry, plywood and laminate work, wardrobes, TV units, office counters, and renovation support across Lucknow, Delhi, UP and NCR.",
+    "Terra Enterprises offers furniture making, custom carpentry, plywood and laminate work, wardrobes, TV units, office counters, and renovation support across Lucknow, Delhi, UP and NCR.",
   keywords: [
     "furniture services",
-    "wood work services",
+    "woodwork services",
     "carpentry services",
     "carpenter in lucknow",
     "carpenter in delhi",
@@ -222,7 +222,7 @@ export default function FurnitureServicesPage() {
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
         <h1 className="at-landing-banner-title">Furniture, Wood Work and Carpentry Services</h1>
         <p className="at-landing-banner-text">
-          Terra Enterprises provides custom furniture making, plywood work, counters, tables, wardrobes, and practical carpentry support for Lucknow, Delhi, UP and NCR.
+          Terra Enterprises provides custom furniture making, plywood work, counters, tables, wardrobes, and carpentry support for Lucknow, Delhi, UP and NCR.
         </p>
         <div className="at-landing-banner-actions">
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-primary">
@@ -245,7 +245,7 @@ export default function FurnitureServicesPage() {
         >
           <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Furniture Services Navigation</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
-            Jump to quick quote, core services, material guide, local coverage, and contact details.
+            Explore the quick quote section, core services, material guide, local coverage, gallery, and contact details.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href="#fast-quote-furniture" className="at-chip-link">Get Quote Fast</a>
@@ -268,7 +268,7 @@ export default function FurnitureServicesPage() {
         >
           <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Need Furniture or Carpentry Work? Call or WhatsApp Now</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>
-            The fastest way to start is sharing your requirement on WhatsApp with dimensions and location. We send a practical estimate and next steps quickly.
+            Send your furniture requirement on WhatsApp with dimensions, photos, and location. We reply with a practical estimate and the next step.
           </p>
           <ul style={{ margin: "0 0 10px", paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
             {QUICK_QUOTE_POINTS.map((item) => (
@@ -289,7 +289,7 @@ export default function FurnitureServicesPage() {
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
-          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Core Furniture and Wood Working Services</h2>
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Core Furniture and Woodwork Services</h2>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
             We handle both fresh furniture projects and improvement work for existing setups. Services are planned around actual usage, durability, and available budget.
           </p>
@@ -344,8 +344,8 @@ export default function FurnitureServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Furniture Services in Lucknow, Delhi, UP and NCR</h2>
           <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.65 }}>
-            This section is written to help local visitors quickly check whether we handle their furniture requirement and service area.
-            If your requirement is urgent, call or WhatsApp for immediate coordination.
+            We handle furniture work in Lucknow, Delhi, UP, and NCR for homes, offices, shops, and renovation projects.
+            If your work is urgent, call or WhatsApp for quick coordination.
           </p>
           <div style={{ display: "grid", gap: 10 }}>
             {LOCAL_SEO_BLOCKS.map((block) => (
@@ -367,7 +367,7 @@ export default function FurnitureServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Furniture Work Visuals</h2>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
-            These are still frames cut from the carpenter.mp4 video asset you provided.
+            These gallery images were captured from our carpenter.mp4 work video so you can see the style, finish, and project type before you call.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
             {[
@@ -414,7 +414,7 @@ export default function FurnitureServicesPage() {
           </p>
           <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
             For furniture and carpentry inquiries in Lucknow, Delhi, UP, and NCR, call or WhatsApp directly with your requirement.
-            We share estimate, timeline, and material options in clear language.
+            We share a clear estimate, timeline, and material options before the work starts.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">Call Now</a>
@@ -474,7 +474,7 @@ export default function FurnitureServicesPage() {
                 ],
                 serviceType: [
                   "Furniture Services",
-                  "Wood Working Services",
+                  "Woodwork Services",
                   "Carpentry Services",
                   "Custom Deewan and Table Work",
                   "Plywood and Laminate Furniture Work",
