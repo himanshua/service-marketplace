@@ -82,6 +82,7 @@ export default function NavBar() {
       items: [
         { label: "Tax Consultant Website", href: "/tax-consultant" },
         { label: "Printing and Plotting", href: "/printing-services" },
+        { label: "Furniture and Carpentry", href: "/furniture-services" },
         { label: "All Services", href: "/services", guarded: true },
         { label: "Share Pages", href: "/share" },
         { label: "Card Payment", href: "/pay/checkout" },
