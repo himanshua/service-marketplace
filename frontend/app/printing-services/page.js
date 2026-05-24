@@ -661,6 +661,35 @@ export default function PrintingServicesPage() {
             <br />
             GSTIN: <strong>09AIIPT4568L2ZC</strong>
           </p>
+          <article
+            style={{
+              margin: "0 0 10px",
+              border: "1px solid #d9e2ec",
+              borderRadius: 12,
+              padding: 12,
+              background: "#f8fbff",
+              color: "#1f2a44",
+              lineHeight: 1.65,
+            }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 18 }}>Terra Enterprises</h3>
+            <p style={{ margin: "0 0 8px" }}><strong>100% कंप्यूटराइज्ड स्टिकर कटिंग और पेस्टिंग</strong></p>
+            <p style={{ margin: "0 0 6px" }}><strong>हमारी सर्विसेज़:</strong></p>
+            <ul style={{ margin: "0 0 8px", paddingLeft: 18 }}>
+              <li>ट्रक, बस, कार, बाइक और स्कूटी की रेडियम डिज़ाइनिंग</li>
+              <li>साइनबोर्ड, कांच और अन्य दरवाज़ों (Doors) की ब्रांडिंग</li>
+              <li>लैपटॉप, हेलमेट और कस्टमाइज़्ड स्टिकर्स</li>
+              <li>वॉल आर्ट और नेमप्लेट</li>
+            </ul>
+            <p style={{ margin: "0 0 4px" }}><strong>पता:</strong> बंशीधर फ्यूल्स के पास, सीतापुर रोड, चांदपुर खानीपुर, लखनऊ - 226203</p>
+            <p style={{ margin: "0 0 4px" }}>
+              <strong>संपर्क करें:</strong> <a href="tel:+919336254564">9336254564</a>
+            </p>
+            <p style={{ margin: "0 0 4px" }}>
+              <strong>विजिट करें:</strong> <a href="https://www.aheadterra.com" target="_blank" rel="noopener noreferrer">www.aheadterra.com</a>
+            </p>
+            <p style={{ margin: 0 }}><strong>Like &amp; Follow us:</strong> Facebook | Instagram (@aheadterra)</p>
+          </article>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
               Chat on WhatsApp
