@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const WHATSAPP_COUNTRIES = [
   { code: "+91", label: "India", flag: "🇮🇳" },
@@ -65,6 +65,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [step1Submitting, setStep1Submitting] = useState(false);
   const [placeSuggestions, setPlaceSuggestions] = useState(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
   const [placeLoading, setPlaceLoading] = useState(false);
+  const step2SectionRef = useRef(null);
+
+  useEffect(() => {
+    if (stage < 2 || !step2SectionRef.current) return;
+
+    step2SectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    step2SectionRef.current.focus({ preventScroll: true });
+  }, [stage]);
 
   useEffect(() => {
     const query = step1.pob.trim();
@@ -317,7 +325,11 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           gap: 10,
         }}
       >
-        <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+        <article
+          ref={step2SectionRef}
+          tabIndex={-1}
+          style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}
+        >
           <h3 style={{ margin: "0 0 5px", fontSize: 15, color: "#0b1f3a" }}>Step 1: Share Your Chart</h3>
           <p style={{ margin: "0 0 6px", color: "#2f4968", fontSize: 13, lineHeight: 1.5 }}>
             Birth details + your specific marriage question.
