@@ -1288,17 +1288,86 @@ export default async function Home({ searchParams }) {
               boxShadow: "0 10px 24px rgba(15, 23, 42, 0.24)",
               minHeight: 280,
               background: "#0f172a",
+              position: "relative",
             }}
           >
-            <img
-              src="/images/wiki/obama_family_with_kids_2015.jpg"
-              alt="Modern celebrity family with kids portrait"
-              loading="eager"
-              decoding="async"
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-            />
+            <div className="home-hero-slideshow" aria-label="Celebrity family slideshow">
+              <img
+                src="/images/wiki/obama_family_with_kids_2015.jpg"
+                alt="Obama family with kids"
+                loading="eager"
+                decoding="async"
+                className="home-hero-slide home-hero-slide-1"
+              />
+              <img
+                src="/images/wiki/priyanka_chopra_family.jpg"
+                alt="Priyanka Chopra family"
+                loading="lazy"
+                decoding="async"
+                className="home-hero-slide home-hero-slide-2"
+              />
+              <img
+                src="/images/wiki/virat_anushka_family.jpg"
+                alt="Virat Kohli family"
+                loading="lazy"
+                decoding="async"
+                className="home-hero-slide home-hero-slide-3"
+              />
+            </div>
           </figure>
         </div>
+        <style jsx global>{`
+          .home-hero-slideshow {
+            position: relative;
+            width: 100%;
+            min-height: 280px;
+            height: 100%;
+          }
+
+          .home-hero-slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0;
+            animation-name: homeHeroSlideCycle;
+            animation-duration: 60s;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+          }
+
+          .home-hero-slide-1 {
+            animation-delay: 0s;
+          }
+
+          .home-hero-slide-2 {
+            animation-delay: 20s;
+          }
+
+          .home-hero-slide-3 {
+            animation-delay: 40s;
+          }
+
+          @keyframes homeHeroSlideCycle {
+            0% {
+              opacity: 1;
+            }
+
+            31% {
+              opacity: 1;
+            }
+
+            33.333% {
+              opacity: 0;
+            }
+
+            100% {
+              opacity: 0;
+            }
+          }
+        `}</style>
       </section>
 
       <section
