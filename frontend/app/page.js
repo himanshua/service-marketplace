@@ -606,6 +606,10 @@ export default async function Home({ searchParams }) {
   const stickyWhatsappHref = buildWaLink(
     "Hi, I want to start now and need the best package recommendation. Source: home_sticky_cta"
   );
+  const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
+  const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
+  const primaryMarriageCtaText =
+    ctaVariant === "B" ? "Secure Compatibility Blueprint ($51)" : "Find Your Marriage Window ($51)";
 
   const offerCatalog = [
     {
@@ -1230,7 +1234,7 @@ export default async function Home({ searchParams }) {
                   flex: "1 1 220px",
                 }}
               >
-                Start True Integration Reading ($51)
+                {primaryMarriageCtaText}
               </a>
               <a
                 href="/case-study/margaret-thatcher-marriage-timing-vedic-astrology"
