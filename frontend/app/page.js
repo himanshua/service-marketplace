@@ -1287,8 +1287,8 @@ export default async function Home({ searchParams }) {
             }}
           >
             <img
-              src="/images/wiki/wedding_couple.jpg"
-              alt="Smiling couple celebrating marriage"
+              src="/images/wiki/family_smiling_together.jpg"
+              alt="Smiling family together at dinner"
               loading="eager"
               decoding="async"
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
