@@ -21,16 +21,21 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   );
 
   function sendToChannels(subject, body) {
+    const email = String(contactEmail || "").trim();
+    if (email) {
+      const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const anchor = document.createElement("a");
+      anchor.href = mailto;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    }
+
     const wa = String(whatsappBaseUrl || "").trim();
     if (wa) {
       const waUrl = `${wa}${wa.includes("?") ? "&" : "?"}text=${encodeURIComponent(body)}`;
       window.open(waUrl, "_blank", "noopener,noreferrer");
-    }
-
-    const email = String(contactEmail || "").trim();
-    if (email) {
-      const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      window.open(mailto, "_blank", "noopener,noreferrer");
     }
   }
 
