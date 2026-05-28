@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-
-const WHATSAPP_COUNTRIES = [
-  { code: "+91", label: "India", flag: "🇮🇳" },
-  { code: "+1", label: "USA/Canada", flag: "🇺🇸" },
-  { code: "+44", label: "United Kingdom", flag: "🇬🇧" },
-  { code: "+971", label: "UAE", flag: "🇦🇪" },
-  { code: "+61", label: "Australia", flag: "🇦🇺" },
-  { code: "+65", label: "Singapore", flag: "🇸🇬" },
-];
+import { WHATSAPP_COUNTRIES } from "./whatsappCountries";
 
 const DOB_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOB_DAYS = Array.from({ length: 31 }, (_, index) => String(index + 1).padStart(2, "0"));
@@ -44,6 +36,15 @@ function getFormattedPlace(address = {}) {
   const parts = [city, state, country].filter(Boolean);
   const uniqueParts = parts.filter((part, index) => parts.indexOf(part) === index);
   return uniqueParts.join(", ");
+}
+
+function countryCodeToFlag(iso2) {
+  if (!iso2 || iso2.length !== 2) return "";
+  return iso2
+    .toUpperCase()
+    .split("")
+    .map((char) => String.fromCodePoint(127397 + char.charCodeAt(0)))
+    .join("");
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
@@ -495,7 +496,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           {stage >= 2 && (
             <>
               <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
-                Intelligently, thank you for your details. I will do this as soon as possible within 48 hrs, maybe in next few hrs. Meanwhile, fill your email and WhatsApp.
+                Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
               </p>
               <form onSubmit={handleStep2Next} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
                 <input
@@ -512,8 +513,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                     style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                   >
                     {WHATSAPP_COUNTRIES.map((country) => (
-                      <option key={country.code} value={country.code}>
-                        {country.flag} {country.code}
+                      <option key={country.iso2} value={country.code}>
+                        {countryCodeToFlag(country.iso2)} {country.label} ({country.code})
                       </option>
                     ))}
                   </select>
