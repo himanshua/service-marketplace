@@ -117,7 +117,7 @@ export default function HomeHeroSlider() {
         aria-label="Show previous image"
         style={arrowButtonStyle("left")}
       >
-        <
+        {"<"}
       </button>
       <button
         type="button"
@@ -125,7 +125,7 @@ export default function HomeHeroSlider() {
         aria-label="Show next image"
         style={arrowButtonStyle("right")}
       >
-        >
+        {">"}
       </button>
 
       <div
