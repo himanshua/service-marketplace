@@ -1287,8 +1287,8 @@ export default async function Home({ searchParams }) {
             }}
           >
             <img
-              src="/images/wiki/princess_elizabeth_and_duke_of_edinburgh_wedding_portrait.jpg"
-              alt="Celebrity wedding portrait"
+              src="/images/wiki/obama_family_with_kids_2015.jpg"
+              alt="Modern celebrity family with kids portrait"
               loading="eager"
               decoding="async"
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
