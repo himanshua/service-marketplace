@@ -123,8 +123,16 @@ async function sendViaMeta({ toE164, body }) {
  * - META_WA_PHONE_NUMBER_ID
  */
 export async function notifyEnquiryOnWhatsApp(enquiry) {
-  const provider = (process.env.WHATSAPP_PROVIDER || "").trim().toLowerCase();
-  if (!provider) return { skipped: true, reason: "WHATSAPP_PROVIDER not set" };
+  const requestedProvider = (process.env.WHATSAPP_PROVIDER || "").trim().toLowerCase();
+  const hasTwilio = Boolean(
+    process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM
+  );
+  const hasMeta = Boolean(process.env.META_WA_ACCESS_TOKEN && process.env.META_WA_PHONE_NUMBER_ID);
+
+  const provider = requestedProvider || (hasTwilio ? "twilio" : hasMeta ? "meta" : "");
+  if (!provider) {
+    return { skipped: true, reason: "No WhatsApp provider configured" };
+  }
 
   const toRaw = process.env.WHATSAPP_NOTIFY_TO || "9336254564";
   const toE164 = normalizePhoneToE164India(toRaw);
@@ -138,6 +146,11 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
   }
 
   if (provider === "meta") {
+    await sendViaMeta({ toE164, body });
+    return { sent: true, provider: "meta" };
+  }
+
+  if (provider === "cloud" || provider === "whatsapp-cloud" || provider === "whatsappcloud") {
     await sendViaMeta({ toE164, body });
     return { sent: true, provider: "meta" };
   }
