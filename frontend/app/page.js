@@ -1278,6 +1278,45 @@ export default async function Home({ searchParams }) {
                 </p>
               </article>
             </div>
+
+            <div
+              style={{
+                marginTop: 10,
+                background: "rgba(15, 23, 42, 0.45)",
+                border: "1px solid rgba(226, 232, 240, 0.22)",
+                borderRadius: 10,
+                padding: "10px 11px",
+              }}
+            >
+              <h2 style={{ margin: "0 0 7px", color: "#fef3c7", fontSize: 14 }}>True Integration</h2>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                  gap: 7,
+                }}
+              >
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Health:</strong> Reduced stress and better sleep from absolute clarity.</p>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Wellness:</strong> Less anxiety, more confidence, and mental steadiness.</p>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Insights:</strong> Deep Jyotisha analysis to decode hidden life patterns.</p>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Wealth:</strong> Better partner selection supports family finances and stability.</p>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Relationship:</strong> Core focus on timing, compatibility, and long-term fit.</p>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Legacy:</strong> Family decisions that shape generational outcomes.</p>
+              </div>
+              <p
+                style={{
+                  margin: "8px 0 0",
+                  color: "#f8fafc",
+                  fontSize: 12,
+                  lineHeight: 1.55,
+                  borderTop: "1px solid rgba(226, 232, 240, 0.2)",
+                  paddingTop: 8,
+                  fontStyle: "italic",
+                }}
+              >
+                "This reading does not just tell you when you will marry. It shows compatibility patterns that protect your emotional health, timing windows that align with your life path, and partner traits that build lasting family security."
+              </p>
+            </div>
           </article>
 
           <figure
