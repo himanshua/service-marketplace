@@ -1353,6 +1353,77 @@ export default async function Home({ searchParams }) {
 
       <section
         style={{
+          margin: "0 0 14px",
+          padding: "12px",
+          borderRadius: 16,
+          background:
+            "linear-gradient(145deg, rgba(15, 23, 42, 0.96) 0%, rgba(14, 116, 144, 0.9) 52%, rgba(2, 132, 199, 0.85) 100%)",
+          border: "1px solid rgba(255, 255, 255, 0.26)",
+          boxShadow: "0 16px 30px rgba(15, 23, 42, 0.2)",
+        }}
+      >
+        <h2
+          style={{
+            margin: "0 0 10px",
+            color: "#fef3c7",
+            fontSize: "clamp(18px, 2.2vw, 24px)",
+            lineHeight: 1.25,
+            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          }}
+        >
+          What Women Say After Their Marriage Reading
+        </h2>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 10,
+          }}
+        >
+          <article
+            style={{
+              background: "rgba(15, 23, 42, 0.45)",
+              border: "1px solid rgba(226, 232, 240, 0.24)",
+              borderRadius: 12,
+              padding: "10px 11px",
+            }}
+          >
+            <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
+              "He said May 2024. I got engaged May 12th. I showed my parents the report and they stopped pushing me into the wrong match." <strong style={{ color: "#fef3c7" }}>- Priya R., Mumbai</strong>
+            </p>
+          </article>
+
+          <article
+            style={{
+              background: "rgba(15, 23, 42, 0.45)",
+              border: "1px solid rgba(226, 232, 240, 0.24)",
+              borderRadius: 12,
+              padding: "10px 11px",
+            }}
+          >
+            <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
+              "Finally understood why past relationships failed. The D9 analysis showed me exactly what to look for in a partner." <strong style={{ color: "#fef3c7" }}>- Sarah K., Dubai</strong>
+            </p>
+          </article>
+
+          <article
+            style={{
+              background: "rgba(15, 23, 42, 0.45)",
+              border: "1px solid rgba(226, 232, 240, 0.24)",
+              borderRadius: 12,
+              padding: "10px 11px",
+            }}
+          >
+            <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
+              "Clear, honest, no sugarcoating. He told me the delay and what to do about it. That's what I needed." <strong style={{ color: "#fef3c7" }}>- Anjali M., London</strong>
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        style={{
           margin: "10px 0 20px",
           padding: "12px",
           borderRadius: 16,
