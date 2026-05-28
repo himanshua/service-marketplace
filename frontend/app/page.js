@@ -488,7 +488,7 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "Online Astrology Consultation for Love, Marriage, Career & Money | AheadTerra",
   description:
-    "Book online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology for marriage timing, love, career, business, and money decisions with custom forecast plans.",
+    "Book online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology for marriage timing and partner compatibility that support emotional wellness, financial stability, and long-term family legacy.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -558,7 +558,7 @@ export const metadata = {
   openGraph: {
     title: "Online Astrology Consultation for Love, Marriage, Career & Money | AheadTerra",
     description:
-      "Get Tarot, KP Horary, Numerology, and Vedic Astrology guidance with custom forecasts for marriage timing, relationships, career growth, and financial clarity.",
+      "Get Tarot, KP Horary, Numerology, and Vedic Astrology guidance for marriage timing, compatibility clarity, emotional confidence, and family stability.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -576,7 +576,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "AheadTerra: Online Astrology Consultation & Custom Forecasts",
     description:
-      "Book online astrology consultation for marriage, love, career, business, and money with Tarot, KP Horary, Numerology, and Vedic methods.",
+      "Book astrology consultation for marriage timing and compatibility insights that improve confidence, relationship quality, and long-term family outcomes.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
@@ -1210,7 +1210,7 @@ export default async function Home({ searchParams }) {
             </h1>
             <p style={{ margin: "0 0 10px", color: "#e2e8f0", fontSize: 15, lineHeight: 1.6 }}>
               Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
-              D1/D9 specialized analysis.
+              D1/D9 specialized analysis focused on confidence, compatibility, and long-term family stability.
             </p>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
@@ -1230,7 +1230,7 @@ export default async function Home({ searchParams }) {
                   flex: "1 1 220px",
                 }}
               >
-                Book Marriage Reading ($51)
+                Start True Integration Reading ($51)
               </a>
               <a
                 href="/case-study/margaret-thatcher-marriage-timing-vedic-astrology"
@@ -1248,7 +1248,7 @@ export default async function Home({ searchParams }) {
                   flex: "1 1 200px",
                 }}
               >
-                See Sample Report
+                See Integration Sample Report
               </a>
             </div>
 
