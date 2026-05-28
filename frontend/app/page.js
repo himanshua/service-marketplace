@@ -486,9 +486,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Online Astrology Consultation for Love, Marriage, Career & Money | AheadTerra",
+  title: "Vedic Marriage Timing & Relationship Clarity | AheadTerra",
   description:
-    "Book online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology for marriage timing and partner compatibility that support emotional wellness, financial stability, and long-term family legacy.",
+    "Book Vedic astrology consultation for marriage timing, partner compatibility, and relationship clarity with practical guidance for confidence, stability, and long-term family outcomes.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -514,6 +514,11 @@ export const metadata = {
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
+    "vedic marriage timing",
+    "relationship clarity astrology",
+    "partner compatibility astrology",
+    "marriage timing prediction",
+    "marriage compatibility reading",
     "online astrology consultation",
     "astrology consultation online India",
     "best astrologer online",
@@ -556,9 +561,9 @@ export const metadata = {
     "online astrology consultation",
   ],
   openGraph: {
-    title: "Online Astrology Consultation for Love, Marriage, Career & Money | AheadTerra",
+    title: "Vedic Marriage Timing & Relationship Clarity | AheadTerra",
     description:
-      "Get Tarot, KP Horary, Numerology, and Vedic Astrology guidance for marriage timing, compatibility clarity, emotional confidence, and family stability.",
+      "Get Vedic Astrology guidance for marriage timing, partner compatibility, emotional confidence, and long-term family stability.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -574,7 +579,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AheadTerra: Online Astrology Consultation & Custom Forecasts",
+    title: "Vedic Marriage Timing & Relationship Clarity | AheadTerra",
     description:
       "Book astrology consultation for marriage timing and compatibility insights that improve confidence, relationship quality, and long-term family outcomes.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],

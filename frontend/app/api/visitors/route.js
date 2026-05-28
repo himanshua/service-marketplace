@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getVisitorsCollection, getVisitorSecurityEventsCollection } from "@/lib/mongo";
+import { getVisitorsCollection, getVisitorSecurityEventsCollection } from "../../../lib/mongo";
 import UAParser from "ua-parser-js";
 
 export const dynamic = "force-dynamic";
