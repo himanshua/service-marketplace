@@ -559,6 +559,7 @@ export const metadata = {
     "travel foreign settlement reading",
     "overall life reading",
     "online astrology consultation",
+    "astro bhai",
   ],
   openGraph: {
     title: "Vedic Marriage Timing & Relationship Clarity | AheadTerra",
