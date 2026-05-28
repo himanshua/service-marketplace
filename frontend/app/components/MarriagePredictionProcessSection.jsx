@@ -13,10 +13,85 @@ const WHATSAPP_COUNTRIES = [
 
 const DOB_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+const BIRTH_PLACE_SUGGESTIONS = [
+  "New York, USA",
+  "New York, New York, USA",
+  "Los Angeles, California, USA",
+  "Chicago, Illinois, USA",
+  "Houston, Texas, USA",
+  "San Francisco, California, USA",
+  "Toronto, Canada",
+  "Vancouver, Canada",
+  "London, UK",
+  "Manchester, UK",
+  "Birmingham, UK",
+  "Dubai, UAE",
+  "Abu Dhabi, UAE",
+  "Singapore, Singapore",
+  "Sydney, Australia",
+  "Melbourne, Australia",
+  "Perth, Australia",
+  "Auckland, New Zealand",
+  "Mumbai, Maharashtra, India",
+  "Delhi, India",
+  "Bengaluru, Karnataka, India",
+  "Hyderabad, Telangana, India",
+  "Chennai, Tamil Nadu, India",
+  "Kolkata, West Bengal, India",
+  "Lucknow, Uttar Pradesh, India",
+  "Pune, Maharashtra, India",
+  "Jaipur, Rajasthan, India",
+  "Ahmedabad, Gujarat, India",
+  "Surat, Gujarat, India",
+  "Indore, Madhya Pradesh, India",
+  "Bhopal, Madhya Pradesh, India",
+  "Patna, Bihar, India",
+  "Kanpur, Uttar Pradesh, India",
+  "Nagpur, Maharashtra, India",
+  "Kochi, Kerala, India",
+  "Thiruvananthapuram, Kerala, India",
+  "Doha, Qatar",
+  "Riyadh, Saudi Arabia",
+  "Jeddah, Saudi Arabia",
+  "Paris, France",
+  "Berlin, Germany",
+  "Munich, Germany",
+  "Amsterdam, Netherlands",
+  "Madrid, Spain",
+  "Rome, Italy",
+  "Tokyo, Japan",
+  "Osaka, Japan",
+  "Seoul, South Korea",
+  "Bangkok, Thailand",
+  "Kuala Lumpur, Malaysia",
+  "Jakarta, Indonesia",
+  "Manila, Philippines",
+  "Hong Kong, Hong Kong",
+  "Taipei, Taiwan",
+  "Istanbul, Turkiye",
+  "Moscow, Russia",
+  "Sao Paulo, Brazil",
+  "Rio de Janeiro, Brazil",
+  "Mexico City, Mexico",
+  "Johannesburg, South Africa",
+  "Cape Town, South Africa",
+  "Cairo, Egypt",
+  "Nairobi, Kenya",
+];
+
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
-  const [step1, setStep1] = useState({ dobDay: "", dobMonth: "", dobYear: "", tob: "", pob: "", question: "" });
+  const [step1, setStep1] = useState({
+    dobDay: "",
+    dobMonth: "",
+    dobYear: "",
+    tob: "",
+    tobFormat: "ampm",
+    tobMeridiem: "AM",
+    pob: "",
+    question: "",
+  });
   const [step2, setStep2] = useState({ email: "", whatsapp: "", whatsappCode: "+91" });
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
@@ -30,16 +105,23 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     return `${day.padStart(2, "0")} ${month} ${year}`;
   }, [step1.dobDay, step1.dobMonth, step1.dobYear]);
 
+  const timeOfBirthText = useMemo(() => {
+    const time = step1.tob.trim();
+    if (!time) return "";
+    if (step1.tobFormat === "24h") return `${time} (24-hour)`;
+    return `${time} ${step1.tobMeridiem}`;
+  }, [step1.tob, step1.tobFormat, step1.tobMeridiem]);
+
   const step1Summary = useMemo(
     () =>
       [
         "Marriage Step 1 Details",
         `Date of birth: ${dobText || "-"}`,
-        `Time of birth: ${step1.tob || "-"}`,
+        `Time of birth: ${timeOfBirthText || "-"}`,
         `Place of birth: ${step1.pob || "-"}`,
         `Marriage question: ${step1.question || "-"}`,
       ].join("\n"),
-    [dobText, step1]
+    [dobText, timeOfBirthText, step1]
   );
 
   function sendToChannels(subject, body) {
@@ -78,6 +160,15 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
     if (!Number.isInteger(yearNumber) || step1.dobYear.trim().length !== 4 || yearNumber < 1900 || yearNumber > 2099) {
       setError("Please enter a valid 4-digit birth year.");
+      return;
+    }
+
+    const timeValue = step1.tob.trim();
+    const is24Hour = step1.tobFormat === "24h";
+    const isValid24HourTime = /^([01]\d|2[0-3]):([0-5]\d)$/.test(timeValue);
+    const isValid12HourTime = /^(0?[1-9]|1[0-2]):([0-5]\d)$/.test(timeValue);
+    if ((is24Hour && !isValid24HourTime) || (!is24Hour && !isValid12HourTime)) {
+      setError(is24Hour ? "Please enter time as HH:MM in 24-hour format (example: 14:30)." : "Please enter time as HH:MM and choose AM/PM (example: 09:30 AM).");
       return;
     }
 
@@ -246,20 +337,68 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
             <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
               Date of birth format: DD MMM YYYY (example: 12 Jun 1984)
             </p>
+            <div
+              style={{
+                gridColumn: "1 / -1",
+                display: "grid",
+                gridTemplateColumns: step1.tobFormat === "24h" ? "1fr 1fr" : "1fr 1fr 0.9fr",
+                gap: 6,
+              }}
+            >
+              <input
+                type="text"
+                placeholder={step1.tobFormat === "24h" ? "Time (HH:MM)" : "Time (HH:MM)"}
+                value={step1.tob}
+                onChange={(e) => setStep1((prev) => ({ ...prev, tob: e.target.value }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                aria-label="Time of birth"
+              />
+              <select
+                value={step1.tobFormat}
+                onChange={(e) =>
+                  setStep1((prev) => ({
+                    ...prev,
+                    tobFormat: e.target.value,
+                  }))
+                }
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
+                aria-label="Time format"
+              >
+                <option value="ampm">AM/PM</option>
+                <option value="24h">24-hour</option>
+              </select>
+              {step1.tobFormat === "ampm" && (
+                <select
+                  value={step1.tobMeridiem}
+                  onChange={(e) => setStep1((prev) => ({ ...prev, tobMeridiem: e.target.value }))}
+                  style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
+                  aria-label="AM or PM"
+                >
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              )}
+            </div>
+            <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
+              Time format: use HH:MM with AM/PM (example: 09:30 AM) or switch to 24-hour (example: 14:30)
+            </p>
             <input
               type="text"
-              placeholder="Time of birth"
-              value={step1.tob}
-              onChange={(e) => setStep1((prev) => ({ ...prev, tob: e.target.value }))}
-              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
-            />
-            <input
-              type="text"
-              placeholder="Place of birth"
+              placeholder="Place of birth (City, Country)"
               value={step1.pob}
               onChange={(e) => setStep1((prev) => ({ ...prev, pob: e.target.value }))}
+              list="birth-place-suggestions"
+              autoComplete="address-level2"
               style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, gridColumn: "1 / -1" }}
             />
+            <datalist id="birth-place-suggestions">
+              {BIRTH_PLACE_SUGGESTIONS.map((place) => (
+                <option key={place} value={place} />
+              ))}
+            </datalist>
+            <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
+              Place format: City, Country (examples: New York, USA or New York, New York, USA)
+            </p>
             <textarea
               placeholder="Your marriage question"
               rows={2}
