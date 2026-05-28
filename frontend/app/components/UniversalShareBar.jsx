@@ -716,6 +716,16 @@ export default function UniversalShareBar({
             style={styles.modal}
             onClick={(e) => e.stopPropagation()}
           >
+            <button
+              type="button"
+              aria-label="Close share dialog"
+              onClick={() => setPendingPlatform(null)}
+              style={styles.modalCloseBtn}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
             <h4 style={{ marginBottom: 12, marginTop: 0 }}>
               Choose what to share on {platformMeta[pendingPlatform].label}
             </h4>
@@ -836,8 +846,25 @@ const styles = {
     overflowY: "auto",
     background: "#fff",
     borderRadius: 12,
-    padding: "38px 18px 18px 18px", // increased top padding for x button
+    padding: "38px 18px 18px 18px",
     boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+  },
+  modalCloseBtn: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    border: "1px solid #cbd5e1",
+    background: "#fff",
+    color: "#0f172a",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    boxShadow: "0 6px 14px rgba(15, 23, 42, 0.12)",
+    zIndex: 1,
   },
   choiceGrid: {
     display: "grid",
