@@ -52,6 +52,7 @@ const ASTRO_15_ALIASES = new Set([
 ]);
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
+const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-services"]);
 
 function getHostWithoutPort(request) {
   const host = request.headers.get("host") || "";
@@ -115,6 +116,14 @@ export function middleware(request) {
   const subdomain = getSubdomain(host);
   const refererHost = parseRefererHost(request.headers.get("referer"));
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
+
+  // Prevent duplicate cross-subdomain indexing for key service pages.
+  if (!isMainDomainHost(host) && MAIN_DOMAIN_ONLY_PATHS.has(pathname)) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    target.host = "aheadterra.com";
+    return NextResponse.redirect(target, 301);
+  }
 
   if (ASTRO_16_ALIASES.has(pathname)) {
     const target = new URL(request.url);
