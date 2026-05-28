@@ -14,6 +14,8 @@ const WHATSAPP_COUNTRIES = [
 const DOB_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DOB_DAYS = Array.from({ length: 31 }, (_, index) => String(index + 1).padStart(2, "0"));
 const DOB_YEARS = Array.from({ length: 2100 - 1900 }, (_, index) => String(1900 + index));
+const TOB_HOURS = Array.from({ length: 25 }, (_, index) => String(index).padStart(2, "0"));
+const TOB_MINUTES = Array.from({ length: 61 }, (_, index) => String(index).padStart(2, "0"));
 
 const DEFAULT_BIRTH_PLACE_SUGGESTIONS = [
   "New York, New York, USA",
@@ -51,7 +53,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     dobDay: "",
     dobMonth: "",
     dobYear: "",
-    tob: "",
+    tobHour: "",
+    tobMinute: "",
     tobMode: "0-24",
     pob: "",
     question: "",
@@ -123,11 +126,13 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   }, [step1.dobDay, step1.dobMonth, step1.dobYear]);
 
   const timeOfBirthText = useMemo(() => {
-    const time = step1.tob.trim();
-    if (!time) return "";
+    const hour = step1.tobHour.trim();
+    const minute = step1.tobMinute.trim();
+    if (!hour || !minute) return "";
+    const time = `${hour}:${minute}`;
     if (step1.tobMode === "0-24") return `${time} (24-hour)`;
     return `${time} ${step1.tobMode}`;
-  }, [step1.tob, step1.tobMode]);
+  }, [step1.tobHour, step1.tobMinute, step1.tobMode]);
 
   const step1Summary = useMemo(
     () =>
@@ -164,7 +169,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     event.preventDefault();
     setError("");
 
-    if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim() || !step1.tob.trim() || !step1.pob.trim() || !step1.question.trim()) {
+    if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim() || !step1.tobHour.trim() || !step1.tobMinute.trim() || !step1.pob.trim() || !step1.question.trim()) {
       setError("Please fill all Step 1 details before clicking Next.");
       return;
     }
@@ -180,12 +185,18 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return;
     }
 
-    const timeValue = step1.tob.trim();
-    const is24Hour = step1.tobMode === "0-24";
-    const isValid24HourTime = /^([01]\d|2[0-3]):([0-5]\d)$/.test(timeValue);
-    const isValid12HourTime = /^(0?[1-9]|1[0-2]):([0-5]\d)$/.test(timeValue);
-    if ((is24Hour && !isValid24HourTime) || (!is24Hour && !isValid12HourTime)) {
-      setError(is24Hour ? "Please enter time as HH:MM in 24-hour format (example: 14:30)." : `Please enter time as HH:MM with ${step1.tobMode} (example: 09:30 ${step1.tobMode}).`);
+    const hourNumber = Number(step1.tobHour);
+    const minuteNumber = Number(step1.tobMinute);
+    if (!Number.isInteger(hourNumber) || hourNumber < 0 || hourNumber > 24) {
+      setError("Please select birth hour from 00 to 24.");
+      return;
+    }
+    if (!Number.isInteger(minuteNumber) || minuteNumber < 0 || minuteNumber > 60) {
+      setError("Please select birth minute from 00 to 60.");
+      return;
+    }
+    if (step1.tobMode !== "0-24" && (hourNumber < 1 || hourNumber > 12)) {
+      setError(`For ${step1.tobMode}, select hour from 01 to 12.`);
       return;
     }
 
@@ -364,18 +375,36 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               style={{
                 gridColumn: "1 / -1",
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
+                gridTemplateColumns: "1fr 1fr 1fr",
                 gap: 6,
               }}
             >
-              <input
-                type="text"
-                placeholder="Time (HH:MM)"
-                value={step1.tob}
-                onChange={(e) => setStep1((prev) => ({ ...prev, tob: e.target.value }))}
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
-                aria-label="Time of birth"
-              />
+              <select
+                value={step1.tobHour}
+                onChange={(e) => setStep1((prev) => ({ ...prev, tobHour: e.target.value }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
+                aria-label="Birth hour"
+              >
+                <option value="">HH</option>
+                {TOB_HOURS.map((hour) => (
+                  <option key={hour} value={hour}>
+                    {hour}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={step1.tobMinute}
+                onChange={(e) => setStep1((prev) => ({ ...prev, tobMinute: e.target.value }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
+                aria-label="Birth minute"
+              >
+                <option value="">MM</option>
+                {TOB_MINUTES.map((minute) => (
+                  <option key={minute} value={minute}>
+                    {minute}
+                  </option>
+                ))}
+              </select>
               <select
                 value={step1.tobMode}
                 onChange={(e) =>
@@ -393,7 +422,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               </select>
             </div>
             <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
-              Time format: choose 0-24 (example: 14:30), AM (example: 09:30 AM), or PM (example: 09:30 PM)
+              Time format: select HH (00-24), MM (00-60), and mode 0-24/AM/PM
             </p>
             <input
               type="text"
