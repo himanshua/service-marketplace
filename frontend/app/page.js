@@ -1530,6 +1530,51 @@ export default async function Home({ searchParams }) {
             <p style={{ margin: 0, color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
               Easy: Simple form, zero complexity.
             </p>
+            <div
+              style={{
+                marginTop: 8,
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 6,
+              }}
+            >
+              <input
+                type="text"
+                placeholder="Date of birth (DD/MM/YYYY)"
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+              />
+              <input
+                type="text"
+                placeholder="Time of birth"
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+              />
+              <input
+                type="text"
+                placeholder="Place of birth"
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, gridColumn: "1 / -1" }}
+              />
+              <textarea
+                placeholder="Your marriage question"
+                rows={2}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, resize: "vertical", gridColumn: "1 / -1", fontFamily: "inherit" }}
+              />
+              <a
+                href="/?offer=home_offer_marriage_timing#consultation-full-name"
+                style={{
+                  gridColumn: "1 / -1",
+                  textAlign: "center",
+                  textDecoration: "none",
+                  background: "#0f766e",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  padding: "8px 10px",
+                  borderRadius: 8,
+                }}
+              >
+                Continue With Full Form
+              </a>
+            </div>
           </article>
 
           <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
