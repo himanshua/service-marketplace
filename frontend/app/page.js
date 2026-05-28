@@ -485,9 +485,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
+  title: "Online Astrology Consultation for Love, Marriage, Career & Money | AheadTerra",
   description:
-    "Get clear online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology. Book fixed packages or request a custom 3, 6, or 12 month forecast for relationships, career, money, marriage, and life decisions. Explore dedicated 9 Graha and Gochara Transit main pages.",
+    "Book online astrology consultation with Tarot, KP Horary, Numerology, and Vedic Astrology for marriage timing, love, career, business, and money decisions with custom forecast plans.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -496,6 +496,10 @@ export const metadata = {
   },
   alternates: {
     canonical: "/",
+    languages: {
+      "en-IN": "/",
+      "en-US": "/",
+    },
   },
   category: "Astrology Consultation Services",
   authors: [{ name: "Himanshu Tiwari", url: "https://aheadterra.com" }],
@@ -551,9 +555,9 @@ export const metadata = {
     "online astrology consultation",
   ],
   openGraph: {
-    title: "Best Online Astrology Consultation for Love, Career, Marriage & Money | AheadTerra",
+    title: "Online Astrology Consultation for Love, Marriage, Career & Money | AheadTerra",
     description:
-      "Book Tarot, KP Horary + Numerology, and Vedic Astrology readings with custom forecasting options for love, marriage, career, money, and business decisions.",
+      "Get Tarot, KP Horary, Numerology, and Vedic Astrology guidance with custom forecasts for marriage timing, relationships, career growth, and financial clarity.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -569,9 +573,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AheadTerra: Best Online Astrology Consultation & Custom Forecasts",
+    title: "AheadTerra: Online Astrology Consultation & Custom Forecasts",
     description:
-      "Get online astrology guidance for love, marriage, career, money, and business, with dedicated Navagraha and Gochara Transit pages.",
+      "Book online astrology consultation for marriage, love, career, business, and money with Tarot, KP Horary, Numerology, and Vedic methods.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
@@ -825,10 +829,10 @@ export default async function Home({ searchParams }) {
   const webPageJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "AheadTerra Home",
+    name: "AheadTerra Online Astrology Consultation Home",
     url: "https://aheadterra.com/",
     description:
-      "AheadTerra offers Tarot, KP Horary, Numerology, and Vedic astrology consultations with custom forecasting packages for love, career, marriage, and finance.",
+      "AheadTerra provides online astrology consultations using Tarot, KP Horary, Numerology, and Vedic Astrology for marriage timing, relationship guidance, career planning, and finance decisions.",
     inLanguage: "en",
     isPartOf: {
       "@type": "WebSite",
@@ -874,7 +878,7 @@ export default async function Home({ searchParams }) {
         "@type": "ListItem",
         position: 2,
         name: "Online Astrology Consultation",
-        item: "https://astro.aheadterra.com/online-astrology-consultation",
+        item: "https://aheadterra.com/online-astrology-consultation",
       },
     ],
   };
