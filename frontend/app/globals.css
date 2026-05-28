@@ -219,6 +219,58 @@ html, body {
   }
 }
 
+@media (max-width: 760px) {
+  .home-hero {
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+
+  .home-hero-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  .home-hero-copy {
+    text-align: center;
+  }
+
+  .home-hero-copy h1 {
+    font-size: clamp(21px, 7.4vw, 28px) !important;
+    line-height: 1.15 !important;
+  }
+
+  .home-hero-copy p {
+    font-size: 14px !important;
+    line-height: 1.55 !important;
+  }
+
+  .home-hero-copy .at-cta-btn {
+    width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+
+  .home-hero-points {
+    grid-template-columns: 1fr !important;
+  }
+
+  .home-hero-points article,
+  .home-hero-integration {
+    text-align: left;
+  }
+
+  .home-hero-integration {
+    padding: 10px !important;
+  }
+
+  .home-hero-integration h2 {
+    font-size: 13px !important;
+  }
+
+  .home-hero-visual {
+    min-height: 220px !important;
+  }
+}
+
 @media (max-width: 700px) {
   .auth-main-container, .signup-main-container, .login-main-container {
     flex-direction: column !important;

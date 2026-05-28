@@ -1181,6 +1181,7 @@ export default async function Home({ searchParams }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <section
+        className="home-hero"
         style={{
           margin: "4px 0 12px",
           padding: "14px",
@@ -1192,6 +1193,7 @@ export default async function Home({ searchParams }) {
         }}
       >
         <div
+          className="home-hero-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "minmax(0, 1.2fr) minmax(220px, 0.8fr)",
@@ -1199,7 +1201,7 @@ export default async function Home({ searchParams }) {
             alignItems: "stretch",
           }}
         >
-          <article style={{ minWidth: 0 }}>
+          <article className="home-hero-copy" style={{ minWidth: 0 }}>
             <h1
               style={{
                 margin: "0 0 8px",
@@ -1257,6 +1259,7 @@ export default async function Home({ searchParams }) {
             </div>
 
             <div
+              className="home-hero-points"
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
@@ -1284,6 +1287,7 @@ export default async function Home({ searchParams }) {
             </div>
 
             <div
+              className="home-hero-integration"
               style={{
                 marginTop: 10,
                 background: "rgba(15, 23, 42, 0.45)",
@@ -1324,6 +1328,7 @@ export default async function Home({ searchParams }) {
           </article>
 
           <figure
+            className="home-hero-visual"
             style={{
               margin: 0,
               borderRadius: 12,
