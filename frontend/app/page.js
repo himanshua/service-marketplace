@@ -1292,7 +1292,7 @@ export default async function Home({ searchParams }) {
                 padding: "10px 11px",
               }}
             >
-              <h2 style={{ margin: "0 0 7px", color: "#fef3c7", fontSize: 14 }}>True Integration</h2>
+              <h2 style={{ margin: "0 0 7px", color: "#fef3c7", fontSize: 14 }}>True Integration (Beyond Marriage Timing)</h2>
               <div
                 style={{
                   display: "grid",
