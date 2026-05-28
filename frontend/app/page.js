@@ -1424,6 +1424,138 @@ export default async function Home({ searchParams }) {
 
       <section
         style={{
+          margin: "0 0 14px",
+          padding: "12px",
+          borderRadius: 16,
+          background:
+            "linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.98) 100%), repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.07) 0, rgba(148, 163, 184, 0.07) 1px, transparent 1px, transparent 10px)",
+          border: `1px solid ${HOME_THEME.border}`,
+          boxShadow: HOME_THEME.shadow,
+          overflow: "hidden",
+        }}
+      >
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#0f766e",
+            fontWeight: 800,
+            fontSize: 12,
+            letterSpacing: 0.3,
+          }}
+        >
+          SECTION 3: The Marriage Prediction Process (Framework)
+        </p>
+        <h2
+          style={{
+            margin: "0 0 10px",
+            color: HOME_THEME.textStrong,
+            fontSize: "clamp(19px, 2.2vw, 25px)",
+            lineHeight: 1.25,
+            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          }}
+        >
+          How It Works: 3 Steps to Clarity
+        </h2>
+
+        <div
+          aria-label="Marriage process diagram"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: 8,
+            marginBottom: 10,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              background: "#ecfeff",
+              border: "1px solid #99f6e4",
+              borderRadius: 10,
+              padding: "8px 10px",
+            }}
+          >
+            <span style={{ width: 24, height: 24, borderRadius: 999, background: "#0f766e", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>1</span>
+            <strong style={{ color: "#134e4a", fontSize: 13 }}>Share Your Chart</strong>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              borderRadius: 10,
+              padding: "8px 10px",
+            }}
+          >
+            <span style={{ width: 24, height: 24, borderRadius: 999, background: "#1d4ed8", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>2</span>
+            <strong style={{ color: "#1e3a8a", fontSize: 13 }}>Deep Analysis</strong>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              background: "#fff7ed",
+              border: "1px solid #fed7aa",
+              borderRadius: 10,
+              padding: "8px 10px",
+            }}
+          >
+            <span style={{ width: 24, height: 24, borderRadius: 999, background: "#c2410c", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>3</span>
+            <strong style={{ color: "#9a3412", fontSize: 13 }}>Get Your Timeline</strong>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 10,
+          }}
+        >
+          <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+            <h3 style={{ margin: "0 0 5px", fontSize: 15, color: HOME_THEME.textStrong }}>Step 1: Share Your Chart</h3>
+            <p style={{ margin: "0 0 6px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
+              Birth details + your specific marriage question.
+            </p>
+            <p style={{ margin: 0, color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+              Easy: Simple form, zero complexity.
+            </p>
+          </article>
+
+          <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+            <h3 style={{ margin: "0 0 5px", fontSize: 15, color: HOME_THEME.textStrong }}>Step 2: Deep Analysis</h3>
+            <p style={{ margin: "0 0 6px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
+              D1/D9 divisional charts + 7th house transits + Dasha periods.
+            </p>
+            <p style={{ margin: 0, color: "#1d4ed8", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+              New/Safe: Most astrologers skip the vital D9 chart. Himanshu specializes in it, backed by a proven Vedic method and 15 years of experience.
+            </p>
+          </article>
+
+          <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+            <h3 style={{ margin: "0 0 5px", fontSize: 15, color: HOME_THEME.textStrong }}>Step 3: Get Your Timeline</h3>
+            <p style={{ margin: "0 0 6px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
+              Exact windows, compatibility markers, red flags, and clear action steps.
+            </p>
+            <p style={{ margin: 0, color: "#c2410c", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+              Big: Know your true marriage timing within 48 hours for life-changing clarity.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        style={{
           margin: "10px 0 20px",
           padding: "12px",
           borderRadius: 16,
