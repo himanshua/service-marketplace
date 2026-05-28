@@ -1287,8 +1287,8 @@ export default async function Home({ searchParams }) {
             }}
           >
             <img
-              src="/images/wiki/family_smiling_together.jpg"
-              alt="Smiling family together at dinner"
+              src="/images/wiki/princess_elizabeth_and_duke_of_edinburgh_wedding_portrait.jpg"
+              alt="Celebrity wedding portrait"
               loading="eager"
               decoding="async"
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
