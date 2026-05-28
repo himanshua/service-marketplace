@@ -1,0 +1,269 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
+  const [step1, setStep1] = useState({ dob: "", tob: "", pob: "", question: "" });
+  const [step2, setStep2] = useState({ email: "", whatsapp: "" });
+  const [stage, setStage] = useState(1);
+  const [error, setError] = useState("");
+
+  const step1Summary = useMemo(
+    () =>
+      [
+        "Marriage Step 1 Details",
+        `Date of birth: ${step1.dob || "-"}`,
+        `Time of birth: ${step1.tob || "-"}`,
+        `Place of birth: ${step1.pob || "-"}`,
+        `Marriage question: ${step1.question || "-"}`,
+      ].join("\n"),
+    [step1]
+  );
+
+  function sendToChannels(subject, body) {
+    const wa = String(whatsappBaseUrl || "").trim();
+    if (wa) {
+      const waUrl = `${wa}${wa.includes("?") ? "&" : "?"}text=${encodeURIComponent(body)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
+
+    const email = String(contactEmail || "").trim();
+    if (email) {
+      const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.open(mailto, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function handleStep1Next(event) {
+    event.preventDefault();
+    setError("");
+
+    if (!step1.dob.trim() || !step1.tob.trim() || !step1.pob.trim() || !step1.question.trim()) {
+      setError("Please fill all Step 1 details before clicking Next.");
+      return;
+    }
+
+    sendToChannels("Marriage Reading - Step 1 Details", step1Summary);
+    setStage(2);
+  }
+
+  function handleStep2Next(event) {
+    event.preventDefault();
+    setError("");
+
+    if (!step2.email.trim() || !step2.whatsapp.trim()) {
+      setError("Please fill both email and WhatsApp before clicking Next.");
+      return;
+    }
+
+    const step2Summary = [
+      step1Summary,
+      "",
+      "Marriage Step 2 Contact Details",
+      `Email: ${step2.email.trim()}`,
+      `WhatsApp: ${step2.whatsapp.trim()}`,
+    ].join("\n");
+
+    sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
+    setStage(3);
+  }
+
+  return (
+    <section
+      style={{
+        margin: "0 0 14px",
+        padding: "12px",
+        borderRadius: 16,
+        background:
+          "linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.98) 100%), repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.07) 0, rgba(148, 163, 184, 0.07) 1px, transparent 1px, transparent 10px)",
+        border: "1px solid #c8d8ea",
+        boxShadow: "0 18px 44px rgba(11, 31, 58, 0.14)",
+        overflow: "hidden",
+      }}
+    >
+      <p
+        style={{
+          margin: "0 0 6px",
+          color: "#0f766e",
+          fontWeight: 800,
+          fontSize: 12,
+          letterSpacing: 0.3,
+        }}
+      >
+        SECTION 3: The Marriage Prediction Process (Framework)
+      </p>
+      <h2
+        style={{
+          margin: "0 0 10px",
+          color: "#0b1f3a",
+          fontSize: "clamp(19px, 2.2vw, 25px)",
+          lineHeight: 1.25,
+          fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+        }}
+      >
+        How It Works: 3 Steps to Clarity
+      </h2>
+
+      <div
+        aria-label="Marriage process diagram"
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: 8,
+          marginBottom: 10,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#ecfeff", border: "1px solid #99f6e4", borderRadius: 10, padding: "8px 10px" }}>
+          <span style={{ width: 24, height: 24, borderRadius: 999, background: "#0f766e", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>1</span>
+          <strong style={{ color: "#134e4a", fontSize: 13 }}>Share Your Chart</strong>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "8px 10px" }}>
+          <span style={{ width: 24, height: 24, borderRadius: 999, background: "#1d4ed8", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>2</span>
+          <strong style={{ color: "#1e3a8a", fontSize: 13 }}>Deep Analysis</strong>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 10, padding: "8px 10px" }}>
+          <span style={{ width: 24, height: 24, borderRadius: 999, background: "#c2410c", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>3</span>
+          <strong style={{ color: "#9a3412", fontSize: 13 }}>Get Your Timeline</strong>
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 10,
+        }}
+      >
+        <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+          <h3 style={{ margin: "0 0 5px", fontSize: 15, color: "#0b1f3a" }}>Step 1: Share Your Chart</h3>
+          <p style={{ margin: "0 0 6px", color: "#2f4968", fontSize: 13, lineHeight: 1.5 }}>
+            Birth details + your specific marriage question.
+          </p>
+          <p style={{ margin: 0, color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+            Easy: Simple form, zero complexity.
+          </p>
+
+          <form onSubmit={handleStep1Next} style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <input
+              type="text"
+              placeholder="Date of birth (DD/MM/YYYY)"
+              value={step1.dob}
+              onChange={(e) => setStep1((prev) => ({ ...prev, dob: e.target.value }))}
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+            />
+            <input
+              type="text"
+              placeholder="Time of birth"
+              value={step1.tob}
+              onChange={(e) => setStep1((prev) => ({ ...prev, tob: e.target.value }))}
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+            />
+            <input
+              type="text"
+              placeholder="Place of birth"
+              value={step1.pob}
+              onChange={(e) => setStep1((prev) => ({ ...prev, pob: e.target.value }))}
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, gridColumn: "1 / -1" }}
+            />
+            <textarea
+              placeholder="Your marriage question"
+              rows={2}
+              value={step1.question}
+              onChange={(e) => setStep1((prev) => ({ ...prev, question: e.target.value }))}
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, resize: "vertical", gridColumn: "1 / -1", fontFamily: "inherit" }}
+            />
+            <button
+              type="submit"
+              style={{
+                gridColumn: "1 / -1",
+                textAlign: "center",
+                border: "none",
+                background: "#0f766e",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 12,
+                padding: "8px 10px",
+                borderRadius: 8,
+                cursor: "pointer",
+              }}
+            >
+              Next
+            </button>
+          </form>
+        </article>
+
+        <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+          <h3 style={{ margin: "0 0 5px", fontSize: 15, color: "#0b1f3a" }}>Step 2: Deep Analysis</h3>
+          <p style={{ margin: "0 0 6px", color: "#2f4968", fontSize: 13, lineHeight: 1.5 }}>
+            D1/D9 divisional charts + 7th house transits + Dasha periods.
+          </p>
+          <p style={{ margin: "0 0 8px", color: "#1d4ed8", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+            New/Safe: Most astrologers skip the vital D9 chart. Himanshu specializes in it, backed by a proven Vedic method and 15 years of experience.
+          </p>
+
+          {stage >= 2 && (
+            <>
+              <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+                Intelligently, thank you for your details. I will do this as soon as possible within 48 hrs, maybe in next few hrs. Meanwhile, fill your email and WhatsApp.
+              </p>
+              <form onSubmit={handleStep2Next} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
+                <input
+                  type="email"
+                  placeholder="Your email"
+                  value={step2.email}
+                  onChange={(e) => setStep2((prev) => ({ ...prev, email: e.target.value }))}
+                  style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                />
+                <input
+                  type="text"
+                  placeholder="Your WhatsApp number"
+                  value={step2.whatsapp}
+                  onChange={(e) => setStep2((prev) => ({ ...prev, whatsapp: e.target.value }))}
+                  style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    border: "none",
+                    background: "#1d4ed8",
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: 12,
+                    padding: "8px 10px",
+                    borderRadius: 8,
+                    cursor: "pointer",
+                  }}
+                >
+                  Next
+                </button>
+              </form>
+            </>
+          )}
+        </article>
+
+        <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+          <h3 style={{ margin: "0 0 5px", fontSize: 15, color: "#0b1f3a" }}>Step 3: Get Your Timeline</h3>
+          <p style={{ margin: "0 0 6px", color: "#2f4968", fontSize: 13, lineHeight: 1.5 }}>
+            Exact windows, compatibility markers, red flags, and clear action steps.
+          </p>
+          <p style={{ margin: 0, color: "#c2410c", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+            Big: Know your true marriage timing within 48 hours for life-changing clarity.
+          </p>
+          {stage >= 3 && (
+            <p style={{ margin: "8px 0 0", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+              Thank you. I received your birth details, question, email, and WhatsApp details. The same has been prepared for email and WhatsApp follow-up.
+            </p>
+          )}
+        </article>
+      </div>
+
+      {error && (
+        <p style={{ margin: "10px 0 0", color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
