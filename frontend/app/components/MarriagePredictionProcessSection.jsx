@@ -12,6 +12,8 @@ const WHATSAPP_COUNTRIES = [
 ];
 
 const DOB_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOB_DAYS = Array.from({ length: 31 }, (_, index) => String(index + 1).padStart(2, "0"));
+const DOB_YEARS = Array.from({ length: 2100 - 1900 }, (_, index) => String(1900 + index));
 
 const DEFAULT_BIRTH_PLACE_SUGGESTIONS = [
   "New York, New York, USA",
@@ -50,8 +52,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     dobMonth: "",
     dobYear: "",
     tob: "",
-    tobFormat: "ampm",
-    tobMeridiem: "AM",
+    tobMode: "0-24",
     pob: "",
     question: "",
   });
@@ -124,9 +125,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const timeOfBirthText = useMemo(() => {
     const time = step1.tob.trim();
     if (!time) return "";
-    if (step1.tobFormat === "24h") return `${time} (24-hour)`;
-    return `${time} ${step1.tobMeridiem}`;
-  }, [step1.tob, step1.tobFormat, step1.tobMeridiem]);
+    if (step1.tobMode === "0-24") return `${time} (24-hour)`;
+    return `${time} ${step1.tobMode}`;
+  }, [step1.tob, step1.tobMode]);
 
   const step1Summary = useMemo(
     () =>
@@ -180,11 +181,11 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
 
     const timeValue = step1.tob.trim();
-    const is24Hour = step1.tobFormat === "24h";
+    const is24Hour = step1.tobMode === "0-24";
     const isValid24HourTime = /^([01]\d|2[0-3]):([0-5]\d)$/.test(timeValue);
     const isValid12HourTime = /^(0?[1-9]|1[0-2]):([0-5]\d)$/.test(timeValue);
     if ((is24Hour && !isValid24HourTime) || (!is24Hour && !isValid12HourTime)) {
-      setError(is24Hour ? "Please enter time as HH:MM in 24-hour format (example: 14:30)." : "Please enter time as HH:MM and choose AM/PM (example: 09:30 AM).");
+      setError(is24Hour ? "Please enter time as HH:MM in 24-hour format (example: 14:30)." : `Please enter time as HH:MM with ${step1.tobMode} (example: 09:30 ${step1.tobMode}).`);
       return;
     }
 
@@ -316,16 +317,19 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
           <form onSubmit={handleStep1Next} style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "0.9fr 1.1fr 1fr", gap: 6 }}>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={2}
-                placeholder="DD"
+              <select
                 value={step1.dobDay}
-                onChange={(e) => setStep1((prev) => ({ ...prev, dobDay: e.target.value.replace(/\D/g, "") }))}
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                onChange={(e) => setStep1((prev) => ({ ...prev, dobDay: e.target.value }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Date of birth day"
-              />
+              >
+                <option value="">DD</option>
+                {DOB_DAYS.map((day) => (
+                  <option key={day} value={day}>
+                    {day}
+                  </option>
+                ))}
+              </select>
               <select
                 value={step1.dobMonth}
                 onChange={(e) => setStep1((prev) => ({ ...prev, dobMonth: e.target.value }))}
@@ -339,16 +343,19 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   </option>
                 ))}
               </select>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="YYYY"
+              <select
                 value={step1.dobYear}
-                onChange={(e) => setStep1((prev) => ({ ...prev, dobYear: e.target.value.replace(/\D/g, "") }))}
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                onChange={(e) => setStep1((prev) => ({ ...prev, dobYear: e.target.value }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Date of birth year"
-              />
+              >
+                <option value="">YYYY</option>
+                {DOB_YEARS.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
             </div>
             <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
               Date of birth format: DD MMM YYYY (example: 12 Jun 1984)
@@ -357,46 +364,36 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               style={{
                 gridColumn: "1 / -1",
                 display: "grid",
-                gridTemplateColumns: step1.tobFormat === "24h" ? "1fr 1fr" : "1fr 1fr 0.9fr",
+                gridTemplateColumns: "1fr 1fr",
                 gap: 6,
               }}
             >
               <input
                 type="text"
-                placeholder={step1.tobFormat === "24h" ? "Time (HH:MM)" : "Time (HH:MM)"}
+                placeholder="Time (HH:MM)"
                 value={step1.tob}
                 onChange={(e) => setStep1((prev) => ({ ...prev, tob: e.target.value }))}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
                 aria-label="Time of birth"
               />
               <select
-                value={step1.tobFormat}
+                value={step1.tobMode}
                 onChange={(e) =>
                   setStep1((prev) => ({
                     ...prev,
-                    tobFormat: e.target.value,
+                    tobMode: e.target.value,
                   }))
                 }
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Time format"
               >
-                <option value="ampm">AM/PM</option>
-                <option value="24h">24-hour</option>
+                <option value="0-24">0-24</option>
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
               </select>
-              {step1.tobFormat === "ampm" && (
-                <select
-                  value={step1.tobMeridiem}
-                  onChange={(e) => setStep1((prev) => ({ ...prev, tobMeridiem: e.target.value }))}
-                  style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
-                  aria-label="AM or PM"
-                >
-                  <option value="AM">AM</option>
-                  <option value="PM">PM</option>
-                </select>
-              )}
             </div>
             <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
-              Time format: use HH:MM with AM/PM (example: 09:30 AM) or switch to 24-hour (example: 14:30)
+              Time format: choose 0-24 (example: 14:30), AM (example: 09:30 AM), or PM (example: 09:30 PM)
             </p>
             <input
               type="text"
@@ -417,7 +414,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               {placeLoading ? " - loading more cities..." : ""}
             </p>
             <textarea
-              placeholder="Your marriage question"
+              placeholder="Your marriage question(s)"
               rows={2}
               value={step1.question}
               onChange={(e) => setStep1((prev) => ({ ...prev, question: e.target.value }))}
