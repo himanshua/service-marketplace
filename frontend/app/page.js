@@ -1171,105 +1171,129 @@ export default async function Home({ searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <h1
-        style={{
-          margin: "3px 0 13px",
-          fontSize: "clamp(20px, 3vw, 31px)",
-          lineHeight: 1.2,
-          letterSpacing: 0.005,
-          color: "#0b1f3a",
-          fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          background:
-            "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(247,250,252,0.93) 100%), radial-gradient(circle at 88% 18%, rgba(250, 204, 21, 0.2) 0%, rgba(250, 204, 21, 0) 45%)",
-          border: "1px solid rgba(186, 200, 216, 0.72)",
-          borderRadius: 16,
-          padding: "12px 14px",
-          boxShadow: "0 14px 34px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255,255,255,0.55)",
-          backdropFilter: "blur(2px)",
-          textShadow: "0 1px 0 rgba(255,255,255,0.34)",
-        }}
-      >
-        <span
-          style={{
-            fontWeight: 880,
-            color: "#0b1f3a",
-            display: "inline-block",
-          }}
-        >
-          Stuck at a crossroads with no clear direction? Get precise Jyotisha guidance that shows you the right timing, the hidden pattern, and the next step forward.
-        </span>
-      </h1>
-
       <section
         style={{
-          margin: "6px 0 10px",
-          padding: "12px",
+          margin: "4px 0 12px",
+          padding: "14px",
           borderRadius: 16,
           background:
-            "linear-gradient(130deg, rgba(10, 36, 77, 0.94) 0%, rgba(14, 116, 144, 0.9) 56%, rgba(217, 119, 6, 0.86) 100%)",
+            "linear-gradient(135deg, rgba(10, 36, 77, 0.94) 0%, rgba(15, 118, 110, 0.9) 54%, rgba(217, 119, 6, 0.86) 100%)",
           border: "1px solid rgba(255, 255, 255, 0.34)",
           boxShadow: "0 16px 30px rgba(15, 23, 42, 0.22)",
         }}
       >
         <div
           style={{
-            display: "flex",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 8,
-            whiteSpace: "normal",
-            overflowX: "visible",
-            paddingBottom: 2,
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 1.2fr) minmax(220px, 0.8fr)",
+            gap: 14,
+            alignItems: "stretch",
           }}
         >
-          <span style={{ color: "#f8fafc", fontWeight: 800, fontSize: 14, lineHeight: 1.5, flex: "1 1 100%" }}>
-            <a
-              href="https://astro.aheadterra.com/online-astrology-consultation"
-              style={{ color: "#fde68a", textDecoration: "underline", textUnderlineOffset: 2 }}
+          <article style={{ minWidth: 0 }}>
+            <h1
+              style={{
+                margin: "0 0 8px",
+                fontSize: "clamp(22px, 3.2vw, 34px)",
+                lineHeight: 1.2,
+                letterSpacing: 0.1,
+                color: "#f8fafc",
+                fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+              }}
             >
-              Online Astrology Consultation
-            </a>
-            {" "}
-            • Vedic Jyotisha • नक्षत्रनिर्देश • समयविद्या • clear guidance, secure checkout, and responsive human support.
-          </span>
-          <a
-            href="#consultation-full-name"
-            className="at-cta-btn at-cta-primary"
+              Will You Marry the Right Person? or Wait for another New Year, New Me?
+            </h1>
+            <p style={{ margin: "0 0 10px", color: "#e2e8f0", fontSize: 15, lineHeight: 1.6 }}>
+              Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
+              D1/D9 specialized analysis.
+            </p>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              <a
+                href="/?offer=home_offer_marriage_timing#consultation-full-name"
+                className="at-cta-btn at-cta-primary"
+                style={{
+                  display: "inline-flex",
+                  justifyContent: "center",
+                  textDecoration: "none",
+                  background: "#0f172a",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: "9px 14px",
+                  borderRadius: 10,
+                  flex: "1 1 220px",
+                }}
+              >
+                Book Marriage Reading ($51)
+              </a>
+              <a
+                href="/case-study/margaret-thatcher-marriage-timing-vedic-astrology"
+                className="at-cta-btn at-cta-secondary"
+                style={{
+                  display: "inline-flex",
+                  justifyContent: "center",
+                  textDecoration: "none",
+                  background: "#f59e0b",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: "9px 14px",
+                  borderRadius: 10,
+                  flex: "1 1 200px",
+                }}
+              >
+                See Sample Report
+              </a>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 8,
+              }}
+            >
+              <article style={{ background: "rgba(15, 23, 42, 0.45)", border: "1px solid rgba(226, 232, 240, 0.22)", borderRadius: 10, padding: "8px 10px" }}>
+                <h2 style={{ margin: "0 0 4px", color: "#fef3c7", fontSize: 14 }}>The Problem</h2>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 13, lineHeight: 1.5 }}>
+                  You are tired of guessing when you will marry. Family pressure feels heavy. Every failed relationship can make you doubt yourself more.
+                </p>
+              </article>
+              <article style={{ background: "rgba(15, 23, 42, 0.45)", border: "1px solid rgba(226, 232, 240, 0.22)", borderRadius: 10, padding: "8px 10px" }}>
+                <h2 style={{ margin: "0 0 4px", color: "#fef3c7", fontSize: 14 }}>The Idea</h2>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 13, lineHeight: 1.5 }}>
+                  Imagine knowing your marriage timing window. Less anxiety, clear compatibility markers, and confident decisions about your future partner.
+                </p>
+              </article>
+              <article style={{ background: "rgba(15, 23, 42, 0.45)", border: "1px solid rgba(226, 232, 240, 0.22)", borderRadius: 10, padding: "8px 10px" }}>
+                <h2 style={{ margin: "0 0 4px", color: "#fef3c7", fontSize: 14 }}>The Plan</h2>
+                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 13, lineHeight: 1.5 }}>
+                  Book your reading, then I analyze D1 and D9 with transits, then you get your marriage timeline and action steps within 48 hours.
+                </p>
+              </article>
+            </div>
+          </article>
+
+          <figure
             style={{
-              display: "inline-flex",
-              justifyContent: "center",
-              textDecoration: "none",
+              margin: 0,
+              borderRadius: 12,
+              overflow: "hidden",
+              border: "1px solid rgba(255, 255, 255, 0.3)",
+              boxShadow: "0 10px 24px rgba(15, 23, 42, 0.24)",
+              minHeight: 280,
               background: "#0f172a",
-              color: "#fff",
-              fontWeight: 800,
-              fontSize: 12,
-              padding: "8px 12px",
-              borderRadius: 10,
-              flex: "1 1 190px",
             }}
           >
-            Start Your Booking
-          </a>
-          <a
-            href={buildWaLink("Hi, I want help choosing the best package today. Source: home_quick_help")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="at-cta-btn at-cta-secondary"
-            style={{
-              display: "inline-flex",
-              justifyContent: "center",
-              textDecoration: "none",
-              background: "#f59e0b",
-              color: "#fff",
-              fontWeight: 800,
-              fontSize: 12,
-              padding: "8px 12px",
-              borderRadius: 10,
-              flex: "1 1 210px",
-            }}
-          >
-            WhatsApp for Quick Help
-          </a>
+            <img
+              src="/images/Himanshu-Tiwari1.jpg"
+              alt="Himanshu Tiwari, Vedic astrology marriage guidance"
+              loading="eager"
+              decoding="async"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          </figure>
         </div>
       </section>
 
