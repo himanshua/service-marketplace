@@ -61,7 +61,7 @@ export default function HomeHeroSlider() {
       style={{
         position: "relative",
         width: "100%",
-        minHeight: 280,
+        minHeight: "clamp(320px, 78vw, 460px)",
         height: "100%",
         background:
           "radial-gradient(circle at 20% 20%, rgba(30, 64, 175, 0.32) 0%, rgba(15, 23, 42, 0) 45%), radial-gradient(circle at 80% 80%, rgba(217, 119, 6, 0.24) 0%, rgba(15, 23, 42, 0) 46%), #0f172a",
