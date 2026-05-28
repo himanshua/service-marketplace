@@ -583,31 +583,35 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       }
     }
 
-    notifyEnquiryOnWhatsApp({
-      name: cleanName,
-      phone: cleanPhone,
-      email: cleanEmail,
-      tripType: cleanTripType,
-      vehicle: cleanVehicle,
-      pickup: cleanPickup,
-      drop: displayDrop,
-      date: cleanDate,
-      time: cleanTime,
-      passengers: cleanPassengers,
-      message: cleanMessage,
-      sourceUrl: cleanSourceUrl,
-    }).catch((err) => {
+    let whatsappStatus = { skipped: true, reason: "not attempted" };
+    try {
+      whatsappStatus = await notifyEnquiryOnWhatsApp({
+        name: cleanName,
+        phone: cleanPhone,
+        email: cleanEmail,
+        tripType: cleanTripType,
+        vehicle: cleanVehicle,
+        pickup: cleanPickup,
+        drop: displayDrop,
+        date: cleanDate,
+        time: cleanTime,
+        passengers: cleanPassengers,
+        message: cleanMessage,
+        sourceUrl: cleanSourceUrl,
+      });
+    } catch (err) {
+      whatsappStatus = { sent: false, error: err?.message || "Unknown WhatsApp error" };
       console.error("WhatsApp notification failed", {
         message: err?.message,
       });
-    });
+    }
 
     const responseMessage =
       normalizedType === "psychic"
         ? "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP"
         : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP.";
 
-    return res.json({ message: responseMessage });
+    return res.json({ message: responseMessage, whatsapp: whatsappStatus });
   } catch (err) {
     if (err?.message?.includes("SMTP credentials")) {
       const error = new Error("Email delivery is not configured on the server yet.");
