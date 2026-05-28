@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 
 const HERO_SLIDES = [
   {
-    src: "/images/wiki/patrick_mahomes_brittany_matthews.jpg",
+    src: "/images/wiki/sports_mahomes_brittany_2020.jpg",
     alt: "Patrick Mahomes with Brittany Matthews",
     caption: "Sports: Mahomes and Brittany",
-    objectPosition: "center 24%",
+    objectPosition: "center 28%",
   },
   {
     src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
