@@ -11,11 +11,14 @@ const WHATSAPP_COUNTRIES = [
   { code: "+65", label: "Singapore", flag: "🇸🇬" },
 ];
 
+const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
+
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
   const [step1, setStep1] = useState({ dob: "", tob: "", pob: "", question: "" });
   const [step2, setStep2] = useState({ email: "", whatsapp: "", whatsappCode: "+91" });
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
+  const [step1Submitting, setStep1Submitting] = useState(false);
 
   const step1Summary = useMemo(
     () =>
@@ -48,7 +51,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
   }
 
-  function handleStep1Next(event) {
+  async function handleStep1Next(event) {
     event.preventDefault();
     setError("");
 
@@ -57,8 +60,32 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return;
     }
 
-    sendToChannels("Marriage Reading - Step 1 Details", step1Summary);
-    setStage(2);
+    setStep1Submitting(true);
+    try {
+      const response = await fetch(`${API}/api/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiryType: "psychic",
+          name: "Marriage Step 1 Lead",
+          email: String(contactEmail || "himanshu@aheadterra.com").trim(),
+          message: step1Summary,
+          sourceUrl: typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/",
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data?.message || "Unable to submit details right now. Please try again.");
+        return;
+      }
+
+      setStage(2);
+    } catch (_err) {
+      setError("Unable to submit details right now. Please try again.");
+    } finally {
+      setStep1Submitting(false);
+    }
   }
 
   function handleStep2Next(event) {
@@ -190,6 +217,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
             />
             <button
               type="submit"
+              disabled={step1Submitting}
               style={{
                 gridColumn: "1 / -1",
                 textAlign: "center",
@@ -200,10 +228,11 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 fontSize: 12,
                 padding: "8px 10px",
                 borderRadius: 8,
-                cursor: "pointer",
+                cursor: step1Submitting ? "wait" : "pointer",
+                opacity: step1Submitting ? 0.72 : 1,
               }}
             >
-              Next
+              {step1Submitting ? "Submitting..." : "Next"}
             </button>
           </form>
         </article>
