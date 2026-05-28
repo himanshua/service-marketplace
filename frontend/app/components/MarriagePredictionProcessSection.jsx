@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const WHATSAPP_COUNTRIES = [
   { code: "+91", label: "India", flag: "🇮🇳" },
@@ -13,71 +13,34 @@ const WHATSAPP_COUNTRIES = [
 
 const DOB_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const BIRTH_PLACE_SUGGESTIONS = [
-  "New York, USA",
+const DEFAULT_BIRTH_PLACE_SUGGESTIONS = [
   "New York, New York, USA",
-  "Los Angeles, California, USA",
-  "Chicago, Illinois, USA",
-  "Houston, Texas, USA",
-  "San Francisco, California, USA",
-  "Toronto, Canada",
-  "Vancouver, Canada",
   "London, UK",
-  "Manchester, UK",
-  "Birmingham, UK",
   "Dubai, UAE",
-  "Abu Dhabi, UAE",
-  "Singapore, Singapore",
-  "Sydney, Australia",
-  "Melbourne, Australia",
-  "Perth, Australia",
-  "Auckland, New Zealand",
   "Mumbai, Maharashtra, India",
   "Delhi, India",
-  "Bengaluru, Karnataka, India",
-  "Hyderabad, Telangana, India",
-  "Chennai, Tamil Nadu, India",
-  "Kolkata, West Bengal, India",
-  "Lucknow, Uttar Pradesh, India",
-  "Pune, Maharashtra, India",
-  "Jaipur, Rajasthan, India",
-  "Ahmedabad, Gujarat, India",
-  "Surat, Gujarat, India",
-  "Indore, Madhya Pradesh, India",
-  "Bhopal, Madhya Pradesh, India",
-  "Patna, Bihar, India",
-  "Kanpur, Uttar Pradesh, India",
-  "Nagpur, Maharashtra, India",
-  "Kochi, Kerala, India",
-  "Thiruvananthapuram, Kerala, India",
-  "Doha, Qatar",
-  "Riyadh, Saudi Arabia",
-  "Jeddah, Saudi Arabia",
-  "Paris, France",
-  "Berlin, Germany",
-  "Munich, Germany",
-  "Amsterdam, Netherlands",
-  "Madrid, Spain",
-  "Rome, Italy",
-  "Tokyo, Japan",
-  "Osaka, Japan",
-  "Seoul, South Korea",
-  "Bangkok, Thailand",
-  "Kuala Lumpur, Malaysia",
-  "Jakarta, Indonesia",
-  "Manila, Philippines",
-  "Hong Kong, Hong Kong",
-  "Taipei, Taiwan",
-  "Istanbul, Turkiye",
-  "Moscow, Russia",
-  "Sao Paulo, Brazil",
-  "Rio de Janeiro, Brazil",
-  "Mexico City, Mexico",
-  "Johannesburg, South Africa",
-  "Cape Town, South Africa",
-  "Cairo, Egypt",
-  "Nairobi, Kenya",
+  "Amritsar, Punjab, India",
+  "Chandigarh, India",
+  "Toronto, Canada",
+  "Sydney, Australia",
 ];
+
+function getFormattedPlace(address = {}) {
+  const city =
+    address.city ||
+    address.town ||
+    address.village ||
+    address.municipality ||
+    address.hamlet ||
+    address.suburb ||
+    "";
+  const state = address.state || address.county || address.region || "";
+  const country = address.country || "";
+
+  const parts = [city, state, country].filter(Boolean);
+  const uniqueParts = parts.filter((part, index) => parts.indexOf(part) === index);
+  return uniqueParts.join(", ");
+}
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
@@ -96,6 +59,59 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
   const [step1Submitting, setStep1Submitting] = useState(false);
+  const [placeSuggestions, setPlaceSuggestions] = useState(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
+  const [placeLoading, setPlaceLoading] = useState(false);
+
+  useEffect(() => {
+    const query = step1.pob.trim();
+    if (query.length < 2) {
+      setPlaceSuggestions(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
+      setPlaceLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setPlaceLoading(true);
+      try {
+        const url = new URL("https://nominatim.openstreetmap.org/search");
+        url.searchParams.set("q", query);
+        url.searchParams.set("format", "jsonv2");
+        url.searchParams.set("addressdetails", "1");
+        url.searchParams.set("limit", "10");
+
+        const response = await fetch(url.toString(), {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        });
+
+        if (!response.ok) {
+          throw new Error("Place lookup failed");
+        }
+
+        const data = await response.json();
+        const formatted = (Array.isArray(data) ? data : [])
+          .map((item) => getFormattedPlace(item?.address || {}))
+          .filter(Boolean);
+
+        const unique = [...new Set([query, ...formatted])].slice(0, 12);
+        setPlaceSuggestions(unique.length ? unique : DEFAULT_BIRTH_PLACE_SUGGESTIONS);
+      } catch (_error) {
+        if (!controller.signal.aborted) {
+          setPlaceSuggestions(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setPlaceLoading(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [step1.pob]);
 
   const dobText = useMemo(() => {
     const day = step1.dobDay.trim();
@@ -392,12 +408,13 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, gridColumn: "1 / -1" }}
             />
             <datalist id="birth-place-suggestions">
-              {BIRTH_PLACE_SUGGESTIONS.map((place) => (
+              {placeSuggestions.map((place) => (
                 <option key={place} value={place} />
               ))}
             </datalist>
             <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
-              Place format: City, Country (examples: New York, USA or New York, New York, USA)
+              Place format: City, Country (examples: Amritsar, India or New York, New York, USA)
+              {placeLoading ? " - loading more cities..." : ""}
             </p>
             <textarea
               placeholder="Your marriage question"
