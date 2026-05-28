@@ -72,7 +72,7 @@ export default function HomeHeroSlider() {
 
         return (
           <img
-            key={slide.src}
+            key={`hero-slide-${index}`}
             src={slide.src}
             alt={slide.alt}
             loading={index === 0 ? "eager" : "lazy"}
@@ -84,6 +84,7 @@ export default function HomeHeroSlider() {
               height: "100%",
               objectFit: "contain",
               objectPosition: slide.objectPosition,
+              zIndex: isActive ? 2 : 1,
               opacity: isActive ? 1 : 0,
               transform: isActive ? "scale(1)" : "scale(1.01)",
               transition: "opacity 700ms ease, transform 700ms ease",
