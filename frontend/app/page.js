@@ -1390,7 +1390,7 @@ export default async function Home({ searchParams }) {
             }}
           >
             <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "He said May 2024. I got engaged May 12th. I showed my parents the report and they stopped pushing me into the wrong match." <strong style={{ color: "#fef3c7" }}>- Priya R., Mumbai</strong>
+              "He said May 2024. I got engaged May 12th. I showed my parents the report and they stopped pushing me into the wrong match." <strong style={{ color: "#fef3c7" }}>- Priya R., Mumbai | *****</strong>
             </p>
           </article>
 
@@ -1403,7 +1403,7 @@ export default async function Home({ searchParams }) {
             }}
           >
             <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "Finally understood why past relationships failed. The D9 analysis showed me exactly what to look for in a partner." <strong style={{ color: "#fef3c7" }}>- Sarah K., Dubai</strong>
+              "Finally understood why past relationships failed. The D9 analysis showed me exactly what to look for in a partner." <strong style={{ color: "#fef3c7" }}>- Sarah K., Dubai | *****</strong>
             </p>
           </article>
 
@@ -1416,7 +1416,7 @@ export default async function Home({ searchParams }) {
             }}
           >
             <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "Clear, honest, no sugarcoating. He told me the delay and what to do about it. That's what I needed." <strong style={{ color: "#fef3c7" }}>- Anjali M., London</strong>
+              "Clear, honest, no sugarcoating. He told me the delay and what to do about it. That's what I needed." <strong style={{ color: "#fef3c7" }}>- Anjali M., London | *****</strong>
             </p>
           </article>
         </div>
