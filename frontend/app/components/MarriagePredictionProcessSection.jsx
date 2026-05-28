@@ -11,25 +11,35 @@ const WHATSAPP_COUNTRIES = [
   { code: "+65", label: "Singapore", flag: "🇸🇬" },
 ];
 
+const DOB_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
-  const [step1, setStep1] = useState({ dob: "", tob: "", pob: "", question: "" });
+  const [step1, setStep1] = useState({ dobDay: "", dobMonth: "", dobYear: "", tob: "", pob: "", question: "" });
   const [step2, setStep2] = useState({ email: "", whatsapp: "", whatsappCode: "+91" });
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
   const [step1Submitting, setStep1Submitting] = useState(false);
 
+  const dobText = useMemo(() => {
+    const day = step1.dobDay.trim();
+    const month = step1.dobMonth.trim();
+    const year = step1.dobYear.trim();
+    if (!day || !month || !year) return "";
+    return `${day.padStart(2, "0")} ${month} ${year}`;
+  }, [step1.dobDay, step1.dobMonth, step1.dobYear]);
+
   const step1Summary = useMemo(
     () =>
       [
         "Marriage Step 1 Details",
-        `Date of birth: ${step1.dob || "-"}`,
+        `Date of birth: ${dobText || "-"}`,
         `Time of birth: ${step1.tob || "-"}`,
         `Place of birth: ${step1.pob || "-"}`,
         `Marriage question: ${step1.question || "-"}`,
       ].join("\n"),
-    [step1]
+    [dobText, step1]
   );
 
   function sendToChannels(subject, body) {
@@ -55,8 +65,19 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     event.preventDefault();
     setError("");
 
-    if (!step1.dob.trim() || !step1.tob.trim() || !step1.pob.trim() || !step1.question.trim()) {
+    if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim() || !step1.tob.trim() || !step1.pob.trim() || !step1.question.trim()) {
       setError("Please fill all Step 1 details before clicking Next.");
+      return;
+    }
+
+    const dayNumber = Number(step1.dobDay);
+    const yearNumber = Number(step1.dobYear);
+    if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 31) {
+      setError("Please enter a valid birth day (1-31).");
+      return;
+    }
+    if (!Number.isInteger(yearNumber) || step1.dobYear.trim().length !== 4 || yearNumber < 1900 || yearNumber > 2099) {
+      setError("Please enter a valid 4-digit birth year.");
       return;
     }
 
@@ -187,13 +208,44 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           </p>
 
           <form onSubmit={handleStep1Next} style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-            <input
-              type="text"
-              placeholder="Date of birth (DD/MM/YYYY)"
-              value={step1.dob}
-              onChange={(e) => setStep1((prev) => ({ ...prev, dob: e.target.value }))}
-              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
-            />
+            <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "0.9fr 1.1fr 1fr", gap: 6 }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={2}
+                placeholder="DD"
+                value={step1.dobDay}
+                onChange={(e) => setStep1((prev) => ({ ...prev, dobDay: e.target.value.replace(/\D/g, "") }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                aria-label="Date of birth day"
+              />
+              <select
+                value={step1.dobMonth}
+                onChange={(e) => setStep1((prev) => ({ ...prev, dobMonth: e.target.value }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
+                aria-label="Date of birth month"
+              >
+                <option value="">MMM</option>
+                {DOB_MONTHS.map((month) => (
+                  <option key={month} value={month}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="YYYY"
+                value={step1.dobYear}
+                onChange={(e) => setStep1((prev) => ({ ...prev, dobYear: e.target.value.replace(/\D/g, "") }))}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                aria-label="Date of birth year"
+              />
+            </div>
+            <p style={{ margin: "0 0 2px", color: "#475569", fontSize: 11, gridColumn: "1 / -1" }}>
+              Date of birth format: DD MMM YYYY (example: 12 Jun 1984)
+            </p>
             <input
               type="text"
               placeholder="Time of birth"
