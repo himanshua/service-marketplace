@@ -2,9 +2,18 @@
 
 import { useMemo, useState } from "react";
 
+const WHATSAPP_COUNTRIES = [
+  { code: "+91", label: "India", flag: "🇮🇳" },
+  { code: "+1", label: "USA/Canada", flag: "🇺🇸" },
+  { code: "+44", label: "United Kingdom", flag: "🇬🇧" },
+  { code: "+971", label: "UAE", flag: "🇦🇪" },
+  { code: "+61", label: "Australia", flag: "🇦🇺" },
+  { code: "+65", label: "Singapore", flag: "🇸🇬" },
+];
+
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
   const [step1, setStep1] = useState({ dob: "", tob: "", pob: "", question: "" });
-  const [step2, setStep2] = useState({ email: "", whatsapp: "" });
+  const [step2, setStep2] = useState({ email: "", whatsapp: "", whatsappCode: "+91" });
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
 
@@ -66,7 +75,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       "",
       "Marriage Step 2 Contact Details",
       `Email: ${step2.email.trim()}`,
-      `WhatsApp: ${step2.whatsapp.trim()}`,
+      `WhatsApp: ${step2.whatsappCode} ${step2.whatsapp.trim()}`,
     ].join("\n");
 
     sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
@@ -221,13 +230,26 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   onChange={(e) => setStep2((prev) => ({ ...prev, email: e.target.value }))}
                   style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
                 />
-                <input
-                  type="text"
-                  placeholder="Your WhatsApp number"
-                  value={step2.whatsapp}
-                  onChange={(e) => setStep2((prev) => ({ ...prev, whatsapp: e.target.value }))}
-                  style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
-                />
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(130px, 160px) 1fr", gap: 6 }}>
+                  <select
+                    value={step2.whatsappCode}
+                    onChange={(e) => setStep2((prev) => ({ ...prev, whatsappCode: e.target.value }))}
+                    style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
+                  >
+                    {WHATSAPP_COUNTRIES.map((country) => (
+                      <option key={country.code} value={country.code}>
+                        {country.flag} {country.code}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Your WhatsApp number"
+                    value={step2.whatsapp}
+                    onChange={(e) => setStep2((prev) => ({ ...prev, whatsapp: e.target.value }))}
+                    style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+                  />
+                </div>
                 <button
                   type="submit"
                   style={{
