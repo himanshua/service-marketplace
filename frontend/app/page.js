@@ -1316,7 +1316,7 @@ export default async function Home({ searchParams }) {
             </div>
           </figure>
         </div>
-        <style jsx global>{`
+        <style>{`
           .home-hero-slideshow {
             position: relative;
             width: 100%;
