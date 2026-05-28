@@ -4,16 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 
 const HERO_SLIDES = [
   {
-    src: "/images/wiki/sports_mahomes_brittany_event.jpg",
-    alt: "Patrick Mahomes and Brittany Matthews at an event",
-    caption: "Sports: Mahomes and Brittany",
+    src: "/images/wiki/sports_steffi_agassi_wimbledon.jpg",
+    alt: "Steffi Graf and Andre Agassi at Wimbledon 2009",
+    caption: "Sports: Steffi and Andre",
     objectPosition: "center 20%",
   },
   {
     src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
     alt: "Virat Kohli and Anushka Sharma at a reception",
     caption: "Sports: Virat and Anushka",
-    objectPosition: "center 35%",
+    objectPosition: "center 24%",
   },
   {
     src: "/images/wiki/hollywood_priyanka_nick_oscars_2026.png",
@@ -63,6 +63,7 @@ export default function HomeHeroSlider() {
         width: "100%",
         minHeight: "clamp(320px, 78vw, 460px)",
         height: "100%",
+        overflow: "hidden",
         background:
           "radial-gradient(circle at 20% 20%, rgba(30, 64, 175, 0.32) 0%, rgba(15, 23, 42, 0) 45%), radial-gradient(circle at 80% 80%, rgba(217, 119, 6, 0.24) 0%, rgba(15, 23, 42, 0) 46%), #0f172a",
       }}
@@ -85,6 +86,7 @@ export default function HomeHeroSlider() {
               objectFit: "contain",
               objectPosition: slide.objectPosition,
               zIndex: isActive ? 2 : 1,
+              pointerEvents: "none",
               opacity: isActive ? 1 : 0,
               transform: isActive ? "scale(1)" : "scale(1.01)",
               transition: "opacity 700ms ease, transform 700ms ease",
@@ -107,6 +109,7 @@ export default function HomeHeroSlider() {
           fontWeight: 700,
           letterSpacing: 0.2,
           backdropFilter: "blur(4px)",
+          zIndex: 5,
         }}
       >
         {activeSlide.caption}
@@ -135,6 +138,7 @@ export default function HomeHeroSlider() {
           position: "absolute",
           right: 12,
           bottom: 12,
+          zIndex: 5,
           display: "flex",
           gap: 8,
           padding: "7px 10px",
@@ -176,6 +180,7 @@ function arrowButtonStyle(side) {
     position: "absolute",
     top: "50%",
     [side]: 10,
+    zIndex: 5,
     transform: "translateY(-50%)",
     width: 34,
     height: 34,
