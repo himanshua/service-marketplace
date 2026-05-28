@@ -4,40 +4,40 @@ import { useEffect, useMemo, useState } from "react";
 
 const HERO_SLIDES = [
   {
-    src: "/images/wiki/obama_family_with_kids_2015.jpg",
-    alt: "Obama family with kids",
-    caption: "Obama family",
-    objectPosition: "center 35%",
-  },
-  {
-    src: "/images/wiki/donald_melania_trump_2018.jpg",
-    alt: "Donald and Melania Trump at a formal event",
-    caption: "Donald and Melania",
-    objectPosition: "center 26%",
-  },
-  {
-    src: "/images/wiki/hillary_and_bill_clinton_in_2006.jpg",
-    alt: "Hillary and Bill Clinton together",
-    caption: "Hillary and Bill Clinton",
+    src: "/images/wiki/sports_mahomes_brittany_2020.jpg",
+    alt: "Patrick Mahomes with Brittany Matthews",
+    caption: "Sports: Mahomes and Brittany",
     objectPosition: "center 32%",
   },
   {
-    src: "/images/wiki/reagan_donald_ivana_trump.jpg",
-    alt: "Ronald Reagan with Donald and Ivana Trump",
-    caption: "Reagan with Donald and Ivana",
+    src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
+    alt: "Virat Kohli and Anushka Sharma at a reception",
+    caption: "Sports: Virat and Anushka",
+    objectPosition: "center 35%",
+  },
+  {
+    src: "/images/wiki/hollywood_priyanka_nick_oscars_2026.png",
+    alt: "Priyanka Chopra and Nick Jonas at Oscars",
+    caption: "Hollywood: Priyanka and Nick",
     objectPosition: "center 28%",
   },
   {
-    src: "/images/wiki/family_smiling_together.jpg",
-    alt: "A smiling family sharing a meal together",
-    caption: "Family dinner moment",
-    objectPosition: "center 42%",
+    src: "/images/wiki/hollywood_vicky_katrina_diwali.jpg",
+    alt: "Vicky Kaushal and Katrina Kaif at a Diwali event",
+    caption: "Hollywood: Vicky and Katrina",
+    objectPosition: "center 30%",
   },
   {
-    src: "/images/wiki/wedding_couple.jpg",
-    alt: "A wedding couple celebrating together",
-    caption: "Wedding couple",
-    objectPosition: "center 36%",
+    src: "/images/wiki/politics_kamala_doug_2024.jpg",
+    alt: "Kamala Harris and Doug Emhoff traveling together",
+    caption: "Politics: Kamala and Doug",
+    objectPosition: "center 25%",
+  },
+  {
+    src: "/images/wiki/politics_macron_brigitte_2025.jpg",
+    alt: "Emmanuel and Brigitte Macron in 2025",
+    caption: "Politics: Macron and Brigitte",
+    objectPosition: "center 30%",
   },
 ];
 
