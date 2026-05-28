@@ -1,5 +1,13 @@
 import fetch from "node-fetch";
 
+function firstNonEmptyEnv(...keys) {
+  for (const key of keys) {
+    const value = String(process.env[key] || "").trim();
+    if (value) return value;
+  }
+  return "";
+}
+
 function normalizePhoneToE164India(raw) {
   const digits = String(raw || "").replace(/\D/g, "");
   if (!digits) return null;
@@ -37,9 +45,10 @@ function buildEnquiryWhatsAppText(enquiry) {
 }
 
 async function sendViaTwilio({ toE164, body }) {
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const token = process.env.TWILIO_AUTH_TOKEN;
-  const from = process.env.TWILIO_WHATSAPP_FROM; // e.g. whatsapp:+14155238886 (sandbox) or your WA-enabled number
+  const sid = firstNonEmptyEnv("TWILIO_ACCOUNT_SID", "TWILIO_SID");
+  const token = firstNonEmptyEnv("TWILIO_AUTH_TOKEN", "TWILIO_TOKEN");
+  const fromRaw = firstNonEmptyEnv("TWILIO_WHATSAPP_FROM", "TWILIO_FROM_WHATSAPP", "WHATSAPP_FROM");
+  const from = fromRaw.startsWith("whatsapp:") ? fromRaw : `whatsapp:${fromRaw}`; // supports both +1415.. and whatsapp:+1415..
 
   if (!sid || !token || !from) {
     throw new Error("Twilio WhatsApp is not configured (missing TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_WHATSAPP_FROM).")
@@ -72,8 +81,8 @@ async function sendViaTwilio({ toE164, body }) {
 }
 
 async function sendViaMeta({ toE164, body }) {
-  const token = process.env.META_WA_ACCESS_TOKEN;
-  const phoneNumberId = process.env.META_WA_PHONE_NUMBER_ID;
+  const token = firstNonEmptyEnv("META_WA_ACCESS_TOKEN", "WHATSAPP_CLOUD_API_TOKEN", "META_ACCESS_TOKEN");
+  const phoneNumberId = firstNonEmptyEnv("META_WA_PHONE_NUMBER_ID", "WHATSAPP_PHONE_NUMBER_ID", "META_PHONE_NUMBER_ID");
 
   if (!token || !phoneNumberId) {
     throw new Error("Meta WhatsApp Cloud API is not configured (missing META_WA_ACCESS_TOKEN/META_WA_PHONE_NUMBER_ID).")
@@ -123,18 +132,31 @@ async function sendViaMeta({ toE164, body }) {
  * - META_WA_PHONE_NUMBER_ID
  */
 export async function notifyEnquiryOnWhatsApp(enquiry) {
-  const requestedProvider = (process.env.WHATSAPP_PROVIDER || "").trim().toLowerCase();
-  const hasTwilio = Boolean(
-    process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM
-  );
-  const hasMeta = Boolean(process.env.META_WA_ACCESS_TOKEN && process.env.META_WA_PHONE_NUMBER_ID);
+  const requestedProvider = firstNonEmptyEnv("WHATSAPP_PROVIDER").toLowerCase();
 
-  const provider = requestedProvider || (hasTwilio ? "twilio" : hasMeta ? "meta" : "");
+  const canonicalProvider =
+    requestedProvider === "meta" || requestedProvider === "cloud" || requestedProvider === "whatsapp-cloud" || requestedProvider === "whatsappcloud"
+      ? "meta"
+      : requestedProvider === "twilio" || requestedProvider === "twillio"
+        ? "twilio"
+        : "";
+
+  const hasTwilio = Boolean(
+    firstNonEmptyEnv("TWILIO_ACCOUNT_SID", "TWILIO_SID") &&
+      firstNonEmptyEnv("TWILIO_AUTH_TOKEN", "TWILIO_TOKEN") &&
+      firstNonEmptyEnv("TWILIO_WHATSAPP_FROM", "TWILIO_FROM_WHATSAPP", "WHATSAPP_FROM")
+  );
+  const hasMeta = Boolean(
+    firstNonEmptyEnv("META_WA_ACCESS_TOKEN", "WHATSAPP_CLOUD_API_TOKEN", "META_ACCESS_TOKEN") &&
+      firstNonEmptyEnv("META_WA_PHONE_NUMBER_ID", "WHATSAPP_PHONE_NUMBER_ID", "META_PHONE_NUMBER_ID")
+  );
+
+  const provider = canonicalProvider || (hasTwilio ? "twilio" : hasMeta ? "meta" : "");
   if (!provider) {
     return { skipped: true, reason: "No WhatsApp provider configured" };
   }
 
-  const toRaw = process.env.WHATSAPP_NOTIFY_TO || "9336254564";
+  const toRaw = firstNonEmptyEnv("WHATSAPP_NOTIFY_TO", "WHATSAPP_TO", "OWNER_WHATSAPP", "ADMIN_WHATSAPP_NUMBER") || "9336254564";
   const toE164 = normalizePhoneToE164India(toRaw);
   if (!toE164) return { skipped: true, reason: "Invalid WHATSAPP_NOTIFY_TO" };
 
@@ -146,11 +168,6 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
   }
 
   if (provider === "meta") {
-    await sendViaMeta({ toE164, body });
-    return { sent: true, provider: "meta" };
-  }
-
-  if (provider === "cloud" || provider === "whatsapp-cloud" || provider === "whatsappcloud") {
     await sendViaMeta({ toE164, body });
     return { sent: true, provider: "meta" };
   }
