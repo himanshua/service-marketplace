@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 
 const HERO_SLIDES = [
   {
-    src: "/images/wiki/sports_mahomes_brittany_2020.jpg",
+    src: "/images/wiki/patrick_mahomes_brittany_matthews.jpg",
     alt: "Patrick Mahomes with Brittany Matthews",
     caption: "Sports: Mahomes and Brittany",
-    objectPosition: "center 32%",
+    objectPosition: "center 24%",
   },
   {
     src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
@@ -34,10 +34,10 @@ const HERO_SLIDES = [
     objectPosition: "center 25%",
   },
   {
-    src: "/images/wiki/politics_macron_brigitte_2025.jpg",
+    src: "/images/wiki/politics_macron_brigitte_cropped.jpg",
     alt: "Emmanuel and Brigitte Macron in 2025",
     caption: "Politics: Macron and Brigitte",
-    objectPosition: "center 30%",
+    objectPosition: "center 22%",
   },
 ];
 
