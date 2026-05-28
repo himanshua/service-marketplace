@@ -1287,8 +1287,8 @@ export default async function Home({ searchParams }) {
             }}
           >
             <img
-              src="/images/Himanshu-Tiwari1.jpg"
-              alt="Himanshu Tiwari, Vedic astrology marriage guidance"
+              src="/images/wiki/wedding_couple.jpg"
+              alt="Smiling couple celebrating marriage"
               loading="eager"
               decoding="async"
               style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
