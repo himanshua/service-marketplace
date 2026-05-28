@@ -33,8 +33,8 @@ const CANONICAL_ROUTE_URLS = {
   "/standards": "https://security.aheadterra.com/standards",
   "/privacy": "https://security.aheadterra.com/privacy",
   "/terms": "https://security.aheadterra.com/terms",
-  "/printing-services": "https://others.aheadterra.com/printing-services",
-  "/furniture-services": "https://others.aheadterra.com/furniture-services",
+  "/printing-services": "https://aheadterra.com/printing-services",
+  "/furniture-services": "https://aheadterra.com/furniture-services",
   "/services": "https://others.aheadterra.com/",
 };
 

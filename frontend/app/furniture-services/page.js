@@ -1,10 +1,10 @@
 import { HomeRow } from "../components/HomeRow";
 
-const SITE_URL = "https://others.aheadterra.com/furniture-services";
+const SITE_URL = "https://aheadterra.com/furniture-services";
 const WHATSAPP_URL = "https://wa.me/919336254564";
 
 export const metadata = {
-  metadataBase: new URL("https://others.aheadterra.com"),
+  metadataBase: new URL("https://aheadterra.com"),
   title: "Furniture and Carpentry Services in Lucknow, Delhi, UP and NCR | Terra Enterprises",
   description:
     "Terra Enterprises offers furniture making, custom carpentry, plywood and laminate work, wardrobes, TV units, office counters, and renovation support across Lucknow, Delhi, UP and NCR.",
@@ -50,7 +50,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://others.aheadterra.com/images/carpenter-frame-1.jpg",
+        url: "https://aheadterra.com/images/carpenter-frame-1.jpg",
         width: 1200,
         height: 630,
         alt: "Custom furniture and carpentry by Terra Enterprises",
@@ -62,7 +62,7 @@ export const metadata = {
     title: "Furniture and Carpentry Services in Lucknow and Delhi NCR | Terra Enterprises",
     description:
       "Custom tables, counters, deewan, plywood work, and complete woodwork solutions by Terra Enterprises.",
-    images: ["https://others.aheadterra.com/images/carpenter-frame-1.jpg"],
+    images: ["https://aheadterra.com/images/carpenter-frame-1.jpg"],
     creator: "@aheadterra",
   },
   robots: {

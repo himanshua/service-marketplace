@@ -1,11 +1,11 @@
 import { HomeRow } from "../components/HomeRow";
 import PrintingAdvanceSelector from "./PrintingAdvanceSelector";
 
-const SITE_URL = "https://others.aheadterra.com/printing-services";
+const SITE_URL = "https://aheadterra.com/printing-services";
 const WHATSAPP_URL = "https://wa.me/919336254564";
 
 export const metadata = {
-  metadataBase: new URL("https://others.aheadterra.com"),
+  metadataBase: new URL("https://aheadterra.com"),
   title: "Design, Printing and Plotting in Lucknow, Delhi, UP and NCR | Terra Enterprises",
   description:
     "Terra Enterprises offers design, printing and plotting services across Lucknow, Delhi, UP and NCR: flex banner printing, eco solvent printing, vinyl printing, radium signage, CAD plotting, sticker cutting and custom branding.",
@@ -84,7 +84,7 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://others.aheadterra.com/images/Terra2.png",
+        url: "https://aheadterra.com/images/Terra2.png",
         width: 1200,
         height: 630,
         alt: "Printing and plotting services by Terra Enterprises",
@@ -96,7 +96,7 @@ export const metadata = {
     title: "Design, Printing and Plotting in Lucknow, Delhi and NCR | Terra Enterprises",
     description:
       "Flex, eco solvent, vinyl, radium signage, sticker cutting, and plotting services for Lucknow, Delhi, UP and NCR.",
-    images: ["https://others.aheadterra.com/images/Terra2.png"],
+    images: ["https://aheadterra.com/images/Terra2.png"],
     creator: "@aheadterra",
   },
   robots: {
