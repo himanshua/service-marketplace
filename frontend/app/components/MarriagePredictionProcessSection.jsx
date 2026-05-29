@@ -91,8 +91,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const savedStep1Raw = window.sessionStorage.getItem(STEP1_SESSION_KEY);
-    const savedSubmittedAt = window.sessionStorage.getItem(STEP1_SUBMITTED_AT_KEY);
+    const savedStep1Raw = window.localStorage.getItem(STEP1_SESSION_KEY);
+    const savedSubmittedAt = window.localStorage.getItem(STEP1_SUBMITTED_AT_KEY);
 
     if (savedStep1Raw) {
       try {
@@ -110,7 +110,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     const submittedAtMs = Date.parse(savedSubmittedAt);
     const initialRemaining = COUNTDOWN_WINDOW_MS - (Date.now() - submittedAtMs);
     if (Number.isNaN(submittedAtMs) || initialRemaining <= 0) {
-      window.sessionStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+      window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+      window.localStorage.removeItem(STEP1_SESSION_KEY);
       return;
     }
 
@@ -135,6 +136,21 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [submittedAtIso]);
+
+  useEffect(() => {
+    if (!submittedAtIso || remainingMs > 0) return;
+
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(STEP1_SESSION_KEY);
+      window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+    }
+
+    setSubmittedAtIso("");
+    setStep1Locked(false);
+    if (stage > 1) {
+      setStage(1);
+    }
+  }, [remainingMs, stage, submittedAtIso]);
 
   useEffect(() => {
     const previousStage = previousStageRef.current;
@@ -310,8 +326,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
       const submittedAt = new Date().toISOString();
       if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(STEP1_SESSION_KEY, JSON.stringify(step1));
-        window.sessionStorage.setItem(STEP1_SUBMITTED_AT_KEY, submittedAt);
+        window.localStorage.setItem(STEP1_SESSION_KEY, JSON.stringify(step1));
+        window.localStorage.setItem(STEP1_SUBMITTED_AT_KEY, submittedAt);
       }
 
       setSubmittedAtIso(submittedAt);
@@ -351,6 +367,25 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   }
 
   function handleEditStep1() {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(STEP1_SESSION_KEY);
+      window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+    }
+
+    setSubmittedAtIso("");
+    setRemainingMs(0);
+    setStep1Locked(false);
+    setStage(1);
+  }
+
+  function handleSessionLogout() {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(STEP1_SESSION_KEY);
+      window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+    }
+
+    setSubmittedAtIso("");
+    setRemainingMs(0);
     setStep1Locked(false);
     setStage(1);
   }
@@ -636,6 +671,13 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   Go Back to Step 1
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={handleSessionLogout}
+                style={{ width: "100%", border: "1px solid #b91c1c", background: "#fef2f2", color: "#b91c1c", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer", marginBottom: 8 }}
+              >
+                Log Out Session
+              </button>
               <form onSubmit={handleStep2Next} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
                 <input
                   type="email"
