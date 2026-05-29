@@ -654,6 +654,7 @@ export default async function Home({ searchParams }) {
   const heroWhatsappFollowupHref = buildWaLink(
     "Hi Himanshu, I clicked the Private WhatsApp follow-up link on the homepage marriage reading section. Source: home_hero_whatsapp_followup"
   );
+  const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
   const primaryMarriageCtaText =
@@ -1467,14 +1468,19 @@ export default async function Home({ searchParams }) {
                   >
                     HT
                   </div>
-                  <div style={{ minWidth: 0 }}>
+                  <a
+                    href={heroFiverrProfileHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ minWidth: 0, textDecoration: "none" }}
+                  >
                     <p style={{ margin: 0, color: HOME_THEME.textStrong, fontSize: 14, fontWeight: 700 }}>
                       Himanshu Tiwari
                     </p>
                     <p style={{ margin: "2px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
                       Marriage timing reading
                     </p>
-                  </div>
+                  </a>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   <span style={metaChipStyle}>5.0 rating</span>
