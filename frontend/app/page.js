@@ -1472,8 +1472,8 @@ export default async function Home({ searchParams }) {
                 </div>
               </div>
               <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
-                Private consultation flow, fast turnaround, and a seller-style presentation closer to a standard
-                marketplace listing.
+                Personal guidance, quick turnaround, and a clear reading format built to help you move forward with
+                confidence.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <span style={metaChipStyle}>Delivered in 48 hours</span>

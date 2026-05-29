@@ -61,7 +61,7 @@ export default function HomeHeroSlider() {
       style={{
         position: "relative",
         width: "100%",
-        minHeight: "clamp(320px, 78vw, 460px)",
+        minHeight: "clamp(320px, 48vw, 520px)",
         height: "100%",
         overflow: "hidden",
         background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
@@ -82,7 +82,7 @@ export default function HomeHeroSlider() {
               inset: 0,
               width: "100%",
               height: "100%",
-              objectFit: "contain",
+              objectFit: "cover",
               objectPosition: slide.objectPosition,
               zIndex: isActive ? 2 : 1,
               pointerEvents: "none",
