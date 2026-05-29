@@ -7,37 +7,37 @@ const HERO_SLIDES = [
     src: "/images/wiki/sports_steffi_agassi_wimbledon.jpg",
     alt: "Steffi Graf and Andre Agassi at Wimbledon 2009",
     caption: "Sports: Steffi and Andre",
-    objectPosition: "center 8%",
+    objectPosition: "center 0%",
   },
   {
     src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
     alt: "Virat Kohli and Anushka Sharma at a reception",
     caption: "Sports: Virat and Anushka",
-    objectPosition: "center 5%",
+    objectPosition: "center 0%",
   },
   {
     src: "/images/wiki/hollywood_priyanka_nick_oscars_2026.png",
     alt: "Priyanka Chopra and Nick Jonas at Oscars",
     caption: "Hollywood: Priyanka and Nick",
-    objectPosition: "center 10%",
+    objectPosition: "center 2%",
   },
   {
     src: "/images/wiki/hollywood_vicky_katrina_diwali.jpg",
     alt: "Vicky Kaushal and Katrina Kaif at a Diwali event",
     caption: "Hollywood: Vicky and Katrina",
-    objectPosition: "center 12%",
+    objectPosition: "center 4%",
   },
   {
     src: "/images/wiki/politics_kamala_doug_2024.jpg",
     alt: "Kamala Harris and Doug Emhoff traveling together",
     caption: "Politics: Kamala and Doug",
-    objectPosition: "center 10%",
+    objectPosition: "center 2%",
   },
   {
     src: "/images/wiki/politics_macron_brigitte_cropped.jpg",
     alt: "Emmanuel and Brigitte Macron in 2025",
     caption: "Politics: Macron and Brigitte",
-    objectPosition: "center 10%",
+    objectPosition: "center 2%",
   },
 ];
 

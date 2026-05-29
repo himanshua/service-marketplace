@@ -1439,7 +1439,7 @@ export default async function Home({ searchParams }) {
           <figure
             className="home-hero-visual"
             style={{
-              margin: "-108px 0 0",
+              margin: "-124px 0 0",
               borderRadius: 16,
               overflow: "hidden",
               border: `1px solid ${HOME_THEME.border}`,
@@ -1447,7 +1447,7 @@ export default async function Home({ searchParams }) {
               minHeight: 280,
               background: "#e8f4dc",
               position: "relative",
-              zIndex: 1,
+              zIndex: 3,
             }}
           >
             <HomeHeroSlider />
