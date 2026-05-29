@@ -1439,7 +1439,7 @@ export default async function Home({ searchParams }) {
           <figure
             className="home-hero-visual"
             style={{
-              margin: "-92px 0 0",
+              margin: "-108px 0 0",
               borderRadius: 16,
               overflow: "hidden",
               border: `1px solid ${HOME_THEME.border}`,
