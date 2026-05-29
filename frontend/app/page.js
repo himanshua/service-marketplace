@@ -658,6 +658,8 @@ export default async function Home({ searchParams }) {
     "https://www.fiverr.com/himanshutiwari/predict-your-future-using-vedic-astrology-jyotish?ref_ctx_id=d6a24a5a31a6444aa8674346c18b9cb6&pckg_id=1&source=seller_page";
   const heroDeliveredIn48HoursFiverrHref =
     "https://www.fiverr.com/himanshutiwari/predict-and-forecast-information-about-your-spouse?ref_ctx_id=d6a24a5a31a6444aa8674346c18b9cb6&pckg_id=1&source=seller_page";
+  const heroStructuredReviewFiverrHref =
+    "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=e7a723c1512d4cd99eaeb1dae72cae2d&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
@@ -1518,7 +1520,14 @@ export default async function Home({ searchParams }) {
                 >
                   Delivered in 48 hours
                 </a>
-                <span style={metaChipStyle}>Structured D1 / D9 review</span>
+                <a
+                  href={heroStructuredReviewFiverrHref}
+                  style={{ ...metaChipStyle, textDecoration: "none" }}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Structured D1 / D9 review
+                </a>
                 <a
                   href={heroWhatsappFollowupHref}
                   style={{ ...metaChipStyle, textDecoration: "none" }}
