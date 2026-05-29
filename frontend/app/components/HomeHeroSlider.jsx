@@ -26,6 +26,7 @@ const HERO_SLIDES = [
     alt: "Vicky Kaushal and Katrina Kaif at a Diwali event",
     caption: "Hollywood: Vicky and Katrina",
     objectPosition: "center 4%",
+    desktopObjectPosition: "38% 4%",
   },
   {
     src: "/images/wiki/politics_kamala_doug_2024.jpg",
@@ -38,11 +39,13 @@ const HERO_SLIDES = [
     alt: "Emmanuel and Brigitte Macron in 2025",
     caption: "Politics: Macron and Brigitte",
     objectPosition: "center 2%",
+    desktopObjectPosition: "50% 0%",
   },
 ];
 
 export default function HomeHeroSlider() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   const totalSlides = HERO_SLIDES.length;
 
   useEffect(() => {
@@ -52,6 +55,15 @@ export default function HomeHeroSlider() {
 
     return () => window.clearInterval(timerId);
   }, [totalSlides]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(max-width: 760px)");
+    const syncViewport = () => setIsMobile(mediaQuery.matches);
+    syncViewport();
+
+    mediaQuery.addEventListener("change", syncViewport);
+    return () => mediaQuery.removeEventListener("change", syncViewport);
+  }, []);
 
   const activeSlide = useMemo(() => HERO_SLIDES[activeIndex], [activeIndex]);
 
@@ -83,7 +95,10 @@ export default function HomeHeroSlider() {
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              objectPosition: slide.objectPosition,
+              objectPosition:
+                !isMobile && slide.desktopObjectPosition
+                  ? slide.desktopObjectPosition
+                  : slide.objectPosition,
               zIndex: isActive ? 2 : 1,
               pointerEvents: isActive ? "auto" : "none",
               cursor: isActive ? "zoom-in" : "default",

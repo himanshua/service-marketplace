@@ -694,7 +694,7 @@ export default async function Home({ searchParams }) {
     },
     {
     title: "Vedic Astrology Deep Blueprint Reading",
-      priceUsd: 101,
+      priceUsd: 51,
     bestFor: "Life path, full direction, long-term planning",
       detail: `9 cards\nKP Horary (10 numbers)\nFull D1 to D10 review\nAll 9 transits incl. Rahu/Ketu\n9-number numerology + key karakas\n10-page report + 3 revisions`,
     cta: "Book Vedic Deep Reading",
