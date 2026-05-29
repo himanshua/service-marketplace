@@ -356,6 +356,17 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         return;
       }
 
+      if (!data?.emailSent) {
+        setError("Email notification did not complete. Please try Next again.");
+        return;
+      }
+
+      if (!data?.whatsapp?.sent) {
+        const reason = data?.whatsapp?.error || data?.whatsapp?.reason || "unknown reason";
+        setError(`WhatsApp notification did not send (${reason}). Step 1 is not locked.`);
+        return;
+      }
+
       const submittedAt = new Date().toISOString();
       if (typeof window !== "undefined") {
         window.localStorage.setItem(STEP1_SESSION_KEY, JSON.stringify(step1));

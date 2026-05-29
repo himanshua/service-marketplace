@@ -624,7 +624,11 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         ? "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP"
         : "Thanks! Your enquiry was sent. I will reply on WhatsApp or email ASAP.";
 
-    return res.json({ message: responseMessage, whatsapp: whatsappStatus });
+    return res.json({
+      message: responseMessage,
+      emailSent: true,
+      whatsapp: whatsappStatus,
+    });
   } catch (err) {
     if (err?.message?.includes("SMTP credentials")) {
       const error = new Error("Email delivery is not configured on the server yet.");
