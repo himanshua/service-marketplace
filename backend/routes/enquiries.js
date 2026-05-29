@@ -602,10 +602,20 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         message: cleanMessage,
         sourceUrl: cleanSourceUrl,
       });
+
+      console.info("WhatsApp enquiry notification status", {
+        enquiryType: normalizedType,
+        source: cleanType,
+        name: cleanName,
+        status: whatsappStatus,
+      });
     } catch (err) {
       whatsappStatus = { sent: false, error: err?.message || "Unknown WhatsApp error" };
       console.error("WhatsApp notification failed", {
         message: err?.message,
+        enquiryType: normalizedType,
+        source: cleanType,
+        name: cleanName,
       });
     }
 
