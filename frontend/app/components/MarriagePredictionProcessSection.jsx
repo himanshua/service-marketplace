@@ -107,8 +107,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           .map((item) => getFormattedPlace(item?.address || {}))
           .filter(Boolean);
 
-        const unique = [...new Set([query, ...formatted])].slice(0, 12);
-        setPlaceSuggestions(unique.length ? unique : DEFAULT_BIRTH_PLACE_SUGGESTIONS);
+        const unique = [...new Set(formatted)].slice(0, 12);
+        setPlaceSuggestions(unique.length ? unique : [query, ...DEFAULT_BIRTH_PLACE_SUGGESTIONS].slice(0, 12));
       } catch (_error) {
         if (!controller.signal.aborted) {
           setPlaceSuggestions(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
