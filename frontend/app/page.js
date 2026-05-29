@@ -1421,6 +1421,7 @@ export default async function Home({ searchParams }) {
                 left: 14,
                 right: 14,
                 bottom: 14,
+                zIndex: 10,
                 display: "grid",
                 gap: 8,
                 padding: "12px 14px",
