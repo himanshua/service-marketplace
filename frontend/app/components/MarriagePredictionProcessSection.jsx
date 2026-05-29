@@ -62,6 +62,19 @@ function formatCountdown(remainingMs) {
   return `${hours} hrs ${minutes} minutes left`;
 }
 
+function buildWhatsAppUrl(baseUrl, text) {
+  const safeBase = String(baseUrl || "").trim();
+  if (!safeBase) return "";
+  try {
+    const url = new URL(safeBase);
+    url.searchParams.set("text", text);
+    return url.toString();
+  } catch {
+    const encoded = encodeURIComponent(text);
+    return safeBase.includes("?") ? `${safeBase}&text=${encoded}` : `${safeBase}?text=${encoded}`;
+  }
+}
+
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
   const [step1, setStep1] = useState({
     dobDay: "",
@@ -251,21 +264,23 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   );
 
   function sendToChannels(subject, body) {
+    const wa = buildWhatsAppUrl(whatsappBaseUrl, body);
+    if (wa) {
+      window.location.assign(wa);
+      return;
+    }
+
     const email = String(contactEmail || "").trim();
     if (email) {
       const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      const anchor = document.createElement("a");
-      anchor.href = mailto;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-    }
-
-    const wa = String(whatsappBaseUrl || "").trim();
-    if (wa) {
-      const waUrl = `${wa}${wa.includes("?") ? "&" : "?"}text=${encodeURIComponent(body)}`;
-      window.open(waUrl, "_blank", "noopener,noreferrer");
+      window.setTimeout(() => {
+        const anchor = document.createElement("a");
+        anchor.href = mailto;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+      }, 120);
     }
   }
 

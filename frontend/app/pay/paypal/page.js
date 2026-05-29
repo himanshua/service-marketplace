@@ -10,6 +10,7 @@ const PAYPAL_CLIENT_ID =
     : process.env.NEXT_PUBLIC_PAYPAL_SANDBOX_CLIENT_ID;
 const PAYPAL_CURRENCY = process.env.NEXT_PUBLIC_PAYPAL_CURRENCY || "USD";
 const PAYPAL_ME_BASE = process.env.NEXT_PUBLIC_PAYPAL_ME_URL || "https://www.paypal.com/paypalme/aheadterra";
+const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
 
 const PAYPAL_SDK_URL = PAYPAL_CLIENT_ID
   ? `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=${PAYPAL_CURRENCY}`
@@ -28,6 +29,23 @@ function sanitizePostPayTarget(rawTarget) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return "";
+
+    const envBaseValue = String(ENV_WHATSAPP_BASE_URL || "").trim();
+    if (envBaseValue) {
+      try {
+        const envBase = new URL(envBaseValue);
+        if (
+          envBase.protocol === "https:" &&
+          url.origin === envBase.origin &&
+          url.pathname.startsWith(envBase.pathname)
+        ) {
+          return value;
+        }
+      } catch {
+        // Ignore malformed env URL and continue with static allowlist.
+      }
+    }
+
     const host = url.hostname.toLowerCase();
 
     if (host === "wa.me") {

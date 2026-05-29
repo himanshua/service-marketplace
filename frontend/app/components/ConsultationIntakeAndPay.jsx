@@ -5,9 +5,7 @@ import { useSession } from "next-auth/react";
 
 const DEFAULT_WHATSAPP_BASE_URL = "https://wa.me/919336254564";
 const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
-const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.includes("9336254564")
-  ? ENV_WHATSAPP_BASE_URL
-  : DEFAULT_WHATSAPP_BASE_URL;
+const WHATSAPP_BASE_URL = ENV_WHATSAPP_BASE_URL.trim() || DEFAULT_WHATSAPP_BASE_URL;
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const INTAKE_BIRTH_PREFILL_KEY = "aheadterra.consultation.birthPrefill.v1";
 const LOCATION_SUGGEST_DEBOUNCE_MS = 260;

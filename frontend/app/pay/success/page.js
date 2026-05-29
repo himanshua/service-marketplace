@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
+
 function sanitizePostPayTarget(rawTarget) {
   const value = String(rawTarget || "").trim();
   if (!value) return "";
@@ -9,6 +11,23 @@ function sanitizePostPayTarget(rawTarget) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return "";
+
+    const envBaseValue = String(ENV_WHATSAPP_BASE_URL || "").trim();
+    if (envBaseValue) {
+      try {
+        const envBase = new URL(envBaseValue);
+        if (
+          envBase.protocol === "https:" &&
+          url.origin === envBase.origin &&
+          url.pathname.startsWith(envBase.pathname)
+        ) {
+          return value;
+        }
+      } catch {
+        // Ignore malformed env URL and continue with static allowlist.
+      }
+    }
+
     const host = url.hostname.toLowerCase();
 
     if (host === "wa.me") {

@@ -5,6 +5,7 @@ import { FaPaypal, FaCreditCard } from "react-icons/fa";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const RAZORPAY_KEY_ID = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "";
+const ENV_WHATSAPP_BASE_URL = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
 
 const USD_TO_CURRENCY_FALLBACK = {
   USD: 1,
@@ -84,6 +85,23 @@ function sanitizePostPayTarget(rawTarget) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") return "";
+
+    const envBaseValue = String(ENV_WHATSAPP_BASE_URL || "").trim();
+    if (envBaseValue) {
+      try {
+        const envBase = new URL(envBaseValue);
+        if (
+          envBase.protocol === "https:" &&
+          url.origin === envBase.origin &&
+          url.pathname.startsWith(envBase.pathname)
+        ) {
+          return value;
+        }
+      } catch {
+        // Ignore malformed env URL and continue with static allowlist.
+      }
+    }
+
     const host = url.hostname.toLowerCase();
 
     if (host === "wa.me") {

@@ -645,9 +645,7 @@ export default async function Home({ searchParams }) {
   const usdToCurrencyRates = await getUsdToCurrencyRates();
   const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
-  const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
-    ? envWhatsappBaseUrl
-    : defaultWhatsappBaseUrl;
+  const whatsappBaseUrl = envWhatsappBaseUrl.trim() || defaultWhatsappBaseUrl;
   const buildWaLink = (text) => {
     try {
       const url = new URL(whatsappBaseUrl);
