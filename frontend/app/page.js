@@ -1382,7 +1382,7 @@ export default async function Home({ searchParams }) {
               }}
             >
               <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>
-                True Integration (Philosophy Woven Into Copy)
+                True Integration (Deeper Meaning Woven Into Every Word)
               </h2>
               <div
                 style={{
@@ -1443,7 +1443,7 @@ export default async function Home({ searchParams }) {
               border: `1px solid ${HOME_THEME.border}`,
               boxShadow: HOME_THEME.shadow,
               minHeight: 280,
-              background: "#f8fafc",
+              background: "#e8f4dc",
               position: "relative",
             }}
           >

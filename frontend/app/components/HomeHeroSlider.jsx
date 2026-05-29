@@ -64,7 +64,7 @@ export default function HomeHeroSlider() {
         minHeight: "clamp(320px, 48vw, 520px)",
         height: "100%",
         overflow: "hidden",
-        background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
+        background: "linear-gradient(180deg, #e8f4dc 0%, #dff0d2 100%)",
       }}
     >
       {HERO_SLIDES.map((slide, index) => {
