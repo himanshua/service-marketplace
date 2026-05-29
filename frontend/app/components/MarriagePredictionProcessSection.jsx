@@ -266,25 +266,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     [dobText, timeOfBirthText, step1]
   );
 
-  function sendToChannels(subject, body) {
-    const email = String(contactEmail || "").trim();
-    if (email) {
-      const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      const anchor = document.createElement("a");
-      anchor.href = mailto;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-    }
-
+  function sendToChannels(_subject, body) {
     const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
     if (wa) {
-      // Keep this short: enough for mail client handoff, then force WhatsApp redirect in same tab.
-      window.setTimeout(() => {
-        window.location.assign(wa);
-      }, 220);
+      window.location.assign(wa);
+      return true;
     }
+
+    return false;
   }
 
   async function handleStep1Next(event) {
@@ -329,7 +318,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           enquiryType: "psychic",
-          name: "Marriage Step 1 Lead",
+          source: "home_marriage_step1",
+          name: "Marriage Reading Step 1 Lead",
+          drop: "Marriage Reading Intake (Step 1)",
           email: String(contactEmail || "himanshu@aheadterra.com").trim(),
           message: step1Summary,
           sourceUrl: typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/",
@@ -363,8 +354,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     event.preventDefault();
     setError("");
 
-    if (!step2.email.trim() || !step2.whatsapp.trim()) {
-      setError("Please fill both email and WhatsApp before clicking Next.");
+    if (!step2.whatsapp.trim()) {
+      setError("Please fill WhatsApp before clicking Next.");
       return;
     }
 
@@ -372,11 +363,16 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       step1Summary,
       "",
       "Marriage Step 2 Contact Details",
-      `Email: ${step2.email.trim()}`,
+      `Email: ${step2.email.trim() || "Not provided"}`,
       `WhatsApp: ${step2.whatsappCode} ${step2.whatsapp.trim()}`,
     ].join("\n");
 
-    sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
+    const sent = sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
+    if (!sent) {
+      setError("WhatsApp is not configured right now. Please try again in a moment.");
+      return;
+    }
+
     setStage(3);
   }
 
