@@ -654,9 +654,10 @@ export default async function Home({ searchParams }) {
   const heroWhatsappFollowupHref = buildWaLink(
     "Hi Himanshu, I clicked the Private WhatsApp follow-up link on the homepage marriage reading section. Source: home_hero_whatsapp_followup"
   );
-  const heroDeliveryWhatsappHref = buildWaLink(
-    "Hi Himanshu, I clicked the 48-hour delivery badge on the homepage marriage reading section. Source: home_hero_delivery_badge"
-  );
+  const heroDeliveryFiverrHref =
+    "https://www.fiverr.com/himanshutiwari/predict-your-future-using-vedic-astrology-jyotish?ref_ctx_id=d6a24a5a31a6444aa8674346c18b9cb6&pckg_id=1&source=seller_page";
+  const heroDeliveredIn48HoursFiverrHref =
+    "https://www.fiverr.com/himanshutiwari/predict-and-forecast-information-about-your-spouse?ref_ctx_id=d6a24a5a31a6444aa8674346c18b9cb6&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
@@ -1263,7 +1264,7 @@ export default async function Home({ searchParams }) {
                 Top-rated reader
               </a>
               <a
-                href={heroDeliveryWhatsappHref}
+                href={heroDeliveryFiverrHref}
                 style={{ ...chipStyle, textDecoration: "none" }}
                 target="_blank"
                 rel="noreferrer"
@@ -1509,7 +1510,14 @@ export default async function Home({ searchParams }) {
                 confidence.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <span style={metaChipStyle}>Delivered in 48 hours</span>
+                <a
+                  href={heroDeliveredIn48HoursFiverrHref}
+                  style={{ ...metaChipStyle, textDecoration: "none" }}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Delivered in 48 hours
+                </a>
                 <span style={metaChipStyle}>Structured D1 / D9 review</span>
                 <a
                   href={heroWhatsappFollowupHref}
