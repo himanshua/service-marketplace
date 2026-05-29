@@ -70,6 +70,10 @@ router.post("/webhook", (req, res) => {
 
   if (records.length) {
     for (const record of records) {
+      const party = record.recipient || record.from || "";
+      console.info(
+        `WhatsApp delivery update wamid=${record.wamid || "-"} status=${record.status || "-"} party=${party || "-"} phoneNumberId=${record.metadata?.phoneNumberId || "-"}`
+      );
       console.info("WhatsApp webhook status", record);
     }
   } else {
