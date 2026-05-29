@@ -24,8 +24,24 @@ function parseAmount(rawAmount) {
 function sanitizePostPayTarget(rawTarget) {
   const value = String(rawTarget || "").trim();
   if (!value) return "";
-  if (value.startsWith("https://wa.me/919336254564")) return value;
   if (value === "tel:+919336254564") return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return "";
+    const host = url.hostname.toLowerCase();
+
+    if (host === "wa.me") {
+      const path = url.pathname.replace(/\/+$/, "");
+      if (path === "/919336254564" || path === "/+919336254564") return value;
+    }
+
+    if (host === "api.whatsapp.com" || host === "web.whatsapp.com" || host === "www.whatsapp.com") {
+      const phone = (url.searchParams.get("phone") || "").replace(/\D/g, "");
+      if (phone === "919336254564") return value;
+    }
+  } catch {
+    return "";
+  }
   return "";
 }
 

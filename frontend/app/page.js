@@ -648,7 +648,18 @@ export default async function Home({ searchParams }) {
   const whatsappBaseUrl = envWhatsappBaseUrl.includes("9336254564")
     ? envWhatsappBaseUrl
     : defaultWhatsappBaseUrl;
-  const buildWaLink = (text) => `${whatsappBaseUrl}?text=${encodeURIComponent(text)}`;
+  const buildWaLink = (text) => {
+    try {
+      const url = new URL(whatsappBaseUrl);
+      url.searchParams.set("text", text);
+      return url.toString();
+    } catch {
+      const encoded = encodeURIComponent(text);
+      return whatsappBaseUrl.includes("?")
+        ? `${whatsappBaseUrl}&text=${encoded}`
+        : `${whatsappBaseUrl}?text=${encoded}`;
+    }
+  };
   const stickyWhatsappHref = buildWaLink(
     "Hi, I want to start now and need the best package recommendation. Source: home_sticky_cta"
   );

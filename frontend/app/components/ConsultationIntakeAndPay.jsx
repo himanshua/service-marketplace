@@ -24,6 +24,20 @@ function normalizeClientFallbackLabel(displayName) {
   return `${parts[0]}, ${parts[parts.length - 2]}, ${parts[parts.length - 1]}`;
 }
 
+function buildWhatsAppUrl(baseUrl, text) {
+  const safeBase = String(baseUrl || "").trim() || DEFAULT_WHATSAPP_BASE_URL;
+  try {
+    const url = new URL(safeBase);
+    url.searchParams.set("text", text);
+    return url.toString();
+  } catch {
+    const encoded = encodeURIComponent(text);
+    return safeBase.includes("?")
+      ? `${safeBase}&text=${encoded}`
+      : `${safeBase}?text=${encoded}`;
+  }
+}
+
 export default function ConsultationIntakeAndPay({ offers }) {
   const { data: session } = useSession();
   const [selectedSource, setSelectedSource] = useState(offers?.[0]?.source || "");
@@ -350,9 +364,10 @@ export default function ConsultationIntakeAndPay({ offers }) {
     selectedPackageTitle
   )}&display=${encodeURIComponent(resolvedPriceDisplay)}&currency=${encodeURIComponent(checkoutCurrency)}&name=${encodeURIComponent(fullName || "")}`;
 
-  const whatsappHref = `${WHATSAPP_BASE_URL}?text=${encodeURIComponent(
+  const whatsappHref = buildWhatsAppUrl(
+    WHATSAPP_BASE_URL,
     `Hi, I have filled my consultation details.\n\n${intakeText}`
-  )}`;
+  );
 
   const handlePay = () => {
     const hasBirthDate = Boolean(String(birthDate || "").trim());
