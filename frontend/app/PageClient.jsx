@@ -1135,14 +1135,22 @@ Believe in yourself - success is within your reach!
     Experience accurate psychic readings, astrology insights, and tarot guidance from one of the best online psychics in the USA. Himanshu Tiwari offers Jyotishavidya, astrology, and tarot services to help you find clarity and direction.
   </p>
   {loggedInUser && (
-    <p style={{
-      fontWeight: 800,
-      color: "#1976d2",
-      marginBottom: 18,
-      fontSize: "2rem",
-      letterSpacing: "0.5px"
-    }}>
-      Welcome, {loggedInUser.name || loggedInUser.email}!
+    <p
+      style={{
+        fontWeight: 800,
+        color: "#0b1f16",
+        margin: "0 0 18px",
+        fontSize: "clamp(1.7rem, 3.6vw, 2.6rem)",
+        letterSpacing: "0.2px",
+        padding: "18px 20px",
+        borderRadius: 14,
+        border: "1px solid #b9e7c9",
+        background:
+          "linear-gradient(180deg, rgba(234, 250, 235, 0.98) 0%, rgba(223, 246, 228, 0.98) 100%)",
+        boxShadow: "0 8px 20px rgba(29, 191, 115, 0.14)",
+      }}
+    >
+      Welcome back, {loggedInUser.name || loggedInUser.email}
     </p>
   )}
   <div className="home-btn-row">
