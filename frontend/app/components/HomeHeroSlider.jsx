@@ -64,8 +64,7 @@ export default function HomeHeroSlider() {
         minHeight: "clamp(320px, 78vw, 460px)",
         height: "100%",
         overflow: "hidden",
-        background:
-          "radial-gradient(circle at 20% 20%, rgba(30, 64, 175, 0.32) 0%, rgba(15, 23, 42, 0) 45%), radial-gradient(circle at 80% 80%, rgba(217, 119, 6, 0.24) 0%, rgba(15, 23, 42, 0) 46%), #0f172a",
+        background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
       }}
     >
       {HERO_SLIDES.map((slide, index) => {
@@ -100,9 +99,9 @@ export default function HomeHeroSlider() {
           position: "absolute",
           left: 12,
           bottom: 12,
-          background: "rgba(15, 23, 42, 0.58)",
-          color: "#f8fafc",
-          border: "1px solid rgba(255, 255, 255, 0.26)",
+          background: "rgba(255, 255, 255, 0.92)",
+          color: "#111827",
+          border: "1px solid #dbe1ea",
           borderRadius: 999,
           padding: "6px 10px",
           fontSize: 12,
@@ -121,7 +120,7 @@ export default function HomeHeroSlider() {
         aria-label="Show previous image"
         style={arrowButtonStyle("left")}
       >
-        {"<"}
+        {"‹"}
       </button>
       <button
         type="button"
@@ -129,7 +128,7 @@ export default function HomeHeroSlider() {
         aria-label="Show next image"
         style={arrowButtonStyle("right")}
       >
-        {">"}
+        {"›"}
       </button>
 
       <div
@@ -143,8 +142,8 @@ export default function HomeHeroSlider() {
           gap: 8,
           padding: "7px 10px",
           borderRadius: 999,
-          background: "rgba(15, 23, 42, 0.58)",
-          border: "1px solid rgba(255, 255, 255, 0.24)",
+          background: "rgba(255, 255, 255, 0.92)",
+          border: "1px solid #dbe1ea",
           backdropFilter: "blur(4px)",
         }}
       >
@@ -164,8 +163,8 @@ export default function HomeHeroSlider() {
                 borderRadius: "50%",
                 border: "none",
                 cursor: "pointer",
-                background: isActive ? "#fde68a" : "rgba(255, 255, 255, 0.62)",
-                boxShadow: isActive ? "0 0 0 2px rgba(245, 158, 11, 0.65)" : "none",
+                background: isActive ? "#0f9d58" : "#cbd5e1",
+                boxShadow: isActive ? "0 0 0 2px rgba(15, 157, 88, 0.18)" : "none",
               }}
             />
           );
@@ -185,9 +184,9 @@ function arrowButtonStyle(side) {
     width: 34,
     height: 34,
     borderRadius: "50%",
-    border: "1px solid rgba(255, 255, 255, 0.32)",
-    background: "rgba(15, 23, 42, 0.55)",
-    color: "#f8fafc",
+    border: "1px solid #dbe1ea",
+    background: "rgba(255, 255, 255, 0.94)",
+    color: "#111827",
     cursor: "pointer",
     fontSize: 20,
     lineHeight: 1,

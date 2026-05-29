@@ -22,14 +22,46 @@ const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
 const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
-  pageBg:
-    "radial-gradient(circle at 8% 8%, rgba(255, 232, 194, 0.9) 0%, rgba(255, 232, 194, 0) 35%), radial-gradient(circle at 88% 14%, rgba(196, 236, 255, 0.9) 0%, rgba(196, 236, 255, 0) 36%), linear-gradient(180deg, #fff8ec 0%, #edf5ff 52%, #e7f8f3 100%)",
+  pageBg: "linear-gradient(180deg, #f8fafc 0%, #f3f4f6 100%)",
   surface: "#ffffff",
-  textStrong: "#0b1f3a",
-  textBody: "#2f4968",
-  textMuted: "#5d7492",
-  border: "#c8d8ea",
-  shadow: "0 18px 44px rgba(11, 31, 58, 0.14)",
+  textStrong: "#111827",
+  textBody: "#4b5563",
+  textMuted: "#6b7280",
+  border: "#dbe1ea",
+  shadow: "0 10px 24px rgba(17, 24, 39, 0.08)",
+};
+
+const chipStyle = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  padding: "6px 10px",
+  borderRadius: 999,
+  border: "1px solid #dbe1ea",
+  background: "#fff",
+  color: "#374151",
+  fontSize: 12,
+  fontWeight: 700,
+  lineHeight: 1,
+};
+
+const infoCardStyle = {
+  background: "#f9fafb",
+  border: "1px solid #e5e7eb",
+  borderRadius: 12,
+  padding: "10px 12px",
+};
+
+const metaChipStyle = {
+  display: "inline-flex",
+  alignItems: "center",
+  padding: "7px 10px",
+  borderRadius: 999,
+  border: "1px solid #dbe1ea",
+  background: "#ffffff",
+  color: "#4b5563",
+  fontSize: 12,
+  fontWeight: 600,
 };
 
 const COUNTRY_TO_CURRENCY = {
@@ -1106,14 +1138,14 @@ export default async function Home({ searchParams }) {
         maxWidth: 1560,
         width: "100%",
         margin: "4px auto 20px",
-         padding: "0 12px 110px",
+        padding: "0 12px 110px",
         background: HOME_THEME.pageBg,
-        border: "1px solid rgba(30, 58, 138, 0.2)",
-        borderRadius: 22,
-        boxShadow: "0 22px 54px rgba(11, 31, 58, 0.19)",
+        border: "1px solid rgba(219, 225, 234, 0.9)",
+        borderRadius: 24,
+        boxShadow: "0 16px 42px rgba(17, 24, 39, 0.08)",
         position: "relative",
         overflow: "hidden",
-        fontFamily: "Merriweather, Georgia, Cambria, Times New Roman, serif",
+        fontFamily: "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
       }}
     >
       <ReadingPromoModal
@@ -1135,8 +1167,8 @@ export default async function Home({ searchParams }) {
           height: "30%",
           pointerEvents: "none",
           background:
-            "linear-gradient(180deg, rgba(13, 88, 110, 0.16) 0%, rgba(13, 88, 110, 0.05) 72%, rgba(13, 88, 110, 0) 100%), url('/images/wiki/home_bg_peacock_feathers1.jpg') center top / cover no-repeat",
-          opacity: 0.52,
+            "linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0) 100%), url('/images/wiki/home_bg_peacock_feathers1.jpg') center top / cover no-repeat",
+          opacity: 0.12,
           zIndex: 0,
         }}
       />
@@ -1147,8 +1179,8 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 52% 72%, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0) 42%), linear-gradient(180deg, rgba(15, 118, 110, 0.07) 0%, rgba(14, 116, 144, 0.16) 100%), url('/images/wiki/home_bg_peacock_feathers1.jpg') center 76% / 980px auto no-repeat",
-          opacity: 0.62,
+            "radial-gradient(circle at 52% 72%, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0) 42%), linear-gradient(180deg, rgba(17, 24, 39, 0.02) 0%, rgba(17, 24, 39, 0.04) 100%), url('/images/wiki/home_bg_peacock_feathers1.jpg') center 76% / 980px auto no-repeat",
+          opacity: 0.14,
           zIndex: 0,
         }}
       />
@@ -1159,8 +1191,8 @@ export default async function Home({ searchParams }) {
           inset: 0,
           pointerEvents: "none",
           background:
-            "radial-gradient(circle at 22% 18%, rgba(16, 185, 129, 0.18) 0, rgba(16, 185, 129, 0.18) 7px, rgba(251, 191, 36, 0.2) 8px, rgba(251, 191, 36, 0.2) 12px, transparent 13px), radial-gradient(circle at 79% 21%, rgba(16, 185, 129, 0.14) 0, rgba(16, 185, 129, 0.14) 6px, rgba(251, 191, 36, 0.18) 7px, rgba(251, 191, 36, 0.18) 11px, transparent 12px), repeating-linear-gradient(12deg, rgba(15, 118, 110, 0.1) 0, rgba(15, 118, 110, 0.1) 1px, transparent 1px, transparent 10px)",
-          opacity: 0.2,
+            "radial-gradient(circle at 22% 18%, rgba(16, 185, 129, 0.09) 0, rgba(16, 185, 129, 0.09) 7px, rgba(251, 191, 36, 0.1) 8px, rgba(251, 191, 36, 0.1) 12px, transparent 13px), radial-gradient(circle at 79% 21%, rgba(16, 185, 129, 0.08) 0, rgba(16, 185, 129, 0.08) 6px, rgba(251, 191, 36, 0.08) 7px, rgba(251, 191, 36, 0.08) 11px, transparent 12px), repeating-linear-gradient(12deg, rgba(17, 24, 39, 0.03) 0, rgba(17, 24, 39, 0.03) 1px, transparent 1px, transparent 10px)",
+          opacity: 0.5,
           zIndex: 0,
         }}
       />
@@ -1196,43 +1228,47 @@ export default async function Home({ searchParams }) {
       <section
         className="home-hero"
         style={{
-          margin: "4px 0 12px",
-          padding: "14px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(135deg, rgba(10, 36, 77, 0.94) 0%, rgba(15, 118, 110, 0.9) 54%, rgba(217, 119, 6, 0.86) 100%)",
-          border: "1px solid rgba(255, 255, 255, 0.34)",
-          boxShadow: "0 16px 30px rgba(15, 23, 42, 0.22)",
+          margin: "12px 0 16px",
+          padding: 16,
+          borderRadius: 18,
+          background: "#ffffff",
+          border: `1px solid ${HOME_THEME.border}`,
+          boxShadow: HOME_THEME.shadow,
         }}
       >
         <div
           className="home-hero-grid"
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(0, 1.2fr) minmax(220px, 0.8fr)",
-            gap: 14,
+            gridTemplateColumns: "minmax(0, 1.1fr) minmax(280px, 0.9fr)",
+            gap: 18,
             alignItems: "stretch",
           }}
         >
           <article className="home-hero-copy" style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              <span style={chipStyle}>Top-rated reader</span>
+              <span style={chipStyle}>48-hour delivery</span>
+              <span style={chipStyle}>Private WhatsApp follow-up</span>
+            </div>
             <h1
               style={{
                 margin: "0 0 8px",
-                fontSize: "clamp(22px, 3.2vw, 34px)",
+                fontSize: "clamp(24px, 3vw, 38px)",
                 lineHeight: 1.2,
-                letterSpacing: 0.1,
-                color: "#f8fafc",
-                fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+                letterSpacing: -0.6,
+                color: HOME_THEME.textStrong,
+                fontWeight: 800,
               }}
             >
-              Will You Marry the Right Person? or Wait for another New Year, New Me?
+              Clear Vedic marriage timing with a simple, professional reading
             </h1>
-            <p style={{ margin: "0 0 10px", color: "#e2e8f0", fontSize: 15, lineHeight: 1.6 }}>
-              Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
-              D1/D9 specialized analysis focused on confidence, compatibility, and long-term family stability.
+            <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
+              Get a clean, step-by-step marriage reading with D1/D9 analysis, timing windows, and practical guidance.
+              Designed like a modern service marketplace: clear scope, transparent process, and fast delivery.
             </p>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
               <a
                 href="/?offer=home_offer_marriage_timing#consultation-full-name"
                 className="at-cta-btn at-cta-primary"
@@ -1240,12 +1276,12 @@ export default async function Home({ searchParams }) {
                   display: "inline-flex",
                   justifyContent: "center",
                   textDecoration: "none",
-                  background: "#0f172a",
+                  background: "#0f9d58",
                   color: "#fff",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: "9px 14px",
-                  borderRadius: 10,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  padding: "11px 16px",
+                  borderRadius: 12,
                   flex: "1 1 220px",
                 }}
               >
@@ -1258,12 +1294,13 @@ export default async function Home({ searchParams }) {
                   display: "inline-flex",
                   justifyContent: "center",
                   textDecoration: "none",
-                  background: "#f59e0b",
-                  color: "#fff",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: "9px 14px",
-                  borderRadius: 10,
+                  background: "#ffffff",
+                  color: HOME_THEME.textStrong,
+                  fontWeight: 700,
+                  fontSize: 14,
+                  padding: "11px 16px",
+                  borderRadius: 12,
+                  border: `1px solid ${HOME_THEME.border}`,
                   flex: "1 1 200px",
                 }}
               >
@@ -1275,68 +1312,33 @@ export default async function Home({ searchParams }) {
               className="home-hero-points"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: 8,
+                gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                gap: 12,
               }}
             >
-              <article style={{ background: "rgba(15, 23, 42, 0.45)", border: "1px solid rgba(226, 232, 240, 0.22)", borderRadius: 10, padding: "8px 10px" }}>
-                <h2 style={{ margin: "0 0 4px", color: "#fef3c7", fontSize: 14 }}>The Problem</h2>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 13, lineHeight: 1.5 }}>
-                  You are tired of guessing when you will marry. Family pressure feels heavy. Every failed relationship can make you doubt yourself more.
+              <article style={infoCardStyle}>
+                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>What you get</h2>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
+                  A structured reading with marriage timing, compatibility notes, and next-step guidance you can act on.
                 </p>
               </article>
-              <article style={{ background: "rgba(15, 23, 42, 0.45)", border: "1px solid rgba(226, 232, 240, 0.22)", borderRadius: 10, padding: "8px 10px" }}>
-                <h2 style={{ margin: "0 0 4px", color: "#fef3c7", fontSize: 14 }}>The Idea</h2>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 13, lineHeight: 1.5 }}>
-                  Imagine knowing your marriage timing window. Less anxiety, clear compatibility markers, and confident decisions about your future partner.
+              <article style={infoCardStyle}>
+                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>Delivery style</h2>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
+                  Delivered in a clear, client-friendly format with private communication and a simple follow-up flow.
                 </p>
               </article>
-              <article style={{ background: "rgba(15, 23, 42, 0.45)", border: "1px solid rgba(226, 232, 240, 0.22)", borderRadius: 10, padding: "8px 10px" }}>
-                <h2 style={{ margin: "0 0 4px", color: "#fef3c7", fontSize: 14 }}>The Plan</h2>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 13, lineHeight: 1.5 }}>
-                  Book your reading, then I analyze D1 and D9 with transits, then you get your marriage timeline and action steps within 48 hours.
+              <article style={infoCardStyle}>
+                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>Timeline</h2>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
+                  Submit once, get a locked session, and receive the full reading within 48 hours.
                 </p>
               </article>
             </div>
-
-            <div
-              className="home-hero-integration"
-              style={{
-                marginTop: 10,
-                background: "rgba(15, 23, 42, 0.45)",
-                border: "1px solid rgba(226, 232, 240, 0.22)",
-                borderRadius: 10,
-                padding: "10px 11px",
-              }}
-            >
-              <h2 style={{ margin: "0 0 7px", color: "#fef3c7", fontSize: 14 }}>True Integration (Beyond Marriage Timing)</h2>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                  gap: 7,
-                }}
-              >
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Health:</strong> Reduced stress and better sleep from absolute clarity.</p>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Wellness:</strong> Less anxiety, more confidence, and mental steadiness.</p>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Insights:</strong> Deep Jyotisha analysis to decode hidden life patterns.</p>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Wealth:</strong> Better partner selection supports family finances and stability.</p>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Relationship:</strong> Core focus on timing, compatibility, and long-term fit.</p>
-                <p style={{ margin: 0, color: "#e2e8f0", fontSize: 12, lineHeight: 1.5 }}><strong style={{ color: "#f8fafc" }}>Legacy:</strong> Family decisions that shape generational outcomes.</p>
-              </div>
-              <p
-                style={{
-                  margin: "8px 0 0",
-                  color: "#f8fafc",
-                  fontSize: 12,
-                  lineHeight: 1.55,
-                  borderTop: "1px solid rgba(226, 232, 240, 0.2)",
-                  paddingTop: 8,
-                  fontStyle: "italic",
-                }}
-              >
-                "This reading does not just tell you when you will marry. It shows compatibility patterns that protect your emotional health, timing windows that align with your life path, and partner traits that build lasting family security."
-              </p>
+            <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <span style={metaChipStyle}>5,000+ chart readings</span>
+              <span style={metaChipStyle}>Clear D1 / D9 review</span>
+              <span style={metaChipStyle}>WhatsApp support included</span>
             </div>
           </article>
 
@@ -1344,12 +1346,12 @@ export default async function Home({ searchParams }) {
             className="home-hero-visual"
             style={{
               margin: 0,
-              borderRadius: 12,
+              borderRadius: 16,
               overflow: "hidden",
-              border: "1px solid rgba(255, 255, 255, 0.3)",
-              boxShadow: "0 10px 24px rgba(15, 23, 42, 0.24)",
+              border: `1px solid ${HOME_THEME.border}`,
+              boxShadow: HOME_THEME.shadow,
               minHeight: 280,
-              background: "#0f172a",
+              background: "#f8fafc",
               position: "relative",
             }}
           >
