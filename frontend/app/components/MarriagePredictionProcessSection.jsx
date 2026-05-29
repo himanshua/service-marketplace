@@ -76,6 +76,9 @@ function buildWhatsAppUrl(baseUrl, text) {
 }
 
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
+  const resolvedWhatsappBaseUrl = String(
+    whatsappBaseUrl || process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564"
+  ).trim();
   const [step1, setStep1] = useState({
     dobDay: "",
     dobMonth: "",
@@ -264,23 +267,23 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   );
 
   function sendToChannels(subject, body) {
-    const wa = buildWhatsAppUrl(whatsappBaseUrl, body);
-    if (wa) {
-      window.location.assign(wa);
-      return;
-    }
-
     const email = String(contactEmail || "").trim();
     if (email) {
       const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const anchor = document.createElement("a");
+      anchor.href = mailto;
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    }
+
+    const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
+    if (wa) {
+      // Keep this short: enough for mail client handoff, then force WhatsApp redirect in same tab.
       window.setTimeout(() => {
-        const anchor = document.createElement("a");
-        anchor.href = mailto;
-        anchor.style.display = "none";
-        document.body.appendChild(anchor);
-        anchor.click();
-        document.body.removeChild(anchor);
-      }, 120);
+        window.location.assign(wa);
+      }, 220);
     }
   }
 
