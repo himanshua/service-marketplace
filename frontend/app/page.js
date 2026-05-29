@@ -654,6 +654,9 @@ export default async function Home({ searchParams }) {
   const heroWhatsappFollowupHref = buildWaLink(
     "Hi Himanshu, I clicked the Private WhatsApp follow-up link on the homepage marriage reading section. Source: home_hero_whatsapp_followup"
   );
+  const heroDeliveryWhatsappHref = buildWaLink(
+    "Hi Himanshu, I clicked the 48-hour delivery badge on the homepage marriage reading section. Source: home_hero_delivery_badge"
+  );
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
@@ -1251,8 +1254,22 @@ export default async function Home({ searchParams }) {
         >
           <article className="home-hero-copy" style={{ minWidth: 0 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              <span style={chipStyle}>Top-rated reader</span>
-              <span style={chipStyle}>48-hour delivery</span>
+              <a
+                href={heroFiverrProfileHref}
+                style={{ ...chipStyle, textDecoration: "none" }}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Top-rated reader
+              </a>
+              <a
+                href={heroDeliveryWhatsappHref}
+                style={{ ...chipStyle, textDecoration: "none" }}
+                target="_blank"
+                rel="noreferrer"
+              >
+                48-hour delivery
+              </a>
               <a
                 href={heroWhatsappFollowupHref}
                 style={{ ...chipStyle, textDecoration: "none" }}
