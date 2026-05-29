@@ -56,6 +56,7 @@ export default function HeroWelcomeChip() {
 
   return (
     <div
+      className="hero-welcome-chip"
       style={{
         display: "flex",
         alignItems: "center",

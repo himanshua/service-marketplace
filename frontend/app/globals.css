@@ -269,6 +269,25 @@ html, body {
   .home-hero-visual {
     min-height: 220px !important;
   }
+
+  .home-hero-welcome-row {
+    margin-bottom: 0 !important;
+  }
+
+  .hero-welcome-chip {
+    min-height: 82px !important;
+    padding: 0 16px !important;
+    font-size: clamp(24px, 7vw, 32px) !important;
+    border-radius: 12px !important;
+  }
+
+  .hero-seller-card {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 10px 10px 0 !important;
+  }
 }
 
 @media (max-width: 700px) {

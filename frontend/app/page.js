@@ -1256,7 +1256,7 @@ export default async function Home({ searchParams }) {
             alignItems: "stretch",
           }}
         >
-          <div style={{ gridColumn: "1 / -1", marginBottom: "-92px", position: "relative", zIndex: 0 }}>
+          <div className="home-hero-welcome-row" style={{ gridColumn: "1 / -1", marginBottom: "-92px", position: "relative", zIndex: 0 }}>
             <HeroWelcomeChip />
           </div>
           <article className="home-hero-copy" style={{ minWidth: 0, position: "relative", zIndex: 1 }}>
@@ -1452,6 +1452,7 @@ export default async function Home({ searchParams }) {
           >
             <HomeHeroSlider />
             <figcaption
+              className="hero-seller-card"
               style={{
                 position: "absolute",
                 left: 14,
