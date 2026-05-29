@@ -81,8 +81,21 @@ async function sendViaTwilio({ toE164, body }) {
 }
 
 async function sendViaMeta({ toE164, body }) {
-  const token = firstNonEmptyEnv("META_WA_ACCESS_TOKEN", "WHATSAPP_CLOUD_API_TOKEN", "META_ACCESS_TOKEN");
-  const phoneNumberId = firstNonEmptyEnv("META_WA_PHONE_NUMBER_ID", "WHATSAPP_PHONE_NUMBER_ID", "META_PHONE_NUMBER_ID");
+  const token = firstNonEmptyEnv(
+    "META_WA_ACCESS_TOKEN",
+    "WHATSAPP_CLOUD_API_TOKEN",
+    "META_ACCESS_TOKEN",
+    "WHATSAPP_PERMANENT_TOKEN",
+    "WHATSAPP_TOKEN",
+    "FB_WHATSAPP_TOKEN"
+  );
+  const phoneNumberId = firstNonEmptyEnv(
+    "META_WA_PHONE_NUMBER_ID",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "META_PHONE_NUMBER_ID",
+    "WHATSAPP_BUSINESS_PHONE_NUMBER_ID",
+    "FB_WHATSAPP_PHONE_NUMBER_ID"
+  );
 
   if (!token || !phoneNumberId) {
     throw new Error("Meta WhatsApp Cloud API is not configured (missing META_WA_ACCESS_TOKEN/META_WA_PHONE_NUMBER_ID).")
@@ -135,7 +148,12 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
   const requestedProvider = firstNonEmptyEnv("WHATSAPP_PROVIDER").toLowerCase();
 
   const canonicalProvider =
-    requestedProvider === "meta" || requestedProvider === "cloud" || requestedProvider === "whatsapp-cloud" || requestedProvider === "whatsappcloud"
+    requestedProvider === "meta" ||
+    requestedProvider === "facebook" ||
+    requestedProvider === "fb" ||
+    requestedProvider === "cloud" ||
+    requestedProvider === "whatsapp-cloud" ||
+    requestedProvider === "whatsappcloud"
       ? "meta"
       : requestedProvider === "twilio" || requestedProvider === "twillio"
         ? "twilio"
@@ -147,11 +165,24 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
       firstNonEmptyEnv("TWILIO_WHATSAPP_FROM", "TWILIO_FROM_WHATSAPP", "WHATSAPP_FROM")
   );
   const hasMeta = Boolean(
-    firstNonEmptyEnv("META_WA_ACCESS_TOKEN", "WHATSAPP_CLOUD_API_TOKEN", "META_ACCESS_TOKEN") &&
-      firstNonEmptyEnv("META_WA_PHONE_NUMBER_ID", "WHATSAPP_PHONE_NUMBER_ID", "META_PHONE_NUMBER_ID")
+    firstNonEmptyEnv(
+      "META_WA_ACCESS_TOKEN",
+      "WHATSAPP_CLOUD_API_TOKEN",
+      "META_ACCESS_TOKEN",
+      "WHATSAPP_PERMANENT_TOKEN",
+      "WHATSAPP_TOKEN",
+      "FB_WHATSAPP_TOKEN"
+    ) &&
+      firstNonEmptyEnv(
+        "META_WA_PHONE_NUMBER_ID",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "META_PHONE_NUMBER_ID",
+        "WHATSAPP_BUSINESS_PHONE_NUMBER_ID",
+        "FB_WHATSAPP_PHONE_NUMBER_ID"
+      )
   );
 
-  const provider = canonicalProvider || (hasTwilio ? "twilio" : hasMeta ? "meta" : "");
+  const provider = canonicalProvider || (hasMeta ? "meta" : hasTwilio ? "twilio" : "");
   if (!provider) {
     return { skipped: true, reason: "No WhatsApp provider configured" };
   }
@@ -162,14 +193,35 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
 
   const body = buildEnquiryWhatsAppText(enquiry);
 
-  if (provider === "twilio") {
-    await sendViaTwilio({ toE164, body });
-    return { sent: true, provider: "twilio" };
-  }
+  const trySend = async (candidate) => {
+    if (candidate === "twilio") {
+      await sendViaTwilio({ toE164, body });
+      return { sent: true, provider: "twilio" };
+    }
+    if (candidate === "meta") {
+      await sendViaMeta({ toE164, body });
+      return { sent: true, provider: "meta" };
+    }
+    return { skipped: true, reason: `Unknown provider: ${candidate}` };
+  };
 
-  if (provider === "meta") {
-    await sendViaMeta({ toE164, body });
-    return { sent: true, provider: "meta" };
+  try {
+    return await trySend(provider);
+  } catch (primaryError) {
+    const fallback = provider === "meta" ? (hasTwilio ? "twilio" : "") : hasMeta ? "meta" : "";
+    if (!fallback) {
+      throw primaryError;
+    }
+
+    try {
+      const fallbackResult = await trySend(fallback);
+      return {
+        ...fallbackResult,
+        fallbackFrom: provider,
+      };
+    } catch {
+      throw primaryError;
+    }
   }
 
   return { skipped: true, reason: `Unknown provider: ${provider}` };
