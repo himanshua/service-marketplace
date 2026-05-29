@@ -8,6 +8,9 @@ const DOB_DAYS = Array.from({ length: 31 }, (_, index) => String(index + 1).padS
 const DOB_YEARS = Array.from({ length: 2100 - 1900 }, (_, index) => String(1900 + index));
 const TOB_HOURS = Array.from({ length: 25 }, (_, index) => String(index).padStart(2, "0"));
 const TOB_MINUTES = Array.from({ length: 61 }, (_, index) => String(index).padStart(2, "0"));
+const COUNTDOWN_WINDOW_MS = 48 * 60 * 60 * 1000;
+const STEP1_SESSION_KEY = "marriageStep1Form";
+const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 
 const DEFAULT_BIRTH_PLACE_SUGGESTIONS = [
   "New York, New York, USA",
@@ -49,6 +52,16 @@ function countryCodeToFlag(iso2) {
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
+function formatCountdown(remainingMs) {
+  const safeMs = Math.max(0, remainingMs || 0);
+  const totalMinutes = Math.floor(safeMs / (60 * 1000));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  if (hours <= 0) return `${minutes} minutes left`;
+  return `${hours} hrs ${minutes} minutes left`;
+}
+
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
   const [step1, setStep1] = useState({
     dobDay: "",
@@ -66,13 +79,79 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [step1Submitting, setStep1Submitting] = useState(false);
   const [placeSuggestions, setPlaceSuggestions] = useState(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
   const [placeLoading, setPlaceLoading] = useState(false);
+  const [step1Locked, setStep1Locked] = useState(false);
+  const [submittedAtIso, setSubmittedAtIso] = useState("");
+  const [remainingMs, setRemainingMs] = useState(0);
+  const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
+  const previousStageRef = useRef(1);
+
+  const isStep1Locked = step1Locked && stage >= 2;
 
   useEffect(() => {
-    if (stage < 2 || !step2SectionRef.current) return;
+    if (typeof window === "undefined") return;
 
-    step2SectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    step2SectionRef.current.focus({ preventScroll: true });
+    const savedStep1Raw = window.sessionStorage.getItem(STEP1_SESSION_KEY);
+    const savedSubmittedAt = window.sessionStorage.getItem(STEP1_SUBMITTED_AT_KEY);
+
+    if (savedStep1Raw) {
+      try {
+        const parsed = JSON.parse(savedStep1Raw);
+        if (parsed && typeof parsed === "object") {
+          setStep1((prev) => ({ ...prev, ...parsed }));
+        }
+      } catch (_error) {
+        // Ignore invalid cached data
+      }
+    }
+
+    if (!savedSubmittedAt) return;
+
+    const submittedAtMs = Date.parse(savedSubmittedAt);
+    const initialRemaining = COUNTDOWN_WINDOW_MS - (Date.now() - submittedAtMs);
+    if (Number.isNaN(submittedAtMs) || initialRemaining <= 0) {
+      window.sessionStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+      return;
+    }
+
+    setSubmittedAtIso(savedSubmittedAt);
+    setRemainingMs(initialRemaining);
+    setStep1Locked(true);
+    setStage(2);
+  }, []);
+
+  useEffect(() => {
+    if (!submittedAtIso) return;
+
+    const submittedAtMs = Date.parse(submittedAtIso);
+    if (Number.isNaN(submittedAtMs)) return;
+
+    const tick = () => {
+      const nextRemaining = COUNTDOWN_WINDOW_MS - (Date.now() - submittedAtMs);
+      setRemainingMs(Math.max(0, nextRemaining));
+    };
+
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [submittedAtIso]);
+
+  useEffect(() => {
+    const previousStage = previousStageRef.current;
+    previousStageRef.current = stage;
+
+    if (previousStage === stage) return;
+
+    if (stage >= 2 && step2SectionRef.current) {
+      step2SectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      step2SectionRef.current.focus({ preventScroll: true });
+      return;
+    }
+
+    if (stage === 1 && step1SectionRef.current) {
+      step1SectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      step1SectionRef.current.focus({ preventScroll: true });
+    }
   }, [stage]);
 
   useEffect(() => {
@@ -229,6 +308,15 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         return;
       }
 
+      const submittedAt = new Date().toISOString();
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(STEP1_SESSION_KEY, JSON.stringify(step1));
+        window.sessionStorage.setItem(STEP1_SUBMITTED_AT_KEY, submittedAt);
+      }
+
+      setSubmittedAtIso(submittedAt);
+      setRemainingMs(COUNTDOWN_WINDOW_MS);
+      setStep1Locked(true);
       setStage(2);
     } catch (_err) {
       setError("Unable to submit details right now. Please try again.");
@@ -256,6 +344,15 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
     sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
     setStage(3);
+  }
+
+  function handleGoBackToStep1() {
+    setStage(1);
+  }
+
+  function handleEditStep1() {
+    setStep1Locked(false);
+    setStage(1);
   }
 
   return (
@@ -327,7 +424,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         }}
       >
         <article
-          ref={step2SectionRef}
+          ref={step1SectionRef}
           tabIndex={-1}
           style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}
         >
@@ -344,6 +441,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               <select
                 value={step1.dobDay}
                 onChange={(e) => setStep1((prev) => ({ ...prev, dobDay: e.target.value }))}
+                disabled={isStep1Locked}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Date of birth day"
               >
@@ -357,6 +455,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               <select
                 value={step1.dobMonth}
                 onChange={(e) => setStep1((prev) => ({ ...prev, dobMonth: e.target.value }))}
+                disabled={isStep1Locked}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Date of birth month"
               >
@@ -370,6 +469,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               <select
                 value={step1.dobYear}
                 onChange={(e) => setStep1((prev) => ({ ...prev, dobYear: e.target.value }))}
+                disabled={isStep1Locked}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Date of birth year"
               >
@@ -395,6 +495,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               <select
                 value={step1.tobHour}
                 onChange={(e) => setStep1((prev) => ({ ...prev, tobHour: e.target.value }))}
+                disabled={isStep1Locked}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Birth hour"
               >
@@ -408,6 +509,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               <select
                 value={step1.tobMinute}
                 onChange={(e) => setStep1((prev) => ({ ...prev, tobMinute: e.target.value }))}
+                disabled={isStep1Locked}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Birth minute"
               >
@@ -426,6 +528,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                     tobMode: e.target.value,
                   }))
                 }
+                disabled={isStep1Locked}
                 style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
                 aria-label="Time format"
               >
@@ -442,6 +545,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               placeholder="Place of birth (City, Country)"
               value={step1.pob}
               onChange={(e) => setStep1((prev) => ({ ...prev, pob: e.target.value }))}
+              disabled={isStep1Locked}
               list="birth-place-suggestions"
               autoComplete="address-level2"
               style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, gridColumn: "1 / -1" }}
@@ -460,11 +564,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               rows={2}
               value={step1.question}
               onChange={(e) => setStep1((prev) => ({ ...prev, question: e.target.value }))}
+              disabled={isStep1Locked}
               style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, resize: "vertical", gridColumn: "1 / -1", fontFamily: "inherit" }}
             />
             <button
               type="submit"
-              disabled={step1Submitting}
+              disabled={step1Submitting || isStep1Locked}
               style={{
                 gridColumn: "1 / -1",
                 textAlign: "center",
@@ -475,16 +580,21 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 fontSize: 12,
                 padding: "8px 10px",
                 borderRadius: 8,
-                cursor: step1Submitting ? "wait" : "pointer",
-                opacity: step1Submitting ? 0.72 : 1,
+                cursor: step1Submitting || isStep1Locked ? "not-allowed" : "pointer",
+                opacity: step1Submitting || isStep1Locked ? 0.72 : 1,
               }}
             >
-              {step1Submitting ? "Submitting..." : "Next"}
+              {step1Submitting ? "Submitting..." : isStep1Locked ? "Step 1 Submitted" : "Next"}
             </button>
+            {isStep1Locked && (
+              <p style={{ margin: 0, color: "#0f766e", fontSize: 11, gridColumn: "1 / -1", fontWeight: 700 }}>
+                Step 1 is locked for analysis. Use Edit in Step 2 to update details.
+              </p>
+            )}
           </form>
         </article>
 
-        <article style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
+        <article ref={step2SectionRef} tabIndex={-1} style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
           <h3 style={{ margin: "0 0 5px", fontSize: 15, color: "#0b1f3a" }}>Step 2: Deep Analysis</h3>
           <p style={{ margin: "0 0 6px", color: "#2f4968", fontSize: 13, lineHeight: 1.5 }}>
             D1/D9 divisional charts + 7th house transits + Dasha periods.
@@ -495,9 +605,37 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
           {stage >= 2 && (
             <>
+              <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
+                <p style={{ margin: 0, color: "#1e3a8a", fontSize: 12, fontWeight: 700 }}>
+                  Session timer: {formatCountdown(remainingMs)}
+                </p>
+              </div>
               <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
                 Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
               </p>
+              <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#f1f5f9", border: "1px solid #cbd5e1" }}>
+                <p style={{ margin: "0 0 4px", color: "#0b1f3a", fontSize: 12, fontWeight: 800 }}>Your submitted Step 1 details</p>
+                <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Date of birth: {dobText || "-"}</p>
+                <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Time of birth: {timeOfBirthText || "-"}</p>
+                <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Place of birth: {step1.pob || "-"}</p>
+                <p style={{ margin: 0, color: "#334155", fontSize: 12 }}>Marriage question(s): {step1.question || "-"}</p>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
+                <button
+                  type="button"
+                  onClick={handleEditStep1}
+                  style={{ border: "1px solid #0f766e", background: "#ecfeff", color: "#0f766e", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
+                >
+                  Edit Step 1
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoBackToStep1}
+                  style={{ border: "1px solid #1d4ed8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
+                >
+                  Go Back to Step 1
+                </button>
+              </div>
               <form onSubmit={handleStep2Next} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
                 <input
                   type="email"
