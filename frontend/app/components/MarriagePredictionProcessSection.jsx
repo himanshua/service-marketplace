@@ -63,10 +63,25 @@ function formatCountdown(remainingMs) {
 }
 
 function buildWhatsAppUrl(baseUrl, text) {
-  const safeBase = String(baseUrl || "").trim();
+  let safeBase = String(baseUrl || "").trim();
   if (!safeBase) return "";
+
+  if (/^(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\//i.test(safeBase)) {
+    safeBase = `https://${safeBase}`;
+  }
+
+  // Token-based links like wa.me/message/<token> should be used as-is.
+  if (/wa\.me\/message\//i.test(safeBase)) {
+    return safeBase;
+  }
+
   try {
     const url = new URL(safeBase);
+
+    if (url.protocol === "whatsapp:") {
+      return safeBase;
+    }
+
     url.searchParams.set("text", text);
     return url.toString();
   } catch {
@@ -268,9 +283,17 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
   function sendToChannels(_subject, body) {
     const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
-    if (wa) {
-      window.location.assign(wa);
-      return true;
+    if (wa && /^(https?:|whatsapp:)/i.test(wa)) {
+      try {
+        // Validate final target to avoid silent failures on malformed env values.
+        if (!/^whatsapp:/i.test(wa)) {
+          new URL(wa);
+        }
+        window.location.assign(wa);
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     return false;
@@ -363,13 +386,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       step1Summary,
       "",
       "Marriage Step 2 Contact Details",
-      `Email: ${step2.email.trim() || "Not provided"}`,
       `WhatsApp: ${step2.whatsappCode} ${step2.whatsapp.trim()}`,
     ].join("\n");
 
     const sent = sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
     if (!sent) {
-      setError("WhatsApp is not configured right now. Please try again in a moment.");
+      setError("WhatsApp URL is invalid or missing. Please check NEXT_PUBLIC_WHATSAPP_URL.");
       return;
     }
 

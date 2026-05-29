@@ -83,6 +83,9 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const cleanBudget = String(budget || "").trim();
     const cleanTimeline = String(timeline || "").trim();
     const cleanSourceUrl = String(sourceUrl || "").trim();
+    const isMarriageStep1Source =
+      cleanType === "home_marriage_step1" ||
+      cleanSourceUrl.includes("#consultation-full-name");
 
     // Normalize "Service: XNew text" -> "Service: X\n\nNew text"
     const webdevRequirement = cleanMessage.replace(
@@ -456,7 +459,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
 
     await mailer.sendMail(mailPayload);
 
-    if (cleanEmail) {
+    if (cleanEmail && !isMarriageStep1Source) {
       const isHotelConfirmation = normalizedType === "hotel";
       const isPsychicConfirmation = normalizedType === "psychic";
       const isWebDevConfirmation = normalizedType === "webdev";
