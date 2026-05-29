@@ -7,6 +7,7 @@ import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
 import HomeHeroSlider from "./components/HomeHeroSlider";
+import HeroWelcomeChip from "./components/HeroWelcomeChip";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
 import { shareItems } from "./share/data";
@@ -1257,6 +1258,7 @@ export default async function Home({ searchParams }) {
         >
           <article className="home-hero-copy" style={{ minWidth: 0 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              <HeroWelcomeChip />
               <a
                 href={heroFiverrProfileHref}
                 style={{ ...chipStyle, textDecoration: "none" }}
