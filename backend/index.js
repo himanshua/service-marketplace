@@ -15,6 +15,7 @@ import enquiriesRoutes from "./routes/enquiries.js";
 import paypalConsultationRoutes from "./routes/paypalConsultation.js";
 import cabLocationRoutes from "./routes/cabLocation.js";
 import razorpayRoutes from "./routes/razorpay.js";
+import whatsappWebhookRoutes from "./routes/whatsappWebhook.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -129,6 +130,9 @@ console.log('Enquiries routes mounted at /api/enquiries');
 
 app.use('/api/cab-location', cabLocationRoutes);
 console.log('Cab location routes mounted at /api/cab-location');
+
+app.use('/api/whatsapp', whatsappWebhookRoutes);
+console.log('WhatsApp webhook routes mounted at /api/whatsapp');
 
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({
