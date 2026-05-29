@@ -171,8 +171,19 @@ function readStaticAppRoutes() {
 }
 
 function resolveUrl(pathname, baseOrigin) {
-  if (CANONICAL_ROUTE_URLS[pathname]) return CANONICAL_ROUTE_URLS[pathname];
-  return `${baseOrigin}${pathname}`;
+  const mapped = CANONICAL_ROUTE_URLS[pathname];
+  if (!mapped) return `${baseOrigin}${pathname}`;
+
+  try {
+    const mappedOrigin = new URL(mapped).origin;
+    // Keep sitemap URLs on the current site origin for broader same-property discovery.
+    if (mappedOrigin !== baseOrigin) {
+      return `${baseOrigin}${pathname}`;
+    }
+    return mapped;
+  } catch (_error) {
+    return `${baseOrigin}${pathname}`;
+  }
 }
 
 function toAbsoluteImageUrl(imagePath, pageUrl) {
