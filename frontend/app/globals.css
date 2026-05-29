@@ -267,9 +267,11 @@ html, body {
   }
 
   .home-hero-visual {
-    min-height: 220px !important;
+    min-height: auto !important;
     margin-top: 0 !important;
-    overflow: visible !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
 
   .home-hero-welcome-row {
@@ -292,6 +294,8 @@ html, body {
     right: auto !important;
     bottom: auto !important;
     margin: 10px 10px 0 !important;
+    width: auto !important;
+    box-sizing: border-box !important;
     background: #ffffff !important;
     border: 1px solid #dbe1ea !important;
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14) !important;
@@ -301,7 +305,8 @@ html, body {
 
 @media (max-width: 1024px) {
   .home-hero-visual {
-    overflow: visible !important;
+    margin-top: 0 !important;
+    overflow: hidden !important;
   }
 
   .hero-seller-card {
@@ -314,6 +319,12 @@ html, body {
     border: 1px solid #dbe1ea !important;
     box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14) !important;
     backdrop-filter: none !important;
+  }
+}
+
+@media (min-width: 1025px) {
+  .home-hero-visual {
+    margin-top: -124px !important;
   }
 }
 
