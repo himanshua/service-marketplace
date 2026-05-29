@@ -265,12 +265,24 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
 
   const trySend = async (candidate) => {
     if (candidate === "twilio") {
-      await sendViaTwilio({ toE164, body });
-      return { sent: true, provider: "twilio" };
+      const twilioResponse = await sendViaTwilio({ toE164, body });
+      return {
+        sent: true,
+        provider: "twilio",
+        to: toE164,
+        providerMessageId: twilioResponse?.sid || null,
+      };
     }
     if (candidate === "meta") {
-      await sendViaMeta({ toE164, body });
-      return { sent: true, provider: "meta" };
+      const metaResponse = await sendViaMeta({ toE164, body });
+      return {
+        sent: true,
+        provider: "meta",
+        to: toE164,
+        providerMessageId: metaResponse?.messages?.[0]?.id || null,
+        usedTemplate: Boolean(metaResponse?.usedTemplate),
+        templateName: metaResponse?.templateName || null,
+      };
     }
     return { skipped: true, reason: `Unknown provider: ${candidate}` };
   };
