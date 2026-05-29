@@ -102,28 +102,90 @@ async function sendViaMeta({ toE164, body }) {
   }
 
   const url = `https://graph.facebook.com/v19.0/${encodeURIComponent(phoneNumberId)}/messages`;
-  const payload = {
+  const textPayload = {
     messaging_product: "whatsapp",
     to: toE164.replace("+", ""),
     type: "text",
     text: { body },
   };
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
+  const sendMetaPayload = async (payload) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
 
-  if (!res.ok) {
-    const details = await res.text().catch(() => "");
-    throw new Error(`Meta WhatsApp send failed (${res.status}): ${details}`);
+    const raw = await res.text().catch(() => "");
+    let parsed = null;
+    try {
+      parsed = raw ? JSON.parse(raw) : null;
+    } catch {
+      parsed = null;
+    }
+
+    return { ok: res.ok, status: res.status, raw, parsed };
+  };
+
+  const textResult = await sendMetaPayload(textPayload);
+  if (textResult.ok) {
+    return textResult.parsed || {};
   }
 
-  return res.json().catch(() => ({}));
+  const templateName = firstNonEmptyEnv(
+    "META_WA_TEMPLATE_NAME",
+    "WHATSAPP_TEMPLATE_NAME",
+    "FB_WHATSAPP_TEMPLATE_NAME"
+  );
+  const templateLanguage = firstNonEmptyEnv(
+    "META_WA_TEMPLATE_LANGUAGE",
+    "WHATSAPP_TEMPLATE_LANGUAGE",
+    "FB_WHATSAPP_TEMPLATE_LANGUAGE"
+  ) || "en_US";
+  const templateParam1 = firstNonEmptyEnv(
+    "META_WA_TEMPLATE_PARAM_1",
+    "WHATSAPP_TEMPLATE_PARAM_1",
+    "FB_WHATSAPP_TEMPLATE_PARAM_1"
+  );
+
+  if (templateName) {
+    const templatePayload = {
+      messaging_product: "whatsapp",
+      to: toE164.replace("+", ""),
+      type: "template",
+      template: {
+        name: templateName,
+        language: { code: templateLanguage },
+      },
+    };
+
+    if (templateParam1) {
+      templatePayload.template.components = [
+        {
+          type: "body",
+          parameters: [{ type: "text", text: templateParam1 }],
+        },
+      ];
+    }
+
+    const templateResult = await sendMetaPayload(templatePayload);
+    if (templateResult.ok) {
+      return {
+        ...(templateResult.parsed || {}),
+        usedTemplate: true,
+        templateName,
+      };
+    }
+
+    throw new Error(
+      `Meta WhatsApp send failed (${textResult.status}) text=${textResult.raw} | template(${templateName}) failed (${templateResult.status}) template=${templateResult.raw}`
+    );
+  }
+
+  throw new Error(`Meta WhatsApp send failed (${textResult.status}): ${textResult.raw}`);
 }
 
 /**
@@ -187,7 +249,15 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
     return { skipped: true, reason: "No WhatsApp provider configured" };
   }
 
-  const toRaw = firstNonEmptyEnv("WHATSAPP_NOTIFY_TO", "WHATSAPP_TO", "OWNER_WHATSAPP", "ADMIN_WHATSAPP_NUMBER") || "9336254564";
+  const toRaw =
+    firstNonEmptyEnv(
+      "WHATSAPP_NOTIFY_TO",
+      "WHATSAPP_TO",
+      "OWNER_WHATSAPP",
+      "ADMIN_WHATSAPP_NUMBER",
+      "META_WA_NOTIFY_TO",
+      "WHATSAPP_RECIPIENT"
+    ) || "9336254564";
   const toE164 = normalizePhoneToE164India(toRaw);
   if (!toE164) return { skipped: true, reason: "Invalid WHATSAPP_NOTIFY_TO" };
 
