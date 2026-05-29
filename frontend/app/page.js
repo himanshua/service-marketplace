@@ -6,7 +6,6 @@ import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
-import HomeHeroSlider from "./components/HomeHeroSlider";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
 import { shareItems } from "./share/data";
@@ -1261,11 +1260,11 @@ export default async function Home({ searchParams }) {
                 fontWeight: 800,
               }}
             >
-              Clear Vedic marriage timing with a simple, professional reading
+              Will You Marry the Right Person? or Wait for another New Year, New Me?
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
-              Get a clean, step-by-step marriage reading with D1/D9 analysis, timing windows, and practical guidance.
-              Designed like a modern service marketplace: clear scope, transparent process, and fast delivery.
+              Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
+              D1/D9 specialized analysis.
             </p>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
@@ -1304,7 +1303,7 @@ export default async function Home({ searchParams }) {
                   flex: "1 1 200px",
                 }}
               >
-                See Integration Sample Report
+                See Sample Report
               </a>
             </div>
 
@@ -1317,28 +1316,87 @@ export default async function Home({ searchParams }) {
               }}
             >
               <article style={infoCardStyle}>
-                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>What you get</h2>
+                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Problem</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  A structured reading with marriage timing, compatibility notes, and next-step guidance you can act on.
+                  You're tired of guessing when you'll marry. Family pressure is crushing you. Every failed
+                  relationship makes you doubt yourself more.
                 </p>
               </article>
               <article style={infoCardStyle}>
-                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>Delivery style</h2>
+                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Idea</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  Delivered in a clear, client-friendly format with private communication and a simple follow-up flow.
+                  Imagine knowing your exact marriage timing window. No more anxiety. Clear compatibility markers.
+                  Confident decisions about your future partner.
                 </p>
               </article>
               <article style={infoCardStyle}>
-                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>Timeline</h2>
+                <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Plan</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  Submit once, get a locked session, and receive the full reading within 48 hours.
+                  Here's how: Book reading → I analyze D1/D9 + transits → You get timeline + action steps within
+                  48 hours.
                 </p>
               </article>
             </div>
-            <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
-              <span style={metaChipStyle}>5,000+ chart readings</span>
-              <span style={metaChipStyle}>Clear D1 / D9 review</span>
-              <span style={metaChipStyle}>WhatsApp support included</span>
+            <div
+              className="home-hero-integration"
+              style={{
+                marginTop: 12,
+                background: "#f9fafb",
+                border: "1px solid #e5e7eb",
+                borderRadius: 12,
+                padding: "12px",
+              }}
+            >
+              <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>
+                True Integration (Philosophy Woven Into Copy)
+              </h2>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+                  gap: 8,
+                }}
+              >
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong style={{ color: HOME_THEME.textStrong }}>Health:</strong> Reduced stress, better sleep from
+                  having absolute clarity.
+                </p>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong style={{ color: HOME_THEME.textStrong }}>Wellness:</strong> Reduces anxiety, gives profound
+                  clarity and confidence.
+                </p>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong style={{ color: HOME_THEME.textStrong }}>Insights:</strong> Deep Jyotisha analysis,
+                  understanding hidden life patterns.
+                </p>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong style={{ color: HOME_THEME.textStrong }}>Wealth:</strong> Partner selection directly impacts
+                  financial stability and long-term family security.
+                </p>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong style={{ color: HOME_THEME.textStrong }}>Relationship:</strong> The primary focus, marriage
+                  timing and deep compatibility.
+                </p>
+                <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
+                  <strong style={{ color: HOME_THEME.textStrong }}>Legacy:</strong> Family decisions, generational
+                  impact, and choosing the right partner for a lasting legacy.
+                </p>
+              </div>
+              <p
+                style={{
+                  margin: "10px 0 0",
+                  color: HOME_THEME.textBody,
+                  fontSize: 12.5,
+                  lineHeight: 1.6,
+                  borderTop: "1px solid #e5e7eb",
+                  paddingTop: 10,
+                  fontStyle: "italic",
+                }}
+              >
+                "This reading doesn't just tell you when you'll marry. It shows you the compatibility patterns that
+                protect your emotional health, the timing windows that align with your life path, and the partner
+                traits that build lasting family security."
+              </p>
             </div>
           </article>
 
@@ -1355,7 +1413,85 @@ export default async function Home({ searchParams }) {
               position: "relative",
             }}
           >
-            <HomeHeroSlider />
+            <img
+              src="/images/wiki/family_smiling_together.jpg"
+              alt="Smiling family together"
+              loading="eager"
+              decoding="async"
+              style={{
+                display: "block",
+                width: "100%",
+                height: "100%",
+                minHeight: "clamp(320px, 48vw, 520px)",
+                objectFit: "cover",
+                objectPosition: "center",
+              }}
+            />
+            <figcaption
+              style={{
+                position: "absolute",
+                left: 14,
+                right: 14,
+                bottom: 14,
+                display: "grid",
+                gap: 8,
+                padding: "12px 14px",
+                borderRadius: 14,
+                background: "rgba(255, 255, 255, 0.94)",
+                border: "1px solid rgba(219, 225, 234, 0.95)",
+                boxShadow: "0 10px 24px rgba(17, 24, 39, 0.1)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  flexWrap: "wrap",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: "50%",
+                      background: "linear-gradient(135deg, #0f9d58 0%, #34a853 100%)",
+                      color: "#ffffff",
+                      display: "grid",
+                      placeItems: "center",
+                      fontSize: 16,
+                      fontWeight: 800,
+                    }}
+                  >
+                    HT
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <p style={{ margin: 0, color: HOME_THEME.textStrong, fontSize: 14, fontWeight: 700 }}>
+                      Himanshu Tiwari
+                    </p>
+                    <p style={{ margin: "2px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
+                      Marriage timing reading
+                    </p>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <span style={metaChipStyle}>5.0 rating</span>
+                  <span style={metaChipStyle}>15+ years experience</span>
+                </div>
+              </div>
+              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
+                Private consultation flow, fast turnaround, and a seller-style presentation closer to a standard
+                marketplace listing.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <span style={metaChipStyle}>Delivered in 48 hours</span>
+                <span style={metaChipStyle}>Structured D1 / D9 review</span>
+                <span style={metaChipStyle}>Private WhatsApp follow-up</span>
+              </div>
+            </figcaption>
           </figure>
         </div>
       </section>
