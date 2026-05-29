@@ -6,6 +6,7 @@ import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
+import HomeHeroSlider from "./components/HomeHeroSlider";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
 import { shareItems } from "./share/data";
@@ -1413,20 +1414,7 @@ export default async function Home({ searchParams }) {
               position: "relative",
             }}
           >
-            <img
-              src="/images/wiki/family_smiling_together.jpg"
-              alt="Smiling family together"
-              loading="eager"
-              decoding="async"
-              style={{
-                display: "block",
-                width: "100%",
-                height: "100%",
-                minHeight: "clamp(320px, 48vw, 520px)",
-                objectFit: "cover",
-                objectPosition: "center",
-              }}
-            />
+            <HomeHeroSlider />
             <figcaption
               style={{
                 position: "absolute",
