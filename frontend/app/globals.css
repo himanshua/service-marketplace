@@ -269,6 +269,7 @@ html, body {
   .home-hero-visual {
     min-height: 220px !important;
     margin-top: 0 !important;
+    overflow: visible !important;
   }
 
   .home-hero-welcome-row {
@@ -284,6 +285,9 @@ html, body {
 
   .hero-seller-card {
     position: static !important;
+    display: grid !important;
+    visibility: visible !important;
+    opacity: 1 !important;
     left: auto !important;
     right: auto !important;
     bottom: auto !important;
