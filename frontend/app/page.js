@@ -1256,10 +1256,10 @@ export default async function Home({ searchParams }) {
             alignItems: "stretch",
           }}
         >
-          <div style={{ gridColumn: "1 / -1" }}>
+          <div style={{ gridColumn: "1 / -1", marginBottom: "-96px", position: "relative", zIndex: 0 }}>
             <HeroWelcomeChip />
           </div>
-          <article className="home-hero-copy" style={{ minWidth: 0 }}>
+          <article className="home-hero-copy" style={{ minWidth: 0, position: "relative", zIndex: 1 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               <a
                 href={heroFiverrProfileHref}
@@ -1447,6 +1447,7 @@ export default async function Home({ searchParams }) {
               minHeight: 280,
               background: "#e8f4dc",
               position: "relative",
+              zIndex: 1,
             }}
           >
             <HomeHeroSlider />
