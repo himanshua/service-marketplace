@@ -13,7 +13,7 @@ const HERO_SLIDES = [
     src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
     alt: "Virat Kohli and Anushka Sharma at a reception",
     caption: "Sports: Virat and Anushka",
-    objectPosition: "center 24%",
+    objectPosition: "center 10%",
   },
   {
     src: "/images/wiki/hollywood_priyanka_nick_oscars_2026.png",

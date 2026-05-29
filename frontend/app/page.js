@@ -651,6 +651,9 @@ export default async function Home({ searchParams }) {
   const stickyWhatsappHref = buildWaLink(
     "Hi, I want to start now and need the best package recommendation. Source: home_sticky_cta"
   );
+  const heroWhatsappFollowupHref = buildWaLink(
+    "Hi Himanshu, I clicked the Private WhatsApp follow-up link on the homepage marriage reading section. Source: home_hero_whatsapp_followup"
+  );
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
   const primaryMarriageCtaText =
@@ -1249,7 +1252,14 @@ export default async function Home({ searchParams }) {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               <span style={chipStyle}>Top-rated reader</span>
               <span style={chipStyle}>48-hour delivery</span>
-              <span style={chipStyle}>Private WhatsApp follow-up</span>
+              <a
+                href={heroWhatsappFollowupHref}
+                style={{ ...chipStyle, textDecoration: "none" }}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Private WhatsApp follow-up
+              </a>
             </div>
             <h1
               style={{
@@ -1478,7 +1488,14 @@ export default async function Home({ searchParams }) {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <span style={metaChipStyle}>Delivered in 48 hours</span>
                 <span style={metaChipStyle}>Structured D1 / D9 review</span>
-                <span style={metaChipStyle}>Private WhatsApp follow-up</span>
+                <a
+                  href={heroWhatsappFollowupHref}
+                  style={{ ...metaChipStyle, textDecoration: "none" }}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Private WhatsApp follow-up
+                </a>
               </div>
             </figcaption>
           </figure>
