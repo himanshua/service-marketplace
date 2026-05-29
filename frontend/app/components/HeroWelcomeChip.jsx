@@ -65,13 +65,13 @@ export default function HeroWelcomeChip() {
         padding: "0 24px",
         minHeight: "118px",
         borderRadius: 16,
-        border: "1px solid #bde6ca",
-        background: "linear-gradient(180deg, #ecfaef 0%, #e0f6e7 100%)",
-        color: "#14532d",
+        border: "none",
+        background: "#e8f4dc",
+        color: "#000000",
         fontSize: "clamp(30px, 4.2vw, 44px)",
         fontWeight: 700,
         lineHeight: 1.15,
-        boxShadow: "0 8px 20px rgba(29, 191, 115, 0.14)",
+        boxShadow: "none",
       }}
       title={label}
     >
