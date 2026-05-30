@@ -1587,142 +1587,6 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
-        id="pricing-value-ladder"
-        style={{
-          margin: "0 0 14px",
-          padding: "12px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(140deg, rgba(250, 245, 255, 0.96) 0%, rgba(240, 249, 255, 0.98) 52%, rgba(239, 246, 255, 0.98) 100%)",
-          border: "1px solid #dbe1ea",
-          boxShadow: "0 16px 34px rgba(15, 23, 42, 0.1)",
-          overflow: "hidden",
-        }}
-      >
-        <p
-          style={{
-            margin: "0 0 6px",
-            color: "#7c3aed",
-            fontWeight: 800,
-            fontSize: 12,
-            letterSpacing: 0.3,
-          }}
-        >
-          SECTION 5: Pricing (Value Ladder)
-        </p>
-        <h2
-          style={{
-            margin: "0 0 10px",
-            color: "#0b1f3a",
-            fontSize: "clamp(20px, 2.4vw, 28px)",
-            lineHeight: 1.25,
-            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          }}
-        >
-          Choose Your Reading Package
-        </h2>
-
-        <div
-          style={{
-            border: "1px solid #cbd5e1",
-            borderRadius: 14,
-            background: "#ffffff",
-            overflowX: "auto",
-            overflowY: "hidden",
-          }}
-        >
-          <div
-            style={{
-              display: "grid",
-              minWidth: 760,
-              gridTemplateColumns: "minmax(145px, 1.2fr) minmax(80px, 0.6fr) minmax(130px, 1fr) minmax(210px, 1.6fr) minmax(170px, 1.2fr)",
-              gap: 0,
-              background: "linear-gradient(90deg, #0f172a 0%, #1e293b 100%)",
-              color: "#f8fafc",
-              fontSize: 12,
-              fontWeight: 800,
-            }}
-          >
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Package</div>
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Price</div>
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Best For</div>
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>What&apos;s Included</div>
-            <div style={{ padding: "9px 10px" }}>NESB Alignment</div>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              minWidth: 760,
-              gridTemplateColumns: "minmax(145px, 1.2fr) minmax(80px, 0.6fr) minmax(130px, 1fr) minmax(210px, 1.6fr) minmax(170px, 1.2fr)",
-              fontSize: 12,
-              color: "#1f2937",
-            }}
-          >
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#1d4ed8" }}>
-              Quick Clarity
-              <a
-                href="/?pkg=quick-clarity#marriage-process-framework"
-                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#1d4ed8", fontWeight: 700 }}
-              >
-                Start in Section 3
-              </a>
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$21</div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
-              One urgent question
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              20-min analysis, D1/D9 basics, clear yes/no answer
-            </div>
-            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#0f766e" }}>
-              Easy (Fast) and Safe (Low commitment)
-            </div>
-
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#0f766e" }}>
-              Marriage Blueprint (Most Popular)
-              <a
-                href="/?pkg=marriage-blueprint#marriage-process-framework"
-                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#0f766e", fontWeight: 700 }}
-              >
-                Start in Section 3
-              </a>
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$51</div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
-              Timing + compatibility
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              Full 7th house analysis, 3-year timeline, partner traits, precise action steps
-            </div>
-            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#7c3aed" }}>
-              New (Specialized) and Big (Life-changing timing)
-            </div>
-
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#7c2d12" }}>
-              Complete Roadmap
-              <a
-                href="/?pkg=complete-roadmap#marriage-process-framework"
-                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#7c2d12", fontWeight: 700 }}
-              >
-                Start in Section 3
-              </a>
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$101</div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
-              Marriage + career + family planning
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              D1-D10 charts, comprehensive 5-year forecast, follow-up included
-            </div>
-            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#1d4ed8" }}>
-              Big (Total clarity) and Safe (Follow-up support)
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section
         style={{
           margin: "0 0 14px",
           padding: "12px",
@@ -1948,6 +1812,142 @@ export default async function Home({ searchParams }) {
                 D1/D9 Specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie.
               </p>
             </article>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="pricing-value-ladder"
+        style={{
+          margin: "0 0 14px",
+          padding: "12px",
+          borderRadius: 16,
+          background:
+            "linear-gradient(140deg, rgba(250, 245, 255, 0.96) 0%, rgba(240, 249, 255, 0.98) 52%, rgba(239, 246, 255, 0.98) 100%)",
+          border: "1px solid #dbe1ea",
+          boxShadow: "0 16px 34px rgba(15, 23, 42, 0.1)",
+          overflow: "hidden",
+        }}
+      >
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#7c3aed",
+            fontWeight: 800,
+            fontSize: 12,
+            letterSpacing: 0.3,
+          }}
+        >
+          SECTION 5: Pricing (Value Ladder)
+        </p>
+        <h2
+          style={{
+            margin: "0 0 10px",
+            color: "#0b1f3a",
+            fontSize: "clamp(20px, 2.4vw, 28px)",
+            lineHeight: 1.25,
+            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          }}
+        >
+          Choose Your Reading Package
+        </h2>
+
+        <div
+          style={{
+            border: "1px solid #cbd5e1",
+            borderRadius: 14,
+            background: "#ffffff",
+            overflowX: "auto",
+            overflowY: "hidden",
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              minWidth: 760,
+              gridTemplateColumns: "minmax(145px, 1.2fr) minmax(80px, 0.6fr) minmax(130px, 1fr) minmax(210px, 1.6fr) minmax(170px, 1.2fr)",
+              gap: 0,
+              background: "linear-gradient(90deg, #0f172a 0%, #1e293b 100%)",
+              color: "#f8fafc",
+              fontSize: 12,
+              fontWeight: 800,
+            }}
+          >
+            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Package</div>
+            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Price</div>
+            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Best For</div>
+            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>What&apos;s Included</div>
+            <div style={{ padding: "9px 10px" }}>NESB Alignment</div>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              minWidth: 760,
+              gridTemplateColumns: "minmax(145px, 1.2fr) minmax(80px, 0.6fr) minmax(130px, 1fr) minmax(210px, 1.6fr) minmax(170px, 1.2fr)",
+              fontSize: 12,
+              color: "#1f2937",
+            }}
+          >
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#1d4ed8" }}>
+              Quick Clarity
+              <a
+                href="/?pkg=quick-clarity#marriage-process-framework"
+                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#1d4ed8", fontWeight: 700 }}
+              >
+                Start in Section 3
+              </a>
+            </div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$21</div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
+              One urgent question
+            </div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
+              20-min analysis, D1/D9 basics, clear yes/no answer
+            </div>
+            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#0f766e" }}>
+              Easy (Fast) and Safe (Low commitment)
+            </div>
+
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#0f766e" }}>
+              Marriage Blueprint (Most Popular)
+              <a
+                href="/?pkg=marriage-blueprint#marriage-process-framework"
+                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#0f766e", fontWeight: 700 }}
+              >
+                Start in Section 3
+              </a>
+            </div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$51</div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
+              Timing + compatibility
+            </div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
+              Full 7th house analysis, 3-year timeline, partner traits, precise action steps
+            </div>
+            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#7c3aed" }}>
+              New (Specialized) and Big (Life-changing timing)
+            </div>
+
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#7c2d12" }}>
+              Complete Roadmap
+              <a
+                href="/?pkg=complete-roadmap#marriage-process-framework"
+                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#7c2d12", fontWeight: 700 }}
+              >
+                Start in Section 3
+              </a>
+            </div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$101</div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
+              Marriage + career + family planning
+            </div>
+            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
+              D1-D10 charts, comprehensive 5-year forecast, follow-up included
+            </div>
+            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#1d4ed8" }}>
+              Big (Total clarity) and Safe (Follow-up support)
+            </div>
           </div>
         </div>
       </section>
