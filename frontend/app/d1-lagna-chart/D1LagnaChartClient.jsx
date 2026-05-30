@@ -358,13 +358,16 @@ function DiamondChart({ title, ascSign, placements }) {
     const planets = houseMap[houseNo] || [];
     const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "";
     const pos = houseLayout[houseNo];
+    const isBottomRow = houseNo === 5 || houseNo === 6 || houseNo === 7 || houseNo === 8 || houseNo === 9;
+    const planetY = isBottomRow ? pos.y + 12 : pos.y + 16;
+    const houseY = isBottomRow ? pos.y - 2 : pos.y;
 
     return (
       <g key={houseNo}>
-        <text x={pos.x} y={pos.y} textAnchor="middle" fontSize="16" fontWeight="700" fill="#111111">
+        <text x={pos.x} y={houseY} textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="700" fill="#111111">
           {houseNo}
         </text>
-        <text x={pos.x} y={pos.y + 16} textAnchor="middle" fontSize="10" fontWeight="700" fill="#111111">
+        <text x={pos.x} y={planetY} textAnchor="middle" dominantBaseline="middle" fontSize="9" fontWeight="700" fill="#111111">
           {planetText}
         </text>
       </g>
