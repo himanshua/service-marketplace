@@ -1343,7 +1343,11 @@ export default async function Home({ searchParams }) {
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
               Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
-              D1/D9 specialized analysis.
+              {" "}
+              <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
+              {" / "}
+              <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
+              {" specialized analysis."}
             </p>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
@@ -1814,7 +1818,7 @@ export default async function Home({ searchParams }) {
                 3. The Magician (Cause & Effect Mastery)
               </h3>
               <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-                <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Rashi)</a>
+                <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
                 {" / "}
                 <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
                 {" specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie."}
