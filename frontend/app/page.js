@@ -2997,12 +2997,47 @@ export default async function Home({ searchParams }) {
             About Himanshu
           </a>
           <a
-            href="/online-astrology-consultation#contact"
+            href="#footer-contact"
             className="at-chip-link"
             style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
           >
             Contact
           </a>
+        </div>
+
+        <div
+          id="footer-contact"
+          style={{
+            marginTop: 10,
+            padding: "10px 11px",
+            borderRadius: 10,
+            border: "1px solid #bfdbfe",
+            background: "#eff6ff",
+          }}
+        >
+          <p style={{ margin: "0 0 5px", color: "#0f172a", fontSize: 13, fontWeight: 800 }}>
+            Quick Contact
+          </p>
+          <p style={{ margin: "0 0 8px", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
+            Need help before booking? Use WhatsApp for the fastest reply or email your question.
+          </p>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a
+              href={stickyWhatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ textDecoration: "none", border: "1px solid #16a34a", borderRadius: 8, padding: "7px 10px", background: "#16a34a", color: "#fff", fontWeight: 700, fontSize: 12 }}
+            >
+              WhatsApp: +91 9336254564
+            </a>
+            <a
+              href="mailto:himanshu@aheadterra.com"
+              style={{ textDecoration: "none", border: "1px solid #1d4ed8", borderRadius: 8, padding: "7px 10px", background: "#fff", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}
+            >
+              Email: himanshu@aheadterra.com
+            </a>
+          </div>
         </div>
       </section>
 
