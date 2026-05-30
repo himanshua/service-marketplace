@@ -1,4 +1,3 @@
-import ServiceDomainMenu from "./components/ServiceDomainMenu";
 import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
 import UniversalShareBar from "./components/UniversalShareBar";
 import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
@@ -2949,7 +2948,63 @@ export default async function Home({ searchParams }) {
         contactPhone="+91 9336254564"
       />
 
-      <ServiceDomainMenu />
+      <section
+        style={{
+          margin: "14px 0 8px",
+          padding: "12px",
+          borderRadius: 12,
+          border: "1px solid #dbeafe",
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+        }}
+      >
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#1d4ed8",
+            fontWeight: 800,
+            fontSize: 12,
+            letterSpacing: 0.3,
+          }}
+        >
+          SECTION 8: Footer Navigation (Focused)
+        </p>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+            gap: 8,
+          }}
+        >
+          <a
+            href="/marriage-prediction-by-date-of-birth"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            Marriage Prediction
+          </a>
+          <a
+            href="/online-astrology-consultation#career-readings"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            Career Readings
+          </a>
+          <a
+            href="/astrobhai"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            About Himanshu
+          </a>
+          <a
+            href="/online-astrology-consultation#contact"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            Contact
+          </a>
+        </div>
+      </section>
 
       <p style={{ marginTop: 18, color: HOME_THEME.textMuted, fontSize: 14 }}>
         GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
