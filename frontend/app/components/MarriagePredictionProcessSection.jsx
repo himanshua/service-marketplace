@@ -12,6 +12,11 @@ const COUNTDOWN_WINDOW_MS = 48 * 60 * 60 * 1000;
 const DELIVERY_POLL_TIMEOUT_MS = 30 * 1000;
 const DELIVERY_POLL_INTERVAL_MS = 1500;
 const DELIVERY_BACKGROUND_TIMEOUT_MS = 35 * 1000;
+const WHATSAPP_TEST_MODE = String(
+  process.env.NEXT_PUBLIC_WHATSAPP_TEST_MODE || process.env.NEXT_PUBLIC_WHATSAPP_USE_TEST_NUMBER || ""
+)
+  .trim()
+  .toLowerCase() === "true";
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 
@@ -464,6 +469,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       if (!data?.whatsapp?.sent) {
         const reason = data?.whatsapp?.error || data?.whatsapp?.reason || "unknown reason";
         setError(`WhatsApp notification did not send (${reason}). Step 1 is not locked.`);
+        return;
+      }
+
+      if (WHATSAPP_TEST_MODE) {
+        setError("WhatsApp test mode is enabled. Step 1 is locked after send, without waiting for delivery.");
+        lockStep1Now();
         return;
       }
 
