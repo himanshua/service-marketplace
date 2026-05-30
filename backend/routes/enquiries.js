@@ -67,7 +67,8 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     } = req.body || {};
 
     // fallback order: enquiryType -> source -> "car"
-    const cleanType = String(enquiryType || source || "car").trim().toLowerCase();
+    const cleanSource = String(source || "").trim().toLowerCase();
+    const cleanType = String(enquiryType || cleanSource || "car").trim().toLowerCase();
     const cleanName = String(name || "").trim();
     const cleanPhone = String(phone || "").trim();
     const cleanEmail = String(email || "").trim();
@@ -85,7 +86,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const cleanTimeline = String(timeline || "").trim();
     const cleanSourceUrl = String(sourceUrl || "").trim();
     const isMarriageStep1Source =
-      cleanType === "home_marriage_step1" ||
+      cleanSource === "home_marriage_step1" ||
       cleanSourceUrl.includes("#consultation-full-name");
 
     // Normalize "Service: XNew text" -> "Service: X\n\nNew text"
@@ -197,7 +198,9 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
               ? "Hotel Booking"
               : undefined;
 
-    const displayDrop = cleanDrop || defaultDrop;
+    const displayDrop = isMarriageStep1Source
+      ? cleanDrop || "Marriage Reading Intake (Step 1)"
+      : cleanDrop || defaultDrop;
 
     Enquiry.create({
       enquiryType: normalizedType,

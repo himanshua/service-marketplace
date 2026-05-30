@@ -331,6 +331,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     setStage(2);
   }
 
+  function moveToStep2WithoutLock() {
+    setStep1DeliveryPending(false);
+    setStep1Locked(false);
+    if (stage < 2) {
+      setStage(2);
+    }
+  }
+
   async function waitForMetaDelivery(providerMessageId) {
     const wamid = String(providerMessageId || "").trim();
     if (!wamid) {
@@ -382,8 +390,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       if (pendingDeliveryWamidRef.current !== wamid) return;
 
       if (result.ok) {
+        setStep1DeliveryPending(false);
+        pendingDeliveryWamidRef.current = "";
         setError("");
-        lockStep1Now();
         return;
       }
 
@@ -398,8 +407,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
 
     if (pendingDeliveryWamidRef.current === wamid) {
-      setError("WhatsApp delivery is still pending on Meta. Step 1 is now unlocked for analysis and delivery will continue in background.");
-      lockStep1Now();
+      setStep1DeliveryPending(false);
+      pendingDeliveryWamidRef.current = "";
+      setError("WhatsApp delivery is still pending on Meta. Step 1 remains editable while you continue to Step 2.");
     }
   }
 
@@ -474,8 +484,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       }
 
       if (WHATSAPP_TEST_MODE) {
-        setError("WhatsApp test mode is enabled. Step 1 is locked after send, without waiting for delivery.");
-        lockStep1Now();
+        setError("WhatsApp test mode is enabled. Send was accepted, and Step 1 remains editable while you continue.");
+        moveToStep2WithoutLock();
         return;
       }
 
@@ -490,13 +500,16 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           }
 
           setStep1DeliveryPending(true);
-          setError("WhatsApp delivery is pending. We are checking automatically and will lock Step 1 after confirmation.");
+          setError("WhatsApp delivery is pending. You can continue to Step 2 while we keep checking in the background.");
+          if (stage < 2) {
+            setStage(2);
+          }
           watchMetaDeliveryInBackground(providerMessageId);
           return;
         }
       }
 
-      lockStep1Now();
+      moveToStep2WithoutLock();
     } catch (_err) {
       setError("Unable to submit details right now. Please try again.");
     } finally {
