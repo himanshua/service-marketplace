@@ -918,21 +918,6 @@ export default function D1LagnaChartClient() {
           Back to Marriage Reading Flow
         </a>
       </HomeRow>
-            />
-          }
-        >
-          <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
-            Generated Chart (separate from sample)
-          </h2>
-          <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-            This chart uses ascendant-first numbering. If your ascendant is 6, the first box starts with 6,
-            then continues in sequence.
-          </p>
-          <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
-            Ascendant sign number: <strong>{result.ascSign + 1}</strong>
-          </p>
-        </HomeRow>
-      ) : null}
     </div>
   );
 }
