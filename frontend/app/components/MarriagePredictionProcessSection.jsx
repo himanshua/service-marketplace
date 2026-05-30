@@ -130,9 +130,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [step1Locked, setStep1Locked] = useState(false);
   const [submittedAtIso, setSubmittedAtIso] = useState("");
   const [remainingMs, setRemainingMs] = useState(0);
+  const [whatsappCountryMenuOpen, setWhatsappCountryMenuOpen] = useState(false);
+  const [whatsappCountrySearch, setWhatsappCountrySearch] = useState("");
   const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
   const step2EmailRef = useRef(null);
+  const whatsappCountryMenuRef = useRef(null);
   const previousStageRef = useRef(1);
   const pendingDeliveryWamidRef = useRef("");
 
@@ -221,6 +224,30 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   }, [stage]);
 
   useEffect(() => {
+    if (!whatsappCountryMenuOpen) return;
+
+    const handlePointerDown = (event) => {
+      if (!whatsappCountryMenuRef.current) return;
+      if (!whatsappCountryMenuRef.current.contains(event.target)) {
+        setWhatsappCountryMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setWhatsappCountryMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [whatsappCountryMenuOpen]);
+
+  useEffect(() => {
     const query = step1.pob.trim();
     if (query.length < 2) {
       setPlaceSuggestions(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
@@ -307,6 +334,16 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const selectedWhatsappFlag = countryCodeToFlag(selectedWhatsappCountry?.iso2);
   const selectedWhatsappIso2 = String(selectedWhatsappCountry?.iso2 || "").toLowerCase();
   const selectedWhatsappFlagSrc = selectedWhatsappIso2 ? `https://flagcdn.com/24x18/${selectedWhatsappIso2}.png` : "";
+  const filteredWhatsappCountries = useMemo(() => {
+    const query = whatsappCountrySearch.trim().toLowerCase();
+    if (!query) return WHATSAPP_COUNTRIES;
+    return WHATSAPP_COUNTRIES.filter((country) => {
+      const label = String(country.label || "").toLowerCase();
+      const code = String(country.code || "").toLowerCase();
+      const iso = String(country.iso2 || "").toLowerCase();
+      return label.includes(query) || code.includes(query) || iso.includes(query);
+    });
+  }, [whatsappCountrySearch]);
 
   function sendToChannels(_subject, body) {
     const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
@@ -903,18 +940,120 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   onChange={(e) => setStep2((prev) => ({ ...prev, email: e.target.value }))}
                   style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
                 />
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(130px, 160px) 1fr", gap: 6 }}>
-                  <select
-                    value={step2.whatsappCode}
-                    onChange={(e) => setStep2((prev) => ({ ...prev, whatsappCode: e.target.value }))}
-                    style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12, background: "#fff" }}
-                  >
-                    {WHATSAPP_COUNTRIES.map((country) => (
-                      <option key={country.iso2} value={country.code}>
-                        {country.label} ({country.code})
-                      </option>
-                    ))}
-                  </select>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(180px, 220px) 1fr", gap: 6 }}>
+                  <div ref={whatsappCountryMenuRef} style={{ position: "relative" }}>
+                    <button
+                      type="button"
+                      onClick={() => setWhatsappCountryMenuOpen((open) => !open)}
+                      style={{
+                        width: "100%",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 8,
+                        padding: "7px 8px",
+                        fontSize: 12,
+                        background: "#fff",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 6,
+                      }}
+                    >
+                      <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                        {selectedWhatsappFlagSrc ? (
+                          <img
+                            src={selectedWhatsappFlagSrc}
+                            alt={`${selectedWhatsappCountry?.label || "Country"} flag`}
+                            width={20}
+                            height={15}
+                            style={{ borderRadius: 2, border: "1px solid #cbd5e1", objectFit: "cover", background: "#fff", flexShrink: 0 }}
+                          />
+                        ) : (
+                          <span style={{ fontSize: 12, flexShrink: 0 }}>{selectedWhatsappFlag || ""}</span>
+                        )}
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {step2.whatsappCode} {selectedWhatsappCountry?.label || "Country"}
+                        </span>
+                      </span>
+                      <span style={{ color: "#64748b", fontSize: 11, flexShrink: 0 }}>{whatsappCountryMenuOpen ? "^" : "v"}</span>
+                    </button>
+
+                    {whatsappCountryMenuOpen && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: "calc(100% + 4px)",
+                          left: 0,
+                          width: 320,
+                          maxWidth: "calc(100vw - 44px)",
+                          zIndex: 60,
+                          background: "#fff",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 10,
+                          boxShadow: "0 14px 30px rgba(15, 23, 42, 0.18)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div style={{ padding: 8, borderBottom: "1px solid #e2e8f0" }}>
+                          <input
+                            type="text"
+                            value={whatsappCountrySearch}
+                            onChange={(e) => setWhatsappCountrySearch(e.target.value)}
+                            placeholder="Search Country..."
+                            style={{ width: "100%", border: "1px solid #cbd5e1", borderRadius: 7, padding: "7px 8px", fontSize: 12 }}
+                          />
+                        </div>
+                        <div style={{ maxHeight: 230, overflowY: "auto" }}>
+                          {filteredWhatsappCountries.map((country) => {
+                            const countryIso2 = String(country.iso2 || "").toLowerCase();
+                            const flagSrc = countryIso2 ? `https://flagcdn.com/24x18/${countryIso2}.png` : "";
+                            const isSelected = country.code === step2.whatsappCode;
+                            return (
+                              <button
+                                key={country.iso2}
+                                type="button"
+                                onClick={() => {
+                                  setStep2((prev) => ({ ...prev, whatsappCode: country.code }));
+                                  setWhatsappCountryMenuOpen(false);
+                                  setWhatsappCountrySearch("");
+                                }}
+                                style={{
+                                  width: "100%",
+                                  border: "none",
+                                  background: isSelected ? "#eff6ff" : "#fff",
+                                  padding: "8px 10px",
+                                  fontSize: 12,
+                                  textAlign: "left",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 8,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {flagSrc ? (
+                                  <img
+                                    src={flagSrc}
+                                    alt={`${country.label} flag`}
+                                    width={22}
+                                    height={16}
+                                    style={{ borderRadius: 2, border: "1px solid #cbd5e1", objectFit: "cover", background: "#fff", flexShrink: 0 }}
+                                  />
+                                ) : (
+                                  <span style={{ width: 22, fontSize: 12, flexShrink: 0 }}>{countryCodeToFlag(country.iso2)}</span>
+                                )}
+                                <span>{country.code} {country.label}</span>
+                              </button>
+                            );
+                          })}
+                          {!filteredWhatsappCountries.length && (
+                            <p style={{ margin: 0, padding: "9px 10px", color: "#64748b", fontSize: 12 }}>
+                              No country found.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <input
                     type="text"
                     placeholder="Your WhatsApp number"
