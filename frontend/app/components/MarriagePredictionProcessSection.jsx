@@ -63,12 +63,13 @@ const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-back
 
 function formatCountdown(remainingMs) {
   const safeMs = Math.max(0, remainingMs || 0);
-  const totalMinutes = Math.floor(safeMs / (60 * 1000));
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+  const totalSeconds = Math.floor(safeMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
 
-  if (hours <= 0) return `${minutes} minutes left`;
-  return `${hours} hrs ${minutes} minutes left`;
+  if (hours <= 0) return `${minutes} minutes ${seconds} seconds left`;
+  return `${hours} hrs ${minutes} minutes ${seconds} seconds left`;
 }
 
 function buildWhatsAppUrl(baseUrl, text) {
@@ -527,11 +528,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return;
     }
 
+    const selectedWhatsappCountry = WHATSAPP_COUNTRIES.find((country) => country.code === step2.whatsappCode);
+    const selectedWhatsappFlag = countryCodeToFlag(selectedWhatsappCountry?.iso2);
+
     const step2Summary = [
       step1Summary,
       "",
       "Marriage Step 2 Contact Details",
-      `WhatsApp: ${step2.whatsappCode} ${step2.whatsapp.trim()}`,
+      `WhatsApp: ${selectedWhatsappFlag ? `${selectedWhatsappFlag} ` : ""}${step2.whatsappCode} ${step2.whatsapp.trim()}`,
     ].join("\n");
 
     const sent = sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
