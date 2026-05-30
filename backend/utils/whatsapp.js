@@ -111,7 +111,7 @@ async function sendViaTwilio({ toE164, body }) {
   return res.json().catch(() => ({}));
 }
 
-async function sendViaMeta({ toE164, body }) {
+async function sendViaMeta({ toE164, body, textOnly = false }) {
   const token = firstNonEmptyEnv(
     "META_WA_ACCESS_TOKEN",
     "WHATSAPP_CLOUD_API_TOKEN",
@@ -215,6 +215,18 @@ async function sendViaMeta({ toE164, body }) {
 
     return sendMetaPayload(templatePayload);
   };
+
+  if (textOnly) {
+    const textOnlyResult = await sendMetaPayload(textPayload);
+    if (textOnlyResult.ok) {
+      return {
+        ...(textOnlyResult.parsed || {}),
+        usedTemplate: false,
+        textOnly: true,
+      };
+    }
+    throw buildMetaSendError(textOnlyResult, "text_only");
+  }
 
   const sendTemplateThenDetails = async (stageLabel) => {
     const templateResult = await sendTemplatePayload();
@@ -371,6 +383,17 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
   if (!toE164) return { skipped: true, reason: "Invalid WHATSAPP_NOTIFY_TO" };
 
   const body = buildEnquiryWhatsAppText(enquiry);
+  const forceTextOnlyByEnv = ["1", "true", "yes", "on"].includes(
+    String(firstNonEmptyEnv("WHATSAPP_TEXT_ONLY", "META_WA_TEXT_ONLY") || "")
+      .trim()
+      .toLowerCase()
+  );
+  const sourceUrl = String(enquiry?.sourceUrl || "").trim().toLowerCase();
+  const isMarriageStep1 =
+    sourceUrl.includes("#consultation-full-name") ||
+    sourceUrl.includes("offer=home_offer_marriage_timing") ||
+    String(enquiry?.drop || "").toLowerCase().includes("marriage reading intake");
+  const textOnly = forceTextOnlyByEnv || isMarriageStep1;
 
   const trySend = async (candidate) => {
     if (candidate === "twilio") {
@@ -383,7 +406,7 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
       };
     }
     if (candidate === "meta") {
-      const metaResponse = await sendViaMeta({ toE164, body });
+      const metaResponse = await sendViaMeta({ toE164, body, textOnly });
       return {
         sent: true,
         provider: "meta",
@@ -391,6 +414,7 @@ export async function notifyEnquiryOnWhatsApp(enquiry) {
         providerMessageId: metaResponse?.messages?.[0]?.id || null,
         usedTemplate: Boolean(metaResponse?.usedTemplate),
         templateName: metaResponse?.templateName || null,
+        textOnly: Boolean(metaResponse?.textOnly),
       };
     }
     return { skipped: true, reason: `Unknown provider: ${candidate}` };
