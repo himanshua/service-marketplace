@@ -28,6 +28,18 @@ function sanitizePostPayTarget(rawTarget) {
   if (value === "tel:+919336254564") return value;
   try {
     const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const isAheadterraHost = host === "aheadterra.com" || host === "www.aheadterra.com" || host.endsWith(".aheadterra.com");
+    const isLocalHost = host === "localhost" || host === "127.0.0.1";
+
+    if (isAheadterraHost && url.protocol === "https:") {
+      return value;
+    }
+
+    if (isLocalHost && (url.protocol === "http:" || url.protocol === "https:")) {
+      return value;
+    }
+
     if (url.protocol !== "https:") return "";
 
     const envBaseValue = String(ENV_WHATSAPP_BASE_URL || "").trim();
@@ -45,8 +57,6 @@ function sanitizePostPayTarget(rawTarget) {
         // Ignore malformed env URL and continue with static allowlist.
       }
     }
-
-    const host = url.hostname.toLowerCase();
 
     if (host === "wa.me") {
       const path = url.pathname.replace(/\/+$/, "");

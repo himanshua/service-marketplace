@@ -20,6 +20,9 @@ const WHATSAPP_TEST_MODE = String(
 const DEFAULT_WHATSAPP_BASE_URL = WHATSAPP_TEST_MODE ? "https://wa.me/15556396676" : "https://wa.me/919336254564";
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
+const STEP2_SESSION_KEY = "marriageStep2Form";
+const STEP_STAGE_KEY = "marriageStage";
+const STEP3_PLAN_KEY = "marriageStep3Plan";
 const STEP2_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const STEP2_DETAILS_ERROR_MESSAGE = "Please fill your email and WhatsApp.";
 const DEFAULT_WHATSAPP_COUNTRY_CODE =
@@ -185,7 +188,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     if (typeof window === "undefined") return;
 
     const savedStep1Raw = window.localStorage.getItem(STEP1_SESSION_KEY);
+    const savedStep2Raw = window.localStorage.getItem(STEP2_SESSION_KEY);
     const savedSubmittedAt = window.localStorage.getItem(STEP1_SUBMITTED_AT_KEY);
+    const savedStageRaw = window.localStorage.getItem(STEP_STAGE_KEY);
+    const savedPlanId = window.localStorage.getItem(STEP3_PLAN_KEY);
+    const urlParams = new URLSearchParams(window.location.search || "");
+    const shouldOpenStage3FromQuery = urlParams.get("marriageStep") === "3";
 
     if (savedStep1Raw) {
       try {
@@ -196,6 +204,21 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       } catch (_error) {
         // Ignore invalid cached data
       }
+    }
+
+    if (savedStep2Raw) {
+      try {
+        const parsed = JSON.parse(savedStep2Raw);
+        if (parsed && typeof parsed === "object") {
+          setStep2((prev) => ({ ...prev, ...parsed }));
+        }
+      } catch (_error) {
+        // Ignore invalid cached data
+      }
+    }
+
+    if (savedPlanId && REPORT_PLANS.some((plan) => plan.id === savedPlanId)) {
+      setSelectedPlanId(savedPlanId);
     }
 
     if (!savedSubmittedAt) return;
@@ -211,7 +234,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     setSubmittedAtIso(savedSubmittedAt);
     setRemainingMs(initialRemaining);
     setStep1Locked(true);
-    setStage(2);
+    const savedStage = Number.parseInt(String(savedStageRaw || ""), 10);
+    const nextStage = shouldOpenStage3FromQuery || savedStage >= 3 ? 3 : 2;
+    setStage(nextStage);
   }, []);
 
   useEffect(() => {
@@ -236,6 +261,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(STEP1_SESSION_KEY);
       window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+      window.localStorage.removeItem(STEP2_SESSION_KEY);
+      window.localStorage.removeItem(STEP_STAGE_KEY);
+      window.localStorage.removeItem(STEP3_PLAN_KEY);
     }
 
     setSubmittedAtIso("");
@@ -244,6 +272,26 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       setStage(1);
     }
   }, [remainingMs, stage, submittedAtIso]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!step1Locked && !step2.email && !step2.whatsapp) return;
+    window.localStorage.setItem(STEP2_SESSION_KEY, JSON.stringify(step2));
+  }, [step1Locked, step2]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (step1Locked && stage >= 2) {
+      window.localStorage.setItem(STEP_STAGE_KEY, String(stage));
+      return;
+    }
+    window.localStorage.removeItem(STEP_STAGE_KEY);
+  }, [step1Locked, stage]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(STEP3_PLAN_KEY, selectedPlanId);
+  }, [selectedPlanId]);
 
   useEffect(() => {
     const previousStage = previousStageRef.current;
@@ -713,6 +761,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(STEP1_SESSION_KEY);
       window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+      window.localStorage.removeItem(STEP2_SESSION_KEY);
+      window.localStorage.removeItem(STEP_STAGE_KEY);
+      window.localStorage.removeItem(STEP3_PLAN_KEY);
     }
 
     setSubmittedAtIso("");
@@ -733,6 +784,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(STEP1_SESSION_KEY);
       window.localStorage.removeItem(STEP1_SUBMITTED_AT_KEY);
+      window.localStorage.removeItem(STEP2_SESSION_KEY);
+      window.localStorage.removeItem(STEP_STAGE_KEY);
+      window.localStorage.removeItem(STEP3_PLAN_KEY);
     }
 
     setSubmittedAtIso("");
@@ -743,9 +797,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
   function handleUnlockReportPayment() {
     if (typeof window === "undefined") return;
+    const returnUrl = new URL(window.location.href);
+    returnUrl.searchParams.set("marriageStep", "3");
+    returnUrl.searchParams.set("paymentReturn", "1");
     const payUrl = `/pay?source=marriage-step3&plan=${encodeURIComponent(selectedPlan.id)}&amount=${encodeURIComponent(
       String(selectedPlan.amount)
-    )}`;
+    )}&next=${encodeURIComponent(returnUrl.toString())}`;
     window.location.assign(payUrl);
   }
 
