@@ -1700,7 +1700,7 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(250px, 330px) 1fr",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
             gap: 12,
             alignItems: "stretch",
           }}
@@ -1714,7 +1714,7 @@ export default async function Home({ searchParams }) {
               background: "#fff",
               boxShadow: "0 10px 22px rgba(15, 23, 42, 0.14)",
               display: "grid",
-              minHeight: 260,
+              minHeight: "clamp(220px, 40vw, 300px)",
               position: "relative",
             }}
           >
@@ -1743,7 +1743,7 @@ export default async function Home({ searchParams }) {
               style={{
                 width: "100%",
                 height: "100%",
-                minHeight: 260,
+                minHeight: "clamp(220px, 40vw, 300px)",
                 objectFit: "cover",
                 objectPosition: "center 68%",
                 display: "block",
