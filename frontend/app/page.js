@@ -1664,6 +1664,141 @@ export default async function Home({ searchParams }) {
 
       <section
         style={{
+          margin: "0 0 14px",
+          padding: "12px",
+          borderRadius: 16,
+          background:
+            "linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%), radial-gradient(circle at 12% 0%, rgba(191, 219, 254, 0.34) 0%, rgba(191, 219, 254, 0) 50%)",
+          border: "1px solid #dbe1ea",
+          boxShadow: "0 16px 36px rgba(15, 23, 42, 0.1)",
+          overflow: "hidden",
+        }}
+      >
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#0f766e",
+            fontWeight: 800,
+            fontSize: 12,
+            letterSpacing: 0.3,
+          }}
+        >
+          SECTION 4: Brand Positioning (Character Type)
+        </p>
+        <h2
+          style={{
+            margin: "0 0 12px",
+            color: "#0b1f3a",
+            fontSize: "clamp(20px, 2.4vw, 28px)",
+            lineHeight: 1.25,
+            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          }}
+        >
+          Why Women Trust Me With Marriage Decisions
+        </h2>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(250px, 330px) 1fr",
+            gap: 12,
+            alignItems: "stretch",
+          }}
+        >
+          <figure
+            style={{
+              margin: 0,
+              borderRadius: 14,
+              overflow: "hidden",
+              border: "1px solid #cbd5e1",
+              background: "#fff",
+              boxShadow: "0 10px 22px rgba(15, 23, 42, 0.14)",
+              display: "grid",
+              minHeight: 260,
+            }}
+          >
+            <img
+              src="/images/Himanshu-Tiwari1.jpg"
+              alt="Himanshu Tiwari portrait for trust-led marriage guidance"
+              loading="lazy"
+              style={{
+                width: "100%",
+                height: "100%",
+                minHeight: 260,
+                objectFit: "cover",
+                objectPosition: "center top",
+                display: "block",
+              }}
+            />
+            <figcaption
+              style={{
+                margin: 0,
+                padding: "8px 10px",
+                fontSize: 12,
+                color: "#334155",
+                background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
+                borderTop: "1px solid #dbeafe",
+                fontWeight: 700,
+              }}
+            >
+              Marriage-specialized advisor with a family-first, no-drama decision framework.
+            </figcaption>
+          </figure>
+
+          <div style={{ display: "grid", gap: 8 }}>
+            <article
+              style={{
+                background: "#fff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 12,
+                padding: "10px 11px",
+              }}
+            >
+              <h3 style={{ margin: "0 0 5px", color: "#1e3a8a", fontSize: 15 }}>
+                1. The Magician (Predicting the Future & Uncovering Hidden Truths)
+              </h3>
+              <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
+                15 Years, Zero Fluff. I don&apos;t sugarcoat. If the chart shows a delay, I tell you why and what to do. I&apos;ve analyzed 5,000+ charts and I see the patterns most astrologers miss.
+              </p>
+            </article>
+
+            <article
+              style={{
+                background: "#fff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 12,
+                padding: "10px 11px",
+              }}
+            >
+              <h3 style={{ margin: "0 0 5px", color: "#0f766e", fontSize: 15 }}>
+                2. The Peacemaker (Deep Network & Family Values)
+              </h3>
+              <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
+                Marriage-Specialized. 80% of my work is marriage timing. I understand family pressure because I&apos;m a family man, married with 2 daughters. I know exactly what is at stake.
+              </p>
+            </article>
+
+            <article
+              style={{
+                background: "#fff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 12,
+                padding: "10px 11px",
+              }}
+            >
+              <h3 style={{ margin: "0 0 5px", color: "#7c2d12", fontSize: 15 }}>
+                3. The Magician (Cause & Effect Mastery)
+              </h3>
+              <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
+                D1/D9 Specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section
+        style={{
           margin: "10px 0 20px",
           padding: "12px",
           borderRadius: 16,
