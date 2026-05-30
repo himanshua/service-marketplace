@@ -472,7 +472,7 @@ function buildHousePlanetMap(ascSign, placements) {
   return houseMap;
 }
 
-function DiamondChart({ title, ascSign, placements }) {
+function DiamondChart({ title, ascSign, placements, numberMode = "house" }) {
   const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
   const houseLayout = {
     1: { x: 160, y: 88 },
@@ -492,6 +492,10 @@ function DiamondChart({ title, ascSign, placements }) {
   const houses = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
     const planets = houseMap[houseNo] || [];
     const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet.name] || planet.name).join(" ") : "";
+    const boxNumber =
+      numberMode === "asc-sign"
+        ? ((ascSign + houseNo - 1) % 12) + 1
+        : houseNo;
     const pos = houseLayout[houseNo];
     const isBottomRow = houseNo === 5 || houseNo === 6 || houseNo === 7 || houseNo === 8 || houseNo === 9;
     const planetY = isBottomRow ? pos.y + 12 : pos.y + 16;
@@ -500,7 +504,7 @@ function DiamondChart({ title, ascSign, placements }) {
     return (
       <g key={houseNo}>
         <text x={pos.x} y={houseY} textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="700" fill="#111111">
-          {houseNo}
+          {boxNumber}
         </text>
         <text x={pos.x} y={planetY} textAnchor="middle" dominantBaseline="middle" fontSize="9" fontWeight="700" fill="#111111">
           {planetText}
@@ -551,8 +555,6 @@ export default function D1LagnaChartClient() {
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-
-  const displayedChart = result || DEFAULT_D1;
 
   async function handleGenerate(event) {
     event.preventDefault();
@@ -610,7 +612,7 @@ export default function D1LagnaChartClient() {
         leftColWidth={360}
         minHeight={380}
         label="D1 SAMPLE"
-        leftContent={<DiamondChart title={displayedChart.title} ascSign={displayedChart.ascSign} placements={displayedChart.placements} />}
+        leftContent={<DiamondChart title={DEFAULT_D1.title} ascSign={DEFAULT_D1.ascSign} placements={DEFAULT_D1.placements} />}
       >
         <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
           Read the basic D1 structure first
@@ -762,6 +764,33 @@ export default function D1LagnaChartClient() {
           This page now uses the same HomeRow composition style as the main site so the D1 tool feels consistent with the rest of the flow.
         </p>
       </HomeRow>
+
+      {result ? (
+        <HomeRow
+          leftColWidth={360}
+          minHeight={380}
+          label="YOUR GENERATED D1"
+          leftContent={
+            <DiamondChart
+              title="Your Generated D1 (Ascendant-first numbering)"
+              ascSign={result.ascSign}
+              placements={result.placements}
+              numberMode="asc-sign"
+            />
+          }
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
+            Generated Chart (separate from sample)
+          </h2>
+          <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+            This chart uses ascendant-first numbering. If your ascendant is 6, the first box starts with 6,
+            then continues in sequence.
+          </p>
+          <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
+            Ascendant sign number: <strong>{result.ascSign + 1}</strong>
+          </p>
+        </HomeRow>
+      ) : null}
     </div>
   );
 }
