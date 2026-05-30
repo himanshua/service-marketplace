@@ -883,7 +883,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 onClick={handleSessionLogout}
                 style={{ width: "100%", border: "1px solid #b91c1c", background: "#fef2f2", color: "#b91c1c", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer", marginBottom: 8 }}
               >
-                Log Out Session
+                Log out or restart session
               </button>
               <form onSubmit={handleStep2Next} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
                 <input
