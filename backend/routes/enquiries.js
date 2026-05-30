@@ -43,6 +43,22 @@ function escapeHtml(value) {
  *       200:
  *         description: Enquiry accepted.
  */
+router.get("/", (_req, res) => {
+  const whatsappTestMode = ["1", "true", "yes", "on"].includes(
+    String(process.env.WHATSAPP_TEST_MODE || "")
+      .trim()
+      .toLowerCase()
+  );
+
+  return res.json({
+    ok: true,
+    route: "/api/enquiries",
+    accepts: "POST",
+    whatsappTestMode,
+    message: "Use POST /api/enquiries to submit form data.",
+  });
+});
+
 router.post("/", enquiryLimiter, async (req, res, next) => {
   try {
     const {

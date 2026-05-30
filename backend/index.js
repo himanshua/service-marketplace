@@ -128,6 +128,9 @@ console.log('Maturity routes mounted at /api/maturity');
 app.use('/api/enquiries', enquiriesRoutes);
 console.log('Enquiries routes mounted at /api/enquiries');
 
+app.use('/api/enquiry', enquiriesRoutes);
+console.log('Enquiries alias mounted at /api/enquiry');
+
 app.use('/api/cab-location', cabLocationRoutes);
 console.log('Cab location routes mounted at /api/cab-location');
 
