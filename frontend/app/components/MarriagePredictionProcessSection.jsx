@@ -20,8 +20,29 @@ const WHATSAPP_TEST_MODE = String(
 const DEFAULT_WHATSAPP_BASE_URL = WHATSAPP_TEST_MODE ? "https://wa.me/15556396676" : "https://wa.me/919336254564";
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
+const STEP2_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 const DEFAULT_WHATSAPP_COUNTRY_CODE =
   WHATSAPP_COUNTRIES.find((country) => country.iso2 === "US")?.code || "+91";
+const REPORT_PLANS = [
+  {
+    id: "quick-clarity",
+    title: "Quick Clarity",
+    amount: 21,
+    summary: "One urgent question",
+  },
+  {
+    id: "marriage-blueprint",
+    title: "Marriage Blueprint (Most Popular)",
+    amount: 51,
+    summary: "Timing + compatibility",
+  },
+  {
+    id: "complete-roadmap",
+    title: "Complete Roadmap",
+    amount: 101,
+    summary: "Marriage + career + family planning",
+  },
+];
 
 const ISO2_TO_ISO3_OVERRIDES = {
   US: "USA",
@@ -147,6 +168,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [remainingMs, setRemainingMs] = useState(0);
   const [whatsappCountryMenuOpen, setWhatsappCountryMenuOpen] = useState(false);
   const [whatsappCountrySearch, setWhatsappCountrySearch] = useState("");
+  const [selectedPlanId, setSelectedPlanId] = useState(REPORT_PLANS[0].id);
+  const [preparingDotCount, setPreparingDotCount] = useState(1);
   const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
   const step2EmailRef = useRef(null);
@@ -263,6 +286,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   }, [whatsappCountryMenuOpen]);
 
   useEffect(() => {
+    if (stage < 3) return;
+    const timer = setInterval(() => {
+      setPreparingDotCount((prev) => (prev >= 3 ? 1 : prev + 1));
+    }, 450);
+    return () => clearInterval(timer);
+  }, [stage]);
+
+  useEffect(() => {
     const query = step1.pob.trim();
     if (query.length < 2) {
       setPlaceSuggestions(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
@@ -360,6 +391,10 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return label.includes(query) || code.includes(query) || iso.includes(query);
     });
   }, [whatsappCountrySearch]);
+  const selectedPlan = useMemo(
+    () => REPORT_PLANS.find((plan) => plan.id === selectedPlanId) || REPORT_PLANS[0],
+    [selectedPlanId]
+  );
 
   function sendToChannels(_subject, body) {
     const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
@@ -607,7 +642,10 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return;
     }
 
-    if (!step2.whatsapp.trim()) {
+    const cleanEmail = String(step2.email || "").trim();
+    const cleanWhatsapp = String(step2.whatsapp || "").trim();
+
+    if (!cleanEmail || !STEP2_EMAIL_REGEX.test(cleanEmail) || !cleanWhatsapp) {
       setError("Please fill all Step 2 details before clicking Next.");
       return;
     }
@@ -616,7 +654,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       step1Summary,
       "",
       "Marriage Step 2 Contact Details",
-      `WhatsApp: ${selectedWhatsappFlag ? `${selectedWhatsappFlag} ` : ""}${step2.whatsappCode} ${step2.whatsapp.trim()}`,
+      `Email: ${cleanEmail}`,
+      `WhatsApp: ${selectedWhatsappFlag ? `${selectedWhatsappFlag} ` : ""}${step2.whatsappCode} ${cleanWhatsapp}`,
     ].join("\n");
 
     const sent = sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
@@ -662,6 +701,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     setRemainingMs(0);
     setStep1Locked(false);
     setStage(1);
+  }
+
+  function handleUnlockReportPayment() {
+    if (typeof window === "undefined") return;
+    const payUrl = `/pay?source=marriage-step3&plan=${encodeURIComponent(selectedPlan.id)}&amount=${encodeURIComponent(
+      String(selectedPlan.amount)
+    )}`;
+    window.location.assign(payUrl);
   }
 
   return (
@@ -1158,9 +1205,60 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
             </div>
           )}
           {stage >= 3 && (
-            <p style={{ margin: "8px 0 0", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
-              Thank you. I received your birth details, question, email, and WhatsApp details. The same has been prepared for email and WhatsApp follow-up.
-            </p>
+            <div style={{ margin: "8px 0 0", display: "grid", gap: 8 }}>
+              <div style={{ padding: "8px 9px", borderRadius: 8, border: "1px solid #99f6e4", background: "#ecfeff" }}>
+                <p style={{ margin: 0, color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 800 }}>
+                  Your report is getting prepared{".".repeat(preparingDotCount)}
+                </p>
+                <p style={{ margin: "5px 0 0", color: "#155e75", fontSize: 12, lineHeight: 1.4, fontWeight: 700 }}>
+                  Please make payment to get a 100% fruitful report and unlock full insights.
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gap: 6 }}>
+                {REPORT_PLANS.map((plan) => {
+                  const isActive = selectedPlanId === plan.id;
+                  return (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      onClick={() => setSelectedPlanId(plan.id)}
+                      style={{
+                        border: isActive ? "2px solid #1d4ed8" : "1px solid #cbd5e1",
+                        borderRadius: 10,
+                        background: isActive ? "#eff6ff" : "#fff",
+                        color: "#0f172a",
+                        padding: "9px 10px",
+                        textAlign: "left",
+                        display: "grid",
+                        gap: 2,
+                      }}
+                    >
+                      <span style={{ fontSize: 13, fontWeight: 800 }}>{plan.title}</span>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: "#0b4f6c" }}>${plan.amount} (~)</span>
+                      <span style={{ fontSize: 12, color: "#334155", fontWeight: 700 }}>{plan.summary}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleUnlockReportPayment}
+                style={{
+                  border: "none",
+                  background: "linear-gradient(135deg, #0f766e 0%, #1d4ed8 100%)",
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  borderRadius: 10,
+                  padding: "10px 12px",
+                  cursor: "pointer",
+                }}
+              >
+                Unlock Report by Making Payment - ${selectedPlan.amount} (~)
+              </button>
+            </div>
           )}
         </article>
       </div>
