@@ -619,9 +619,20 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         });
       }
     } catch (err) {
-      whatsappStatus = { sent: false, error: err?.message || "Unknown WhatsApp error" };
+      whatsappStatus = {
+        sent: false,
+        provider: "meta",
+        error: err?.message || "Unknown WhatsApp error",
+        errorDetails: err?.metaError || null,
+        errorStatus: err?.metaStatus ?? null,
+        errorStage: err?.metaStage || null,
+      };
       console.error("WhatsApp notification failed", {
         message: err?.message,
+        metaError: err?.metaError || null,
+        metaStatus: err?.metaStatus ?? null,
+        metaStage: err?.metaStage || null,
+        metaPreviousError: err?.metaPreviousError || null,
         enquiryType: normalizedType,
         source: cleanType,
         name: cleanName,

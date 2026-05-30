@@ -1,5 +1,36 @@
 import fetch from "node-fetch";
 
+function extractMetaErrorDetails(parsed) {
+  const metaError = parsed?.error || null;
+  if (!metaError || typeof metaError !== "object") return null;
+
+  return {
+    message: metaError.message || "",
+    type: metaError.type || "",
+    code: metaError.code ?? null,
+    errorSubcode: metaError.error_subcode ?? null,
+    errorUserTitle: metaError.error_user_title || "",
+    errorUserMsg: metaError.error_user_msg || "",
+    fbtraceId: metaError.fbtrace_id || "",
+  };
+}
+
+function buildMetaSendError(result, stageLabel) {
+  const details = extractMetaErrorDetails(result?.parsed);
+  const leadMessage = details?.errorUserMsg || details?.message || "Meta WhatsApp send failed";
+  const codePart = details?.code != null ? ` code=${details.code}` : "";
+  const subcodePart = details?.errorSubcode != null ? ` subcode=${details.errorSubcode}` : "";
+  const statusPart = result?.status != null ? ` status=${result.status}` : "";
+  const stagePart = stageLabel ? ` stage=${stageLabel}` : "";
+
+  const error = new Error(`${leadMessage}${statusPart}${codePart}${subcodePart}${stagePart}`.trim());
+  error.metaError = details;
+  error.metaStatus = result?.status ?? null;
+  error.metaStage = stageLabel || "";
+  error.metaRaw = result?.raw || "";
+  return error;
+}
+
 function firstNonEmptyEnv(...keys) {
   for (const key of keys) {
     const value = String(process.env[key] || "").trim();
@@ -180,12 +211,15 @@ async function sendViaMeta({ toE164, body }) {
       };
     }
 
-    throw new Error(
-      `Meta WhatsApp send failed (${textResult.status}) text=${textResult.raw} | template(${templateName}) failed (${templateResult.status}) template=${templateResult.raw}`
-    );
+    const templateError = buildMetaSendError(templateResult, `template:${templateName}`);
+    const textError = extractMetaErrorDetails(textResult?.parsed);
+    if (textError) {
+      templateError.metaPreviousError = textError;
+    }
+    throw templateError;
   }
 
-  throw new Error(`Meta WhatsApp send failed (${textResult.status}): ${textResult.raw}`);
+  throw buildMetaSendError(textResult, "text");
 }
 
 /**
