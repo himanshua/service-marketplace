@@ -520,7 +520,7 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Marriage Timing Prediction in 48 Hours | D1 D9 Vedic Reading",
+  title: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
   description:
     "Get a Vedic marriage reading with D1/D9 chart analysis, 7th house transits, and Dasha timing to identify compatibility, red flags, and your marriage timeline within 48 hours.",
   referrer: "origin-when-cross-origin",
@@ -602,7 +602,7 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Marriage Timing Prediction in 48 Hours | D1 D9 Vedic Reading",
+    title: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
     description:
       "Get D1/D9 Vedic marriage analysis with compatibility markers, red flags, and exact timing windows delivered within 48 hours.",
     url: "https://aheadterra.com",
@@ -620,7 +620,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marriage Timing Prediction in 48 Hours | D1 D9 Vedic Reading",
+    title: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
     description:
       "Book a Vedic marriage reading with D1/D9, 7th house transit and Dasha timing for clear compatibility guidance and timeline clarity.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
@@ -903,7 +903,8 @@ export default async function Home({ searchParams }) {
   const webPageJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "AheadTerra Online Astrology Consultation Home",
+    name: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
+    headline: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
     url: "https://aheadterra.com/",
     description:
       "AheadTerra provides Vedic marriage prediction with D1/D9 chart reading, 7th house transit analysis, Dasha periods, and practical action steps with a 48-hour timeline delivery.",
