@@ -355,8 +355,6 @@ function DiamondChart({ title, ascSign, placements }) {
   };
 
   const houses = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
-    const signForHouse = (ascSign + houseNo - 1) % 12;
-    const signName = SIGNS[signForHouse];
     const planets = houseMap[houseNo] || [];
     const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "";
     const pos = houseLayout[houseNo];
@@ -366,11 +364,8 @@ function DiamondChart({ title, ascSign, placements }) {
         <text x={pos.x} y={pos.y} textAnchor="middle" fontSize="16" fontWeight="700" fill="#111111">
           {houseNo}
         </text>
-        <text x={pos.x} y={pos.y + 14} textAnchor="middle" fontSize="10" fontWeight="700" fill="#111111">
+        <text x={pos.x} y={pos.y + 16} textAnchor="middle" fontSize="10" fontWeight="700" fill="#111111">
           {planetText}
-        </text>
-        <text x={pos.x} y={pos.y + 26} textAnchor="middle" fontSize="9" fill="#111111">
-          {signName}
         </text>
       </g>
     );
@@ -380,7 +375,7 @@ function DiamondChart({ title, ascSign, placements }) {
     <div style={{ width: "100%" }}>
       <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 18 }}>{title}</h3>
       <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 13, lineHeight: 1.55 }}>
-        Lagna: <strong>{SIGNS[ascSign]}</strong> | simple North-Indian rectangular 12-house layout.
+        Lagna number: <strong>{ascSign + 1}</strong> | simple North-Indian rectangular 12-house layout.
       </p>
       <div
         style={{
