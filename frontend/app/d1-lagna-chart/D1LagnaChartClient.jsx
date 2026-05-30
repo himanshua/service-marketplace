@@ -637,6 +637,33 @@ export default function D1LagnaChartClient() {
         ) : null}
       </HomeRow>
 
+      {result ? (
+        <HomeRow
+          leftColWidth={360}
+          minHeight={380}
+          label="YOUR GENERATED D1"
+          leftContent={
+            <DiamondChart
+              title="Your Generated D1 (Ascendant-first numbering)"
+              ascSign={result.ascSign}
+              placements={result.placements}
+              numberMode="asc-sign"
+            />
+          }
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
+            Generated Chart (separate from sample)
+          </h2>
+          <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+            This chart uses ascendant-first numbering. If your ascendant is 6, the first box starts with 6,
+            then continues in sequence.
+          </p>
+          <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
+            Ascendant sign number: <strong>{result.ascSign + 1}</strong>
+          </p>
+        </HomeRow>
+      ) : null}
+
       <HomeRow
         leftColWidth={280}
         minHeight={320}
@@ -749,33 +776,6 @@ export default function D1LagnaChartClient() {
           Back to Marriage Reading Flow
         </a>
       </HomeRow>
-
-      <HomeRow
-        leftColWidth={280}
-        minHeight={220}
-        label="HOW TO USE"
-        leftContent={<strong style={{ color: "#1e3a8a", fontSize: 18 }}>D1 + D9 Together</strong>}
-      >
-        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-          D1 alone gives the base promise. For marriage timing and quality, it should be combined with D9, dasha sequence,
-          and current transit triggers.
-        </p>
-        <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-          This page now uses the same HomeRow composition style as the main site so the D1 tool feels consistent with the rest of the flow.
-        </p>
-      </HomeRow>
-
-      {result ? (
-        <HomeRow
-          leftColWidth={360}
-          minHeight={380}
-          label="YOUR GENERATED D1"
-          leftContent={
-            <DiamondChart
-              title="Your Generated D1 (Ascendant-first numbering)"
-              ascSign={result.ascSign}
-              placements={result.placements}
-              numberMode="asc-sign"
             />
           }
         >
