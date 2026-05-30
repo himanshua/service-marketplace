@@ -480,8 +480,22 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     event.preventDefault();
     setError("");
 
-    if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim() || !step1.tobHour.trim() || !step1.tobMinute.trim() || !step1.pob.trim() || !step1.question.trim()) {
-      setError("Please fill all required details before clicking Next.");
+    const missingStep1Fields = [];
+    if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim()) {
+      missingStep1Fields.push("date of birth");
+    }
+    if (!step1.tobHour.trim() || !step1.tobMinute.trim()) {
+      missingStep1Fields.push("time of birth");
+    }
+    if (!step1.pob.trim()) {
+      missingStep1Fields.push("place of birth");
+    }
+    if (!step1.question.trim()) {
+      missingStep1Fields.push("marriage question");
+    }
+
+    if (missingStep1Fields.length) {
+      setError(`Please complete: ${missingStep1Fields.join(", ")}.`);
       return;
     }
 
