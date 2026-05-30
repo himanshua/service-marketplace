@@ -584,6 +584,15 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     event.preventDefault();
     setError("");
 
+    if (!step1Locked) {
+      const confirmMsg = "Please click Confirm Submitted Step 1 before continuing to Step 3.";
+      setError(confirmMsg);
+      if (typeof window !== "undefined") {
+        window.alert(confirmMsg);
+      }
+      return;
+    }
+
     if (!step2.whatsapp.trim()) {
       setError("Please fill WhatsApp before clicking Next.");
       return;
