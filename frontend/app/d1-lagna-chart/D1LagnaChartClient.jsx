@@ -48,17 +48,17 @@ const DEFAULT_D1 = {
 
 const RING_CELLS = [
   [0, 0],
-  [0, 1],
-  [0, 2],
-  [0, 3],
-  [1, 3],
-  [2, 3],
-  [3, 3],
-  [3, 2],
-  [3, 1],
-  [3, 0],
-  [2, 0],
   [1, 0],
+  [2, 0],
+  [3, 0],
+  [3, 1],
+  [3, 2],
+  [3, 3],
+  [2, 3],
+  [1, 3],
+  [0, 3],
+  [0, 2],
+  [0, 1],
 ];
 
 function normalizeDeg(value) {
@@ -375,8 +375,8 @@ function DiamondChart({ title, ascSign, placements }) {
         <div
           key={`${row}-${col}`}
           style={{
-            border: "1px solid #bfdbfe",
-            background: isRing ? "#ffffff" : "#eff6ff",
+            border: "1px solid #111111",
+            background: "#ffffff",
             minHeight: 78,
             padding: 6,
             display: "flex",
@@ -388,15 +388,15 @@ function DiamondChart({ title, ascSign, placements }) {
         >
           {isRing ? (
             <>
-              <div style={{ fontSize: 10, color: "#334155", fontWeight: 800, lineHeight: 1.2 }}>
+              <div style={{ fontSize: 10, color: "#111111", fontWeight: 800, lineHeight: 1.2 }}>
                 H{houseNo} - {signName}
               </div>
-              <div style={{ marginTop: 5, fontSize: 11, color: "#0f172a", lineHeight: 1.25, fontWeight: 700 }}>
+              <div style={{ marginTop: 5, fontSize: 11, color: "#111111", lineHeight: 1.25, fontWeight: 700 }}>
                 {planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "-"}
               </div>
             </>
           ) : (
-            <div style={{ fontSize: 10, color: "#64748b", textAlign: "center", marginTop: "auto", marginBottom: "auto", fontWeight: 700 }}>
+            <div style={{ fontSize: 10, color: "#111111", textAlign: "center", marginTop: "auto", marginBottom: "auto", fontWeight: 700 }}>
               D1
             </div>
           )}
@@ -419,11 +419,11 @@ function DiamondChart({ title, ascSign, placements }) {
           transform: "rotate(45deg)",
           display: "grid",
           gridTemplateColumns: "repeat(4, 1fr)",
-          border: "2px solid #60a5fa",
+          border: "2px solid #111111",
           borderRadius: 14,
           overflow: "hidden",
-          boxShadow: "0 12px 24px rgba(30, 64, 175, 0.18)",
-          background: "#dbeafe",
+          boxShadow: "0 10px 18px rgba(0, 0, 0, 0.18)",
+          background: "#ffffff",
         }}
       >
         {cells}
