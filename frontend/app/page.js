@@ -1814,7 +1814,10 @@ export default async function Home({ searchParams }) {
                 3. The Magician (Cause & Effect Mastery)
               </h3>
               <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-                D1/D9 Specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie.
+                <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Rashi)</a>
+                {" / "}
+                <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
+                {" specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie."}
               </p>
             </article>
           </div>

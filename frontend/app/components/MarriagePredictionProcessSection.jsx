@@ -1151,7 +1151,10 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         <article ref={step2SectionRef} tabIndex={-1} style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "10px 11px" }}>
           <h3 style={{ margin: "0 0 5px", fontSize: 15, color: "#0b1f3a" }}>Step 2: Deep Analysis</h3>
           <p style={{ margin: "0 0 6px", color: "#2f4968", fontSize: 13, lineHeight: 1.5 }}>
-            D1/D9 divisional charts + 7th house transits + Dasha periods.
+            <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Rashi Chart)</a>
+            {" / "}
+            <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa Chart)</a>
+            {" + 7th house transits + Dasha periods."}
           </p>
           <p style={{ margin: "0 0 8px", color: "#1d4ed8", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
             New/Safe: Most astrologers skip the vital D9 chart. Himanshu specializes in it, backed by a proven Vedic method and 15 years of experience.
