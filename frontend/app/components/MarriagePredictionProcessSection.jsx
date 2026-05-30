@@ -55,6 +55,36 @@ const ISO2_TO_ISO3_OVERRIDES = {
   AU: "AUS",
 };
 
+const ISO2_TO_CURRENCY = {
+  US: "USD",
+  IN: "INR",
+  GB: "GBP",
+  AU: "AUD",
+  CA: "CAD",
+  NZ: "NZD",
+  SG: "SGD",
+  AE: "AED",
+  QA: "QAR",
+  SA: "SAR",
+  PK: "PKR",
+  EU: "EUR",
+};
+
+const USD_TO_CURRENCY_RATES = {
+  USD: 1,
+  INR: 83,
+  GBP: 0.79,
+  AUD: 1.52,
+  CAD: 1.36,
+  NZD: 1.64,
+  SGD: 1.35,
+  AED: 3.67,
+  QAR: 3.64,
+  SAR: 3.75,
+  PKR: 278,
+  EUR: 0.92,
+};
+
 const DEFAULT_BIRTH_PLACE_SUGGESTIONS = [
   "New York, New York, USA",
   "London, UK",
@@ -97,6 +127,23 @@ function countryIso2ToIso3(iso2) {
   const code = String(iso2 || "").toUpperCase();
   if (!code) return "";
   return ISO2_TO_ISO3_OVERRIDES[code] || code;
+}
+
+function toLocalPriceLabel(usdAmount, currencyCode) {
+  const safeUsd = Number(usdAmount) || 0;
+  const safeCurrency = String(currencyCode || "USD").toUpperCase();
+  const rate = USD_TO_CURRENCY_RATES[safeCurrency] || 1;
+  const converted = safeUsd * rate;
+
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: safeCurrency,
+      maximumFractionDigits: 0,
+    }).format(converted);
+  } catch {
+    return `${safeCurrency} ${Math.round(converted)}`;
+  }
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
@@ -438,6 +485,22 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const selectedWhatsappIso2 = String(selectedWhatsappCountry?.iso2 || "").toLowerCase();
   const selectedWhatsappIso3 = countryIso2ToIso3(selectedWhatsappCountry?.iso2);
   const selectedWhatsappFlagSrc = selectedWhatsappIso2 ? `https://flagcdn.com/24x18/${selectedWhatsappIso2}.png` : "";
+  const localCurrencyCode = useMemo(() => {
+    const selectedIso2 = String(selectedWhatsappCountry?.iso2 || "").toUpperCase();
+    if (selectedIso2 && ISO2_TO_CURRENCY[selectedIso2]) {
+      return ISO2_TO_CURRENCY[selectedIso2];
+    }
+
+    if (typeof navigator !== "undefined") {
+      const locale = String(navigator.language || "");
+      const region = locale.includes("-") ? locale.split("-")[1].toUpperCase() : "";
+      if (region && ISO2_TO_CURRENCY[region]) {
+        return ISO2_TO_CURRENCY[region];
+      }
+    }
+
+    return "USD";
+  }, [selectedWhatsappCountry]);
   const filteredWhatsappCountries = useMemo(() => {
     const query = whatsappCountrySearch.trim().toLowerCase();
     if (!query) return WHATSAPP_COUNTRIES;
@@ -1376,7 +1439,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                       }}
                     >
                       <span style={{ fontSize: 13, fontWeight: 800 }}>{plan.title}</span>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: "#0b4f6c" }}>${plan.amount} (~)</span>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: "#0b4f6c" }}>
+                        ${plan.amount} (~{toLocalPriceLabel(plan.amount, localCurrencyCode)})
+                      </span>
                       <span style={{ fontSize: 12, color: "#334155", fontWeight: 700 }}>{plan.summary}</span>
                     </button>
                   );
@@ -1397,7 +1462,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   cursor: "pointer",
                 }}
               >
-                Unlock Report by Making Payment - ${selectedPlan.amount} (~)
+                Unlock Report by Making Payment - ${selectedPlan.amount} (~{toLocalPriceLabel(selectedPlan.amount, localCurrencyCode)})
               </button>
             </div>
           )}
