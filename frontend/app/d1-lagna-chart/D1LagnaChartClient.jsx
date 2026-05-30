@@ -701,6 +701,10 @@ export default function D1LagnaChartClient() {
           House numbers are shown in the standard simple North-Indian template, and each house displays its sign and
           any graha currently placed there.
         </p>
+        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          In this Aries rising chart, if Moon is placed in the 2nd house, it can show a strong face and voice; if it is in the 8th house,
+          the partner may be more secretive. Now generate your chart and see where your Moon is. Comment here or message me to know more.
+        </p>
         {result?.meta ? (
           <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
             Place used: <strong>{result.meta.place}</strong> | Timezone: <strong>{result.meta.tz}</strong> | UTC: <strong>{result.meta.utc}</strong>
