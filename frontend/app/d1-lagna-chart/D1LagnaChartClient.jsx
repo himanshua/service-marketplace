@@ -340,18 +340,18 @@ function buildHousePlanetMap(ascSign, placements) {
 function DiamondChart({ title, ascSign, placements }) {
   const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
   const houseLayout = {
-    1: { x: 210, y: 84 },
-    2: { x: 92, y: 24 },
-    3: { x: 42, y: 84 },
+    1: { x: 160, y: 88 },
+    2: { x: 86, y: 28 },
+    3: { x: 34, y: 94 },
     4: { x: 88, y: 160 },
-    5: { x: 42, y: 236 },
-    6: { x: 118, y: 292 },
-    7: { x: 210, y: 248 },
-    8: { x: 300, y: 292 },
-    9: { x: 376, y: 236 },
-    10: { x: 332, y: 160 },
-    11: { x: 376, y: 84 },
-    12: { x: 326, y: 24 },
+    5: { x: 34, y: 232 },
+    6: { x: 92, y: 298 },
+    7: { x: 160, y: 250 },
+    8: { x: 228, y: 298 },
+    9: { x: 286, y: 232 },
+    10: { x: 232, y: 160 },
+    11: { x: 286, y: 94 },
+    12: { x: 234, y: 28 },
   };
 
   const houses = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
@@ -385,30 +385,23 @@ function DiamondChart({ title, ascSign, placements }) {
       <div
         style={{
           margin: "0 auto",
-          width: "min(96vw, 460px)",
+          width: "min(96vw, 360px)",
           border: "2px solid #111111",
           borderRadius: 6,
           overflow: "hidden",
           background: "#ffffff",
         }}
       >
-        <svg viewBox="0 0 420 320" width="100%" height="100%" role="img" aria-label="D1 Lagna chart">
-          <rect x="1" y="1" width="418" height="318" fill="#ffffff" stroke="#111111" strokeWidth="2" />
+        <svg viewBox="0 0 320 320" width="100%" height="100%" role="img" aria-label="D1 Lagna chart">
+          <rect x="10" y="10" width="300" height="300" fill="#ffffff" stroke="#111111" strokeWidth="2" />
 
-          <line x1="210" y1="35" x2="35" y2="160" stroke="#111111" strokeWidth="1.5" />
-          <line x1="35" y1="160" x2="210" y2="285" stroke="#111111" strokeWidth="1.5" />
-          <line x1="210" y1="285" x2="385" y2="160" stroke="#111111" strokeWidth="1.5" />
-          <line x1="385" y1="160" x2="210" y2="35" stroke="#111111" strokeWidth="1.5" />
+          <line x1="10" y1="10" x2="310" y2="310" stroke="#111111" strokeWidth="2" />
+          <line x1="310" y1="10" x2="10" y2="310" stroke="#111111" strokeWidth="2" />
 
-          <line x1="5" y1="5" x2="210" y2="35" stroke="#111111" strokeWidth="1.5" />
-          <line x1="5" y1="5" x2="35" y2="160" stroke="#111111" strokeWidth="1.5" />
-          <line x1="415" y1="5" x2="210" y2="35" stroke="#111111" strokeWidth="1.5" />
-          <line x1="415" y1="5" x2="385" y2="160" stroke="#111111" strokeWidth="1.5" />
-
-          <line x1="5" y1="315" x2="210" y2="285" stroke="#111111" strokeWidth="1.5" />
-          <line x1="5" y1="315" x2="35" y2="160" stroke="#111111" strokeWidth="1.5" />
-          <line x1="415" y1="315" x2="210" y2="285" stroke="#111111" strokeWidth="1.5" />
-          <line x1="415" y1="315" x2="385" y2="160" stroke="#111111" strokeWidth="1.5" />
+          <line x1="160" y1="10" x2="10" y2="160" stroke="#111111" strokeWidth="2" />
+          <line x1="160" y1="10" x2="310" y2="160" stroke="#111111" strokeWidth="2" />
+          <line x1="10" y1="160" x2="160" y2="310" stroke="#111111" strokeWidth="2" />
+          <line x1="310" y1="160" x2="160" y2="310" stroke="#111111" strokeWidth="2" />
 
           {houses}
         </svg>
