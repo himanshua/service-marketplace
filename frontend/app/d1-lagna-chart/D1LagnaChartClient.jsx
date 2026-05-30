@@ -68,6 +68,13 @@ function toDeg(value) {
   return (value * 180) / Math.PI;
 }
 
+function normalizeRadSigned(value) {
+  let out = value % (2 * Math.PI);
+  if (out <= -Math.PI) out += 2 * Math.PI;
+  if (out > Math.PI) out -= 2 * Math.PI;
+  return out;
+}
+
 function keplerEccentricAnomaly(meanAnomalyDeg, eccentricity) {
   const m = toRad(meanAnomalyDeg);
   let e = m;
@@ -219,16 +226,75 @@ function ascendantLongitude(jd, latitudeDeg, longitudeDeg) {
   );
   const lst = normalizeDeg(gmst + longitudeDeg);
   const epsilon = 23.439291 - 0.0130042 * t;
-
-  const theta = toRad(lst);
+  const lstRad = toRad(lst);
   const phi = toRad(latitudeDeg);
   const eps = toRad(epsilon);
 
+  const altitudeAtLambda = (lambdaRad) => {
+    const sinDec = Math.sin(eps) * Math.sin(lambdaRad);
+    const dec = Math.asin(sinDec);
+    const ra = Math.atan2(Math.sin(lambdaRad) * Math.cos(eps), Math.cos(lambdaRad));
+    const hourAngle = normalizeRadSigned(lstRad - ra);
+
+    const sinAlt =
+      Math.sin(phi) * Math.sin(dec) +
+      Math.cos(phi) * Math.cos(dec) * Math.cos(hourAngle);
+
+    return {
+      alt: Math.asin(sinAlt),
+      hourAngle,
+    };
+  };
+
+  const roots = [];
+  let prevLambda = 0;
+  let prev = altitudeAtLambda(prevLambda);
+
+  for (let deg = 1; deg <= 360; deg += 1) {
+    const currLambda = toRad(deg);
+    const curr = altitudeAtLambda(currLambda);
+
+    if (prev.alt === 0 || curr.alt === 0 || prev.alt * curr.alt < 0) {
+      let lo = prevLambda;
+      let hi = currLambda;
+      let loAlt = prev.alt;
+
+      for (let i = 0; i < 26; i += 1) {
+        const mid = (lo + hi) / 2;
+        const midAlt = altitudeAtLambda(mid).alt;
+        if (Math.abs(midAlt) < 1e-12) {
+          lo = mid;
+          hi = mid;
+          break;
+        }
+        if (loAlt * midAlt <= 0) {
+          hi = mid;
+        } else {
+          lo = mid;
+          loAlt = midAlt;
+        }
+      }
+
+      const root = (lo + hi) / 2;
+      const rootData = altitudeAtLambda(root);
+      roots.push({ lambda: root, hourAngle: rootData.hourAngle });
+    }
+
+    prevLambda = currLambda;
+    prev = curr;
+  }
+
+  const rising = roots.find((candidate) => candidate.hourAngle < 0);
+  if (rising) {
+    return normalizeDeg(toDeg(rising.lambda));
+  }
+
+  // Fallback to analytic form if root selection ever fails.
+  const theta = toRad(lst);
   const lambda = Math.atan2(
     -Math.cos(theta),
     Math.sin(theta) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps)
   );
-
   return normalizeDeg(toDeg(lambda));
 }
 
