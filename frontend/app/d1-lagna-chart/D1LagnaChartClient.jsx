@@ -213,7 +213,7 @@ function ascendantLongitude(jd, latitudeDeg, longitudeDeg) {
     Math.sin(theta) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps)
   );
 
-  return normalizeDeg(toDeg(lambda) + 180);
+  return normalizeDeg(toDeg(lambda));
 }
 
 function getTimeZoneOffsetMinutes(dateUtcGuess, timeZone) {
