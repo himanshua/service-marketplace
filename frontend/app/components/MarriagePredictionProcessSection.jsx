@@ -11,6 +11,7 @@ const TOB_MINUTES = Array.from({ length: 61 }, (_, index) => String(index).padSt
 const COUNTDOWN_WINDOW_MS = 48 * 60 * 60 * 1000;
 const DELIVERY_POLL_TIMEOUT_MS = 30 * 1000;
 const DELIVERY_POLL_INTERVAL_MS = 1500;
+const DELIVERY_BACKGROUND_TIMEOUT_MS = 2 * 60 * 1000;
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 
@@ -116,6 +117,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
   const [step1Submitting, setStep1Submitting] = useState(false);
+  const [step1DeliveryPending, setStep1DeliveryPending] = useState(false);
   const [placeSuggestions, setPlaceSuggestions] = useState(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
   const [placeLoading, setPlaceLoading] = useState(false);
   const [step1Locked, setStep1Locked] = useState(false);
@@ -124,6 +126,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
   const previousStageRef = useRef(1);
+  const pendingDeliveryWamidRef = useRef("");
 
   const isStep1Locked = step1Locked && stage >= 2;
 
@@ -307,6 +310,21 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     return false;
   }
 
+  function lockStep1Now() {
+    const submittedAt = new Date().toISOString();
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STEP1_SESSION_KEY, JSON.stringify(step1));
+      window.localStorage.setItem(STEP1_SUBMITTED_AT_KEY, submittedAt);
+    }
+
+    setSubmittedAtIso(submittedAt);
+    setRemainingMs(COUNTDOWN_WINDOW_MS);
+    setStep1Locked(true);
+    setStep1DeliveryPending(false);
+    pendingDeliveryWamidRef.current = "";
+    setStage(2);
+  }
+
   async function waitForMetaDelivery(providerMessageId) {
     const wamid = String(providerMessageId || "").trim();
     if (!wamid) {
@@ -339,6 +357,45 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
 
     return { ok: false, status: "pending" };
+  }
+
+  async function watchMetaDeliveryInBackground(providerMessageId) {
+    const wamid = String(providerMessageId || "").trim();
+    if (!wamid) {
+      setStep1DeliveryPending(false);
+      setError("WhatsApp delivery check could not start (missing message id). Please click Next again.");
+      return;
+    }
+
+    pendingDeliveryWamidRef.current = wamid;
+    const deadline = Date.now() + DELIVERY_BACKGROUND_TIMEOUT_MS;
+
+    while (Date.now() < deadline && pendingDeliveryWamidRef.current === wamid) {
+      const result = await waitForMetaDelivery(wamid);
+
+      if (pendingDeliveryWamidRef.current !== wamid) return;
+
+      if (result.ok) {
+        setError("");
+        lockStep1Now();
+        return;
+      }
+
+      if (result.status === "failed") {
+        setStep1DeliveryPending(false);
+        pendingDeliveryWamidRef.current = "";
+        setError(`WhatsApp delivery failed (${result.reason || "unknown reason"}). Step 1 is not locked.`);
+        return;
+      }
+
+      await wait(DELIVERY_POLL_INTERVAL_MS);
+    }
+
+    if (pendingDeliveryWamidRef.current === wamid) {
+      setStep1DeliveryPending(false);
+      pendingDeliveryWamidRef.current = "";
+      setError("WhatsApp delivery is still pending. Please click Next again to retry confirmation.");
+    }
   }
 
   async function handleStep1Next(event) {
@@ -376,7 +433,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return;
     }
 
+    pendingDeliveryWamidRef.current = "";
     setStep1Submitting(true);
+    setStep1DeliveryPending(false);
     try {
       const response = await fetch(`${API}/api/enquiries`, {
         method: "POST",
@@ -419,21 +478,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
             return;
           }
 
-          setError("WhatsApp delivery is not confirmed yet. Step 1 is not locked. Please click Next again in 10-20 seconds.");
+          setStep1DeliveryPending(true);
+          setError("WhatsApp delivery is pending. We are checking automatically and will lock Step 1 after confirmation.");
+          watchMetaDeliveryInBackground(providerMessageId);
           return;
         }
       }
 
-      const submittedAt = new Date().toISOString();
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(STEP1_SESSION_KEY, JSON.stringify(step1));
-        window.localStorage.setItem(STEP1_SUBMITTED_AT_KEY, submittedAt);
-      }
-
-      setSubmittedAtIso(submittedAt);
-      setRemainingMs(COUNTDOWN_WINDOW_MS);
-      setStep1Locked(true);
-      setStage(2);
+      lockStep1Now();
     } catch (_err) {
       setError("Unable to submit details right now. Please try again.");
     } finally {
@@ -708,7 +760,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
             />
             <button
               type="submit"
-              disabled={step1Submitting || isStep1Locked}
+              disabled={step1Submitting || step1DeliveryPending || isStep1Locked}
               style={{
                 gridColumn: "1 / -1",
                 textAlign: "center",
@@ -719,12 +771,23 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 fontSize: 12,
                 padding: "8px 10px",
                 borderRadius: 8,
-                cursor: step1Submitting || isStep1Locked ? "not-allowed" : "pointer",
-                opacity: step1Submitting || isStep1Locked ? 0.72 : 1,
+                cursor: step1Submitting || step1DeliveryPending || isStep1Locked ? "not-allowed" : "pointer",
+                opacity: step1Submitting || step1DeliveryPending || isStep1Locked ? 0.72 : 1,
               }}
             >
-              {step1Submitting ? "Submitting..." : isStep1Locked ? "Step 1 Submitted" : "Next"}
+              {step1Submitting
+                ? "Submitting..."
+                : step1DeliveryPending
+                  ? "Confirming WhatsApp Delivery..."
+                  : isStep1Locked
+                    ? "Step 1 Submitted"
+                    : "Next"}
             </button>
+            {step1DeliveryPending && (
+              <p style={{ margin: 0, color: "#1d4ed8", fontSize: 11, gridColumn: "1 / -1", fontWeight: 700 }}>
+                Waiting for WhatsApp webhook delivery confirmation. No need to click Next again.
+              </p>
+            )}
             {isStep1Locked && (
               <p style={{ margin: 0, color: "#0f766e", fontSize: 11, gridColumn: "1 / -1", fontWeight: 700 }}>
                 Step 1 is locked for analysis. Use Edit in Step 2 to update details.
