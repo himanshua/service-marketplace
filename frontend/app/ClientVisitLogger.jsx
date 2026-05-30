@@ -182,14 +182,17 @@ async function getTurnstileToken() {
               finish(token || null);
             },
             "error-callback": () => {
+              state.executing = false;
               clearTimeout(timeout);
               finish(null);
             },
             "expired-callback": () => {
+              state.executing = false;
               clearTimeout(timeout);
               finish(null);
             },
             "timeout-callback": () => {
+              state.executing = false;
               clearTimeout(timeout);
               finish(null);
             },
@@ -202,6 +205,15 @@ async function getTurnstileToken() {
             finish(null);
             return;
           }
+
+          if (typeof turnstile.reset === "function") {
+            try {
+              turnstile.reset(state.widgetId);
+            } catch {
+              // Ignore reset failures and attempt execute anyway.
+            }
+          }
+
           state.executing = true;
           turnstile.execute(state.widgetId);
         } else {

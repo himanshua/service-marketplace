@@ -54,6 +54,22 @@ const ASTRO_15_ALIASES = new Set([
 const HOME_INTENT_COOKIE = "__at_internal_nav";
 const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-services"]);
 
+function isRscOrDataRequest(request) {
+  const rscHeader = String(request.headers.get("rsc") || "").toLowerCase();
+  const routerStateHeader = String(request.headers.get("next-router-state-tree") || "");
+  const prefetchHeader = String(request.headers.get("next-router-prefetch") || "").toLowerCase();
+  const acceptHeader = String(request.headers.get("accept") || "").toLowerCase();
+  const hasRscQuery = request.nextUrl.searchParams.has("_rsc");
+
+  return (
+    hasRscQuery ||
+    rscHeader === "1" ||
+    Boolean(routerStateHeader) ||
+    prefetchHeader === "1" ||
+    acceptHeader.includes("text/x-component")
+  );
+}
+
 function getHostWithoutPort(request) {
   const host = request.headers.get("host") || "";
   return host.split(":")[0].toLowerCase();
@@ -116,6 +132,7 @@ export function middleware(request) {
   const subdomain = getSubdomain(host);
   const refererHost = parseRefererHost(request.headers.get("referer"));
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
+  const isRscRequest = isRscOrDataRequest(request);
 
   // Prevent duplicate cross-subdomain indexing for key service pages.
   if (!isMainDomainHost(host) && MAIN_DOMAIN_ONLY_PATHS.has(pathname)) {
@@ -165,7 +182,7 @@ export function middleware(request) {
     const targetSubdomain = findTargetSubdomain(pathname);
     if (targetSubdomain) {
       const targetHost = `${targetSubdomain}.aheadterra.com`;
-      if (host !== targetHost) {
+      if (host !== targetHost && !isRscRequest) {
         const redirectUrl = new URL(request.url);
         redirectUrl.protocol = "https:";
         redirectUrl.host = targetHost;
@@ -182,6 +199,9 @@ export function middleware(request) {
   if (isMainDomainHost(host)) {
     for (const [pathPrefix, targetSubdomain] of Object.entries(PATH_SUBDOMAIN_MAP)) {
       if (pathname === pathPrefix || pathname.startsWith(`${pathPrefix}/`)) {
+        if (isRscRequest) {
+          continue;
+        }
         const redirectUrl = buildSubdomainRedirect(request, pathPrefix, targetSubdomain);
         return NextResponse.redirect(redirectUrl, 301);
       }

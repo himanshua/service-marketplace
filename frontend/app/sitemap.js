@@ -35,7 +35,7 @@ const CANONICAL_ROUTE_URLS = {
   "/terms": "https://security.aheadterra.com/terms",
   "/printing-services": "https://aheadterra.com/printing-services",
   "/furniture-services": "https://aheadterra.com/furniture-services",
-  "/services": "https://others.aheadterra.com/",
+  "/services": "https://aheadterra.com/services",
 };
 
 const STATIC_ROUTES = [

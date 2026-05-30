@@ -2,6 +2,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { getMailer } from "../utils/mailer.js";
 import { notifyEnquiryOnWhatsApp } from "../utils/whatsapp.js";
+import { registerOutgoingWhatsAppMessage } from "./whatsappWebhook.js";
 import Enquiry from "../models/Enquiry.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 
@@ -609,6 +610,14 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
         name: cleanName,
         status: whatsappStatus,
       });
+
+      if (whatsappStatus?.sent && whatsappStatus?.providerMessageId) {
+        registerOutgoingWhatsAppMessage({
+          wamid: whatsappStatus.providerMessageId,
+          recipient: whatsappStatus?.to || cleanPhone,
+          provider: whatsappStatus?.provider || "meta",
+        });
+      }
     } catch (err) {
       whatsappStatus = { sent: false, error: err?.message || "Unknown WhatsApp error" };
       console.error("WhatsApp notification failed", {

@@ -48,6 +48,21 @@ function updateDeliveryCache(record) {
   }
 }
 
+export function registerOutgoingWhatsAppMessage({ wamid, recipient, provider = "meta" }) {
+  const trimmedWamid = String(wamid || "").trim();
+  if (!trimmedWamid) return;
+
+  updateDeliveryCache({
+    wamid: trimmedWamid,
+    status: "sent",
+    recipient: String(recipient || "").trim(),
+    from: "",
+    errors: [],
+    timestamp: String(Math.floor(Date.now() / 1000)),
+    provider,
+  });
+}
+
 function normalizeStatusRecords(body) {
   const records = [];
   const entries = Array.isArray(body?.entry) ? body.entry : [];
