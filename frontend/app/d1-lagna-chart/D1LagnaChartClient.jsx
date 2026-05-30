@@ -184,7 +184,23 @@ function tropicalPlanetLongitudes(jd) {
     M: normalizeDeg(115.3654 + 13.0649929509 * d),
   };
   const moon = orbitalToEcliptic(moonOrbit);
-  longitudes.Moon = moon.lon;
+  const moonMeanLongitude = normalizeDeg(moonOrbit.N + moonOrbit.w + moonOrbit.M);
+  const moonSolarLongitude = sunLon;
+  const moonElongation = normalizeDeg(moonMeanLongitude - moonSolarLongitude);
+  const moonLongitude = normalizeDeg(
+    moonMeanLongitude +
+      6.289 * Math.sin(toRad(moonOrbit.M)) +
+      1.274 * Math.sin(toRad(2 * moonElongation - moonOrbit.M)) +
+      0.658 * Math.sin(toRad(2 * moonElongation)) +
+      0.214 * Math.sin(toRad(2 * moonOrbit.M)) +
+      0.11 * Math.sin(toRad(moonElongation)) -
+      0.186 * Math.sin(toRad(normalizeDeg(356.047 + 0.9856002585 * d))) -
+      0.059 * Math.sin(toRad(2 * moonElongation - 2 * moonOrbit.M)) -
+      0.057 * Math.sin(toRad(2 * moonElongation - moonOrbit.M - normalizeDeg(356.047 + 0.9856002585 * d))) +
+      0.053 * Math.sin(toRad(2 * moonElongation + moonOrbit.M)) +
+      0.046 * Math.sin(toRad(2 * moonElongation - normalizeDeg(356.047 + 0.9856002585 * d)))
+  );
+  longitudes.Moon = moonLongitude || moon.lon;
 
   const rahu = meanNodeLongitude(d);
   longitudes.Rahu = rahu;
@@ -304,7 +320,10 @@ function computeSiderealD1({ utcDate, latitude, longitude }) {
   const placements = Object.entries(tropical).map(([name, lon]) => ({
     name,
     sign: degToSign(normalizeDeg(lon - ayan)),
+    longitude: normalizeDeg(lon - ayan),
   }));
+
+  placements.sort((a, b) => a.longitude - b.longitude || a.name.localeCompare(b.name));
 
   return {
     ascSign,
@@ -331,7 +350,11 @@ function buildHousePlanetMap(ascSign, placements) {
 
   placements.forEach((planet) => {
     const house = ((planet.sign - ascSign + 12) % 12) + 1;
-    houseMap[house].push(planet.name);
+    houseMap[house].push(planet);
+  });
+
+  Object.values(houseMap).forEach((housePlacements) => {
+    housePlacements.sort((a, b) => a.longitude - b.longitude || a.name.localeCompare(b.name));
   });
 
   return houseMap;
@@ -356,7 +379,7 @@ function DiamondChart({ title, ascSign, placements }) {
 
   const houses = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
     const planets = houseMap[houseNo] || [];
-    const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "";
+    const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet.name] || planet.name).join(" ") : "";
     const pos = houseLayout[houseNo];
     const isBottomRow = houseNo === 5 || houseNo === 6 || houseNo === 7 || houseNo === 8 || houseNo === 9;
     const planetY = isBottomRow ? pos.y + 12 : pos.y + 16;
