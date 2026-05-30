@@ -1715,18 +1715,37 @@ export default async function Home({ searchParams }) {
               boxShadow: "0 10px 22px rgba(15, 23, 42, 0.14)",
               display: "grid",
               minHeight: 260,
+              position: "relative",
             }}
           >
+            <span
+              style={{
+                position: "absolute",
+                top: 8,
+                left: 8,
+                zIndex: 1,
+                background: "rgba(15, 23, 42, 0.74)",
+                color: "#f8fafc",
+                border: "1px solid rgba(148, 163, 184, 0.45)",
+                borderRadius: 999,
+                padding: "4px 8px",
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: 0.2,
+              }}
+            >
+              AheadTerra Office Hoarding
+            </span>
             <img
-              src="/images/Himanshu-Tiwari1.jpg"
-              alt="Himanshu Tiwari portrait for trust-led marriage guidance"
+              src="/images/aheadterra.jpeg"
+              alt="AheadTerra office hoarding image"
               loading="lazy"
               style={{
                 width: "100%",
                 height: "100%",
                 minHeight: 260,
                 objectFit: "cover",
-                objectPosition: "center top",
+                objectPosition: "center 68%",
                 display: "block",
               }}
             />
@@ -1741,7 +1760,7 @@ export default async function Home({ searchParams }) {
                 fontWeight: 700,
               }}
             >
-              Marriage-specialized advisor with a family-first, no-drama decision framework.
+              Real world presence: this is my large AheadTerra office hoarding.
             </figcaption>
           </figure>
 
