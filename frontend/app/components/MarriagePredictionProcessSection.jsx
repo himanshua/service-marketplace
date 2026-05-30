@@ -131,6 +131,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [remainingMs, setRemainingMs] = useState(0);
   const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
+  const step2EmailRef = useRef(null);
   const previousStageRef = useRef(1);
   const pendingDeliveryWamidRef = useRef("");
 
@@ -558,6 +559,14 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     setStage(1);
   }
 
+  function handleConfirmSubmittedStep1() {
+    setError("");
+    lockStep1Now();
+    setTimeout(() => {
+      step2EmailRef.current?.focus();
+    }, 0);
+  }
+
   function handleSessionLogout() {
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(STEP1_SESSION_KEY);
@@ -838,9 +847,6 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   </p>
                 </div>
               )}
-              <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
-                Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
-              </p>
               <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#f1f5f9", border: "1px solid #cbd5e1" }}>
                 <p style={{ margin: "0 0 4px", color: "#0b1f3a", fontSize: 12, fontWeight: 800 }}>Review your submitted Step 1 details</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Date of birth: {dobText || "-"}</p>
@@ -848,25 +854,28 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Place of birth: {step1.pob || "-"}</p>
                 <p style={{ margin: 0, color: "#334155", fontSize: 12 }}>Marriage question(s): {step1.question || "-"}</p>
               </div>
-              <p style={{ margin: "0 0 6px", color: "#475569", fontSize: 11, lineHeight: 1.45 }}>
-                Need changes? Use Edit to unlock and update submitted Step 1 details. Use Go Back only to view Step 1 without unlocking.
-              </p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
-                <button
-                  type="button"
-                  onClick={handleEditStep1}
-                  style={{ border: "1px solid #0f766e", background: "#ecfeff", color: "#0f766e", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
-                >
-                  Edit Submitted Step 1
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGoBackToStep1}
-                  style={{ border: "1px solid #1d4ed8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
-                >
-                  View Step 1
-                </button>
-              </div>
+              {!step1Locked ? (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
+                  <button
+                    type="button"
+                    onClick={handleEditStep1}
+                    style={{ border: "1px solid #0f766e", background: "#ecfeff", color: "#0f766e", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
+                  >
+                    Edit Submitted Step 1
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmSubmittedStep1}
+                    style={{ border: "1px solid #1d4ed8", background: "#1d4ed8", color: "#fff", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
+                  >
+                    Confirm Submitted Step 1
+                  </button>
+                </div>
+              ) : (
+                <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+                  Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={handleSessionLogout}
@@ -876,6 +885,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               </button>
               <form onSubmit={handleStep2Next} style={{ display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
                 <input
+                  ref={step2EmailRef}
                   type="email"
                   placeholder="Your email"
                   value={step2.email}
