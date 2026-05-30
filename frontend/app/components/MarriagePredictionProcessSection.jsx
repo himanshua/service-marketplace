@@ -840,13 +840,6 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
           {stage >= 2 && (
             <>
-              {submittedAtIso && remainingMs > 0 && (
-                <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
-                  <p style={{ margin: 0, color: "#1e3a8a", fontSize: 12, fontWeight: 700 }}>
-                    Session timer: {formatCountdown(remainingMs)}
-                  </p>
-                </div>
-              )}
               <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#f1f5f9", border: "1px solid #cbd5e1" }}>
                 <p style={{ margin: "0 0 4px", color: "#0b1f3a", fontSize: 12, fontWeight: 800 }}>Review your submitted Step 1 details</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Date of birth: {dobText || "-"}</p>
@@ -872,9 +865,18 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   </button>
                 </div>
               ) : (
-                <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
-                  Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
-                </p>
+                <>
+                  <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
+                    Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
+                  </p>
+                  {submittedAtIso && remainingMs > 0 && (
+                    <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
+                      <p style={{ margin: 0, color: "#1e3a8a", fontSize: 12, fontWeight: 700 }}>
+                        You will get your report within: {formatCountdown(remainingMs)} (Timer)
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
               <button
                 type="button"
