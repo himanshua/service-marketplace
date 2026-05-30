@@ -989,8 +989,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                           <span style={{ fontSize: 12, flexShrink: 0 }}>{selectedWhatsappFlag || ""}</span>
                         )}
                         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {step2.whatsappCode} {selectedWhatsappIso3 ? `${selectedWhatsappIso3} ` : ""}
-                          {selectedWhatsappCountry?.label || "Country"}
+                          {step2.whatsappCode} {selectedWhatsappIso3 || ""}
                         </span>
                       </span>
                       <span style={{ color: "#64748b", fontSize: 11, flexShrink: 0 }}>{whatsappCountryMenuOpen ? "^" : "v"}</span>
@@ -1061,7 +1060,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                                 ) : (
                                   <span style={{ width: 22, fontSize: 12, flexShrink: 0 }}>{countryCodeToFlag(country.iso2)}</span>
                                 )}
-                                <span>{country.code} {countryIso3} {country.label}</span>
+                                <span>{country.code} {countryIso3}</span>
                               </button>
                             );
                           })}
@@ -1096,8 +1095,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                       <span style={{ fontSize: 12 }}>{selectedWhatsappFlag || ""}</span>
                     )}
                     <p style={{ margin: 0, color: "#334155", fontSize: 11, fontWeight: 700 }}>
-                      Selected country: {selectedWhatsappIso3 ? `${selectedWhatsappIso3} - ` : ""}
-                      {selectedWhatsappCountry?.label || "Country"} ({step2.whatsappCode})
+                      Selected country: {step2.whatsappCode} {selectedWhatsappIso3 || ""}
                     </p>
                   </div>
                 )}
