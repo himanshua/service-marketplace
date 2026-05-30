@@ -1,0 +1,629 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { HomeRow } from "../components/HomeRow";
+
+const SIGNS = [
+  "Aries",
+  "Taurus",
+  "Gemini",
+  "Cancer",
+  "Leo",
+  "Virgo",
+  "Libra",
+  "Scorpio",
+  "Sagittarius",
+  "Capricorn",
+  "Aquarius",
+  "Pisces",
+];
+
+const SHORT_PLANETS = {
+  Sun: "Su",
+  Moon: "Mo",
+  Mars: "Ma",
+  Mercury: "Me",
+  Jupiter: "Ju",
+  Venus: "Ve",
+  Saturn: "Sa",
+  Rahu: "Ra",
+  Ketu: "Ke",
+};
+
+const DEFAULT_D1 = {
+  ascSign: 0,
+  title: "Sample D1 (Aries Lagna)",
+  placements: [
+    { name: "Sun", sign: 0 },
+    { name: "Moon", sign: 1 },
+    { name: "Mars", sign: 2 },
+    { name: "Mercury", sign: 3 },
+    { name: "Jupiter", sign: 4 },
+    { name: "Venus", sign: 5 },
+    { name: "Saturn", sign: 6 },
+    { name: "Rahu", sign: 7 },
+    { name: "Ketu", sign: 8 },
+  ],
+};
+
+const RING_CELLS = [
+  [0, 0],
+  [0, 1],
+  [0, 2],
+  [0, 3],
+  [1, 3],
+  [2, 3],
+  [3, 3],
+  [3, 2],
+  [3, 1],
+  [3, 0],
+  [2, 0],
+  [1, 0],
+];
+
+function normalizeDeg(value) {
+  const out = value % 360;
+  return out < 0 ? out + 360 : out;
+}
+
+function degToSign(value) {
+  return Math.floor(normalizeDeg(value) / 30);
+}
+
+function julianDay(dateUtc) {
+  const t = dateUtc.getTime() / 86400000;
+  return t + 2440587.5;
+}
+
+function toRad(value) {
+  return (value * Math.PI) / 180;
+}
+
+function toDeg(value) {
+  return (value * 180) / Math.PI;
+}
+
+function keplerEccentricAnomaly(meanAnomalyDeg, eccentricity) {
+  const m = toRad(meanAnomalyDeg);
+  let e = m;
+  for (let i = 0; i < 12; i += 1) {
+    const delta = e - eccentricity * Math.sin(e) - m;
+    e -= delta / (1 - eccentricity * Math.cos(e));
+    if (Math.abs(delta) < 1e-9) {
+      break;
+    }
+  }
+  return e;
+}
+
+function orbitalToEcliptic({ N, i, w, a, e, M }) {
+  const eAnomaly = keplerEccentricAnomaly(M, e);
+  const xv = a * (Math.cos(eAnomaly) - e);
+  const yv = a * (Math.sqrt(1 - e * e) * Math.sin(eAnomaly));
+
+  const v = Math.atan2(yv, xv);
+  const r = Math.sqrt(xv * xv + yv * yv);
+
+  const xh = r * (Math.cos(toRad(N)) * Math.cos(v + toRad(w)) - Math.sin(toRad(N)) * Math.sin(v + toRad(w)) * Math.cos(toRad(i)));
+  const yh = r * (Math.sin(toRad(N)) * Math.cos(v + toRad(w)) + Math.cos(toRad(N)) * Math.sin(v + toRad(w)) * Math.cos(toRad(i)));
+  const zh = r * (Math.sin(v + toRad(w)) * Math.sin(toRad(i)));
+
+  const lon = normalizeDeg(toDeg(Math.atan2(yh, xh)));
+  return { lon, r, xh, yh, zh };
+}
+
+function lahiriAyanamsha(jd) {
+  const yearsFromJ2000 = (jd - 2451545.0) / 365.2425;
+  return 24.0 + 0.01397 * yearsFromJ2000;
+}
+
+function meanNodeLongitude(d) {
+  return normalizeDeg(125.1228 - 0.0529538083 * d);
+}
+
+function tropicalPlanetLongitudes(jd) {
+  const d = jd - 2451543.5;
+
+  const sunOrbit = {
+    N: 0,
+    i: 0,
+    w: 282.9404 + 0.0000470935 * d,
+    a: 1,
+    e: 0.016709 - 0.000000001151 * d,
+    M: normalizeDeg(356.047 + 0.9856002585 * d),
+  };
+
+  const earthHelio = orbitalToEcliptic(sunOrbit);
+  const sunLon = normalizeDeg(earthHelio.lon + 180);
+  const xSun = earthHelio.r * Math.cos(toRad(sunLon));
+  const ySun = earthHelio.r * Math.sin(toRad(sunLon));
+
+  const planets = {
+    Mercury: {
+      N: 48.3313 + 0.0000324587 * d,
+      i: 7.0047 + 0.00000005 * d,
+      w: 29.1241 + 0.0000101444 * d,
+      a: 0.387098,
+      e: 0.205635 + 0.000000000559 * d,
+      M: normalizeDeg(168.6562 + 4.0923344368 * d),
+    },
+    Venus: {
+      N: 76.6799 + 0.000024659 * d,
+      i: 3.3946 + 0.0000000275 * d,
+      w: 54.891 + 0.0000138374 * d,
+      a: 0.72333,
+      e: 0.006773 - 0.000000001302 * d,
+      M: normalizeDeg(48.0052 + 1.6021302244 * d),
+    },
+    Mars: {
+      N: 49.5574 + 0.0000211081 * d,
+      i: 1.8497 - 0.0000000178 * d,
+      w: 286.5016 + 0.0000292961 * d,
+      a: 1.523688,
+      e: 0.093405 + 0.000000002516 * d,
+      M: normalizeDeg(18.6021 + 0.5240207766 * d),
+    },
+    Jupiter: {
+      N: 100.4542 + 0.0000276854 * d,
+      i: 1.303 - 0.0000001557 * d,
+      w: 273.8777 + 0.0000164505 * d,
+      a: 5.20256,
+      e: 0.048498 + 0.000000004469 * d,
+      M: normalizeDeg(19.895 + 0.0830853001 * d),
+    },
+    Saturn: {
+      N: 113.6634 + 0.000023898 * d,
+      i: 2.4886 - 0.0000001081 * d,
+      w: 339.3939 + 0.0000297661 * d,
+      a: 9.55475,
+      e: 0.055546 - 0.000000009499 * d,
+      M: normalizeDeg(316.967 + 0.0334442282 * d),
+    },
+  };
+
+  const longitudes = { Sun: sunLon };
+
+  Object.entries(planets).forEach(([name, orbit]) => {
+    const helio = orbitalToEcliptic(orbit);
+    const xg = helio.xh + xSun;
+    const yg = helio.yh + ySun;
+    longitudes[name] = normalizeDeg(toDeg(Math.atan2(yg, xg)));
+  });
+
+  const moonOrbit = {
+    N: 125.1228 - 0.0529538083 * d,
+    i: 5.1454,
+    w: 318.0634 + 0.1643573223 * d,
+    a: 60.2666,
+    e: 0.0549,
+    M: normalizeDeg(115.3654 + 13.0649929509 * d),
+  };
+  const moon = orbitalToEcliptic(moonOrbit);
+  longitudes.Moon = moon.lon;
+
+  const rahu = meanNodeLongitude(d);
+  longitudes.Rahu = rahu;
+  longitudes.Ketu = normalizeDeg(rahu + 180);
+
+  return longitudes;
+}
+
+function ascendantLongitude(jd, latitudeDeg, longitudeDeg) {
+  const t = (jd - 2451545.0) / 36525;
+  const gmst = normalizeDeg(
+    280.46061837 +
+      360.98564736629 * (jd - 2451545.0) +
+      0.000387933 * t * t -
+      (t * t * t) / 38710000
+  );
+  const lst = normalizeDeg(gmst + longitudeDeg);
+  const epsilon = 23.439291 - 0.0130042 * t;
+
+  const theta = toRad(lst);
+  const phi = toRad(latitudeDeg);
+  const eps = toRad(epsilon);
+
+  const lambda = Math.atan2(
+    -Math.cos(theta),
+    Math.sin(theta) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps)
+  );
+
+  return normalizeDeg(toDeg(lambda) + 180);
+}
+
+function getTimeZoneOffsetMinutes(dateUtcGuess, timeZone) {
+  const dtf = new Intl.DateTimeFormat("en-US", {
+    hour12: false,
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
+  const parts = dtf.formatToParts(dateUtcGuess);
+  const data = {};
+  parts.forEach((part) => {
+    if (part.type !== "literal") {
+      data[part.type] = part.value;
+    }
+  });
+
+  const asUtc = Date.UTC(
+    Number(data.year),
+    Number(data.month) - 1,
+    Number(data.day),
+    Number(data.hour),
+    Number(data.minute),
+    Number(data.second)
+  );
+
+  return Math.round((asUtc - dateUtcGuess.getTime()) / 60000);
+}
+
+function localDateTimeToUtc(dateStr, timeStr, timeZone) {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const [hour, minute] = timeStr.split(":").map(Number);
+
+  const utcGuess = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+  const offsetMins = getTimeZoneOffsetMinutes(utcGuess, timeZone);
+  return new Date(Date.UTC(year, month - 1, day, hour, minute, 0) - offsetMins * 60000);
+}
+
+async function geocodePlace(place) {
+  const endpoint = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`;
+  const response = await fetch(endpoint, {
+    headers: {
+      "Accept-Language": "en",
+    },
+  });
+  if (!response.ok) {
+    throw new Error("Could not fetch location details.");
+  }
+  const data = await response.json();
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error("Birth place not found. Try a more specific city, state, country.");
+  }
+  return {
+    lat: Number(data[0].lat),
+    lon: Number(data[0].lon),
+    displayName: data[0].display_name,
+  };
+}
+
+async function fetchTimeZone(lat, lon) {
+  const endpoint = `https://timeapi.io/api/TimeZone/coordinate?latitude=${lat}&longitude=${lon}`;
+  const response = await fetch(endpoint);
+  if (!response.ok) {
+    throw new Error("Could not resolve timezone from place.");
+  }
+  const data = await response.json();
+  if (!data || !data.timeZone) {
+    throw new Error("Timezone lookup failed for this place.");
+  }
+  return data.timeZone;
+}
+
+function computeSiderealD1({ utcDate, latitude, longitude }) {
+  const jd = julianDay(utcDate);
+  const ayan = lahiriAyanamsha(jd);
+
+  const tropical = tropicalPlanetLongitudes(jd);
+  const ascTropical = ascendantLongitude(jd, latitude, longitude);
+
+  const ascSidereal = normalizeDeg(ascTropical - ayan);
+  const ascSign = degToSign(ascSidereal);
+
+  const placements = Object.entries(tropical).map(([name, lon]) => ({
+    name,
+    sign: degToSign(normalizeDeg(lon - ayan)),
+  }));
+
+  return {
+    ascSign,
+    placements,
+    ayanamsha: ayan,
+  };
+}
+
+function buildHousePlanetMap(ascSign, placements) {
+  const houseMap = {
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+    5: [],
+    6: [],
+    7: [],
+    8: [],
+    9: [],
+    10: [],
+    11: [],
+    12: [],
+  };
+
+  placements.forEach((planet) => {
+    const house = ((planet.sign - ascSign + 12) % 12) + 1;
+    houseMap[house].push(planet.name);
+  });
+
+  return houseMap;
+}
+
+function DiamondChart({ title, ascSign, placements }) {
+  const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
+
+  const cells = [];
+  for (let row = 0; row < 4; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      const ringIndex = RING_CELLS.findIndex(([r, c]) => r === row && c === col);
+      const isRing = ringIndex >= 0;
+      let houseNo = null;
+      let signName = "";
+      let planets = [];
+
+      if (isRing) {
+        houseNo = ringIndex + 1;
+        const signForHouse = (ascSign + houseNo - 1) % 12;
+        signName = SIGNS[signForHouse];
+        planets = houseMap[houseNo] || [];
+      }
+
+      cells.push(
+        <div
+          key={`${row}-${col}`}
+          style={{
+            border: "1px solid #bfdbfe",
+            background: isRing ? "#ffffff" : "#eff6ff",
+            minHeight: 78,
+            padding: 6,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "flex-start",
+            alignItems: "stretch",
+            transform: "rotate(-45deg)",
+          }}
+        >
+          {isRing ? (
+            <>
+              <div style={{ fontSize: 10, color: "#334155", fontWeight: 800, lineHeight: 1.2 }}>
+                H{houseNo} - {signName}
+              </div>
+              <div style={{ marginTop: 5, fontSize: 11, color: "#0f172a", lineHeight: 1.25, fontWeight: 700 }}>
+                {planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "-"}
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 10, color: "#64748b", textAlign: "center", marginTop: "auto", marginBottom: "auto", fontWeight: 700 }}>
+              D1
+            </div>
+          )}
+        </div>
+      );
+    }
+  }
+
+  return (
+    <div style={{ width: "100%" }}>
+      <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 18 }}>{title}</h3>
+      <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 13, lineHeight: 1.55 }}>
+        Lagna: <strong>{SIGNS[ascSign]}</strong> | 12-house ring is shown in a diamond-style Vedic layout.
+      </p>
+      <div
+        style={{
+          margin: "0 auto",
+          width: "min(88vw, 380px)",
+          aspectRatio: "1 / 1",
+          transform: "rotate(45deg)",
+          display: "grid",
+          gridTemplateColumns: "repeat(4, 1fr)",
+          border: "2px solid #60a5fa",
+          borderRadius: 14,
+          overflow: "hidden",
+          boxShadow: "0 12px 24px rgba(30, 64, 175, 0.18)",
+          background: "#dbeafe",
+        }}
+      >
+        {cells}
+      </div>
+    </div>
+  );
+}
+
+export default function D1LagnaChartClient() {
+  const [birthDate, setBirthDate] = useState("");
+  const [birthTime, setBirthTime] = useState("");
+  const [birthPlace, setBirthPlace] = useState("");
+  const [manualTz, setManualTz] = useState("Asia/Kolkata");
+  const [result, setResult] = useState(null);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+
+  const displayedChart = result || DEFAULT_D1;
+
+  async function handleGenerate(event) {
+    event.preventDefault();
+    setError("");
+    setStatus("Calculating D1 (sidereal Lahiri) from your birth details...");
+
+    if (!birthDate || !birthTime || !birthPlace.trim()) {
+      setError("Please provide birth date, birth time, and birth place.");
+      setStatus("");
+      return;
+    }
+
+    try {
+      const loc = await geocodePlace(birthPlace.trim());
+
+      let timeZone = "";
+      try {
+        timeZone = await fetchTimeZone(loc.lat, loc.lon);
+      } catch (_tzErr) {
+        if (manualTz.trim()) {
+          timeZone = manualTz.trim();
+        } else {
+          throw new Error("Timezone lookup failed and no manual timezone was provided.");
+        }
+      }
+
+      const utcDate = localDateTimeToUtc(birthDate, birthTime, timeZone);
+      const d1 = computeSiderealD1({
+        utcDate,
+        latitude: loc.lat,
+        longitude: loc.lon,
+      });
+
+      setResult({
+        ascSign: d1.ascSign,
+        placements: d1.placements,
+        title: "Your Generated D1 (Lagna) Chart",
+        ayanamsha: d1.ayanamsha,
+        meta: {
+          place: loc.displayName,
+          tz: timeZone,
+          utc: utcDate.toISOString(),
+        },
+      });
+      setStatus("D1 chart generated.");
+    } catch (err) {
+      setError(err?.message || "Could not generate chart. Please check details and retry.");
+      setStatus("");
+    }
+  }
+
+  return (
+    <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
+      <section
+        style={{
+          borderRadius: 14,
+          border: "1px solid #dbeafe",
+          overflow: "hidden",
+          boxShadow: "0 14px 32px rgba(15, 23, 42, 0.08)",
+          background: "#fff",
+        }}
+      >
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%)" }}>
+          <p style={{ margin: "0 0 6px", color: "#1d4ed8", fontWeight: 800, fontSize: 12, letterSpacing: 0.3 }}>
+            D1 GUIDE + GENERATOR
+          </p>
+          <h1 style={{ margin: 0, color: "#0f172a", fontSize: "clamp(23px, 3vw, 34px)", lineHeight: 1.2 }}>
+            D1 (Lagna): Core Chart for Marriage Context
+          </h1>
+          <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 14, lineHeight: 1.55 }}>
+            Top chart shows a simple Vedic diamond-style sample. Use your birth details below to generate your own D1.
+          </p>
+        </div>
+
+        <div style={{ padding: "14px" }}>
+          <DiamondChart title={displayedChart.title} ascSign={displayedChart.ascSign} placements={displayedChart.placements} />
+
+          {result?.meta ? (
+            <p style={{ margin: "12px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
+              Place used: <strong>{result.meta.place}</strong> | Timezone: <strong>{result.meta.tz}</strong> | UTC: <strong>{result.meta.utc}</strong>
+            </p>
+          ) : null}
+
+          {typeof result?.ayanamsha === "number" ? (
+            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
+              Lahiri ayanamsha used: {result.ayanamsha.toFixed(4)} deg
+            </p>
+          ) : null}
+        </div>
+
+        <HomeRow
+          leftColWidth={240}
+          minHeight={240}
+          leftContent={<strong style={{ color: "#1e3a8a" }}>Generate Your D1 / Lagna</strong>}
+        >
+          <form onSubmit={handleGenerate} style={{ display: "grid", gap: 9 }}>
+            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+              Birth Date
+              <input
+                type="date"
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+              />
+            </label>
+
+            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+              Birth Time
+              <input
+                type="time"
+                value={birthTime}
+                onChange={(e) => setBirthTime(e.target.value)}
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+              />
+            </label>
+
+            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+              Birth Place (City, State, Country)
+              <input
+                type="text"
+                value={birthPlace}
+                onChange={(e) => setBirthPlace(e.target.value)}
+                placeholder="Example: Jaipur, Rajasthan, India"
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+              />
+            </label>
+
+            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+              Manual Timezone Fallback (optional)
+              <input
+                type="text"
+                value={manualTz}
+                onChange={(e) => setManualTz(e.target.value)}
+                placeholder="Example: Asia/Kolkata"
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+              />
+            </label>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2 }}>
+              <button
+                type="submit"
+                style={{
+                  border: "1px solid #1d4ed8",
+                  borderRadius: 8,
+                  background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: 13,
+                  padding: "8px 12px",
+                  cursor: "pointer",
+                }}
+              >
+                Generate My D1 Chart
+              </button>
+              {status ? <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{status}</span> : null}
+              {error ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{error}</span> : null}
+            </div>
+          </form>
+
+          <p style={{ margin: "12px 0 0", color: "#475569", fontSize: 12, lineHeight: 1.6 }}>
+            Note: This implementation computes sidereal D1 using birth date, time, place geocoding, timezone conversion,
+            and Lahiri ayanamsha adjustment. For deep consultation, D1 should still be read with D9, Dasha, and transit context.
+          </p>
+
+          <a
+            href="/"
+            style={{
+              marginTop: 8,
+              display: "inline-block",
+              textDecoration: "none",
+              border: "1px solid #1d4ed8",
+              borderRadius: 8,
+              padding: "7px 10px",
+              color: "#1d4ed8",
+              fontWeight: 700,
+              fontSize: 13,
+            }}
+          >
+            Back to Marriage Reading Flow
+          </a>
+        </HomeRow>
+      </section>
+    </div>
+  );
+}
