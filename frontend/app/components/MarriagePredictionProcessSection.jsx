@@ -17,6 +17,7 @@ const WHATSAPP_TEST_MODE = String(
 )
   .trim()
   .toLowerCase() === "true";
+const DEFAULT_WHATSAPP_BASE_URL = WHATSAPP_TEST_MODE ? "https://wa.me/15556396676" : "https://wa.me/919336254564";
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 
@@ -106,7 +107,7 @@ function wait(ms) {
 
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
   const resolvedWhatsappBaseUrl = String(
-    whatsappBaseUrl || process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/919336254564"
+    whatsappBaseUrl || process.env.NEXT_PUBLIC_WHATSAPP_URL || DEFAULT_WHATSAPP_BASE_URL
   ).trim();
   const [step1, setStep1] = useState({
     dobDay: "",

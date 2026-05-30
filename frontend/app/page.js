@@ -643,7 +643,11 @@ export const metadata = {
 export default async function Home({ searchParams }) {
   const currency = getVisitorCurrency(searchParams);
   const usdToCurrencyRates = await getUsdToCurrencyRates();
-  const defaultWhatsappBaseUrl = "https://wa.me/919336254564";
+  const isWhatsappTestMode =
+    String(process.env.NEXT_PUBLIC_WHATSAPP_TEST_MODE || "")
+      .trim()
+      .toLowerCase() === "true";
+  const defaultWhatsappBaseUrl = isWhatsappTestMode ? "https://wa.me/15556396676" : "https://wa.me/919336254564";
   const envWhatsappBaseUrl = process.env.NEXT_PUBLIC_WHATSAPP_URL || "";
   const whatsappBaseUrl = envWhatsappBaseUrl.trim() || defaultWhatsappBaseUrl;
   const buildWaLink = (text) => {
