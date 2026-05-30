@@ -307,11 +307,117 @@ async function fetchTimeZone(lat, lon) {
   return data.timeZone;
 }
 
-function computeSiderealD1({ utcDate, latitude, longitude }) {
+const HORIZONS_TARGETS = {
+  Sun: "10",
+  Moon: "301",
+  Mercury: "199",
+  Venus: "299",
+  Mars: "499",
+  Jupiter: "599",
+  Saturn: "699",
+};
+
+const horizonsLongitudeCache = new Map();
+
+function formatHorizonsCalTime(dateUtc) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const year = dateUtc.getUTCFullYear();
+  const month = months[dateUtc.getUTCMonth()];
+  const day = String(dateUtc.getUTCDate()).padStart(2, "0");
+  const hour = String(dateUtc.getUTCHours()).padStart(2, "0");
+  const minute = String(dateUtc.getUTCMinutes()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hour}:${minute}`;
+}
+
+function parseHorizonsLongitude(resultText) {
+  const lines = String(resultText || "").split(/\r?\n/);
+  const startIndex = lines.findIndex((line) => line.includes("$$SOE"));
+  const dataLines = startIndex >= 0 ? lines.slice(startIndex + 1) : lines;
+
+  for (const line of dataLines) {
+    if (!line.trim() || line.includes("$$EOE")) {
+      continue;
+    }
+    const numericParts = line.match(/[-+]?\d*\.?\d+(?:[Ee][-+]?\d+)?/g) || [];
+    if (numericParts.length >= 3) {
+      const x = Number(numericParts[numericParts.length - 3]);
+      const y = Number(numericParts[numericParts.length - 2]);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        return normalizeDeg(toDeg(Math.atan2(y, x)));
+      }
+    }
+  }
+
+  throw new Error("Unable to parse Horizons longitude.");
+}
+
+async function fetchHorizonsLongitude(command, utcDate) {
+  const cacheKey = `${command}:${utcDate.toISOString().slice(0, 16)}`;
+  if (horizonsLongitudeCache.has(cacheKey)) {
+    return horizonsLongitudeCache.get(cacheKey);
+  }
+
+  const tlist = formatHorizonsCalTime(utcDate);
+  const url = new URL("https://ssd.jpl.nasa.gov/api/horizons.api");
+  url.searchParams.set("format", "json");
+  url.searchParams.set("EPHEM_TYPE", "VECTORS");
+  url.searchParams.set("COMMAND", `'${command}'`);
+  url.searchParams.set("CENTER", "'500@399'");
+  url.searchParams.set("TLIST", `'${tlist}'`);
+  url.searchParams.set("TLIST_TYPE", "CAL");
+  url.searchParams.set("REF_PLANE", "ECLIPTIC");
+  url.searchParams.set("OUT_UNITS", "AU-D");
+  url.searchParams.set("VEC_TABLE", "1");
+  url.searchParams.set("CSV_FORMAT", "YES");
+  url.searchParams.set("TIME_TYPE", "UT");
+  url.searchParams.set("OBJ_DATA", "NO");
+
+  const response = await fetch(url.toString());
+  if (!response.ok) {
+    throw new Error(`Horizons request failed for ${command}.`);
+  }
+
+  const payload = await response.json();
+  if (payload?.error) {
+    throw new Error(payload.error);
+  }
+
+  const longitude = parseHorizonsLongitude(payload?.result);
+  horizonsLongitudeCache.set(cacheKey, longitude);
+  return longitude;
+}
+
+async function fetchExactPlanetLongitudes(utcDate, jd) {
+  const exactLongitudes = {};
+  await Promise.all(
+    Object.entries(HORIZONS_TARGETS).map(async ([name, command]) => {
+      try {
+        const longitude = await fetchHorizonsLongitude(command, utcDate);
+        exactLongitudes[name] = longitude;
+      } catch (err) {
+        console.error("Horizons planet fetch failed, falling back to approximation", {
+          planet: name,
+          message: err?.message,
+        });
+      }
+    })
+  );
+
+  if (Object.keys(exactLongitudes).length === 0) {
+    return tropicalPlanetLongitudes(jd);
+  }
+
+  const fallbackLongitudes = tropicalPlanetLongitudes(jd);
+  return Object.fromEntries(
+    Object.entries(HORIZONS_TARGETS).map(([name]) => [name, exactLongitudes[name] ?? fallbackLongitudes[name]])
+  );
+}
+
+async function computeSiderealD1({ utcDate, latitude, longitude }) {
   const jd = julianDay(utcDate);
   const ayan = lahiriAyanamsha(jd);
 
-  const tropical = tropicalPlanetLongitudes(jd);
+  const tropical = await fetchExactPlanetLongitudes(utcDate, jd);
   const ascTropical = ascendantLongitude(jd, latitude, longitude);
 
   const ascSidereal = normalizeDeg(ascTropical - ayan);
