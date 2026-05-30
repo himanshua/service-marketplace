@@ -1587,6 +1587,7 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
+        id="pricing-value-ladder"
         style={{
           margin: "0 0 14px",
           padding: "12px",
