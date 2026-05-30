@@ -9,6 +9,8 @@ const DOB_YEARS = Array.from({ length: 2100 - 1900 }, (_, index) => String(1900 
 const TOB_HOURS = Array.from({ length: 25 }, (_, index) => String(index).padStart(2, "0"));
 const TOB_MINUTES = Array.from({ length: 61 }, (_, index) => String(index).padStart(2, "0"));
 const COUNTDOWN_WINDOW_MS = 48 * 60 * 60 * 1000;
+const DELIVERY_POLL_TIMEOUT_MS = 30 * 1000;
+const DELIVERY_POLL_INTERVAL_MS = 1500;
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 
@@ -88,6 +90,12 @@ function buildWhatsAppUrl(baseUrl, text) {
     const encoded = encodeURIComponent(text);
     return safeBase.includes("?") ? `${safeBase}&text=${encoded}` : `${safeBase}?text=${encoded}`;
   }
+}
+
+function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
@@ -299,6 +307,40 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     return false;
   }
 
+  async function waitForMetaDelivery(providerMessageId) {
+    const wamid = String(providerMessageId || "").trim();
+    if (!wamid) {
+      return { ok: false, status: "missing_wamid" };
+    }
+
+    const deadline = Date.now() + DELIVERY_POLL_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      try {
+        const response = await fetch(`${API}/api/whatsapp/webhook/status/${encodeURIComponent(wamid)}`);
+        const data = await response.json().catch(() => ({}));
+
+        if (response.ok && data?.found) {
+          const status = String(data?.status || "").toLowerCase();
+          if (status === "delivered" || status === "read") {
+            return { ok: true, status };
+          }
+
+          if (status === "failed") {
+            const failureReason =
+              data?.errors?.[0]?.message || data?.errors?.[0]?.title || data?.errors?.[0]?.code || "unknown failure";
+            return { ok: false, status, reason: String(failureReason) };
+          }
+        }
+      } catch {
+        // Ignore transient lookup errors while polling.
+      }
+
+      await wait(DELIVERY_POLL_INTERVAL_MS);
+    }
+
+    return { ok: false, status: "pending" };
+  }
+
   async function handleStep1Next(event) {
     event.preventDefault();
     setError("");
@@ -365,6 +407,21 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         const reason = data?.whatsapp?.error || data?.whatsapp?.reason || "unknown reason";
         setError(`WhatsApp notification did not send (${reason}). Step 1 is not locked.`);
         return;
+      }
+
+      const whatsappProvider = String(data?.whatsapp?.provider || "").toLowerCase();
+      const providerMessageId = String(data?.whatsapp?.providerMessageId || "").trim();
+      if (whatsappProvider === "meta") {
+        const delivery = await waitForMetaDelivery(providerMessageId);
+        if (!delivery.ok) {
+          if (delivery.status === "failed") {
+            setError(`WhatsApp delivery failed (${delivery.reason || "unknown reason"}). Step 1 is not locked.`);
+            return;
+          }
+
+          setError("WhatsApp delivery is not confirmed yet. Step 1 is not locked. Please click Next again in 10-20 seconds.");
+          return;
+        }
       }
 
       const submittedAt = new Date().toISOString();
