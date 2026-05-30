@@ -43,10 +43,26 @@ function parseHorizonsLongitude(resultText) {
     if (!line.trim() || line.includes("$$EOE")) {
       continue;
     }
+
+    const csvParts = line
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+
+    // VECTORS + CSV format returns: JD, Calendar Date, X, Y, Z, ...
+    if (csvParts.length >= 4) {
+      const x = Number(csvParts[2]);
+      const y = Number(csvParts[3]);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        return normalizeDeg(toDeg(Math.atan2(y, x)));
+      }
+    }
+
+    // Fallback for occasional non-standard line formatting.
     const numericParts = line.match(/[-+]?\d*\.?\d+(?:[Ee][-+]?\d+)?/g) || [];
-    if (numericParts.length >= 3) {
-      const x = Number(numericParts[numericParts.length - 3]);
-      const y = Number(numericParts[numericParts.length - 2]);
+    if (numericParts.length >= 6) {
+      const x = Number(numericParts[2]);
+      const y = Number(numericParts[3]);
       if (Number.isFinite(x) && Number.isFinite(y)) {
         return normalizeDeg(toDeg(Math.atan2(y, x)));
       }
