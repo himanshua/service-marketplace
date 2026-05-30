@@ -150,6 +150,18 @@ async function sendViaMeta({ toE164, body }) {
     "WHATSAPP_TEMPLATE_PARAM_1",
     "FB_WHATSAPP_TEMPLATE_PARAM_1"
   );
+  const useBodyAsTemplateParam = ["1", "true", "yes", "on"].includes(
+    String(firstNonEmptyEnv("WHATSAPP_TEMPLATE_USE_BODY_AS_PARAM", "META_WA_TEMPLATE_USE_BODY_AS_PARAM") || "")
+      .trim()
+      .toLowerCase()
+  );
+  const bodyAsTemplateParam = useBodyAsTemplateParam
+    ? String(body || "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 900)
+    : "";
+  const resolvedTemplateParam1 = templateParam1 || bodyAsTemplateParam;
 
   const textPayload = {
     messaging_product: "whatsapp",
@@ -192,11 +204,11 @@ async function sendViaMeta({ toE164, body }) {
       },
     };
 
-    if (templateParam1) {
+    if (resolvedTemplateParam1) {
       templatePayload.template.components = [
         {
           type: "body",
-          parameters: [{ type: "text", text: templateParam1 }],
+          parameters: [{ type: "text", text: resolvedTemplateParam1 }],
         },
       ];
     }
