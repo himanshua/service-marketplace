@@ -161,6 +161,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
   const [step1Submitting, setStep1Submitting] = useState(false);
+  const [step2Submitting, setStep2Submitting] = useState(false);
   const [step1DeliveryPending, setStep1DeliveryPending] = useState(false);
   const [placeSuggestions, setPlaceSuggestions] = useState(DEFAULT_BIRTH_PLACE_SUGGESTIONS);
   const [placeLoading, setPlaceLoading] = useState(false);
@@ -630,7 +631,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
   }
 
-  function handleStep2Next(event) {
+  async function handleStep2Next(event) {
     event.preventDefault();
     setError("");
 
@@ -651,6 +652,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       return;
     }
 
+    setStep2Submitting(true);
+
     const step2Summary = [
       step1Summary,
       "",
@@ -659,13 +662,47 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       `WhatsApp: ${selectedWhatsappFlag ? `${selectedWhatsappFlag} ` : ""}${step2.whatsappCode} ${cleanWhatsapp}`,
     ].join("\n");
 
-    const sent = sendToChannels("Marriage Reading - Step 2 Contact Details", step2Summary);
-    if (!sent) {
-      setError("WhatsApp URL is invalid or missing. Please check NEXT_PUBLIC_WHATSAPP_URL.");
-      return;
-    }
+    const whatsappWithCode = `${step2.whatsappCode} ${cleanWhatsapp}`.trim();
 
-    setStage(3);
+    try {
+      const response = await fetch(`${API}/api/enquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiryType: "psychic",
+          source: "home_marriage_step2",
+          name: "Marriage Reading Step 2 Lead",
+          email: cleanEmail,
+          phone: whatsappWithCode,
+          drop: "Marriage Reading Intake (Step 2)",
+          message: step2Summary,
+          sourceUrl: typeof window !== "undefined" ? window.location.href : "https://aheadterra.com/",
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(data?.message || "Unable to submit Step 2 details right now. Please try again.");
+        return;
+      }
+
+      if (!data?.emailSent) {
+        setError("Email notification did not complete for Step 2. Please try Next again.");
+        return;
+      }
+
+      if (!data?.whatsapp?.sent) {
+        const reason = data?.whatsapp?.error || data?.whatsapp?.reason || "unknown reason";
+        setError(`WhatsApp notification did not send (${reason}). Please try Next again.`);
+        return;
+      }
+
+      setStage(3);
+    } catch (_err) {
+      setError("Unable to submit Step 2 details right now. Please try again.");
+    } finally {
+      setStep2Submitting(false);
+    }
   }
 
   function handleGoBackToStep1() {
@@ -1187,6 +1224,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 )}
                 <button
                   type="submit"
+                  disabled={step2Submitting}
                   style={{
                     border: "none",
                     background: "#1d4ed8",
@@ -1195,10 +1233,11 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                     fontSize: 12,
                     padding: "8px 10px",
                     borderRadius: 8,
-                    cursor: "pointer",
+                    cursor: step2Submitting ? "wait" : "pointer",
+                    opacity: step2Submitting ? 0.7 : 1,
                   }}
                 >
-                  Next
+                  {step2Submitting ? "Sending..." : "Next"}
                 </button>
               </form>
             </>
