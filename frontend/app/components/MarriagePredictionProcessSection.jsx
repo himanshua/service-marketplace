@@ -484,7 +484,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       }
 
       if (WHATSAPP_TEST_MODE) {
-        setError("WhatsApp test mode is enabled. Send was accepted, and Step 1 remains editable while you continue.");
+        setError("");
         moveToStep2WithoutLock();
         return;
       }
