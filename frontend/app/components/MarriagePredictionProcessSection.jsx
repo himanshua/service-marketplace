@@ -305,6 +305,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     [step2.whatsappCode]
   );
   const selectedWhatsappFlag = countryCodeToFlag(selectedWhatsappCountry?.iso2);
+  const selectedWhatsappIso2 = String(selectedWhatsappCountry?.iso2 || "").toLowerCase();
+  const selectedWhatsappFlagSrc = selectedWhatsappIso2 ? `https://flagcdn.com/24x18/${selectedWhatsappIso2}.png` : "";
 
   function sendToChannels(_subject, body) {
     const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
@@ -909,7 +911,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   >
                     {WHATSAPP_COUNTRIES.map((country) => (
                       <option key={country.iso2} value={country.code}>
-                        {countryCodeToFlag(country.iso2)} {country.label} ({country.code})
+                        {country.label} ({country.code})
                       </option>
                     ))}
                   </select>
@@ -922,10 +924,22 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   />
                 </div>
                 {(selectedWhatsappCountry || step2.whatsappCode) && (
-                  <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 11, fontWeight: 700 }}>
-                    Selected country: {selectedWhatsappFlag ? `${selectedWhatsappFlag} ` : ""}
-                    {selectedWhatsappCountry?.label || "Country"} ({step2.whatsappCode})
-                  </p>
+                  <div style={{ margin: "0 0 2px", display: "flex", alignItems: "center", gap: 6 }}>
+                    {selectedWhatsappFlagSrc ? (
+                      <img
+                        src={selectedWhatsappFlagSrc}
+                        alt={`${selectedWhatsappCountry?.label || "Country"} flag`}
+                        width={20}
+                        height={15}
+                        style={{ borderRadius: 2, border: "1px solid #cbd5e1", objectFit: "cover", background: "#fff" }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: 12 }}>{selectedWhatsappFlag || ""}</span>
+                    )}
+                    <p style={{ margin: 0, color: "#334155", fontSize: 11, fontWeight: 700 }}>
+                      Selected country: {selectedWhatsappCountry?.label || "Country"} ({step2.whatsappCode})
+                    </p>
+                  </div>
                 )}
                 <button
                   type="submit"
