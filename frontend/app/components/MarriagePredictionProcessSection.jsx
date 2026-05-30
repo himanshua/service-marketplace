@@ -21,6 +21,7 @@ const DEFAULT_WHATSAPP_BASE_URL = WHATSAPP_TEST_MODE ? "https://wa.me/1555639667
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 const STEP2_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+const STEP2_DETAILS_ERROR_MESSAGE = "Please fill your email and WhatsApp.";
 const DEFAULT_WHATSAPP_COUNTRY_CODE =
   WHATSAPP_COUNTRIES.find((country) => country.iso2 === "US")?.code || "+91";
 const REPORT_PLANS = [
@@ -646,7 +647,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     const cleanWhatsapp = String(step2.whatsapp || "").trim();
 
     if (!cleanEmail || !STEP2_EMAIL_REGEX.test(cleanEmail) || !cleanWhatsapp) {
-      setError("Please fill all Step 2 details before clicking Next.");
+      setError(STEP2_DETAILS_ERROR_MESSAGE);
       return;
     }
 
@@ -1023,7 +1024,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                   type="email"
                   placeholder="Your email"
                   value={step2.email}
-                  onChange={(e) => setStep2((prev) => ({ ...prev, email: e.target.value }))}
+                  onChange={(e) => {
+                    setStep2((prev) => ({ ...prev, email: e.target.value }));
+                    if (error === STEP2_DETAILS_ERROR_MESSAGE) {
+                      setError("");
+                    }
+                  }}
                   style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
                 />
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(180px, 220px) 1fr", gap: 6 }}>
@@ -1147,7 +1153,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                     type="text"
                     placeholder="Your WhatsApp number"
                     value={step2.whatsapp}
-                    onChange={(e) => setStep2((prev) => ({ ...prev, whatsapp: e.target.value }))}
+                    onChange={(e) => {
+                      setStep2((prev) => ({ ...prev, whatsapp: e.target.value }));
+                      if (error === STEP2_DETAILS_ERROR_MESSAGE) {
+                        setError("");
+                      }
+                    }}
                     style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
                   />
                 </div>
@@ -1168,6 +1179,11 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                       Selected country: {step2.whatsappCode} {selectedWhatsappIso3 || ""}
                     </p>
                   </div>
+                )}
+                {error === STEP2_DETAILS_ERROR_MESSAGE && (
+                  <p style={{ margin: "0 0 2px", color: "#b91c1c", fontSize: 11, fontWeight: 700 }}>
+                    {STEP2_DETAILS_ERROR_MESSAGE}
+                  </p>
                 )}
                 <button
                   type="submit"
@@ -1263,7 +1279,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         </article>
       </div>
 
-      {error && (
+      {error && error !== STEP2_DETAILS_ERROR_MESSAGE && (
         <p style={{ margin: "10px 0 0", color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>
           {error}
         </p>
