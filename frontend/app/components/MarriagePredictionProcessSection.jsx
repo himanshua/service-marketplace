@@ -300,6 +300,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     [dobText, timeOfBirthText, step1]
   );
 
+  const selectedWhatsappCountry = useMemo(
+    () => WHATSAPP_COUNTRIES.find((country) => country.code === step2.whatsappCode) || null,
+    [step2.whatsappCode]
+  );
+  const selectedWhatsappFlag = countryCodeToFlag(selectedWhatsappCountry?.iso2);
+
   function sendToChannels(_subject, body) {
     const wa = buildWhatsAppUrl(resolvedWhatsappBaseUrl, body);
     if (wa && /^(https?:|whatsapp:)/i.test(wa)) {
@@ -527,9 +533,6 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       setError("Please fill WhatsApp before clicking Next.");
       return;
     }
-
-    const selectedWhatsappCountry = WHATSAPP_COUNTRIES.find((country) => country.code === step2.whatsappCode);
-    const selectedWhatsappFlag = countryCodeToFlag(selectedWhatsappCountry?.iso2);
 
     const step2Summary = [
       step1Summary,
@@ -918,6 +921,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                     style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
                   />
                 </div>
+                {(selectedWhatsappCountry || step2.whatsappCode) && (
+                  <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 11, fontWeight: 700 }}>
+                    Selected country: {selectedWhatsappFlag ? `${selectedWhatsappFlag} ` : ""}
+                    {selectedWhatsappCountry?.label || "Country"} ({step2.whatsappCode})
+                  </p>
+                )}
                 <button
                   type="submit"
                   style={{
@@ -946,6 +955,13 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           <p style={{ margin: 0, color: "#c2410c", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
             Big: Know your true marriage timing within 48 hours for life-changing clarity.
           </p>
+          {submittedAtIso && remainingMs > 0 && (
+            <div style={{ margin: "8px 0 0", padding: "8px 9px", borderRadius: 8, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
+              <p style={{ margin: 0, color: "#1e3a8a", fontSize: 12, fontWeight: 700 }}>
+                You will get your report within: {formatCountdown(remainingMs)} (Timer)
+              </p>
+            </div>
+          )}
           {stage >= 3 && (
             <p style={{ margin: "8px 0 0", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
               Thank you. I received your birth details, question, email, and WhatsApp details. The same has been prepared for email and WhatsApp follow-up.
