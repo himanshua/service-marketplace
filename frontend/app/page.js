@@ -2046,6 +2046,93 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
+        id="cta-next-step"
+        style={{
+          margin: "0 0 16px",
+          padding: "12px",
+          borderRadius: 16,
+          background:
+            "linear-gradient(135deg, rgba(239, 246, 255, 0.98) 0%, rgba(224, 242, 254, 0.98) 45%, rgba(255, 255, 255, 0.98) 100%)",
+          border: "1px solid #93c5fd",
+          boxShadow: "0 16px 30px rgba(30, 64, 175, 0.12)",
+          overflow: "hidden",
+        }}
+      >
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#1d4ed8",
+            fontWeight: 800,
+            fontSize: 12,
+            letterSpacing: 0.3,
+          }}
+        >
+          SECTION 7: Next Step (Secure Booking)
+        </p>
+
+        <h2
+          style={{
+            margin: "0 0 10px",
+            color: "#0f172a",
+            fontSize: "clamp(21px, 2.4vw, 29px)",
+            lineHeight: 1.22,
+            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          }}
+        >
+          Ready? Here&apos;s What Happens Next.
+        </h2>
+
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #dbeafe",
+            borderRadius: 14,
+            padding: "11px",
+            marginBottom: 10,
+          }}
+        >
+          <p style={{ margin: "0 0 8px", color: "#1e3a8a", fontWeight: 800, fontSize: 13 }}>
+            Minimalist Intake Form Fields
+          </p>
+          <div style={{ display: "grid", gap: 7, color: "#1f2937", fontSize: 13, lineHeight: 1.5 }}>
+            <div><strong>1. Full Name</strong></div>
+            <div><strong>2. Birth Date + Exact Time + City of Birth</strong></div>
+            <div>
+              <strong>3. Your Marriage Question</strong> (max 3 sentences focused on: main concern, desired outcome, and timeline)
+            </div>
+            <div><strong>4. Email + WhatsApp Number</strong></div>
+          </div>
+        </div>
+
+        <a
+          href="/?pkg=marriage-blueprint#marriage-process-framework"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: 42,
+            padding: "10px 14px",
+            borderRadius: 12,
+            background: "linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 100%)",
+            color: "#ffffff",
+            fontWeight: 800,
+            fontSize: 14,
+            textDecoration: "none",
+            boxShadow: "0 10px 20px rgba(14, 116, 144, 0.25)",
+          }}
+        >
+          Book My Reading ($51)
+        </a>
+
+        <p style={{ margin: "10px 0 0", color: "#0f172a", fontSize: 12, lineHeight: 1.5 }}>
+          Secure payment via trusted gateways. If the reading doesn&apos;t resonate, I&apos;ll redo it with a different focus at no charge.
+        </p>
+        <p style={{ margin: "7px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.55 }}>
+          If your submitted question is unclear, I help you refine it before final interpretation so you get practical guidance, not a generic response.
+        </p>
+      </section>
+
+      <section
         style={{
           margin: "10px 0 20px",
           padding: "12px",
