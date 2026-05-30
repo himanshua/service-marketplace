@@ -831,35 +831,40 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
           {stage >= 2 && (
             <>
-              <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
-                <p style={{ margin: 0, color: "#1e3a8a", fontSize: 12, fontWeight: 700 }}>
-                  Session timer: {formatCountdown(remainingMs)}
-                </p>
-              </div>
+              {submittedAtIso && remainingMs > 0 && (
+                <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#eff6ff", border: "1px solid #bfdbfe" }}>
+                  <p style={{ margin: 0, color: "#1e3a8a", fontSize: 12, fontWeight: 700 }}>
+                    Session timer: {formatCountdown(remainingMs)}
+                  </p>
+                </div>
+              )}
               <p style={{ margin: "0 0 8px", color: "#0f766e", fontSize: 12, lineHeight: 1.45, fontWeight: 700 }}>
                 Thank you for sharing your details. I will start the analysis as soon as possible, usually within a few hours and no later than 48 hours. Meanwhile, please fill in your email and WhatsApp.
               </p>
               <div style={{ margin: "0 0 8px", padding: "8px 9px", borderRadius: 8, background: "#f1f5f9", border: "1px solid #cbd5e1" }}>
-                <p style={{ margin: "0 0 4px", color: "#0b1f3a", fontSize: 12, fontWeight: 800 }}>Your submitted Step 1 details</p>
+                <p style={{ margin: "0 0 4px", color: "#0b1f3a", fontSize: 12, fontWeight: 800 }}>Review your submitted Step 1 details</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Date of birth: {dobText || "-"}</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Time of birth: {timeOfBirthText || "-"}</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Place of birth: {step1.pob || "-"}</p>
                 <p style={{ margin: 0, color: "#334155", fontSize: 12 }}>Marriage question(s): {step1.question || "-"}</p>
               </div>
+              <p style={{ margin: "0 0 6px", color: "#475569", fontSize: 11, lineHeight: 1.45 }}>
+                Need changes? Use Edit to unlock and update submitted Step 1 details. Use Go Back only to view Step 1 without unlocking.
+              </p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
                 <button
                   type="button"
                   onClick={handleEditStep1}
                   style={{ border: "1px solid #0f766e", background: "#ecfeff", color: "#0f766e", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
                 >
-                  Edit Step 1
+                  Edit Submitted Step 1
                 </button>
                 <button
                   type="button"
                   onClick={handleGoBackToStep1}
                   style={{ border: "1px solid #1d4ed8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: 12, padding: "7px 8px", borderRadius: 8, cursor: "pointer" }}
                 >
-                  Go Back to Step 1
+                  View Step 1
                 </button>
               </div>
               <button
