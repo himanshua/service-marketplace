@@ -473,135 +473,162 @@ export default function D1LagnaChartClient() {
 
   return (
     <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
-      <section
-        style={{
-          borderRadius: 14,
-          border: "1px solid #dbeafe",
-          overflow: "hidden",
-          boxShadow: "0 14px 32px rgba(15, 23, 42, 0.08)",
-          background: "#fff",
-        }}
+      <HomeRow
+        leftColWidth={360}
+        minHeight={380}
+        label="D1 SAMPLE"
+        leftContent={<DiamondChart title={displayedChart.title} ascSign={displayedChart.ascSign} placements={displayedChart.placements} />}
       >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%)" }}>
-          <p style={{ margin: "0 0 6px", color: "#1d4ed8", fontWeight: 800, fontSize: 12, letterSpacing: 0.3 }}>
-            D1 GUIDE + GENERATOR
+        <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
+          Read the basic D1 structure first
+        </h2>
+        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          D1 or Lagna chart is the main birth chart used to judge temperament, life direction, marriage promise,
+          and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.
+        </p>
+        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          House numbers are shown in the standard simple North-Indian template, and each house displays its sign and
+          any graha currently placed there.
+        </p>
+        {result?.meta ? (
+          <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
+            Place used: <strong>{result.meta.place}</strong> | Timezone: <strong>{result.meta.tz}</strong> | UTC: <strong>{result.meta.utc}</strong>
           </p>
-          <h1 style={{ margin: 0, color: "#0f172a", fontSize: "clamp(23px, 3vw, 34px)", lineHeight: 1.2 }}>
-            D1 (Lagna): Core Chart for Marriage Context
-          </h1>
-          <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 14, lineHeight: 1.55 }}>
-            Top chart shows a simple Vedic diamond-style sample. Use your birth details below to generate your own D1.
+        ) : null}
+        {typeof result?.ayanamsha === "number" ? (
+          <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
+            Lahiri ayanamsha used: <strong>{result.ayanamsha.toFixed(4)} deg</strong>
           </p>
-        </div>
+        ) : null}
+      </HomeRow>
 
-        <div style={{ padding: "14px" }}>
-          <DiamondChart title={displayedChart.title} ascSign={displayedChart.ascSign} placements={displayedChart.placements} />
-
-          {result?.meta ? (
-            <p style={{ margin: "12px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
-              Place used: <strong>{result.meta.place}</strong> | Timezone: <strong>{result.meta.tz}</strong> | UTC: <strong>{result.meta.utc}</strong>
+      <HomeRow
+        leftColWidth={280}
+        minHeight={320}
+        label="BIRTH INPUT"
+        leftContent={
+          <div style={{ display: "grid", gap: 10 }}>
+            <strong style={{ color: "#1e3a8a", fontSize: 18 }}>Generate Your D1 / Lagna</strong>
+            <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
+              Enter birth date, exact birth time, and birth place. The page resolves location, timezone, sidereal adjustment,
+              and then redraws the chart above.
             </p>
-          ) : null}
-
-          {typeof result?.ayanamsha === "number" ? (
-            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Lahiri ayanamsha used: {result.ayanamsha.toFixed(4)} deg
-            </p>
-          ) : null}
-        </div>
-
-        <HomeRow
-          leftColWidth={240}
-          minHeight={240}
-          leftContent={<strong style={{ color: "#1e3a8a" }}>Generate Your D1 / Lagna</strong>}
-        >
-          <form onSubmit={handleGenerate} style={{ display: "grid", gap: 9 }}>
-            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
-              Birth Date
-              <input
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
-              />
-            </label>
-
-            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
-              Birth Time
-              <input
-                type="time"
-                value={birthTime}
-                onChange={(e) => setBirthTime(e.target.value)}
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
-              />
-            </label>
-
-            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
-              Birth Place (City, State, Country)
-              <input
-                type="text"
-                value={birthPlace}
-                onChange={(e) => setBirthPlace(e.target.value)}
-                placeholder="Example: Jaipur, Rajasthan, India"
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
-              />
-            </label>
-
-            <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
-              Manual Timezone Fallback (optional)
-              <input
-                type="text"
-                value={manualTz}
-                onChange={(e) => setManualTz(e.target.value)}
-                placeholder="Example: Asia/Kolkata"
-                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
-              />
-            </label>
-
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2 }}>
-              <button
-                type="submit"
-                style={{
-                  border: "1px solid #1d4ed8",
-                  borderRadius: 8,
-                  background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
-                  color: "#fff",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: "8px 12px",
-                  cursor: "pointer",
-                }}
-              >
-                Generate My D1 Chart
-              </button>
-              {status ? <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{status}</span> : null}
-              {error ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{error}</span> : null}
+            <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: "10px 12px", background: "#f8fafc" }}>
+              <p style={{ margin: 0, color: "#0f172a", fontSize: 12, fontWeight: 700 }}>Needed for accuracy</p>
+              <p style={{ margin: "6px 0 0", color: "#475569", fontSize: 12, lineHeight: 1.55 }}>
+                Exact time matters because Lagna changes quickly. If the timezone service misses your place, use the manual timezone fallback.
+              </p>
             </div>
-          </form>
+          </div>
+        }
+      >
+        <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
+          Generate your own chart
+        </h2>
+        <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          This section follows the same HomeRow content pattern as the homepage: explanation on one side, action on the other.
+        </p>
+        <form onSubmit={handleGenerate} style={{ display: "grid", gap: 9 }}>
+          <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+            Birth Date
+            <input
+              type="date"
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+            />
+          </label>
 
-          <p style={{ margin: "12px 0 0", color: "#475569", fontSize: 12, lineHeight: 1.6 }}>
-            Note: This implementation computes sidereal D1 using birth date, time, place geocoding, timezone conversion,
-            and Lahiri ayanamsha adjustment. For deep consultation, D1 should still be read with D9, Dasha, and transit context.
-          </p>
+          <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+            Birth Time
+            <input
+              type="time"
+              value={birthTime}
+              onChange={(e) => setBirthTime(e.target.value)}
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+            />
+          </label>
 
-          <a
-            href="/"
-            style={{
-              marginTop: 8,
-              display: "inline-block",
-              textDecoration: "none",
-              border: "1px solid #1d4ed8",
-              borderRadius: 8,
-              padding: "7px 10px",
-              color: "#1d4ed8",
-              fontWeight: 700,
-              fontSize: 13,
-            }}
-          >
-            Back to Marriage Reading Flow
-          </a>
-        </HomeRow>
-      </section>
+          <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+            Birth Place (City, State, Country)
+            <input
+              type="text"
+              value={birthPlace}
+              onChange={(e) => setBirthPlace(e.target.value)}
+              placeholder="Example: Jaipur, Rajasthan, India"
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+            />
+          </label>
+
+          <label style={{ display: "grid", gap: 4, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+            Manual Timezone Fallback (optional)
+            <input
+              type="text"
+              value={manualTz}
+              onChange={(e) => setManualTz(e.target.value)}
+              placeholder="Example: Asia/Kolkata"
+              style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "8px 10px", fontSize: 14 }}
+            />
+          </label>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 2 }}>
+            <button
+              type="submit"
+              style={{
+                border: "1px solid #1d4ed8",
+                borderRadius: 8,
+                background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 13,
+                padding: "8px 12px",
+                cursor: "pointer",
+              }}
+            >
+              Generate My D1 Chart
+            </button>
+            {status ? <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{status}</span> : null}
+            {error ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{error}</span> : null}
+          </div>
+        </form>
+
+        <p style={{ margin: "12px 0 0", color: "#475569", fontSize: 12, lineHeight: 1.6 }}>
+          Note: This implementation computes sidereal D1 using birth date, time, place geocoding, timezone conversion,
+          and Lahiri ayanamsha adjustment. For deep consultation, D1 should still be read with D9, Dasha, and transit context.
+        </p>
+
+        <a
+          href="/"
+          style={{
+            marginTop: 8,
+            display: "inline-block",
+            textDecoration: "none",
+            border: "1px solid #1d4ed8",
+            borderRadius: 8,
+            padding: "7px 10px",
+            color: "#1d4ed8",
+            fontWeight: 700,
+            fontSize: 13,
+          }}
+        >
+          Back to Marriage Reading Flow
+        </a>
+      </HomeRow>
+
+      <HomeRow
+        leftColWidth={280}
+        minHeight={220}
+        label="HOW TO USE"
+        leftContent={<strong style={{ color: "#1e3a8a", fontSize: 18 }}>D1 + D9 Together</strong>}
+      >
+        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          D1 alone gives the base promise. For marriage timing and quality, it should be combined with D9, dasha sequence,
+          and current transit triggers.
+        </p>
+        <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          This page now uses the same HomeRow composition style as the main site so the D1 tool feels consistent with the rest of the flow.
+        </p>
+      </HomeRow>
     </div>
   );
 }
