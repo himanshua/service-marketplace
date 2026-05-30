@@ -151,6 +151,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     whatsappBaseUrl || process.env.NEXT_PUBLIC_WHATSAPP_URL || DEFAULT_WHATSAPP_BASE_URL
   ).trim();
   const [step1, setStep1] = useState({
+    fullName: "",
     dobDay: "",
     dobMonth: "",
     dobYear: "",
@@ -420,6 +421,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     () =>
       [
         "Marriage Step 1 Details",
+        `Full name: ${step1.fullName || "-"}`,
         `Date of birth: ${dobText || "-"}`,
         `Time of birth: ${timeOfBirthText || "-"}`,
         `Place of birth: ${step1.pob || "-"}`,
@@ -571,6 +573,9 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     setError("");
 
     const missingStep1Fields = [];
+    if (!step1.fullName.trim()) {
+      missingStep1Fields.push("full name");
+    }
     if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim()) {
       missingStep1Fields.push("date of birth");
     }
@@ -586,6 +591,11 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
     if (missingStep1Fields.length) {
       setError(`Please complete: ${missingStep1Fields.join(", ")}.`);
+      return;
+    }
+
+    if (step1.fullName.trim().length < 2) {
+      setError("Please enter your full name.");
       return;
     }
 
@@ -625,7 +635,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
         body: JSON.stringify({
           enquiryType: "psychic",
           source: "home_marriage_step1",
-          name: "Marriage Reading Step 1 Lead",
+          name: step1.fullName.trim(),
           drop: "Marriage Reading Intake (Step 1)",
           email: String(contactEmail || "himanshu@aheadterra.com").trim(),
           message: step1Summary,
@@ -894,6 +904,19 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
           </p>
 
           <form onSubmit={handleStep1Next} style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <label style={{ gridColumn: "1 / -1", display: "grid", gap: 4, color: "#334155", fontSize: 11, fontWeight: 700 }}>
+              Full Name
+              <input
+                id="consultation-full-name"
+                type="text"
+                placeholder="Your full name"
+                value={step1.fullName}
+                onChange={(e) => setStep1((prev) => ({ ...prev, fullName: e.target.value }))}
+                disabled={isStep1Locked}
+                autoComplete="name"
+                style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: "7px 8px", fontSize: 12 }}
+              />
+            </label>
             <div style={{ gridColumn: "1 / -1", display: "grid", gridTemplateColumns: "0.9fr 1.1fr 1fr", gap: 6 }}>
               <select
                 value={step1.dobDay}
