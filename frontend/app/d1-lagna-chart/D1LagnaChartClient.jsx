@@ -46,21 +46,6 @@ const DEFAULT_D1 = {
   ],
 };
 
-const RING_CELLS = [
-  [0, 0],
-  [1, 0],
-  [2, 0],
-  [3, 0],
-  [3, 1],
-  [3, 2],
-  [3, 3],
-  [2, 3],
-  [1, 3],
-  [0, 3],
-  [0, 2],
-  [0, 1],
-];
-
 function normalizeDeg(value) {
   const out = value % 360;
   return out < 0 ? out + 360 : out;
@@ -354,79 +339,79 @@ function buildHousePlanetMap(ascSign, placements) {
 
 function DiamondChart({ title, ascSign, placements }) {
   const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
+  const houseLayout = {
+    1: { x: 210, y: 84 },
+    2: { x: 92, y: 24 },
+    3: { x: 42, y: 84 },
+    4: { x: 88, y: 160 },
+    5: { x: 42, y: 236 },
+    6: { x: 118, y: 292 },
+    7: { x: 210, y: 248 },
+    8: { x: 300, y: 292 },
+    9: { x: 376, y: 236 },
+    10: { x: 332, y: 160 },
+    11: { x: 376, y: 84 },
+    12: { x: 326, y: 24 },
+  };
 
-  const cells = [];
-  for (let row = 0; row < 4; row += 1) {
-    for (let col = 0; col < 4; col += 1) {
-      const ringIndex = RING_CELLS.findIndex(([r, c]) => r === row && c === col);
-      const isRing = ringIndex >= 0;
-      let houseNo = null;
-      let signName = "";
-      let planets = [];
+  const houses = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
+    const signForHouse = (ascSign + houseNo - 1) % 12;
+    const signName = SIGNS[signForHouse];
+    const planets = houseMap[houseNo] || [];
+    const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "";
+    const pos = houseLayout[houseNo];
 
-      if (isRing) {
-        houseNo = ringIndex + 1;
-        const signForHouse = (ascSign + houseNo - 1) % 12;
-        signName = SIGNS[signForHouse];
-        planets = houseMap[houseNo] || [];
-      }
-
-      cells.push(
-        <div
-          key={`${row}-${col}`}
-          style={{
-            border: "1px solid #111111",
-            background: "#ffffff",
-            minHeight: 78,
-            padding: 6,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-start",
-            alignItems: "stretch",
-            transform: "rotate(-45deg)",
-          }}
-        >
-          {isRing ? (
-            <>
-              <div style={{ fontSize: 10, color: "#111111", fontWeight: 800, lineHeight: 1.2 }}>
-                H{houseNo} - {signName}
-              </div>
-              <div style={{ marginTop: 5, fontSize: 11, color: "#111111", lineHeight: 1.25, fontWeight: 700 }}>
-                {planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet] || planet).join(" ") : "-"}
-              </div>
-            </>
-          ) : (
-            <div style={{ fontSize: 10, color: "#111111", textAlign: "center", marginTop: "auto", marginBottom: "auto", fontWeight: 700 }}>
-              D1
-            </div>
-          )}
-        </div>
-      );
-    }
-  }
+    return (
+      <g key={houseNo}>
+        <text x={pos.x} y={pos.y} textAnchor="middle" fontSize="16" fontWeight="700" fill="#111111">
+          {houseNo}
+        </text>
+        <text x={pos.x} y={pos.y + 14} textAnchor="middle" fontSize="10" fontWeight="700" fill="#111111">
+          {planetText}
+        </text>
+        <text x={pos.x} y={pos.y + 26} textAnchor="middle" fontSize="9" fill="#111111">
+          {signName}
+        </text>
+      </g>
+    );
+  });
 
   return (
     <div style={{ width: "100%" }}>
       <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 18 }}>{title}</h3>
       <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 13, lineHeight: 1.55 }}>
-        Lagna: <strong>{SIGNS[ascSign]}</strong> | 12-house ring is shown in a diamond-style Vedic layout.
+        Lagna: <strong>{SIGNS[ascSign]}</strong> | simple North-Indian rectangular 12-house layout.
       </p>
       <div
         style={{
           margin: "0 auto",
-          width: "min(88vw, 380px)",
-          aspectRatio: "1 / 1",
-          transform: "rotate(45deg)",
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
+          width: "min(96vw, 460px)",
           border: "2px solid #111111",
-          borderRadius: 14,
+          borderRadius: 6,
           overflow: "hidden",
-          boxShadow: "0 10px 18px rgba(0, 0, 0, 0.18)",
           background: "#ffffff",
         }}
       >
-        {cells}
+        <svg viewBox="0 0 420 320" width="100%" height="100%" role="img" aria-label="D1 Lagna chart">
+          <rect x="1" y="1" width="418" height="318" fill="#ffffff" stroke="#111111" strokeWidth="2" />
+
+          <line x1="210" y1="35" x2="35" y2="160" stroke="#111111" strokeWidth="1.5" />
+          <line x1="35" y1="160" x2="210" y2="285" stroke="#111111" strokeWidth="1.5" />
+          <line x1="210" y1="285" x2="385" y2="160" stroke="#111111" strokeWidth="1.5" />
+          <line x1="385" y1="160" x2="210" y2="35" stroke="#111111" strokeWidth="1.5" />
+
+          <line x1="5" y1="5" x2="210" y2="35" stroke="#111111" strokeWidth="1.5" />
+          <line x1="5" y1="5" x2="35" y2="160" stroke="#111111" strokeWidth="1.5" />
+          <line x1="415" y1="5" x2="210" y2="35" stroke="#111111" strokeWidth="1.5" />
+          <line x1="415" y1="5" x2="385" y2="160" stroke="#111111" strokeWidth="1.5" />
+
+          <line x1="5" y1="315" x2="210" y2="285" stroke="#111111" strokeWidth="1.5" />
+          <line x1="5" y1="315" x2="35" y2="160" stroke="#111111" strokeWidth="1.5" />
+          <line x1="415" y1="315" x2="210" y2="285" stroke="#111111" strokeWidth="1.5" />
+          <line x1="415" y1="315" x2="385" y2="160" stroke="#111111" strokeWidth="1.5" />
+
+          {houses}
+        </svg>
       </div>
     </div>
   );
