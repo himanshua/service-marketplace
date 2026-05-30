@@ -204,14 +204,60 @@ async function sendViaMeta({ toE164, body }) {
     return sendMetaPayload(templatePayload);
   };
 
-  if (preferTemplateFirst && templateName) {
-    const templateFirstResult = await sendTemplatePayload();
-    if (templateFirstResult?.ok) {
+  const sendTemplateThenDetails = async (stageLabel) => {
+    const templateResult = await sendTemplatePayload();
+    if (!templateResult?.ok) {
+      return { ok: false, templateResult };
+    }
+
+    const templateParsed = templateResult.parsed || {};
+    const trimmedBody = String(body || "").trim();
+    if (!trimmedBody) {
       return {
-        ...(templateFirstResult.parsed || {}),
+        ok: true,
+        response: {
+          ...templateParsed,
+          usedTemplate: true,
+          templateName,
+          detailMessageSent: false,
+          detailSendReason: "empty_body",
+        },
+      };
+    }
+
+    const detailResult = await sendMetaPayload(textPayload);
+    if (detailResult.ok) {
+      return {
+        ok: true,
+        response: {
+          ...(detailResult.parsed || {}),
+          usedTemplate: true,
+          templateName,
+          templateMessageId: templateParsed?.messages?.[0]?.id || null,
+          detailMessageSent: true,
+        },
+      };
+    }
+
+    return {
+      ok: true,
+      response: {
+        ...templateParsed,
         usedTemplate: true,
         templateName,
-      };
+        detailMessageSent: false,
+        detailSendReason: "detail_text_blocked",
+        detailError: extractMetaErrorDetails(detailResult?.parsed),
+        detailErrorStatus: detailResult?.status ?? null,
+        detailErrorStage: stageLabel || "template_followup_text",
+      },
+    };
+  };
+
+  if (preferTemplateFirst && templateName) {
+    const templateFirst = await sendTemplateThenDetails("template_first");
+    if (templateFirst.ok) {
+      return templateFirst.response;
     }
   }
 
@@ -221,14 +267,12 @@ async function sendViaMeta({ toE164, body }) {
   }
 
   if (templateName) {
-    const templateResult = await sendTemplatePayload();
-    if (templateResult?.ok) {
-      return {
-        ...(templateResult.parsed || {}),
-        usedTemplate: true,
-        templateName,
-      };
+    const templateFallback = await sendTemplateThenDetails(`template:${templateName}`);
+    if (templateFallback.ok) {
+      return templateFallback.response;
     }
+
+    const templateResult = templateFallback.templateResult;
 
     const templateError = buildMetaSendError(templateResult, `template:${templateName}`);
     const textError = extractMetaErrorDetails(textResult?.parsed);
