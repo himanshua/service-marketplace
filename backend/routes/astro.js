@@ -15,6 +15,12 @@ const HORIZONS_TARGETS = {
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const longitudeCache = new Map();
 
+function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 function normalizeDeg(value) {
   const out = value % 360;
   return out < 0 ? out + 360 : out;
@@ -112,6 +118,24 @@ async function fetchHorizonsLongitude(command, utcDate) {
   return longitude;
 }
 
+async function fetchHorizonsLongitudeWithRetry(command, utcDate) {
+  const maxAttempts = 3;
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await fetchHorizonsLongitude(command, utcDate);
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts) {
+        await wait(250 * attempt);
+      }
+    }
+  }
+
+  throw lastError || new Error("Horizons request failed");
+}
+
 router.get("/planet-longitudes", async (req, res, next) => {
   try {
     const utc = String(req.query.utc || "").trim();
@@ -124,12 +148,11 @@ router.get("/planet-longitudes", async (req, res, next) => {
       return res.status(400).json({ message: "Invalid utc datetime" });
     }
 
-    const entries = await Promise.all(
-      Object.entries(HORIZONS_TARGETS).map(async ([name, command]) => {
-        const longitude = await fetchHorizonsLongitude(command, utcDate);
-        return [name, longitude];
-      })
-    );
+    const entries = [];
+    for (const [name, command] of Object.entries(HORIZONS_TARGETS)) {
+      const longitude = await fetchHorizonsLongitudeWithRetry(command, utcDate);
+      entries.push([name, longitude]);
+    }
 
     return res.json({
       ok: true,
