@@ -520,9 +520,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
+  title: "Marriage Prediction by Date of Birth | Vedic Astrology Reading in 48 Hours",
   description:
-    "Get a Vedic marriage reading with D1/D9 chart analysis, 7th house transits, and Dasha timing to identify compatibility, red flags, and your marriage timeline within 48 hours.",
+    "Get marriage prediction by date of birth with D1/D9 analysis, compatibility markers, red flags, and timing windows. Book your Vedic astrology reading and receive guidance within 48 hours.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -602,7 +602,7 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
+    title: "Marriage Prediction by Date of Birth | Vedic Astrology in 48 Hours",
     description:
       "Get D1/D9 Vedic marriage analysis with compatibility markers, red flags, and exact timing windows delivered within 48 hours.",
     url: "https://aheadterra.com",
@@ -620,7 +620,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
+    title: "Marriage Prediction by Date of Birth | Vedic Astrology in 48 Hours",
     description:
       "Book a Vedic marriage reading with D1/D9, 7th house transit and Dasha timing for clear compatibility guidance and timeline clarity.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
@@ -850,6 +850,30 @@ export default async function Home({ searchParams }) {
         acceptedAnswer: {
           "@type": "Answer",
           text: "The Vedic Astrology Deep Blueprint Reading is best for overall life direction and long-term planning.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Do you provide marriage prediction by date of birth?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Yes. AheadTerra provides marriage prediction by date of birth using Vedic astrology methods including D1/D9 chart review, timing analysis and compatibility markers.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "How soon will I receive my marriage timing report?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Most marriage timing and compatibility readings are delivered within 48 hours after you submit your birth details and question.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Can international clients book this marriage consultation online?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Yes. International clients can submit details online, complete payment securely, and receive guidance through email and WhatsApp follow-up.",
         },
       },
       {
