@@ -232,7 +232,7 @@
   { code: '+380', label: 'Ukraine', iso2: 'UA' },
   { code: '+971', label: 'United Arab Emirates', iso2: 'AE' },
   { code: '+44', label: 'United Kingdom', iso2: 'GB' },
-  { code: '+1201', label: 'United States', iso2: 'US' },
+  { code: '+1', label: 'United States of America', iso2: 'US' },
   { code: '+268', label: 'United States Minor Outlying Islands', iso2: 'UM' },
   { code: '+1340', label: 'United States Virgin Islands', iso2: 'VI' },
   { code: '+598', label: 'Uruguay', iso2: 'UY' },

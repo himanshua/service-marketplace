@@ -1096,7 +1096,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                       <span style={{ fontSize: 12 }}>{selectedWhatsappFlag || ""}</span>
                     )}
                     <p style={{ margin: 0, color: "#334155", fontSize: 11, fontWeight: 700 }}>
-                      Selected country: {selectedWhatsappCountry?.label || "Country"} ({step2.whatsappCode})
+                      Selected country: {selectedWhatsappIso3 ? `${selectedWhatsappIso3} - ` : ""}
+                      {selectedWhatsappCountry?.label || "Country"} ({step2.whatsappCode})
                     </p>
                   </div>
                 )}
