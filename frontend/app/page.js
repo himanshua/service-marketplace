@@ -1953,6 +1953,99 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
+        id="objection-crusher"
+        style={{
+          margin: "0 0 14px",
+          padding: "12px",
+          borderRadius: 16,
+          background:
+            "linear-gradient(155deg, rgba(255, 252, 235, 0.98) 0%, rgba(254, 249, 195, 0.72) 45%, rgba(255, 255, 255, 0.98) 100%)",
+          border: "1px solid #facc15",
+          boxShadow: "0 14px 28px rgba(120, 53, 15, 0.12)",
+          overflow: "hidden",
+        }}
+      >
+        <p
+          style={{
+            margin: "0 0 6px",
+            color: "#b45309",
+            fontWeight: 800,
+            fontSize: 12,
+            letterSpacing: 0.3,
+          }}
+        >
+          SECTION 6: Objection Crusher (Get Them to Take Action)
+        </p>
+        <h2
+          style={{
+            margin: "0 0 12px",
+            color: "#1f2937",
+            fontSize: "clamp(20px, 2.2vw, 27px)",
+            lineHeight: 1.24,
+            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+          }}
+        >
+          But I&apos;m Skeptical About Astrology...
+        </h2>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: 10,
+          }}
+        >
+          <article
+            style={{
+              background: "#ffffff",
+              border: "1px solid #fef08a",
+              borderRadius: 12,
+              padding: "10px 11px",
+            }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#92400e", fontSize: 15 }}>
+              How is this different from horoscope apps?
+            </h3>
+            <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
+              Apps rely on generic sun signs. I analyze 10 divisional charts alongside live transits. It&apos;s surgery, not a fortune cookie.
+            </p>
+          </article>
+
+          <article
+            style={{
+              background: "#ffffff",
+              border: "1px solid #fef08a",
+              borderRadius: 12,
+              padding: "10px 11px",
+            }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#92400e", fontSize: 15 }}>
+              What if the prediction is wrong?
+            </h3>
+            <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
+              If the reading doesn&apos;t resonate, I will completely redo it with a different focus area at no charge. You only pay once.
+            </p>
+          </article>
+
+          <article
+            style={{
+              background: "#ffffff",
+              border: "1px solid #fef08a",
+              borderRadius: 12,
+              padding: "10px 11px",
+            }}
+          >
+            <h3 style={{ margin: "0 0 6px", color: "#92400e", fontSize: 15 }}>
+              My family already has an astrologer...
+            </h3>
+            <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
+              Great. Get a second opinion. Marriage is far too important to guess. Many of my clients come to me after their family astrologer gave them generic advice.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
         style={{
           margin: "10px 0 20px",
           padding: "12px",
