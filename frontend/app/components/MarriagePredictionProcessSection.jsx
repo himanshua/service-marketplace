@@ -481,7 +481,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     setError("");
 
     if (!step1.dobDay.trim() || !step1.dobMonth.trim() || !step1.dobYear.trim() || !step1.tobHour.trim() || !step1.tobMinute.trim() || !step1.pob.trim() || !step1.question.trim()) {
-      setError("Please fill all Step 1 details before clicking Next.");
+      setError("Please fill all required details before clicking Next.");
       return;
     }
 
@@ -594,7 +594,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
 
     if (!step2.whatsapp.trim()) {
-      setError("Please fill WhatsApp before clicking Next.");
+      setError("Please fill all Step 2 details before clicking Next.");
       return;
     }
 
