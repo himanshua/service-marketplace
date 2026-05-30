@@ -1974,7 +1974,7 @@ export default async function Home({ searchParams }) {
             letterSpacing: 0.3,
           }}
         >
-          SECTION 6: Objection Crusher (Get Them to Take Action)
+          SECTION 6: Doubt Clearance (Build Confidence)
         </p>
         <h2
           style={{
