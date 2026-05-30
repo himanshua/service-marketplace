@@ -13,6 +13,7 @@ import tarotRoutes from "./routes/tarot.js";
 import maturityRoutes from "./routes/maturity.js";
 import enquiriesRoutes from "./routes/enquiries.js";
 import astroRoutes from "./routes/astro.js";
+import d1MoonCommentRoutes from "./routes/d1MoonComment.js";
 import paypalConsultationRoutes from "./routes/paypalConsultation.js";
 import cabLocationRoutes from "./routes/cabLocation.js";
 import razorpayRoutes from "./routes/razorpay.js";
@@ -140,6 +141,9 @@ console.log('WhatsApp webhook routes mounted at /api/whatsapp');
 
 app.use('/api/astro', astroRoutes);
 console.log('Astro routes mounted at /api/astro');
+
+app.use('/api/d1-moon-comment', d1MoonCommentRoutes);
+console.log('D1 moon comment routes mounted at /api/d1-moon-comment');
 
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({

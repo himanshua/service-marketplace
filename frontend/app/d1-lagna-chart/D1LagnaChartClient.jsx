@@ -472,6 +472,22 @@ function buildHousePlanetMap(ascSign, placements) {
   return houseMap;
 }
 
+function getMoonHouse(ascSign, placements) {
+  const moonPlacement = placements.find((planet) => planet.name === "Moon");
+  if (!moonPlacement) {
+    return null;
+  }
+  return ((moonPlacement.sign - ascSign + 12) % 12) + 1;
+}
+
+function getMoonSignName(placements) {
+  const moonPlacement = placements.find((planet) => planet.name === "Moon");
+  if (!moonPlacement) {
+    return null;
+  }
+  return SIGNS[moonPlacement.sign] || null;
+}
+
 function DiamondChart({ title, ascSign, placements, numberMode = "house" }) {
   const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
   const houseLayout = {
@@ -552,6 +568,11 @@ export default function D1LagnaChartClient() {
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
   const [manualTz, setManualTz] = useState("Asia/Kolkata");
+  const [moonComment, setMoonComment] = useState("");
+  const [moonCommentEmail, setMoonCommentEmail] = useState("");
+  const [moonCommentSubmitting, setMoonCommentSubmitting] = useState(false);
+  const [moonCommentStatus, setMoonCommentStatus] = useState("");
+  const [moonCommentError, setMoonCommentError] = useState("");
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -603,6 +624,61 @@ export default function D1LagnaChartClient() {
     } catch (err) {
       setError(err?.message || "Could not generate chart. Please check details and retry.");
       setStatus("");
+    }
+  }
+
+  async function handleMoonCommentSubmit(event) {
+    event.preventDefault();
+
+    const comment = moonComment.trim();
+    if (!result) {
+      setMoonCommentError("Generate the chart first, then add your comment.");
+      return;
+    }
+    if (!comment) {
+      setMoonCommentError("Please write a comment before sending.");
+      return;
+    }
+    if (comment.length < 10) {
+      setMoonCommentError("Please add a little more detail (10+ characters).");
+      return;
+    }
+
+    setMoonCommentError("");
+    setMoonCommentStatus("");
+    setMoonCommentSubmitting(true);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/d1-moon-comment`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          comment,
+          moonHouse: getMoonHouse(result.ascSign, result.placements),
+          moonSign: getMoonSignName(result.placements),
+          ascSign: result.ascSign + 1,
+          birthDate,
+          birthTime,
+          birthPlace,
+          email: moonCommentEmail.trim() || undefined,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setMoonCommentError(data?.message || "Unable to send your comment right now.");
+        return;
+      }
+
+      setMoonCommentStatus(data?.message || "Thanks! Your comment was sent.");
+      setMoonComment("");
+      setMoonCommentEmail("");
+    } catch (err) {
+      setMoonCommentError("Network issue prevented sending your comment. Please try again.");
+    } finally {
+      setMoonCommentSubmitting(false);
     }
   }
 
@@ -661,6 +737,72 @@ export default function D1LagnaChartClient() {
           <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
             Ascendant sign number: <strong>{result.ascSign + 1}</strong>
           </p>
+
+          <div style={{ marginTop: 14, borderTop: "1px solid #dbe4ee", paddingTop: 14 }}>
+            <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 18, lineHeight: 1.25 }}>
+              Where is your Moon?
+            </h3>
+            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.6 }}>
+              Here see in which house Moon is sitting. For example, in an Aries rising chart, if Moon is placed in the 2nd house,
+              it can show a strong face and voice; if it is in the 8th house, the partner may be more secretive. Now generate your chart
+              and see where your Moon is. Comment here or message me to know more.
+            </p>
+            <form onSubmit={handleMoonCommentSubmit} style={{ display: "grid", gap: 10 }}>
+              <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+                Add your comment
+                <textarea
+                  value={moonComment}
+                  onChange={(e) => setMoonComment(e.target.value)}
+                  rows={4}
+                  placeholder="Tell me where your Moon is sitting, or ask a question about your chart..."
+                  style={{
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 10,
+                    padding: "10px 12px",
+                    fontSize: 14,
+                    resize: "vertical",
+                    minHeight: 96,
+                  }}
+                />
+              </label>
+              <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+                Your email (optional)
+                <input
+                  type="email"
+                  value={moonCommentEmail}
+                  onChange={(e) => setMoonCommentEmail(e.target.value)}
+                  placeholder="example@email.com"
+                  style={{
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 10,
+                    padding: "10px 12px",
+                    fontSize: 14,
+                  }}
+                />
+              </label>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <button
+                  type="submit"
+                  disabled={moonCommentSubmitting}
+                  style={{
+                    border: "1px solid #1d4ed8",
+                    borderRadius: 8,
+                    background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: 13,
+                    padding: "8px 12px",
+                    cursor: moonCommentSubmitting ? "not-allowed" : "pointer",
+                    opacity: moonCommentSubmitting ? 0.7 : 1,
+                  }}
+                >
+                  {moonCommentSubmitting ? "Sending..." : "Send Comment"}
+                </button>
+                {moonCommentStatus ? <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{moonCommentStatus}</span> : null}
+                {moonCommentError ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{moonCommentError}</span> : null}
+              </div>
+            </form>
+          </div>
         </HomeRow>
       ) : null}
 
