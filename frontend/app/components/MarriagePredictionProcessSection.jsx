@@ -20,6 +20,15 @@ const WHATSAPP_TEST_MODE = String(
 const DEFAULT_WHATSAPP_BASE_URL = WHATSAPP_TEST_MODE ? "https://wa.me/15556396676" : "https://wa.me/919336254564";
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
+const DEFAULT_WHATSAPP_COUNTRY_CODE =
+  WHATSAPP_COUNTRIES.find((country) => country.iso2 === "US")?.code || "+91";
+
+const ISO2_TO_ISO3_OVERRIDES = {
+  US: "USA",
+  IN: "IND",
+  PK: "PAK",
+  AU: "AUS",
+};
 
 const DEFAULT_BIRTH_PLACE_SUGGESTIONS = [
   "New York, New York, USA",
@@ -57,6 +66,12 @@ function countryCodeToFlag(iso2) {
     .split("")
     .map((char) => String.fromCodePoint(127397 + char.charCodeAt(0)))
     .join("");
+}
+
+function countryIso2ToIso3(iso2) {
+  const code = String(iso2 || "").toUpperCase();
+  if (!code) return "";
+  return ISO2_TO_ISO3_OVERRIDES[code] || code;
 }
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
@@ -120,7 +135,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     pob: "",
     question: "",
   });
-  const [step2, setStep2] = useState({ email: "", whatsapp: "", whatsappCode: "+91" });
+  const [step2, setStep2] = useState({ email: "", whatsapp: "", whatsappCode: DEFAULT_WHATSAPP_COUNTRY_CODE });
   const [stage, setStage] = useState(1);
   const [error, setError] = useState("");
   const [step1Submitting, setStep1Submitting] = useState(false);
@@ -333,6 +348,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   );
   const selectedWhatsappFlag = countryCodeToFlag(selectedWhatsappCountry?.iso2);
   const selectedWhatsappIso2 = String(selectedWhatsappCountry?.iso2 || "").toLowerCase();
+  const selectedWhatsappIso3 = countryIso2ToIso3(selectedWhatsappCountry?.iso2);
   const selectedWhatsappFlagSrc = selectedWhatsappIso2 ? `https://flagcdn.com/24x18/${selectedWhatsappIso2}.png` : "";
   const filteredWhatsappCountries = useMemo(() => {
     const query = whatsappCountrySearch.trim().toLowerCase();
@@ -972,7 +988,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                           <span style={{ fontSize: 12, flexShrink: 0 }}>{selectedWhatsappFlag || ""}</span>
                         )}
                         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {step2.whatsappCode} {selectedWhatsappCountry?.label || "Country"}
+                          {step2.whatsappCode} {selectedWhatsappIso3 ? `${selectedWhatsappIso3} ` : ""}
+                          {selectedWhatsappCountry?.label || "Country"}
                         </span>
                       </span>
                       <span style={{ color: "#64748b", fontSize: 11, flexShrink: 0 }}>{whatsappCountryMenuOpen ? "^" : "v"}</span>
@@ -982,7 +999,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                       <div
                         style={{
                           position: "absolute",
-                          top: "calc(100% + 4px)",
+                          bottom: "calc(100% + 4px)",
                           left: 0,
                           width: 320,
                           maxWidth: "calc(100vw - 44px)",
@@ -1003,9 +1020,10 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                             style={{ width: "100%", border: "1px solid #cbd5e1", borderRadius: 7, padding: "7px 8px", fontSize: 12 }}
                           />
                         </div>
-                        <div style={{ maxHeight: 230, overflowY: "auto" }}>
+                        <div style={{ maxHeight: 300, overflowY: "auto" }}>
                           {filteredWhatsappCountries.map((country) => {
                             const countryIso2 = String(country.iso2 || "").toLowerCase();
+                            const countryIso3 = countryIso2ToIso3(country.iso2);
                             const flagSrc = countryIso2 ? `https://flagcdn.com/24x18/${countryIso2}.png` : "";
                             const isSelected = country.code === step2.whatsappCode;
                             return (
@@ -1041,7 +1059,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                                 ) : (
                                   <span style={{ width: 22, fontSize: 12, flexShrink: 0 }}>{countryCodeToFlag(country.iso2)}</span>
                                 )}
-                                <span>{country.code} {country.label}</span>
+                                <span>{country.code} {countryIso3} {country.label}</span>
                               </button>
                             );
                           })}
