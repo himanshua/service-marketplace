@@ -194,6 +194,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     const savedPlanId = window.localStorage.getItem(STEP3_PLAN_KEY);
     const urlParams = new URLSearchParams(window.location.search || "");
     const shouldOpenStage3FromQuery = urlParams.get("marriageStep") === "3";
+    const packageFromQuery = String(urlParams.get("pkg") || "").trim().toLowerCase();
 
     if (savedStep1Raw) {
       try {
@@ -219,6 +220,10 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
     if (savedPlanId && REPORT_PLANS.some((plan) => plan.id === savedPlanId)) {
       setSelectedPlanId(savedPlanId);
+    }
+
+    if (packageFromQuery && REPORT_PLANS.some((plan) => plan.id === packageFromQuery)) {
+      setSelectedPlanId(packageFromQuery);
     }
 
     if (!savedSubmittedAt) return;
@@ -808,6 +813,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
 
   return (
     <section
+      id="marriage-process-framework"
       style={{
         margin: "0 0 14px",
         padding: "12px",

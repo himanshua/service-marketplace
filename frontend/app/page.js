@@ -1661,6 +1661,12 @@ export default async function Home({ searchParams }) {
           >
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#1d4ed8" }}>
               Quick Clarity
+              <a
+                href="/?pkg=quick-clarity#marriage-process-framework"
+                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#1d4ed8", fontWeight: 700 }}
+              >
+                Start in Section 3
+              </a>
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$21</div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
@@ -1675,6 +1681,12 @@ export default async function Home({ searchParams }) {
 
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#0f766e" }}>
               Marriage Blueprint (Most Popular)
+              <a
+                href="/?pkg=marriage-blueprint#marriage-process-framework"
+                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#0f766e", fontWeight: 700 }}
+              >
+                Start in Section 3
+              </a>
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$51</div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
@@ -1689,6 +1701,12 @@ export default async function Home({ searchParams }) {
 
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#7c2d12" }}>
               Complete Roadmap
+              <a
+                href="/?pkg=complete-roadmap#marriage-process-framework"
+                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#7c2d12", fontWeight: 700 }}
+              >
+                Start in Section 3
+              </a>
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$101</div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
