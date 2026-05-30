@@ -519,9 +519,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Marriage Prediction by Date of Birth | Vedic Astrology Reading in 48 Hours",
+  title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing in 48 Hours",
   description:
-    "Get marriage prediction by date of birth with D1/D9 analysis, compatibility markers, red flags, and timing windows. Book your Vedic astrology reading and receive guidance within 48 hours.",
+    "Get marriage prediction by date of birth with D1/D9 analysis, compatibility markers, red flags, and practical timing windows. Submit your intake, choose a package, and receive Vedic guidance within 48 hours.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -557,6 +557,12 @@ export const metadata = {
     "7th house transit marriage",
     "dasha marriage timing",
     "marriage prediction in 48 hours",
+    "marriage prediction by date of birth",
+    "marriage prediction online",
+    "marriage compatibility and timing",
+    "vedic marriage consultation",
+    "marriage report with remedies",
+    "marriage astrology consultation India",
     "marriage reading testimonials",
     "online astrology consultation",
     "astrology consultation online India",
@@ -601,9 +607,9 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Marriage Prediction by Date of Birth | Vedic Astrology in 48 Hours",
+    title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing",
     description:
-      "Get D1/D9 Vedic marriage analysis with compatibility markers, red flags, and exact timing windows delivered within 48 hours.",
+      "Get D1/D9 Vedic marriage analysis with compatibility markers, red flags, and practical timing windows delivered within 48 hours.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -619,9 +625,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marriage Prediction by Date of Birth | Vedic Astrology in 48 Hours",
+    title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing",
     description:
-      "Book a Vedic marriage reading with D1/D9, 7th house transit and Dasha timing for clear compatibility guidance and timeline clarity.",
+      "Book a Vedic marriage reading with D1/D9, 7th house transit and Dasha timing for clear compatibility guidance and timeline clarity in 48 hours.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
