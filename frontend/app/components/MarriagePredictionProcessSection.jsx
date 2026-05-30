@@ -11,7 +11,7 @@ const TOB_MINUTES = Array.from({ length: 61 }, (_, index) => String(index).padSt
 const COUNTDOWN_WINDOW_MS = 48 * 60 * 60 * 1000;
 const DELIVERY_POLL_TIMEOUT_MS = 30 * 1000;
 const DELIVERY_POLL_INTERVAL_MS = 1500;
-const DELIVERY_BACKGROUND_TIMEOUT_MS = 2 * 60 * 1000;
+const DELIVERY_BACKGROUND_TIMEOUT_MS = 35 * 1000;
 const STEP1_SESSION_KEY = "marriageStep1Form";
 const STEP1_SUBMITTED_AT_KEY = "marriageStep1SubmittedAt";
 
@@ -392,9 +392,8 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
     }
 
     if (pendingDeliveryWamidRef.current === wamid) {
-      setStep1DeliveryPending(false);
-      pendingDeliveryWamidRef.current = "";
-      setError("WhatsApp delivery is still pending. Please click Next again to retry confirmation.");
+      setError("WhatsApp delivery is still pending on Meta. Step 1 is now unlocked for analysis and delivery will continue in background.");
+      lockStep1Now();
     }
   }
 
