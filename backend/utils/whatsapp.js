@@ -133,6 +133,24 @@ async function sendViaMeta({ toE164, body }) {
   }
 
   const url = `https://graph.facebook.com/v19.0/${encodeURIComponent(phoneNumberId)}/messages`;
+  const preferTemplateFirst = ["1", "true", "yes", "on"].includes(
+    String(firstNonEmptyEnv("WHATSAPP_TEST_MODE", "META_WA_TEST_MODE", "WHATSAPP_USE_TEST_NUMBER") || "")
+      .trim()
+      .toLowerCase()
+  );
+
+  const templateName =
+    firstNonEmptyEnv("META_WA_TEMPLATE_NAME", "WHATSAPP_TEMPLATE_NAME", "FB_WHATSAPP_TEMPLATE_NAME") ||
+    (preferTemplateFirst ? "hello_world" : "");
+  const templateLanguage =
+    firstNonEmptyEnv("META_WA_TEMPLATE_LANGUAGE", "WHATSAPP_TEMPLATE_LANGUAGE", "FB_WHATSAPP_TEMPLATE_LANGUAGE") ||
+    "en_US";
+  const templateParam1 = firstNonEmptyEnv(
+    "META_WA_TEMPLATE_PARAM_1",
+    "WHATSAPP_TEMPLATE_PARAM_1",
+    "FB_WHATSAPP_TEMPLATE_PARAM_1"
+  );
+
   const textPayload = {
     messaging_product: "whatsapp",
     to: toE164.replace("+", ""),
@@ -161,28 +179,9 @@ async function sendViaMeta({ toE164, body }) {
     return { ok: res.ok, status: res.status, raw, parsed };
   };
 
-  const textResult = await sendMetaPayload(textPayload);
-  if (textResult.ok) {
-    return textResult.parsed || {};
-  }
+  const sendTemplatePayload = async () => {
+    if (!templateName) return null;
 
-  const templateName = firstNonEmptyEnv(
-    "META_WA_TEMPLATE_NAME",
-    "WHATSAPP_TEMPLATE_NAME",
-    "FB_WHATSAPP_TEMPLATE_NAME"
-  );
-  const templateLanguage = firstNonEmptyEnv(
-    "META_WA_TEMPLATE_LANGUAGE",
-    "WHATSAPP_TEMPLATE_LANGUAGE",
-    "FB_WHATSAPP_TEMPLATE_LANGUAGE"
-  ) || "en_US";
-  const templateParam1 = firstNonEmptyEnv(
-    "META_WA_TEMPLATE_PARAM_1",
-    "WHATSAPP_TEMPLATE_PARAM_1",
-    "FB_WHATSAPP_TEMPLATE_PARAM_1"
-  );
-
-  if (templateName) {
     const templatePayload = {
       messaging_product: "whatsapp",
       to: toE164.replace("+", ""),
@@ -202,8 +201,28 @@ async function sendViaMeta({ toE164, body }) {
       ];
     }
 
-    const templateResult = await sendMetaPayload(templatePayload);
-    if (templateResult.ok) {
+    return sendMetaPayload(templatePayload);
+  };
+
+  if (preferTemplateFirst && templateName) {
+    const templateFirstResult = await sendTemplatePayload();
+    if (templateFirstResult?.ok) {
+      return {
+        ...(templateFirstResult.parsed || {}),
+        usedTemplate: true,
+        templateName,
+      };
+    }
+  }
+
+  const textResult = await sendMetaPayload(textPayload);
+  if (textResult.ok) {
+    return textResult.parsed || {};
+  }
+
+  if (templateName) {
+    const templateResult = await sendTemplatePayload();
+    if (templateResult?.ok) {
       return {
         ...(templateResult.parsed || {}),
         usedTemplate: true,
