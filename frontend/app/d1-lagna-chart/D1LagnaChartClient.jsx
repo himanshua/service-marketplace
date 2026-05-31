@@ -702,8 +702,7 @@ export default function D1LagnaChartClient() {
           any graha currently placed there.
         </p>
         <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-          In this Aries rising chart, if Moon is placed in the 2nd house, it can show a strong face and voice; if it is in the 8th house,
-          the partner may be more secretive. Now generate your chart and see where your Moon is. Comment here or message me to know more.
+          In this Aries rising chart, if Moon is placed in the 2nd house, it can show a strong face and voice; sho 7th from 2nd house will be 8th jouse so the partner will have 8th house characterestics, the partner may be more secretive. Now generate your chart and see where your Moon is. Comment here or message me to know more.
         </p>
         {result?.meta ? (
           <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
