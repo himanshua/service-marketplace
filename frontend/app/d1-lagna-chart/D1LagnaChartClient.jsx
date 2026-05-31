@@ -631,10 +631,6 @@ export default function D1LagnaChartClient() {
     event.preventDefault();
 
     const comment = moonComment.trim();
-    if (!result) {
-      setMoonCommentError("Generate the chart first, then add your comment.");
-      return;
-    }
     if (!comment) {
       setMoonCommentError("Please write a comment before sending.");
       return;
@@ -656,12 +652,12 @@ export default function D1LagnaChartClient() {
         },
         body: JSON.stringify({
           comment,
-          moonHouse: getMoonHouse(result.ascSign, result.placements),
-          moonSign: getMoonSignName(result.placements),
-          ascSign: result.ascSign + 1,
-          birthDate,
-          birthTime,
-          birthPlace,
+          moonHouse: result ? getMoonHouse(result.ascSign, result.placements) : null,
+          moonSign: result ? getMoonSignName(result.placements) : null,
+          ascSign: result ? result.ascSign + 1 : null,
+          birthDate: birthDate || null,
+          birthTime: birthTime || null,
+          birthPlace: birthPlace || null,
           email: moonCommentEmail.trim() || undefined,
         }),
       });
@@ -706,6 +702,61 @@ export default function D1LagnaChartClient() {
           so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is.
           Comment here or message me to know more.
         </p>
+        <form onSubmit={handleMoonCommentSubmit} style={{ display: "grid", gap: 10, marginTop: 8 }}>
+          <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+            Add your comment
+            <textarea
+              value={moonComment}
+              onChange={(e) => setMoonComment(e.target.value)}
+              rows={4}
+              placeholder="Tell me your Moon house/sign, or ask a question about your chart..."
+              style={{
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: "10px 12px",
+                fontSize: 14,
+                resize: "vertical",
+                minHeight: 96,
+              }}
+            />
+          </label>
+          <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
+            Your email (optional)
+            <input
+              type="email"
+              value={moonCommentEmail}
+              onChange={(e) => setMoonCommentEmail(e.target.value)}
+              placeholder="example@email.com"
+              style={{
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: "10px 12px",
+                fontSize: 14,
+              }}
+            />
+          </label>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="submit"
+              disabled={moonCommentSubmitting}
+              style={{
+                border: "1px solid #1d4ed8",
+                borderRadius: 8,
+                background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 13,
+                padding: "8px 12px",
+                cursor: moonCommentSubmitting ? "not-allowed" : "pointer",
+                opacity: moonCommentSubmitting ? 0.7 : 1,
+              }}
+            >
+              {moonCommentSubmitting ? "Sending..." : "Send Comment"}
+            </button>
+            {moonCommentStatus ? <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{moonCommentStatus}</span> : null}
+            {moonCommentError ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{moonCommentError}</span> : null}
+          </div>
+        </form>
         {result?.meta ? (
           <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
             Place used: <strong>{result.meta.place}</strong> | Timezone: <strong>{result.meta.tz}</strong> | UTC: <strong>{result.meta.utc}</strong>
@@ -752,61 +803,9 @@ export default function D1LagnaChartClient() {
               Because the 7th from the 2nd is the 8th, the partner may feel private or secretive. Generate your chart and check your Moon house.
               Comment here or message me to know more.
             </p>
-            <form onSubmit={handleMoonCommentSubmit} style={{ display: "grid", gap: 10 }}>
-              <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
-                Add your comment
-                <textarea
-                  value={moonComment}
-                  onChange={(e) => setMoonComment(e.target.value)}
-                  rows={4}
-                  placeholder="Tell me where your Moon is sitting, or ask a question about your chart..."
-                  style={{
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 10,
-                    padding: "10px 12px",
-                    fontSize: 14,
-                    resize: "vertical",
-                    minHeight: 96,
-                  }}
-                />
-              </label>
-              <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
-                Your email (optional)
-                <input
-                  type="email"
-                  value={moonCommentEmail}
-                  onChange={(e) => setMoonCommentEmail(e.target.value)}
-                  placeholder="example@email.com"
-                  style={{
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 10,
-                    padding: "10px 12px",
-                    fontSize: 14,
-                  }}
-                />
-              </label>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                <button
-                  type="submit"
-                  disabled={moonCommentSubmitting}
-                  style={{
-                    border: "1px solid #1d4ed8",
-                    borderRadius: 8,
-                    background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
-                    color: "#fff",
-                    fontWeight: 800,
-                    fontSize: 13,
-                    padding: "8px 12px",
-                    cursor: moonCommentSubmitting ? "not-allowed" : "pointer",
-                    opacity: moonCommentSubmitting ? 0.7 : 1,
-                  }}
-                >
-                  {moonCommentSubmitting ? "Sending..." : "Send Comment"}
-                </button>
-                {moonCommentStatus ? <span style={{ color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{moonCommentStatus}</span> : null}
-                {moonCommentError ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{moonCommentError}</span> : null}
-              </div>
-            </form>
+            <p style={{ margin: 0, color: "#475569", fontSize: 13, lineHeight: 1.6 }}>
+              Use the comment box in the sample section above to share your Moon details or questions.
+            </p>
           </div>
         </HomeRow>
       ) : null}
