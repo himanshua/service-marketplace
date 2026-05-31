@@ -570,12 +570,95 @@ export default function D1LagnaChartClient() {
   const [manualTz, setManualTz] = useState("Asia/Kolkata");
   const [moonComment, setMoonComment] = useState("");
   const [moonCommentEmail, setMoonCommentEmail] = useState("");
+  const [moonCommentFeed, setMoonCommentFeed] = useState([]);
+  const [replyDraftByCommentId, setReplyDraftByCommentId] = useState({});
+  const [replyOpenByCommentId, setReplyOpenByCommentId] = useState({});
   const [moonCommentSubmitting, setMoonCommentSubmitting] = useState(false);
   const [moonCommentStatus, setMoonCommentStatus] = useState("");
   const [moonCommentError, setMoonCommentError] = useState("");
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+
+  function appendCommentToFeed(commentText) {
+    const moonHouse = result ? getMoonHouse(result.ascSign, result.placements) : null;
+    const moonSign = result ? getMoonSignName(result.placements) : null;
+    const moonTag = [moonSign, moonHouse ? `House ${moonHouse}` : null].filter(Boolean).join(" • ");
+
+    const commentItem = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      text: commentText,
+      email: moonCommentEmail.trim() || "Anonymous",
+      createdAt: new Date().toISOString(),
+      moonTag,
+      likes: 0,
+      likedByMe: false,
+      replies: [],
+    };
+
+    setMoonCommentFeed((prev) => [commentItem, ...prev]);
+  }
+
+  function handleCommentLike(commentId) {
+    setMoonCommentFeed((prev) =>
+      prev.map((item) => {
+        if (item.id !== commentId) return item;
+        const nextLiked = !item.likedByMe;
+        return {
+          ...item,
+          likedByMe: nextLiked,
+          likes: nextLiked ? item.likes + 1 : Math.max(0, item.likes - 1),
+        };
+      })
+    );
+  }
+
+  function handleReplyToggle(commentId) {
+    setReplyOpenByCommentId((prev) => ({
+      ...prev,
+      [commentId]: !prev[commentId],
+    }));
+  }
+
+  function handleReplyChange(commentId, value) {
+    setReplyDraftByCommentId((prev) => ({
+      ...prev,
+      [commentId]: value,
+    }));
+  }
+
+  function handleReplySubmit(commentId) {
+    const replyText = String(replyDraftByCommentId[commentId] || "").trim();
+    if (replyText.length < 2) {
+      return;
+    }
+
+    const reply = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      text: replyText,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMoonCommentFeed((prev) =>
+      prev.map((item) =>
+        item.id === commentId
+          ? {
+              ...item,
+              replies: [...item.replies, reply],
+            }
+          : item
+      )
+    );
+
+    setReplyDraftByCommentId((prev) => ({
+      ...prev,
+      [commentId]: "",
+    }));
+    setReplyOpenByCommentId((prev) => ({
+      ...prev,
+      [commentId]: false,
+    }));
+  }
 
   async function handleGenerate(event) {
     event.preventDefault();
@@ -668,6 +751,7 @@ export default function D1LagnaChartClient() {
         return;
       }
 
+      appendCommentToFeed(comment);
       setMoonCommentStatus(data?.message || "Thanks! Your comment was sent.");
       setMoonComment("");
       setMoonCommentEmail("");
@@ -757,6 +841,115 @@ export default function D1LagnaChartClient() {
             {moonCommentError ? <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>{moonCommentError}</span> : null}
           </div>
         </form>
+        <div style={{ marginTop: 14, borderTop: "1px solid #dbe4ee", paddingTop: 12 }}>
+          <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 17, lineHeight: 1.25 }}>Comments</h3>
+          {moonCommentFeed.length === 0 ? (
+            <p style={{ margin: 0, color: "#64748b", fontSize: 13, lineHeight: 1.6 }}>
+              No comments yet. Be the first to share your Moon observation.
+            </p>
+          ) : (
+            <div style={{ display: "grid", gap: 10 }}>
+              {moonCommentFeed.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    border: "1px solid #dbe4ee",
+                    borderRadius: 10,
+                    padding: "10px 12px",
+                    background: "#ffffff",
+                  }}
+                >
+                  <p style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 14, lineHeight: 1.65 }}>{item.text}</p>
+                  <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: 12, lineHeight: 1.5 }}>
+                    by {item.email}
+                    {item.moonTag ? ` • ${item.moonTag}` : ""}
+                    {` • ${new Date(item.createdAt).toLocaleString()}`}
+                  </p>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      onClick={() => handleCommentLike(item.id)}
+                      style={{
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 8,
+                        background: item.likedByMe ? "#e0e7ff" : "#f8fafc",
+                        color: "#1e3a8a",
+                        fontWeight: 700,
+                        fontSize: 12,
+                        padding: "5px 10px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {item.likedByMe ? "Liked" : "Like"} ({item.likes})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleReplyToggle(item.id)}
+                      style={{
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 8,
+                        background: "#f8fafc",
+                        color: "#1e3a8a",
+                        fontWeight: 700,
+                        fontSize: 12,
+                        padding: "5px 10px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Reply ({item.replies.length})
+                    </button>
+                  </div>
+
+                  {replyOpenByCommentId[item.id] ? (
+                    <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+                      <textarea
+                        value={replyDraftByCommentId[item.id] || ""}
+                        onChange={(e) => handleReplyChange(item.id, e.target.value)}
+                        rows={2}
+                        placeholder="Write your reply..."
+                        style={{
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 8,
+                          padding: "8px 10px",
+                          fontSize: 13,
+                          resize: "vertical",
+                        }}
+                      />
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => handleReplySubmit(item.id)}
+                          style={{
+                            border: "1px solid #1d4ed8",
+                            borderRadius: 8,
+                            background: "#1d4ed8",
+                            color: "#fff",
+                            fontWeight: 700,
+                            fontSize: 12,
+                            padding: "6px 10px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Post Reply
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {item.replies.length > 0 ? (
+                    <div style={{ marginTop: 10, paddingLeft: 12, borderLeft: "2px solid #e2e8f0", display: "grid", gap: 6 }}>
+                      {item.replies.map((reply) => (
+                        <p key={reply.id} style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.5 }}>
+                          {reply.text}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         {result?.meta ? (
           <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
             Place used: <strong>{result.meta.place}</strong> | Timezone: <strong>{result.meta.tz}</strong> | UTC: <strong>{result.meta.utc}</strong>
