@@ -701,8 +701,10 @@ export default function D1LagnaChartClient() {
           House numbers are shown in the standard simple North-Indian template, and each house displays its sign and
           any graha currently placed there.
         </p>
-        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-          In this Aries rising chart, if Moon is placed in the 2nd house, it can show a strong face and voice; sho 7th from 2nd house will be 8th jouse so the partner will have 8th house characterestics, the partner may be more secretive. Now generate your chart and see where your Moon is. Comment here or message me to know more.
+        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 16, lineHeight: 1.7 }}>
+          In this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house,
+          so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is.
+          Comment here or message me to know more.
         </p>
         {result?.meta ? (
           <p style={{ margin: "8px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.6 }}>
@@ -745,10 +747,10 @@ export default function D1LagnaChartClient() {
             <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 18, lineHeight: 1.25 }}>
               Where is your Moon?
             </h3>
-            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.6 }}>
-              Here see in which house Moon is sitting. For example, in an Aries rising chart, if Moon is placed in the 2nd house,
-              it can show a strong face and voice; if it is in the 8th house, the partner may be more secretive. Now generate your chart
-              and see where your Moon is. Comment here or message me to know more.
+            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 16, lineHeight: 1.7 }}>
+              Check which house your Moon is in. Example: in an Aries rising chart, Moon in the 2nd house can show a strong face and voice.
+              Because the 7th from the 2nd is the 8th, the partner may feel private or secretive. Generate your chart and check your Moon house.
+              Comment here or message me to know more.
             </p>
             <form onSubmit={handleMoonCommentSubmit} style={{ display: "grid", gap: 10 }}>
               <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
