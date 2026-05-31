@@ -573,12 +573,24 @@ export default function D1LagnaChartClient() {
   const [moonCommentFeed, setMoonCommentFeed] = useState([]);
   const [replyDraftByCommentId, setReplyDraftByCommentId] = useState({});
   const [replyOpenByCommentId, setReplyOpenByCommentId] = useState({});
+  const [replyTargetByCommentId, setReplyTargetByCommentId] = useState({});
   const [moonCommentSubmitting, setMoonCommentSubmitting] = useState(false);
   const [moonCommentStatus, setMoonCommentStatus] = useState("");
   const [moonCommentError, setMoonCommentError] = useState("");
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+
+  function formatRelativeTime(isoString) {
+    const diffMs = Date.now() - new Date(isoString).getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return "Just now";
+    if (diffMin < 60) return `${diffMin}m`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `${diffDay}d`;
+  }
 
   function appendCommentToFeed(commentText) {
     const moonHouse = result ? getMoonHouse(result.ascSign, result.placements) : null;
@@ -620,6 +632,41 @@ export default function D1LagnaChartClient() {
     }));
   }
 
+  function handleReplyStart(commentId, targetName = "") {
+    setReplyOpenByCommentId((prev) => ({
+      ...prev,
+      [commentId]: true,
+    }));
+    setReplyTargetByCommentId((prev) => ({
+      ...prev,
+      [commentId]: targetName,
+    }));
+    if (targetName) {
+      setReplyDraftByCommentId((prev) => {
+        if (String(prev[commentId] || "").trim()) return prev;
+        return {
+          ...prev,
+          [commentId]: `@${targetName} `,
+        };
+      });
+    }
+  }
+
+  function handleReplyCancel(commentId) {
+    setReplyOpenByCommentId((prev) => ({
+      ...prev,
+      [commentId]: false,
+    }));
+    setReplyTargetByCommentId((prev) => ({
+      ...prev,
+      [commentId]: "",
+    }));
+    setReplyDraftByCommentId((prev) => ({
+      ...prev,
+      [commentId]: "",
+    }));
+  }
+
   function handleReplyChange(commentId, value) {
     setReplyDraftByCommentId((prev) => ({
       ...prev,
@@ -635,8 +682,11 @@ export default function D1LagnaChartClient() {
 
     const reply = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      author: "You",
       text: replyText,
       createdAt: new Date().toISOString(),
+      likes: 0,
+      likedByMe: false,
     };
 
     setMoonCommentFeed((prev) =>
@@ -654,10 +704,30 @@ export default function D1LagnaChartClient() {
       ...prev,
       [commentId]: "",
     }));
-    setReplyOpenByCommentId((prev) => ({
+    setReplyTargetByCommentId((prev) => ({
       ...prev,
-      [commentId]: false,
+      [commentId]: "",
     }));
+  }
+
+  function handleReplyLike(commentId, replyId) {
+    setMoonCommentFeed((prev) =>
+      prev.map((item) => {
+        if (item.id !== commentId) return item;
+        return {
+          ...item,
+          replies: item.replies.map((reply) => {
+            if (reply.id !== replyId) return reply;
+            const nextLiked = !reply.likedByMe;
+            return {
+              ...reply,
+              likedByMe: nextLiked,
+              likes: nextLiked ? reply.likes + 1 : Math.max(0, reply.likes - 1),
+            };
+          }),
+        };
+      })
+    );
   }
 
   async function handleGenerate(event) {
@@ -850,21 +920,33 @@ export default function D1LagnaChartClient() {
           ) : (
             <div style={{ display: "grid", gap: 10 }}>
               {moonCommentFeed.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    border: "1px solid #dbe4ee",
-                    borderRadius: 10,
-                    padding: "10px 12px",
-                    background: "#ffffff",
-                  }}
-                >
-                  <p style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 14, lineHeight: 1.65 }}>{item.text}</p>
-                  <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: 12, lineHeight: 1.5 }}>
-                    by {item.email}
-                    {item.moonTag ? ` • ${item.moonTag}` : ""}
-                    {` • ${new Date(item.createdAt).toLocaleString()}`}
-                  </p>
+                <div key={item.id} style={{ border: "1px solid #dbe4ee", borderRadius: 12, padding: "12px", background: "#ffffff" }}>
+                  <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                    <div
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: "50%",
+                        background: "#dbeafe",
+                        color: "#1e3a8a",
+                        display: "grid",
+                        placeItems: "center",
+                        fontWeight: 800,
+                        fontSize: 12,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {String(item.email || "U").trim().charAt(0).toUpperCase() || "U"}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ margin: "0 0 2px", color: "#0f172a", fontSize: 13, fontWeight: 800 }}>{item.email}</p>
+                      <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: 12, lineHeight: 1.4 }}>
+                        {formatRelativeTime(item.createdAt)}
+                        {item.moonTag ? ` • ${item.moonTag}` : ""}
+                      </p>
+                      <p style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 14, lineHeight: 1.65 }}>{item.text}</p>
+                    </div>
+                  </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                     <button
                       type="button"
@@ -884,7 +966,7 @@ export default function D1LagnaChartClient() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleReplyToggle(item.id)}
+                      onClick={() => handleReplyStart(item.id, item.email || "Anonymous")}
                       style={{
                         border: "1px solid #cbd5e1",
                         borderRadius: 8,
@@ -901,32 +983,52 @@ export default function D1LagnaChartClient() {
                   </div>
 
                   {replyOpenByCommentId[item.id] ? (
-                    <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+                    <div style={{ marginTop: 10, marginLeft: 40, display: "grid", gap: 8 }}>
+                      {replyTargetByCommentId[item.id] ? (
+                        <p style={{ margin: 0, color: "#64748b", fontSize: 12 }}>Replying to {replyTargetByCommentId[item.id]}</p>
+                      ) : null}
                       <textarea
                         value={replyDraftByCommentId[item.id] || ""}
                         onChange={(e) => handleReplyChange(item.id, e.target.value)}
                         rows={2}
-                        placeholder="Write your reply..."
+                        placeholder="Add a public reply..."
                         style={{
                           border: "1px solid #cbd5e1",
-                          borderRadius: 8,
-                          padding: "8px 10px",
+                          borderRadius: 18,
+                          padding: "9px 12px",
                           fontSize: 13,
                           resize: "vertical",
+                          background: "#f8fafc",
                         }}
                       />
-                      <div>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          type="button"
+                          onClick={() => handleReplyCancel(item.id)}
+                          style={{
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 999,
+                            background: "#ffffff",
+                            color: "#334155",
+                            fontWeight: 700,
+                            fontSize: 12,
+                            padding: "6px 12px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          Cancel
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleReplySubmit(item.id)}
                           style={{
                             border: "1px solid #1d4ed8",
-                            borderRadius: 8,
+                            borderRadius: 999,
                             background: "#1d4ed8",
                             color: "#fff",
                             fontWeight: 700,
                             fontSize: 12,
-                            padding: "6px 10px",
+                            padding: "6px 12px",
                             cursor: "pointer",
                           }}
                         >
@@ -937,11 +1039,47 @@ export default function D1LagnaChartClient() {
                   ) : null}
 
                   {item.replies.length > 0 ? (
-                    <div style={{ marginTop: 10, paddingLeft: 12, borderLeft: "2px solid #e2e8f0", display: "grid", gap: 6 }}>
+                    <div style={{ marginTop: 10, marginLeft: 40, display: "grid", gap: 8 }}>
                       {item.replies.map((reply) => (
-                        <p key={reply.id} style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.5 }}>
-                          {reply.text}
-                        </p>
+                        <div key={reply.id} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 10px" }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 4 }}>
+                            <p style={{ margin: 0, color: "#0f172a", fontSize: 12, fontWeight: 800 }}>{reply.author || "You"}</p>
+                            <p style={{ margin: 0, color: "#64748b", fontSize: 11 }}>{formatRelativeTime(reply.createdAt)}</p>
+                          </div>
+                          <p style={{ margin: "0 0 6px", color: "#334155", fontSize: 13, lineHeight: 1.5 }}>{reply.text}</p>
+                          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              onClick={() => handleReplyLike(item.id, reply.id)}
+                              style={{
+                                border: "none",
+                                background: "transparent",
+                                color: reply.likedByMe ? "#1d4ed8" : "#64748b",
+                                fontWeight: 700,
+                                fontSize: 12,
+                                padding: 0,
+                                cursor: "pointer",
+                              }}
+                            >
+                              {reply.likedByMe ? "Liked" : "Like"} ({reply.likes || 0})
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleReplyStart(item.id, reply.author || "You")}
+                              style={{
+                                border: "none",
+                                background: "transparent",
+                                color: "#64748b",
+                                fontWeight: 700,
+                                fontSize: 12,
+                                padding: 0,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Reply
+                            </button>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   ) : null}
