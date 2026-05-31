@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { HomeRow } from "../components/HomeRow";
 
 const SIGNS = [
@@ -575,6 +575,7 @@ export default function D1LagnaChartClient() {
   const [replyOpenByCommentId, setReplyOpenByCommentId] = useState({});
   const [replyTargetByCommentId, setReplyTargetByCommentId] = useState({});
   const [moonCommentSubmitting, setMoonCommentSubmitting] = useState(false);
+  const [moonCommentLoading, setMoonCommentLoading] = useState(false);
   const [moonCommentStatus, setMoonCommentStatus] = useState("");
   const [moonCommentError, setMoonCommentError] = useState("");
   const [result, setResult] = useState(null);
@@ -591,6 +592,58 @@ export default function D1LagnaChartClient() {
     const diffDay = Math.floor(diffHr / 24);
     return `${diffDay}d`;
   }
+
+  function mapServerComment(item) {
+    return {
+      id: item.id,
+      text: item.text,
+      email: item.email || "Anonymous",
+      createdAt: item.createdAt,
+      moonTag: item.moonTag || "",
+      likes: Number(item.likes || 0),
+      likedByMe: false,
+      replies: Array.isArray(item.replies)
+        ? item.replies.map((reply) => ({
+            id: reply.id,
+            author: reply.author || "Anonymous",
+            text: reply.text,
+            createdAt: reply.createdAt,
+            likes: Number(reply.likes || 0),
+            likedByMe: false,
+          }))
+        : [],
+    };
+  }
+
+  useEffect(() => {
+    let active = true;
+    async function loadComments() {
+      setMoonCommentLoading(true);
+      try {
+        const response = await fetch(`${API_BASE}/api/d1-moon-comment?limit=100`);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          return;
+        }
+        if (!active) {
+          return;
+        }
+        const serverComments = Array.isArray(data?.comments) ? data.comments.map(mapServerComment) : [];
+        setMoonCommentFeed(serverComments);
+      } catch (_err) {
+        // Keep UI usable even if comment feed fetch fails.
+      } finally {
+        if (active) {
+          setMoonCommentLoading(false);
+        }
+      }
+    }
+
+    loadComments();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function appendCommentToFeed(commentText) {
     const moonHouse = result ? getMoonHouse(result.ascSign, result.placements) : null;
@@ -612,17 +665,39 @@ export default function D1LagnaChartClient() {
   }
 
   function handleCommentLike(commentId) {
-    setMoonCommentFeed((prev) =>
-      prev.map((item) => {
-        if (item.id !== commentId) return item;
-        const nextLiked = !item.likedByMe;
-        return {
-          ...item,
-          likedByMe: nextLiked,
-          likes: nextLiked ? item.likes + 1 : Math.max(0, item.likes - 1),
-        };
+    const target = moonCommentFeed.find((item) => item.id === commentId);
+    if (!target) {
+      return;
+    }
+    const nextLiked = !target.likedByMe;
+
+    fetch(`${API_BASE}/api/d1-moon-comment/${commentId}/like`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ liked: nextLiked }),
+    })
+      .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) {
+          return;
+        }
+        setMoonCommentFeed((prev) =>
+          prev.map((item) =>
+            item.id === commentId
+              ? {
+                  ...item,
+                  likedByMe: nextLiked,
+                  likes: Number(data?.likes ?? item.likes),
+                }
+              : item
+          )
+        );
       })
-    );
+      .catch(() => {
+        // Ignore failures to keep interaction non-blocking.
+      });
   }
 
   function handleReplyToggle(commentId) {
@@ -680,54 +755,101 @@ export default function D1LagnaChartClient() {
       return;
     }
 
-    const reply = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      author: "You",
-      text: replyText,
-      createdAt: new Date().toISOString(),
-      likes: 0,
-      likedByMe: false,
-    };
+    fetch(`${API_BASE}/api/d1-moon-comment/${commentId}/replies`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text: replyText,
+        author: "You",
+      }),
+    })
+      .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok || !data?.reply) {
+          return;
+        }
 
-    setMoonCommentFeed((prev) =>
-      prev.map((item) =>
-        item.id === commentId
-          ? {
-              ...item,
-              replies: [...item.replies, reply],
-            }
-          : item
-      )
-    );
+        const createdReply = {
+          id: data.reply.id,
+          author: data.reply.author || "You",
+          text: data.reply.text,
+          createdAt: data.reply.createdAt,
+          likes: Number(data.reply.likes || 0),
+          likedByMe: false,
+        };
 
-    setReplyDraftByCommentId((prev) => ({
-      ...prev,
-      [commentId]: "",
-    }));
-    setReplyTargetByCommentId((prev) => ({
-      ...prev,
-      [commentId]: "",
-    }));
+        setMoonCommentFeed((prev) =>
+          prev.map((item) =>
+            item.id === commentId
+              ? {
+                  ...item,
+                  replies: [...item.replies, createdReply],
+                }
+              : item
+          )
+        );
+
+        setReplyDraftByCommentId((prev) => ({
+          ...prev,
+          [commentId]: "",
+        }));
+        setReplyTargetByCommentId((prev) => ({
+          ...prev,
+          [commentId]: "",
+        }));
+      })
+      .catch(() => {
+        // Ignore failures; user can retry.
+      });
   }
 
   function handleReplyLike(commentId, replyId) {
-    setMoonCommentFeed((prev) =>
-      prev.map((item) => {
-        if (item.id !== commentId) return item;
-        return {
-          ...item,
-          replies: item.replies.map((reply) => {
-            if (reply.id !== replyId) return reply;
-            const nextLiked = !reply.likedByMe;
+    const comment = moonCommentFeed.find((item) => item.id === commentId);
+    const reply = comment?.replies?.find((entry) => entry.id === replyId);
+    if (!comment || !reply) {
+      return;
+    }
+
+    const nextLiked = !reply.likedByMe;
+
+    fetch(`${API_BASE}/api/d1-moon-comment/${commentId}/replies/${replyId}/like`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ liked: nextLiked }),
+    })
+      .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) {
+          return;
+        }
+
+        setMoonCommentFeed((prev) =>
+          prev.map((item) => {
+            if (item.id !== commentId) {
+              return item;
+            }
             return {
-              ...reply,
-              likedByMe: nextLiked,
-              likes: nextLiked ? reply.likes + 1 : Math.max(0, reply.likes - 1),
+              ...item,
+              replies: item.replies.map((entry) =>
+                entry.id === replyId
+                  ? {
+                      ...entry,
+                      likedByMe: nextLiked,
+                      likes: Number(data?.likes ?? entry.likes),
+                    }
+                  : entry
+              ),
             };
-          }),
-        };
+          })
+        );
       })
-    );
+      .catch(() => {
+        // Ignore failures to keep interaction non-blocking.
+      });
   }
 
   async function handleGenerate(event) {
@@ -821,7 +943,11 @@ export default function D1LagnaChartClient() {
         return;
       }
 
-      appendCommentToFeed(comment);
+      if (data?.comment) {
+        setMoonCommentFeed((prev) => [mapServerComment(data.comment), ...prev]);
+      } else {
+        appendCommentToFeed(comment);
+      }
       setMoonCommentStatus(data?.message || "Thanks! Your comment was sent.");
       setMoonComment("");
       setMoonCommentEmail("");
@@ -913,6 +1039,9 @@ export default function D1LagnaChartClient() {
         </form>
         <div style={{ marginTop: 14, borderTop: "1px solid #dbe4ee", paddingTop: 12 }}>
           <h3 style={{ margin: "0 0 8px", color: "#0f172a", fontSize: 17, lineHeight: 1.25 }}>Comments</h3>
+          {moonCommentLoading ? (
+            <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: 13, lineHeight: 1.6 }}>Loading comments...</p>
+          ) : null}
           {moonCommentFeed.length === 0 ? (
             <p style={{ margin: 0, color: "#64748b", fontSize: 13, lineHeight: 1.6 }}>
               No comments yet. Be the first to share your Moon observation.
