@@ -519,9 +519,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing in 48 Hours",
+  title: "Will You Marry the Right Person? | Online Vedic Astrology Consultation | AheadTerra",
   description:
-    "Get marriage prediction by date of birth with D1/D9 analysis, compatibility markers, red flags, and practical timing windows. Submit your intake, choose a package, and receive Vedic guidance within 48 hours.",
+    "Will you marry the right person? Get online Vedic astrology consultation for marriage timing, compatibility, D1/D9 chart insight, and practical next steps from AheadTerra.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -547,6 +547,9 @@ export const metadata = {
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
+    "will you marry the right person",
+    "online vedic astrology consultation",
+    "best astrologer for marriage prediction",
     "vedic marriage timing",
     "relationship clarity astrology",
     "partner compatibility astrology",
@@ -607,9 +610,9 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing",
+    title: "Will You Marry the Right Person? | Online Vedic Astrology Consultation",
     description:
-      "Get D1/D9 Vedic marriage analysis with compatibility markers, red flags, and practical timing windows delivered within 48 hours.",
+      "Get online Vedic astrology consultation for marriage timing, compatibility, and practical next steps with AheadTerra.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -625,9 +628,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing",
+    title: "Will You Marry the Right Person? | Online Vedic Astrology Consultation",
     description:
-      "Book a Vedic marriage reading with D1/D9, 7th house transit and Dasha timing for clear compatibility guidance and timeline clarity in 48 hours.",
+      "Will you marry the right person? Get online Vedic astrology consultation for marriage timing, compatibility, and clear next steps.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
