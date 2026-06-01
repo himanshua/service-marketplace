@@ -2142,7 +2142,7 @@ export default async function Home({ searchParams }) {
               अस्माकं समयो हि सर्वोत्तमः।
             </p>
             <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
-              The present moment is supreme. Book your personalized reading now.
+              This present moment is the most valuable one. Book your personalized reading now.
             </p>
             <p
               style={{
@@ -2157,7 +2157,7 @@ export default async function Home({ searchParams }) {
               शुभस्य शीघ्रम्।
             </p>
             <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
-              What is auspicious should begin now. Take your first guided step today.
+              What is auspicious should begin without delay. Take your first guided step today.
             </p>
           </div>
         </div>
