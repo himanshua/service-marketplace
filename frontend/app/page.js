@@ -6,6 +6,7 @@ import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
 import HomeHeroSlider from "./components/HomeHeroSlider";
+import HomeVideoCarousel from "./components/HomeVideoCarousel";
 import HeroWelcomeChip from "./components/HeroWelcomeChip";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
@@ -1722,35 +1723,6 @@ export default async function Home({ searchParams }) {
             </p>
             <div
               style={{
-                position: "relative",
-                width: "100%",
-                paddingTop: "56.25%",
-                borderRadius: 16,
-                overflow: "hidden",
-                border: "1px solid #bfdbfe",
-                background: "#0f172a",
-                boxShadow: "0 14px 30px rgba(15, 23, 42, 0.18)",
-              }}
-            >
-              <iframe
-                src={featuredYoutubeEmbedHref}
-                title="Himanshu Tiwari YouTube video"
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  border: 0,
-                }}
-              />
-            </div>
-
-            <div
-              style={{
                 marginTop: 14,
                 padding: "12px",
                 borderRadius: 14,
@@ -1767,39 +1739,30 @@ export default async function Home({ searchParams }) {
                   fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
                 }}
               >
-                How to Order Your Reading
+                YouTube Video Slideshow
               </h2>
               <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-                Watch this short guide, then click the booking button below, fill your details clearly, and submit your request.
-                You will know exactly what to do at each step.
+                Watch these two videos in the same slideshow style, then continue to the booking steps.
               </p>
-              <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  paddingTop: "56.25%",
-                  borderRadius: 14,
-                  overflow: "hidden",
-                  border: "1px solid #bfdbfe",
-                  background: "#0f172a",
-                }}
-              >
-                <iframe
-                  src={welcomeYoutubeEmbedHref}
-                  title="How to Order Your Reading"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    border: 0,
-                  }}
-                />
-              </div>
+              <HomeVideoCarousel
+                label="YouTube video slideshow"
+                items={[
+                  {
+                    kind: "iframe",
+                    src: featuredYoutubeEmbedHref,
+                    title: "Himanshu Tiwari YouTube video",
+                    caption: "How Himanshu recognized Trump's strong chart in 2017",
+                    detail: "English channel clip from 2017 explaining chart strength and reasoning.",
+                  },
+                  {
+                    kind: "iframe",
+                    src: welcomeYoutubeEmbedHref,
+                    title: "How to Order Your Reading",
+                    caption: "How to Order Your Reading",
+                    detail: "Step-by-step booking guide so you can submit details correctly on the first try.",
+                  },
+                ]}
+              />
               <p style={{ margin: "8px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
                 If the player looks blank on your device, open the video directly on YouTube.
               </p>
@@ -1914,35 +1877,20 @@ export default async function Home({ searchParams }) {
           <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14.5, lineHeight: 1.65 }}>
             New here? Start with this short introduction from Himanshu, then continue to the booking steps.
           </p>
-          <video
-            controls
-            preload="metadata"
-            style={{
-              width: "100%",
-              borderRadius: 12,
-              border: "1px solid #bfdbfe",
-              background: "#0f172a",
-            }}
-          >
-            <source src={himanshuIntroVideoSrc} type="video/mp4" />
-            Your browser does not support HTML video.
-          </video>
-          <video
-            controls
-            preload="metadata"
-            style={{
-              width: "100%",
-              aspectRatio: "2.54 / 1",
-              marginTop: 10,
-              borderRadius: 12,
-              border: "1px solid #bfdbfe",
-              background: "#0f172a",
-              objectFit: "contain",
-            }}
-          >
-            <source src={himanshuIntroVideoAltSrc} type="video/mp4" />
-            Your browser does not support HTML video.
-          </video>
+          <HomeVideoCarousel
+            videos={[
+              {
+                src: himanshuIntroVideoSrc,
+                caption: "Himanshu Introduction",
+                detail: "Quick personal introduction before you move to package selection.",
+              },
+              {
+                src: himanshuIntroVideoAltSrc,
+                caption: "Intro Video 2",
+                detail: "Second short intro with extra context for first-time visitors.",
+              },
+            ]}
+          />
         </div>
       </section>
 
