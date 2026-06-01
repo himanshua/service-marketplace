@@ -2116,6 +2116,32 @@ export default async function Home({ searchParams }) {
           </div>
         </div>
 
+        <div
+          style={{
+            margin: "0 0 10px",
+            padding: "10px 12px",
+            borderRadius: 12,
+            border: "1px solid #bfdbfe",
+            background: "linear-gradient(180deg, #ffffff 0%, #eff6ff 100%)",
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              color: "#1e3a8a",
+              fontWeight: 700,
+              fontSize: 15,
+              lineHeight: 1.45,
+              fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
+            }}
+          >
+            अस्माकं समयो हि सर्वोत्तमः।
+          </p>
+          <p style={{ margin: "4px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
+            The present moment is supreme. Act now.
+          </p>
+        </div>
+
         <a
           href="/?pkg=marriage-blueprint#marriage-process-framework"
           style={{
