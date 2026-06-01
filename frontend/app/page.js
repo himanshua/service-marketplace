@@ -1326,7 +1326,7 @@ export default async function Home({ searchParams }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                Private WhatsApp follow-up
+                Ask a quick question first
               </a>
             </div>
             <h1
@@ -1587,7 +1587,7 @@ export default async function Home({ searchParams }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Private WhatsApp follow-up
+                  Ask a quick question first
                 </a>
               </div>
             </figcaption>
@@ -2677,7 +2677,7 @@ export default async function Home({ searchParams }) {
               whiteSpace: "nowrap",
             }}
           >
-            Claim {discountUsd} Off (~{discountAmount})
+            Get first-time offer details
           </a>
         </div>
       </section>
