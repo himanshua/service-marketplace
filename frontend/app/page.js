@@ -1656,69 +1656,6 @@ export default async function Home({ searchParams }) {
           }}
         >
           <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                marginBottom: 14,
-                padding: "12px",
-                borderRadius: 14,
-                border: "1px solid #bfdbfe",
-                background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-              }}
-            >
-              <h2
-                style={{
-                  margin: "0 0 8px",
-                  color: HOME_THEME.textStrong,
-                  fontSize: "clamp(18px, 2.1vw, 24px)",
-                  lineHeight: 1.2,
-                  fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-                }}
-              >
-                How to Order Your Reading
-              </h2>
-              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-                Watch this short guide, then click the booking button below, fill your details clearly, and submit your request.
-                You will know exactly what to do at each step.
-              </p>
-              <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  paddingTop: "56.25%",
-                  borderRadius: 14,
-                  overflow: "hidden",
-                  border: "1px solid #bfdbfe",
-                  background: "#0f172a",
-                }}
-              >
-                <iframe
-                  src={welcomeYoutubeEmbedHref}
-                  title="How to Order Your Reading"
-                  loading="lazy"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    border: 0,
-                  }}
-                />
-              </div>
-              <div style={{ marginTop: 8 }}>
-                <a
-                  href={welcomeYoutubeWatchHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
-                >
-                  Open how-to-order video
-                </a>
-              </div>
-            </div>
-
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               <span style={{ ...chipStyle, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}>
                 Watch before booking
@@ -1774,6 +1711,72 @@ export default async function Home({ searchParams }) {
                   border: 0,
                 }}
               />
+            </div>
+
+            <div
+              style={{
+                marginTop: 14,
+                padding: "12px",
+                borderRadius: 14,
+                border: "1px solid #bfdbfe",
+                background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+              }}
+            >
+              <h2
+                style={{
+                  margin: "0 0 8px",
+                  color: HOME_THEME.textStrong,
+                  fontSize: "clamp(18px, 2.1vw, 24px)",
+                  lineHeight: 1.2,
+                  fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+                }}
+              >
+                How to Order Your Reading
+              </h2>
+              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+                Watch this short guide, then click the booking button below, fill your details clearly, and submit your request.
+                You will know exactly what to do at each step.
+              </p>
+              <div
+                style={{
+                  position: "relative",
+                  width: "100%",
+                  paddingTop: "56.25%",
+                  borderRadius: 14,
+                  overflow: "hidden",
+                  border: "1px solid #bfdbfe",
+                  background: "#0f172a",
+                }}
+              >
+                <iframe
+                  src={welcomeYoutubeEmbedHref}
+                  title="How to Order Your Reading"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    border: 0,
+                  }}
+                />
+              </div>
+              <p style={{ margin: "8px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
+                If the player looks blank on your device, open the video directly on YouTube.
+              </p>
+              <div style={{ marginTop: 8 }}>
+                <a
+                  href={welcomeYoutubeWatchHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
+                >
+                  Open how-to-order video
+                </a>
+              </div>
             </div>
           </div>
 
