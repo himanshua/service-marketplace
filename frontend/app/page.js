@@ -683,6 +683,10 @@ export default async function Home({ searchParams }) {
   const heroStructuredReviewFiverrHref =
     "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=e7a723c1512d4cd99eaeb1dae72cae2d&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
+  const welcomeYoutubeVideoId = "TWwkp2ngk-U";
+  const welcomeYoutubeWatchHref =
+    "https://www.youtube.com/watch?v=TWwkp2ngk-U&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=8&pp=iAQBsAgC";
+  const welcomeYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${welcomeYoutubeVideoId}?rel=0`;
   const featuredYoutubeVideoId = "ntlLr2NdiYE";
   const featuredYoutubeWatchHref =
     "https://www.youtube.com/watch?v=ntlLr2NdiYE&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=2&t=1s";
@@ -1652,6 +1656,68 @@ export default async function Home({ searchParams }) {
           }}
         >
           <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                marginBottom: 14,
+                padding: "12px",
+                borderRadius: 14,
+                border: "1px solid #bfdbfe",
+                background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+              }}
+            >
+              <h2
+                style={{
+                  margin: "0 0 8px",
+                  color: HOME_THEME.textStrong,
+                  fontSize: "clamp(18px, 2.1vw, 24px)",
+                  lineHeight: 1.2,
+                  fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+                }}
+              >
+                Welcome to Astrology. Your learning begins here.
+              </h2>
+              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+                Start with this short video first, then move to the deeper chart analysis below.
+              </p>
+              <div
+                style={{
+                  position: "relative",
+                  width: "100%",
+                  paddingTop: "56.25%",
+                  borderRadius: 14,
+                  overflow: "hidden",
+                  border: "1px solid #bfdbfe",
+                  background: "#0f172a",
+                }}
+              >
+                <iframe
+                  src={welcomeYoutubeEmbedHref}
+                  title="Welcome to Astrology"
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    border: 0,
+                  }}
+                />
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <a
+                  href={welcomeYoutubeWatchHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
+                >
+                  Open short welcome video
+                </a>
+              </div>
+            </div>
+
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               <span style={{ ...chipStyle, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}>
                 Watch before booking
