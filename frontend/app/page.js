@@ -695,6 +695,9 @@ export default async function Home({ searchParams }) {
     "https://www.youtube.com/watch?v=TWwkp2ngk-U&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=8&pp=iAQBsAgC";
   const playlistYoutubeVideoId = "TWwkp2ngk-U";
   const playlistYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${playlistYoutubeVideoId}?rel=0`;
+  const usaVideoPageHref = "/video/llvx-e9og3m";
+  const directYoutubeHomeHref =
+    "https://www.youtube.com/watch?v=M6G4XsU13gA&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=7&pp=iAQBsAgC";
   const himanshuIntroVideoSrc = "/images/Himanshu%20Video%20Fiverr.mp4";
   const himanshuIntroVideoAltSrc = "/images/VID-1.mp4";
   const featuredYoutubeVideoId = "ntlLr2NdiYE";
@@ -1808,6 +1811,12 @@ export default async function Home({ searchParams }) {
               </p>
               <div style={{ marginTop: 8 }}>
                 <a
+                  href={usaVideoPageHref}
+                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginRight: 8 }}
+                >
+                  Open USA video page
+                </a>
+                <a
                   href={welcomeYoutubeWatchHref}
                   target="_blank"
                   rel="noreferrer"
@@ -1822,6 +1831,14 @@ export default async function Home({ searchParams }) {
                   style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginLeft: 8 }}
                 >
                   Open added playlist video
+                </a>
+                <a
+                  href={directYoutubeHomeHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginLeft: 8 }}
+                >
+                  Open direct YouTube video
                 </a>
               </div>
             </div>
