@@ -29,7 +29,7 @@ export const metadata = {
   robots: {
     index: true,
     follow: true,
-              Destiny is shaped moment by moment. Start your focused marriage guidance now.
+  },
   alternates: {
     canonical: `${SITE_URL}/marriage-prediction-by-date-of-birth`,
   },
