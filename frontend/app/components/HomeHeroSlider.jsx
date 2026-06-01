@@ -97,8 +97,8 @@ export default function HomeHeroSlider() {
               width: "100%",
               height: "100%",
               objectFit:
-                !isMobile && slide.desktopObjectFit
-                  ? slide.desktopObjectFit
+                !isMobile
+                  ? slide.desktopObjectFit || "contain"
                   : "cover",
               objectPosition:
                 !isMobile && slide.desktopObjectPosition
