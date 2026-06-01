@@ -12,7 +12,7 @@ export default function HomeVideoCarousel({ videos = [], items, label = "Video s
 
     const timerId = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % totalVideos);
-    }, 22000);
+    }, 20000);
 
     return () => window.clearInterval(timerId);
   }, [totalVideos]);

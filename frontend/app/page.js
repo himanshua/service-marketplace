@@ -691,6 +691,10 @@ export default async function Home({ searchParams }) {
     "https://www.youtube.com/watch?v=_65uuZZ_OI0&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=10&t=219s&pp=iAQBsAgC";
   const welcomeYoutubeVideoId = "_65uuZZ_OI0";
   const welcomeYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${welcomeYoutubeVideoId}?rel=0`;
+  const playlistYoutubeWatchHref =
+    "https://www.youtube.com/watch?v=TWwkp2ngk-U&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=8&pp=iAQBsAgC";
+  const playlistYoutubeVideoId = "TWwkp2ngk-U";
+  const playlistYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${playlistYoutubeVideoId}?rel=0`;
   const himanshuIntroVideoSrc = "/images/Himanshu%20Video%20Fiverr.mp4";
   const himanshuIntroVideoAltSrc = "/images/VID-1.mp4";
   const featuredYoutubeVideoId = "ntlLr2NdiYE";
@@ -1015,6 +1019,31 @@ export default async function Home({ searchParams }) {
     potentialAction: {
       "@type": "WatchAction",
       target: welcomeYoutubeWatchHref,
+    },
+  };
+
+  const playlistVideoJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: "Featured Playlist Astrology Video by Himanshu",
+    description:
+      "Additional YouTube playlist video featured on AheadTerra to help visitors explore Himanshu's astrology guidance before booking.",
+    embedUrl: playlistYoutubeEmbedHref,
+    contentUrl: playlistYoutubeWatchHref,
+    url: playlistYoutubeWatchHref,
+    thumbnailUrl: [`https://i.ytimg.com/vi/${playlistYoutubeVideoId}/hqdefault.jpg`],
+    publisher: {
+      "@type": "Organization",
+      name: "AheadTerra",
+      url: "https://aheadterra.com",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://aheadterra.com/images/Suntarot.jpg",
+      },
+    },
+    potentialAction: {
+      "@type": "WatchAction",
+      target: playlistYoutubeWatchHref,
     },
   };
 
@@ -1346,6 +1375,10 @@ export default async function Home({ searchParams }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(howToOrderVideoJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(playlistVideoJsonLd) }}
       />
       <script
         type="application/ld+json"
@@ -1742,7 +1775,7 @@ export default async function Home({ searchParams }) {
                 YouTube Video Slideshow
               </h2>
               <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-                Watch these two videos in the same slideshow style, then continue to the booking steps.
+                Watch these three videos in the same slideshow style, then continue to the booking steps.
               </p>
               <HomeVideoCarousel
                 label="YouTube video slideshow"
@@ -1761,6 +1794,13 @@ export default async function Home({ searchParams }) {
                     caption: "How to Order Your Reading",
                     detail: "Step-by-step booking guide so you can submit details correctly on the first try.",
                   },
+                  {
+                    kind: "iframe",
+                    src: playlistYoutubeEmbedHref,
+                    title: "Added YouTube Playlist Video",
+                    caption: "Featured YouTube Playlist Video",
+                    detail: "Added from your YouTube playlist link for the slideshow sequence.",
+                  },
                 ]}
               />
               <p style={{ margin: "8px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
@@ -1774,6 +1814,14 @@ export default async function Home({ searchParams }) {
                   style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
                 >
                   Open how-to-order video
+                </a>
+                <a
+                  href={playlistYoutubeWatchHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginLeft: 8 }}
+                >
+                  Open added playlist video
                 </a>
               </div>
             </div>
