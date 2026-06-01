@@ -967,7 +967,7 @@ export default async function Home({ searchParams }) {
     "@type": "VideoObject",
     name: "Trump Chart Strength Analysis by Himanshu (2017)",
     description:
-      "In 2017, nearly 10 years ago, Himanshu recognized that Trump's chart was strong. Watch the analysis on YouTube, then continue to AheadTerra for personalized guidance.",
+      "In 2016, nearly 10 years ago, Himanshu recognized that Trump's chart was strong. Watch the analysis on YouTube, then continue to AheadTerra for personalized guidance.",
     embedUrl: featuredYoutubeEmbedHref,
     contentUrl: featuredYoutubeWatchHref,
     url: featuredYoutubeWatchHref,
