@@ -616,6 +616,12 @@ export const metadata = {
     locale: "en_US",
     images: [
       {
+        url: "https://aheadterra.com/images/idea.jpeg",
+        width: 1200,
+        height: 630,
+        alt: "Marriage reading action prompt with Vedic guidance",
+      },
+      {
         url: "https://aheadterra.com/images/Suntarot.jpg",
         width: 1200,
         height: 630,
@@ -628,7 +634,7 @@ export const metadata = {
     title: "Marriage Prediction by Date of Birth | Vedic Compatibility & Timing",
     description:
       "Book a Vedic marriage reading with D1/D9, 7th house transit and Dasha timing for clear compatibility guidance and timeline clarity in 48 hours.",
-    images: ["https://aheadterra.com/images/Suntarot.jpg"],
+    images: ["https://aheadterra.com/images/idea.jpeg", "https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
   },
@@ -2160,6 +2166,22 @@ export default async function Home({ searchParams }) {
               What is auspicious should begin now. Take your first guided step today.
             </p>
           </div>
+          <img
+            src="/images/idea.jpeg"
+            alt="Focused marriage consultation action visual"
+            width={560}
+            height={260}
+            loading="lazy"
+            style={{
+              width: "100%",
+              maxWidth: 560,
+              height: "auto",
+              marginTop: 2,
+              borderRadius: 10,
+              border: "1px solid #dbeafe",
+              objectFit: "cover",
+            }}
+          />
         </div>
 
         <a

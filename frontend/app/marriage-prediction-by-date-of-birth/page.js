@@ -40,12 +40,21 @@ export const metadata = {
     url: `${SITE_URL}/marriage-prediction-by-date-of-birth`,
     type: "article",
     siteName: "AheadTerra",
+    images: [
+      {
+        url: `${SITE_URL}/images/shop1.jpeg`,
+        width: 1200,
+        height: 630,
+        alt: "Marriage prediction consultation guidance",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Marriage Prediction by Date of Birth | AheadTerra",
     description:
       "Practical Vedic astrology guidance for marriage timing, compatibility, and relationship clarity.",
+    images: [`${SITE_URL}/images/shop1.jpeg`],
   },
 };
 
@@ -221,6 +230,22 @@ export default function MarriagePredictionByDobPage() {
             <p style={{ margin: "4px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
               Destiny is shaped in this very moment. Start your focused marriage guidance now.
             </p>
+            <img
+              src="/images/shop1.jpeg"
+              alt="Marriage guidance consultation visual"
+              width={560}
+              height={260}
+              loading="lazy"
+              style={{
+                width: "100%",
+                maxWidth: 560,
+                height: "auto",
+                marginTop: 8,
+                borderRadius: 8,
+                border: "1px solid #dbeafe",
+                objectFit: "cover",
+              }}
+            />
           </div>
 
           <a
