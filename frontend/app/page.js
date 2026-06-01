@@ -1814,7 +1814,7 @@ export default async function Home({ searchParams }) {
                   href={usaVideoPageHref}
                   style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginRight: 8 }}
                 >
-                  Open USA video page
+                  Open llVx_e9og3M content page
                 </a>
                 <a
                   href={welcomeYoutubeWatchHref}

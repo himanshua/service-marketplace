@@ -1,7 +1,7 @@
 export const metadata = {
-  title: "USA Astrology Video Insight | AheadTerra",
+  title: "llVx_e9og3M Video Content Page | AheadTerra",
   description:
-    "Watch this astrology video insight for USA viewers in simple English. Understand the key points quickly and continue to your personalized reading.",
+    "Watch the llVx_e9og3M astrology video content page in simple English for USA viewers. Then continue to booking if you want personalized guidance.",
   keywords: [
     "USA astrology video",
     "astrology reading USA",
@@ -10,7 +10,7 @@ export const metadata = {
     "AheadTerra",
   ],
   openGraph: {
-    title: "USA Astrology Video Insight | AheadTerra",
+    title: "llVx_e9og3M Video Content Page | AheadTerra",
     description:
       "Watch this astrology video insight for USA viewers in simple English and continue with a personalized reading.",
     url: "https://aheadterra.com/video/llvx-e9og3m",
@@ -26,7 +26,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "USA Astrology Video Insight | AheadTerra",
+    title: "llVx_e9og3M Video Content Page | AheadTerra",
     description:
       "Simple English video insight for USA viewers. Watch now and continue to personalized astrology guidance.",
     images: ["https://i.ytimg.com/vi/llVx_e9og3M/hqdefault.jpg"],
@@ -44,7 +44,7 @@ export default function VideoLlvxPage() {
   const videoJsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: "USA Astrology Video Insight",
+    name: "llVx_e9og3M Video Content Page",
     description:
       "Astrology video insight in simple English for USA viewers, with clear next steps for personalized guidance.",
     embedUrl: videoEmbedHref,
@@ -82,11 +82,12 @@ export default function VideoLlvxPage() {
         }}
       >
         <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: "clamp(24px, 3vw, 34px)", lineHeight: 1.18 }}>
-          USA Astrology Video Insight
+          llVx_e9og3M Video Content Page
         </h1>
         <p style={{ margin: "0 0 12px", color: "#4b5563", fontSize: 15, lineHeight: 1.65 }}>
-          This page is designed for USA viewers in simple English. Watch the full video below, then continue to your
-          personalized consultation if you want guidance based on your own chart.
+          This page is designed for USA viewers in simple English and is built for your requested YouTube video
+          `llVx_e9og3M`. Watch the full video below, then continue to your personalized consultation if you want
+          guidance based on your own chart.
         </p>
 
         <div
@@ -102,7 +103,7 @@ export default function VideoLlvxPage() {
         >
           <iframe
             src={videoEmbedHref}
-            title="USA Astrology Video Insight"
+            title="llVx_e9og3M Video Content Page"
             loading="lazy"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
