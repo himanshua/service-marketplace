@@ -1562,24 +1562,30 @@ export default async function Home({ searchParams }) {
             className="home-hero-visual"
             style={{
               margin: 0,
-              borderRadius: 16,
-              overflow: "hidden",
-              border: `1px solid ${HOME_THEME.border}`,
-              boxShadow: HOME_THEME.shadow,
-              minHeight: 280,
-              background: "#e8f4dc",
-              position: "relative",
-              zIndex: 3,
+              display: "grid",
+              gap: 10,
+              minWidth: 0,
             }}
           >
-            <HomeHeroSlider />
+            <div
+              style={{
+                borderRadius: 16,
+                overflow: "hidden",
+                border: `1px solid ${HOME_THEME.border}`,
+                boxShadow: HOME_THEME.shadow,
+                minHeight: 280,
+                background: "#e8f4dc",
+                position: "relative",
+              }}
+            >
+              <HomeHeroSlider />
+            </div>
             <figcaption
               className="hero-seller-card"
               style={{
                 display: "grid",
                 gap: 8,
                 padding: "12px 14px",
-                margin: 10,
                 borderRadius: 12,
                 background: "#ffffff",
                 border: "1px solid rgba(219, 225, 234, 0.95)",
