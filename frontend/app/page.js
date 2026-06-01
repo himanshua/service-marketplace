@@ -519,9 +519,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Will You Marry the Right Person? | Online Vedic Astrology Consultation | AheadTerra",
+  title: "Will You Marry the Right Person? | Marriage Timing Reading | AheadTerra",
   description:
-    "Will you marry the right person? Get online Vedic astrology consultation for marriage timing, compatibility, D1/D9 chart insight, and practical next steps from AheadTerra.",
+    "Will you marry the right person? Get a Vedic marriage timing reading with D1/D9 chart analysis, compatibility insight, and clear next steps. Watch how to order and real case videos on AheadTerra.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -548,6 +548,9 @@ export const metadata = {
     "Himanshu Tiwari",
     "Terra Enterprises",
     "will you marry the right person",
+    "how to order astrology reading",
+    "english astrology video",
+    "trump chart analysis",
     "online vedic astrology consultation",
     "best astrologer for marriage prediction",
     "vedic marriage timing",
@@ -610,9 +613,9 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Will You Marry the Right Person? | Online Vedic Astrology Consultation",
+    title: "Will You Marry the Right Person? | Marriage Timing Reading",
     description:
-      "Get online Vedic astrology consultation for marriage timing, compatibility, and practical next steps with AheadTerra.",
+      "Get Vedic marriage timing and compatibility guidance with clear next steps. Watch how to order and case videos before you book.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -628,9 +631,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Will You Marry the Right Person? | Online Vedic Astrology Consultation",
+    title: "Will You Marry the Right Person? | Marriage Timing Reading",
     description:
-      "Will you marry the right person? Get online Vedic astrology consultation for marriage timing, compatibility, and clear next steps.",
+      "Will you marry the right person? Get Vedic marriage timing guidance and watch short videos before booking.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
@@ -919,7 +922,7 @@ export default async function Home({ searchParams }) {
     url: "https://aheadterra.com",
     logo: "https://aheadterra.com/images/Suntarot.jpg",
     email: "himanshu@aheadterra.com",
-    sameAs: ["https://www.fiverr.com/himanshutiwari"],
+    sameAs: ["https://www.fiverr.com/himanshutiwari", "https://www.youtube.com/@himanshutiwari8855"],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",
@@ -967,7 +970,7 @@ export default async function Home({ searchParams }) {
     "@type": "VideoObject",
     name: "Trump Chart Strength Analysis by Himanshu (2017)",
     description:
-      "In 2016, nearly 10 years ago, Himanshu recognized that Trump's chart was strong. Watch the analysis on YouTube, then continue to AheadTerra for personalized guidance.",
+      "In 2017, nearly 10 years ago, Himanshu recognized that Trump's chart was strong. Watch the analysis on YouTube, then continue to AheadTerra for personalized guidance.",
     embedUrl: featuredYoutubeEmbedHref,
     contentUrl: featuredYoutubeWatchHref,
     url: featuredYoutubeWatchHref,
@@ -987,6 +990,31 @@ export default async function Home({ searchParams }) {
     },
   };
 
+  const howToOrderVideoJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: "How to Order Your Astrology Reading",
+    description:
+      "Step-by-step video guide to book your astrology reading on AheadTerra. Watch this first to understand the ordering process clearly.",
+    embedUrl: welcomeYoutubeEmbedHref,
+    contentUrl: welcomeYoutubeWatchHref,
+    url: welcomeYoutubeWatchHref,
+    thumbnailUrl: [`https://i.ytimg.com/vi/${welcomeYoutubeVideoId}/hqdefault.jpg`],
+    publisher: {
+      "@type": "Organization",
+      name: "AheadTerra",
+      url: "https://aheadterra.com",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://aheadterra.com/images/Suntarot.jpg",
+      },
+    },
+    potentialAction: {
+      "@type": "WatchAction",
+      target: welcomeYoutubeWatchHref,
+    },
+  };
+
   const professionalServiceJsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
@@ -1002,7 +1030,7 @@ export default async function Home({ searchParams }) {
       name: "AheadTerra",
       url: "https://aheadterra.com",
     },
-    sameAs: ["https://www.fiverr.com/himanshutiwari"],
+    sameAs: ["https://www.fiverr.com/himanshutiwari", "https://www.youtube.com/@himanshutiwari8855"],
   };
 
   const breadcrumbJsonLd = {
@@ -1311,6 +1339,10 @@ export default async function Home({ searchParams }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredVideoJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(howToOrderVideoJsonLd) }}
       />
       <script
         type="application/ld+json"
