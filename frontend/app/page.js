@@ -1932,10 +1932,12 @@ export default async function Home({ searchParams }) {
             preload="metadata"
             style={{
               width: "100%",
+              aspectRatio: "2.54 / 1",
               marginTop: 10,
               borderRadius: 12,
               border: "1px solid #bfdbfe",
               background: "#0f172a",
+              objectFit: "contain",
             }}
           >
             <source src={himanshuIntroVideoAltSrc} type="video/mp4" />
