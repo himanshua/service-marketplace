@@ -1674,11 +1674,11 @@ export default async function Home({ searchParams }) {
                 fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
               }}
             >
-              Watch an English astrology video before you book
+              Watch an astrology video before you book
             </h2>
             <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.65, maxWidth: 640 }}>
-              This section now uses an English video from your own YouTube channel so visitors can hear your approach,
-              understand how you explain astrology, and move to the reading CTA with more trust.
+              This is from your own YouTube channel. People can watch how you explain astrology first,
+              then decide whether to book a full reading.
             </p>
             <div
               style={{
@@ -1726,12 +1726,12 @@ export default async function Home({ searchParams }) {
                 padding: "12px 13px",
               }}
             >
-              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why this helps conversion</h3>
+              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why people watch first</h3>
               <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                Visitors can check your teaching style first, then book with less doubt and fewer WhatsApp back-and-forth messages.
+                Most visitors want to know whether your style is clear and practical before they pay.
               </p>
               <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                The section also gives you a clean bridge from content to consultation instead of asking for payment too early.
+                A short video answers that quickly and makes the booking step feel natural.
               </p>
             </div>
 
