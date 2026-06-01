@@ -1890,35 +1890,40 @@ export default async function Home({ searchParams }) {
               </div>
             </div>
 
-            <div
-              style={{
-                background: "rgba(255,255,255,0.88)",
-                border: "1px solid #dbeafe",
-                borderRadius: 14,
-                padding: "12px 13px",
-              }}
-            >
-              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>
-                Welcome: Himanshu Introduction
-              </h3>
-              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                New here? Start with this short introduction video from Himanshu before you place your order.
-              </p>
-              <video
-                controls
-                preload="metadata"
-                style={{
-                  width: "100%",
-                  borderRadius: 12,
-                  border: "1px solid #bfdbfe",
-                  background: "#0f172a",
-                }}
-              >
-                <source src={himanshuIntroVideoSrc} type="video/mp4" />
-                Your browser does not support HTML video.
-              </video>
-            </div>
           </aside>
+        </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 14px",
+          padding: "14px",
+          borderRadius: 16,
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+          border: "1px solid #dbeafe",
+          boxShadow: "0 10px 22px rgba(15, 23, 42, 0.06)",
+        }}
+      >
+        <div style={{ maxWidth: 960, margin: "0 auto" }}>
+          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: "clamp(20px, 2.2vw, 28px)" }}>
+            Welcome: Himanshu Introduction
+          </h2>
+          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14.5, lineHeight: 1.65 }}>
+            New here? Start with this short introduction from Himanshu, then continue to the booking steps.
+          </p>
+          <video
+            controls
+            preload="metadata"
+            style={{
+              width: "100%",
+              borderRadius: 12,
+              border: "1px solid #bfdbfe",
+              background: "#0f172a",
+            }}
+          >
+            <source src={himanshuIntroVideoSrc} type="video/mp4" />
+            Your browser does not support HTML video.
+          </video>
         </div>
       </section>
 
