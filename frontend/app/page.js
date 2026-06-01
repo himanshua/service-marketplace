@@ -1576,18 +1576,14 @@ export default async function Home({ searchParams }) {
             <figcaption
               className="hero-seller-card"
               style={{
-                position: "absolute",
-                left: 14,
-                right: 14,
-                bottom: 14,
-                zIndex: 10,
                 display: "grid",
                 gap: 8,
                 padding: "12px 14px",
-                borderRadius: 14,
-                background: "rgba(255, 255, 255, 0.94)",
+                margin: 10,
+                borderRadius: 12,
+                background: "#ffffff",
                 border: "1px solid rgba(219, 225, 234, 0.95)",
-                boxShadow: "0 10px 24px rgba(17, 24, 39, 0.1)",
+                boxShadow: "0 6px 14px rgba(17, 24, 39, 0.08)",
               }}
             >
               <div
