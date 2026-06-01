@@ -690,6 +690,7 @@ export default async function Home({ searchParams }) {
     "https://www.youtube.com/watch?v=_65uuZZ_OI0&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=10&t=219s&pp=iAQBsAgC";
   const welcomeYoutubeVideoId = "_65uuZZ_OI0";
   const welcomeYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${welcomeYoutubeVideoId}?rel=0`;
+  const himanshuIntroVideoSrc = "/images/Himanshu%20Video%20Fiverr.mp4";
   const featuredYoutubeVideoId = "ntlLr2NdiYE";
   const featuredYoutubeWatchHref =
     "https://www.youtube.com/watch?v=ntlLr2NdiYE&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=2&t=1s";
@@ -1887,6 +1888,35 @@ export default async function Home({ searchParams }) {
                   Open on YouTube
                 </a>
               </div>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(255,255,255,0.88)",
+                border: "1px solid #dbeafe",
+                borderRadius: 14,
+                padding: "12px 13px",
+              }}
+            >
+              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>
+                Welcome: Himanshu Introduction
+              </h3>
+              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
+                New here? Start with this short introduction video from Himanshu before you place your order.
+              </p>
+              <video
+                controls
+                preload="metadata"
+                style={{
+                  width: "100%",
+                  borderRadius: 12,
+                  border: "1px solid #bfdbfe",
+                  background: "#0f172a",
+                }}
+              >
+                <source src={himanshuIntroVideoSrc} type="video/mp4" />
+                Your browser does not support HTML video.
+              </video>
             </div>
           </aside>
         </div>
