@@ -5,13 +5,15 @@ const SITE_URL = "https://astro.aheadterra.com";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Marriage Prediction by Date of Birth | Vedic Astrology Guidance | AheadTerra",
+  title: "Marriage Prediction by Date of Birth | Vedic Astrology Guidance & Timing | AheadTerra",
   description:
-    "Get marriage prediction by date of birth with practical Vedic astrology guidance. Understand timing windows, compatibility factors, and actionable next steps.",
+    "Get marriage prediction by date of birth with practical Vedic astrology guidance. Explore timing windows, compatibility factors, and clear next steps for marriage decisions.",
   keywords: [
     "marriage prediction by date of birth",
+    "marriage prediction by dob",
     "marriage prediction astrology",
     "marriage timing prediction",
+    "marriage timing by date of birth",
     "vedic marriage prediction",
     "kundli marriage prediction",
     "relationship and marriage guidance",
@@ -25,27 +27,44 @@ export const metadata = {
     "marriage delay astrology guidance",
     "marriage consultation by date of birth",
     "saptam bhava marriage timing",
+    "vedic astrology for marriage",
   ],
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
   alternates: {
     canonical: `${SITE_URL}/marriage-prediction-by-date-of-birth`,
   },
   openGraph: {
-    title: "Marriage Prediction by Date of Birth | AheadTerra",
+    title: "Marriage Prediction by Date of Birth | Vedic Astrology Timing | AheadTerra",
     description:
-      "Know your likely marriage timing and compatibility indicators with focused astrology guidance.",
+      "Know your likely marriage timing, compatibility indicators, and next steps with focused Vedic astrology guidance.",
     url: `${SITE_URL}/marriage-prediction-by-date-of-birth`,
     type: "article",
     siteName: "AheadTerra",
+    images: [
+      {
+        url: `${SITE_URL}/images/saptam.jpg`,
+        width: 1200,
+        height: 630,
+        alt: "Marriage prediction by date of birth and Vedic timing guidance",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marriage Prediction by Date of Birth | AheadTerra",
+    title: "Marriage Prediction by Date of Birth | Vedic Astrology Timing | AheadTerra",
     description:
       "Practical Vedic astrology guidance for marriage timing, compatibility, and relationship clarity.",
+    images: [`${SITE_URL}/images/saptam.jpg`],
   },
 };
 
@@ -154,7 +173,7 @@ export default function MarriagePredictionByDobPage() {
             Marriage Prediction by Date of Birth
           </h1>
           <p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.6 }}>
-            Understand marriage timing, compatibility indicators, and practical next steps through focused Vedic astrology guidance.
+            A focused page for marriage prediction by date of birth, compatibility indicators, and practical next steps through Vedic astrology guidance.
           </p>
         </HomeRow>
 
