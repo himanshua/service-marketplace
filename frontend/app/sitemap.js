@@ -170,6 +170,24 @@ function readStaticAppRoutes() {
   }
 }
 
+function getRouteLastModified(pathname, fallbackIso) {
+  const normalized = pathname === "/" ? "" : pathname.replace(/^\//, "");
+  const routeDir = path.join(process.cwd(), "app", normalized);
+  const pageFiles = ["page.js", "page.jsx", "page.ts", "page.tsx"];
+
+  for (const fileName of pageFiles) {
+    const candidate = path.join(routeDir, fileName);
+    try {
+      const stat = fs.statSync(candidate);
+      return stat.mtime.toISOString();
+    } catch (_error) {
+      // Try the next extension.
+    }
+  }
+
+  return fallbackIso;
+}
+
 function resolveUrl(pathname, baseOrigin) {
   const mapped = CANONICAL_ROUTE_URLS[pathname];
   if (!mapped) return `${baseOrigin}${pathname}`;
@@ -241,9 +259,9 @@ export default function sitemap() {
 
   const staticEntries = STATIC_ROUTES.map((route) =>
     buildEntry(route, canonicalOrigin, {
-      priority: route === "/" ? 1.0 : 0.6,
-      changeFrequency: route === "/" ? "daily" : "weekly",
-      lastModified: now,
+      priority: route === "/" ? 1.0 : route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? 0.8 : 0.6,
+      changeFrequency: route === "/" || route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? "daily" : "weekly",
+      lastModified: getRouteLastModified(route, now),
     })
   );
 
@@ -251,7 +269,7 @@ export default function sitemap() {
     buildEntry(path, canonicalOrigin, {
       priority: 0.6,
       changeFrequency: "weekly",
-      lastModified: now,
+      lastModified: getRouteLastModified(path, now),
     })
   );
 
@@ -259,15 +277,15 @@ export default function sitemap() {
     buildEntry(path, canonicalOrigin, {
       priority: 0.5,
       changeFrequency: "weekly",
-      lastModified: now,
+      lastModified: getRouteLastModified(path, now),
     })
   );
 
   const discoveredEntries = discoveredRoutes.map((route) =>
     buildEntry(route, canonicalOrigin, {
-      priority: route === "/" ? 1.0 : 0.6,
-      changeFrequency: route === "/" ? "daily" : "weekly",
-      lastModified: now,
+      priority: route === "/" ? 1.0 : route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? 0.8 : 0.6,
+      changeFrequency: route === "/" || route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? "daily" : "weekly",
+      lastModified: getRouteLastModified(route, now),
     })
   );
 
