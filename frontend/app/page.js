@@ -683,8 +683,9 @@ export default async function Home({ searchParams }) {
   const heroStructuredReviewFiverrHref =
     "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=e7a723c1512d4cd99eaeb1dae72cae2d&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
-  const featuredYoutubeVideoId = "6znxA2DkHUw";
-  const featuredYoutubeWatchHref = `https://www.youtube.com/watch?v=${featuredYoutubeVideoId}`;
+  const featuredYoutubeVideoId = "ntlLr2NdiYE";
+  const featuredYoutubeWatchHref =
+    "https://www.youtube.com/watch?v=ntlLr2NdiYE&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=2&t=1s";
   const featuredYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${featuredYoutubeVideoId}?rel=0`;
   const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
@@ -960,14 +961,13 @@ export default async function Home({ searchParams }) {
   const featuredVideoJsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: "Weekly Horoscope: 14 September to 20 September 2020",
+    name: "Trump Chart Strength Analysis by Himanshu (2017)",
     description:
-      "Watch Himanshu Tiwari explain astrological timing in English on YouTube and continue to AheadTerra for personalized marriage timing and compatibility guidance.",
+      "In 2017, nearly 10 years ago, Himanshu recognized that Trump's chart was strong. Watch the analysis on YouTube, then continue to AheadTerra for personalized guidance.",
     embedUrl: featuredYoutubeEmbedHref,
     contentUrl: featuredYoutubeWatchHref,
     url: featuredYoutubeWatchHref,
     thumbnailUrl: [`https://i.ytimg.com/vi/${featuredYoutubeVideoId}/hqdefault.jpg`],
-    duration: "PT14M41S",
     publisher: {
       "@type": "Organization",
       name: "AheadTerra",
@@ -1674,11 +1674,11 @@ export default async function Home({ searchParams }) {
                 fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
               }}
             >
-              Watch an astrology video before you book
+              How Himanshu recognized Trump's strong chart in 2017
             </h2>
             <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.65, maxWidth: 640 }}>
-              This is from your own YouTube channel. People can watch how you explain astrology first,
-              then decide whether to book a full reading.
+              Nearly 10 years ago, in 2017, Himanshu identified that Trump's chart was strong.
+              Watch this English video from your channel first, then decide whether to book a full reading.
             </p>
             <div
               style={{
@@ -1728,10 +1728,10 @@ export default async function Home({ searchParams }) {
             >
               <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why people watch first</h3>
               <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                Most visitors want to know whether your style is clear and practical before they pay.
+                This gives visitors a real example of your long-range judgment, not just sales copy.
               </p>
               <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                A short video answers that quickly and makes the booking step feel natural.
+                They can evaluate your thinking first and book with confidence.
               </p>
             </div>
 
