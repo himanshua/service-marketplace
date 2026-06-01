@@ -683,7 +683,7 @@ export default async function Home({ searchParams }) {
   const heroStructuredReviewFiverrHref =
     "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=e7a723c1512d4cd99eaeb1dae72cae2d&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
-  const featuredYoutubeVideoId = "I73IZnewGd8";
+  const featuredYoutubeVideoId = "6znxA2DkHUw";
   const featuredYoutubeWatchHref = `https://www.youtube.com/watch?v=${featuredYoutubeVideoId}`;
   const featuredYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${featuredYoutubeVideoId}?rel=0`;
   const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
@@ -960,9 +960,9 @@ export default async function Home({ searchParams }) {
   const featuredVideoJsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: "Budh Labh Bhaav (11) Me (Mercury in 11th)",
+    name: "Weekly Horoscope: 14 September to 20 September 2020",
     description:
-      "Watch Himanshu Tiwari explain astrological patterns on YouTube and continue to AheadTerra for personalized marriage timing and compatibility guidance.",
+      "Watch Himanshu Tiwari explain astrological timing in English on YouTube and continue to AheadTerra for personalized marriage timing and compatibility guidance.",
     embedUrl: featuredYoutubeEmbedHref,
     contentUrl: featuredYoutubeWatchHref,
     url: featuredYoutubeWatchHref,
@@ -1674,11 +1674,11 @@ export default async function Home({ searchParams }) {
                 fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
               }}
             >
-              Watch Himanshu explain chart logic before you book
+              Watch an English astrology video before you book
             </h2>
             <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.65, maxWidth: 640 }}>
-              You asked for a Nebula-style homepage video. This version uses your own YouTube channel so visitors can hear your voice,
-              understand your approach, and move to the reading CTA with more trust.
+              This section now uses an English video from your own YouTube channel so visitors can hear your approach,
+              understand how you explain astrology, and move to the reading CTA with more trust.
             </p>
             <div
               style={{
