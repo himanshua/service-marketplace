@@ -691,6 +691,7 @@ export default async function Home({ searchParams }) {
   const welcomeYoutubeVideoId = "_65uuZZ_OI0";
   const welcomeYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${welcomeYoutubeVideoId}?rel=0`;
   const himanshuIntroVideoSrc = "/images/Himanshu%20Video%20Fiverr.mp4";
+  const himanshuIntroVideoAltSrc = "/images/VID-1.mp4";
   const featuredYoutubeVideoId = "ntlLr2NdiYE";
   const featuredYoutubeWatchHref =
     "https://www.youtube.com/watch?v=ntlLr2NdiYE&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=2&t=1s";
@@ -1255,14 +1256,14 @@ export default async function Home({ searchParams }) {
     <main
       className="home-main"
       style={{
-        maxWidth: 1560,
+        maxWidth: 1220,
         width: "100%",
-        margin: "4px auto 20px",
-        padding: "0 12px 110px",
+        margin: "8px auto 24px",
+        padding: "0 16px 96px",
         background: HOME_THEME.pageBg,
-        border: "1px solid rgba(219, 225, 234, 0.9)",
-        borderRadius: 24,
-        boxShadow: "0 16px 42px rgba(17, 24, 39, 0.08)",
+        border: "1px solid rgba(219, 225, 234, 0.75)",
+        borderRadius: 20,
+        boxShadow: "0 10px 28px rgba(17, 24, 39, 0.06)",
         position: "relative",
         overflow: "hidden",
         fontFamily: "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
@@ -1368,8 +1369,8 @@ export default async function Home({ searchParams }) {
           className="home-hero-grid"
           style={{
             display: "grid",
-            gridTemplateColumns: "minmax(0, 1.1fr) minmax(280px, 0.9fr)",
-            gap: 18,
+            gridTemplateColumns: "minmax(0, 1fr)",
+            gap: 14,
             alignItems: "stretch",
           }}
         >
@@ -1683,8 +1684,8 @@ export default async function Home({ searchParams }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-            gap: 16,
+            gridTemplateColumns: "minmax(0, 1fr)",
+            gap: 14,
             alignItems: "stretch",
           }}
         >
@@ -1922,6 +1923,20 @@ export default async function Home({ searchParams }) {
             }}
           >
             <source src={himanshuIntroVideoSrc} type="video/mp4" />
+            Your browser does not support HTML video.
+          </video>
+          <video
+            controls
+            preload="metadata"
+            style={{
+              width: "100%",
+              marginTop: 10,
+              borderRadius: 12,
+              border: "1px solid #bfdbfe",
+              background: "#0f172a",
+            }}
+          >
+            <source src={himanshuIntroVideoAltSrc} type="video/mp4" />
             Your browser does not support HTML video.
           </video>
         </div>
