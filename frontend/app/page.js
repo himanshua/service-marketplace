@@ -683,6 +683,10 @@ export default async function Home({ searchParams }) {
   const heroStructuredReviewFiverrHref =
     "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=e7a723c1512d4cd99eaeb1dae72cae2d&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
+  const featuredYoutubeVideoId = "I73IZnewGd8";
+  const featuredYoutubeWatchHref = `https://www.youtube.com/watch?v=${featuredYoutubeVideoId}`;
+  const featuredYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${featuredYoutubeVideoId}?rel=0`;
+  const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
   const primaryMarriageCtaText =
@@ -951,6 +955,32 @@ export default async function Home({ searchParams }) {
       name: "Online Astrology Consultation",
     },
     primaryImageOfPage: "https://aheadterra.com/images/Suntarot.jpg",
+  };
+
+  const featuredVideoJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: "Budh Labh Bhaav (11) Me (Mercury in 11th)",
+    description:
+      "Watch Himanshu Tiwari explain astrological patterns on YouTube and continue to AheadTerra for personalized marriage timing and compatibility guidance.",
+    embedUrl: featuredYoutubeEmbedHref,
+    contentUrl: featuredYoutubeWatchHref,
+    url: featuredYoutubeWatchHref,
+    thumbnailUrl: [`https://i.ytimg.com/vi/${featuredYoutubeVideoId}/hqdefault.jpg`],
+    duration: "PT14M41S",
+    publisher: {
+      "@type": "Organization",
+      name: "AheadTerra",
+      url: "https://aheadterra.com",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://aheadterra.com/images/Suntarot.jpg",
+      },
+    },
+    potentialAction: {
+      "@type": "WatchAction",
+      target: featuredYoutubeWatchHref,
+    },
   };
 
   const professionalServiceJsonLd = {
@@ -1276,6 +1306,10 @@ export default async function Home({ searchParams }) {
       />
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredVideoJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(professionalServiceJsonLd) }}
       />
       <script
@@ -1595,6 +1629,164 @@ export default async function Home({ searchParams }) {
               </div>
             </figcaption>
           </figure>
+        </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 14px",
+          padding: "14px",
+          borderRadius: 18,
+          background:
+            "linear-gradient(140deg, rgba(255,255,255,0.98) 0%, rgba(239,246,255,0.98) 48%, rgba(236,253,245,0.98) 100%)",
+          border: "1px solid #dbeafe",
+          boxShadow: "0 18px 36px rgba(15, 23, 42, 0.08)",
+        }}
+      >
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
+            gap: 16,
+            alignItems: "stretch",
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              <span style={{ ...chipStyle, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}>
+                Watch before booking
+              </span>
+              <a
+                href={featuredYoutubeChannelHref}
+                target="_blank"
+                rel="noreferrer"
+                style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
+              >
+                Visit the YouTube channel
+              </a>
+            </div>
+            <h2
+              style={{
+                margin: "0 0 8px",
+                color: HOME_THEME.textStrong,
+                fontSize: "clamp(20px, 2.4vw, 28px)",
+                lineHeight: 1.2,
+                fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+              }}
+            >
+              Watch Himanshu explain chart logic before you book
+            </h2>
+            <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.65, maxWidth: 640 }}>
+              You asked for a Nebula-style homepage video. This version uses your own YouTube channel so visitors can hear your voice,
+              understand your approach, and move to the reading CTA with more trust.
+            </p>
+            <div
+              style={{
+                position: "relative",
+                width: "100%",
+                paddingTop: "56.25%",
+                borderRadius: 16,
+                overflow: "hidden",
+                border: "1px solid #bfdbfe",
+                background: "#0f172a",
+                boxShadow: "0 14px 30px rgba(15, 23, 42, 0.18)",
+              }}
+            >
+              <iframe
+                src={featuredYoutubeEmbedHref}
+                title="Himanshu Tiwari YouTube video"
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  border: 0,
+                }}
+              />
+            </div>
+          </div>
+
+          <aside
+            style={{
+              display: "grid",
+              gap: 12,
+              alignContent: "start",
+              minWidth: 0,
+            }}
+          >
+            <div
+              style={{
+                background: "rgba(255,255,255,0.82)",
+                border: "1px solid #dbeafe",
+                borderRadius: 14,
+                padding: "12px 13px",
+              }}
+            >
+              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why this helps conversion</h3>
+              <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
+                Visitors can check your teaching style first, then book with less doubt and fewer WhatsApp back-and-forth messages.
+              </p>
+              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
+                The section also gives you a clean bridge from content to consultation instead of asking for payment too early.
+              </p>
+            </div>
+
+            <div
+              style={{
+                background: "rgba(15, 23, 42, 0.96)",
+                border: "1px solid rgba(191, 219, 254, 0.35)",
+                borderRadius: 14,
+                padding: "12px 13px",
+              }}
+            >
+              <h3 style={{ margin: "0 0 8px", color: "#f8fafc", fontSize: 15 }}>Best next step after watching</h3>
+              <p style={{ margin: "0 0 10px", color: "#cbd5e1", fontSize: 13.5, lineHeight: 1.6 }}>
+                If the way he explains resonates with you, go straight to your marriage timing reading and get a structured D1/D9 review.
+              </p>
+              <div style={{ display: "grid", gap: 8 }}>
+                <a
+                  href="/?offer=home_offer_marriage_timing#consultation-full-name"
+                  className="at-cta-btn at-cta-primary"
+                  style={{
+                    display: "inline-flex",
+                    justifyContent: "center",
+                    textDecoration: "none",
+                    background: "#0f9d58",
+                    color: "#fff",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    padding: "11px 14px",
+                    borderRadius: 12,
+                  }}
+                >
+                  Book the reading after watching
+                </a>
+                <a
+                  href={featuredYoutubeWatchHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    justifyContent: "center",
+                    textDecoration: "none",
+                    background: "#ffffff",
+                    color: HOME_THEME.textStrong,
+                    fontWeight: 700,
+                    fontSize: 14,
+                    padding: "11px 14px",
+                    borderRadius: 12,
+                    border: "1px solid #dbeafe",
+                  }}
+                >
+                  Open on YouTube
+                </a>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
 
