@@ -39,6 +39,45 @@ export const metadata = {
 const videoWatchHref =
   "https://www.youtube.com/watch?v=llVx_e9og3M&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=4&pp=iAQBsAgC";
 const videoEmbedHref = "https://www.youtube-nocookie.com/embed/llVx_e9og3M?rel=0";
+const videoTopicTitle = "Understanding Viparita Raja Yoga with an example of Donald Trump";
+
+const transcriptStyleNotes = [
+  {
+    heading: "What this yoga means in simple words",
+    text:
+      "Viparita Raja Yoga is often discussed as a reversal pattern where difficult houses can still produce rise, protection, or sudden support under specific chart conditions.",
+  },
+  {
+    heading: "Why this example is used",
+    text:
+      "The video uses Donald Trump as a practical case so learners can see how a concept is tested on a known public chart instead of only reading textbook definitions.",
+  },
+  {
+    heading: "How to read without overpromising",
+    text:
+      "The core learning is to check combinations, timing, and supporting factors together. A single yoga name should not be read in isolation for final prediction.",
+  },
+  {
+    heading: "Timing and result quality",
+    text:
+      "Results are usually tied to periods and context. Strength, dignity, aspects, and overall chart balance decide how strongly the yoga can manifest.",
+  },
+];
+
+const videoFaq = [
+  {
+    q: "Is this a word-for-word transcript?",
+    a: "This page provides transcript-style study notes in simple English for faster reading. For exact word-by-word text, open the transcript directly on YouTube.",
+  },
+  {
+    q: "Who is this page for?",
+    a: "It is made for USA viewers and beginners who want clear language without heavy technical jargon.",
+  },
+  {
+    q: "Can I request a personal reading after watching?",
+    a: "Yes. Use the booking button to share your birth details and your main question for a personalized reading.",
+  },
+];
 
 export default function VideoLlvxPage() {
   const videoJsonLd = {
@@ -62,6 +101,19 @@ export default function VideoLlvxPage() {
     },
   };
 
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: videoFaq.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.a,
+      },
+    })),
+  };
+
   return (
     <main
       style={{
@@ -71,6 +123,7 @@ export default function VideoLlvxPage() {
       }}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
 
       <section
         style={{
@@ -86,8 +139,10 @@ export default function VideoLlvxPage() {
         </h1>
         <p style={{ margin: "0 0 12px", color: "#4b5563", fontSize: 15, lineHeight: 1.65 }}>
           This page is designed for USA viewers in simple English and is built for your requested YouTube video
-          `llVx_e9og3M`. Watch the full video below, then continue to your personalized consultation if you want
-          guidance based on your own chart.
+          llVx_e9og3M. Watch the full video below, then read the transcript-style notes, key takeaways, and FAQ.
+        </p>
+        <p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 14.5, lineHeight: 1.65, fontWeight: 600 }}>
+          Video topic: {videoTopicTitle}
         </p>
 
         <div
@@ -150,6 +205,75 @@ export default function VideoLlvxPage() {
           >
             Continue to Booking
           </a>
+        </div>
+
+        <div
+          style={{
+            marginTop: 16,
+            padding: 14,
+            borderRadius: 14,
+            border: "1px solid #dbeafe",
+            background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+          }}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#111827", fontSize: "clamp(20px, 2.3vw, 27px)", lineHeight: 1.25 }}>
+            Simple Summary
+          </h2>
+          <p style={{ margin: "0 0 8px", color: "#4b5563", fontSize: 14.5, lineHeight: 1.65 }}>
+            This video explains Viparita Raja Yoga using a public chart example. The practical goal is to understand
+            when difficult placements can still produce rise, support, or major life shifts.
+          </p>
+          <p style={{ margin: 0, color: "#4b5563", fontSize: 14.5, lineHeight: 1.65 }}>
+            For learners, the biggest takeaway is method: judge combinations and timing together, not one yoga label
+            in isolation.
+          </p>
+        </div>
+
+        <div
+          style={{
+            marginTop: 12,
+            padding: 14,
+            borderRadius: 14,
+            border: "1px solid #dbeafe",
+            background: "#ffffff",
+          }}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#111827", fontSize: "clamp(20px, 2.3vw, 27px)", lineHeight: 1.25 }}>
+            Transcript-Style Notes
+          </h2>
+          <p style={{ margin: "0 0 10px", color: "#6b7280", fontSize: 13.5, lineHeight: 1.55 }}>
+            Clean notes for readability. For exact wording, use the transcript option on YouTube.
+          </p>
+          <div style={{ display: "grid", gap: 10 }}>
+            {transcriptStyleNotes.map((item) => (
+              <div key={item.heading} style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: "10px 11px" }}>
+                <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 15, lineHeight: 1.35 }}>{item.heading}</h3>
+                <p style={{ margin: 0, color: "#4b5563", fontSize: 14, lineHeight: 1.6 }}>{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div
+          style={{
+            marginTop: 12,
+            padding: 14,
+            borderRadius: 14,
+            border: "1px solid #dbeafe",
+            background: "#ffffff",
+          }}
+        >
+          <h2 style={{ margin: "0 0 8px", color: "#111827", fontSize: "clamp(20px, 2.3vw, 27px)", lineHeight: 1.25 }}>
+            FAQ
+          </h2>
+          <div style={{ display: "grid", gap: 10 }}>
+            {videoFaq.map((item) => (
+              <div key={item.q} style={{ border: "1px solid #e5e7eb", borderRadius: 12, padding: "10px 11px" }}>
+                <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 15, lineHeight: 1.35 }}>{item.q}</h3>
+                <p style={{ margin: 0, color: "#4b5563", fontSize: 14, lineHeight: 1.6 }}>{item.a}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </main>
