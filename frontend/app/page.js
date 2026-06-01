@@ -683,9 +683,9 @@ export default async function Home({ searchParams }) {
   const heroStructuredReviewFiverrHref =
     "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=e7a723c1512d4cd99eaeb1dae72cae2d&pckg_id=1&source=seller_page";
   const heroFiverrProfileHref = "https://www.fiverr.com/himanshutiwari";
-  const welcomeYoutubeVideoId = "TWwkp2ngk-U";
   const welcomeYoutubeWatchHref =
-    "https://www.youtube.com/watch?v=TWwkp2ngk-U&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=8&pp=iAQBsAgC";
+    "https://www.youtube.com/watch?v=_65uuZZ_OI0&list=PLMGp3lSkyJrcipxnytq0N8c25wc3cZ6xp&index=10&t=219s&pp=iAQBsAgC";
+  const welcomeYoutubeVideoId = "_65uuZZ_OI0";
   const welcomeYoutubeEmbedHref = `https://www.youtube-nocookie.com/embed/${welcomeYoutubeVideoId}?rel=0`;
   const featuredYoutubeVideoId = "ntlLr2NdiYE";
   const featuredYoutubeWatchHref =
@@ -1674,10 +1674,11 @@ export default async function Home({ searchParams }) {
                   fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
                 }}
               >
-                Welcome to Astrology. Your learning begins here.
+                How to Order Your Reading
               </h2>
               <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-                Start with this short video first, then move to the deeper chart analysis below.
+                Watch this short guide, then click the booking button below, fill your details clearly, and submit your request.
+                You will know exactly what to do at each step.
               </p>
               <div
                 style={{
@@ -1692,7 +1693,7 @@ export default async function Home({ searchParams }) {
               >
                 <iframe
                   src={welcomeYoutubeEmbedHref}
-                  title="Welcome to Astrology"
+                  title="How to Order Your Reading"
                   loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   referrerPolicy="strict-origin-when-cross-origin"
@@ -1713,7 +1714,7 @@ export default async function Home({ searchParams }) {
                   rel="noreferrer"
                   style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
                 >
-                  Open short welcome video
+                  Open how-to-order video
                 </a>
               </div>
             </div>
@@ -1792,12 +1793,12 @@ export default async function Home({ searchParams }) {
                 padding: "12px 13px",
               }}
             >
-              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why people watch first</h3>
+              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why this video helps</h3>
               <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                This gives visitors a real example of your long-range judgment, not just sales copy.
+                Watch this first to see how Himanshu reads a chart and explains his logic.
               </p>
               <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                They can evaluate your thinking first and book with confidence.
+                If this style feels right for you, booking the full reading becomes an easy next step.
               </p>
             </div>
 
