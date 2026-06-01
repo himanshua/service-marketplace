@@ -2125,21 +2125,41 @@ export default async function Home({ searchParams }) {
             background: "linear-gradient(180deg, #ffffff 0%, #eff6ff 100%)",
           }}
         >
-          <p
-            style={{
-              margin: 0,
-              color: "#1e3a8a",
-              fontWeight: 700,
-              fontSize: 15,
-              lineHeight: 1.45,
-              fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
-            }}
-          >
-            अस्माकं समयो हि सर्वोत्तमः।
+          <p style={{ margin: "0 0 7px", color: "#1e3a8a", fontWeight: 800, fontSize: 12, letterSpacing: 0.2 }}>
+            Clarity Sutras for Action
           </p>
-          <p style={{ margin: "4px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
-            The present moment is supreme. Act now.
-          </p>
+          <div style={{ display: "grid", gap: 6 }}>
+            <p
+              style={{
+                margin: 0,
+                color: "#1e3a8a",
+                fontWeight: 700,
+                fontSize: 15,
+                lineHeight: 1.45,
+                fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
+              }}
+            >
+              अस्माकं समयो हि सर्वोत्तमः।
+            </p>
+            <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
+              The present moment is supreme. Book your personalized reading now.
+            </p>
+            <p
+              style={{
+                margin: "2px 0 0",
+                color: "#1e3a8a",
+                fontWeight: 700,
+                fontSize: 14,
+                lineHeight: 1.45,
+                fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
+              }}
+            >
+              शुभस्य शीघ्रम्।
+            </p>
+            <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
+              What is auspicious should begin now. Take your first guided step today.
+            </p>
+          </div>
         </div>
 
         <a

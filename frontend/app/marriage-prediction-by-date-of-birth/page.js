@@ -196,6 +196,33 @@ export default function MarriagePredictionByDobPage() {
           minHeight={130}
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Start Now</strong>}
         >
+          <div
+            style={{
+              margin: "0 0 10px",
+              padding: "10px 12px",
+              borderRadius: 10,
+              border: "1px solid #bfdbfe",
+              background: "linear-gradient(180deg, #ffffff 0%, #eff6ff 100%)",
+              maxWidth: 560,
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                color: "#1e3a8a",
+                fontWeight: 700,
+                fontSize: 14,
+                lineHeight: 1.45,
+                fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
+              }}
+            >
+              क्षणे क्षणे भाग्यं निर्मीयते।
+            </p>
+            <p style={{ margin: "4px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
+              Destiny is shaped in this very moment. Start your focused marriage guidance now.
+            </p>
+          </div>
+
           <a
             href="https://aheadterra.com/"
             style={{
