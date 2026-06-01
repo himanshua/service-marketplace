@@ -8,6 +8,7 @@ const HERO_SLIDES = [
     alt: "Steffi Graf and Andre Agassi at Wimbledon 2009",
     caption: "Sports: Steffi and Andre",
     objectPosition: "center 0%",
+    desktopObjectFit: "contain",
   },
   {
     src: "/images/wiki/sports_virat_anushka_mumbai.jpg",
@@ -20,6 +21,7 @@ const HERO_SLIDES = [
     alt: "Priyanka Chopra and Nick Jonas at Oscars",
     caption: "Hollywood: Priyanka and Nick",
     objectPosition: "center 2%",
+    desktopObjectFit: "contain",
   },
   {
     src: "/images/wiki/hollywood_vicky_katrina_diwali.jpg",
@@ -94,7 +96,10 @@ export default function HomeHeroSlider() {
               inset: 0,
               width: "100%",
               height: "100%",
-              objectFit: "cover",
+              objectFit:
+                !isMobile && slide.desktopObjectFit
+                  ? slide.desktopObjectFit
+                  : "cover",
               objectPosition:
                 !isMobile && slide.desktopObjectPosition
                   ? slide.desktopObjectPosition
