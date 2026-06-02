@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="D1 Lagna Chart Share Image">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eff6ff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="70" y="50" width="1060" height="530" rx="26" fill="#ffffff" stroke="#bfdbfe" stroke-width="3"/>
+
+  <g transform="translate(160 95)">
+    <rect x="0" y="0" width="440" height="440" fill="#fff" stroke="#0f172a" stroke-width="3"/>
+    <line x1="0" y1="0" x2="440" y2="440" stroke="#334155" stroke-width="2"/>
+    <line x1="440" y1="0" x2="0" y2="440" stroke="#334155" stroke-width="2"/>
+    <line x1="220" y1="0" x2="220" y2="440" stroke="#cbd5e1" stroke-width="2"/>
+    <line x1="0" y1="220" x2="440" y2="220" stroke="#cbd5e1" stroke-width="2"/>
+
+    <text x="220" y="218" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#1e293b">D1</text>
+    <text x="220" y="252" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#334155">Lagna</text>
+    <text x="60" y="65" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#1d4ed8">1</text>
+    <text x="380" y="65" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#1d4ed8">7</text>
+    <text x="60" y="395" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#1d4ed8">4</text>
+    <text x="380" y="395" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#1d4ed8">10</text>
+  </g>
+
+  <text x="660" y="190" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="800" fill="#0f172a">D1 (Lagna) Chart</text>
+  <text x="660" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="32" fill="#334155">North Indian 12-house layout</text>
+  <text x="660" y="306" font-family="Segoe UI, Arial, sans-serif" font-size="28" fill="#334155">Ascendant-first reading for marriage analysis</text>
+
+  <rect x="660" y="362" width="390" height="88" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="688" y="416" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#1d4ed8">aheadterra.com</text>
+</svg>

@@ -24,7 +24,7 @@ export const metadata = {
     type: "article",
     images: [
       {
-        url: "/images/Himanshu-Tiwari1.jpg",
+        url: "/images/charts/d1-lagna-share.svg",
         width: 1200,
         height: 630,
         alt: "D1 Lagna chart and Vedic astrology guidance",
@@ -36,7 +36,7 @@ export const metadata = {
     title: "D1 Lagna Chart Calculator and Meaning",
     description:
       "Generate and read your D1 Lagna chart for ascendant, Moon house, and marriage context in Vedic astrology.",
-    images: ["/images/Himanshu-Tiwari1.jpg"],
+    images: ["/images/charts/d1-lagna-share.svg"],
   },
   robots: {
     index: true,
@@ -74,7 +74,7 @@ const d1ChartSchema = {
       url: "https://aheadterra.com/favicon.png",
     },
   },
-  image: ["https://aheadterra.com/images/Himanshu-Tiwari1.jpg"],
+  image: ["https://aheadterra.com/images/charts/d1-lagna-share.svg"],
 };
 
 export default function D1LagnaChartPage() {

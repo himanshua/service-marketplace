@@ -12,13 +12,14 @@ export const metadata = {
 
 export default function D9NavamsaChartPage() {
   const shareUrl = "https://aheadterra.com/d9-navamsa-chart";
+  const shareImage = "/images/charts/d9-navamsa-share.svg";
   const shareChoices = ["d9-page"];
   const shareImages = {
     "d9-page": {
       label: "D9 (Navamsa) Chart",
       title: "D9 (Navamsa) Chart Meaning",
       description: "Marriage depth and reality in Vedic astrology.",
-      image: "/images/Himanshu-Tiwari1.jpg",
+      image: shareImage,
       url: shareUrl,
       copy: `D9 (Navamsa) Chart Meaning: ${shareUrl}`,
     },

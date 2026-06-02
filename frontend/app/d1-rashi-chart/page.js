@@ -12,13 +12,14 @@ export const metadata = {
 
 export default function D1RashiChartPage() {
   const shareUrl = "https://aheadterra.com/d1-rashi-chart";
+  const shareImage = "/images/charts/d1-chandra-share.svg";
   const shareChoices = ["d1-chandra-page"];
   const shareImages = {
     "d1-chandra-page": {
       label: "D1 (Chandra) Chart",
       title: "D1 (Chandra) Chart Meaning",
       description: "Moon chart basics in Vedic astrology and marriage context.",
-      image: "/images/Himanshu-Tiwari1.jpg",
+      image: shareImage,
       url: shareUrl,
       copy: `D1 (Chandra) Chart Meaning: ${shareUrl}`,
     },

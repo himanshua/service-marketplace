@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="D9 Navamsa Chart Share Image">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfeff"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="70" y="50" width="1060" height="530" rx="26" fill="#ffffff" stroke="#99f6e4" stroke-width="3"/>
+
+  <g transform="translate(150 95)">
+    <rect x="0" y="0" width="440" height="440" fill="#f8fafc" stroke="#115e59" stroke-width="3"/>
+    <line x1="0" y1="0" x2="440" y2="440" stroke="#0f766e" stroke-width="2"/>
+    <line x1="440" y1="0" x2="0" y2="440" stroke="#0f766e" stroke-width="2"/>
+    <line x1="0" y1="220" x2="440" y2="220" stroke="#99f6e4" stroke-width="2"/>
+    <line x1="220" y1="0" x2="220" y2="440" stroke="#99f6e4" stroke-width="2"/>
+
+    <text x="220" y="218" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#115e59">D9</text>
+    <text x="220" y="252" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#0f766e">Navamsa</text>
+    <text x="44" y="64" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#0f766e">Dharma</text>
+    <text x="326" y="392" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#0f766e">Marriage</text>
+  </g>
+
+  <text x="650" y="190" font-family="Segoe UI, Arial, sans-serif" font-size="54" font-weight="800" fill="#0f172a">D9 (Navamsa) Chart</text>
+  <text x="650" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="32" fill="#334155">Marriage strength and maturity</text>
+  <text x="650" y="306" font-family="Segoe UI, Arial, sans-serif" font-size="28" fill="#334155">Used with D1 and dasha for deeper timing</text>
+
+  <rect x="650" y="362" width="390" height="88" rx="14" fill="#ecfeff" stroke="#5eead4"/>
+  <text x="678" y="416" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#0f766e">aheadterra.com</text>
+</svg>

@@ -50,6 +50,7 @@ const DEFAULT_D1 = {
 
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
+const D1_SHARE_IMAGE = "/images/charts/d1-lagna-share.svg";
 
 function buildPageShareImages(title, description) {
   return {
@@ -57,7 +58,7 @@ function buildPageShareImages(title, description) {
       label: title,
       title,
       description,
-      image: "/images/Himanshu-Tiwari1.jpg",
+      image: D1_SHARE_IMAGE,
       url: D1_PAGE_URL,
       copy: `${title}: ${D1_PAGE_URL}`,
     },
@@ -1685,7 +1686,7 @@ export default function D1LagnaChartClient() {
                 label: sample.title,
                 title: sample.title,
                 description: sample.summary,
-                image: "/images/Himanshu-Tiwari1.jpg",
+                image: D1_SHARE_IMAGE,
                 url: D1_PAGE_URL,
                 copy: `${sample.title}: ${D1_PAGE_URL}`,
               },
