@@ -52,7 +52,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 3,
     ascSign: 1,
     title: "Sample D1 (Lagna) - Taurus Rising",
-    chartTheme: { type: "solid", color: "#e0f2fe" },
+    chartTheme: { type: "solid", color: "#eaf4ff" },
     summary:
       "Moon in Taurus Lagna is exalted, so this sample can show emotional steadiness, better public warmth, and a calming presence in relationships.",
     placements: [
@@ -90,7 +90,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 5,
     ascSign: 3,
     title: "Sample D1 (Lagna) - Cancer Rising",
-    chartTheme: { type: "solid", color: "#f1f5f9" },
+    chartTheme: { type: "solid", color: "#f3f4f6" },
     summary:
       "Jupiter in Cancer Lagna is exalted and protective, supporting wisdom, family values, and a more generous approach to commitment.",
     placements: [
@@ -128,7 +128,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 7,
     ascSign: 5,
     title: "Sample D1 (Lagna) - Virgo Rising",
-    chartTheme: { type: "solid", color: "#dcfce7" },
+    chartTheme: { type: "solid", color: "#e6f4ea" },
     summary:
       "Mercury in Virgo Lagna is very strong, often giving analysis power, practical judgment, and clearer partner-selection logic.",
     placements: [
@@ -147,7 +147,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 8,
     ascSign: 6,
     title: "Sample D1 (Lagna) - Libra Rising",
-    chartTheme: { type: "solid", color: "#dbeafe" },
+    chartTheme: { type: "solid", color: "#e8f0fe" },
     summary:
       "Venus in Libra Lagna can improve charm, social grace, and balance in long-term partnership expectations.",
     placements: [
@@ -166,7 +166,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 9,
     ascSign: 7,
     title: "Sample D1 (Lagna) - Scorpio Rising",
-    chartTheme: { type: "solid", color: "#ffe4e6" },
+    chartTheme: { type: "solid", color: "#fde8e8" },
     summary:
       "Mars in Scorpio Lagna gives intensity and resilience, which can help in handling deep emotional phases in relationships.",
     placements: [
@@ -185,7 +185,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 10,
     ascSign: 8,
     title: "Sample D1 (Lagna) - Sagittarius Rising",
-    chartTheme: { type: "solid", color: "#fef9c3" },
+    chartTheme: { type: "solid", color: "#fef3c7" },
     summary:
       "Jupiter in Sagittarius Lagna supports ethics, faith, and long-view thinking, useful for stable marriage planning.",
     placements: [
@@ -204,7 +204,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 11,
     ascSign: 9,
     title: "Sample D1 (Lagna) - Capricorn Rising",
-    chartTheme: { type: "solid", color: "#dbeafe" },
+    chartTheme: { type: "solid", color: "#e0efff" },
     summary:
       "Saturn in Capricorn Lagna can produce discipline and patience, helping the native build relationships on realistic foundations.",
     placements: [
@@ -223,7 +223,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 12,
     ascSign: 10,
     title: "Sample D1 (Lagna) - Aquarius Rising",
-    chartTheme: { type: "solid", color: "#93c5fd" },
+    chartTheme: { type: "solid", color: "#dbeafe" },
     summary:
       "Saturn in Aquarius Lagna can make thinking future-oriented and principle-driven, often favoring mature relationship decisions.",
     placements: [
@@ -242,7 +242,7 @@ const EXTRA_LAGNA_SAMPLES = [
     rowNo: 13,
     ascSign: 11,
     title: "Sample D1 (Lagna) - Pisces Rising",
-    chartTheme: { type: "solid", color: "#fef9c3" },
+    chartTheme: { type: "solid", color: "#fff3bf" },
     summary:
       "With Venus in Pisces (exaltation), this sample can show romantic depth, empathy, and idealism, but boundaries should stay clear.",
     placements: [
@@ -740,10 +740,10 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
 
     return (
       <g key={houseNo}>
-        <text x={pos.x} y={houseY} textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="700" fill="#111111">
+        <text x={pos.x} y={houseY} textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="700" fill="#0f172a">
           {boxNumber}
         </text>
-        <text x={pos.x} y={planetY} textAnchor="middle" dominantBaseline="middle" fontSize="9" fontWeight="700" fill="#111111">
+        <text x={pos.x} y={planetY} textAnchor="middle" dominantBaseline="middle" fontSize="9" fontWeight="700" fill="#334155">
           {planetText}
         </text>
       </g>
@@ -1644,6 +1644,7 @@ export default function D1LagnaChartClient() {
               ascSign={sample.ascSign}
               placements={sample.placements}
               chartTheme={sample.chartTheme}
+              numberMode="asc-sign"
             />
           }
         >
