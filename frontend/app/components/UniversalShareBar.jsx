@@ -6,15 +6,7 @@ import { shareItems } from "../share/data";
 
 const SHARE_SLUG_ORIGIN = "https://aheadterra.com";
 
-// Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
-  {
-    key: "instagram",
-    label: "Instagram",
-    color: "#e1306c",
-    icon: "instagram",
-    buildUrl: ({ url }) => `https://www.instagram.com/?url=${encodeURIComponent(url)}`,
-  },
   {
     key: "facebook",
     label: "Facebook",
@@ -24,34 +16,23 @@ const sharePlatforms = [
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(title)}`,
   },
   {
+    key: "instagram",
+    label: "Instagram",
+    color: "#e1306c",
+    icon: "instagram",
+    buildUrl: ({ url }) => `https://www.instagram.com/?url=${encodeURIComponent(url)}`,
+  },
+  {
     key: "linkedin",
     label: "LinkedIn",
     color: "#0a66c2",
     icon: "linkedin",
-    buildUrl: ({ url, title }) =>
-  instagram: (
-    <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
-      <defs>
-        <radialGradient id="ig-grad" cx="0.2" cy="0.2" r="1">
-          <stop offset="0%" stopColor="#feda75" />
-          <stop offset="35%" stopColor="#fa7e1e" />
-          <stop offset="65%" stopColor="#d62976" />
-          <stop offset="100%" stopColor="#962fbf" />
-        </radialGradient>
-      </defs>
-      <circle cx="16" cy="16" r="16" fill="url(#ig-grad)" />
-      <rect x="9" y="9" width="14" height="14" rx="4" fill="none" stroke="#fff" strokeWidth="2" />
-      <circle cx="16" cy="16" r="4" fill="none" stroke="#fff" strokeWidth="2" />
-      <circle cx="21" cy="11" r="1.3" fill="#fff" />
-    </svg>
-  ),
       `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
   },
   {
     key: "whatsapp",
     label: "WhatsApp",
     color: "#25d366",
-  mode = "floating",
     icon: "whatsapp",
     buildUrl: ({ url, title }) =>
       `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} ${url}`)}`,
@@ -118,6 +99,22 @@ const platformIcons = {
       <rect x="14" y="10" width="6" height="2" fill="#fff"/>
     </svg>
   ),
+  instagram: (
+    <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+      <defs>
+        <radialGradient id="ig-grad" cx="0.2" cy="0.2" r="1">
+          <stop offset="0%" stopColor="#feda75" />
+          <stop offset="35%" stopColor="#fa7e1e" />
+          <stop offset="65%" stopColor="#d62976" />
+          <stop offset="100%" stopColor="#962fbf" />
+        </radialGradient>
+      </defs>
+      <circle cx="16" cy="16" r="16" fill="url(#ig-grad)" />
+      <rect x="9" y="9" width="14" height="14" rx="4" fill="none" stroke="#fff" strokeWidth="2" />
+      <circle cx="16" cy="16" r="4" fill="none" stroke="#fff" strokeWidth="2" />
+      <circle cx="21" cy="11" r="1.3" fill="#fff" />
+    </svg>
+  ),
   whatsapp: (
     // Official WhatsApp SVG
     <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
@@ -174,6 +171,7 @@ export default function UniversalShareBar({
   shareChoices = [],
   shareImages = {},
   shareBaseUrl = "https://aheadterra.com/share",
+  mode = "floating",
 }) {
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [pendingPlatform, setPendingPlatform] = useState(null);
