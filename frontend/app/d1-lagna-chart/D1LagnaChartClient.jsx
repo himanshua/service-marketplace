@@ -59,7 +59,6 @@ function buildPageShareImages(title, description) {
       title,
       description,
       image: D1_SHARE_IMAGE,
-      url: D1_PAGE_URL,
       copy: `${title}: ${D1_PAGE_URL}`,
     },
   };
@@ -1225,12 +1224,41 @@ export default function D1LagnaChartClient() {
         minHeight={380}
         label="D1 (LAGNA) SAMPLE"
         leftContent={
-          <DiamondChart
-            title={DEFAULT_D1.title}
-            ascSign={DEFAULT_D1.ascSign}
-            placements={DEFAULT_D1.placements}
-            chartTheme={DEFAULT_D1.chartTheme}
-          />
+          <div style={{ display: "grid", gap: 8 }}>
+            <a href={D1_SHARE_IMAGE} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
+              <img
+                src={D1_SHARE_IMAGE}
+                alt="Sample D1 (Lagna) Aries chart"
+                width={1200}
+                height={630}
+                style={{
+                  width: "100%",
+                  maxWidth: 330,
+                  height: "auto",
+                  borderRadius: 10,
+                  border: "1px solid #cbd5e1",
+                  background: "#fee2e2",
+                }}
+              />
+            </a>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a
+                href={D1_SHARE_IMAGE}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700, textDecoration: "none" }}
+              >
+                Open image
+              </a>
+              <a
+                href={D1_SHARE_IMAGE}
+                download="d1-aries-lagna-chart.svg"
+                style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700, textDecoration: "none" }}
+              >
+                Download image
+              </a>
+            </div>
+          </div>
         }
       >
         <UniversalShareBar
