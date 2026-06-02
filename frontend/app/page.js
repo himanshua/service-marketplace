@@ -522,7 +522,7 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "Will You Marry the Right Person? | Marriage Timing Reading | AheadTerra",
   description:
-    "Will you marry the right person? Get a Vedic marriage timing reading with D1 (Lagna) / D1 (Chandra) / D9 (Navamsa) chart analysis, compatibility insight, and clear next steps. Watch how to order and real case videos on AheadTerra.",
+    "Will you marry the right person? Get a Vedic marriage timing reading with D1 (Lagna), Chandra chart (Moon chart), and D9 (Navamsa) analysis, compatibility insight, and clear next steps. Watch how to order and real case videos on AheadTerra.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -560,7 +560,7 @@ export const metadata = {
     "marriage timing prediction",
     "marriage compatibility reading",
     "d1 d9 chart marriage reading",
-    "d1 chandra chart marriage analysis",
+    "chandra moon chart marriage analysis",
     "d9 chart marriage analysis",
     "7th house transit marriage",
     "dasha marriage timing",
@@ -601,7 +601,7 @@ export const metadata = {
     "Vimshottari dasha reading",
     "Yogini dasha reading",
     "Jaimini karaka reading",
-    "D1 Lagna D1 Chandra D9 D10 chart reading",
+    "D1 Lagna Chandra Moon chart D9 D10 chart reading",
     "career and finance astrology",
     "love and relationship astrology",
     "marriage timing astrology",
@@ -716,7 +716,7 @@ export default async function Home({ searchParams }) {
     title: "Tarot-Focused Clarity Reading",
       priceUsd: 21,
     bestFor: "Love, emotional clarity, quick yes/no",
-      detail: `3 cards\nTarot focus on your top concern\nD1 (Lagna)/D1 (Chandra)/D9/D10 + key transits\nVimshottari + 3-number numerology\n3 Jaimini karakas\n3-page report + 1 revision`,
+      detail: `3 cards\nTarot focus on your top concern\nD1 (Lagna)/Chandra chart (Moon chart)/D9/D10 + key transits\nVimshottari + 3-number numerology\n3 Jaimini karakas\n3-page report + 1 revision`,
     cta: "Book Tarot Reading",
     messageTemplate: "Hi, I want to book the Tarot-Focused Clarity Reading",
       source: "home_offer_quick_reading",
@@ -888,7 +888,7 @@ export default async function Home({ searchParams }) {
         name: "Do you provide marriage prediction by date of birth?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Yes. AheadTerra provides marriage prediction by date of birth using Vedic astrology methods including D1 (Lagna)/D1 (Chandra)/D9 chart review, timing analysis and compatibility markers.",
+          text: "Yes. AheadTerra provides marriage prediction by date of birth using Vedic astrology methods including D1 (Lagna), Chandra chart (Moon chart), and D9 chart review with timing analysis and compatibility markers.",
         },
       },
       {
@@ -962,7 +962,7 @@ export default async function Home({ searchParams }) {
     headline: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
     url: "https://aheadterra.com/",
     description:
-      "AheadTerra provides Vedic marriage prediction with D1 (Lagna)/D1 (Chandra)/D9 chart reading, 7th house transit analysis, Dasha periods, and practical action steps with a 48-hour timeline delivery.",
+      "AheadTerra provides Vedic marriage prediction with D1 (Lagna), Chandra chart (Moon chart), and D9 chart reading, 7th house transit analysis, Dasha periods, and practical action steps with a 48-hour timeline delivery.",
     inLanguage: "en",
     isPartOf: {
       "@type": "WebSite",
@@ -1459,7 +1459,7 @@ export default async function Home({ searchParams }) {
               {" "}
               <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
               {" / "}
-              <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Chandra)</a>
+              <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>Chandra chart (Moon chart)</a>
               {" / "}
               <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
               {" specialized analysis."}
@@ -1530,7 +1530,7 @@ export default async function Home({ searchParams }) {
               <article style={infoCardStyle}>
                 <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Plan</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  Here's how: Book reading → I analyze D1 (Lagna)/D1 (Chandra)/D9 + transits → You get timeline + action steps within
+                  Here's how: Book reading → I analyze D1 (Lagna)/Chandra chart (Moon chart)/D9 + transits → You get timeline + action steps within
                   48 hours.
                 </p>
               </article>
@@ -1696,7 +1696,7 @@ export default async function Home({ searchParams }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Structured D1 (Lagna) / D1 (Chandra) / D9 review
+                  Structured D1 (Lagna) / Chandra chart / D9 review
                 </a>
                 <a
                   href={heroWhatsappFollowupHref}
@@ -1882,7 +1882,7 @@ export default async function Home({ searchParams }) {
             >
               <h3 style={{ margin: "0 0 8px", color: "#f8fafc", fontSize: 15 }}>Best next step after watching</h3>
               <p style={{ margin: "0 0 10px", color: "#cbd5e1", fontSize: 13.5, lineHeight: 1.6 }}>
-                If the way he explains resonates with you, go straight to your marriage timing reading and get a structured D1 (Lagna)/D1 (Chandra)/D9 review.
+                If the way he explains resonates with you, go straight to your marriage timing reading and get a structured D1 (Lagna)/Chandra chart/D9 review.
               </p>
               <div style={{ display: "grid", gap: 8 }}>
                 <a
@@ -2014,7 +2014,7 @@ export default async function Home({ searchParams }) {
             }}
           >
             <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "Finally understood why past relationships failed. The D1 (Chandra) + D9 analysis showed me exactly what to look for in a partner." <strong style={{ color: "#fef3c7" }}>- Sarah K., Dubai | *****</strong>
+              "Finally understood why past relationships failed. The Chandra chart + D9 analysis showed me exactly what to look for in a partner." <strong style={{ color: "#fef3c7" }}>- Sarah K., Dubai | *****</strong>
             </p>
           </article>
 
@@ -2187,7 +2187,7 @@ export default async function Home({ searchParams }) {
               <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
                 <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
                 {" / "}
-                <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Chandra)</a>
+                <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>Chandra chart (Moon chart)</a>
                 {" / "}
                 <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
                 {" specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie."}
@@ -2284,7 +2284,7 @@ export default async function Home({ searchParams }) {
               One urgent question
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              20-min analysis, D1 (Lagna)/D1 (Chandra)/D9 basics, clear yes/no answer
+              20-min analysis, D1 (Lagna)/Chandra chart/D9 basics, clear yes/no answer
             </div>
             <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#0f766e" }}>
               Easy (Fast) and Safe (Low commitment)
