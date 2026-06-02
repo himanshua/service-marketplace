@@ -50,7 +50,7 @@ const DEFAULT_D1 = {
 
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
-const D1_SHARE_IMAGE = "/images/charts/d1-lagna-share.svg";
+const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
 
 function buildPageShareImages(title, description) {
   return {
