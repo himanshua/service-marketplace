@@ -977,7 +977,7 @@ export default function D1LagnaChartClient() {
           House numbers are shown in the standard simple North-Indian template, and each house displays its sign and
           any graha currently placed there.
         </p>
-        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 16, lineHeight: 1.7 }}>
+        <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
           In this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house,
           so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is.
           Comment here or message me to know more.
