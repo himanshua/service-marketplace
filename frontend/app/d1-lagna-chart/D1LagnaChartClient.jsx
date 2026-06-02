@@ -1220,7 +1220,7 @@ export default function D1LagnaChartClient() {
   return (
     <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
       <HomeRow
-        leftColWidth={720}
+        leftColWidth={360}
         minHeight={380}
         label="D1 (LAGNA) SAMPLE"
         leftContent={
@@ -1233,7 +1233,7 @@ export default function D1LagnaChartClient() {
                 height={630}
                 style={{
                   width: "100%",
-                  maxWidth: 660,
+                  maxWidth: 320,
                   height: "auto",
                   borderRadius: 10,
                   border: "1px solid #cbd5e1",
