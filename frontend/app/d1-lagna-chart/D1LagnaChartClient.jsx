@@ -720,14 +720,6 @@ function getMoonSignName(placements) {
 
 function DiamondChart({ title, ascSign, placements, numberMode = "house", chartTheme = { type: "solid", color: "#ffffff" } }) {
   const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
-  const gradientId = useMemo(
-    () => `lagna-chart-grad-${ascSign}-${String(title || "chart").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-    [ascSign, title]
-  );
-  const chartFill =
-    chartTheme?.type === "multi" || chartTheme?.type === "warm"
-      ? `url(#${gradientId})`
-      : chartTheme?.color || "#ffffff";
   const houseLayout = {
     1: { x: 160, y: 88 },
     2: { x: 86, y: 28 },
@@ -743,7 +735,7 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
     12: { x: 234, y: 28 },
   };
 
-  const houses = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
+  const houseCells = Array.from({ length: 12 }, (_, i) => i + 1).map((houseNo) => {
     const planets = houseMap[houseNo] || [];
     const planetText = planets.length > 0 ? planets.map((planet) => SHORT_PLANETS[planet.name] || planet.name).join(" ") : "";
     const boxNumber =
@@ -755,17 +747,39 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
     const planetY = isBottomRow ? pos.y + 12 : pos.y + 16;
     const houseY = isBottomRow ? pos.y - 2 : pos.y;
 
-    return (
-      <g key={houseNo}>
-        <text x={pos.x} y={houseY} textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="700" fill="#0f172a">
-          {boxNumber}
-        </text>
-        <text x={pos.x} y={planetY} textAnchor="middle" dominantBaseline="middle" fontSize="9" fontWeight="700" fill="#334155">
-          {planetText}
-        </text>
-      </g>
-    );
+    return {
+      houseNo,
+      boxNumber,
+      planetText,
+      x: pos.x,
+      houseY,
+      planetY,
+    };
   });
+
+  const chartImageSrc = useMemo(() => {
+    const baseColor = chartTheme?.color || "#ffffff";
+    const defs =
+      chartTheme?.type === "multi"
+        ? `<defs><linearGradient id="chartGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde68a"/><stop offset="33%" stop-color="#bfdbfe"/><stop offset="66%" stop-color="#fecaca"/><stop offset="100%" stop-color="#dcfce7"/></linearGradient></defs>`
+        : chartTheme?.type === "warm"
+          ? `<defs><linearGradient id="chartGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fee2e2"/><stop offset="55%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#fed7aa"/></linearGradient></defs>`
+          : "";
+
+    const fill = chartTheme?.type === "multi" || chartTheme?.type === "warm" ? "url(#chartGrad)" : baseColor;
+
+    const textNodes = houseCells
+      .map(
+        (cell) =>
+          `<text x="${cell.x}" y="${cell.houseY}" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="700" fill="#0f172a">${cell.boxNumber}</text>` +
+          `<text x="${cell.x}" y="${cell.planetY}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#334155">${cell.planetText}</text>`
+      )
+      .join("");
+
+    const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="D1 Lagna chart">${defs}<rect x="10" y="10" width="300" height="300" fill="${fill}" stroke="#111111" stroke-width="2"/><line x1="10" y1="10" x2="310" y2="310" stroke="#111111" stroke-width="2"/><line x1="310" y1="10" x2="10" y2="310" stroke="#111111" stroke-width="2"/><line x1="160" y1="10" x2="10" y2="160" stroke="#111111" stroke-width="2"/><line x1="160" y1="10" x2="310" y2="160" stroke="#111111" stroke-width="2"/><line x1="10" y1="160" x2="160" y2="310" stroke="#111111" stroke-width="2"/><line x1="310" y1="160" x2="160" y2="310" stroke="#111111" stroke-width="2"/>${textNodes}</svg>`;
+
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+  }, [chartTheme, houseCells]);
 
   return (
     <div style={{ width: "100%" }}>
@@ -780,43 +794,16 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
           border: "2px solid #111111",
           borderRadius: 6,
           overflow: "hidden",
-          background: chartTheme?.color || "#ffffff",
+          background: "#ffffff",
         }}
       >
-        <svg viewBox="0 0 320 320" width="100%" height="100%" role="img" aria-label="D1 Lagna chart">
-          {(chartTheme?.type === "multi" || chartTheme?.type === "warm") ? (
-            <defs>
-              <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-                {chartTheme?.type === "multi" ? (
-                  <>
-                    <stop offset="0%" stopColor="#fde68a" />
-                    <stop offset="33%" stopColor="#bfdbfe" />
-                    <stop offset="66%" stopColor="#fecaca" />
-                    <stop offset="100%" stopColor="#dcfce7" />
-                  </>
-                ) : (
-                  <>
-                    <stop offset="0%" stopColor="#fee2e2" />
-                    <stop offset="55%" stopColor="#fef3c7" />
-                    <stop offset="100%" stopColor="#fed7aa" />
-                  </>
-                )}
-              </linearGradient>
-            </defs>
-          ) : null}
-
-          <rect x="10" y="10" width="300" height="300" fill={chartFill} stroke="#111111" strokeWidth="2" />
-
-          <line x1="10" y1="10" x2="310" y2="310" stroke="#111111" strokeWidth="2" />
-          <line x1="310" y1="10" x2="10" y2="310" stroke="#111111" strokeWidth="2" />
-
-          <line x1="160" y1="10" x2="10" y2="160" stroke="#111111" strokeWidth="2" />
-          <line x1="160" y1="10" x2="310" y2="160" stroke="#111111" strokeWidth="2" />
-          <line x1="10" y1="160" x2="160" y2="310" stroke="#111111" strokeWidth="2" />
-          <line x1="310" y1="160" x2="160" y2="310" stroke="#111111" strokeWidth="2" />
-
-          {houses}
-        </svg>
+        <img
+          src={chartImageSrc}
+          alt={title || "D1 Lagna chart"}
+          width={320}
+          height={320}
+          style={{ width: "100%", height: "auto", display: "block" }}
+        />
       </div>
     </div>
   );
@@ -1220,45 +1207,16 @@ export default function D1LagnaChartClient() {
   return (
     <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
       <HomeRow
-        leftColWidth={380}
+        leftColWidth={360}
         minHeight={380}
         label="D1 (LAGNA) SAMPLE"
         leftContent={
-          <div style={{ display: "grid", gap: 8 }}>
-            <a href={D1_SHARE_IMAGE} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
-              <img
-                src={D1_SHARE_IMAGE}
-                alt="Sample D1 (Lagna) Aries chart"
-                width={1200}
-                height={630}
-                style={{
-                  width: "100%",
-                  maxWidth: 360,
-                  height: "auto",
-                  borderRadius: 10,
-                  border: "1px solid #cbd5e1",
-                  background: "#fee2e2",
-                }}
-              />
-            </a>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <a
-                href={D1_SHARE_IMAGE}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700, textDecoration: "none" }}
-              >
-                Open image
-              </a>
-              <a
-                href={D1_SHARE_IMAGE}
-                download="d1-aries-lagna-chart.svg"
-                style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 700, textDecoration: "none" }}
-              >
-                Download image
-              </a>
-            </div>
-          </div>
+          <DiamondChart
+            title={DEFAULT_D1.title}
+            ascSign={DEFAULT_D1.ascSign}
+            placements={DEFAULT_D1.placements}
+            chartTheme={DEFAULT_D1.chartTheme}
+          />
         }
       >
         <UniversalShareBar
