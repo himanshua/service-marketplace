@@ -51,6 +51,11 @@ const DEFAULT_D1 = {
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
 const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
+const D1_SAMPLE_SHARE_TITLE = "Read the basic D1 (Lagna) structure first";
+const D1_SAMPLE_SHARE_DESCRIPTION =
+  "D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise, and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.\n\n" +
+  "House numbers are shown in the standard simple North-Indian template, and each house displays its sign and any graha currently placed there.\n\n" +
+  "In this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house, so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is. Comment here or message me to know more.";
 
 function buildPageShareImages(title, description) {
   return {
@@ -1222,7 +1227,7 @@ export default function D1LagnaChartClient() {
         <UniversalShareBar
           mode="inline"
           shareChoices={[D1_PAGE_SHARE_KEY]}
-          shareImages={buildPageShareImages("D1 (Lagna) Sample Chart", "Sample Aries lagna chart with Moon interpretation and marriage context.")}
+          shareImages={buildPageShareImages(D1_SAMPLE_SHARE_TITLE, D1_SAMPLE_SHARE_DESCRIPTION)}
           shareBaseUrl={D1_PAGE_URL}
         />
         <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
