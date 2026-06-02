@@ -32,7 +32,7 @@ const SHORT_PLANETS = {
 
 const DEFAULT_D1 = {
   ascSign: 0,
-  title: "Sample D1 (Aries Lagna)",
+  title: "Sample D1 (Lagna) - Aries Lagna",
   placements: [
     { name: "Sun", sign: 0 },
     { name: "Moon", sign: 1 },
@@ -963,14 +963,14 @@ export default function D1LagnaChartClient() {
       <HomeRow
         leftColWidth={360}
         minHeight={380}
-        label="D1 SAMPLE"
+        label="D1 (LAGNA) SAMPLE"
         leftContent={<DiamondChart title={DEFAULT_D1.title} ascSign={DEFAULT_D1.ascSign} placements={DEFAULT_D1.placements} />}
       >
         <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
-          Read the basic D1 structure first
+          Read the basic D1 (Lagna) structure first
         </h2>
         <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-          D1 or Lagna chart is the main birth chart used to judge temperament, life direction, marriage promise,
+          D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise,
           and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.
         </p>
         <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
