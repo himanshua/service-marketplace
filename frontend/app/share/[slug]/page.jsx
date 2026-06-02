@@ -92,6 +92,14 @@ export default function SharePage({ params }) {
   const resolvedTitle = item.title || item.label || "AheadTerra";
   const resolvedDescription = item.description || "AheadTerra share page";
   const resolvedAlt = item.imageAlt || item.label || resolvedTitle;
+  const descriptionParagraphs = String(resolvedDescription)
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const bodyParagraphs = String(item.body || "")
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 
   return (
     <main style={{ padding: 40, maxWidth: 720, margin: "0 auto", textAlign: "center" }}>
@@ -105,8 +113,22 @@ export default function SharePage({ params }) {
         style={{ width: "100%", height: "auto", borderRadius: 12 }}
       />
       <h1 style={{ marginTop: 24 }}>{resolvedTitle}</h1>
-      <p style={{ color: "#374045" }}>{resolvedDescription}</p>
-      <p style={{ margin: "24px 0", color: "#213247", lineHeight: 1.6 }}>{item.body}</p>
+      <div style={{ marginTop: 12, textAlign: "left", color: "#374045", lineHeight: 1.7 }}>
+        {descriptionParagraphs.map((paragraph, index) => (
+          <p key={`desc-${index}`} style={{ margin: index === 0 ? 0 : "0 0 14px" }}>
+            {paragraph}
+          </p>
+        ))}
+      </div>
+      {bodyParagraphs.length > 0 ? (
+        <div style={{ margin: "24px 0", textAlign: "left", color: "#213247", lineHeight: 1.7 }}>
+          {bodyParagraphs.map((paragraph, index) => (
+            <p key={`body-${index}`} style={{ margin: index === 0 ? 0 : "0 0 14px" }}>
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
       {/* Professional Share Icons */}
       <details style={{ margin: "32px 0" }}>
