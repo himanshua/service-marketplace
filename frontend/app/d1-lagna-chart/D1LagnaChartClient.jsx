@@ -51,6 +51,7 @@ const DEFAULT_D1 = {
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
 const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
+const D1_PRIMARY_SHARE_SLUG = "d1-lagna-sample-aries";
 const D1_SAMPLE_SHARE_TITLE = "Read the basic D1 (Lagna) structure first";
 const D1_SAMPLE_SHARE_DESCRIPTION =
   "D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise, and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.\n\n" +
@@ -65,6 +66,10 @@ function buildExtraSampleShareDescription(summary) {
   );
 }
 
+function getExtraSampleShareSlug(sample) {
+  return `d1-lagna-sample-${sample.ascSign + 1}`;
+}
+
 function buildPageShareImages(title, description) {
   return {
     [D1_PAGE_SHARE_KEY]: {
@@ -72,6 +77,7 @@ function buildPageShareImages(title, description) {
       title,
       description,
       image: D1_SHARE_IMAGE,
+      slug: D1_PRIMARY_SHARE_SLUG,
       copy: `${title}: ${D1_PAGE_URL}`,
     },
   };
@@ -1686,7 +1692,7 @@ export default function D1LagnaChartClient() {
                 title: sample.title,
                 description: buildExtraSampleShareDescription(sample.summary),
                 image: D1_SHARE_IMAGE,
-                url: D1_PAGE_URL,
+                slug: getExtraSampleShareSlug(sample),
                 copy: `${sample.title}: ${D1_PAGE_URL}`,
               },
             }}
