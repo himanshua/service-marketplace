@@ -57,6 +57,14 @@ const D1_SAMPLE_SHARE_DESCRIPTION =
   "House numbers are shown in the standard simple North-Indian template, and each house displays its sign and any graha currently placed there.\n\n" +
   "In this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house, so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is. Comment here or message me to know more.";
 
+function buildExtraSampleShareDescription(summary) {
+  return (
+    "D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise, and the basic strength of relationship houses. This is one of the extended learning samples.\n\n" +
+    "House numbers follow the standard North-Indian layout and each house displays its sign with graha placement markers so interpretation stays clear.\n\n" +
+    `${summary} Now generate your chart and check where your Moon is. Comment here or message me to know more.`
+  );
+}
+
 function buildPageShareImages(title, description) {
   return {
     [D1_PAGE_SHARE_KEY]: {
@@ -1676,7 +1684,7 @@ export default function D1LagnaChartClient() {
               [`${sample.rowNo}`]: {
                 label: sample.title,
                 title: sample.title,
-                description: sample.summary,
+                description: buildExtraSampleShareDescription(sample.summary),
                 image: D1_SHARE_IMAGE,
                 url: D1_PAGE_URL,
                 copy: `${sample.title}: ${D1_PAGE_URL}`,
