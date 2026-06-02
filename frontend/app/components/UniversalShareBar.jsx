@@ -27,6 +27,7 @@ const sharePlatforms = [
     label: "LinkedIn",
     color: "#0a66c2",
     icon: "linkedin",
+    buildUrl: ({ url, title }) =>
       `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
   },
   {
