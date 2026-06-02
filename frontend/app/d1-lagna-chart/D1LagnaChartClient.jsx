@@ -33,6 +33,7 @@ const SHORT_PLANETS = {
 const DEFAULT_D1 = {
   ascSign: 0,
   title: "Sample D1 (Lagna) - Aries Lagna",
+  chartTheme: { type: "solid", color: "#fee2e2" },
   placements: [
     { name: "Sun", sign: 0 },
     { name: "Moon", sign: 1 },
@@ -45,6 +46,218 @@ const DEFAULT_D1 = {
     { name: "Ketu", sign: 8 },
   ],
 };
+
+const EXTRA_LAGNA_SAMPLES = [
+  {
+    rowNo: 3,
+    ascSign: 1,
+    title: "Sample D1 (Lagna) - Taurus Rising",
+    chartTheme: { type: "solid", color: "#e0f2fe" },
+    summary:
+      "Moon in Taurus Lagna is exalted, so this sample can show emotional steadiness, better public warmth, and a calming presence in relationships.",
+    placements: [
+      { name: "Sun", sign: 2 },
+      { name: "Moon", sign: 1 },
+      { name: "Mars", sign: 3 },
+      { name: "Mercury", sign: 4 },
+      { name: "Jupiter", sign: 10 },
+      { name: "Venus", sign: 0 },
+      { name: "Saturn", sign: 9 },
+      { name: "Rahu", sign: 5 },
+      { name: "Ketu", sign: 11 },
+    ],
+  },
+  {
+    rowNo: 4,
+    ascSign: 2,
+    title: "Sample D1 (Lagna) - Gemini Rising",
+    chartTheme: { type: "multi" },
+    summary:
+      "Rahu in Gemini Lagna can make the native bold, curious, and strategy-focused, often giving unconventional thinking in communication and relationship choices.",
+    placements: [
+      { name: "Sun", sign: 0 },
+      { name: "Moon", sign: 4 },
+      { name: "Mars", sign: 6 },
+      { name: "Mercury", sign: 2 },
+      { name: "Jupiter", sign: 8 },
+      { name: "Venus", sign: 1 },
+      { name: "Saturn", sign: 10 },
+      { name: "Rahu", sign: 2 },
+      { name: "Ketu", sign: 8 },
+    ],
+  },
+  {
+    rowNo: 5,
+    ascSign: 3,
+    title: "Sample D1 (Lagna) - Cancer Rising",
+    chartTheme: { type: "solid", color: "#f1f5f9" },
+    summary:
+      "Jupiter in Cancer Lagna is exalted and protective, supporting wisdom, family values, and a more generous approach to commitment.",
+    placements: [
+      { name: "Sun", sign: 11 },
+      { name: "Moon", sign: 3 },
+      { name: "Mars", sign: 5 },
+      { name: "Mercury", sign: 2 },
+      { name: "Jupiter", sign: 3 },
+      { name: "Venus", sign: 6 },
+      { name: "Saturn", sign: 9 },
+      { name: "Rahu", sign: 10 },
+      { name: "Ketu", sign: 4 },
+    ],
+  },
+  {
+    rowNo: 6,
+    ascSign: 4,
+    title: "Sample D1 (Lagna) - Leo Rising (Simha)",
+    chartTheme: { type: "warm" },
+    summary:
+      "No graha is exalted in Leo, but Sun in own sign in Lagna can still give confidence, visibility, and leadership in marriage decisions.",
+    placements: [
+      { name: "Sun", sign: 4 },
+      { name: "Moon", sign: 1 },
+      { name: "Mars", sign: 0 },
+      { name: "Mercury", sign: 5 },
+      { name: "Jupiter", sign: 7 },
+      { name: "Venus", sign: 2 },
+      { name: "Saturn", sign: 10 },
+      { name: "Rahu", sign: 11 },
+      { name: "Ketu", sign: 5 },
+    ],
+  },
+  {
+    rowNo: 7,
+    ascSign: 5,
+    title: "Sample D1 (Lagna) - Virgo Rising",
+    chartTheme: { type: "solid", color: "#dcfce7" },
+    summary:
+      "Mercury in Virgo Lagna is very strong, often giving analysis power, practical judgment, and clearer partner-selection logic.",
+    placements: [
+      { name: "Sun", sign: 3 },
+      { name: "Moon", sign: 8 },
+      { name: "Mars", sign: 1 },
+      { name: "Mercury", sign: 5 },
+      { name: "Jupiter", sign: 9 },
+      { name: "Venus", sign: 6 },
+      { name: "Saturn", sign: 4 },
+      { name: "Rahu", sign: 2 },
+      { name: "Ketu", sign: 8 },
+    ],
+  },
+  {
+    rowNo: 8,
+    ascSign: 6,
+    title: "Sample D1 (Lagna) - Libra Rising",
+    chartTheme: { type: "solid", color: "#dbeafe" },
+    summary:
+      "Venus in Libra Lagna can improve charm, social grace, and balance in long-term partnership expectations.",
+    placements: [
+      { name: "Sun", sign: 11 },
+      { name: "Moon", sign: 3 },
+      { name: "Mars", sign: 5 },
+      { name: "Mercury", sign: 7 },
+      { name: "Jupiter", sign: 2 },
+      { name: "Venus", sign: 6 },
+      { name: "Saturn", sign: 6 },
+      { name: "Rahu", sign: 0 },
+      { name: "Ketu", sign: 6 },
+    ],
+  },
+  {
+    rowNo: 9,
+    ascSign: 7,
+    title: "Sample D1 (Lagna) - Scorpio Rising",
+    chartTheme: { type: "solid", color: "#ffe4e6" },
+    summary:
+      "Mars in Scorpio Lagna gives intensity and resilience, which can help in handling deep emotional phases in relationships.",
+    placements: [
+      { name: "Sun", sign: 1 },
+      { name: "Moon", sign: 4 },
+      { name: "Mars", sign: 7 },
+      { name: "Mercury", sign: 10 },
+      { name: "Jupiter", sign: 3 },
+      { name: "Venus", sign: 8 },
+      { name: "Saturn", sign: 11 },
+      { name: "Rahu", sign: 5 },
+      { name: "Ketu", sign: 11 },
+    ],
+  },
+  {
+    rowNo: 10,
+    ascSign: 8,
+    title: "Sample D1 (Lagna) - Sagittarius Rising",
+    chartTheme: { type: "solid", color: "#fef9c3" },
+    summary:
+      "Jupiter in Sagittarius Lagna supports ethics, faith, and long-view thinking, useful for stable marriage planning.",
+    placements: [
+      { name: "Sun", sign: 2 },
+      { name: "Moon", sign: 6 },
+      { name: "Mars", sign: 9 },
+      { name: "Mercury", sign: 7 },
+      { name: "Jupiter", sign: 8 },
+      { name: "Venus", sign: 4 },
+      { name: "Saturn", sign: 1 },
+      { name: "Rahu", sign: 10 },
+      { name: "Ketu", sign: 8 },
+    ],
+  },
+  {
+    rowNo: 11,
+    ascSign: 9,
+    title: "Sample D1 (Lagna) - Capricorn Rising",
+    chartTheme: { type: "solid", color: "#dbeafe" },
+    summary:
+      "Saturn in Capricorn Lagna can produce discipline and patience, helping the native build relationships on realistic foundations.",
+    placements: [
+      { name: "Sun", sign: 5 },
+      { name: "Moon", sign: 0 },
+      { name: "Mars", sign: 9 },
+      { name: "Mercury", sign: 10 },
+      { name: "Jupiter", sign: 11 },
+      { name: "Venus", sign: 8 },
+      { name: "Saturn", sign: 9 },
+      { name: "Rahu", sign: 2 },
+      { name: "Ketu", sign: 8 },
+    ],
+  },
+  {
+    rowNo: 12,
+    ascSign: 10,
+    title: "Sample D1 (Lagna) - Aquarius Rising",
+    chartTheme: { type: "solid", color: "#93c5fd" },
+    summary:
+      "Saturn in Aquarius Lagna can make thinking future-oriented and principle-driven, often favoring mature relationship decisions.",
+    placements: [
+      { name: "Sun", sign: 4 },
+      { name: "Moon", sign: 9 },
+      { name: "Mars", sign: 1 },
+      { name: "Mercury", sign: 11 },
+      { name: "Jupiter", sign: 2 },
+      { name: "Venus", sign: 6 },
+      { name: "Saturn", sign: 10 },
+      { name: "Rahu", sign: 3 },
+      { name: "Ketu", sign: 9 },
+    ],
+  },
+  {
+    rowNo: 13,
+    ascSign: 11,
+    title: "Sample D1 (Lagna) - Pisces Rising",
+    chartTheme: { type: "solid", color: "#fef9c3" },
+    summary:
+      "With Venus in Pisces (exaltation), this sample can show romantic depth, empathy, and idealism, but boundaries should stay clear.",
+    placements: [
+      { name: "Sun", sign: 0 },
+      { name: "Moon", sign: 4 },
+      { name: "Mars", sign: 6 },
+      { name: "Mercury", sign: 10 },
+      { name: "Jupiter", sign: 11 },
+      { name: "Venus", sign: 11 },
+      { name: "Saturn", sign: 8 },
+      { name: "Rahu", sign: 2 },
+      { name: "Ketu", sign: 8 },
+    ],
+  },
+];
 
 function normalizeDeg(value) {
   const out = value % 360;
@@ -488,8 +701,16 @@ function getMoonSignName(placements) {
   return SIGNS[moonPlacement.sign] || null;
 }
 
-function DiamondChart({ title, ascSign, placements, numberMode = "house" }) {
+function DiamondChart({ title, ascSign, placements, numberMode = "house", chartTheme = { type: "solid", color: "#ffffff" } }) {
   const houseMap = useMemo(() => buildHousePlanetMap(ascSign, placements), [ascSign, placements]);
+  const gradientId = useMemo(
+    () => `lagna-chart-grad-${ascSign}-${String(title || "chart").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    [ascSign, title]
+  );
+  const chartFill =
+    chartTheme?.type === "multi" || chartTheme?.type === "warm"
+      ? `url(#${gradientId})`
+      : chartTheme?.color || "#ffffff";
   const houseLayout = {
     1: { x: 160, y: 88 },
     2: { x: 86, y: 28 },
@@ -542,11 +763,32 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house" }) {
           border: "2px solid #111111",
           borderRadius: 6,
           overflow: "hidden",
-          background: "#ffffff",
+          background: chartTheme?.color || "#ffffff",
         }}
       >
         <svg viewBox="0 0 320 320" width="100%" height="100%" role="img" aria-label="D1 Lagna chart">
-          <rect x="10" y="10" width="300" height="300" fill="#ffffff" stroke="#111111" strokeWidth="2" />
+          {(chartTheme?.type === "multi" || chartTheme?.type === "warm") ? (
+            <defs>
+              <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+                {chartTheme?.type === "multi" ? (
+                  <>
+                    <stop offset="0%" stopColor="#fde68a" />
+                    <stop offset="33%" stopColor="#bfdbfe" />
+                    <stop offset="66%" stopColor="#fecaca" />
+                    <stop offset="100%" stopColor="#dcfce7" />
+                  </>
+                ) : (
+                  <>
+                    <stop offset="0%" stopColor="#fee2e2" />
+                    <stop offset="55%" stopColor="#fef3c7" />
+                    <stop offset="100%" stopColor="#fed7aa" />
+                  </>
+                )}
+              </linearGradient>
+            </defs>
+          ) : null}
+
+          <rect x="10" y="10" width="300" height="300" fill={chartFill} stroke="#111111" strokeWidth="2" />
 
           <line x1="10" y1="10" x2="310" y2="310" stroke="#111111" strokeWidth="2" />
           <line x1="310" y1="10" x2="10" y2="310" stroke="#111111" strokeWidth="2" />
@@ -964,7 +1206,14 @@ export default function D1LagnaChartClient() {
         leftColWidth={360}
         minHeight={380}
         label="D1 (LAGNA) SAMPLE"
-        leftContent={<DiamondChart title={DEFAULT_D1.title} ascSign={DEFAULT_D1.ascSign} placements={DEFAULT_D1.placements} />}
+        leftContent={
+          <DiamondChart
+            title={DEFAULT_D1.title}
+            ascSign={DEFAULT_D1.ascSign}
+            placements={DEFAULT_D1.placements}
+            chartTheme={DEFAULT_D1.chartTheme}
+          />
+        }
       >
         <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
           Read the basic D1 (Lagna) structure first
@@ -1382,6 +1631,33 @@ export default function D1LagnaChartClient() {
           Back to Marriage Reading Flow
         </a>
       </HomeRow>
+
+      {EXTRA_LAGNA_SAMPLES.map((sample) => (
+        <HomeRow
+          key={sample.title}
+          leftColWidth={360}
+          minHeight={360}
+          label={`ROW ${sample.rowNo} SAMPLE`}
+          leftContent={
+            <DiamondChart
+              title={sample.title}
+              ascSign={sample.ascSign}
+              placements={sample.placements}
+              chartTheme={sample.chartTheme}
+            />
+          }
+        >
+          <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.2 }}>
+            {sample.title}
+          </h2>
+          <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+            {sample.summary}
+          </p>
+          <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
+            Use this as a learning sample only. For real prediction, always read D1 with D9, dasha, and current transits.
+          </p>
+        </HomeRow>
+      ))}
     </div>
   );
 }
