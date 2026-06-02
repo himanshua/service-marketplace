@@ -72,6 +72,7 @@ export default function Page12Client() {
             }}
           >
             <UniversalShareBar
+                mode="inline"
             shareChoices={shareChoices}
             shareImages={shareImages}
             shareBaseUrl={shareBaseUrl}

@@ -69,6 +69,7 @@ export default function Page14Client() {
             }}
           >
             <UniversalShareBar
+                mode="inline"
               shareChoices={shareChoices}
               shareImages={shareImages}
               shareBaseUrl={shareBaseUrl}

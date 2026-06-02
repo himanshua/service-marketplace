@@ -1,4 +1,5 @@
 import { HomeRow } from "../components/HomeRow";
+import UniversalShareBar from "../components/UniversalShareBar";
 
 export const metadata = {
   title: "D9 (Navamsa) Chart Meaning | Marriage Strength & Maturity",
@@ -10,6 +11,19 @@ export const metadata = {
 };
 
 export default function D9NavamsaChartPage() {
+  const shareUrl = "https://aheadterra.com/d9-navamsa-chart";
+  const shareChoices = ["d9-page"];
+  const shareImages = {
+    "d9-page": {
+      label: "D9 (Navamsa) Chart",
+      title: "D9 (Navamsa) Chart Meaning",
+      description: "Marriage depth and reality in Vedic astrology.",
+      image: "/images/Himanshu-Tiwari1.jpg",
+      url: shareUrl,
+      copy: `D9 (Navamsa) Chart Meaning: ${shareUrl}`,
+    },
+  };
+
   return (
     <main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%)" }}>
       <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
@@ -36,6 +50,7 @@ export default function D9NavamsaChartPage() {
             minHeight={220}
             leftContent={<strong style={{ color: "#0f766e" }}>D9 / Navamsa Chart</strong>}
           >
+            <UniversalShareBar mode="inline" shareChoices={shareChoices} shareImages={shareImages} shareBaseUrl={shareUrl} />
             <p style={{ margin: "0 0 8px", color: "#1f2937", fontSize: 14, lineHeight: 1.6 }}>
               D9 (Navamsa) is the key divisional chart for marriage quality, emotional maturity,
               and long-term relationship strength. It reveals how partnership karma unfolds over time.

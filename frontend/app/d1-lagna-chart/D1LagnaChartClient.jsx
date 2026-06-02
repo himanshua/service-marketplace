@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { HomeRow } from "../components/HomeRow";
+import UniversalShareBar from "../components/UniversalShareBar";
 
 const SIGNS = [
   "Aries",
@@ -46,6 +47,22 @@ const DEFAULT_D1 = {
     { name: "Ketu", sign: 8 },
   ],
 };
+
+const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
+const D1_PAGE_SHARE_KEY = "d1-lagna-page";
+
+function buildPageShareImages(title, description) {
+  return {
+    [D1_PAGE_SHARE_KEY]: {
+      label: title,
+      title,
+      description,
+      image: "/images/Himanshu-Tiwari1.jpg",
+      url: D1_PAGE_URL,
+      copy: `${title}: ${D1_PAGE_URL}`,
+    },
+  };
+}
 
 const EXTRA_LAGNA_SAMPLES = [
   {
@@ -1215,6 +1232,12 @@ export default function D1LagnaChartClient() {
           />
         }
       >
+        <UniversalShareBar
+          mode="inline"
+          shareChoices={[D1_PAGE_SHARE_KEY]}
+          shareImages={buildPageShareImages("D1 (Lagna) Sample Chart", "Sample Aries lagna chart with Moon interpretation and marriage context.")}
+          shareBaseUrl={D1_PAGE_URL}
+        />
         <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
           Read the basic D1 (Lagna) structure first
         </h2>
@@ -1492,6 +1515,12 @@ export default function D1LagnaChartClient() {
             />
           }
         >
+          <UniversalShareBar
+            mode="inline"
+            shareChoices={[D1_PAGE_SHARE_KEY]}
+            shareImages={buildPageShareImages("Your Generated D1 Chart", "Generated sidereal D1 chart with ascendant-first numbering.")}
+            shareBaseUrl={D1_PAGE_URL}
+          />
           <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
             Generated Chart (separate from sample)
           </h2>
@@ -1648,6 +1677,21 @@ export default function D1LagnaChartClient() {
             />
           }
         >
+          <UniversalShareBar
+            mode="inline"
+            shareChoices={[`${sample.rowNo}`]}
+            shareImages={{
+              [`${sample.rowNo}`]: {
+                label: sample.title,
+                title: sample.title,
+                description: sample.summary,
+                image: "/images/Himanshu-Tiwari1.jpg",
+                url: D1_PAGE_URL,
+                copy: `${sample.title}: ${D1_PAGE_URL}`,
+              },
+            }}
+            shareBaseUrl={D1_PAGE_URL}
+          />
           <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.2 }}>
             {sample.title}
           </h2>

@@ -74,6 +74,7 @@ export default function Page11Client() {
             }}
           >
             <UniversalShareBar shareChoices={pageShareChoices} shareImages={pageShareImages} shareBaseUrl={sharePageUrl} />
+              <UniversalShareBar mode="inline" shareChoices={pageShareChoices} shareImages={pageShareImages} shareBaseUrl={sharePageUrl} />
             <h1>Second House (Dhana) in Astrology: Kutumbha-Bhava / कुटुम्भ-भाव</h1>
             <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
               The Second House is about धन (wealth), कुटुम्ब (family), and वाणी (speech). It reveals savings, lineage, values, face/voice,

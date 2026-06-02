@@ -9,6 +9,13 @@ const SHARE_SLUG_ORIGIN = "https://aheadterra.com";
 // Add X (Twitter) and Instagram to platforms
 const sharePlatforms = [
   {
+    key: "instagram",
+    label: "Instagram",
+    color: "#e1306c",
+    icon: "instagram",
+    buildUrl: ({ url }) => `https://www.instagram.com/?url=${encodeURIComponent(url)}`,
+  },
+  {
     key: "facebook",
     label: "Facebook",
     color: "#1877f2",
@@ -22,12 +29,29 @@ const sharePlatforms = [
     color: "#0a66c2",
     icon: "linkedin",
     buildUrl: ({ url, title }) =>
+  instagram: (
+    <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+      <defs>
+        <radialGradient id="ig-grad" cx="0.2" cy="0.2" r="1">
+          <stop offset="0%" stopColor="#feda75" />
+          <stop offset="35%" stopColor="#fa7e1e" />
+          <stop offset="65%" stopColor="#d62976" />
+          <stop offset="100%" stopColor="#962fbf" />
+        </radialGradient>
+      </defs>
+      <circle cx="16" cy="16" r="16" fill="url(#ig-grad)" />
+      <rect x="9" y="9" width="14" height="14" rx="4" fill="none" stroke="#fff" strokeWidth="2" />
+      <circle cx="16" cy="16" r="4" fill="none" stroke="#fff" strokeWidth="2" />
+      <circle cx="21" cy="11" r="1.3" fill="#fff" />
+    </svg>
+  ),
       `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
   },
   {
     key: "whatsapp",
     label: "WhatsApp",
     color: "#25d366",
+  mode = "floating",
     icon: "whatsapp",
     buildUrl: ({ url, title }) =>
       `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} ${url}`)}`,
@@ -595,6 +619,9 @@ export default function UniversalShareBar({
   const [portalEl, setPortalEl] = useState(null);
 
   useEffect(() => {
+    if (mode === "inline") {
+      return undefined;
+    }
     const el = document.createElement("div");
     el.setAttribute("data-universal-share-root", "");
 
@@ -616,10 +643,10 @@ export default function UniversalShareBar({
     return () => {
       if (el.parentNode) el.parentNode.removeChild(el);
     };
-  }, []);
+  }, [mode]);
 
   const content = (
-    <div style={styles.wrapper}>
+    <div style={mode === "inline" ? styles.inlineWrapper : styles.wrapper}>
       {isCollapsed ? (
         <button
           type="button"
@@ -778,6 +805,10 @@ export default function UniversalShareBar({
     </div>
   );
 
+  if (mode === "inline") {
+    return content;
+  }
+
   if (portalEl) {
     return createPortal(content, portalEl);
   }
@@ -797,6 +828,15 @@ const styles = {
     pointerEvents: "auto",
     zIndex: 1250,
   },
+  inlineWrapper: {
+    position: "relative",
+    display: "inline-flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 6,
+    pointerEvents: "auto",
+    zIndex: 1,
+  },
   iconRow: { display: "flex", flexDirection: "column", gap: 6, justifyContent: "center", alignItems: "center" },
   hideRailBtn: {
     border: "1px solid #cbd5e1",
@@ -812,8 +852,8 @@ const styles = {
     border: "1px solid #cbd5e1",
     background: "#0f172a",
     color: "#ffffff",
-    borderRadius: "999px 0 0 999px",
-    padding: "8px 12px",
+    borderRadius: 999,
+    padding: "7px 12px",
     fontSize: 12,
     fontWeight: 700,
     cursor: "pointer",
