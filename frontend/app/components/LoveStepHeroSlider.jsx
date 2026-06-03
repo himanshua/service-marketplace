@@ -23,6 +23,11 @@ const LOVE_STEP_SLIDES = [
     alt: "Relationship vision visual four",
     caption: "New Beginning",
   },
+  {
+    src: "/images/boy2.png",
+    alt: "Relationship vision visual five",
+    caption: "Deep Connection",
+  },
 ];
 
 export default function LoveStepHeroSlider() {
