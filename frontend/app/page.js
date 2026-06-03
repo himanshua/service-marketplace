@@ -1470,18 +1470,148 @@ export default async function Home({ searchParams }) {
                 Ask a quick question first
               </a>
             </div>
-            <h1
-              style={{
-                margin: "0 0 8px",
-                fontSize: "clamp(24px, 3vw, 38px)",
-                lineHeight: 1.2,
-                letterSpacing: -0.6,
-                color: HOME_THEME.textStrong,
-                fontWeight: 800,
-              }}
-            >
-              Ex, Soulmate, or New Love: Know Your Next Love Step
-            </h1>
+            <div style={{ position: "relative", margin: "0 0 8px", padding: "4px 0" }}>
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  inset: "-8px -8px -12px",
+                  pointerEvents: "none",
+                  zIndex: 0,
+                  opacity: 0.95,
+                }}
+              >
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: "10px",
+                    borderRadius: 18,
+                    overflow: "hidden",
+                    border: "1px solid #dbeafe",
+                    background: "#111827",
+                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4)",
+                  }}
+                >
+                  <img
+                    src="/images/Girl.png"
+                    alt="Relationship vision visual one"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      objectPosition: "center center",
+                      animation: "atHeroSwapA 40s ease-in-out infinite",
+                    }}
+                  />
+                  <img
+                    src="/images/Boy.png"
+                    alt="Relationship vision visual two"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      objectPosition: "center center",
+                      animation: "atHeroSwapB 40s ease-in-out infinite",
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(180deg, rgba(15,23,42,0.34) 0%, rgba(15,23,42,0.1) 25%, rgba(15,23,42,0.08) 70%, rgba(15,23,42,0.34) 100%)",
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: 8,
+                      left: 8,
+                      right: 8,
+                      padding: "8px 10px",
+                      borderRadius: 999,
+                      background: "rgba(15, 23, 42, 0.62)",
+                      color: "#f8fafc",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      letterSpacing: 0.2,
+                      textAlign: "center",
+                      backdropFilter: "blur(2px)",
+                      border: "1px solid rgba(191, 219, 254, 0.35)",
+                    }}
+                  >
+                    Rotates Every 20 Seconds: Girl / Boy Relationship Scenario
+                  </div>
+
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: "50%",
+                      bottom: 10,
+                      transform: "translateX(-50%)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      width: "min(95%, 680px)",
+                      padding: "8px 12px",
+                      borderRadius: 999,
+                      border: "1px solid #bfdbfe",
+                      background: "rgba(255, 255, 255, 0.9)",
+                      boxShadow: "0 4px 14px rgba(15, 23, 42, 0.16)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <img src="/images/default-avatar0.png" alt="You" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }} />
+                    <div style={{ whiteSpace: "nowrap", color: "#0f172a", fontSize: 11, fontWeight: 800, lineHeight: 1, animation: "atHeroTicker 20s linear infinite" }}>
+                      Past Love • New Attraction • Soulmate Potential • BPHS + D1/D9 Compatibility Guidance
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <h1
+                style={{
+                  margin: "0",
+                  fontSize: "clamp(24px, 3vw, 38px)",
+                  lineHeight: 1.2,
+                  letterSpacing: -0.6,
+                  color: HOME_THEME.textStrong,
+                  fontWeight: 800,
+                  position: "relative",
+                  zIndex: 1,
+                  textShadow: "0 2px 0 rgba(255,255,255,0.9)",
+                }}
+              >
+                Ex, Soulmate, or New Love: Know Your Next Love Step
+              </h1>
+              <style>{`
+                @keyframes atHeroSwapA {
+                  0%, 46% { opacity: 1; }
+                  50%, 96% { opacity: 0; }
+                  100% { opacity: 1; }
+                }
+                @keyframes atHeroSwapB {
+                  0%, 46% { opacity: 0; }
+                  50%, 96% { opacity: 1; }
+                  100% { opacity: 0; }
+                }
+                @keyframes atHeroTicker {
+                  0% { transform: translateX(6%); }
+                  100% { transform: translateX(-68%); }
+                }
+                @media (max-width: 760px) {
+                  @keyframes atHeroTicker {
+                    0% { transform: translateX(10%); }
+                    100% { transform: translateX(-82%); }
+                  }
+                }
+              `}</style>
+            </div>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
               Vedic marriage and relationship guidance for serious relationship decisions, ex clarity, and your next love step. 15+ years,
               5,000+ chart readings,
