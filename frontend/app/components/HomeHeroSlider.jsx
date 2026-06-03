@@ -173,18 +173,18 @@ export default function HomeHeroSlider() {
         aria-label="Slider controls"
         style={{
           position: "absolute",
-           left: 12,
+          left: 12,
           bottom: 12,
           zIndex: 5,
           display: "flex",
           gap: 8,
-           padding: "8px",
-           borderRadius: 16,
+          padding: 8,
+          borderRadius: 16,
           background: "rgba(255, 255, 255, 0.92)",
           border: "1px solid #dbe1ea",
           backdropFilter: "blur(4px)",
-           maxWidth: "calc(100% - 24px)",
-           overflowX: "auto",
+          maxWidth: "calc(100% - 24px)",
+          overflowX: "auto",
         }}
       >
         {HERO_SLIDES.map((slide, index) => {
@@ -192,21 +192,30 @@ export default function HomeHeroSlider() {
 
           return (
             <button
-              key={`${slide.src}-dot`}
+              key={`${slide.src}-thumb`}
               type="button"
               onClick={() => setActiveIndex(index)}
               aria-label={`Show slide ${index + 1}: ${slide.caption}`}
               aria-pressed={isActive}
               style={{
-                width: 9,
-                height: 9,
-                borderRadius: "50%",
-                border: "none",
+                flex: "0 0 auto",
+                width: 56,
+                height: 56,
+                padding: 0,
+                borderRadius: 12,
+                border: isActive ? "2px solid #0f9d58" : "1px solid #d1d5db",
                 cursor: "pointer",
-                background: isActive ? "#0f9d58" : "#cbd5e1",
-                boxShadow: isActive ? "0 0 0 2px rgba(15, 157, 88, 0.18)" : "none",
+                background: "#fff",
+                boxShadow: isActive ? "0 0 0 3px rgba(15, 157, 88, 0.14)" : "0 1px 2px rgba(15, 23, 42, 0.08)",
+                overflow: "hidden",
               }}
-            />
+            >
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            </button>
           );
         })}
       </div>
@@ -216,23 +225,15 @@ export default function HomeHeroSlider() {
 
 function arrowButtonStyle(side) {
   return {
-                flex: "0 0 auto",
-                width: 56,
-                height: 56,
-                padding: 0,
-                borderRadius: 12,
-                border: isActive ? "2px solid #0f9d58" : "1px solid #d1d5db",
+    position: "absolute",
+    top: "50%",
+    [side]: 10,
+    zIndex: 5,
     transform: "translateY(-50%)",
-                background: "#fff",
-                boxShadow: isActive ? "0 0 0 3px rgba(15, 157, 88, 0.14)" : "0 1px 2px rgba(15, 23, 42, 0.08)",
-                overflow: "hidden",
+    width: 34,
+    height: 34,
     borderRadius: "50%",
     border: "1px solid #dbe1ea",
-              <img
-                src={slide.src}
-                alt={slide.alt}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
     background: "rgba(255, 255, 255, 0.94)",
     color: "#111827",
     cursor: "pointer",
