@@ -1,14 +1,17 @@
 import D1LagnaChartClient from "./D1LagnaChartClient";
 
 export const metadata = {
-  title: "D1 Lagna Chart Calculator and Meaning",
+  title: "D1 Lagna Chart Calculator (Vedic Astrology): Ascendant, Moon and House Meanings",
   description:
-    "Use this D1 Lagna chart calculator to understand ascendant, Moon placement, houses, and marriage context in Vedic astrology.",
+    "Generate your D1 Lagna chart and learn ascendant, Moon house, sign placement, and marriage indicators in Vedic astrology with practical sample interpretations.",
   keywords: [
     "D1 Lagna chart",
     "D1 chart calculator",
+    "Lagna calculator",
+    "D1 birth chart calculator",
     "Vedic astrology D1",
     "Lagna chart meaning",
+    "ascendant chart",
     "Moon house meaning",
     "marriage astrology",
     "birth chart Vedic",
@@ -17,11 +20,13 @@ export const metadata = {
     canonical: "/d1-lagna-chart",
   },
   openGraph: {
-    title: "D1 Lagna Chart Calculator and Meaning",
+    title: "D1 Lagna Chart Calculator (Vedic Astrology): Ascendant, Moon and House Meanings",
     description:
-      "Understand your D1 chart with ascendant-first house mapping, Moon interpretation, and marriage-focused Vedic astrology guidance.",
+      "Understand your D1 chart using ascendant-first house mapping, Moon interpretation, and marriage-focused Vedic astrology guidance.",
     url: "/d1-lagna-chart",
     type: "article",
+    siteName: "AheadTerra",
+    locale: "en_IN",
     images: [
       {
         url: "/images/charts/d1-aries-lagna-sample-share.svg",
@@ -33,9 +38,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "D1 Lagna Chart Calculator and Meaning",
+    title: "D1 Lagna Chart Calculator (Vedic Astrology)",
     description:
-      "Generate and read your D1 Lagna chart for ascendant, Moon house, and marriage context in Vedic astrology.",
+      "Generate and read your D1 Lagna chart for ascendant, Moon house, sign placement, and marriage context in Vedic astrology.",
     images: ["/images/charts/d1-aries-lagna-sample-share.svg"],
   },
   robots: {
@@ -54,7 +59,7 @@ export const metadata = {
 const d1ChartSchema = {
   "@context": "https://schema.org",
   "@type": "Article",
-  headline: "D1 Lagna Chart Calculator and Meaning",
+  headline: "D1 Lagna Chart Calculator (Vedic Astrology): Ascendant, Moon and House Meanings",
   description:
     "D1 Lagna chart guide and calculator for ascendant, Moon placement, house interpretation, and marriage context in Vedic astrology.",
   inLanguage: "en",

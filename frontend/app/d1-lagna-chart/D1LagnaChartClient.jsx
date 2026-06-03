@@ -52,7 +52,7 @@ const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
 const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
 const D1_PRIMARY_SHARE_SLUG = "d1-lagna-sample-aries";
-const D1_SAMPLE_SHARE_TITLE = "Read the basic D1 (Lagna) structure first";
+const D1_SAMPLE_SHARE_TITLE = "D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning";
 const D1_SAMPLE_SHARE_DESCRIPTION =
   "D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise, and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.\n\n" +
   "House numbers are shown in the standard simple North-Indian template, and each house displays its sign and any graha currently placed there.\n\n" +
@@ -1248,9 +1248,9 @@ export default function D1LagnaChartClient() {
           shareImages={buildPageShareImages(D1_SAMPLE_SHARE_TITLE, D1_SAMPLE_SHARE_DESCRIPTION)}
           shareBaseUrl={D1_PAGE_URL}
         />
-        <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
-          Read the basic D1 (Lagna) structure first
-        </h2>
+        <h1 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 28, lineHeight: 1.2 }}>
+          D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning
+        </h1>
         <div style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
           <p style={{ margin: "0 0 8px" }}>
             The ascendant (Lagna) is very important because it is the sign rising in the east at birth.
