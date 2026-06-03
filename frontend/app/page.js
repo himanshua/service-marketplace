@@ -737,8 +737,7 @@ export default async function Home({ searchParams }) {
   const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
-  const primaryMarriageCtaText =
-    ctaVariant === "B" ? "Secure Compatibility Blueprint ($51)" : "Find Your Marriage Window ($51)";
+  const primaryMarriageCtaText = "Find Your Marriage Window ($51)";
 
   const offerCatalog = [
     {
@@ -1493,9 +1492,9 @@ export default async function Home({ searchParams }) {
               {" / "}
               <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
               {" specialized analysis, "}
-              <a href="https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)" style={{ color: "#1d4ed8", fontWeight: 700 }}>Brihat Parashara Hora Shastra (BPHS)</a>
+              <a href="https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)" style={{ color: "#1d4ed8", fontWeight: 700 }}>Brihat Parashara Hora Shastra (BPHS)</a>
               {" based guidance, and "}
-              <a href="https://aheadterra.com/Gamini - Jaimini Karak" style={{ color: "#1d4ed8", fontWeight: 700 }}>Gamini - Jaimini Karak</a>
+              <a href="https://aheadterra.com/Gamini%20-%20Jaimini%20Karak" style={{ color: "#1d4ed8", fontWeight: 700 }}>Gamini - Jaimini Karak</a>
               {" insight."}
             </p>
 
