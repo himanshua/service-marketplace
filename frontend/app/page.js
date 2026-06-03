@@ -1470,28 +1470,20 @@ export default async function Home({ searchParams }) {
                 Ask a quick question first
               </a>
             </div>
-            <div style={{ position: "relative", margin: "0 0 8px", padding: "4px 0" }}>
+            <div style={{ position: "relative", margin: "0 0 10px", padding: "2px 0" }}>
               <div
                 aria-hidden="true"
                 style={{
-                  position: "absolute",
-                  inset: "-8px -8px -12px",
-                  pointerEvents: "none",
-                  zIndex: 0,
-                  opacity: 0.95,
+                  position: "relative",
+                  height: "clamp(260px, 40vw, 420px)",
+                  borderRadius: 18,
+                  overflow: "hidden",
+                  border: "1px solid #dbeafe",
+                  background: "#111827",
+                  boxShadow: "0 10px 24px rgba(15, 23, 42, 0.22)",
+                  margin: "0 0 12px",
                 }}
               >
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: "10px",
-                    borderRadius: 18,
-                    overflow: "hidden",
-                    border: "1px solid #dbeafe",
-                    background: "#111827",
-                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4)",
-                  }}
-                >
                   <img
                     src="/images/Girl.png"
                     alt="Relationship vision visual one"
@@ -1502,7 +1494,7 @@ export default async function Home({ searchParams }) {
                       height: "100%",
                       objectFit: "cover",
                       objectPosition: "center center",
-                      animation: "atHeroSwapA 40s ease-in-out infinite",
+                      animation: "atHeroSwapA 40s linear infinite",
                     }}
                   />
                   <img
@@ -1515,7 +1507,7 @@ export default async function Home({ searchParams }) {
                       height: "100%",
                       objectFit: "cover",
                       objectPosition: "center center",
-                      animation: "atHeroSwapB 40s ease-in-out infinite",
+                      animation: "atHeroSwapB 40s linear infinite",
                     }}
                   />
 
@@ -1531,14 +1523,14 @@ export default async function Home({ searchParams }) {
                   <div
                     style={{
                       position: "absolute",
-                      top: 8,
+                      top: 10,
                       left: 8,
                       right: 8,
-                      padding: "8px 10px",
+                      padding: "7px 10px",
                       borderRadius: 999,
                       background: "rgba(15, 23, 42, 0.62)",
                       color: "#f8fafc",
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: 800,
                       letterSpacing: 0.2,
                       textAlign: "center",
@@ -1553,13 +1545,13 @@ export default async function Home({ searchParams }) {
                     style={{
                       position: "absolute",
                       left: "50%",
-                      bottom: 10,
+                      bottom: 8,
                       transform: "translateX(-50%)",
                       display: "flex",
                       alignItems: "center",
                       gap: 8,
-                      width: "min(95%, 680px)",
-                      padding: "8px 12px",
+                      width: "min(96%, 760px)",
+                      padding: "7px 12px",
                       borderRadius: 999,
                       border: "1px solid #bfdbfe",
                       background: "rgba(255, 255, 255, 0.9)",
@@ -1572,7 +1564,6 @@ export default async function Home({ searchParams }) {
                       Past Love • New Attraction • Soulmate Potential • BPHS + D1/D9 Compatibility Guidance
                     </div>
                   </div>
-                </div>
               </div>
               <h1
                 style={{
@@ -1591,13 +1582,13 @@ export default async function Home({ searchParams }) {
               </h1>
               <style>{`
                 @keyframes atHeroSwapA {
-                  0%, 46% { opacity: 1; }
-                  50%, 96% { opacity: 0; }
+                  0%, 49% { opacity: 1; }
+                  50%, 99% { opacity: 0; }
                   100% { opacity: 1; }
                 }
                 @keyframes atHeroSwapB {
-                  0%, 46% { opacity: 0; }
-                  50%, 96% { opacity: 1; }
+                  0%, 49% { opacity: 0; }
+                  50%, 99% { opacity: 1; }
                   100% { opacity: 0; }
                 }
                 @keyframes atHeroTicker {
