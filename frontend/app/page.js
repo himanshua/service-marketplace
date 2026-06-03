@@ -1455,7 +1455,7 @@ export default async function Home({ searchParams }) {
               Will You Marry the Right Person? or Wait for another New Year, New Me?
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
-              Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
+              Vedic marriage prediction for users who truly deserve more out of life. 15+ years, 5,000+ chart readings,
               {" "}
               <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
               {" / "}
@@ -1986,7 +1986,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          What Women Say After Their Marriage Reading
+          What Users Say After Their Marriage Reading
         </h2>
 
         <div
@@ -2074,7 +2074,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          Why Women Trust Me With Marriage Decisions
+          Why Users Trust Me With Marriage Decisions
         </h2>
 
         <div
