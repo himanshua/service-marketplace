@@ -24,6 +24,12 @@ const HERO_SLIDES = [
     desktopObjectFit: "contain",
   },
   {
+    src: "/images/girljapan.png",
+    alt: "Girl Japan relationship visual",
+    caption: "Girl Japan",
+    objectPosition: "center center",
+  },
+  {
     src: "/images/wiki/hollywood_vicky_katrina_diwali.jpg",
     alt: "Vicky Kaushal and Katrina Kaif at a Diwali event",
     caption: "Hollywood: Vicky and Katrina",
@@ -72,6 +78,16 @@ export default function HomeHeroSlider() {
   return (
     <div
       aria-label="International celebrity slider"
+      onClick={() => setActiveIndex((current) => (current + 1) % totalSlides)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          setActiveIndex((current) => (current + 1) % totalSlides);
+        }
+      }}
+      title="Click image to switch"
       style={{
         position: "relative",
         width: "100%",
@@ -79,6 +95,7 @@ export default function HomeHeroSlider() {
         height: "100%",
         overflow: "hidden",
         background: "linear-gradient(180deg, #e8f4dc 0%, #dff0d2 100%)",
+        cursor: "pointer",
       }}
     >
       {HERO_SLIDES.map((slide, index) => {
@@ -156,16 +173,18 @@ export default function HomeHeroSlider() {
         aria-label="Slider controls"
         style={{
           position: "absolute",
-          right: 12,
+           left: 12,
           bottom: 12,
           zIndex: 5,
           display: "flex",
           gap: 8,
-          padding: "7px 10px",
-          borderRadius: 999,
+           padding: "8px",
+           borderRadius: 16,
           background: "rgba(255, 255, 255, 0.92)",
           border: "1px solid #dbe1ea",
           backdropFilter: "blur(4px)",
+           maxWidth: "calc(100% - 24px)",
+           overflowX: "auto",
         }}
       >
         {HERO_SLIDES.map((slide, index) => {
@@ -197,15 +216,23 @@ export default function HomeHeroSlider() {
 
 function arrowButtonStyle(side) {
   return {
-    position: "absolute",
-    top: "50%",
-    [side]: 10,
-    zIndex: 5,
+                flex: "0 0 auto",
+                width: 56,
+                height: 56,
+                padding: 0,
+                borderRadius: 12,
+                border: isActive ? "2px solid #0f9d58" : "1px solid #d1d5db",
     transform: "translateY(-50%)",
-    width: 34,
-    height: 34,
+                background: "#fff",
+                boxShadow: isActive ? "0 0 0 3px rgba(15, 157, 88, 0.14)" : "0 1px 2px rgba(15, 23, 42, 0.08)",
+                overflow: "hidden",
     borderRadius: "50%",
     border: "1px solid #dbe1ea",
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
     background: "rgba(255, 255, 255, 0.94)",
     color: "#111827",
     cursor: "pointer",
