@@ -50,6 +50,7 @@ const DEFAULT_D1 = {
 
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
+const D1_SAMPLE_SHARE_URL = "/share/d1-lagna-sample-aries";
 const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
 const D1_PRIMARY_SHARE_SLUG = "d1-lagna-sample-aries";
 const D1_SAMPLE_SHARE_TITLE = "D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning";
@@ -1352,6 +1353,19 @@ export default function D1LagnaChartClient() {
           so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is.
           Comment here or message me to know more.
         </p>
+        <a
+          href={D1_SAMPLE_SHARE_URL}
+          style={{
+            display: "inline-block",
+            margin: "0 0 12px",
+            color: "#1d4ed8",
+            fontSize: 14,
+            fontWeight: 800,
+            textDecoration: "underline",
+          }}
+        >
+          Read more here
+        </a>
         <form onSubmit={handleMoonCommentSubmit} style={{ display: "grid", gap: 10, marginTop: 8 }}>
           <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
             Add your comment

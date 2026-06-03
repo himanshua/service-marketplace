@@ -65,7 +65,7 @@ export const shareItems = {
   },
   "d1-lagna-sample-aries": {
     label: "Sample D1 (Lagna) - Aries Lagna",
-    title: "Read the basic D1 (Lagna) structure first",
+    title: "D1 (Lagna) - Aries Lagna",
     description:
       "D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise, and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.\n\nHouse numbers are shown in the standard simple North-Indian template, and each house displays its sign and any graha currently placed there.\n\nIn this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house, so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is. Comment here or message me to know more.",
     image: "/images/charts/d1-aries-lagna-sample-share.svg",
@@ -73,7 +73,7 @@ export const shareItems = {
     ogWidth: 1200,
     ogHeight: 630,
     slug: "d1-lagna-sample-aries",
-    body: "Sample D1 (Lagna) chart for Aries rising.",
+    body: "Sample D1 (Lagna) chart for Aries rising. Read more here for the dedicated Aries Lagna page.",
   },
   "d1-lagna-sample-2": {
     label: "Sample D1 (Lagna) - Taurus Rising",
