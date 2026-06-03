@@ -85,6 +85,13 @@ export default function GaminiJaiminiKarakPage() {
             <span> / </span>
             <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8" }}>D9 (Navamsa)</a>
           </p>
+          <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
+            For the classical base behind this reading style, also study
+            <a href="https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)" style={{ color: "#1d4ed8", fontWeight: 700, marginLeft: 6 }}>
+              Brihat Parashara Hora Shastra (BPHS)
+            </a>
+            <span>.</span>
+          </p>
 
           <h2 style={{ margin: "18px 0 8px", color: "#0f172a", fontSize: 20, lineHeight: 1.25 }}>
             How Jaimini karak helps

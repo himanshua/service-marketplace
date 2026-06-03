@@ -84,6 +84,13 @@ export default function BrihatParasharaHoraShastraPage() {
 						<span> / </span>
 						<a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8" }}>D9 (Navamsa)</a>
 					</p>
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
+						Also study
+						<a href="https://aheadterra.com/Gamini - Jaimini Karak" style={{ color: "#1d4ed8", fontWeight: 700, marginLeft: 6 }}>
+							Gamini - Jaimini Karak
+						</a>
+						<span> for another marriage-reading layer through karaka logic.</span>
+					</p>
 
 					<h2 style={{ margin: "18px 0 8px", color: "#0f172a", fontSize: 20, lineHeight: 1.25 }}>
 						BPHS framework used
