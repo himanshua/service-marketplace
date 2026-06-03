@@ -1470,6 +1470,21 @@ export default async function Home({ searchParams }) {
                 Ask a quick question first
               </a>
             </div>
+            <h1
+              style={{
+                margin: "0 0 12px",
+                fontSize: "clamp(24px, 3vw, 38px)",
+                lineHeight: 1.2,
+                letterSpacing: -0.6,
+                color: HOME_THEME.textStrong,
+                fontWeight: 800,
+                position: "relative",
+                zIndex: 1,
+                textShadow: "0 2px 0 rgba(255,255,255,0.9)",
+              }}
+            >
+              Ex, Soulmate, or New Love: Know Your Next Love Step
+            </h1>
             <div style={{ position: "relative", margin: "0 0 10px", padding: "2px 0" }}>
               <div
                 aria-hidden="true"
@@ -1544,21 +1559,6 @@ export default async function Home({ searchParams }) {
                     </div>
                   </div>
               </div>
-              <h1
-                style={{
-                  margin: "0",
-                  fontSize: "clamp(24px, 3vw, 38px)",
-                  lineHeight: 1.2,
-                  letterSpacing: -0.6,
-                  color: HOME_THEME.textStrong,
-                  fontWeight: 800,
-                  position: "relative",
-                  zIndex: 1,
-                  textShadow: "0 2px 0 rgba(255,255,255,0.9)",
-                }}
-              >
-                Ex, Soulmate, or New Love: Know Your Next Love Step
-              </h1>
               <style>{`
                 @keyframes atHeroSwapA {
                   0%, 49% { opacity: 1; }
