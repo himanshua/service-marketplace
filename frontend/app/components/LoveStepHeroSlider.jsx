@@ -22,7 +22,16 @@ const LOVE_STEP_SLIDES = [
 
 export default function LoveStepHeroSlider() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   const totalSlides = LOVE_STEP_SLIDES.length;
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px)");
+    setIsMobile(mq.matches);
+    const handler = (e) => setIsMobile(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
 
   useEffect(() => {
     const timerId = window.setInterval(() => {
@@ -46,7 +55,7 @@ export default function LoveStepHeroSlider() {
       }}
       style={{
         position: "relative",
-        height: "clamp(360px, 52vw, 600px)",
+        height: isMobile ? "clamp(320px, 100vw, 480px)" : "clamp(360px, 52vw, 600px)",
         borderRadius: 18,
         overflow: "hidden",
         border: "1px solid #dbeafe",
@@ -71,7 +80,7 @@ export default function LoveStepHeroSlider() {
               inset: 0,
               width: "100%",
               height: "100%",
-              objectFit: "cover",
+              objectFit: isMobile ? "contain" : "cover",
               objectPosition: "center center",
               opacity: isActive ? 1 : 0,
               transform: isActive ? "scale(1)" : "scale(1.01)",
