@@ -520,9 +520,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Will You Marry the Right Person? | Marriage Timing Reading | AheadTerra",
+  title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
   description:
-    "Will you marry the right person? Get a Vedic marriage timing reading with D1 (Lagna), D1 (Chandra), and D9 (Navamsa) analysis, compatibility insight, and clear next steps. Watch how to order and real case videos on AheadTerra.",
+    "Ex, Soulmate, or New Love: Know Your Next Love Step with Vedic relationship timing and compatibility reading. Get D1 (Lagna), D1 (Chandra), and D9 (Navamsa) analysis with clear next steps.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -548,6 +548,13 @@ export const metadata = {
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
+    "ex soulmate or new love",
+    "know your next love step",
+    "love life clarity",
+    "relationship clarity reading",
+    "will he come back",
+    "will we get back together",
+    "soulmate reading",
     "will you marry the right person",
     "how to order astrology reading",
     "english astrology video",
@@ -615,9 +622,9 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Will You Marry the Right Person? | Marriage Timing Reading",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     description:
-      "Get Vedic marriage timing and compatibility guidance with clear next steps. Watch how to order and case videos before you book.",
+      "Get Vedic relationship timing and compatibility guidance with clear next steps for ex, soulmate, or new love.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -633,9 +640,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Will You Marry the Right Person? | Marriage Timing Reading",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     description:
-      "Will you marry the right person? Get Vedic marriage timing guidance and watch short videos before booking.",
+      "Get Vedic relationship timing guidance for ex, soulmate, or new love, and know your next love step.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
@@ -958,11 +965,11 @@ export default async function Home({ searchParams }) {
   const webPageJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
-    headline: "Will You Marry the Right Person? or Wait for another New Year, New Me?",
+    name: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    headline: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     url: "https://aheadterra.com/",
     description:
-      "AheadTerra provides Vedic marriage prediction with D1 (Lagna), D1 (Chandra), and D9 chart reading, 7th house transit analysis, Dasha periods, and practical action steps with a 48-hour timeline delivery.",
+      "AheadTerra provides Vedic relationship timing and compatibility guidance with D1 (Lagna), D1 (Chandra), and D9 chart reading, practical action steps, and a clear next-love-step focus.",
     inLanguage: "en",
     isPartOf: {
       "@type": "WebSite",
@@ -1452,10 +1459,10 @@ export default async function Home({ searchParams }) {
                 fontWeight: 800,
               }}
             >
-              Will You Marry the Right Person? or Wait for another New Year, New Me?
+              Ex, Soulmate, or New Love: Know Your Next Love Step
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
-              Vedic marriage prediction for users who truly deserve more out of life. 15+ years, 5,000+ chart readings,
+              Vedic marriage prediction for people who truly deserve more out of life. 15+ years, 5,000+ chart readings,
               {" "}
               <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
               {" / "}
@@ -1986,7 +1993,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          What Users Say After Their Marriage Reading
+          What People Say After Their Marriage Reading
         </h2>
 
         <div
@@ -2074,7 +2081,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          Why Users Trust Me With Marriage Decisions
+          Why People Trust Me With Marriage Decisions
         </h2>
 
         <div
