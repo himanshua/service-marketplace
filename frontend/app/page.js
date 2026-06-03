@@ -1490,7 +1490,7 @@ export default async function Home({ searchParams }) {
                 aria-hidden="true"
                 style={{
                   position: "relative",
-                  height: "clamp(320px, 48vw, 540px)",
+                  height: "clamp(360px, 52vw, 600px)",
                   borderRadius: 18,
                   overflow: "hidden",
                   border: "1px solid #dbeafe",
@@ -1539,7 +1539,7 @@ export default async function Home({ searchParams }) {
                     style={{
                       position: "absolute",
                       left: "50%",
-                      bottom: 12,
+                      bottom: 14,
                       transform: "translateX(-50%)",
                       display: "flex",
                       alignItems: "center",
