@@ -27,7 +27,7 @@ export default function LoveStepHeroSlider() {
   useEffect(() => {
     const timerId = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % totalSlides);
-    }, 20000);
+    }, 4000);
 
     return () => window.clearInterval(timerId);
   }, [totalSlides]);
