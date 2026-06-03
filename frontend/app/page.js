@@ -1523,27 +1523,6 @@ export default async function Home({ searchParams }) {
                   <div
                     style={{
                       position: "absolute",
-                      top: 10,
-                      left: 8,
-                      right: 8,
-                      padding: "7px 10px",
-                      borderRadius: 999,
-                      background: "rgba(15, 23, 42, 0.62)",
-                      color: "#f8fafc",
-                      fontSize: 10.5,
-                      fontWeight: 800,
-                      letterSpacing: 0.2,
-                      textAlign: "center",
-                      backdropFilter: "blur(2px)",
-                      border: "1px solid rgba(191, 219, 254, 0.35)",
-                    }}
-                  >
-                    Rotates Every 20 Seconds: Girl / Boy Relationship Scenario
-                  </div>
-
-                  <div
-                    style={{
-                      position: "absolute",
                       left: "50%",
                       bottom: 8,
                       transform: "translateX(-50%)",
