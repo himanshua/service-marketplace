@@ -522,7 +522,7 @@ export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: "Marriage & Relationship Clarity | AheadTerra",
   description:
-    "Marriage & Relationship Clarity for single clients and clients with complicated relationship situations. Get D1 (Lagna), D1 (Chandra), and D9 (Navamsa) analysis with clear next steps.",
+    "Marriage and relationship guidance for serious relationship decisions and your next love step. Get ex clarity, ex comeback guidance, ex vs new love insight, reunion potential, right person timing, karmic relationship pattern, emotional closure and forgiveness, plus new love goals and old love goals.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -548,6 +548,19 @@ export const metadata = {
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
+    "serious relationship decisions",
+    "next love step",
+    "marriage and relationship",
+    "ex clarity",
+    "ex comeback guidance",
+    "ex vs new love",
+    "old love return",
+    "reunion potential",
+    "right person timing",
+    "karmic relationship pattern",
+    "emotional closure and forgiveness",
+    "new love goals",
+    "old love goals",
     "ex soulmate or new love",
     "know your next love step",
     "love life clarity",
@@ -1461,7 +1474,7 @@ export default async function Home({ searchParams }) {
                 fontWeight: 800,
               }}
             >
-              Marriage & Relationship Clarity
+              Ex, Soulmate, or New Love: Know Your Next Love Step
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
               Vedic marriage prediction for single clients and clients with complicated relationship situations. 15+ years,
