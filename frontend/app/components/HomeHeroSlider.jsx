@@ -24,12 +24,6 @@ const HERO_SLIDES = [
     desktopObjectFit: "contain",
   },
   {
-    src: "/images/girljapan.png",
-    alt: "Girl Japan relationship visual",
-    caption: "Girl Japan",
-    objectPosition: "center center",
-  },
-  {
     src: "/images/wiki/hollywood_vicky_katrina_diwali.jpg",
     alt: "Vicky Kaushal and Katrina Kaif at a Diwali event",
     caption: "Hollywood: Vicky and Katrina",
