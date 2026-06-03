@@ -1464,7 +1464,9 @@ export default async function Home({ searchParams }) {
               <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
               {" specialized analysis, "}
               <a href="https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)" style={{ color: "#1d4ed8", fontWeight: 700 }}>Brihat Parashara Hora Shastra (BPHS)</a>
-              {" based guidance."}
+              {" based guidance, and "}
+              <a href="https://aheadterra.com/Gamini - Jaimini Karak" style={{ color: "#1d4ed8", fontWeight: 700 }}>Gamini - Jaimini Karak</a>
+              {" insight."}
             </p>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
