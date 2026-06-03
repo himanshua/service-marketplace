@@ -61,7 +61,7 @@ export default function BrihatParasharaHoraShastraPage() {
 							}}
 						>
 							<img
-								src="/images/bbhs.jpg"
+								src="/images/bphs.jpg"
 								alt="Brihat Parashara Hora Shastra"
 								style={{ display: "block", width: "100%", height: "auto" }}
 							/>
