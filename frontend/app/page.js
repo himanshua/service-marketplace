@@ -1463,7 +1463,7 @@ export default async function Home({ searchParams }) {
               {" / "}
               <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
               {" specialized analysis, "}
-              <a href="https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)" style={{ color: "#1d4ed8", fontWeight: 700 }}>Brihat Parashara Hora Shastra (BPHS)</a>
+              <a href="https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)" style={{ color: "#1d4ed8", fontWeight: 700 }}>Brihat Parashara Hora Shastra (BPHS)</a>
               {" based guidance."}
             </p>
 
