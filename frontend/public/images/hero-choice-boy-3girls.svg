@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" width="1120" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">You (Boy) choosing among three girls</title>
+  <desc id="desc">Full-body character illustration: center viewer is a boy, top three options are girls with labels Past Love, New Attraction, Soulmate Potential.</desc>
+  <defs>
+    <linearGradient id="bg2" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#eef4ff" />
+    </linearGradient>
+  </defs>
+
+  <rect x="12" y="10" width="536" height="280" rx="24" fill="url(#bg2)" stroke="#dbeafe" />
+
+  <rect x="36" y="26" width="150" height="150" rx="16" fill="#fef2f2" stroke="#fecaca" />
+  <rect x="206" y="26" width="150" height="150" rx="16" fill="#ecfeff" stroke="#99f6e4" />
+  <rect x="376" y="26" width="150" height="150" rx="16" fill="#f5f3ff" stroke="#ddd6fe" />
+
+  <g transform="translate(111 44)">
+    <circle cx="0" cy="18" r="14" fill="#f3c8ad" stroke="#cbd5e1"/>
+    <path d="M -15 15 C -12 3, -5 -2, 0 -2 C 5 -2, 12 3, 15 15 C 10 9, 6 8, 0 8 C -6 8, -10 9, -15 15 Z" fill="#7f1d1d"/>
+    <path d="M -10 20 C -6 15, 6 15, 10 20 C 6 24, -6 24, -10 20 Z" fill="#334155" opacity="0.85"/>
+    <rect x="-3" y="31" width="6" height="8" rx="2" fill="#efc4aa"/>
+    <path d="M -16 39 C -10 35, 10 35, 16 39 L 12 72 L -12 72 Z" fill="#ef4444"/>
+    <rect x="-22" y="41" width="8" height="20" rx="4" fill="#efc4aa"/>
+    <rect x="14" y="41" width="8" height="20" rx="4" fill="#efc4aa"/>
+    <rect x="-10" y="72" width="8" height="20" rx="4" fill="#374151"/>
+    <rect x="2" y="72" width="8" height="20" rx="4" fill="#374151"/>
+    <rect x="-12" y="90" width="10" height="5" rx="2" fill="#111827"/>
+    <rect x="2" y="90" width="10" height="5" rx="2" fill="#111827"/>
+    <text x="0" y="114" text-anchor="middle" fill="#1f2937" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">Past Love</text>
+  </g>
+
+  <g transform="translate(281 44)">
+    <circle cx="0" cy="18" r="14" fill="#efc5a7" stroke="#cbd5e1"/>
+    <path d="M -15 15 C -12 3, -5 -2, 0 -2 C 5 -2, 12 3, 15 15 C 10 9, 6 8, 0 8 C -6 8, -10 9, -15 15 Z" fill="#92400e"/>
+    <path d="M -10 20 C -6 15, 6 15, 10 20 C 6 24, -6 24, -10 20 Z" fill="#334155" opacity="0.85"/>
+    <rect x="-3" y="31" width="6" height="8" rx="2" fill="#eabea0"/>
+    <path d="M -16 39 C -10 35, 10 35, 16 39 L 12 72 L -12 72 Z" fill="#0ea5e9"/>
+    <rect x="-22" y="41" width="8" height="20" rx="4" fill="#efc5a7"/>
+    <rect x="14" y="41" width="8" height="20" rx="4" fill="#efc5a7"/>
+    <rect x="-10" y="72" width="8" height="20" rx="4" fill="#334155"/>
+    <rect x="2" y="72" width="8" height="20" rx="4" fill="#334155"/>
+    <rect x="-12" y="90" width="10" height="5" rx="2" fill="#111827"/>
+    <rect x="2" y="90" width="10" height="5" rx="2" fill="#111827"/>
+    <text x="0" y="110" text-anchor="middle" fill="#1f2937" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">New</text>
+    <text x="0" y="122" text-anchor="middle" fill="#1f2937" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">Attraction</text>
+  </g>
+
+  <g transform="translate(451 44)">
+    <circle cx="0" cy="18" r="14" fill="#f2ccb1" stroke="#cbd5e1"/>
+    <path d="M -15 15 C -12 3, -5 -2, 0 -2 C 5 -2, 12 3, 15 15 C 10 9, 6 8, 0 8 C -6 8, -10 9, -15 15 Z" fill="#581c87"/>
+    <path d="M -10 20 C -6 15, 6 15, 10 20 C 6 24, -6 24, -10 20 Z" fill="#334155" opacity="0.85"/>
+    <rect x="-3" y="31" width="6" height="8" rx="2" fill="#efc6ab"/>
+    <path d="M -16 39 C -10 35, 10 35, 16 39 L 12 72 L -12 72 Z" fill="#8b5cf6"/>
+    <rect x="-22" y="41" width="8" height="20" rx="4" fill="#f2ccb1"/>
+    <rect x="14" y="41" width="8" height="20" rx="4" fill="#f2ccb1"/>
+    <rect x="-10" y="72" width="8" height="20" rx="4" fill="#374151"/>
+    <rect x="2" y="72" width="8" height="20" rx="4" fill="#374151"/>
+    <rect x="-12" y="90" width="10" height="5" rx="2" fill="#111827"/>
+    <rect x="2" y="90" width="10" height="5" rx="2" fill="#111827"/>
+    <text x="0" y="110" text-anchor="middle" fill="#1f2937" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">Soulmate</text>
+    <text x="0" y="122" text-anchor="middle" fill="#1f2937" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">Potential</text>
+  </g>
+
+  <path d="M 280 236 C 232 210, 166 196, 111 138" fill="none" stroke="#0ea5a4" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 280 236 C 280 208, 281 196, 281 138" fill="none" stroke="#2563eb" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 280 236 C 328 210, 394 196, 451 138" fill="none" stroke="#7c3aed" stroke-width="3.2" stroke-linecap="round"/>
+
+  <circle cx="111" cy="138" r="4" fill="#0ea5a4" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="281" cy="138" r="4" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="451" cy="138" r="4" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5"/>
+
+  <g transform="translate(280 238)">
+    <circle cx="0" cy="0" r="17" fill="#f0c6a9" stroke="#cbd5e1"/>
+    <path d="M -14 -3 C -11 -15, -4 -19, 0 -19 C 4 -19, 11 -15, 14 -3 C 9 -7, 5 -8, 0 -8 C -5 -8, -9 -7, -14 -3 Z" fill="#1f2937"/>
+    <path d="M -24 52 C -20 24, 20 24, 24 52" fill="#0f766e"/>
+    <path d="M -8 14 C -5 12, 5 12, 8 14 C 5 18, -5 18, -8 14 Z" fill="#334155"/>
+    <rect x="-10" y="50" width="8" height="30" rx="4" fill="#1f2937"/>
+    <rect x="2" y="50" width="8" height="30" rx="4" fill="#1f2937"/>
+    <rect x="-12" y="78" width="10" height="6" rx="2" fill="#111827"/>
+    <rect x="2" y="78" width="10" height="6" rx="2" fill="#111827"/>
+    <text x="0" y="96" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">You (Boy)</text>
+  </g>
+</svg>

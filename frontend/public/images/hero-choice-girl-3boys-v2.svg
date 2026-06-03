@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" width="1120" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">Industry-style: You (Girl) with 3 Boys</title>
+  <desc id="desc">Modern landing-page illustration with full-body characters, depth shadows, and polished card styling.</desc>
+  <defs>
+    <linearGradient id="bgA" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#f8fbff"/>
+      <stop offset="100%" stop-color="#ecf3ff"/>
+    </linearGradient>
+    <linearGradient id="skinA" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#f6d1b8"/>
+      <stop offset="100%" stop-color="#e8b99b"/>
+    </linearGradient>
+    <linearGradient id="shirtA" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#2f6df3"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="shirtB" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#1fb6ff"/>
+      <stop offset="100%" stop-color="#0e7490"/>
+    </linearGradient>
+    <linearGradient id="shirtC" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#9d7bff"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="200%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <rect x="10" y="10" width="540" height="300" rx="26" fill="url(#bgA)" stroke="#dbeafe"/>
+  <ellipse cx="280" cy="284" rx="170" ry="18" fill="#c7d2fe" opacity="0.32"/>
+
+  <g filter="url(#soft)">
+    <rect x="28" y="24" width="160" height="164" rx="18" fill="#fff4f4" stroke="#fecaca"/>
+    <rect x="200" y="24" width="160" height="164" rx="18" fill="#effcff" stroke="#99f6e4"/>
+    <rect x="372" y="24" width="160" height="164" rx="18" fill="#f7f4ff" stroke="#ddd6fe"/>
+  </g>
+
+  <g transform="translate(108 42)" filter="url(#shadow)">
+    <ellipse cx="0" cy="120" rx="18" ry="5" fill="#94a3b8" opacity="0.35"/>
+    <circle cx="0" cy="16" r="15" fill="url(#skinA)"/>
+    <path d="M -14 13 C -12 3, -5 -2, 0 -2 C 5 -2, 12 3, 14 13 C 9 9, 5 7, 0 7 C -5 7, -9 9, -14 13 Z" fill="#27272a"/>
+    <rect x="-3" y="30" width="6" height="8" rx="2" fill="#e9b99c"/>
+    <rect x="-13" y="38" width="26" height="34" rx="9" fill="url(#shirtA)"/>
+    <path d="M -13 49 L -20 64" stroke="#1e3a8a" stroke-width="2"/>
+    <path d="M 13 49 L 20 64" stroke="#1e3a8a" stroke-width="2"/>
+    <rect x="-22" y="40" width="8" height="22" rx="4" fill="url(#skinA)"/>
+    <rect x="14" y="40" width="8" height="22" rx="4" fill="url(#skinA)"/>
+    <rect x="-11" y="72" width="9" height="28" rx="4" fill="#334155"/>
+    <rect x="2" y="72" width="9" height="28" rx="4" fill="#334155"/>
+    <rect x="-12" y="98" width="11" height="6" rx="2" fill="#111827"/>
+    <rect x="1" y="98" width="11" height="6" rx="2" fill="#111827"/>
+    <text x="0" y="124" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">Past Love</text>
+  </g>
+
+  <g transform="translate(280 42)" filter="url(#shadow)">
+    <ellipse cx="0" cy="120" rx="18" ry="5" fill="#94a3b8" opacity="0.35"/>
+    <circle cx="0" cy="16" r="15" fill="url(#skinA)"/>
+    <path d="M -14 14 C -11 4, -4 0, 0 0 C 4 0, 11 4, 14 14 C 9 10, 5 8, 0 8 C -5 8, -9 10, -14 14 Z" fill="#374151"/>
+    <rect x="-3" y="30" width="6" height="8" rx="2" fill="#e9b99c"/>
+    <rect x="-13" y="38" width="26" height="34" rx="9" fill="url(#shirtB)"/>
+    <path d="M -5 46 L -12 72" stroke="#0f766e" stroke-width="1.8"/>
+    <path d="M 5 46 L 12 72" stroke="#0f766e" stroke-width="1.8"/>
+    <rect x="-22" y="40" width="8" height="22" rx="4" fill="url(#skinA)"/>
+    <rect x="14" y="40" width="8" height="22" rx="4" fill="url(#skinA)"/>
+    <rect x="-11" y="72" width="9" height="28" rx="4" fill="#475569"/>
+    <rect x="2" y="72" width="9" height="28" rx="4" fill="#475569"/>
+    <rect x="-12" y="98" width="11" height="6" rx="2" fill="#111827"/>
+    <rect x="1" y="98" width="11" height="6" rx="2" fill="#111827"/>
+    <text x="0" y="120" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">New Attraction</text>
+  </g>
+
+  <g transform="translate(452 42)" filter="url(#shadow)">
+    <ellipse cx="0" cy="120" rx="18" ry="5" fill="#94a3b8" opacity="0.35"/>
+    <circle cx="0" cy="16" r="15" fill="url(#skinA)"/>
+    <path d="M -14 13 C -12 3, -5 -2, 0 -2 C 5 -2, 12 3, 14 13 C 9 9, 5 7, 0 7 C -5 7, -9 9, -14 13 Z" fill="#3f3f46"/>
+    <rect x="-3" y="30" width="6" height="8" rx="2" fill="#e9b99c"/>
+    <rect x="-13" y="38" width="26" height="34" rx="9" fill="url(#shirtC)"/>
+    <path d="M -8 50 L 0 57 L 8 50" fill="none" stroke="#e9d5ff" stroke-width="1.6"/>
+    <rect x="-22" y="40" width="8" height="22" rx="4" fill="url(#skinA)"/>
+    <rect x="14" y="40" width="8" height="22" rx="4" fill="url(#skinA)"/>
+    <rect x="-11" y="72" width="9" height="28" rx="4" fill="#334155"/>
+    <rect x="2" y="72" width="9" height="28" rx="4" fill="#334155"/>
+    <rect x="-12" y="98" width="11" height="6" rx="2" fill="#111827"/>
+    <rect x="1" y="98" width="11" height="6" rx="2" fill="#111827"/>
+    <text x="0" y="120" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">Soulmate Potential</text>
+  </g>
+
+  <path d="M 280 238 C 232 212, 170 198, 108 142" fill="none" stroke="#0ea5a4" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M 280 238 C 280 210, 280 198, 280 142" fill="none" stroke="#2563eb" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M 280 238 C 328 212, 390 198, 452 142" fill="none" stroke="#7c3aed" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="108" cy="142" r="4.5" fill="#0ea5a4" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="280" cy="142" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="452" cy="142" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5"/>
+
+  <g transform="translate(280 244)" filter="url(#shadow)">
+    <ellipse cx="0" cy="54" rx="28" ry="6" fill="#94a3b8" opacity="0.35"/>
+    <circle cx="0" cy="0" r="18" fill="url(#skinA)"/>
+    <path d="M -15 -4 C -12 -17, -5 -22, 0 -22 C 5 -22, 12 -17, 15 -4 C 10 -9, 6 -11, 0 -11 C -6 -11, -10 -9, -15 -4 Z" fill="#1f2937"/>
+    <path d="M -9 13 C -5 10, 5 10, 9 13 C 5 18, -5 18, -9 13 Z" fill="#334155"/>
+    <path d="M -25 56 C -21 25, 21 25, 25 56" fill="#2563eb"/>
+    <path d="M -16 36 L -5 56" stroke="#1e3a8a" stroke-width="2"/>
+    <path d="M 16 36 L 5 56" stroke="#1e3a8a" stroke-width="2"/>
+    <rect x="-11" y="54" width="9" height="30" rx="4" fill="#1e3a8a"/>
+    <rect x="2" y="54" width="9" height="30" rx="4" fill="#1e3a8a"/>
+    <rect x="-13" y="82" width="11" height="6" rx="2" fill="#111827"/>
+    <rect x="2" y="82" width="11" height="6" rx="2" fill="#111827"/>
+    <text x="0" y="101" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700" stroke="#ffffff" stroke-width="1" paint-order="stroke">You (Girl)</text>
+  </g>
+</svg>

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Mirror scene with one man and three women</title>
+  <desc id="desc">One man on the left, crystal mirror in center, three women on right representing past love, new attraction, and soulmate potential.</desc>
+
+  <defs>
+    <linearGradient id="bgSky1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde9c9"/>
+      <stop offset="55%" stop-color="#f9dcae"/>
+      <stop offset="100%" stop-color="#d6e7c5"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="60%" cy="28%" r="32%">
+      <stop offset="0%" stop-color="#fff8d9" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fff8d9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crystal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff9e8" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#f9e8c5" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#d9c7a1" stop-opacity="0.78"/>
+    </linearGradient>
+    <filter id="softShadow" x="-40%" y="-40%" width="180%" height="220%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#111827" flood-opacity="0.22"/>
+    </filter>
+    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="220%">
+      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#fff7d1" flood-opacity="0.8"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#bgSky1)"/>
+  <rect width="1200" height="800" fill="url(#sunGlow)"/>
+
+  <ellipse cx="600" cy="700" rx="560" ry="110" fill="#7fb069" opacity="0.28"/>
+  <ellipse cx="600" cy="730" rx="600" ry="120" fill="#6e9d5f" opacity="0.22"/>
+
+  <!-- Trees -->
+  <g opacity="0.6">
+    <path d="M180 640 C165 540, 170 450, 190 350" stroke="#5b4631" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <ellipse cx="210" cy="300" rx="110" ry="95" fill="#6a8f56"/>
+    <ellipse cx="130" cy="315" rx="85" ry="75" fill="#759b5f"/>
+
+    <path d="M1020 640 C1035 540, 1030 450, 1010 350" stroke="#5b4631" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <ellipse cx="980" cy="300" rx="110" ry="95" fill="#6a8f56"/>
+    <ellipse cx="1060" cy="315" rx="85" ry="75" fill="#759b5f"/>
+  </g>
+
+  <!-- Crystal mirror center -->
+  <g filter="url(#softShadow)">
+    <polygon points="600,210 660,350 620,630 580,630 540,350" fill="url(#crystal)" stroke="#e5d3af" stroke-width="4"/>
+    <polyline points="600,210 600,630" stroke="#f2e6ca" stroke-width="2" opacity="0.8"/>
+    <polyline points="560,350 600,300 640,350" stroke="#f2e6ca" stroke-width="2" opacity="0.8" fill="none"/>
+  </g>
+  <ellipse cx="600" cy="430" rx="58" ry="96" fill="#fff3cc" opacity="0.45" filter="url(#softGlow)"/>
+
+  <!-- Man left -->
+  <g transform="translate(300 455)" filter="url(#softShadow)">
+    <ellipse cx="0" cy="200" rx="45" ry="10" fill="#1f2937" opacity="0.28"/>
+    <circle cx="0" cy="-70" r="26" fill="#e4b890"/>
+    <path d="M-26 -74 C-20 -100, 20 -100, 26 -74 C18 -82, 8 -86, 0 -86 C-8 -86, -18 -82, -26 -74 Z" fill="#2f3640"/>
+    <rect x="-10" y="-44" width="20" height="18" rx="6" fill="#deb289"/>
+    <rect x="-34" y="-26" width="68" height="96" rx="20" fill="#3a4f77"/>
+    <rect x="-54" y="-18" width="20" height="74" rx="10" fill="#e4b890"/>
+    <rect x="34" y="-18" width="20" height="74" rx="10" fill="#e4b890"/>
+    <rect x="-30" y="70" width="24" height="88" rx="10" fill="#24344f"/>
+    <rect x="6" y="70" width="24" height="88" rx="10" fill="#24344f"/>
+    <rect x="-33" y="154" width="27" height="12" rx="4" fill="#111827"/>
+    <rect x="6" y="154" width="27" height="12" rx="4" fill="#111827"/>
+  </g>
+
+  <!-- Three women right: left/right/center -->
+  <!-- Past Love (left of three) skirt -->
+  <g transform="translate(760 470)" filter="url(#softShadow)">
+    <ellipse cx="0" cy="188" rx="42" ry="10" fill="#1f2937" opacity="0.24"/>
+    <circle cx="0" cy="-70" r="24" fill="#efc7a5"/>
+    <path d="M-24 -74 C-20 -102, 20 -102, 24 -74 C12 -85, 8 -92, 0 -92 C-8 -92, -12 -85, -24 -74 Z" fill="#5b3a2f"/>
+    <rect x="-8" y="-45" width="16" height="16" rx="5" fill="#e8bc9b"/>
+    <path d="M-30 -28 C-18 -34, 18 -34, 30 -28 L 18 72 L -18 72 Z" fill="#c026d3"/>
+    <rect x="-48" y="-14" width="16" height="66" rx="8" fill="#efc7a5"/>
+    <rect x="32" y="-14" width="16" height="66" rx="8" fill="#efc7a5"/>
+    <rect x="-16" y="72" width="12" height="78" rx="6" fill="#374151"/>
+    <rect x="4" y="72" width="12" height="78" rx="6" fill="#374151"/>
+    <rect x="-18" y="146" width="14" height="10" rx="3" fill="#111827"/>
+    <rect x="4" y="146" width="14" height="10" rx="3" fill="#111827"/>
+  </g>
+
+  <!-- New Attraction center of three, formal -->
+  <g transform="translate(900 455)" filter="url(#softShadow)">
+    <ellipse cx="0" cy="200" rx="44" ry="10" fill="#1f2937" opacity="0.24"/>
+    <circle cx="0" cy="-70" r="25" fill="#edc39f"/>
+    <path d="M-24 -74 C-20 -103, 20 -103, 24 -74 C16 -86, 6 -90, 0 -90 C-6 -90, -16 -86, -24 -74 Z" fill="#2f3a4a"/>
+    <rect x="-9" y="-44" width="18" height="17" rx="5" fill="#e7bb98"/>
+    <rect x="-30" y="-27" width="60" height="98" rx="18" fill="#475569"/>
+    <path d="M-20 -12 L 0 14 L 20 -12" stroke="#cbd5e1" stroke-width="3" fill="none"/>
+    <rect x="-48" y="-14" width="16" height="72" rx="8" fill="#edc39f"/>
+    <rect x="32" y="-14" width="16" height="72" rx="8" fill="#edc39f"/>
+    <rect x="-16" y="71" width="12" height="84" rx="6" fill="#1f2937"/>
+    <rect x="4" y="71" width="12" height="84" rx="6" fill="#1f2937"/>
+    <rect x="-18" y="151" width="14" height="10" rx="3" fill="#111827"/>
+    <rect x="4" y="151" width="14" height="10" rx="3" fill="#111827"/>
+  </g>
+
+  <!-- Soulmate Potential right of three, jeans style -->
+  <g transform="translate(1040 470)" filter="url(#softShadow)">
+    <ellipse cx="0" cy="188" rx="42" ry="10" fill="#1f2937" opacity="0.24"/>
+    <circle cx="0" cy="-70" r="24" fill="#efc6a3"/>
+    <path d="M-24 -74 C-20 -100, 20 -100, 24 -74 C14 -86, 10 -92, 0 -92 C-10 -92, -14 -86, -24 -74 Z" fill="#4a3b34"/>
+    <rect x="-8" y="-45" width="16" height="16" rx="5" fill="#e8bc9b"/>
+    <rect x="-28" y="-28" width="56" height="70" rx="16" fill="#2563eb"/>
+    <rect x="-36" y="42" width="72" height="28" rx="10" fill="#3b82f6"/>
+    <path d="M-10 42 L -16 70" stroke="#1d4ed8" stroke-width="2"/>
+    <path d="M10 42 L 16 70" stroke="#1d4ed8" stroke-width="2"/>
+    <rect x="-48" y="-14" width="16" height="64" rx="8" fill="#efc6a3"/>
+    <rect x="32" y="-14" width="16" height="64" rx="8" fill="#efc6a3"/>
+    <rect x="-16" y="70" width="12" height="80" rx="6" fill="#334155"/>
+    <rect x="4" y="70" width="12" height="80" rx="6" fill="#334155"/>
+    <rect x="-18" y="146" width="14" height="10" rx="3" fill="#111827"/>
+    <rect x="4" y="146" width="14" height="10" rx="3" fill="#111827"/>
+  </g>
+
+  <!-- Connectors + labels -->
+  <path d="M 600 430 C 700 440, 730 450, 760 470" stroke="#c026d3" stroke-width="3" fill="none" opacity="0.7"/>
+  <path d="M 600 430 C 760 430, 840 430, 900 455" stroke="#475569" stroke-width="3" fill="none" opacity="0.7"/>
+  <path d="M 600 430 C 780 420, 920 435, 1040 470" stroke="#2563eb" stroke-width="3" fill="none" opacity="0.7"/>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="22" fill="#0f172a">
+    <text x="715" y="680">Past Love</text>
+    <text x="840" y="680">New Attraction</text>
+    <text x="975" y="680">Soulmate Potential</text>
+  </g>
+</svg>

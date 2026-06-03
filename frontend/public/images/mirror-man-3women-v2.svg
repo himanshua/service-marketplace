@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Twilight mirror scene with one man and three women</title>
+  <desc id="desc">Stylized twilight composition: one man on left, glowing mirror center, three women on right with distinct outfits.</desc>
+
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e2759"/>
+      <stop offset="50%" stop-color="#3b2f6e"/>
+      <stop offset="100%" stop-color="#6b5a7a"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="62%" cy="22%" r="35%">
+      <stop offset="0%" stop-color="#ffe9b3" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ffe9b3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cr2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff7df"/>
+      <stop offset="100%" stop-color="#d2b48c"/>
+    </linearGradient>
+    <filter id="ds" x="-40%" y="-40%" width="180%" height="220%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#bg2)"/>
+  <rect width="1200" height="800" fill="url(#moonGlow)"/>
+  <ellipse cx="600" cy="720" rx="640" ry="120" fill="#2f4a3c" opacity="0.42"/>
+
+  <!-- Crystal -->
+  <g filter="url(#ds)">
+    <polygon points="600,190 668,350 624,642 576,642 532,350" fill="url(#cr2)" stroke="#f3dfbd" stroke-width="4"/>
+    <line x1="600" y1="190" x2="600" y2="642" stroke="#f8edd5" stroke-width="2"/>
+  </g>
+  <ellipse cx="600" cy="420" rx="64" ry="104" fill="#fff0c2" opacity="0.48"/>
+
+  <!-- Man left -->
+  <g transform="translate(290 458)" filter="url(#ds)">
+    <circle cx="0" cy="-70" r="26" fill="#e4b890"/>
+    <path d="M-24 -72 C-18 -98, 18 -98, 24 -72 C16 -82, 8 -86, 0 -86 C-8 -86, -16 -82, -24 -72 Z" fill="#2b3240"/>
+    <rect x="-10" y="-44" width="20" height="18" rx="6" fill="#ddb188"/>
+    <rect x="-34" y="-26" width="68" height="94" rx="20" fill="#304663"/>
+    <rect x="-54" y="-16" width="20" height="72" rx="10" fill="#e4b890"/>
+    <rect x="34" y="-16" width="20" height="72" rx="10" fill="#e4b890"/>
+    <rect x="-30" y="68" width="24" height="86" rx="10" fill="#1f2937"/>
+    <rect x="6" y="68" width="24" height="86" rx="10" fill="#1f2937"/>
+    <rect x="-33" y="150" width="27" height="12" rx="4" fill="#0b1020"/>
+    <rect x="6" y="150" width="27" height="12" rx="4" fill="#0b1020"/>
+  </g>
+
+  <!-- Women trio -->
+  <g transform="translate(748 474)" filter="url(#ds)">
+    <circle cx="0" cy="-70" r="24" fill="#efc7a5"/>
+    <path d="M-24 -74 C-20 -101, 20 -101, 24 -74 C11 -86, 8 -92, 0 -92 C-8 -92, -11 -86, -24 -74 Z" fill="#5b3a2f"/>
+    <rect x="-8" y="-45" width="16" height="16" rx="5" fill="#e7bc9b"/>
+    <path d="M-30 -28 C-18 -34, 18 -34, 30 -28 L 18 72 L -18 72 Z" fill="#be185d"/>
+    <rect x="-16" y="72" width="12" height="78" rx="6" fill="#374151"/>
+    <rect x="4" y="72" width="12" height="78" rx="6" fill="#374151"/>
+  </g>
+
+  <g transform="translate(900 456)" filter="url(#ds)">
+    <circle cx="0" cy="-70" r="25" fill="#edc39f"/>
+    <path d="M-24 -74 C-20 -102, 20 -102, 24 -74 C16 -85, 6 -90, 0 -90 C-6 -90, -16 -85, -24 -74 Z" fill="#283447"/>
+    <rect x="-9" y="-44" width="18" height="17" rx="5" fill="#e6bb98"/>
+    <rect x="-30" y="-27" width="60" height="98" rx="18" fill="#475569"/>
+    <path d="M-20 -12 L 0 14 L 20 -12" stroke="#cbd5e1" stroke-width="3" fill="none"/>
+    <rect x="-16" y="71" width="12" height="84" rx="6" fill="#111827"/>
+    <rect x="4" y="71" width="12" height="84" rx="6" fill="#111827"/>
+  </g>
+
+  <g transform="translate(1052 474)" filter="url(#ds)">
+    <circle cx="0" cy="-70" r="24" fill="#efc6a3"/>
+    <path d="M-24 -74 C-20 -100, 20 -100, 24 -74 C14 -86, 10 -92, 0 -92 C-10 -92, -14 -86, -24 -74 Z" fill="#4a3b34"/>
+    <rect x="-8" y="-45" width="16" height="16" rx="5" fill="#e8bc9b"/>
+    <rect x="-28" y="-28" width="56" height="70" rx="16" fill="#2563eb"/>
+    <rect x="-36" y="42" width="72" height="28" rx="10" fill="#3b82f6"/>
+    <rect x="-16" y="70" width="12" height="80" rx="6" fill="#334155"/>
+    <rect x="4" y="70" width="12" height="80" rx="6" fill="#334155"/>
+  </g>
+
+  <path d="M 600 430 C 690 430, 720 444, 748 474" stroke="#be185d" stroke-width="3" fill="none" opacity="0.8"/>
+  <path d="M 600 430 C 760 422, 840 430, 900 456" stroke="#64748b" stroke-width="3" fill="none" opacity="0.8"/>
+  <path d="M 600 430 C 790 420, 930 438, 1052 474" stroke="#2563eb" stroke-width="3" fill="none" opacity="0.8"/>
+
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="22" fill="#f8fafc">
+    <text x="700" y="690">Past Love</text>
+    <text x="842" y="690">New Attraction</text>
+    <text x="982" y="690">Soulmate Potential</text>
+  </g>
+</svg>
