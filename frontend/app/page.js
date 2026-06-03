@@ -520,9 +520,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Marriage & Relationship Clarity | AheadTerra",
+  title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
   description:
-    "Marriage and relationship guidance for serious relationship decisions and your next love step. Get ex clarity, ex comeback guidance, ex vs new love insight, reunion potential, right person timing, karmic relationship pattern, emotional closure and forgiveness, plus new love goals and old love goals.",
+    "Ex, soulmate, or new love guidance for serious relationship decisions. Get ex clarity, ex comeback guidance, ex vs new love insight, reunion potential, right person timing, karmic relationship pattern, emotional closure and forgiveness, plus your next love step.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -548,6 +548,7 @@ export const metadata = {
     "AheadTerra",
     "Himanshu Tiwari",
     "Terra Enterprises",
+    "Ex, Soulmate, or New Love: Know Your Next Love Step",
     "serious relationship decisions",
     "next love step",
     "marriage and relationship",
@@ -644,9 +645,9 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Marriage & Relationship Clarity",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     description:
-      "Get Vedic marriage and relationship timing guidance with clear compatibility-based next steps.",
+      "Get Vedic relationship timing guidance for ex, soulmate, or new love decisions with clear compatibility-based next steps.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -662,9 +663,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Marriage & Relationship Clarity",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     description:
-      "Get Vedic marriage and relationship timing guidance with clear compatibility and next steps.",
+      "Get Vedic relationship timing guidance for ex, soulmate, or new love decisions with clear compatibility and next steps.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
