@@ -767,7 +767,8 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
         : houseNo;
     const pos = houseLayout[houseNo];
     const isBottomRow = houseNo === 5 || houseNo === 6 || houseNo === 7 || houseNo === 8 || houseNo === 9;
-    const planetY = isBottomRow ? pos.y + 12 : pos.y + 16;
+    const isBottomCorner = houseNo === 6 || houseNo === 8;
+    const planetY = isBottomCorner ? pos.y + 4 : isBottomRow ? pos.y + 12 : pos.y + 16;
     const houseY = isBottomRow ? pos.y - 2 : pos.y;
 
     return {
