@@ -1293,7 +1293,9 @@ export default function D1LagnaChartClient() {
           <a href="https://aheadterra.com/d1-rashi-chart" style={{ color: "#1d4ed8" }}>D1 (Chandra)</a>
           <span> / </span>
           <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8" }}>D9 (Navamsa)</a>
-          <span> specialized analysis.</span>
+          <span> specialized analysis, </span>
+          <a href="/bphs-vedic-marriage-prediction" style={{ color: "#1d4ed8", fontWeight: 800 }}>BPHS</a>
+          <span> based guidance.</span>
         </p>
         <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
           Brihat Parashara Hora Shastra (BPHS) based guidance is now available as a dedicated page.
