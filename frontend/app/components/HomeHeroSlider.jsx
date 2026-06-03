@@ -132,6 +132,31 @@ export default function HomeHeroSlider() {
         );
       })}
 
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          setActiveIndex((activeIndex - 1 + totalSlides) % totalSlides);
+        }}
+        aria-label="Show previous image"
+        title="Previous image"
+        style={arrowButtonStyle("left")}
+      >
+        {"‹"}
+      </button>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          setActiveIndex((activeIndex + 1) % totalSlides);
+        }}
+        aria-label="Show next image"
+        title="Next image"
+        style={arrowButtonStyle("right")}
+      >
+        {"›"}
+      </button>
+
       <div
         style={{
           display: "flex",
@@ -174,18 +199,6 @@ export default function HomeHeroSlider() {
             overflowX: "auto",
           }}
         >
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              setActiveIndex((activeIndex - 1 + totalSlides) % totalSlides);
-            }}
-            aria-label="Show previous image"
-            style={arrowButtonStyle("left")}
-          >
-            {"‹"}
-          </button>
-
           {HERO_SLIDES.map((slide, index) => {
             const isActive = index === activeIndex;
 
@@ -232,18 +245,6 @@ export default function HomeHeroSlider() {
           >
             {"›"}
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function arrowButtonStyle(side) {
-  return {
-    position: "absolute",
-    top: "50%",
-    [side]: 14,
-    zIndex: 5,
     transform: "translateY(-50%)",
     width: 52,
     height: 52,
