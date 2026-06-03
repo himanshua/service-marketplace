@@ -111,13 +111,24 @@ export default function SharePage({ params }) {
             minHeight={380}
             label="D1 (LAGNA) SAMPLE"
             leftContent={
-              <img
-                src={item.image.startsWith("http") ? item.image : `${CANONICAL_ORIGIN}${item.image}`}
-                alt={resolvedAlt}
-                width={320}
-                height={320}
-                style={{ width: "100%", height: "auto", display: "block", borderRadius: 6 }}
-              />
+              <div
+                style={{
+                  margin: "0 auto",
+                  width: "min(96vw, 360px)",
+                  border: "2px solid #111111",
+                  borderRadius: 6,
+                  overflow: "hidden",
+                  background: "#ffffff",
+                }}
+              >
+                <img
+                  src={item.image.startsWith("http") ? item.image : `${CANONICAL_ORIGIN}${item.image}`}
+                  alt={resolvedAlt}
+                  width={320}
+                  height={320}
+                  style={{ width: "100%", height: "auto", display: "block" }}
+                />
+              </div>
             }
           >
             <p style={{ margin: "0 0 6px", color: "#1d4ed8", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>
