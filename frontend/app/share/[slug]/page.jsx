@@ -107,14 +107,14 @@ export default function SharePage({ params }) {
       <main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%)" }}>
         <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
           <HomeRow
-            leftColWidth={360}
-            minHeight={380}
+            leftColWidth={430}
+            minHeight={430}
             label="D1 (LAGNA) SAMPLE"
             leftContent={
               <div
                 style={{
                   margin: "0 auto",
-                  width: "min(96vw, 360px)",
+                  width: "min(96vw, 430px)",
                   border: "2px solid #111111",
                   borderRadius: 6,
                   overflow: "hidden",
@@ -124,8 +124,8 @@ export default function SharePage({ params }) {
                 <img
                   src={item.image.startsWith("http") ? item.image : `${CANONICAL_ORIGIN}${item.image}`}
                   alt={resolvedAlt}
-                  width={320}
-                  height={320}
+                  width={420}
+                  height={420}
                   style={{ width: "100%", height: "auto", display: "block" }}
                 />
               </div>
