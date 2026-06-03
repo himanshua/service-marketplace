@@ -78,7 +78,11 @@ export default function BrihatParasharaHoraShastraPage() {
 						English translation and commentary: R. Santhanam
 					</p>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
-						Modern English commentary 2026: himanshu@aheadterra.com (HAT)
+						Modern English commentary 2026:{" "}
+						<a href="mailto:himanshu@aheadterra.com" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+							himanshu@aheadterra.com
+						</a>{" "}
+						(HAT)
 					</p>
 					<p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 15, lineHeight: 1.7 }}>
 						Core pillars:
@@ -100,12 +104,12 @@ export default function BrihatParasharaHoraShastraPage() {
 						BPHS framework used
 					</h2>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-						BPHS interpretation here follows house strength, graha dignity, and cross-check logic between D1 and D9,
-						then applies practical marriage suitability guidance.
+						This page uses BPHS ideas to check house strength, planet strength, and the link between D1 and D9,
+						then gives simple marriage guidance.
 					</p>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-						This page is designed as an expandable base so more BPHS shlokas, case notes, and specialized women-focused
-						relationship insights can be added section by section.
+						This page is a simple base. More BPHS shlokas, example cases, and relationship notes for women can be
+						added here step by step.
 					</p>
 				</HomeRow>
 			</div>
