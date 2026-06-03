@@ -158,9 +158,6 @@ export default function SharePage({ params }) {
             <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
               More Aries Lagna content will be added here soon.
             </p>
-            <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 800, fontSize: 14, textDecoration: "underline" }}>
-              Read more here
-            </a>
           </HomeRow>
 
           <HomeRow leftColWidth={360} minHeight={220} label="NEXT SECTIONS" leftContent={null}>
