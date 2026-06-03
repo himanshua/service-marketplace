@@ -1251,6 +1251,60 @@ export default function D1LagnaChartClient() {
         <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.2 }}>
           Read the basic D1 (Lagna) structure first
         </h2>
+        <div style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+          <p style={{ margin: "0 0 8px" }}>
+            The ascendant (Lagna) is very important because it is the sign rising in the east at birth.
+          </p>
+          <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#0f172a" }}>
+            1. The Sun does not actually move
+          </p>
+          <p style={{ margin: "0 0 8px" }}>
+            When we look at the sky, the Sun appears to move from east to west. In reality, this appearance is due to the Earth spinning.
+            It is similar to sitting in a moving car and seeing trees appear to move.
+          </p>
+          <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#0f172a" }}>
+            2. What is the Ascendant?
+          </p>
+          <p style={{ margin: "0 0 6px" }}>
+            Because Earth keeps rotating, different zodiac signs keep rising on the eastern horizon.
+          </p>
+          <ul style={{ margin: "0 0 8px 18px", padding: 0 }}>
+            <li style={{ marginBottom: 4 }}>
+              The exact sign rising at your birth time is your <strong>Ascendant</strong>.
+            </li>
+            <li>
+              A new sign typically rises about every <strong>2 hours</strong>.
+            </li>
+          </ul>
+          <p style={{ margin: "0 0 8px" }}>
+            Astronomy explains how planets move; astrology explains what results they give.
+          </p>
+          <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#0f172a" }}>
+            3. Planets move at different speeds
+          </p>
+          <p style={{ margin: "0 0 6px" }}>
+            While the Sun appears to move because of Earth rotation, other planets do move in space at different rates.
+          </p>
+          <ul style={{ margin: "0 0 8px 18px", padding: 0 }}>
+            <li style={{ marginBottom: 4 }}>
+              <strong>Moon</strong> is the fastest among the graha in daily movement.
+            </li>
+            <li>
+              <strong>Saturn</strong> is the slowest in daily movement.
+            </li>
+          </ul>
+          <p style={{ margin: "0 0 8px" }}>
+            Because graha move at different speeds, their angular distances keep changing. These changing relationships are called
+            <strong> aspects</strong>, and they are very important in astrology.
+          </p>
+          <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#0f172a" }}>
+            4. What Sage Parashara conveys in Shloka 7
+          </p>
+          <p style={{ margin: 0 }}>
+            The message is practical: if you want pure astronomical computation, study astronomy texts. Here, the focus is astrology,
+            meaning how planetary placements and relationships actually influence life outcomes.
+          </p>
+        </div>
         <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
           D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise,
           and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.
