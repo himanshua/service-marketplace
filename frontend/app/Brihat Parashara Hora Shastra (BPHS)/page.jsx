@@ -71,10 +71,16 @@ export default function BrihatParasharaHoraShastraPage() {
 					}
 				>
 					<h1 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 30, lineHeight: 1.2 }}>
-						Vedic marriage prediction for women who truly deserve more out of life
+						Bṛhat Parāśara Horā Śāstra (BPHS)
 					</h1>
+					<p style={{ margin: "0 0 6px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						by Maharṣi Parāśara
+					</p>
+					<p style={{ margin: "0 0 6px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						English translation and commentary: R. Santhanam
+					</p>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
-						15+ years, 5,000+ chart readings with specialized analysis based on Brihat Parashara Hora Shastra (BPHS).
+						Modern English commentary 2026: himanshu@aheadterra.com (HAT)
 					</p>
 					<p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 15, lineHeight: 1.7 }}>
 						Core pillars:
