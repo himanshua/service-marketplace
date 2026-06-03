@@ -162,7 +162,7 @@ export default function LoveStepHeroSlider() {
           transform: "translateX(-50%)",
           display: "flex",
           alignItems: "center",
-          gap: 8,
+          gap: 0,
           width: "min(96%, 820px)",
           padding: "7px 12px",
           borderRadius: 999,
@@ -172,7 +172,6 @@ export default function LoveStepHeroSlider() {
           overflow: "hidden",
         }}
       >
-        <img src="/images/default-avatar0.png" alt="You" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }} />
         <div style={{ whiteSpace: "nowrap", color: "#0f172a", fontSize: 11, fontWeight: 800, lineHeight: 1, animation: "loveStepTicker 20s linear infinite" }}>
           Past Love • New Attraction • Soulmate Potential • BPHS + D1/D9 Compatibility Guidance
         </div>
