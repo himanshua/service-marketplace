@@ -575,25 +575,25 @@ export const metadata = {
     "english astrology video",
     "trump chart analysis",
     "online vedic astrology consultation",
-    "best astrologer for marriage prediction",
-    "vedic marriage timing",
+    "best astrologer for relationship guidance",
+    "vedic relationship timing",
     "relationship clarity astrology",
     "partner compatibility astrology",
-    "marriage timing prediction",
-    "marriage compatibility reading",
-    "d1 d9 chart marriage reading",
-    "chandra moon chart marriage analysis",
-    "d9 chart marriage analysis",
-    "7th house transit marriage",
-    "dasha marriage timing",
-    "marriage prediction in 48 hours",
+    "relationship timing prediction",
+    "relationship compatibility reading",
+    "d1 d9 chart relationship reading",
+    "chandra moon chart relationship analysis",
+    "d9 chart relationship analysis",
+    "7th house transit relationship timing",
+    "dasha relationship timing",
+    "relationship prediction in 48 hours",
     "marriage prediction by date of birth",
     "marriage prediction online",
-    "marriage compatibility and timing",
-    "vedic marriage consultation",
-    "marriage report with remedies",
-    "marriage astrology consultation India",
-    "marriage reading testimonials",
+    "relationship compatibility and timing",
+    "vedic relationship consultation",
+    "relationship report with remedies",
+    "relationship astrology consultation India",
+    "relationship reading testimonials",
     "online astrology consultation",
     "astrology consultation online India",
     "best astrologer online",
@@ -601,7 +601,14 @@ export const metadata = {
     "custom astrology package",
     "business forecast astrology",
     "12 month business forecast astrology",
-    "marriage prediction consultation",
+    "relationship prediction consultation",
+    "marriage and relationship guidance",
+    "commitment timing guidance",
+    "soulmate clarity",
+    "mate compatibility",
+    "new mate timing",
+    "new partner timing",
+    "old friend ex guidance",
     "career prediction consultation",
     "love relationship prediction",
     "foreign settlement astrology",
@@ -626,7 +633,7 @@ export const metadata = {
     "D1 Lagna Chandra Moon chart D9 D10 chart reading",
     "career and finance astrology",
     "love and relationship astrology",
-    "marriage timing astrology",
+    "relationship timing astrology",
     "career card reading",
     "finance card reading",
     "love relationship card reading",
@@ -1477,7 +1484,7 @@ export default async function Home({ searchParams }) {
               Ex, Soulmate, or New Love: Know Your Next Love Step
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
-              Vedic marriage prediction for single clients and clients with complicated relationship situations. 15+ years,
+              Vedic marriage and relationship guidance for serious relationship decisions, ex clarity, and your next love step. 15+ years,
               5,000+ chart readings,
               {" "}
               <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
@@ -1543,14 +1550,14 @@ export default async function Home({ searchParams }) {
               <article style={infoCardStyle}>
                 <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Problem</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  You're tired of guessing when you'll marry. Family pressure is crushing you. Every failed
+                  You're tired of guessing your next love step. Family pressure is crushing you. Every failed
                   relationship makes you doubt yourself more.
                 </p>
               </article>
               <article style={infoCardStyle}>
                 <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Idea</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  Imagine knowing your exact marriage timing window. No more anxiety. Clear compatibility markers.
+                  Imagine knowing your exact relationship timing window. No more anxiety. Clear compatibility markers.
                   Confident decisions about your future partner.
                 </p>
               </article>
@@ -1599,8 +1606,8 @@ export default async function Home({ searchParams }) {
                   financial stability and long-term family security.
                 </p>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
-                  <strong style={{ color: HOME_THEME.textStrong }}>Relationship:</strong> The primary focus, marriage
-                  timing and deep compatibility.
+                  <strong style={{ color: HOME_THEME.textStrong }}>Relationship:</strong> The primary focus, marriage and
+                  relationship timing with deep compatibility.
                 </p>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
                   <strong style={{ color: HOME_THEME.textStrong }}>Legacy:</strong> Family decisions, generational
@@ -1695,7 +1702,7 @@ export default async function Home({ searchParams }) {
                       Himanshu Tiwari
                     </p>
                     <p style={{ margin: "2px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
-                      Marriage timing reading
+                      Relationship timing reading
                     </p>
                   </a>
                 </div>
@@ -1909,7 +1916,7 @@ export default async function Home({ searchParams }) {
             >
               <h3 style={{ margin: "0 0 8px", color: "#f8fafc", fontSize: 15 }}>Best next step after watching</h3>
               <p style={{ margin: "0 0 10px", color: "#cbd5e1", fontSize: 13.5, lineHeight: 1.6 }}>
-                If the way he explains resonates with you, go straight to your marriage timing reading and get a structured D1 (Lagna)/D1 (Chandra)/D9 review.
+                If the way he explains resonates with you, go straight to your marriage and relationship clarity reading and get a structured D1 (Lagna)/D1 (Chandra)/D9 review.
               </p>
               <div style={{ display: "grid", gap: 8 }}>
                 <a
@@ -2009,7 +2016,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          What Single Clients Say After Their Marriage Reading
+          What Clients Say After Their Relationship Clarity Reading
         </h2>
 
         <div
@@ -2196,7 +2203,7 @@ export default async function Home({ searchParams }) {
                 2. The Peacemaker (Deep Network & Family Values)
               </h3>
               <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-                Marriage-Specialized. 80% of my work is marriage timing. I understand family pressure because I&apos;m a family man, married with 2 daughters. I know exactly what is at stake.
+                Relationship-Specialized. 80% of my work is relationship timing and commitment guidance. I understand family pressure because I&apos;m a family man, married with 2 daughters. I know exactly what is at stake.
               </p>
             </article>
 
@@ -2447,7 +2454,7 @@ export default async function Home({ searchParams }) {
               My family already has an astrologer...
             </h3>
             <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-              Great. Get a second opinion. Marriage is far too important to guess. Many of my clients come to me after their family astrologer gave them generic advice.
+              Great. Get a second opinion. Serious relationship decisions are far too important to guess. Many of my clients come to me after their family astrologer gave them generic advice.
             </p>
           </article>
         </div>
@@ -2506,7 +2513,7 @@ export default async function Home({ searchParams }) {
             <div><strong>1. Full Name</strong></div>
             <div><strong>2. Birth Date + Exact Time + City of Birth</strong></div>
             <div>
-              <strong>3. Your Marriage Question</strong> (max 3 sentences focused on: main concern, desired outcome, and timeline)
+              <strong>3. Your Relationship Question</strong> (max 3 sentences focused on: main concern, desired outcome, and timeline)
             </div>
             <div><strong>4. Email + WhatsApp Number</strong></div>
           </div>
@@ -3232,11 +3239,11 @@ export default async function Home({ searchParams }) {
             </a>
           </h2>
           <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.3 }}>
-            Online Astrology Consultation for Love, Marriage, Career, Finance, and Business Planning
+            Online Astrology Consultation for Love, Relationship, Career, Finance, and Business Planning
           </h2>
           <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
             AheadTerra helps you choose the right astrology method for your exact need: Tarot for quick clarity, KP Horary + Numerology for decision-heavy situations, and Vedic deep analysis for long-term planning.
-            If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage guidance, or relationship decision support.
+            If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage and relationship guidance, or relationship decision support.
           </p>
           <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
             If you are specifically looking for relationship timelines, start with
@@ -3256,7 +3263,7 @@ export default async function Home({ searchParams }) {
             .
           </p>
           <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
-            Common consultation topics include marriage timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
+            Common consultation topics include marriage and relationship timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
           </p>
           <p style={{ margin: "10px 0 0", color: HOME_THEME.textBody, lineHeight: 1.6 }}>
             Quick link:{" "}
