@@ -63,7 +63,7 @@ export const shareItems = {
     ogHeight: 630,
     slug: "11",
   },
-  "d1-lagna-sample-aries": {
+  "d1-lagna-aries": {
     label: "Sample D1 (Lagna) - Aries Lagna",
     title: "D1 (Lagna) - Aries Lagna",
     description:
@@ -72,7 +72,7 @@ export const shareItems = {
     ogImage: "/images/charts/d1-aries-lagna-sample-share.svg",
     ogWidth: 1200,
     ogHeight: 630,
-    slug: "d1-lagna-sample-aries",
+    slug: "d1-lagna-aries",
     body: "Sample D1 (Lagna) chart for Aries rising. Read more here for the dedicated Aries Lagna page.",
   },
   "d1-lagna-sample-2": {
@@ -522,7 +522,7 @@ Object.entries(shareItems).forEach(([slug, item]) => {
 });
 
 const d1LagnaSampleImageMap = {
-  "d1-lagna-sample-aries": "/images/charts/d1-aries-lagna-sample-share.svg",
+  "d1-lagna-aries": "/images/charts/d1-aries-lagna-sample-share.svg",
   "d1-lagna-sample-2": "/images/charts/d1-lagna-sample-2.svg",
   "d1-lagna-sample-3": "/images/charts/d1-lagna-sample-3.svg",
   "d1-lagna-sample-4": "/images/charts/d1-lagna-sample-4.svg",

@@ -50,9 +50,9 @@ const DEFAULT_D1 = {
 
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
-const D1_SAMPLE_SHARE_URL = "/share/d1-lagna-sample-aries";
+const D1_SAMPLE_SHARE_URL = "/share/d1-lagna-aries";
 const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
-const D1_PRIMARY_SHARE_SLUG = "d1-lagna-sample-aries";
+const D1_PRIMARY_SHARE_SLUG = "d1-lagna-aries";
 const D1_SAMPLE_SHARE_TITLE = "D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning";
 const D1_SAMPLE_SHARE_DESCRIPTION =
   "D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise, and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.\n\n" +

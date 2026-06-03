@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { shareItems } from "../data";
+import { HomeRow } from "../../components/HomeRow";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ORIGIN = (() => {
@@ -100,6 +101,61 @@ export default function SharePage({ params }) {
     .split(/\n\s*\n/)
     .map((part) => part.trim())
     .filter(Boolean);
+
+  if (params.slug === "d1-lagna-aries") {
+    return (
+      <main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%)" }}>
+        <div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
+          <HomeRow
+            leftColWidth={360}
+            minHeight={380}
+            label="D1 (LAGNA) SAMPLE"
+            leftContent={
+              <img
+                src={item.image.startsWith("http") ? item.image : `${CANONICAL_ORIGIN}${item.image}`}
+                alt={resolvedAlt}
+                width={320}
+                height={320}
+                style={{ width: "100%", height: "auto", display: "block", borderRadius: 6 }}
+              />
+            }
+          >
+            <h1 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 28, lineHeight: 1.2 }}>
+              D1 (Lagna) - Aries Lagna
+            </h1>
+            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise,
+              and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.
+            </p>
+            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              House numbers are shown in the standard simple North-Indian template, and each house displays its sign and
+              any graha currently placed there.
+            </p>
+            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              In this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house,
+              so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is.
+              Comment here or message me to know more.
+            </p>
+            <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              More Aries Lagna content will be added here soon.
+            </p>
+            <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 800, fontSize: 14, textDecoration: "underline" }}>
+              Read more here
+            </a>
+          </HomeRow>
+
+          <HomeRow leftColWidth={360} minHeight={220} label="MORE CONTENT" leftContent={null}>
+            <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.2 }}>
+              Extra Aries Lagna notes
+            </h2>
+            <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              I can add the next section here later without changing the URL or the page structure.
+            </p>
+          </HomeRow>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main style={{ padding: 40, maxWidth: 720, margin: "0 auto", textAlign: "center" }}>
