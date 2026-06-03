@@ -851,6 +851,7 @@ export default function D1LagnaChartClient() {
   const [moonCommentLoading, setMoonCommentLoading] = useState(false);
   const [moonCommentStatus, setMoonCommentStatus] = useState("");
   const [moonCommentError, setMoonCommentError] = useState("");
+  const [shareStatus, setShareStatus] = useState("");
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -886,6 +887,34 @@ export default function D1LagnaChartClient() {
           }))
         : [],
     };
+  }
+
+  async function handleShareClick() {
+    const shareUrl = D1_SAMPLE_SHARE_URL;
+    const shareTitle = "D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning";
+    const shareText =
+      "Sample D1 (Lagna) chart with a full HomeRow explanation and chart preview.";
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl,
+        });
+        setShareStatus("Share dialog opened.");
+        return;
+      } catch (_err) {
+        // Fall back to clipboard copy below.
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareTitle} ${shareUrl}`);
+      setShareStatus("Share link copied.");
+    } catch (_err) {
+      setShareStatus("Unable to share automatically. Copy the link manually.");
+    }
   }
 
   useEffect(() => {
@@ -1366,6 +1395,27 @@ export default function D1LagnaChartClient() {
         >
           Read more here
         </a>
+        <button
+          type="button"
+          onClick={handleShareClick}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            margin: "0 0 12px 10px",
+            border: "1px solid #0f766e",
+            borderRadius: 8,
+            background: "linear-gradient(90deg, #0f766e 0%, #14b8a6 100%)",
+            color: "#fff",
+            fontSize: 14,
+            fontWeight: 800,
+            padding: "7px 12px",
+            cursor: "pointer",
+          }}
+        >
+          Share
+        </button>
+        {shareStatus ? <span style={{ display: "inline-block", marginBottom: 12, color: "#0f766e", fontSize: 12, fontWeight: 700 }}>{shareStatus}</span> : null}
         <form onSubmit={handleMoonCommentSubmit} style={{ display: "grid", gap: 10, marginTop: 8 }}>
           <label style={{ display: "grid", gap: 6, color: "#1f2937", fontSize: 13, fontWeight: 700 }}>
             Add your comment
