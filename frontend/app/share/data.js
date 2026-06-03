@@ -520,3 +520,27 @@ Object.entries(shareItems).forEach(([slug, item]) => {
     item.imageAlt = item.label || item.title || "AheadTerra share image";
   }
 });
+
+const d1LagnaSampleImageMap = {
+  "d1-lagna-sample-aries": "/images/charts/d1-aries-lagna-sample-share.svg",
+  "d1-lagna-sample-2": "/images/charts/d1-lagna-sample-2.svg",
+  "d1-lagna-sample-3": "/images/charts/d1-lagna-sample-3.svg",
+  "d1-lagna-sample-4": "/images/charts/d1-lagna-sample-4.svg",
+  "d1-lagna-sample-5": "/images/charts/d1-lagna-sample-5.svg",
+  "d1-lagna-sample-6": "/images/charts/d1-lagna-sample-6.svg",
+  "d1-lagna-sample-7": "/images/charts/d1-lagna-sample-7.svg",
+  "d1-lagna-sample-8": "/images/charts/d1-lagna-sample-8.svg",
+  "d1-lagna-sample-9": "/images/charts/d1-lagna-sample-9.svg",
+  "d1-lagna-sample-10": "/images/charts/d1-lagna-sample-10.svg",
+  "d1-lagna-sample-11": "/images/charts/d1-lagna-sample-11.svg",
+  "d1-lagna-sample-12": "/images/charts/d1-lagna-sample-12.svg",
+};
+
+Object.entries(d1LagnaSampleImageMap).forEach(([slug, image]) => {
+  const item = shareItems[slug];
+  if (!item) return;
+  item.image = image;
+  item.ogImage = image;
+  item.ogWidth = 1200;
+  item.ogHeight = 630;
+});

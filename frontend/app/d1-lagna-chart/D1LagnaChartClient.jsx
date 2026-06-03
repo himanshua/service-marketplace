@@ -70,6 +70,10 @@ function getExtraSampleShareSlug(sample) {
   return `d1-lagna-sample-${sample.ascSign + 1}`;
 }
 
+function getExtraSampleShareImagePath(sample) {
+  return `/images/charts/d1-lagna-sample-${sample.ascSign + 1}.svg`;
+}
+
 function buildPageShareImages(title, description) {
   return {
     [D1_PAGE_SHARE_KEY]: {
@@ -1691,7 +1695,7 @@ export default function D1LagnaChartClient() {
                 label: sample.title,
                 title: sample.title,
                 description: buildExtraSampleShareDescription(sample.summary),
-                image: D1_SHARE_IMAGE,
+                image: getExtraSampleShareImagePath(sample),
                 slug: getExtraSampleShareSlug(sample),
                 copy: `${sample.title}: ${D1_PAGE_URL}`,
               },
