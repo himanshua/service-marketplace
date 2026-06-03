@@ -128,46 +128,6 @@ export default function HomeVideoCarousel({ videos = [], items, label = "Video s
       >
         {"›"}
       </button>
-
-      <div
-        aria-label="Video carousel controls"
-        style={{
-          position: "absolute",
-          right: 12,
-          bottom: 12,
-          zIndex: 5,
-          display: "flex",
-          gap: 8,
-          padding: "7px 10px",
-          borderRadius: 999,
-          background: "rgba(255, 255, 255, 0.92)",
-          border: "1px solid #dbe1ea",
-          backdropFilter: "blur(4px)",
-        }}
-      >
-        {mediaItems.map((video, index) => {
-          const isActive = index === activeIndex;
-
-          return (
-            <button
-              key={`${video.src}-dot`}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              aria-label={`Show video ${index + 1}: ${video.caption}`}
-              aria-pressed={isActive}
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: "50%",
-                border: "none",
-                cursor: "pointer",
-                background: isActive ? "#0f9d58" : "#cbd5e1",
-                boxShadow: isActive ? "0 0 0 2px rgba(15, 157, 88, 0.18)" : "none",
-              }}
-            />
-          );
-        })}
-      </div>
     </div>
   );
 }

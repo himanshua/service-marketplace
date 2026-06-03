@@ -7,6 +7,7 @@ import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
 import HomeHeroSlider from "./components/HomeHeroSlider";
 import HomeVideoCarousel from "./components/HomeVideoCarousel";
+import LoveStepHeroSlider from "./components/LoveStepHeroSlider";
 import HeroWelcomeChip from "./components/HeroWelcomeChip";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
@@ -1487,101 +1488,7 @@ export default async function Home({ searchParams }) {
               Ex, Soulmate, or New Love: Know Your Next Love Step
             </h1>
             <div style={{ position: "relative", margin: "0 0 10px", padding: "2px 0" }}>
-              <div
-                aria-hidden="true"
-                style={{
-                  position: "relative",
-                  height: "clamp(360px, 52vw, 600px)",
-                  borderRadius: 18,
-                  overflow: "hidden",
-                  border: "1px solid #dbeafe",
-                  background: "#111827",
-                  boxShadow: "0 10px 24px rgba(15, 23, 42, 0.22)",
-                  margin: "0 0 12px",
-                }}
-              >
-                  <img
-                    src="/images/Girl.png"
-                    alt="Relationship vision visual one"
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      objectPosition: "center center",
-                      animation: "atHeroSwapA 40s linear infinite",
-                    }}
-                  />
-                  <img
-                    src="/images/Boy.png"
-                    alt="Relationship vision visual two"
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      objectPosition: "center center",
-                      animation: "atHeroSwapB 40s linear infinite",
-                    }}
-                  />
-
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background:
-                        "linear-gradient(180deg, rgba(15,23,42,0.34) 0%, rgba(15,23,42,0.1) 25%, rgba(15,23,42,0.08) 70%, rgba(15,23,42,0.34) 100%)",
-                    }}
-                  />
-
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: "50%",
-                      bottom: 14,
-                      transform: "translateX(-50%)",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      width: "min(96%, 820px)",
-                      padding: "7px 12px",
-                      borderRadius: 999,
-                      border: "1px solid #bfdbfe",
-                      background: "rgba(255, 255, 255, 0.9)",
-                      boxShadow: "0 4px 14px rgba(15, 23, 42, 0.16)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <img src="/images/default-avatar0.png" alt="You" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }} />
-                    <div style={{ whiteSpace: "nowrap", color: "#0f172a", fontSize: 11, fontWeight: 800, lineHeight: 1, animation: "atHeroTicker 20s linear infinite" }}>
-                      Past Love • New Attraction • Soulmate Potential • BPHS + D1/D9 Compatibility Guidance
-                    </div>
-                  </div>
-              </div>
-              <style>{`
-                @keyframes atHeroSwapA {
-                  0%, 49% { opacity: 1; }
-                  50%, 99% { opacity: 0; }
-                  100% { opacity: 1; }
-                }
-                @keyframes atHeroSwapB {
-                  0%, 49% { opacity: 0; }
-                  50%, 99% { opacity: 1; }
-                  100% { opacity: 0; }
-                }
-                @keyframes atHeroTicker {
-                  0% { transform: translateX(6%); }
-                  100% { transform: translateX(-68%); }
-                }
-                @media (max-width: 760px) {
-                  @keyframes atHeroTicker {
-                    0% { transform: translateX(10%); }
-                    100% { transform: translateX(-82%); }
-                  }
-                }
-              `}</style>
+              <LoveStepHeroSlider />
             </div>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
               Vedic marriage and relationship guidance for serious relationship decisions, ex clarity, and your next love step. 15+ years,

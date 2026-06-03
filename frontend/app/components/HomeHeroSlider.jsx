@@ -150,61 +150,6 @@ export default function HomeHeroSlider() {
         {"‹"}
       </button>
 
-      <div
-        aria-label="Slider controls"
-        onClick={(event) => event.stopPropagation()}
-        style={{
-          position: "absolute",
-          top: isMobile ? 10 : 14,
-          left: "50%",
-          transform: "translateX(-50%)",
-          zIndex: 6,
-          display: "flex",
-          alignItems: "center",
-          gap: isMobile ? 6 : 8,
-          maxWidth: "min(calc(100% - 112px), 760px)",
-          padding: isMobile ? "6px 8px" : "8px 10px",
-          borderRadius: 18,
-          background: "rgba(255, 255, 255, 0.9)",
-          border: "1px solid rgba(219, 225, 234, 0.96)",
-          boxShadow: "0 10px 24px rgba(15, 23, 42, 0.14)",
-          backdropFilter: "blur(6px)",
-          overflowX: "auto",
-        }}
-      >
-        {HERO_SLIDES.map((slide, index) => {
-          const isActive = index === activeIndex;
-
-          return (
-            <button
-              key={`${slide.src}-thumb`}
-              type="button"
-              onClick={() => setActiveIndex(index)}
-              aria-label={`Show slide ${index + 1}: ${slide.caption}`}
-              aria-pressed={isActive}
-              style={{
-                flex: "0 0 auto",
-                width: isMobile ? 44 : 54,
-                height: isMobile ? 44 : 54,
-                padding: 0,
-                borderRadius: 12,
-                border: isActive ? "2px solid #111827" : "1px solid #d1d5db",
-                cursor: "pointer",
-                background: "#fff",
-                boxShadow: isActive ? "0 0 0 3px rgba(17, 24, 39, 0.12)" : "0 1px 2px rgba(15, 23, 42, 0.08)",
-                overflow: "hidden",
-              }}
-            >
-              <img
-                src={slide.src}
-                alt={slide.alt}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
-            </button>
-          );
-        })}
-      </div>
-
       <button
         type="button"
         onClick={showNextSlide}
@@ -242,9 +187,10 @@ export default function HomeHeroSlider() {
 function arrowButtonStyle(side, isMobile) {
   return {
     position: "absolute",
-    top: isMobile ? 14 : 18,
+    top: "50%",
     [side]: isMobile ? 10 : 14,
     zIndex: 7,
+    transform: "translateY(-50%)",
     width: isMobile ? 42 : 50,
     height: isMobile ? 42 : 50,
     borderRadius: "50%",
