@@ -1286,17 +1286,6 @@ export default function D1LagnaChartClient() {
         <h1 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 28, lineHeight: 1.2 }}>
           D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning
         </h1>
-        <p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 15, lineHeight: 1.7, fontWeight: 600 }}>
-          Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
-          <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", marginLeft: 4 }}>D1 (Lagna)</a>
-          <span> / </span>
-          <a href="https://aheadterra.com/d1-rashi-chart" style={{ color: "#1d4ed8" }}>D1 (Chandra)</a>
-          <span> / </span>
-          <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8" }}>D9 (Navamsa)</a>
-          <span> specialized analysis, </span>
-          <a href="/bphs-vedic-marriage-prediction" style={{ color: "#1d4ed8", fontWeight: 800 }}>BPHS</a>
-          <span> based guidance.</span>
-        </p>
         <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
           Brihat Parashara Hora Shastra (BPHS) based guidance is now available as a dedicated page.
           <a href="/bphs-vedic-marriage-prediction" style={{ color: "#1d4ed8", fontWeight: 800, marginLeft: 6 }}>
