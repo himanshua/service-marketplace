@@ -120,9 +120,20 @@ export default function SharePage({ params }) {
               />
             }
           >
+            <p style={{ margin: "0 0 6px", color: "#1d4ed8", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              Aries Lagna
+            </p>
             <h1 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 28, lineHeight: 1.2 }}>
               D1 (Lagna) - Aries Lagna
             </h1>
+            <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              This page gives the dedicated Aries Lagna reading flow. The chart stays at the top, the core explanation follows below,
+              and extra sections can be added later without changing the URL.
+            </p>
+
+            <h2 style={{ margin: "18px 0 8px", color: "#0f172a", fontSize: 18, lineHeight: 1.25 }}>
+              1. Core Aries Lagna meaning
+            </h2>
             <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
               D1 (Lagna) chart is the main birth chart used to judge temperament, life direction, marriage promise,
               and the basic strength of relationship houses. The sample chart stays visible here in a familiar HomeRow block.
@@ -131,11 +142,19 @@ export default function SharePage({ params }) {
               House numbers are shown in the standard simple North-Indian template, and each house displays its sign and
               any graha currently placed there.
             </p>
+
+            <h2 style={{ margin: "18px 0 8px", color: "#0f172a", fontSize: 18, lineHeight: 1.25 }}>
+              2. What this sample shows
+            </h2>
             <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
               In this Aries rising sample, Moon in the 2nd house can give a strong face and voice. The 7th from the 2nd house is the 8th house,
               so the partner may show 8th-house traits like privacy or secrecy. Now generate your chart and check where your Moon is.
               Comment here or message me to know more.
             </p>
+
+            <h2 style={{ margin: "18px 0 8px", color: "#0f172a", fontSize: 18, lineHeight: 1.25 }}>
+              3. Coming next
+            </h2>
             <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
               More Aries Lagna content will be added here soon.
             </p>
@@ -144,12 +163,15 @@ export default function SharePage({ params }) {
             </a>
           </HomeRow>
 
-          <HomeRow leftColWidth={360} minHeight={220} label="MORE CONTENT" leftContent={null}>
+          <HomeRow leftColWidth={360} minHeight={220} label="NEXT SECTIONS" leftContent={null}>
             <h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.2 }}>
-              Extra Aries Lagna notes
+              Upcoming Aries Lagna sections
             </h2>
+            <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
+              This block is reserved for the next layers of content you want to add later.
+            </p>
             <p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
-              I can add the next section here later without changing the URL or the page structure.
+              You can append the next shloka, house interpretation, examples, or remedies here without disturbing the main Aries page flow.
             </p>
           </HomeRow>
         </div>
