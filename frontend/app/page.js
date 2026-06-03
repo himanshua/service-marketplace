@@ -520,9 +520,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
+  title: "Marriage & Relationship Clarity | AheadTerra",
   description:
-    "Ex, Soulmate, or New Love: Know Your Next Love Step with Vedic relationship timing and compatibility reading. Get D1 (Lagna), D1 (Chandra), and D9 (Navamsa) analysis with clear next steps.",
+    "Marriage & Relationship Clarity for single clients and clients with complicated relationship situations. Get D1 (Lagna), D1 (Chandra), and D9 (Navamsa) analysis with clear next steps.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -552,6 +552,8 @@ export const metadata = {
     "know your next love step",
     "love life clarity",
     "relationship clarity reading",
+    "single clients astrology guidance",
+    "clients with complicated relationship situations",
     "will he come back",
     "will we get back together",
     "soulmate reading",
@@ -622,9 +624,9 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    title: "Marriage & Relationship Clarity",
     description:
-      "Get Vedic relationship timing and compatibility guidance with clear next steps for ex, soulmate, or new love.",
+      "Get Vedic marriage and relationship timing guidance with clear compatibility-based next steps.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -640,9 +642,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    title: "Marriage & Relationship Clarity",
     description:
-      "Get Vedic relationship timing guidance for ex, soulmate, or new love, and know your next love step.",
+      "Get Vedic marriage and relationship timing guidance with clear compatibility and next steps.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
@@ -965,8 +967,8 @@ export default async function Home({ searchParams }) {
   const webPageJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Ex, Soulmate, or New Love: Know Your Next Love Step",
-    headline: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    name: "Marriage & Relationship Clarity",
+    headline: "Marriage & Relationship Clarity",
     url: "https://aheadterra.com/",
     description:
       "AheadTerra provides Vedic relationship timing and compatibility guidance with D1 (Lagna), D1 (Chandra), and D9 chart reading, practical action steps, and a clear next-love-step focus.",
@@ -1459,10 +1461,11 @@ export default async function Home({ searchParams }) {
                 fontWeight: 800,
               }}
             >
-              Ex, Soulmate, or New Love: Know Your Next Love Step
+              Marriage & Relationship Clarity
             </h1>
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
-              Vedic marriage prediction for people who truly deserve more out of life. 15+ years, 5,000+ chart readings,
+              Vedic marriage prediction for single clients and clients with complicated relationship situations. 15+ years,
+              5,000+ chart readings,
               {" "}
               <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
               {" / "}
@@ -1993,7 +1996,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          What People Say After Their Marriage Reading
+          What Single Clients Say After Their Marriage Reading
         </h2>
 
         <div
@@ -2081,7 +2084,7 @@ export default async function Home({ searchParams }) {
             fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
           }}
         >
-          Why People Trust Me With Marriage Decisions
+          Why Clients with Complicated Relationship Situations Trust Me
         </h2>
 
         <div

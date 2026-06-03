@@ -6,14 +6,14 @@ const PAGE_URL = "https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)";
 export const metadata = {
 	title: "Brihat Parashara Hora Shastra (BPHS)",
 	description:
-		"Vedic marriage prediction for users using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
+		"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
 	alternates: {
 		canonical: PAGE_URL,
 	},
 	openGraph: {
 		title: "Brihat Parashara Hora Shastra (BPHS)",
 		description:
-			"Vedic marriage prediction for users using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
+			"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
 		url: PAGE_URL,
 		images: [
 			{
@@ -38,7 +38,7 @@ export default function BrihatParasharaHoraShastraPage() {
 							label: "Brihat Parashara Hora Shastra (BPHS)",
 							title: "Brihat Parashara Hora Shastra (BPHS)",
 							description:
-								"Vedic marriage prediction for users and learners who truly deserve more out of life.",
+								"Vedic marriage prediction for single clients and clients with complicated relationship situations.",
 							url: PAGE_URL,
 							image: "/images/charts/d1-aries-lagna-sample-share.svg",
 							copy: `Brihat Parashara Hora Shastra (BPHS): ${PAGE_URL}`,
@@ -108,7 +108,8 @@ export default function BrihatParasharaHoraShastraPage() {
 						then gives simple marriage guidance.
 					</p>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-						This page is a simple base. More BPHS shlokas, example cases, and relationship notes for users and learners can be
+						This page is a simple base. More BPHS shlokas, example cases, and relationship notes for single clients and
+						clients with complicated relationship situations can be
 						added here step by step.
 					</p>
 				</HomeRow>
