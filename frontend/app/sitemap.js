@@ -36,6 +36,9 @@ const CANONICAL_ROUTE_URLS = {
   "/printing-services": "https://aheadterra.com/printing-services",
   "/furniture-services": "https://aheadterra.com/furniture-services",
   "/services": "https://aheadterra.com/services",
+  "/bphs-vedic-marriage-prediction": "https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)",
+  "/Brihat Parashara Hora Shastra (BPHS)": "https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)",
+  "/Gamini - Jaimini Karak": "https://aheadterra.com/Gamini%20-%20Jaimini%20Karak",
 };
 
 const STATIC_ROUTES = [
@@ -52,6 +55,8 @@ const STATIC_ROUTES = [
   "/furniture-services",
   "/nebulahoroscope",
   "/services",
+  "/Brihat Parashara Hora Shastra (BPHS)",
+  "/Gamini - Jaimini Karak",
   "/marriage-prediction-by-date-of-birth",
   "/9-graha-in-jyotisha-main-page",
   "/gochara-transit-main-page",
@@ -93,6 +98,9 @@ const ROUTE_IMAGE_MAP = {
   "/hotels": ["/images/Travel10.jpg"],
   "/security": ["/images/Terra2.png"],
   "/services": ["/images/Himanshu-Tiwari1.jpg"],
+  "/bphs-vedic-marriage-prediction": ["/images/charts/d1-aries-lagna-sample-share.svg"],
+  "/Brihat Parashara Hora Shastra (BPHS)": ["/images/charts/d1-aries-lagna-sample-share.svg"],
+  "/Gamini - Jaimini Karak": ["/images/charts/d1-aries-lagna-sample-share.svg"],
   "/10": ["/images/First.png"],
   "/11": ["/images/Raghuvansh.jpg"],
   "/12": ["/images/sahaj1.jpg"],
