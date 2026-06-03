@@ -768,8 +768,9 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
     const pos = houseLayout[houseNo];
     const isBottomRow = houseNo === 5 || houseNo === 6 || houseNo === 7 || houseNo === 8 || houseNo === 9;
     const isBottomCorner = houseNo === 6 || houseNo === 8;
-    const planetY = isBottomCorner ? pos.y + 6 : isBottomRow ? pos.y + 12 : pos.y + 16;
-    const houseY = isBottomCorner ? pos.y - 10 : isBottomRow ? pos.y - 2 : pos.y;
+    const planetY = isBottomCorner ? pos.y + 8 : isBottomRow ? pos.y + 12 : pos.y + 16;
+    const houseY = isBottomCorner ? pos.y - 12 : isBottomRow ? pos.y - 2 : pos.y;
+    const planetFontSize = isBottomCorner ? 8 : 9;
 
     return {
       houseNo,
@@ -778,6 +779,7 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
       x: pos.x,
       houseY,
       planetY,
+      planetFontSize,
     };
   });
 
@@ -796,7 +798,7 @@ function DiamondChart({ title, ascSign, placements, numberMode = "house", chartT
       .map(
         (cell) =>
           `<text x="${cell.x}" y="${cell.houseY}" text-anchor="middle" dominant-baseline="middle" font-size="16" font-weight="700" fill="#0f172a">${cell.boxNumber}</text>` +
-          `<text x="${cell.x}" y="${cell.planetY}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#334155">${cell.planetText}</text>`
+          `<text x="${cell.x}" y="${cell.planetY}" text-anchor="middle" dominant-baseline="middle" font-size="${cell.planetFontSize}" font-weight="700" fill="#334155">${cell.planetText}</text>`
       )
       .join("");
 
