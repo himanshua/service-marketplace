@@ -1457,11 +1457,11 @@ export default async function Home({ searchParams }) {
             <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
               Vedic marriage prediction for women who truly deserve more out of life. 15+ years, 5,000+ chart readings,
               {" "}
-              <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
+              <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
               {" / "}
-              <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Chandra)</a>
+              <a href="https://aheadterra.com/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Chandra)</a>
               {" / "}
-              <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
+              <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
               {" specialized analysis."}
             </p>
 
