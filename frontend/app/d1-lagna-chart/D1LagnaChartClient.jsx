@@ -51,6 +51,7 @@ const DEFAULT_D1 = {
 const D1_PAGE_URL = "https://aheadterra.com/d1-lagna-chart";
 const D1_PAGE_SHARE_KEY = "d1-lagna-page";
 const D1_SAMPLE_SHARE_URL = "/share/d1-lagna-aries";
+const D1_SAMPLE_SHARE_ABSOLUTE_URL = "https://aheadterra.com/share/d1-lagna-aries";
 const D1_SHARE_IMAGE = "/images/charts/d1-aries-lagna-sample-share.svg";
 const D1_PRIMARY_SHARE_SLUG = "d1-lagna-aries";
 const D1_SAMPLE_SHARE_TITLE = "D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning";
@@ -890,7 +891,7 @@ export default function D1LagnaChartClient() {
   }
 
   async function handleShareClick() {
-    const shareUrl = D1_SAMPLE_SHARE_URL;
+    const shareUrl = D1_SAMPLE_SHARE_ABSOLUTE_URL;
     const shareTitle = "D1 Lagna Chart Basics: Ascendant, Houses and Moon Meaning";
     const shareText =
       "Sample D1 (Lagna) chart with a full HomeRow explanation and chart preview.";
