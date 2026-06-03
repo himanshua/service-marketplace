@@ -18,6 +18,11 @@ const LOVE_STEP_SLIDES = [
     alt: "Soulmate relationship visual",
     caption: "Soulmate Potential",
   },
+  {
+    src: "/images/boy1.png",
+    alt: "Relationship vision visual four",
+    caption: "New Beginning",
+  },
 ];
 
 export default function LoveStepHeroSlider() {
