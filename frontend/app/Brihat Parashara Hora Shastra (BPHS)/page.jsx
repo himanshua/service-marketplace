@@ -56,17 +56,15 @@ export default function BrihatParasharaHoraShastraPage() {
 							style={{
 								border: "2px solid #111827",
 								borderRadius: 10,
-								padding: "14px 14px 12px",
+								overflow: "hidden",
 								background: "#ffffff",
 							}}
 						>
-							<h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.25 }}>
-								Why this page
-							</h2>
-							<p style={{ margin: 0, color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-								This section organizes BPHS-based relationship reading into a direct workflow: D1 Lagna,
-								D1 Chandra, D9 Navamsa, then marriage timing context.
-							</p>
+							<img
+								src="/images/bbhs.jpg"
+								alt="Brihat Parashara Hora Shastra"
+								style={{ display: "block", width: "100%", height: "auto" }}
+							/>
 						</div>
 					}
 				>
