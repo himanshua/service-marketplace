@@ -1300,9 +1300,40 @@ export default function D1LagnaChartClient() {
           <p style={{ margin: "0 0 6px", fontWeight: 800, color: "#0f172a" }}>
             4. What Sage Parashara conveys in Shloka 7
           </p>
+          <p style={{ margin: "0 0 8px" }}>
+            Source note: <strong>Brihat Parashara Hora Shastra (BPHS)</strong>, Chapter 3 (Graha Guna Svarupa Adhyaya),
+            with English translation and commentary by <strong>R. Santhanam</strong>.
+          </p>
+          <p style={{ margin: "0 0 6px", color: "#0f172a", fontWeight: 700 }}>
+            Shloka 7
+          </p>
+          <p style={{ margin: "0 0 8px", color: "#1f2937" }}>
+            संज्ञा नक्षत्रवृन्दानां ज्ञेयाः सामान्यशास्त्रतः। एतच्छास्त्रानुसारेण राशिखेटफलं ब्रुवे॥ ७॥
+          </p>
+          <p style={{ margin: "0 0 8px" }}>
+            <strong>Simple meaning:</strong> The names and technical details of nakshatra groups are to be learned from general
+            shastras. In this text, Parashara will explain the results (phala) of rashis and grahas.
+          </p>
+          <p style={{ margin: "0 0 8px" }}>
+            <strong>Interpretation for this section:</strong> Parashara separates two domains to avoid confusion.
+          </p>
+          <ul style={{ margin: "0 0 8px 18px", padding: 0 }}>
+            <li style={{ marginBottom: 4 }}>
+              <strong>General shastras:</strong> astronomical and technical topics such as stellar groupings, motions, and
+              calculation frameworks.
+            </li>
+            <li>
+              <strong>BPHS focus here:</strong> phalita jyotisha, meaning the interpretive and predictive effects of signs and
+              planets in real life.
+            </li>
+          </ul>
+          <p style={{ margin: "0 0 8px" }}>
+            R. Santhanam explains that the phrase <strong>samanya-shastratah</strong> points to standard authoritative works for
+            detailed astronomy; BPHS in this chapter stays centered on astrological results.
+          </p>
           <p style={{ margin: 0 }}>
-            The message is practical: if you want pure astronomical computation, study astronomy texts. Here, the focus is astrology,
-            meaning how planetary placements and relationships actually influence life outcomes.
+            Practical takeaway: use astronomy texts for technical computation, and use this BPHS framework for chart interpretation,
+            especially when judging rashi-graha effects in D1 reading.
           </p>
         </div>
         <p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
