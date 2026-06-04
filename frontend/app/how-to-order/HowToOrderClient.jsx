@@ -244,74 +244,163 @@ const PaypalForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
-      {message && <div style={{ marginBottom: 10, color: isSuccess ? "green" : "#b91c1c" }}>{message}</div>}
-      <div style={{ marginBottom: 10 }}>
-        <label>Payment Date: </label>
-        <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
+    <form
+      onSubmit={handleSubmit}
+      style={{
+        marginTop: 20,
+        border: "1px solid #dbeafe",
+        borderRadius: 16,
+        background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+        boxShadow: "0 12px 28px rgba(15, 23, 42, 0.08)",
+        padding: 16,
+      }}
+    >
+      <div style={{ marginBottom: 12, color: "#0f172a", fontWeight: 800, fontSize: 16 }}>Consultation Intake Form</div>
+
+      {message && (
+        <div
+          style={{
+            marginBottom: 12,
+            color: isSuccess ? "#166534" : "#b91c1c",
+            background: isSuccess ? "#f0fdf4" : "#fef2f2",
+            border: `1px solid ${isSuccess ? "#86efac" : "#fecaca"}`,
+            borderRadius: 10,
+            padding: "10px 12px",
+            fontWeight: 700,
+          }}
+        >
+          {message}
+        </div>
+      )}
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 12,
+          marginBottom: 10,
+        }}
+      >
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Payment Date</label>
+          <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Payment Method</label>
+          <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} required style={inputStyle}>
+            <option value="paypal">PayPal</option>
+            <option value="razorpay">Razorpay</option>
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Budget (USD)</label>
+          <select value={budgetUsd} onChange={(e) => setBudgetUsd(Number(e.target.value))} required style={inputStyle}>
+            {budgetOptions.map((option) => (
+              <option key={option.amount} value={option.amount}>
+                {option.label} {formatMoney(option.amount, "USD")} (~{formatMoney(option.amount * rate, localCurrency)})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Local Currency</label>
+          <select value={localCurrency} onChange={(e) => setLocalCurrency(e.target.value)} required style={inputStyle}>
+            {CURRENCY_OPTIONS.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Name</label>
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Email</label>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Birth Date</label>
+          <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Birth Time</label>
+          <input type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div style={{ gridColumn: "1 / -1" }}>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Birth Place</label>
+          <input type="text" value={birthPlace} onChange={(e) => setBirthPlace(e.target.value)} required style={inputStyle} />
+        </div>
+
+        <div style={{ gridColumn: "1 / -1" }}>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Questions</label>
+          <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} required style={{ ...inputStyle, minHeight: 120, resize: "vertical" }} />
+        </div>
       </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Payment Method: </label>
-        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} required>
-          <option value="paypal">PayPal</option>
-          <option value="razorpay">Razorpay</option>
-        </select>
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Budget (USD): </label>
-        <select value={budgetUsd} onChange={(e) => setBudgetUsd(Number(e.target.value))} required>
-          {budgetOptions.map((option) => (
-            <option key={option.amount} value={option.amount}>
-              {option.label} {formatMoney(option.amount, "USD")} (~{formatMoney(option.amount * rate, localCurrency)})
-            </option>
-          ))}
-        </select>
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Local Currency: </label>
-        <select value={localCurrency} onChange={(e) => setLocalCurrency(e.target.value)} required>
-          {CURRENCY_OPTIONS.map((code) => (
-            <option key={code} value={code}>
-              {code}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div style={{ marginBottom: 10, color: "#1e3a8a", fontWeight: 700 }}>
+
+      <div
+        style={{
+          marginBottom: 14,
+          color: "#1d4ed8",
+          fontWeight: 800,
+          border: "1px solid #bfdbfe",
+          background: "#eff6ff",
+          borderRadius: 10,
+          padding: "10px 12px",
+        }}
+      >
         Approx local amount: {formatMoney(localEstimate, localCurrency)}
       </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Name: </label>
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <button type="submit" disabled={submitting} style={primaryButtonStyle}>
+          {submitting ? "Submitting..." : "Submit"}
+        </button>
+        <button type="button" disabled={submitting} onClick={handlePaymentRedirect} style={secondaryButtonStyle}>
+          Go to Selected Payment Page
+        </button>
       </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Email: </label>
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Birth Date: </label>
-        <input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required />
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Birth Time: </label>
-        <input type="time" value={birthTime} onChange={(e) => setBirthTime(e.target.value)} required />
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Birth Place: </label>
-        <input type="text" value={birthPlace} onChange={(e) => setBirthPlace(e.target.value)} required />
-      </div>
-      <div style={{ marginBottom: 10 }}>
-        <label>Questions: </label>
-        <textarea value={questions} onChange={(e) => setQuestions(e.target.value)} required />
-      </div>
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Submitting..." : "Submit"}
-      </button>
-      <button type="button" disabled={submitting} onClick={handlePaymentRedirect} style={{ marginLeft: 10 }}>
-        Go to Selected Payment Page
-      </button>
     </form>
   );
+};
+
+const inputStyle = {
+  width: "100%",
+  border: "1px solid #cbd5e1",
+  borderRadius: 10,
+  padding: "10px 12px",
+  background: "#fff",
+  color: "#0f172a",
+  boxSizing: "border-box",
+};
+
+const primaryButtonStyle = {
+  border: "none",
+  borderRadius: 10,
+  background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+  color: "#fff",
+  padding: "10px 16px",
+  fontWeight: 800,
+  cursor: "pointer",
+};
+
+const secondaryButtonStyle = {
+  border: "1px solid #93c5fd",
+  borderRadius: 10,
+  background: "#eff6ff",
+  color: "#1e3a8a",
+  padding: "10px 16px",
+  fontWeight: 700,
+  cursor: "pointer",
 };
 
 
