@@ -4,9 +4,52 @@ import { useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import "../profile/profile.css";
 import "../globals.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
+const USD_TO_CURRENCY_FALLBACK = {
+  USD: 1,
+  INR: 95,
+  EUR: 0.92,
+  GBP: 0.78,
+  CAD: 1.37,
+  AUD: 1.53,
+  SGD: 1.35,
+  AED: 3.67,
+};
+const CURRENCY_OPTIONS = ["USD", "INR", "EUR", "GBP", "CAD", "AUD", "SGD", "AED"];
+const REGION_TO_CURRENCY = {
+  US: "USD",
+  IN: "INR",
+  GB: "GBP",
+  CA: "CAD",
+  AU: "AUD",
+  SG: "SGD",
+  AE: "AED",
+  DE: "EUR",
+  FR: "EUR",
+  IT: "EUR",
+  ES: "EUR",
+  NL: "EUR",
+  IE: "EUR",
+};
+
+function formatMoney(amount, currency) {
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  }).format(safeAmount);
+}
+
+function detectCurrencyFromLocale() {
+  if (typeof navigator === "undefined") return "USD";
+  const locale = navigator.language || "";
+  const region = locale.includes("-") ? locale.split("-")[1].toUpperCase() : "";
+  return REGION_TO_CURRENCY[region] || "USD";
+}
 
 function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
   return (
@@ -71,6 +114,9 @@ function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
 const PaypalForm = () => {
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [paymentMethod, setPaymentMethod] = useState("paypal");
+  const [budgetUsd, setBudgetUsd] = useState(51);
+  const [localCurrency, setLocalCurrency] = useState("USD");
+  const [usdToCurrency, setUsdToCurrency] = useState(USD_TO_CURRENCY_FALLBACK);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -80,6 +126,58 @@ const PaypalForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
+
+  useEffect(() => {
+    setLocalCurrency(detectCurrencyFromLocale());
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    async function fetchLiveRates() {
+      try {
+        const response = await fetch("https://api.frankfurter.app/latest?from=USD");
+        if (!response.ok) return;
+        const data = await response.json();
+        const liveRates = data?.rates && typeof data.rates === "object" ? data.rates : {};
+        if (ignore) return;
+        setUsdToCurrency({
+          ...USD_TO_CURRENCY_FALLBACK,
+          ...liveRates,
+          USD: 1,
+        });
+      } catch {
+        // Keep fallback rates when live fetch fails.
+      }
+    }
+
+    fetchLiveRates();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const rate = usdToCurrency[localCurrency] || 1;
+  const localEstimate = Number(budgetUsd) * rate;
+  const budgetOptions = [21, 51, 101];
+
+  const handlePaymentRedirect = () => {
+    const ref = `AT-HOWTO-${Date.now()}`;
+    const params = new URLSearchParams({
+      amount: String(budgetUsd),
+      ref,
+      source: "how_to_order_form",
+      title: "How To Order Consultation",
+      display: `${formatMoney(Number(budgetUsd), "USD")} (~${formatMoney(localEstimate, localCurrency)})`,
+      currency: localCurrency,
+    });
+
+    if (paymentMethod === "razorpay") {
+      window.location.assign(`/pay/checkout?${params.toString()}`);
+      return;
+    }
+
+    window.location.assign(`/pay/paypal?${params.toString()}`);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -96,6 +194,9 @@ const PaypalForm = () => {
         body: JSON.stringify({
           paymentDate,
           paymentMethod,
+          budgetUsd,
+          localCurrency,
+          localEstimate,
           name,
           email,
           birthDate,
@@ -153,6 +254,29 @@ const PaypalForm = () => {
         </select>
       </div>
       <div style={{ marginBottom: 10 }}>
+        <label>Budget (USD): </label>
+        <select value={budgetUsd} onChange={(e) => setBudgetUsd(Number(e.target.value))} required>
+          {budgetOptions.map((amount) => (
+            <option key={amount} value={amount}>
+              {formatMoney(amount, "USD")} (~{formatMoney(amount * rate, localCurrency)})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Local Currency: </label>
+        <select value={localCurrency} onChange={(e) => setLocalCurrency(e.target.value)} required>
+          {CURRENCY_OPTIONS.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div style={{ marginBottom: 10, color: "#1e3a8a", fontWeight: 700 }}>
+        Approx local amount: {formatMoney(localEstimate, localCurrency)}
+      </div>
+      <div style={{ marginBottom: 10 }}>
         <label>Name: </label>
         <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
       </div>
@@ -178,6 +302,9 @@ const PaypalForm = () => {
       </div>
       <button type="submit" disabled={submitting}>
         {submitting ? "Submitting..." : "Submit"}
+      </button>
+      <button type="button" disabled={submitting} onClick={handlePaymentRedirect} style={{ marginLeft: 10 }}>
+        Go to Selected Payment Page
       </button>
     </form>
   );
