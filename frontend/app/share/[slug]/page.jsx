@@ -93,6 +93,7 @@ export default function SharePage({ params }) {
   const resolvedTitle = item.title || item.label || "AheadTerra";
   const resolvedDescription = item.description || "AheadTerra share page";
   const resolvedAlt = item.imageAlt || item.label || resolvedTitle;
+  const resolvedTargetUrl = item.targetUrl || `${CANONICAL_ORIGIN}${sectionId ? `/#${sectionId}` : "/"}`;
   const descriptionParagraphs = String(resolvedDescription)
     .split(/\n\s*\n/)
     .map((part) => part.trim())
@@ -308,7 +309,7 @@ export default function SharePage({ params }) {
       </details>
 
       <Link
-        href={`/#${sectionId}`}
+        href={resolvedTargetUrl}
         style={{ color: "#1976d2", textDecoration: "underline" }}
       >
         View the full article on AheadTerra

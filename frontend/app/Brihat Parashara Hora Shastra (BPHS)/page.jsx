@@ -4,6 +4,8 @@ import { RowShareMenu } from "../components/RowShareMenu";
 const PAGE_URL = "https://aheadterra.com/bphs-vedic-marriage-prediction";
 const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}?share=bphs-overview#bphs-overview-row`;
 const BPHS_CH1_ROW_URL = `${PAGE_URL}?share=bphs-ch1#bphs-ch1-row`;
+const BPHS_OVERVIEW_SHARE_URL = "https://aheadterra.com/share/bphs-overview-row";
+const BPHS_CH1_SHARE_URL = "https://aheadterra.com/share/bphs-ch1-row";
 const BPHS_DEFAULT_OG_IMAGE = "https://aheadterra.com/images/charts/d1-aries-lagna-sample-share.svg";
 const BPHS_OVERVIEW_OG_IMAGE = "https://aheadterra.com/images/bphs.jpg";
 const BPHS_CH1_OG_IMAGE = "https://aheadterra.com/images/ch1sloka1.jpg";
@@ -99,7 +101,7 @@ export default function BrihatParasharaHoraShastraPage() {
 								background: "#ffffff",
 							}}
 						>
-							<RowShareMenu url={BPHS_OVERVIEW_ROW_URL} title="BPHS Overview" />
+							<RowShareMenu url={BPHS_OVERVIEW_ROW_URL} shareUrl={BPHS_OVERVIEW_SHARE_URL} title="BPHS Overview" />
 							<img
 								src="/images/bphs.jpg"
 								alt="Brihat Parashara Hora Shastra"
@@ -175,7 +177,7 @@ export default function BrihatParasharaHoraShastraPage() {
 								display: "flex",
 							}}
 						>
-							<RowShareMenu url={BPHS_CH1_ROW_URL} title="BPHS Chapter 1 - The Creation" />
+							<RowShareMenu url={BPHS_CH1_ROW_URL} shareUrl={BPHS_CH1_SHARE_URL} title="BPHS Chapter 1 - The Creation" />
 							<img
 								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"

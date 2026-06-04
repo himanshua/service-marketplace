@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 
-export function RowShareMenu({ url, title }) {
+export function RowShareMenu({ url, title, shareUrl }) {
 	const [copyStatus, setCopyStatus] = useState("idle");
-	const encodedUrl = encodeURIComponent(url);
+	const resolvedShareUrl = shareUrl || url;
+	const encodedUrl = encodeURIComponent(resolvedShareUrl);
 	const encodedTitle = encodeURIComponent(title);
-	const encodedText = encodeURIComponent(`${title} ${url}`);
+	const encodedText = encodeURIComponent(`${title} ${resolvedShareUrl}`);
 
 	const shareLinks = [
 		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },
@@ -14,7 +15,7 @@ export function RowShareMenu({ url, title }) {
 		{ label: "X", href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}` },
 		{ label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
 		{ label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}` },
-		{ label: "Email", href: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(url)}` },
+		{ label: "Email", href: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(resolvedShareUrl)}` },
 	];
 
 	async function handleCopyLink() {
