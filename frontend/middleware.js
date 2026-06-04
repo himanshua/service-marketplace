@@ -53,6 +53,8 @@ const ASTRO_15_ALIASES = new Set([
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
 const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-services"]);
+const BPHS_CANONICAL_PATH = "/bphs-vedic-marriage-prediction";
+const LEGACY_BPHS_PATH = "/Brihat Parashara Hora Shastra (BPHS)";
 
 function isRscOrDataRequest(request) {
   const rscHeader = String(request.headers.get("rsc") || "").toLowerCase();
@@ -129,10 +131,26 @@ function buildSubdomainRedirect(request, pathPrefix, subdomain) {
 export function middleware(request) {
   const host = getHostWithoutPort(request);
   const pathname = request.nextUrl.pathname;
+  const decodedPathname = (() => {
+    try {
+      return decodeURIComponent(pathname);
+    } catch {
+      return pathname;
+    }
+  })();
   const subdomain = getSubdomain(host);
   const refererHost = parseRefererHost(request.headers.get("referer"));
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
   const isRscRequest = isRscOrDataRequest(request);
+
+  // Force old BPHS URL variants to the stable slug route.
+  if (pathname === LEGACY_BPHS_PATH || decodedPathname === LEGACY_BPHS_PATH) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    target.host = "aheadterra.com";
+    target.pathname = BPHS_CANONICAL_PATH;
+    return NextResponse.redirect(target, 308);
+  }
 
   // Prevent duplicate cross-subdomain indexing for key service pages.
   if (!isMainDomainHost(host) && MAIN_DOMAIN_ONLY_PATHS.has(pathname)) {
