@@ -64,6 +64,24 @@ function detectCurrencyFromLocale() {
   return REGION_TO_CURRENCY[region] || "USD";
 }
 
+function isLikelyIndiaVisitor() {
+  if (typeof navigator === "undefined") return false;
+  try {
+    const locale = String(navigator.language || "").toUpperCase();
+    if (locale.endsWith("-IN")) return true;
+
+    const timezone = String(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+    if (timezone === "Asia/Kolkata") return true;
+
+    const offsetMinutes = new Date().getTimezoneOffset();
+    if (offsetMinutes === -330) return true;
+  } catch {
+    return false;
+  }
+
+  return false;
+}
+
 function inferCurrencyFromDisplay(displayText) {
   const text = String(displayText || "").toUpperCase();
   if (!text) return "";
@@ -140,8 +158,15 @@ export default function CheckoutPage() {
   const [razorpayReady, setRazorpayReady] = useState(false);
   const [isPayingByCard, setIsPayingByCard] = useState(false);
   const [cardError, setCardError] = useState("");
+  const [paypalError, setPaypalError] = useState("");
+  const [isIndiaVisitor, setIsIndiaVisitor] = useState(false);
   const [postPayTarget, setPostPayTarget] = useState("");
   const isFirstReadingFlow = String(serviceTitle || "").toLowerCase().includes("first");
+  const shouldUseRazorpayOnly = isIndiaVisitor || currency === "INR";
+
+  useEffect(() => {
+    setIsIndiaVisitor(isLikelyIndiaVisitor());
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -217,6 +242,11 @@ export default function CheckoutPage() {
   );
 
   const handlePay = () => {
+    if (shouldUseRazorpayOnly) {
+      setPaypalError("PayPal card flow is currently unreliable for India cards. Please use the Razorpay card button below.");
+      return;
+    }
+    setPaypalError("");
     window.location.assign(paypalHref);
   };
 
@@ -495,23 +525,29 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={handlePay}
+                disabled={shouldUseRazorpayOnly}
                 style={{
                   width: "100%",
                   border: "none",
-                  background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+                  background: shouldUseRazorpayOnly ? "#94a3b8" : "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
                   color: "#ffffff",
                   fontWeight: 800,
                   padding: "12px 14px",
                   borderRadius: 10,
-                  cursor: "pointer",
+                  cursor: shouldUseRazorpayOnly ? "not-allowed" : "pointer",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 8,
                 }}
               >
-                <FaPaypal size={17} /> Pay with PayPal {dualAmountLabel}
+                <FaPaypal size={17} />
+                {shouldUseRazorpayOnly ? "PayPal not recommended for India cards" : `Pay with PayPal ${dualAmountLabel}`}
               </button>
+
+              {paypalError ? (
+                <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{paypalError}</p>
+              ) : null}
 
               <div
                 style={{
