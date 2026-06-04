@@ -224,16 +224,16 @@ export async function sendPaypalConsultationCustomerReceipt({
   const safeRef = String(referenceId || "Pending").trim();
   const safeMethod = String(paymentMethod || "paypal").trim().toUpperCase();
 
-  const subject = `AheadTerra Payment Reference: ${safeRef}`;
+  const subject = `AheadTerra Consultation Request: ${safeRef}`;
   const text = [
     `Namaste ${safeName},`,
     "",
-    "We received your consultation request.",
+    "We received your consultation details and saved your reference.",
     `Reference ID: ${safeRef}`,
-    `Payment Method: ${safeMethod}`,
-    `Payment Date: ${paymentDate}`,
+    `Selected Payment Method: ${safeMethod}`,
+    `Request Date: ${paymentDate}`,
     "",
-    "Keep this reference for support and follow-up.",
+    "Please keep this reference for support and follow-up after you continue to payment.",
     "",
     "- AheadTerra",
   ].join("\n");
@@ -241,13 +241,13 @@ export async function sendPaypalConsultationCustomerReceipt({
   const html = `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a44;">
       <p>Namaste ${safeName},</p>
-      <p>We received your consultation request.</p>
+      <p>We received your consultation details and saved your reference.</p>
       <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
         <tr><td style="font-weight:700; width: 160px;">Reference ID</td><td>${safeRef}</td></tr>
-        <tr><td style="font-weight:700;">Payment Method</td><td>${safeMethod}</td></tr>
-        <tr><td style="font-weight:700;">Payment Date</td><td>${paymentDate}</td></tr>
+        <tr><td style="font-weight:700;">Selected Payment Method</td><td>${safeMethod}</td></tr>
+        <tr><td style="font-weight:700;">Request Date</td><td>${paymentDate}</td></tr>
       </table>
-      <p style="margin-top: 12px;">Keep this reference for support and follow-up.</p>
+      <p style="margin-top: 12px;">Please keep this reference for support and follow-up after you continue to payment.</p>
       <p>- AheadTerra</p>
     </div>
   `;
