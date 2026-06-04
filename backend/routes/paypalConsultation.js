@@ -27,6 +27,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
   try {
     const {
       paymentDate,
+      paymentMethod,
       name,
       email,
       birthDate,
@@ -41,6 +42,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const cleanBirthPlace = String(birthPlace || "").trim();
     const cleanQuestions = String(questions || "").trim();
     const cleanSourceUrl = String(sourceUrl || "").trim();
+    const cleanPaymentMethod = String(paymentMethod || "paypal").trim().toLowerCase();
 
     if (!cleanName || cleanName.length < 2) {
       return res.status(400).json({ message: "Please add your name." });
@@ -56,6 +58,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
 
     PaypalConsultation.create({
       paymentDate,
+      paymentMethod: cleanPaymentMethod,
       name: cleanName,
       email: cleanEmail,
       birthDate,
@@ -76,6 +79,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
 
     await sendPaypalConsultationEmail({
       paymentDate,
+      paymentMethod: cleanPaymentMethod,
       name: cleanName,
       email: cleanEmail,
       birthDate,

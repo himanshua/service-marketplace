@@ -139,6 +139,7 @@ export async function sendFeedbackCode({ to, code }) {
 
 export async function sendPaypalConsultationEmail({
   paymentDate,
+  paymentMethod,
   name,
   email,
   birthDate,
@@ -159,6 +160,7 @@ export async function sendPaypalConsultationEmail({
     "New Paypal Consultation Enquiry:",
     "",
     `Payment Date: ${paymentDate}`,
+    `Payment Method: ${paymentMethod || "paypal"}`,
     `Name: ${name}`,
     `Email: ${email}`,
     `Birth Date: ${birthDate}`,
@@ -175,6 +177,7 @@ export async function sendPaypalConsultationEmail({
       <h2 style="margin: 0 0 12px 0;">New Paypal Consultation Enquiry</h2>
       <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
         <tr><td style="font-weight: 700; width: 160px;">Payment Date</td><td>${paymentDate}</td></tr>
+        <tr><td style="font-weight: 700; width: 160px;">Payment Method</td><td>${paymentMethod || "paypal"}</td></tr>
         <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${name}</td></tr>
         <tr><td style="font-weight: 700;">Email</td><td>${email}</td></tr>
         <tr><td style="font-weight: 700;">Birth Date</td><td>${birthDate}</td></tr>

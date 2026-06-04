@@ -6,6 +6,8 @@ import "../profile/profile.css";
 import "../globals.css";
 import { useState } from "react";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
+
 function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
   return (
     <div
@@ -68,6 +70,7 @@ function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
 
 const PaypalForm = () => {
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [paymentMethod, setPaymentMethod] = useState("paypal");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -76,20 +79,23 @@ const PaypalForm = () => {
   const [questions, setQuestions] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setMessage("");
+    setIsSuccess(false);
 
     try {
-      const response = await fetch("/api/paypal-consultation", {
+      const response = await fetch(`${API_BASE_URL}/api/paypal-consultation`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           paymentDate,
+          paymentMethod,
           name,
           email,
           birthDate,
@@ -100,10 +106,18 @@ const PaypalForm = () => {
         }),
       });
 
-      const data = await response.json();
+      let data = {};
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        data = { message: text || "Server returned a non-JSON response." };
+      }
 
       if (response.ok) {
         setMessage(data.message || "Your request has been submitted successfully.");
+        setIsSuccess(true);
         // Clear form
         setName("");
         setEmail("");
@@ -113,9 +127,11 @@ const PaypalForm = () => {
         setQuestions("");
       } else {
         setMessage(data.message || "An error occurred while submitting your request.");
+        setIsSuccess(false);
       }
     } catch (error) {
       setMessage("An error occurred while submitting your request.");
+      setIsSuccess(false);
       console.error("Error submitting form:", error);
     } finally {
       setSubmitting(false);
@@ -124,10 +140,17 @@ const PaypalForm = () => {
 
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: 20 }}>
-      {message && <div style={{ marginBottom: 10, color: "green" }}>{message}</div>}
+      {message && <div style={{ marginBottom: 10, color: isSuccess ? "green" : "#b91c1c" }}>{message}</div>}
       <div style={{ marginBottom: 10 }}>
         <label>Payment Date: </label>
         <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} required />
+      </div>
+      <div style={{ marginBottom: 10 }}>
+        <label>Payment Method: </label>
+        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} required>
+          <option value="paypal">PayPal</option>
+          <option value="razorpay">Razorpay</option>
+        </select>
       </div>
       <div style={{ marginBottom: 10 }}>
         <label>Name: </label>
@@ -277,7 +300,7 @@ export default function HowToOrderClient() {
               <li>Dropbox folder includes MP3/video lecture + Vimshottari dasha timeline PDF.</li>
               <li>One follow-up clarification is included (email or short MP3).</li>
             </ul>
-             <p>After Paypal Payment Fill form. I will send you report ASAP</p>
+             <p>After PayPal or Razorpay payment, fill this form. I will send your report ASAP.</p>
             <PaypalForm />
           </section>
           <section style={{ marginTop: 22, border: "1px solid #d9e8ff", borderRadius: 12, padding: 18, background: "#f4f8ff" }}>

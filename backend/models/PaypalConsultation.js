@@ -6,6 +6,13 @@ const paypalConsultationSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    paymentMethod: {
+      type: String,
+      required: true,
+      trim: true,
+      enum: ["paypal", "razorpay"],
+      default: "paypal",
+    },
     name: {
       type: String,
       required: true,
