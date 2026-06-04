@@ -1,7 +1,8 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import PaypalConsultation from "../models/PaypalConsultation.js";
-import { sendPaypalConsultationEmail } from "../utils/mailer.js";
+import { sendPaypalConsultationCustomerReceipt, sendPaypalConsultationEmail } from "../utils/mailer.js";
+import { generateReferenceId, normalizeIncomingReference } from "../utils/referenceId.js";
 
 const router = express.Router();
 
@@ -28,6 +29,7 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const {
       paymentDate,
       paymentMethod,
+      referenceId,
       name,
       email,
       birthDate,
@@ -43,6 +45,9 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
     const cleanQuestions = String(questions || "").trim();
     const cleanSourceUrl = String(sourceUrl || "").trim();
     const cleanPaymentMethod = String(paymentMethod || "paypal").trim().toLowerCase();
+    let finalReferenceId =
+      normalizeIncomingReference(referenceId, { prefix: "ATC" }) ||
+      generateReferenceId({ prefix: "ATC", name: cleanName });
 
     if (!cleanName || cleanName.length < 2) {
       return res.status(400).json({ message: "Please add your name." });
@@ -56,28 +61,43 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       return res.status(400).json({ message: "Please write your question (at least 10 characters)." });
     }
 
-    PaypalConsultation.create({
-      paymentDate,
-      paymentMethod: cleanPaymentMethod,
-      name: cleanName,
-      email: cleanEmail,
-      birthDate,
-      birthTime,
-      birthPlace: cleanBirthPlace,
-      questions: cleanQuestions,
-      sourceUrl: cleanSourceUrl,
-      meta: {
-        ip: req.ip,
-        userAgent: req.get("user-agent") || undefined,
-        referer: req.get("referer") || undefined,
-      },
-    }).catch((err) => {
-      console.error("PaypalConsultation DB save failed", {
-        message: err?.message,
-      });
-    });
+    // Retry reference generation on rare duplicate collisions.
+    let saved = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        saved = await PaypalConsultation.create({
+          paymentDate,
+          paymentMethod: cleanPaymentMethod,
+          referenceId: finalReferenceId,
+          name: cleanName,
+          email: cleanEmail,
+          birthDate,
+          birthTime,
+          birthPlace: cleanBirthPlace,
+          questions: cleanQuestions,
+          sourceUrl: cleanSourceUrl,
+          meta: {
+            ip: req.ip,
+            userAgent: req.get("user-agent") || undefined,
+            referer: req.get("referer") || undefined,
+          },
+        });
+        break;
+      } catch (err) {
+        if (err?.code === 11000) {
+          finalReferenceId = generateReferenceId({ prefix: "ATC", name: cleanName });
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    if (!saved) {
+      return res.status(500).json({ message: "Could not generate a unique reference. Please retry." });
+    }
 
     await sendPaypalConsultationEmail({
+      referenceId: finalReferenceId,
       paymentDate,
       paymentMethod: cleanPaymentMethod,
       name: cleanName,
@@ -89,7 +109,18 @@ router.post("/", enquiryLimiter, async (req, res, next) => {
       sourceUrl: cleanSourceUrl,
     });
 
-    return res.json({ message: "Thanks! Your consultation details have been received. I will reply by email." });
+    await sendPaypalConsultationCustomerReceipt({
+      to: cleanEmail,
+      name: cleanName,
+      referenceId: finalReferenceId,
+      paymentMethod: cleanPaymentMethod,
+      paymentDate,
+    });
+
+    return res.json({
+      message: `Thanks! Your consultation details have been received. Reference ID: ${finalReferenceId}`,
+      referenceId: finalReferenceId,
+    });
   } catch (err) {
     if (err?.message?.includes("SMTP credentials")) {
       const error = new Error("Email delivery is not configured on the server yet.");

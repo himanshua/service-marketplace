@@ -13,6 +13,12 @@ const paypalConsultationSchema = new mongoose.Schema(
       enum: ["paypal", "razorpay"],
       default: "paypal",
     },
+    referenceId: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 64,
+    },
     name: {
       type: String,
       required: true,
@@ -71,5 +77,6 @@ const paypalConsultationSchema = new mongoose.Schema(
 paypalConsultationSchema.index({ createdAt: -1 });
 paypalConsultationSchema.index({ email: 1, createdAt: -1 });
 paypalConsultationSchema.index({ status: 1, createdAt: -1 });
+paypalConsultationSchema.index({ referenceId: 1 }, { unique: true });
 
 export default mongoose.models.PaypalConsultation || mongoose.model("PaypalConsultation", paypalConsultationSchema);

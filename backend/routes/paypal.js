@@ -1,6 +1,7 @@
 import express from "express";
 import fetch from "node-fetch";
 import TarotSession from "../models/TarotSession.js";
+import { generateReferenceId, normalizeIncomingReference } from "../utils/referenceId.js";
 
 const router = express.Router();
 
@@ -31,6 +32,9 @@ async function getAccessToken() {
 router.post('/order', async (req, res) => {
   try {
     const body = req.body;
+    const referenceId =
+      normalizeIncomingReference(body?.ref, { prefix: "ATP" }) ||
+      generateReferenceId({ prefix: "ATP", name: body?.customerName || "" });
     const accessToken = await getAccessToken();
 
     const response = await fetch(`${PAYPAL_API_BASE}/v2/checkout/orders`, {
@@ -48,6 +52,7 @@ router.post('/order', async (req, res) => {
               value: body.amount || "50.00",
             },
             description: body.description || "Consultation fee",
+            custom_id: referenceId,
           },
         ],
         application_context: {
@@ -65,7 +70,7 @@ router.post('/order', async (req, res) => {
       console.error("PayPal order creation error:", data);
       return res.status(response.status).json({ error: data.message || "Failed to create PayPal order." });
     }
-    res.json({ id: data.id, status: data.status, links: data.links });
+    res.json({ id: data.id, status: data.status, links: data.links, referenceId });
   } catch (error) {
     console.error("PayPal API error:", error);
     res.status(500).json({ error: error.message || "Unexpected PayPal error." });
@@ -92,6 +97,11 @@ router.post('/order/:orderId/capture', async (req, res) => {
       return res.status(response.status).json({ error: data.message || "Failed to capture PayPal order." });
     }
 
+    const referenceId =
+      data?.purchase_units?.[0]?.custom_id ||
+      normalizeIncomingReference(req.body?.ref, { prefix: "ATP" }) ||
+      "";
+
     if (spreadType === "tarot-full") {
       try {
         const session = await TarotSession.findOneAndUpdate(
@@ -107,14 +117,14 @@ router.post('/order/:orderId/capture', async (req, res) => {
           { upsert: true, new: true, setDefaultsOnInsert: true }
         );
 
-        return res.json({ ...data, tarotSessionId: session.id });
+        return res.json({ ...data, tarotSessionId: session.id, referenceId });
       } catch (sessionError) {
         console.error("Tarot session upsert failed:", sessionError);
         return res.status(500).json({ error: "Payment captured, but tarot session could not be created. Please contact support." });
       }
     }
 
-    res.json(data);
+    res.json({ ...data, referenceId });
   } catch (error) {
     console.error("PayPal capture API error:", error);
     res.status(500).json({ error: error.message || "Unexpected PayPal capture error." });

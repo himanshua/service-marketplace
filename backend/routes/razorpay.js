@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import express from "express";
 import Razorpay from "razorpay";
+import { generateReferenceId, normalizeIncomingReference } from "../utils/referenceId.js";
 
 const router = express.Router();
 
@@ -37,14 +38,17 @@ router.post("/order", async (req, res) => {
     }
 
     const amountMinorUnit = Math.round(parsedAmount * 100);
-    const safeReceipt = String(ref || `AT-${Date.now()}`).slice(0, 40);
+    const referenceId =
+      normalizeIncomingReference(ref, { prefix: "ATR" }) ||
+      generateReferenceId({ prefix: "ATR", name: String(title || "") });
+    const safeReceipt = referenceId.replace(/[^A-Z0-9-]/g, "").slice(0, 40);
 
     const order = await client.orders.create({
       amount: amountMinorUnit,
       currency: normalizedCurrency,
       receipt: safeReceipt,
       notes: {
-        ref: String(ref || "AT-UNKNOWN"),
+        ref: referenceId,
         source: String(source || "homepage_intake"),
         title: String(title || "Consultation"),
       },
@@ -55,6 +59,7 @@ router.post("/order", async (req, res) => {
       amount: order.amount,
       currency: order.currency,
       keyId: RAZORPAY_KEY_ID,
+      referenceId,
     });
   } catch (error) {
     console.error("Razorpay order creation failed:", error);

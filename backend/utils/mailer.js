@@ -138,6 +138,7 @@ export async function sendFeedbackCode({ to, code }) {
 }
 
 export async function sendPaypalConsultationEmail({
+  referenceId,
   paymentDate,
   paymentMethod,
   name,
@@ -154,11 +155,12 @@ export async function sendPaypalConsultationEmail({
   const from = mailer.defaultFrom;
   const to = "himanshu@aheadterra.com";
 
-  const subject = `New Paypal Consultation Enquiry — ${name} (${email})`;
+  const subject = `New Consultation Enquiry ${referenceId ? `(${referenceId})` : ""} — ${name} (${email})`;
 
   const textLines = [
     "New Paypal Consultation Enquiry:",
     "",
+    referenceId ? `Reference ID: ${referenceId}` : null,
     `Payment Date: ${paymentDate}`,
     `Payment Method: ${paymentMethod || "paypal"}`,
     `Name: ${name}`,
@@ -176,6 +178,7 @@ export async function sendPaypalConsultationEmail({
     <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #1f2a44;">
       <h2 style="margin: 0 0 12px 0;">New Paypal Consultation Enquiry</h2>
       <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        ${referenceId ? `<tr><td style="font-weight: 700; width: 160px;">Reference ID</td><td>${referenceId}</td></tr>` : ""}
         <tr><td style="font-weight: 700; width: 160px;">Payment Date</td><td>${paymentDate}</td></tr>
         <tr><td style="font-weight: 700; width: 160px;">Payment Method</td><td>${paymentMethod || "paypal"}</td></tr>
         <tr><td style="font-weight: 700; width: 160px;">Name</td><td>${name}</td></tr>
@@ -203,4 +206,51 @@ export async function sendPaypalConsultationEmail({
   };
 
   await mailer.sendMail(mailPayload);
+}
+
+export async function sendPaypalConsultationCustomerReceipt({
+  to,
+  name,
+  referenceId,
+  paymentMethod,
+  paymentDate,
+}) {
+  if (!to) return;
+  if (!canSendMail()) return;
+
+  const mailer = getMailer();
+  const from = mailer.defaultFrom;
+  const safeName = String(name || "there").trim() || "there";
+  const safeRef = String(referenceId || "Pending").trim();
+  const safeMethod = String(paymentMethod || "paypal").trim().toUpperCase();
+
+  const subject = `AheadTerra Payment Reference: ${safeRef}`;
+  const text = [
+    `Namaste ${safeName},`,
+    "",
+    "We received your consultation request.",
+    `Reference ID: ${safeRef}`,
+    `Payment Method: ${safeMethod}`,
+    `Payment Date: ${paymentDate}`,
+    "",
+    "Keep this reference for support and follow-up.",
+    "",
+    "- AheadTerra",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2a44;">
+      <p>Namaste ${safeName},</p>
+      <p>We received your consultation request.</p>
+      <table cellpadding="6" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%; max-width: 680px;">
+        <tr><td style="font-weight:700; width: 160px;">Reference ID</td><td>${safeRef}</td></tr>
+        <tr><td style="font-weight:700;">Payment Method</td><td>${safeMethod}</td></tr>
+        <tr><td style="font-weight:700;">Payment Date</td><td>${paymentDate}</td></tr>
+      </table>
+      <p style="margin-top: 12px;">Keep this reference for support and follow-up.</p>
+      <p>- AheadTerra</p>
+    </div>
+  `;
+
+  await mailer.sendMail({ from, to, subject, text, html });
 }

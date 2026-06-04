@@ -114,6 +114,7 @@ function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
 const PaypalForm = () => {
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [paymentMethod, setPaymentMethod] = useState("paypal");
+  const [referenceId, setReferenceId] = useState("");
   const [budgetUsd, setBudgetUsd] = useState(51);
   const [localCurrency, setLocalCurrency] = useState("USD");
   const [usdToCurrency, setUsdToCurrency] = useState(USD_TO_CURRENCY_FALLBACK);
@@ -198,6 +199,7 @@ const PaypalForm = () => {
         body: JSON.stringify({
           paymentDate,
           paymentMethod,
+          referenceId,
           budgetUsd,
           localCurrency,
           localEstimate,
@@ -221,6 +223,10 @@ const PaypalForm = () => {
       }
 
       if (response.ok) {
+        const serverRef = String(data.referenceId || "").trim();
+        if (serverRef) {
+          setReferenceId(serverRef);
+        }
         setMessage(data.message || "Your request has been submitted successfully.");
         setIsSuccess(true);
         // Clear form
@@ -292,6 +298,17 @@ const PaypalForm = () => {
             <option value="paypal">PayPal</option>
             <option value="razorpay">Razorpay</option>
           </select>
+        </div>
+
+        <div>
+          <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Payment Reference (optional)</label>
+          <input
+            type="text"
+            value={referenceId}
+            onChange={(e) => setReferenceId(e.target.value.toUpperCase())}
+            placeholder="Auto-generated on submit if left blank"
+            style={inputStyle}
+          />
         </div>
 
         <div>
