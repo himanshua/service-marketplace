@@ -43,7 +43,7 @@ export const metadata = {
 export default function BrihatParasharaHoraShastraPage() {
 	return (
 		<main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)" }}>
-			<div style={{ width: "100%", maxWidth: 1140, margin: "0 auto", padding: "16px 14px 32px" }}>
+			<div style={{ width: "100%", maxWidth: 1360, margin: "0 auto", padding: "16px 8px 32px" }}>
 				<UniversalShareBar
 					mode="inline"
 					shareChoices={["bphs-vedic-marriage"]}
@@ -129,7 +129,7 @@ export default function BrihatParasharaHoraShastraPage() {
 				</HomeRow>
 
 				<HomeRow
-					leftColWidth={460}
+					leftColWidth={520}
 					minHeight={360}
 					label="BPHS CHAPTER 1"
 					leftContent={
@@ -144,7 +144,7 @@ export default function BrihatParasharaHoraShastraPage() {
 							<img
 								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
-								style={{ display: "block", width: "100%", height: 460, objectFit: "contain", background: "#ffffff" }}
+								style={{ display: "block", width: "100%", height: 540, objectFit: "contain", background: "#ffffff" }}
 							/>
 						</div>
 					}
