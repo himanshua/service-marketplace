@@ -175,6 +175,7 @@ const PaypalForm = () => {
   const [birthDate, setBirthDate] = useState("");
   const [birthTime, setBirthTime] = useState("");
   const [birthPlace, setBirthPlace] = useState("");
+  const [birthPlaceSuggestions, setBirthPlaceSuggestions] = useState([]);
   const [questions, setQuestions] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -219,6 +220,44 @@ const PaypalForm = () => {
       ignore = true;
     };
   }, []);
+
+  useEffect(() => {
+    const query = birthPlace.trim();
+    if (query.length < 3) {
+      setBirthPlaceSuggestions([]);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=${encodeURIComponent(query)}`,
+          {
+            headers: {
+              Accept: "application/json",
+            },
+          }
+        );
+        if (!response.ok || cancelled) return;
+        const data = await response.json();
+        if (cancelled || !Array.isArray(data)) return;
+
+        const options = data
+          .map((item) => String(item?.display_name || "").trim())
+          .filter(Boolean)
+          .slice(0, 6);
+        setBirthPlaceSuggestions(options);
+      } catch {
+        if (!cancelled) setBirthPlaceSuggestions([]);
+      }
+    }, 320);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [birthPlace]);
 
   const rate = usdToCurrency[localCurrency] || 1;
   const localEstimate = Number(budgetUsd) * rate;
@@ -442,7 +481,21 @@ const PaypalForm = () => {
 
         <div style={{ gridColumn: "1 / -1" }}>
           <label style={{ display: "block", marginBottom: 6, color: "#0f172a", fontWeight: 700 }}>Birth Place</label>
-          <input type="text" value={birthPlace} onChange={(e) => setBirthPlace(e.target.value)} required style={inputStyle} />
+          <input
+            type="text"
+            value={birthPlace}
+            onChange={(e) => setBirthPlace(e.target.value)}
+            required
+            list="birth-place-suggestions"
+            placeholder="Start typing city/town/village"
+            autoComplete="off"
+            style={inputStyle}
+          />
+          <datalist id="birth-place-suggestions">
+            {birthPlaceSuggestions.map((suggestion) => (
+              <option key={suggestion} value={suggestion} />
+            ))}
+          </datalist>
         </div>
 
         <div style={{ gridColumn: "1 / -1" }}>
