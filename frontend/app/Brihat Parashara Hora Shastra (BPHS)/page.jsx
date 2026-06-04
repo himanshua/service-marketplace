@@ -1,5 +1,6 @@
 import { HomeRow } from "../components/HomeRow";
 import { RowShareMenu } from "../components/RowShareMenu";
+import Link from "next/link";
 
 const PAGE_URL = "https://aheadterra.com/bphs-vedic-marriage-prediction";
 const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}?share=bphs-overview#bphs-overview-row`;
@@ -227,6 +228,23 @@ export default function BrihatParasharaHoraShastraPage() {
 						<li>The chapter introduces the guru-disciple tradition through Maitreya and Parashara.</li>
 						<li>Divine knowledge should be sought with humility and devotion.</li>
 					</ul>
+					<p style={{ margin: 0 }}>
+						<Link
+							href="/bphs-chapter-1-sloka-1"
+							style={{
+								display: "inline-block",
+								padding: "8px 14px",
+								borderRadius: 999,
+								background: "#1d4ed8",
+								color: "#ffffff",
+								textDecoration: "none",
+								fontWeight: 700,
+								fontSize: 13,
+							}}
+						>
+							Read More
+						</Link>
+					</p>
 				</HomeRow>
 
 				<HomeRow
