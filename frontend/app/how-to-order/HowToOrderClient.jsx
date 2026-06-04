@@ -89,18 +89,42 @@ async function detectCurrencyFromLocation() {
     if (response.ok) {
       const data = await response.json();
       const countryCode = String(data?.country_code || "").toUpperCase();
-      if (REGION_TO_CURRENCY[countryCode]) return REGION_TO_CURRENCY[countryCode];
+      const timezone = String(data?.timezone || "");
       const currencyCode = String(data?.currency || "").toUpperCase();
-      if (CURRENCY_OPTIONS.includes(currencyCode)) return currencyCode;
+
+      if (countryCode && countryCode !== "GB" && REGION_TO_CURRENCY[countryCode]) {
+        return REGION_TO_CURRENCY[countryCode];
+      }
+
+      if (countryCode === "GB") {
+        return "GBP";
+      }
+
+      if (CURRENCY_OPTIONS.includes(currencyCode) && currencyCode !== "GBP") {
+        return currencyCode;
+      }
+
+      if (currencyCode === "GBP" && timezone.includes("London")) {
+        return "GBP";
+      }
     }
   } catch {
     // Continue with local fallbacks.
   }
 
   const localeCurrency = detectCurrencyFromLocale();
-  if (localeCurrency !== "USD") return localeCurrency;
+  if (localeCurrency !== "USD" && localeCurrency !== "GBP") return localeCurrency;
 
-  return detectCurrencyFromTimezone();
+  const timezoneCurrency = detectCurrencyFromTimezone();
+  if (timezoneCurrency !== "GBP") return timezoneCurrency;
+
+  const localeRegion = typeof navigator !== "undefined" && navigator.language && navigator.language.includes("-")
+    ? navigator.language.split("-")[1].toUpperCase()
+    : "";
+
+  if (localeRegion === "GB") return "GBP";
+
+  return "USD";
 }
 
 function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
