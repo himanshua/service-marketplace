@@ -138,7 +138,10 @@ export default function BrihatParasharaHoraShastraPage() {
 						BPHS framework used
 					</h2>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-						This page uses BPHS ideas to check house strength, planet strength, and the link between D1 and D9,
+						This page uses <a href="https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)" style={{ color: "#1d4ed8", fontWeight: 700 }}>BPHS</a>{" "}
+						ideas to check house strength, <a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planet</a>{" "}
+						strength, and the link between <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1</a>{" "}
+						and <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9</a>,
 						then gives simple marriage guidance.
 					</p>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
@@ -195,7 +198,9 @@ export default function BrihatParasharaHoraShastraPage() {
 					</h2>
 					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
 						This chapter explains the spiritual origins of the universe, showing how the Supreme Lord created the
-						planets and human souls before teaching the actual rules of astrology.
+						<a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planets</a>{" "}
+						and human <a href="https://aheadterra.com/1" style={{ color: "#1d4ed8", fontWeight: 700 }}>souls</a>{" "}
+						before teaching the actual rules of astrology.
 					</p>
 
 					<h3 style={{ margin: "12px 0 8px", color: "#0f172a", fontSize: 19, lineHeight: 1.3 }}>Sloka 1</h3>
