@@ -1,11 +1,18 @@
-export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320, minHeight = 250 }) {
+export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320, minHeight = 250, equalColumns = false }) {
   const parsedWidth = Number(leftColWidth);
   const colWidth = Number.isFinite(parsedWidth) && parsedWidth > 0 ? parsedWidth : 320;
   const parsedMinHeight = Number(minHeight);
   const rowMinHeight = Number.isFinite(parsedMinHeight) && parsedMinHeight > 0 ? parsedMinHeight : 250;
   return (
     <div id={id} className="home-row at-home-row" style={{ display: "flex", borderBottom: "1px solid rgba(186, 230, 253, 0.7)", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
-      <div className="home-image-col at-home-image-col" style={{ minWidth: colWidth, maxWidth: colWidth, width: colWidth }}>
+      <div
+        className="home-image-col at-home-image-col"
+        style={
+          equalColumns
+            ? { flex: "1 1 0", minWidth: 0, maxWidth: "none", width: "auto" }
+            : { minWidth: colWidth, maxWidth: colWidth, width: colWidth }
+        }
+      >
         <div
           style={{
             flex: 1,
@@ -46,7 +53,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
       <div
         className="home-content-col at-home-content-col"
         style={{
-          flex: 1,
+          flex: equalColumns ? "1 1 0" : 1,
           padding: "18px 24px",
           boxSizing: "border-box",
           background: "#fff",

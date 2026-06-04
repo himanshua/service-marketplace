@@ -129,7 +129,8 @@ export default function BrihatParasharaHoraShastraPage() {
 				</HomeRow>
 
 				<HomeRow
-					leftColWidth={1014}
+					equalColumns
+					leftColWidth={560}
 					minHeight={360}
 					label="BPHS CHAPTER 1"
 					leftContent={
@@ -144,7 +145,7 @@ export default function BrihatParasharaHoraShastraPage() {
 							<img
 								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
-								style={{ display: "block", width: "100%", height: 364, objectFit: "contain", background: "#ffffff" }}
+								style={{ display: "block", width: "100%", height: "auto", background: "#ffffff" }}
 							/>
 						</div>
 					}
