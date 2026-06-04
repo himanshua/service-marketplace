@@ -103,6 +103,7 @@ export default function PaypalPaymentRedirectPage() {
   const [amount, setAmount] = useState(21);
   const [ref, setRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
+  const [returnToken, setReturnToken] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
   const [paypalReady, setPaypalReady] = useState(false);
   const [paypalError, setPaypalError] = useState("");
@@ -119,9 +120,26 @@ export default function PaypalPaymentRedirectPage() {
     setRef(params.get("ref") || "AT-UNKNOWN");
     setSource(params.get("source") || "homepage_intake");
     setPostPayTarget(sanitizePostPayTarget(params.get("next")));
+    const token = String(params.get("token") || "").trim();
+    setReturnToken(token);
+    if (token) {
+      setPaypalError(
+        "PayPal returned without approval. This usually means card/currency routing was not accepted for this checkout."
+      );
+    }
   }, []);
 
   const paypalUrl = useMemo(() => `${PAYPAL_ME_BASE}/${amount}?locale.x=en_US`, [amount]);
+  const razorpayFallbackUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      amount: String(amount),
+      ref,
+      source,
+      currency: "USD",
+    });
+    if (postPayTarget) params.set("next", postPayTarget);
+    return `/pay/checkout?${params.toString()}`;
+  }, [amount, ref, source, postPayTarget]);
 
   const createOrder = useCallback(async () => {
     const payload = {
@@ -411,6 +429,11 @@ export default function PaypalPaymentRedirectPage() {
         {diagnosticsMessage ? (
           <p style={{ margin: "0 0 12px", color: "#fca5a5", fontSize: 13 }}>{diagnosticsMessage}</p>
         ) : null}
+        {returnToken ? (
+          <p style={{ margin: "0 0 12px", color: "#fde68a", fontSize: 13 }}>
+            Return token: {returnToken}
+          </p>
+        ) : null}
         <div ref={paypalContainerRef} style={{ minHeight: 44 }} />
         <p style={{ margin: "10px 0 8px", color: "#cbd5e1", fontSize: 13 }}>
           If Pay Now does nothing after entering card details, check the live order status here:
@@ -436,6 +459,23 @@ export default function PaypalPaymentRedirectPage() {
             Latest PayPal order ID: {createdOrderId}
           </p>
         ) : null}
+        <p style={{ margin: "12px 0 8px", color: "#cbd5e1", fontSize: 13 }}>
+          If PayPal says seller does not accept your currency, continue instantly with card fallback:
+        </p>
+        <a
+          href={razorpayFallbackUrl}
+          style={{
+            display: "inline-block",
+            background: "#0f4aa2",
+            color: "#ffffff",
+            textDecoration: "none",
+            fontWeight: 700,
+            borderRadius: 999,
+            padding: "10px 16px",
+          }}
+        >
+          Pay with Razorpay Card (Recommended)
+        </a>
         <p style={{ margin: "12px 0 8px", color: "#94a3b8", fontSize: 13 }}>
           Backup option if checkout does not load:
         </p>
