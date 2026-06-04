@@ -119,6 +119,16 @@ export default function PaypalPaymentRedirectPage() {
   }, []);
 
   const paypalUrl = useMemo(() => `${PAYPAL_ME_BASE}/${amount}?locale.x=en_US`, [amount]);
+  const razorpayFallbackUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      amount: String(amount),
+      ref,
+      source,
+      currency: PAYPAL_CURRENCY,
+    });
+    if (postPayTarget) params.set("next", postPayTarget);
+    return `/pay/checkout?${params.toString()}`;
+  }, [amount, ref, source, postPayTarget]);
 
   const createOrder = useCallback(async () => {
     const payload = {
@@ -383,6 +393,23 @@ export default function PaypalPaymentRedirectPage() {
           }}
         >
           Open PayPal.Me backup
+        </a>
+        <p style={{ margin: "10px 0 8px", color: "#94a3b8", fontSize: 13 }}>
+          If PayPal card submit is unresponsive, switch to direct card checkout:
+        </p>
+        <a
+          href={razorpayFallbackUrl}
+          style={{
+            display: "inline-block",
+            background: "#0f4aa2",
+            color: "#ffffff",
+            textDecoration: "none",
+            fontWeight: 700,
+            borderRadius: 999,
+            padding: "10px 16px",
+          }}
+        >
+          Open Razorpay Card Checkout
         </a>
 
         <style>{`
