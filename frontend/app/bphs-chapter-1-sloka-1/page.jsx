@@ -12,7 +12,7 @@ export const metadata = {
 		url: "https://aheadterra.com/bphs-chapter-1-sloka-1",
 		images: [
 			{
-				url: "https://aheadterra.com/images/chap1sloka1.jpg",
+				url: "https://aheadterra.com/images/chapt1sloka1.jpg",
 				width: 1200,
 				height: 630,
 				alt: "BPHS Chapter 1 Sloka 1",
@@ -43,7 +43,7 @@ export default function BphsChapter1Sloka1Page() {
 							}}
 						>
 							<img
-								src="/images/chap1sloka1.jpg"
+								src="/images/chapt1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
 								style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", background: "#ffffff" }}
 							/>
