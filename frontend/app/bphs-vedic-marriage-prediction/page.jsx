@@ -1,2 +1,2 @@
-export { metadata } from "../Brihat Parashara Hora Shastra (BPHS)/page";
+export { generateMetadata } from "../Brihat Parashara Hora Shastra (BPHS)/page";
 export { default } from "../Brihat Parashara Hora Shastra (BPHS)/page";

@@ -52,6 +52,21 @@ const nextConfig = {
         destination: '/case-study/margaret-thatcher-marriage-timing-vedic-astrology',
         permanent: true,
       },
+      {
+        source: '/Brihat Parashara Hora Shastra (BPHS)',
+        destination: '/bphs-vedic-marriage-prediction',
+        permanent: true,
+      },
+      {
+        source: '/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)',
+        destination: '/bphs-vedic-marriage-prediction',
+        permanent: true,
+      },
+      {
+        source: '/Brihat%20Parashara%20Hora%20Shastra%20%28BPHS%29',
+        destination: '/bphs-vedic-marriage-prediction',
+        permanent: true,
+      },
     ];
   },
 };
