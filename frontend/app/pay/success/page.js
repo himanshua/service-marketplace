@@ -59,12 +59,20 @@ export default function PaymentSuccessPage() {
   const [ref, setRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
   const [postPayTarget, setPostPayTarget] = useState("");
+  const [gateway, setGateway] = useState("");
+  const [gatewayOrderId, setGatewayOrderId] = useState("");
+  const [gatewayCaptureId, setGatewayCaptureId] = useState("");
+  const [gatewayPaymentId, setGatewayPaymentId] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
     setRef(params.get("ref") || "AT-UNKNOWN");
     setSource(params.get("source") || "homepage_intake");
     setPostPayTarget(sanitizePostPayTarget(params.get("next")));
+    setGateway(params.get("gateway") || "");
+    setGatewayOrderId(params.get("gatewayOrderId") || "");
+    setGatewayCaptureId(params.get("gatewayCaptureId") || "");
+    setGatewayPaymentId(params.get("gatewayPaymentId") || "");
   }, []);
 
   useEffect(() => {
@@ -108,6 +116,43 @@ export default function PaymentSuccessPage() {
         <p style={{ margin: "0 0 12px", color: "#166534", fontSize: 14 }}>
           Ref: {ref} | Source: {source}
         </p>
+        <div
+          style={{
+            margin: "0 0 12px",
+            textAlign: "left",
+            border: "1px solid #bbf7d0",
+            background: "#f0fdf4",
+            borderRadius: 10,
+            padding: "10px 12px",
+          }}
+        >
+          <p style={{ margin: "0 0 6px", color: "#166534", fontWeight: 800, fontSize: 14 }}>
+            Industry-standard payment record
+          </p>
+          <p style={{ margin: "0 0 4px", color: "#14532d", fontSize: 13 }}>
+            Internal Reference ID: {ref}
+          </p>
+          {gateway ? (
+            <p style={{ margin: "0 0 4px", color: "#14532d", fontSize: 13 }}>
+              Gateway: {gateway.toUpperCase()}
+            </p>
+          ) : null}
+          {gatewayOrderId ? (
+            <p style={{ margin: "0 0 4px", color: "#14532d", fontSize: 13 }}>
+              Gateway Order ID: {gatewayOrderId}
+            </p>
+          ) : null}
+          {gatewayCaptureId ? (
+            <p style={{ margin: "0 0 4px", color: "#14532d", fontSize: 13 }}>
+              Gateway Capture ID: {gatewayCaptureId}
+            </p>
+          ) : null}
+          {gatewayPaymentId ? (
+            <p style={{ margin: 0, color: "#14532d", fontSize: 13 }}>
+              Gateway Payment ID: {gatewayPaymentId}
+            </p>
+          ) : null}
+        </div>
         {postPayTarget ? (
           <p style={{ margin: "0 0 12px", color: "#14532d", fontSize: 13 }}>
             Payment verified. Connecting you now...

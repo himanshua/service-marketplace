@@ -296,7 +296,16 @@ export default function CheckoutPage() {
             if (!verifyResponse.ok || !verifyPayload?.ok) {
               throw new Error(verifyPayload?.error || "Card payment verification failed.");
             }
-            window.location.assign(`/pay/success?ref=${encodeURIComponent(orderRef)}&source=${encodeURIComponent(source)}${postPayTarget ? `&next=${encodeURIComponent(postPayTarget)}` : ""}`);
+            const serverRef = String(orderPayload?.referenceId || orderRef || "AT-UNKNOWN").trim();
+            const params = new URLSearchParams({
+              ref: serverRef,
+              source,
+              gateway: "razorpay",
+            });
+            if (response?.razorpay_order_id) params.set("gatewayOrderId", String(response.razorpay_order_id));
+            if (response?.razorpay_payment_id) params.set("gatewayPaymentId", String(response.razorpay_payment_id));
+            if (postPayTarget) params.set("next", postPayTarget);
+            window.location.assign(`/pay/success?${params.toString()}`);
           } catch (error) {
             setCardError(error.message || "Card payment verification failed. Please contact support.");
           } finally {

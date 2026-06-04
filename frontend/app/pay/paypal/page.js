@@ -225,8 +225,20 @@ export default function PaypalPaymentRedirectPage() {
           setPaypalError("");
           setIsCapturingPayment(true);
           try {
-            await captureOrder(data.orderID);
-            window.location.assign(`/pay/success?ref=${encodeURIComponent(ref)}&source=${encodeURIComponent(source)}${postPayTarget ? `&next=${encodeURIComponent(postPayTarget)}` : ""}`);
+            const captureData = await captureOrder(data.orderID);
+            const serverRef = String(captureData?.referenceId || ref || "AT-UNKNOWN").trim();
+            const gatewayOrderId = String(data?.orderID || "").trim();
+            const gatewayCaptureId =
+              String(captureData?.purchase_units?.[0]?.payments?.captures?.[0]?.id || "").trim();
+            const params = new URLSearchParams({
+              ref: serverRef,
+              source,
+              gateway: "paypal",
+            });
+            if (gatewayOrderId) params.set("gatewayOrderId", gatewayOrderId);
+            if (gatewayCaptureId) params.set("gatewayCaptureId", gatewayCaptureId);
+            if (postPayTarget) params.set("next", postPayTarget);
+            window.location.assign(`/pay/success?${params.toString()}`);
           } catch (error) {
             setPaypalError(error.message || "Payment approval failed. Please try again.");
           } finally {

@@ -378,6 +378,35 @@ const PaypalForm = () => {
         Approx local amount: {formatMoney(localEstimate, localCurrency)}
       </div>
 
+      <div
+        style={{
+          marginBottom: 14,
+          border: "1px solid #d1fae5",
+          background: "#ecfdf5",
+          borderRadius: 10,
+          padding: "10px 12px",
+        }}
+      >
+        <div style={{ color: "#065f46", fontWeight: 800, marginBottom: 6 }}>Industry-standard trust setup</div>
+        <ul style={{ margin: 0, paddingLeft: 18, color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
+          <li>Official gateway IDs from PayPal/Razorpay are recorded.</li>
+          <li>Your unique internal reference ID is generated and shared with both parties.</li>
+          <li>Consistent receipts are sent by email for follow-up and support.</li>
+          <li>Payment and service terms are available in policy pages.</li>
+        </ul>
+        <div style={{ marginTop: 8, fontSize: 12, color: "#0f766e" }}>
+          Policies:
+          {" "}
+          <a href="/terms" style={{ color: "#0f766e", fontWeight: 700 }}>Terms</a>
+          {" | "}
+          <a href="/refund-policy" style={{ color: "#0f766e", fontWeight: 700 }}>Refund</a>
+          {" | "}
+          <a href="/cancellation-policy" style={{ color: "#0f766e", fontWeight: 700 }}>Cancellation</a>
+          {" | "}
+          <a href="/privacy-policy" style={{ color: "#0f766e", fontWeight: 700 }}>Privacy</a>
+        </div>
+      </div>
+
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="submit" disabled={submitting} style={primaryButtonStyle}>
           {submitting ? "Submitting..." : "Submit"}
