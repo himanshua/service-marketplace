@@ -34,6 +34,21 @@ const REGION_TO_CURRENCY = {
   IE: "EUR",
 };
 
+const TIMEZONE_TO_CURRENCY = {
+  "Asia/Kolkata": "INR",
+  "Europe/London": "GBP",
+  "Europe/Berlin": "EUR",
+  "Europe/Paris": "EUR",
+  "America/New_York": "USD",
+  "America/Chicago": "USD",
+  "America/Denver": "USD",
+  "America/Los_Angeles": "USD",
+  "America/Toronto": "CAD",
+  "Australia/Sydney": "AUD",
+  "Asia/Singapore": "SGD",
+  "Asia/Dubai": "AED",
+};
+
 function formatMoney(amount, currency) {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
   return new Intl.NumberFormat("en-US", {
@@ -49,6 +64,43 @@ function detectCurrencyFromLocale() {
   const locale = navigator.language || "";
   const region = locale.includes("-") ? locale.split("-")[1].toUpperCase() : "";
   return REGION_TO_CURRENCY[region] || "USD";
+}
+
+function detectCurrencyFromTimezone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    return TIMEZONE_TO_CURRENCY[tz] || "USD";
+  } catch {
+    return "USD";
+  }
+}
+
+async function detectCurrencyFromLocation() {
+  if (typeof window === "undefined") return "USD";
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 1800);
+    const response = await fetch("https://ipapi.co/json/", {
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (response.ok) {
+      const data = await response.json();
+      const countryCode = String(data?.country_code || "").toUpperCase();
+      if (REGION_TO_CURRENCY[countryCode]) return REGION_TO_CURRENCY[countryCode];
+      const currencyCode = String(data?.currency || "").toUpperCase();
+      if (CURRENCY_OPTIONS.includes(currencyCode)) return currencyCode;
+    }
+  } catch {
+    // Continue with local fallbacks.
+  }
+
+  const localeCurrency = detectCurrencyFromLocale();
+  if (localeCurrency !== "USD") return localeCurrency;
+
+  return detectCurrencyFromTimezone();
 }
 
 function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, children }) {
@@ -129,7 +181,18 @@ const PaypalForm = () => {
   const [isSuccess, setIsSuccess] = useState(false);
 
   useEffect(() => {
-    setLocalCurrency(detectCurrencyFromLocale());
+    let active = true;
+
+    async function detectLocalCurrency() {
+      const detected = await detectCurrencyFromLocation();
+      if (!active) return;
+      setLocalCurrency(detected);
+    }
+
+    detectLocalCurrency();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -416,7 +479,7 @@ const PaypalForm = () => {
           Official PayPal/Razorpay gateway IDs and your unique internal reference ID are recorded and shared for tracking.
         </p>
         <p style={{ margin: 0, color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
-          Consistent receipts are sent by email for follow-up and support.
+          Consistent receipts are sent by email for follow-up from Our Support, International Support, India Support, PayPal Support, and Razorpay Support.
         </p>
         <div style={{ marginTop: 8, fontSize: 12, color: "#0f766e", fontWeight: 700 }}>
           Policies:
@@ -445,7 +508,7 @@ const PaypalForm = () => {
           Keep your reference ID + gateway ID and use the same email in payment and this form.
         </p>
         <p style={{ margin: 0, color: "#7c2d12", lineHeight: 1.55, fontSize: 13, fontWeight: 700 }}>
-          Captured payments are traceable and auditable, so support can resolve issues without losing your payment.
+          Captured payments are traceable and auditable, so Our Support, International Support, India Support, PayPal Support, or Razorpay Support can resolve issues without losing your payment.
         </p>
       </div>
 
