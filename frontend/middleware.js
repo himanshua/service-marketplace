@@ -182,7 +182,11 @@ export function middleware(request) {
     const targetSubdomain = findTargetSubdomain(pathname);
     if (targetSubdomain) {
       const targetHost = `${targetSubdomain}.aheadterra.com`;
-      if (host !== targetHost && !isRscRequest) {
+      const isServicesPath = pathname === "/services" || pathname.startsWith("/services/");
+      const shouldKeepAstroServicesSameOrigin = subdomain === "astro" && isServicesPath;
+
+      // Keep /services on astro host to avoid cross-origin RSC fetches with the `rsc` header.
+      if (host !== targetHost && !isRscRequest && !shouldKeepAstroServicesSameOrigin) {
         const redirectUrl = new URL(request.url);
         redirectUrl.protocol = "https:";
         redirectUrl.host = targetHost;
