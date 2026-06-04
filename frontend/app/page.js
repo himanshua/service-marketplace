@@ -521,7 +521,9 @@ async function fetchFiverrGigDetails(url) {
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "Love Prediction: Ex, Soulmate, or New Love | AheadTerra",
+  title: {
+    absolute: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+  },
   description:
     "Confused between ex, soulmate, or new love? Get Vedic astrology-based relationship clarity, compatibility insight, and practical next-step guidance from AheadTerra.",
   referrer: "origin-when-cross-origin",
@@ -650,7 +652,7 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Love Prediction: Ex, Soulmate, or New Love",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     description:
       "Get relationship clarity for ex, soulmate, or new love with Vedic compatibility and timing guidance.",
     url: "https://aheadterra.com",
@@ -668,7 +670,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Love Prediction: Ex, Soulmate, or New Love",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     description:
       "Vedic love prediction for ex, soulmate, or new love with compatibility and next-step guidance.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
