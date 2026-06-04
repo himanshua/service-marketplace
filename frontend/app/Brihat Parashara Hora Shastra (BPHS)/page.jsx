@@ -190,7 +190,7 @@ export default function BrihatParasharaHoraShastraPage() {
 						Brihat Parashara Hora Shastra (BPHS) - Chapter 1: The Creation (Srishti Krama Kathana)
 					</h2>
 					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
-						This chapter explains the spiritual origins of the universe, showing how the Supreme Lord created the
+						This chapter explains the spiritual origins of the universe, showing how the Supreme Lord created the{" "}
 						<a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planets</a>{" "}
 						and human <a href="https://aheadterra.com/1" style={{ color: "#1d4ed8", fontWeight: 700 }}>souls</a>{" "}
 						before teaching the actual rules of astrology.
@@ -227,6 +227,61 @@ export default function BrihatParasharaHoraShastraPage() {
 						<li>The chapter introduces the guru-disciple tradition through Maitreya and Parashara.</li>
 						<li>Divine knowledge should be sought with humility and devotion.</li>
 					</ul>
+				</HomeRow>
+
+				<HomeRow
+					id="bphs-ch1-sloka2-row"
+					equalColumns
+					leftColWidth={560}
+					minHeight={360}
+					label="BPHS CHAPTER 1 - SLOKA 2"
+					leftContent={
+						<div
+							style={{
+								position: "relative",
+								border: "2px solid #111827",
+								borderRadius: 10,
+								overflow: "hidden",
+								background: "#ffffff",
+								flex: 1,
+								display: "flex",
+							}}
+						>
+							<img
+								src="/images/chap1sloka1.jpg"
+								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 2"
+								style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", background: "#ffffff" }}
+							/>
+						</div>
+					}
+				>
+					<h3 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.3 }}>Sloka 2</h3>
+					<p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 17, lineHeight: 1.9 }}>
+						भगवन् परमं पुण्यं गुह्यं वेदाङ्गमुत्तमम्।<br />
+						त्रिस्कन्धं ज्यौतिषं तस्य होरास्कन्धः प्रकीर्तितः॥ २॥
+					</p>
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						Astrology (Jyotisha) is a pure, secret, and supreme part of the ancient Vedas. It is divided into
+						three main branches
+					</p>
+					<ul style={{ margin: "0 0 12px", paddingLeft: 20, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<li>
+							<strong>Siddhanta (or Ganita):</strong> The complex mathematics and astronomy used to calculate where
+							the planets are in the sky.
+						</li>
+						<li>
+							<strong>Samhita:</strong> Mundane astrology, which predicts global events like weather, earthquakes,
+							politics, and the rise and fall of nations.
+						</li>
+						<li>
+							<strong>Hora:</strong> Predictive astrology for individuals. This is the science of reading birth charts
+							to predict a person's life, wealth, health, and destiny.
+						</li>
+					</ul>
+					<p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						Astrology is called a <em>Vedanga</em> (a limb of the ancient Vedic scriptures). Specifically, it is
+						considered the "eye" of the Vedas because it allows us to see into the past, present, and future.
+					</p>
 				</HomeRow>
 			</div>
 		</main>
