@@ -144,7 +144,7 @@ export default function BrihatParasharaHoraShastraPage() {
 							<img
 								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
-								style={{ display: "block", width: "100%", height: 648, objectFit: "contain", background: "#ffffff" }}
+								style={{ display: "block", width: "100%", height: 948, objectFit: "contain", background: "#ffffff" }}
 							/>
 						</div>
 					}
