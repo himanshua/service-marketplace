@@ -103,10 +103,13 @@ export default function PaypalPaymentRedirectPage() {
   const [amount, setAmount] = useState(21);
   const [ref, setRef] = useState("AT-UNKNOWN");
   const [source, setSource] = useState("homepage_intake");
+  const [createdOrderId, setCreatedOrderId] = useState("");
   const [paypalReady, setPaypalReady] = useState(false);
   const [paypalError, setPaypalError] = useState("");
   const [isLoadingPaypal, setIsLoadingPaypal] = useState(false);
   const [isCapturingPayment, setIsCapturingPayment] = useState(false);
+  const [isCheckingDiagnostics, setIsCheckingDiagnostics] = useState(false);
+  const [diagnosticsMessage, setDiagnosticsMessage] = useState("");
   const [postPayTarget, setPostPayTarget] = useState("");
   const paypalContainerRef = useRef(null);
 
@@ -119,16 +122,6 @@ export default function PaypalPaymentRedirectPage() {
   }, []);
 
   const paypalUrl = useMemo(() => `${PAYPAL_ME_BASE}/${amount}?locale.x=en_US`, [amount]);
-  const razorpayFallbackUrl = useMemo(() => {
-    const params = new URLSearchParams({
-      amount: String(amount),
-      ref,
-      source,
-      currency: PAYPAL_CURRENCY,
-    });
-    if (postPayTarget) params.set("next", postPayTarget);
-    return `/pay/checkout?${params.toString()}`;
-  }, [amount, ref, source, postPayTarget]);
 
   const createOrder = useCallback(async () => {
     const payload = {
@@ -171,6 +164,8 @@ export default function PaypalPaymentRedirectPage() {
       );
     }
 
+    setCreatedOrderId(String(data.id || "").trim());
+
     return data.id;
   }, [amount, ref, source]);
 
@@ -206,6 +201,43 @@ export default function PaypalPaymentRedirectPage() {
 
     return data;
   }, [ref, source]);
+
+  const fetchOrderDiagnostics = useCallback(async () => {
+    const orderId = String(createdOrderId || "").trim();
+    if (!orderId) {
+      setDiagnosticsMessage("No PayPal order ID yet. Click PayPal first, then retry diagnostics.");
+      return;
+    }
+
+    setIsCheckingDiagnostics(true);
+    setDiagnosticsMessage("");
+
+    try {
+      const response = await fetch(`${API}/api/paypal/order/${orderId}`);
+      const raw = await response.text();
+      let data = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = null;
+      }
+
+      if (!response.ok || !data) {
+        const errorMessage = data?.error || raw || `Diagnostics request failed (HTTP ${response.status}).`;
+        const debugId = data?.debugId ? ` Debug ID: ${data.debugId}` : "";
+        setDiagnosticsMessage(`${errorMessage}${debugId}`);
+        return;
+      }
+
+      const status = String(data?.status || "UNKNOWN");
+      const debugId = data?.debugId ? ` | Debug ID: ${data.debugId}` : "";
+      setDiagnosticsMessage(`Order ${orderId} status: ${status}${debugId}`);
+    } catch (error) {
+      setDiagnosticsMessage(error?.message || "Unable to fetch PayPal diagnostics right now.");
+    } finally {
+      setIsCheckingDiagnostics(false);
+    }
+  }, [createdOrderId]);
 
   useEffect(() => {
     if (!PAYPAL_SDK_URL) {
@@ -376,7 +408,34 @@ export default function PaypalPaymentRedirectPage() {
         {paypalError ? (
           <p style={{ margin: "0 0 12px", color: "#fca5a5", fontSize: 13 }}>{paypalError}</p>
         ) : null}
+        {diagnosticsMessage ? (
+          <p style={{ margin: "0 0 12px", color: "#fca5a5", fontSize: 13 }}>{diagnosticsMessage}</p>
+        ) : null}
         <div ref={paypalContainerRef} style={{ minHeight: 44 }} />
+        <p style={{ margin: "10px 0 8px", color: "#cbd5e1", fontSize: 13 }}>
+          If Pay Now does nothing after entering card details, check the live order status here:
+        </p>
+        <button
+          type="button"
+          onClick={fetchOrderDiagnostics}
+          disabled={isCheckingDiagnostics}
+          style={{
+            border: "none",
+            background: isCheckingDiagnostics ? "#64748b" : "#0f4aa2",
+            color: "#ffffff",
+            fontWeight: 700,
+            borderRadius: 999,
+            padding: "10px 16px",
+            cursor: isCheckingDiagnostics ? "not-allowed" : "pointer",
+          }}
+        >
+          {isCheckingDiagnostics ? "Checking PayPal status..." : "Check PayPal order status"}
+        </button>
+        {createdOrderId ? (
+          <p style={{ margin: "8px 0 0", color: "#94a3b8", fontSize: 12 }}>
+            Latest PayPal order ID: {createdOrderId}
+          </p>
+        ) : null}
         <p style={{ margin: "12px 0 8px", color: "#94a3b8", fontSize: 13 }}>
           Backup option if checkout does not load:
         </p>
@@ -393,23 +452,6 @@ export default function PaypalPaymentRedirectPage() {
           }}
         >
           Open PayPal.Me backup
-        </a>
-        <p style={{ margin: "10px 0 8px", color: "#94a3b8", fontSize: 13 }}>
-          If PayPal card submit is unresponsive, switch to direct card checkout:
-        </p>
-        <a
-          href={razorpayFallbackUrl}
-          style={{
-            display: "inline-block",
-            background: "#0f4aa2",
-            color: "#ffffff",
-            textDecoration: "none",
-            fontWeight: 700,
-            borderRadius: 999,
-            padding: "10px 16px",
-          }}
-        >
-          Open Razorpay Card Checkout
         </a>
 
         <style>{`

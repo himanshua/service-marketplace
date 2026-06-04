@@ -137,4 +137,60 @@ router.post('/order/:orderId/capture', async (req, res) => {
   }
 });
 
+router.get('/order/:orderId', async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    if (!orderId) {
+      return res.status(400).json({ error: "Missing PayPal order ID." });
+    }
+
+    const accessToken = await getAccessToken();
+    const response = await fetch(`${PAYPAL_API_BASE}/v2/checkout/orders/${orderId}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    const raw = await response.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+
+    const debugId =
+      response.headers.get("paypal-debug-id") ||
+      data?.debug_id ||
+      "";
+
+    if (!response.ok || !data) {
+      return res.status(response.status || 500).json({
+        error: data?.message || "Failed to fetch PayPal order diagnostics.",
+        details: data?.details || [],
+        debugId,
+      });
+    }
+
+    return res.json({
+      ok: true,
+      orderId: data.id,
+      status: data.status,
+      intent: data.intent,
+      createTime: data.create_time,
+      updateTime: data.update_time,
+      payer: data.payer || null,
+      purchaseUnits: data.purchase_units || [],
+      paymentSource: data.payment_source || null,
+      debugId,
+      links: data.links || [],
+    });
+  } catch (error) {
+    console.error("PayPal order diagnostics error:", error);
+    return res.status(500).json({ error: error.message || "Unexpected PayPal diagnostics error." });
+  }
+});
+
 export default router;
