@@ -1,9 +1,62 @@
 import { HomeRow } from "../components/HomeRow";
-import InlineShareButton from "../components/InlineShareButton";
 
 const PAGE_URL = "https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)";
 const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}#bphs-overview-row`;
 const BPHS_CH1_ROW_URL = `${PAGE_URL}#bphs-ch1-row`;
+
+function RowShareMenu({ url, title }) {
+	const encodedUrl = encodeURIComponent(url);
+	const encodedTitle = encodeURIComponent(title);
+	const encodedText = encodeURIComponent(`${title} ${url}`);
+
+	const shareLinks = [
+		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },
+		{ label: "Telegram", href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}` },
+		{ label: "X", href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}` },
+		{ label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
+		{ label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}` },
+		{ label: "Email", href: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(url)}` },
+	];
+
+	return (
+		<details
+			style={{
+				position: "absolute",
+				top: 10,
+				right: 10,
+				zIndex: 2,
+				background: "rgba(255,255,255,0.96)",
+				border: "1px solid #93c5fd",
+				borderRadius: 10,
+				padding: "4px 8px",
+			}}
+		>
+			<summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>Share</summary>
+			<div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8, maxWidth: 260 }}>
+				{shareLinks.map((item) => (
+					<a
+						key={item.label}
+						href={item.href}
+						target="_blank"
+						rel="noopener noreferrer"
+						style={{
+							textDecoration: "none",
+							fontSize: 11,
+							fontWeight: 700,
+							padding: "5px 8px",
+							borderRadius: 999,
+							border: "1px solid #bfdbfe",
+							background: "#eff6ff",
+							color: "#1e3a8a",
+						}}
+					>
+						{item.label}
+					</a>
+				))}
+			</div>
+		</details>
+	);
+}
 
 export const metadata = {
 	title: "Brihat Parashara Hora Shastra (BPHS)",
@@ -62,11 +115,7 @@ export default function BrihatParasharaHoraShastraPage() {
 								background: "#ffffff",
 							}}
 						>
-							<InlineShareButton
-								url={BPHS_OVERVIEW_ROW_URL}
-								title="Brihat Parashara Hora Shastra (BPHS) - Overview"
-								text="BPHS overview with D1 Lagna, D1 Chandra, and D9 Navamsa framework links."
-							/>
+							<RowShareMenu url={BPHS_OVERVIEW_ROW_URL} title="BPHS Overview" />
 							<img
 								src="/images/bphs.jpg"
 								alt="Brihat Parashara Hora Shastra"
@@ -142,11 +191,7 @@ export default function BrihatParasharaHoraShastraPage() {
 								display: "flex",
 							}}
 						>
-							<InlineShareButton
-								url={BPHS_CH1_ROW_URL}
-								title="BPHS Chapter 1 - The Creation (Srishti Krama Kathana)"
-								text="Chapter 1 Sloka 1 with Sanskrit text, meaning, and commentary."
-							/>
+							<RowShareMenu url={BPHS_CH1_ROW_URL} title="BPHS Chapter 1 - The Creation" />
 							<img
 								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
