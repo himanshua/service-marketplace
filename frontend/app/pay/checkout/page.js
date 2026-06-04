@@ -346,6 +346,29 @@ export default function CheckoutPage() {
       }}
     >
       <section style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div
+          style={{
+            margin: "0 0 10px",
+            border: "1px solid #bfdbfe",
+            background: "#eff6ff",
+            borderRadius: 999,
+            padding: "8px 10px",
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <div
+            style={{
+              display: "inline-block",
+              color: "#1e3a8a",
+              fontWeight: 800,
+              fontSize: 12,
+              animation: "checkoutTrustTicker 24s linear infinite",
+            }}
+          >
+            Industry-standard trust: gateway IDs + unique reference ID + email receipts + clear policy links.
+          </div>
+        </div>
         <h1 style={{ margin: "0 0 6px", color: "#0f172a", fontSize: 30 }}>Secure Checkout</h1>
         <p style={{ margin: "0 0 16px", color: "#334155" }}>
           Complete your order in one step. Your payment details stay protected.
@@ -533,11 +556,11 @@ export default function CheckoutPage() {
               <p style={{ margin: "8px 0 0", color: "#b91c1c", fontSize: 12 }}>{cardError}</p>
             ) : null}
 
-            <p style={{ margin: "8px 0 0", color: "#0f172a", fontSize: 14, fontWeight: 700 }}>
-              Payment routing: PayPal is available for customers across most countries and regions, including the EU, US, and Canada. For customers in India, checkout is currently processed via Razorpay cards.
+            <p style={{ margin: "8px 0 0", color: "#0f172a", fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>
+              PayPal and Razorpay gateway IDs are recorded along with your internal reference ID.
             </p>
-            <p style={{ margin: "6px 0 0", color: "#334155", fontSize: 12 }}>
-              Card verification prompts may vary by bank and card region.
+            <p style={{ margin: "4px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
+              Use the same email and keep both IDs for support and faster traceability.
             </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>
@@ -582,6 +605,20 @@ export default function CheckoutPage() {
           </article>
         </div>
       </section>
+
+      <style>{`
+        @keyframes checkoutTrustTicker {
+          0% { transform: translateX(6%); }
+          100% { transform: translateX(-84%); }
+        }
+
+        @media (max-width: 760px) {
+          @keyframes checkoutTrustTicker {
+            0% { transform: translateX(10%); }
+            100% { transform: translateX(-118%); }
+          }
+        }
+      `}</style>
     </main>
   );
 }

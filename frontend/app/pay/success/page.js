@@ -109,6 +109,29 @@ export default function PaymentSuccessPage() {
           textAlign: "center",
         }}
       >
+        <div
+          style={{
+            margin: "0 0 10px",
+            border: "1px solid #bbf7d0",
+            background: "#f0fdf4",
+            borderRadius: 999,
+            padding: "8px 10px",
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <div
+            style={{
+              display: "inline-block",
+              color: "#166534",
+              fontWeight: 800,
+              fontSize: 12,
+              animation: "successTrustTicker 24s linear infinite",
+            }}
+          >
+            Industry-standard trust: gateway IDs + unique reference ID + email receipts + clear policy links.
+          </div>
+        </div>
         <h1 style={{ margin: "0 0 8px", color: "#166534" }}>Payment Received</h1>
         <p style={{ margin: "0 0 10px", color: "#14532d" }}>
           Thank you. Your payment was completed successfully.
@@ -153,6 +176,12 @@ export default function PaymentSuccessPage() {
             </p>
           ) : null}
         </div>
+        <p style={{ margin: "0 0 4px", color: "#14532d", fontSize: 12, lineHeight: 1.5 }}>
+          Keep your Internal Reference ID and Gateway ID for support.
+        </p>
+        <p style={{ margin: "0 0 12px", color: "#14532d", fontSize: 12, lineHeight: 1.5 }}>
+          Captured payments are traceable and can be resolved using these IDs.
+        </p>
         {postPayTarget ? (
           <p style={{ margin: "0 0 12px", color: "#14532d", fontSize: 13 }}>
             Payment verified. Connecting you now...
@@ -174,6 +203,20 @@ export default function PaymentSuccessPage() {
         >
           {continueLabel}
         </a>
+
+        <style>{`
+          @keyframes successTrustTicker {
+            0% { transform: translateX(6%); }
+            100% { transform: translateX(-84%); }
+          }
+
+          @media (max-width: 760px) {
+            @keyframes successTrustTicker {
+              0% { transform: translateX(10%); }
+              100% { transform: translateX(-118%); }
+            }
+          }
+        `}</style>
       </section>
     </main>
   );

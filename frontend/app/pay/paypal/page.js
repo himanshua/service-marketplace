@@ -284,12 +284,41 @@ export default function PaypalPaymentRedirectPage() {
           textAlign: "center",
         }}
       >
+        <div
+          style={{
+            margin: "0 0 10px",
+            border: "1px solid #334155",
+            background: "#0f172a",
+            borderRadius: 999,
+            padding: "8px 10px",
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <div
+            style={{
+              display: "inline-block",
+              color: "#93c5fd",
+              fontWeight: 800,
+              fontSize: 12,
+              animation: "paypalTrustTicker 24s linear infinite",
+            }}
+          >
+            Industry-standard trust: gateway IDs + unique reference ID + email receipts + clear policy links.
+          </div>
+        </div>
         <h1 style={{ margin: "0 0 8px", fontSize: 24 }}>Redirecting to PayPal</h1>
         <p style={{ margin: "0 0 12px", color: "#cbd5e1" }}>
           Amount: ${amount} USD
         </p>
         <p style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: 13 }}>
           Payment Ref: {ref} | Source: {source}
+        </p>
+        <p style={{ margin: "0 0 4px", color: "#cbd5e1", fontSize: 12, lineHeight: 1.5 }}>
+          Gateway IDs and your internal reference are recorded for traceability.
+        </p>
+        <p style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: 12, lineHeight: 1.5 }}>
+          Keep both IDs to ensure fast support if payment verification is needed.
         </p>
         <h1 style={{ margin: "0 0 8px", fontSize: 24 }}>Pay with PayPal Checkout</h1>
         {isLoadingPaypal ? (
@@ -319,6 +348,20 @@ export default function PaypalPaymentRedirectPage() {
         >
           Open PayPal.Me backup
         </a>
+
+        <style>{`
+          @keyframes paypalTrustTicker {
+            0% { transform: translateX(6%); }
+            100% { transform: translateX(-84%); }
+          }
+
+          @media (max-width: 760px) {
+            @keyframes paypalTrustTicker {
+              0% { transform: translateX(10%); }
+              100% { transform: translateX(-118%); }
+            }
+          }
+        `}</style>
       </section>
     </main>
   );

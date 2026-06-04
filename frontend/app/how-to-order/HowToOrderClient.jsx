@@ -280,7 +280,7 @@ const PaypalForm = () => {
             animation: "howToOrderTrustTicker 26s linear infinite",
           }}
         >
-          Industry-standard trust setup - Official gateway IDs from PayPal/Razorpay are recorded - Unique internal reference ID is generated and shared with both parties - Consistent email receipts for follow-up and support - Terms, Refund, Cancellation, and Privacy policies are published
+          Industry-standard trust: gateway IDs + unique reference ID + email receipts + clear policy links.
         </div>
       </div>
 
@@ -412,13 +412,13 @@ const PaypalForm = () => {
         }}
       >
         <div style={{ color: "#065f46", fontWeight: 800, marginBottom: 6 }}>Industry-standard trust setup</div>
-        <ul style={{ margin: 0, paddingLeft: 18, color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
-          <li>Official gateway IDs from PayPal/Razorpay are recorded.</li>
-          <li>Your unique internal reference ID is generated and shared with both parties.</li>
-          <li>Consistent receipts are sent by email for follow-up and support.</li>
-          <li>Payment and service terms are available in policy pages.</li>
-        </ul>
-        <div style={{ marginTop: 8, fontSize: 12, color: "#0f766e" }}>
+        <p style={{ margin: "0 0 6px", color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
+          Official PayPal/Razorpay gateway IDs and your unique internal reference ID are recorded and shared for tracking.
+        </p>
+        <p style={{ margin: 0, color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
+          Consistent receipts are sent by email for follow-up and support.
+        </p>
+        <div style={{ marginTop: 8, fontSize: 12, color: "#0f766e", fontWeight: 700 }}>
           Policies:
           {" "}
           <a href="https://astro.aheadterra.com/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 700 }}>Terms</a>
@@ -441,14 +441,11 @@ const PaypalForm = () => {
         }}
       >
         <div style={{ color: "#92400e", fontWeight: 800, marginBottom: 6 }}>How clients stay assured and avoid payment loss</div>
-        <ul style={{ margin: 0, paddingLeft: 18, color: "#92400e", lineHeight: 1.55, fontSize: 13 }}>
-          <li>Always keep your Internal Reference ID and gateway ID (PayPal/Razorpay).</li>
-          <li>Use the same email in payment and this form so records match quickly.</li>
-          <li>Save receipt screenshot/email right after payment and share Ref ID in chat.</li>
-          <li>If payment is captured but delivery is delayed, support can trace it via IDs.</li>
-        </ul>
-        <p style={{ margin: "8px 0 0", color: "#7c2d12", fontSize: 12, fontWeight: 700 }}>
-          Assurance: captured payments are traceable using gateway records + your reference ID, so your transaction can be audited and resolved.
+        <p style={{ margin: "0 0 6px", color: "#92400e", lineHeight: 1.55, fontSize: 13 }}>
+          Keep your reference ID + gateway ID and use the same email in payment and this form.
+        </p>
+        <p style={{ margin: 0, color: "#7c2d12", lineHeight: 1.55, fontSize: 13, fontWeight: 700 }}>
+          Captured payments are traceable and auditable, so support can resolve issues without losing your payment.
         </p>
       </div>
 
