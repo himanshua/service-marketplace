@@ -16,6 +16,32 @@ const PAYPAL_SDK_URL = PAYPAL_CLIENT_ID
   ? `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&currency=${PAYPAL_CURRENCY}`
   : null;
 
+function getPaypalErrorMessage(error, fallbackMessage) {
+  if (!error) return fallbackMessage;
+
+  const directMessage = String(error?.message || error?.error || "").trim();
+  if (directMessage) return directMessage;
+
+  const detailMessage = String(error?.details?.[0]?.description || error?.details?.[0]?.issue || "").trim();
+  if (detailMessage) return detailMessage;
+
+  const nameMessage = String(error?.name || "").trim();
+  const debugId = String(error?.debug_id || error?.debugId || "").trim();
+  if (nameMessage && debugId) {
+    return `${nameMessage}. Debug ID: ${debugId}`;
+  }
+  if (nameMessage) return nameMessage;
+
+  try {
+    const serialized = JSON.stringify(error);
+    if (serialized && serialized !== "{}") return serialized;
+  } catch {
+    // Ignore JSON serialization failures.
+  }
+
+  return fallbackMessage;
+}
+
 function parseAmount(rawAmount) {
   const parsed = Number(rawAmount);
   if (!Number.isFinite(parsed) || parsed <= 0) return 21;
@@ -127,7 +153,12 @@ export default function PaypalPaymentRedirectPage() {
     }
 
     if (!response.ok || !data?.id) {
-      throw new Error(data?.error || `Unable to create PayPal order (HTTP ${response.status}).`);
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          raw ||
+          `Unable to create PayPal order (HTTP ${response.status}).`
+      );
     }
 
     return data.id;
@@ -155,7 +186,12 @@ export default function PaypalPaymentRedirectPage() {
     }
 
     if (!response.ok || !data) {
-      throw new Error(data?.error || `Unable to capture PayPal order (HTTP ${response.status}).`);
+      throw new Error(
+        data?.error ||
+          data?.message ||
+          raw ||
+          `Unable to capture PayPal order (HTTP ${response.status}).`
+      );
     }
 
     return data;
@@ -218,7 +254,7 @@ export default function PaypalPaymentRedirectPage() {
         },
         createOrder: () =>
           createOrder().catch((error) => {
-            setPaypalError(error.message || "Unable to create PayPal order.");
+            setPaypalError(getPaypalErrorMessage(error, "Unable to create PayPal order."));
             throw error;
           }),
         onApprove: async (data) => {
@@ -240,7 +276,7 @@ export default function PaypalPaymentRedirectPage() {
             if (postPayTarget) params.set("next", postPayTarget);
             window.location.assign(`/pay/success?${params.toString()}`);
           } catch (error) {
-            setPaypalError(error.message || "Payment approval failed. Please try again.");
+            setPaypalError(getPaypalErrorMessage(error, "Payment approval failed. Please try again."));
           } finally {
             setIsCapturingPayment(false);
           }
@@ -248,8 +284,8 @@ export default function PaypalPaymentRedirectPage() {
         onCancel: () => {
           setPaypalError("PayPal checkout was cancelled. You can retry anytime.");
         },
-        onError: () => {
-          setPaypalError("PayPal encountered an issue. Please refresh and retry.");
+        onError: (error) => {
+          setPaypalError(getPaypalErrorMessage(error, "PayPal encountered an issue. Please refresh and retry."));
         },
       })
       .render(paypalContainerRef.current);

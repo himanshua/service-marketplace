@@ -5,9 +5,15 @@ import { generateReferenceId, normalizeIncomingReference } from "../utils/refere
 
 const router = express.Router();
 
-const PAYPAL_MODE = process.env.PAYPAL_MODE || "live";
-const PAYPAL_CLIENT_ID = process.env.PAYPAL_LIVE_CLIENT_ID;
-const PAYPAL_SECRET = process.env.PAYPAL_LIVE_SECRET;
+const PAYPAL_MODE = (process.env.PAYPAL_MODE || "live").toLowerCase();
+const PAYPAL_CLIENT_ID =
+  PAYPAL_MODE === "live"
+    ? process.env.PAYPAL_LIVE_CLIENT_ID || process.env.PAYPAL_SANDBOX_CLIENT_ID
+    : process.env.PAYPAL_SANDBOX_CLIENT_ID || process.env.PAYPAL_LIVE_CLIENT_ID;
+const PAYPAL_SECRET =
+  PAYPAL_MODE === "live"
+    ? process.env.PAYPAL_LIVE_SECRET || process.env.PAYPAL_SANDBOX_SECRET
+    : process.env.PAYPAL_SANDBOX_SECRET || process.env.PAYPAL_LIVE_SECRET;
 const PAYPAL_API_BASE = PAYPAL_MODE === "live"
   ? "https://api.paypal.com"
   : "https://api.sandbox.paypal.com";
