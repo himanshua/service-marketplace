@@ -267,8 +267,10 @@ const PaypalForm = () => {
     { amount: 101, label: "Complete Roadmap" },
   ];
 
-  const handlePaymentRedirect = () => {
-    const ref = `AT-HOWTO-${Date.now()}`;
+  const handlePaymentRedirect = (preferredRef = "") => {
+    const safePreferredRef = String(preferredRef || "").trim();
+    const safeStateRef = String(referenceId || "").trim();
+    const ref = safePreferredRef || safeStateRef || `AT-HOWTO-${Date.now()}`;
     const params = new URLSearchParams({
       amount: String(budgetUsd),
       ref,
@@ -286,7 +288,7 @@ const PaypalForm = () => {
     window.location.assign(`/pay/paypal?${params.toString()}`);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmitAndPay = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setMessage("");
@@ -329,15 +331,9 @@ const PaypalForm = () => {
         if (serverRef) {
           setReferenceId(serverRef);
         }
-        setMessage(data.message || "Your request has been submitted successfully.");
+        setMessage("Details saved. Redirecting to payment...");
         setIsSuccess(true);
-        // Clear form
-        setName("");
-        setEmail("");
-        setBirthDate("");
-        setBirthTime("");
-        setBirthPlace("");
-        setQuestions("");
+        handlePaymentRedirect(serverRef);
       } else {
         setMessage(data.message || "An error occurred while submitting your request.");
         setIsSuccess(false);
@@ -386,7 +382,7 @@ const PaypalForm = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmitAndPay}>
       <div style={{ marginBottom: 12, color: "#0f172a", fontWeight: 800, fontSize: 16 }}>Consultation Intake Form</div>
 
       {message && (
@@ -576,10 +572,7 @@ const PaypalForm = () => {
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="submit" disabled={submitting} style={primaryButtonStyle}>
-          {submitting ? "Submitting..." : "Submit"}
-        </button>
-        <button type="button" disabled={submitting} onClick={handlePaymentRedirect} style={secondaryButtonStyle}>
-          Go to Selected Payment Page
+          {submitting ? "Saving details..." : "Proceed to Payment"}
         </button>
       </div>
       </form>
