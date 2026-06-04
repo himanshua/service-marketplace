@@ -158,7 +158,11 @@ const PaypalForm = () => {
 
   const rate = usdToCurrency[localCurrency] || 1;
   const localEstimate = Number(budgetUsd) * rate;
-  const budgetOptions = [21, 51, 101];
+  const budgetOptions = [
+    { amount: 21, label: "Quick Clarity" },
+    { amount: 51, label: "Marriage Blueprint (Most Popular)" },
+    { amount: 101, label: "Complete Roadmap" },
+  ];
 
   const handlePaymentRedirect = () => {
     const ref = `AT-HOWTO-${Date.now()}`;
@@ -256,9 +260,9 @@ const PaypalForm = () => {
       <div style={{ marginBottom: 10 }}>
         <label>Budget (USD): </label>
         <select value={budgetUsd} onChange={(e) => setBudgetUsd(Number(e.target.value))} required>
-          {budgetOptions.map((amount) => (
-            <option key={amount} value={amount}>
-              {formatMoney(amount, "USD")} (~{formatMoney(amount * rate, localCurrency)})
+          {budgetOptions.map((option) => (
+            <option key={option.amount} value={option.amount}>
+              {option.label} {formatMoney(option.amount, "USD")} (~{formatMoney(option.amount * rate, localCurrency)})
             </option>
           ))}
         </select>
