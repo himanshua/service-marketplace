@@ -532,7 +532,16 @@ const PaypalForm = () => {
           Official PayPal/Razorpay gateway IDs and your unique internal reference ID are recorded and shared for tracking.
         </p>
         <p style={{ margin: 0, color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
-          Consistent receipts are sent by email for follow-up from Our Support, International Support, India Support, PayPal Support, and Razorpay Support.
+          Consistent receipts are sent by email for follow-up and verification.
+        </p>
+        <p style={{ margin: "6px 0 0", color: "#065f46", lineHeight: 1.55, fontSize: 13 }}>
+          Support:
+          {" "}
+          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#065f46", fontWeight: 700, textDecoration: "underline" }}>Our Support</a>
+          {" | "}
+          <a href="https://www.paypal.com/smarthelp/home" target="_blank" rel="noopener noreferrer" style={{ color: "#065f46", fontWeight: 700, textDecoration: "underline" }}>PayPal Support</a>
+          {" | "}
+          <a href="https://razorpay.com/support" target="_blank" rel="noopener noreferrer" style={{ color: "#065f46", fontWeight: 700, textDecoration: "underline" }}>Razorpay Support</a>
         </p>
         <div style={{ marginTop: 8, fontSize: 12, color: "#0f766e", fontWeight: 700 }}>
           Policies:
@@ -561,7 +570,7 @@ const PaypalForm = () => {
           Keep your reference ID + gateway ID and use the same email in payment and this form.
         </p>
         <p style={{ margin: 0, color: "#7c2d12", lineHeight: 1.55, fontSize: 13, fontWeight: 700 }}>
-          Captured payments are traceable and auditable, so Our Support, International Support, India Support, PayPal Support, or Razorpay Support can resolve issues without losing your payment.
+          Captured payments are traceable and auditable, so issues can be resolved without losing your payment.
         </p>
       </div>
 
