@@ -2,6 +2,8 @@ import { HomeRow } from "../components/HomeRow";
 import UniversalShareBar from "../components/UniversalShareBar";
 
 const PAGE_URL = "https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)";
+const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}#bphs-overview-row`;
+const BPHS_CH1_ROW_URL = `${PAGE_URL}#bphs-ch1-row`;
 
 export const metadata = {
 	title: "Brihat Parashara Hora Shastra (BPHS)",
@@ -61,7 +63,25 @@ export default function BrihatParasharaHoraShastraPage() {
 					shareBaseUrl={PAGE_URL}
 				/>
 
+				<UniversalShareBar
+					mode="inline"
+					shareChoices={["bphs-overview-row"]}
+					shareImages={{
+						"bphs-overview-row": {
+							label: "BPHS Overview Row",
+							title: "Brihat Parashara Hora Shastra (BPHS) - Overview",
+							description:
+								"BPHS overview with D1 Lagna, D1 Chandra, and D9 Navamsa framework links.",
+							url: BPHS_OVERVIEW_ROW_URL,
+							image: "/images/bphs.jpg",
+							copy: `BPHS Overview: ${BPHS_OVERVIEW_ROW_URL}`,
+						},
+					}}
+					shareBaseUrl={PAGE_URL}
+				/>
+
 				<HomeRow
+					id="bphs-overview-row"
 					leftColWidth={380}
 					minHeight={360}
 					label="BPHS MARRIAGE PREDICTION"
@@ -128,7 +148,25 @@ export default function BrihatParasharaHoraShastraPage() {
 					</p>
 				</HomeRow>
 
+				<UniversalShareBar
+					mode="inline"
+					shareChoices={["bphs-ch1-row"]}
+					shareImages={{
+						"bphs-ch1-row": {
+							label: "BPHS Chapter 1 Row",
+							title: "BPHS Chapter 1 - The Creation (Srishti Krama Kathana)",
+							description:
+								"Chapter 1 Sloka 1 with Sanskrit text, meaning, and commentary.",
+							url: BPHS_CH1_ROW_URL,
+							image: "/images/ch1sloka1.jpg",
+							copy: `BPHS Chapter 1: ${BPHS_CH1_ROW_URL}`,
+						},
+					}}
+					shareBaseUrl={PAGE_URL}
+				/>
+
 				<HomeRow
+					id="bphs-ch1-row"
 					equalColumns
 					leftColWidth={560}
 					minHeight={360}
