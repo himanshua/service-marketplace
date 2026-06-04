@@ -26,7 +26,7 @@ export function RowShareMenu({ url, title, shareUrl }) {
 		}
 
 		try {
-			await navigator.clipboard.writeText(url);
+			await navigator.clipboard.writeText(resolvedShareUrl);
 			setCopyStatus("copied");
 		} catch {
 			setCopyStatus("error");
