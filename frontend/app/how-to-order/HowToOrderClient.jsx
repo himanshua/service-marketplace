@@ -250,8 +250,7 @@ const PaypalForm = () => {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
+    <div
       style={{
         marginTop: 20,
         border: "1px solid #dbeafe",
@@ -261,6 +260,31 @@ const PaypalForm = () => {
         padding: 16,
       }}
     >
+      <div
+        style={{
+          marginBottom: 12,
+          border: "1px solid #bfdbfe",
+          background: "#eff6ff",
+          borderRadius: 999,
+          padding: "8px 10px",
+          overflow: "hidden",
+          whiteSpace: "nowrap",
+        }}
+      >
+        <div
+          style={{
+            display: "inline-block",
+            color: "#1e3a8a",
+            fontWeight: 800,
+            fontSize: 12,
+            animation: "howToOrderTrustTicker 26s linear infinite",
+          }}
+        >
+          Industry-standard trust setup - Official gateway IDs from PayPal/Razorpay are recorded - Unique internal reference ID is generated and shared with both parties - Consistent email receipts for follow-up and support - Terms, Refund, Cancellation, and Privacy policies are published
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit}>
       <div style={{ marginBottom: 12, color: "#0f172a", fontWeight: 800, fontSize: 16 }}>Consultation Intake Form</div>
 
       {message && (
@@ -397,14 +421,35 @@ const PaypalForm = () => {
         <div style={{ marginTop: 8, fontSize: 12, color: "#0f766e" }}>
           Policies:
           {" "}
-          <a href="/terms" style={{ color: "#0f766e", fontWeight: 700 }}>Terms</a>
+          <a href="https://astro.aheadterra.com/terms" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 700 }}>Terms</a>
           {" | "}
-          <a href="/refund-policy" style={{ color: "#0f766e", fontWeight: 700 }}>Refund</a>
+          <a href="https://astro.aheadterra.com/refund-policy" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 700 }}>Refund</a>
           {" | "}
-          <a href="/cancellation-policy" style={{ color: "#0f766e", fontWeight: 700 }}>Cancellation</a>
+          <a href="https://astro.aheadterra.com/cancellation-policy" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 700 }}>Cancellation</a>
           {" | "}
-          <a href="/privacy-policy" style={{ color: "#0f766e", fontWeight: 700 }}>Privacy</a>
+          <a href="https://astro.aheadterra.com/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: "#0f766e", fontWeight: 700 }}>Privacy</a>
         </div>
+      </div>
+
+      <div
+        style={{
+          marginBottom: 14,
+          border: "1px solid #fde68a",
+          background: "#fffbeb",
+          borderRadius: 10,
+          padding: "10px 12px",
+        }}
+      >
+        <div style={{ color: "#92400e", fontWeight: 800, marginBottom: 6 }}>How clients stay assured and avoid payment loss</div>
+        <ul style={{ margin: 0, paddingLeft: 18, color: "#92400e", lineHeight: 1.55, fontSize: 13 }}>
+          <li>Always keep your Internal Reference ID and gateway ID (PayPal/Razorpay).</li>
+          <li>Use the same email in payment and this form so records match quickly.</li>
+          <li>Save receipt screenshot/email right after payment and share Ref ID in chat.</li>
+          <li>If payment is captured but delivery is delayed, support can trace it via IDs.</li>
+        </ul>
+        <p style={{ margin: "8px 0 0", color: "#7c2d12", fontSize: 12, fontWeight: 700 }}>
+          Assurance: captured payments are traceable using gateway records + your reference ID, so your transaction can be audited and resolved.
+        </p>
       </div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -415,7 +460,22 @@ const PaypalForm = () => {
           Go to Selected Payment Page
         </button>
       </div>
-    </form>
+      </form>
+
+      <style>{`
+        @keyframes howToOrderTrustTicker {
+          0% { transform: translateX(6%); }
+          100% { transform: translateX(-88%); }
+        }
+
+        @media (max-width: 760px) {
+          @keyframes howToOrderTrustTicker {
+            0% { transform: translateX(10%); }
+            100% { transform: translateX(-120%); }
+          }
+        }
+      `}</style>
+    </div>
   );
 };
 
