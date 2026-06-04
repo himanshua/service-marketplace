@@ -75,6 +75,18 @@ function detectCurrencyFromTimezone() {
   }
 }
 
+function detectCurrencyFromOffset() {
+  try {
+    const offsetMinutes = new Date().getTimezoneOffset();
+    if (offsetMinutes === -330) return "INR";
+    if (offsetMinutes === 0) return "USD";
+  } catch {
+    return "USD";
+  }
+
+  return "USD";
+}
+
 async function detectCurrencyFromLocation() {
   if (typeof window === "undefined") return "USD";
 
@@ -117,6 +129,9 @@ async function detectCurrencyFromLocation() {
 
   const timezoneCurrency = detectCurrencyFromTimezone();
   if (timezoneCurrency !== "GBP") return timezoneCurrency;
+
+  const offsetCurrency = detectCurrencyFromOffset();
+  if (offsetCurrency !== "USD") return offsetCurrency;
 
   const localeRegion = typeof navigator !== "undefined" && navigator.language && navigator.language.includes("-")
     ? navigator.language.split("-")[1].toUpperCase()

@@ -560,7 +560,7 @@ export default function CheckoutPage() {
               PayPal and Razorpay gateway IDs are recorded along with your internal reference ID.
             </p>
             <p style={{ margin: "4px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
-              Use the same email and keep both IDs for support and faster traceability.
+              Use the same email and keep both IDs for Our Support, International Support, or India Support for faster traceability.
             </p>
 
             <p style={{ margin: "10px 0 0", color: "#64748b", fontSize: 12 }}>

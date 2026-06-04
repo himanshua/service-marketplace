@@ -318,7 +318,7 @@ export default function PaypalPaymentRedirectPage() {
           Gateway IDs and your internal reference are recorded for traceability.
         </p>
         <p style={{ margin: "0 0 12px", color: "#94a3b8", fontSize: 12, lineHeight: 1.5 }}>
-          Keep both IDs to ensure fast support if payment verification is needed.
+          Keep both IDs so Our Support, International Support, or India Support can verify payment quickly.
         </p>
         <h1 style={{ margin: "0 0 8px", fontSize: 24 }}>Pay with PayPal Checkout</h1>
         {isLoadingPaypal ? (
