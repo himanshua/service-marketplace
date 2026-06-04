@@ -1,67 +1,45 @@
 import { HomeRow } from "../components/HomeRow";
+import { RowShareMenu } from "../components/RowShareMenu";
 
-const PAGE_URL = "https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)";
-const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}#bphs-overview-row`;
-const BPHS_CH1_ROW_URL = `${PAGE_URL}#bphs-ch1-row`;
+const PAGE_URL = "https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)";
+const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}?share=bphs-overview#bphs-overview-row`;
+const BPHS_CH1_ROW_URL = `${PAGE_URL}?share=bphs-ch1#bphs-ch1-row`;
+const BPHS_DEFAULT_OG_IMAGE = "https://aheadterra.com/images/charts/d1-aries-lagna-sample-share.svg";
+const BPHS_OVERVIEW_OG_IMAGE = "https://aheadterra.com/images/bphs.jpg";
+const BPHS_CH1_OG_IMAGE = "https://aheadterra.com/images/ch1sloka1.jpg";
+const BPHS_DESCRIPTION =
+	"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.";
 
-function RowShareMenu({ url, title }) {
-	const encodedUrl = encodeURIComponent(url);
-	const encodedTitle = encodeURIComponent(title);
-	const encodedText = encodeURIComponent(`${title} ${url}`);
+function resolveShareVariant(searchParams) {
+	const rawShare = searchParams?.share;
+	const share = Array.isArray(rawShare) ? rawShare[0] : rawShare;
 
-	const shareLinks = [
-		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },
-		{ label: "Telegram", href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}` },
-		{ label: "X", href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}` },
-		{ label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
-		{ label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}` },
-		{ label: "Email", href: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(url)}` },
-	];
+	if (share === "bphs-overview") {
+		return {
+			title: "BPHS Overview",
+			image: BPHS_OVERVIEW_OG_IMAGE,
+		};
+	}
 
-	return (
-		<details
-			style={{
-				position: "absolute",
-				top: 10,
-				right: 10,
-				zIndex: 2,
-				background: "rgba(255,255,255,0.96)",
-				border: "1px solid #93c5fd",
-				borderRadius: 10,
-				padding: "4px 8px",
-			}}
-		>
-			<summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>Share</summary>
-			<div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8, maxWidth: 260 }}>
-				{shareLinks.map((item) => (
-					<a
-						key={item.label}
-						href={item.href}
-						target="_blank"
-						rel="noopener noreferrer"
-						style={{
-							textDecoration: "none",
-							fontSize: 11,
-							fontWeight: 700,
-							padding: "5px 8px",
-							borderRadius: 999,
-							border: "1px solid #bfdbfe",
-							background: "#eff6ff",
-							color: "#1e3a8a",
-						}}
-					>
-						{item.label}
-					</a>
-				))}
-			</div>
-		</details>
-	);
+	if (share === "bphs-ch1") {
+		return {
+			title: "BPHS Chapter 1 - The Creation",
+			image: BPHS_CH1_OG_IMAGE,
+		};
+	}
+
+	return {
+		title: "Brihat Parashara Hora Shastra (BPHS)",
+		image: BPHS_DEFAULT_OG_IMAGE,
+	};
 }
 
-export const metadata = {
-	title: "Brihat Parashara Hora Shastra (BPHS)",
-	description:
-		"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
+export async function generateMetadata({ searchParams }) {
+	const shareVariant = resolveShareVariant(searchParams);
+
+	return {
+		title: shareVariant.title,
+		description: BPHS_DESCRIPTION,
 	keywords: [
 		"Brihat Parashara Hora Shastra",
 		"BPHS",
@@ -80,20 +58,26 @@ export const metadata = {
 		canonical: PAGE_URL,
 	},
 	openGraph: {
-		title: "Brihat Parashara Hora Shastra (BPHS)",
-		description:
-			"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
+		title: shareVariant.title,
+		description: BPHS_DESCRIPTION,
 		url: PAGE_URL,
 		images: [
 			{
-				url: "https://aheadterra.com/images/charts/d1-aries-lagna-sample-share.svg",
+				url: shareVariant.image,
 				width: 1200,
 				height: 630,
-				alt: "Brihat Parashara Hora Shastra (BPHS)",
+				alt: shareVariant.title,
 			},
 		],
 	},
+	twitter: {
+		card: "summary_large_image",
+		title: shareVariant.title,
+		description: BPHS_DESCRIPTION,
+		images: [shareVariant.image],
+	},
 };
+}
 
 export default function BrihatParasharaHoraShastraPage() {
 	return (

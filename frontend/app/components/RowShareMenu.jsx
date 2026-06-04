@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+
+export function RowShareMenu({ url, title }) {
+	const [copyStatus, setCopyStatus] = useState("idle");
+	const encodedUrl = encodeURIComponent(url);
+	const encodedTitle = encodeURIComponent(title);
+	const encodedText = encodeURIComponent(`${title} ${url}`);
+
+	const shareLinks = [
+		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },
+		{ label: "Telegram", href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}` },
+		{ label: "X", href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}` },
+		{ label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
+		{ label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}` },
+		{ label: "Email", href: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(url)}` },
+	];
+
+	async function handleCopyLink() {
+		if (!navigator?.clipboard) {
+			setCopyStatus("error");
+			window.setTimeout(() => setCopyStatus("idle"), 1500);
+			return;
+		}
+
+		try {
+			await navigator.clipboard.writeText(url);
+			setCopyStatus("copied");
+		} catch {
+			setCopyStatus("error");
+		}
+
+		window.setTimeout(() => setCopyStatus("idle"), 1500);
+	}
+
+	return (
+		<details
+			style={{
+				position: "absolute",
+				top: 10,
+				right: 10,
+				zIndex: 2,
+				background: "rgba(255,255,255,0.96)",
+				border: "1px solid #93c5fd",
+				borderRadius: 10,
+				padding: "4px 8px",
+				minWidth: 145,
+			}}
+		>
+			<summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>Share</summary>
+			<div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+				<button
+					type="button"
+					onClick={handleCopyLink}
+					style={{
+						display: "inline-flex",
+						alignItems: "center",
+						gap: 6,
+						fontSize: 11,
+						fontWeight: 700,
+						padding: "5px 8px",
+						borderRadius: 999,
+						border: "1px solid #bfdbfe",
+						background: "#eff6ff",
+						color: "#1e3a8a",
+						cursor: "pointer",
+					}}
+				>
+					<svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+						<path
+							d="M8 8V5C8 3.89543 8.89543 3 10 3H19C20.1046 3 21 3.89543 21 5V14C21 15.1046 20.1046 16 19 16H16"
+							stroke="currentColor"
+							strokeWidth="2"
+							strokeLinecap="round"
+							strokeLinejoin="round"
+						/>
+						<rect x="3" y="8" width="13" height="13" rx="2" stroke="currentColor" strokeWidth="2" />
+					</svg>
+					{copyStatus === "copied" ? "Copied" : copyStatus === "error" ? "Copy failed" : "Copy Link"}
+				</button>
+				{shareLinks.map((item) => (
+					<a
+						key={item.label}
+						href={item.href}
+						target="_blank"
+						rel="noopener noreferrer"
+						style={{
+							textDecoration: "none",
+							fontSize: 11,
+							fontWeight: 700,
+							padding: "5px 8px",
+							borderRadius: 999,
+							border: "1px solid #bfdbfe",
+							background: "#eff6ff",
+							color: "#1e3a8a",
+							textAlign: "left",
+						}}
+					>
+						{item.label}
+					</a>
+				))}
+			</div>
+		</details>
+	);
+}
