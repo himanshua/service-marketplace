@@ -7,6 +7,20 @@ export const metadata = {
 	title: "Brihat Parashara Hora Shastra (BPHS)",
 	description:
 		"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.",
+	keywords: [
+		"Brihat Parashara Hora Shastra",
+		"BPHS",
+		"Vedic astrology",
+		"Jyotish",
+		"marriage prediction",
+		"D1 Lagna",
+		"D1 Chandra",
+		"D9 Navamsa",
+		"Parashara",
+		"Maitreya",
+		"Srishti Krama Kathana",
+		"Chapter 1 Sloka 1",
+	],
 	alternates: {
 		canonical: PAGE_URL,
 	},
@@ -112,6 +126,68 @@ export default function BrihatParasharaHoraShastraPage() {
 						clients with complicated relationship situations can be
 						added here step by step.
 					</p>
+				</HomeRow>
+
+				<HomeRow
+					leftColWidth={380}
+					minHeight={360}
+					label="BPHS CHAPTER 1"
+					leftContent={
+						<div
+							style={{
+								border: "2px solid #111827",
+								borderRadius: 10,
+								overflow: "hidden",
+								background: "#ffffff",
+							}}
+						>
+							<img
+								src="/images/ch1sloka1.jpg"
+								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
+								style={{ display: "block", width: "100%", height: "auto" }}
+							/>
+						</div>
+					}
+				>
+					<h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.3 }}>
+						Brihat Parashara Hora Shastra (BPHS) - Chapter 1: The Creation (Srishti Krama Kathana)
+					</h2>
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						This chapter explains the spiritual origins of the universe, showing how the Supreme Lord created the
+						planets and human souls before teaching the actual rules of astrology.
+					</p>
+
+					<h3 style={{ margin: "12px 0 8px", color: "#0f172a", fontSize: 19, lineHeight: 1.3 }}>Sloka 1</h3>
+					<p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 17, lineHeight: 1.9 }}>
+						अथैकदा मुनिश्रेष्ठं त्रिकालज्ञं पराशरम्।<br />
+						पप्रच्छोपैत्य मैत्रेयः प्रणिपत्य कृताञ्जलिः॥१॥
+					</p>
+
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						One day, the student Maitreya went to the great wise teacher, Parashara, who knew everything about the
+						past, present, and future. Maitreya folded his hands, bowed down with deep respect, and asked him a
+						question.
+					</p>
+
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<a href="mailto:himanshu@aheadterra.com" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+							himanshu@aheadterra.com
+						</a>{" "}
+						commentary:
+					</p>
+
+					<p style={{ margin: "0 0 10px", color: "#1f2937", fontSize: 15, lineHeight: 1.7 }}>
+						This opening teaches us the right way to study astrology.
+					</p>
+
+					<ul style={{ margin: "0 0 12px", paddingLeft: 20, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<li>Parashara is called trikālajña, one who knows the past, present, and future.</li>
+						<li>Jyotisha is the science of time, karma, and results, so the teacher must understand time deeply.</li>
+						<li>Maitreya approaches with humility, folded hands, and reverence before asking questions.</li>
+						<li>This shows astrology is sacred knowledge, not an ordinary subject.</li>
+						<li>The chapter introduces the guru-disciple tradition through Maitreya and Parashara.</li>
+						<li>Divine knowledge should be sought with humility and devotion.</li>
+					</ul>
 				</HomeRow>
 			</div>
 		</main>
