@@ -1,5 +1,5 @@
 import { HomeRow } from "../components/HomeRow";
-import UniversalShareBar from "../components/UniversalShareBar";
+import InlineShareButton from "../components/InlineShareButton";
 
 const PAGE_URL = "https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)";
 const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}#bphs-overview-row`;
@@ -46,39 +46,6 @@ export default function BrihatParasharaHoraShastraPage() {
 	return (
 		<main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)" }}>
 			<div style={{ width: "100%", maxWidth: 1360, margin: "0 auto", padding: "16px 8px 32px" }}>
-				<UniversalShareBar
-					mode="inline"
-					shareChoices={["bphs-vedic-marriage"]}
-					shareImages={{
-						"bphs-vedic-marriage": {
-							label: "Brihat Parashara Hora Shastra (BPHS)",
-							title: "Brihat Parashara Hora Shastra (BPHS)",
-							description:
-								"Vedic marriage prediction for single clients and clients with complicated relationship situations.",
-							url: PAGE_URL,
-							image: "/images/charts/d1-aries-lagna-sample-share.svg",
-							copy: `Brihat Parashara Hora Shastra (BPHS): ${PAGE_URL}`,
-						},
-					}}
-					shareBaseUrl={PAGE_URL}
-				/>
-
-				<UniversalShareBar
-					mode="inline"
-					shareChoices={["bphs-overview-row"]}
-					shareImages={{
-						"bphs-overview-row": {
-							label: "BPHS Overview Row",
-							title: "Brihat Parashara Hora Shastra (BPHS) - Overview",
-							description:
-								"BPHS overview with D1 Lagna, D1 Chandra, and D9 Navamsa framework links.",
-							url: BPHS_OVERVIEW_ROW_URL,
-							image: "/images/bphs.jpg",
-							copy: `BPHS Overview: ${BPHS_OVERVIEW_ROW_URL}`,
-						},
-					}}
-					shareBaseUrl={PAGE_URL}
-				/>
 
 				<HomeRow
 					id="bphs-overview-row"
@@ -88,12 +55,18 @@ export default function BrihatParasharaHoraShastraPage() {
 					leftContent={
 						<div
 							style={{
+								position: "relative",
 								border: "2px solid #111827",
 								borderRadius: 10,
 								overflow: "hidden",
 								background: "#ffffff",
 							}}
 						>
+							<InlineShareButton
+								url={BPHS_OVERVIEW_ROW_URL}
+								title="Brihat Parashara Hora Shastra (BPHS) - Overview"
+								text="BPHS overview with D1 Lagna, D1 Chandra, and D9 Navamsa framework links."
+							/>
 							<img
 								src="/images/bphs.jpg"
 								alt="Brihat Parashara Hora Shastra"
@@ -151,23 +124,6 @@ export default function BrihatParasharaHoraShastraPage() {
 					</p>
 				</HomeRow>
 
-				<UniversalShareBar
-					mode="inline"
-					shareChoices={["bphs-ch1-row"]}
-					shareImages={{
-						"bphs-ch1-row": {
-							label: "BPHS Chapter 1 Row",
-							title: "BPHS Chapter 1 - The Creation (Srishti Krama Kathana)",
-							description:
-								"Chapter 1 Sloka 1 with Sanskrit text, meaning, and commentary.",
-							url: BPHS_CH1_ROW_URL,
-							image: "/images/ch1sloka1.jpg",
-							copy: `BPHS Chapter 1: ${BPHS_CH1_ROW_URL}`,
-						},
-					}}
-					shareBaseUrl={PAGE_URL}
-				/>
-
 				<HomeRow
 					id="bphs-ch1-row"
 					equalColumns
@@ -177,6 +133,7 @@ export default function BrihatParasharaHoraShastraPage() {
 					leftContent={
 						<div
 							style={{
+								position: "relative",
 								border: "2px solid #111827",
 								borderRadius: 10,
 								overflow: "hidden",
@@ -185,6 +142,11 @@ export default function BrihatParasharaHoraShastraPage() {
 								display: "flex",
 							}}
 						>
+							<InlineShareButton
+								url={BPHS_CH1_ROW_URL}
+								title="BPHS Chapter 1 - The Creation (Srishti Krama Kathana)"
+								text="Chapter 1 Sloka 1 with Sanskrit text, meaning, and commentary."
+							/>
 							<img
 								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
