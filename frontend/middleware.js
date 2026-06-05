@@ -53,7 +53,8 @@ const ASTRO_15_ALIASES = new Set([
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
 const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-services"]);
-const BPHS_CANONICAL_PATH = "/bphs-vedic-marriage-prediction";
+const BPHS_CANONICAL_PATH = "/bphs-chapter1";
+const LEGACY_BPHS_SLUG_PATH = "/bphs-vedic-marriage-prediction";
 const LEGACY_BPHS_PATH = "/Brihat Parashara Hora Shastra (BPHS)";
 
 function isRscOrDataRequest(request) {
@@ -144,7 +145,12 @@ export function middleware(request) {
   const isRscRequest = isRscOrDataRequest(request);
 
   // Force old BPHS URL variants to the stable slug route.
-  if (pathname === LEGACY_BPHS_PATH || decodedPathname === LEGACY_BPHS_PATH) {
+  if (
+    pathname === LEGACY_BPHS_PATH ||
+    decodedPathname === LEGACY_BPHS_PATH ||
+    pathname === LEGACY_BPHS_SLUG_PATH ||
+    decodedPathname === LEGACY_BPHS_SLUG_PATH
+  ) {
     const target = new URL(request.url);
     target.protocol = "https:";
     target.host = "aheadterra.com";

@@ -2,7 +2,7 @@ import { HomeRow } from "../components/HomeRow";
 import { RowShareMenu } from "../components/RowShareMenu";
 import Link from "next/link";
 
-const PAGE_URL = "https://aheadterra.com/bphs-vedic-marriage-prediction";
+const PAGE_URL = "https://aheadterra.com/bphs-chapter1";
 const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}?share=bphs-overview#bphs-overview-row`;
 const BPHS_CH1_ROW_URL = `${PAGE_URL}?share=bphs-ch1#bphs-ch1-row`;
 const BPHS_OVERVIEW_SHARE_URL = "https://aheadterra.com/share/bphs-overview-row";
@@ -161,7 +161,7 @@ export default function BrihatParasharaHoraShastraPage() {
 						BPHS framework used
 					</h2>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-						This page uses <a href="https://aheadterra.com/bphs-vedic-marriage-prediction" style={{ color: "#1d4ed8", fontWeight: 700 }}>BPHS</a>{" "}
+						This page uses <a href="https://aheadterra.com/bphs-chapter1" style={{ color: "#1d4ed8", fontWeight: 700 }}>BPHS</a>{" "}
 						ideas to check house strength, <a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planet</a>{" "}
 						strength, and the link between <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1</a>{" "}
 						and <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9</a>,

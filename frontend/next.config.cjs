@@ -54,17 +54,22 @@ const nextConfig = {
       },
       {
         source: '/Brihat Parashara Hora Shastra (BPHS)',
-        destination: '/bphs-vedic-marriage-prediction',
+        destination: '/bphs-chapter1',
         permanent: true,
       },
       {
         source: '/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)',
-        destination: '/bphs-vedic-marriage-prediction',
+        destination: '/bphs-chapter1',
         permanent: true,
       },
       {
         source: '/Brihat%20Parashara%20Hora%20Shastra%20%28BPHS%29',
-        destination: '/bphs-vedic-marriage-prediction',
+        destination: '/bphs-chapter1',
+        permanent: true,
+      },
+      {
+        source: '/bphs-vedic-marriage-prediction',
+        destination: '/bphs-chapter1',
         permanent: true,
       },
     ];

@@ -1288,7 +1288,7 @@ export default function D1LagnaChartClient() {
         </h1>
         <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.65 }}>
           Brihat Parashara Hora Shastra (BPHS) based guidance is now available as a dedicated page.
-          <a href="/bphs-vedic-marriage-prediction" style={{ color: "#1d4ed8", fontWeight: 800, marginLeft: 6 }}>
+          <a href="/bphs-chapter1" style={{ color: "#1d4ed8", fontWeight: 800, marginLeft: 6 }}>
             Read BPHS Vedic Marriage Prediction
           </a>
         </p>

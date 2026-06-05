@@ -36,8 +36,9 @@ const CANONICAL_ROUTE_URLS = {
   "/printing-services": "https://aheadterra.com/printing-services",
   "/furniture-services": "https://aheadterra.com/furniture-services",
   "/services": "https://aheadterra.com/services",
-  "/bphs-vedic-marriage-prediction": "https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)",
-  "/Brihat Parashara Hora Shastra (BPHS)": "https://aheadterra.com/Brihat%20Parashara%20Hora%20Shastra%20(BPHS)",
+  "/bphs-chapter1": "https://aheadterra.com/bphs-chapter1",
+  "/bphs-vedic-marriage-prediction": "https://aheadterra.com/bphs-chapter1",
+  "/Brihat Parashara Hora Shastra (BPHS)": "https://aheadterra.com/bphs-chapter1",
   "/Gamini - Jaimini Karak": "https://aheadterra.com/Gamini%20-%20Jaimini%20Karak",
 };
 
@@ -55,7 +56,7 @@ const STATIC_ROUTES = [
   "/furniture-services",
   "/nebulahoroscope",
   "/services",
-  "/Brihat Parashara Hora Shastra (BPHS)",
+  "/bphs-chapter1",
   "/Gamini - Jaimini Karak",
   "/marriage-prediction-by-date-of-birth",
   "/9-graha-in-jyotisha-main-page",
@@ -74,7 +75,15 @@ const STATIC_ROUTES = [
 ];
 
 const EXCLUDED_ROUTE_PREFIXES = ["/admin", "/pay", "/share", "/tarot/share"];
-const EXCLUDED_INDEX_ROUTES = new Set(["/createpage", "/services/create", "/login", "/signup", "/chat"]);
+const EXCLUDED_INDEX_ROUTES = new Set([
+  "/createpage",
+  "/services/create",
+  "/login",
+  "/signup",
+  "/chat",
+  "/bphs-vedic-marriage-prediction",
+  "/Brihat Parashara Hora Shastra (BPHS)",
+]);
 const DEFAULT_IMAGE = "/images/himanshu-tiwari-og.jpg";
 
 const ROUTE_IMAGE_MAP = {
@@ -98,6 +107,7 @@ const ROUTE_IMAGE_MAP = {
   "/hotels": ["/images/Travel10.jpg"],
   "/security": ["/images/Terra2.png"],
   "/services": ["/images/Himanshu-Tiwari1.jpg"],
+  "/bphs-chapter1": ["/images/charts/d1-aries-lagna-sample-share.svg"],
   "/bphs-vedic-marriage-prediction": ["/images/charts/d1-aries-lagna-sample-share.svg"],
   "/Brihat Parashara Hora Shastra (BPHS)": ["/images/charts/d1-aries-lagna-sample-share.svg"],
   "/Gamini - Jaimini Karak": ["/images/charts/d1-aries-lagna-sample-share.svg"],

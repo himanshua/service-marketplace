@@ -85,7 +85,7 @@ export const shareItems = {
     ogHeight: 630,
     slug: "bphs-overview-row",
     body: "Read the full BPHS overview section.",
-    targetUrl: "https://aheadterra.com/bphs-vedic-marriage-prediction#bphs-overview-row",
+    targetUrl: "https://aheadterra.com/bphs-chapter1#bphs-overview-row",
   },
   "bphs-ch1-row": {
     label: "BPHS Chapter 1",
@@ -97,7 +97,7 @@ export const shareItems = {
     ogHeight: 630,
     slug: "bphs-ch1-row",
     body: "Read the full BPHS Chapter 1 section.",
-    targetUrl: "https://aheadterra.com/bphs-vedic-marriage-prediction#bphs-ch1-row",
+    targetUrl: "https://aheadterra.com/bphs-chapter1#bphs-ch1-row",
   },
   "home-trump-chart-video": {
     label: "Trump Chart 2017 Video",

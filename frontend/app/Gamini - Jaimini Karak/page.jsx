@@ -87,7 +87,7 @@ export default function GaminiJaiminiKarakPage() {
           </p>
           <p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
             For the classical base behind this reading style, also study
-            <a href="https://aheadterra.com/Brihat Parashara Hora Shastra (BPHS)" style={{ color: "#1d4ed8", fontWeight: 700, marginLeft: 6 }}>
+      			<a href="https://aheadterra.com/bphs-chapter1" style={{ color: "#1d4ed8", fontWeight: 700, marginLeft: 6 }}>
               Brihat Parashara Hora Shastra (BPHS)
             </a>
             <span>.</span>
