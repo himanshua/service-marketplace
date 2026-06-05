@@ -33,7 +33,7 @@ function buildPreviewUrl({ title, description, image, key, slug, targetUrl }) {
   return `${SHARE_ORIGIN}/share/preview/${token}`;
 }
 
-export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
+export default function HomeRowShareMenu({ rowId, title, targets = [], shareLabel = "Share" }) {
   const [copyStatus, setCopyStatus] = useState("idle");
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -107,7 +107,14 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
         minWidth: 150,
       }}
     >
-      <summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>Share</summary>
+      <summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span>{shareLabel}</span>
+          {shareLabel !== "Share" ? (
+            <span style={{ color: "#0f766e", fontSize: 11, fontWeight: 800 }}>video</span>
+          ) : null}
+        </span>
+      </summary>
       <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
         {normalizedTargets.length > 1 ? (
           <select

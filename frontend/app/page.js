@@ -771,7 +771,7 @@ export default async function Home({ searchParams }) {
     },
     {
     title: "Vedic Astrology Deep Blueprint Reading",
-      priceUsd: 51,
+      priceUsd: 101,
     bestFor: "Life path, full direction, long-term planning",
       detail: `9 cards\nKP Horary (10 numbers)\nFull D1 to D10 review\nAll 9 transits incl. Rahu/Ketu\n9-number numerology + key karakas\n10-page report + 3 revisions`,
     cta: "Book Vedic Deep Reading",
@@ -1852,6 +1852,7 @@ export default async function Home({ searchParams }) {
                   rowId="home-youtube-slideshow"
                   title="YouTube Video Slideshow"
                   targets={youtubeSlideshowShareTargets}
+                  shareLabel="Share video"
                 />
               </div>
             </div>
@@ -2069,6 +2070,7 @@ export default async function Home({ searchParams }) {
                 rowId="home-himanshu-intro"
                 title="Welcome: Himanshu Introduction"
                 targets={introVideoShareTargets}
+                shareLabel="Share video"
               />
             </div>
           </div>
