@@ -414,11 +414,11 @@ export default function BrihatParasharaHoraShastraPage() {
 						z-index: 1;
 						overflow: hidden;
 						background:
-							repeating-radial-gradient(circle at 20% 14%, rgba(251, 113, 133, 0.2) 0 8px, transparent 9px 26px),
-							repeating-radial-gradient(circle at 78% 24%, rgba(125, 211, 252, 0.2) 0 8px, transparent 9px 28px),
-							linear-gradient(180deg, rgba(255, 241, 242, 0.92), rgba(224, 231, 255, 0.92));
-						border-left: 1px solid rgba(30, 58, 138, 0.14);
-						border-right: 1px solid rgba(30, 58, 138, 0.14);
+							repeating-radial-gradient(circle at 20% 14%, rgba(220, 38, 38, 0.2) 0 8px, transparent 9px 26px),
+							repeating-radial-gradient(circle at 78% 24%, rgba(250, 204, 21, 0.22) 0 8px, transparent 9px 28px),
+							linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(254, 249, 195, 0.96));
+						border-left: 1px solid rgba(220, 38, 38, 0.2);
+						border-right: 1px solid rgba(220, 38, 38, 0.2);
 					}
 
 					.bphs-vinyl-left {
@@ -432,8 +432,8 @@ export default function BrihatParasharaHoraShastraPage() {
 					.bphs-sticker {
 						width: clamp(54px, 5.3vw, 72px);
 						height: clamp(54px, 5.3vw, 72px);
-						border: 2px solid rgba(15, 23, 42, 0.28);
-						box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
+						border: 2px solid rgba(220, 38, 38, 0.35);
+						box-shadow: 0 12px 30px rgba(220, 38, 38, 0.18);
 						transform: rotate(-7deg);
 					}
 
@@ -467,8 +467,8 @@ export default function BrihatParasharaHoraShastraPage() {
 						border-radius: 999px 999px 70% 70%;
 						clip-path: polygon(50% 0%, 76% 20%, 90% 52%, 72% 100%, 50% 84%, 28% 100%, 10% 52%, 24% 20%);
 						background:
-							radial-gradient(circle at 50% 24%, #fef9c3 0 13%, #1d4ed8 14% 21%, transparent 22%),
-							linear-gradient(180deg, #7dd3fc 0%, #2563eb 45%, #1e3a8a 100%);
+							radial-gradient(circle at 50% 24%, #fff7ed 0 13%, #dc2626 14% 21%, transparent 22%),
+							linear-gradient(180deg, #fef08a 0%, #facc15 45%, #dc2626 100%);
 					}
 
 					@media (max-width: 1100px) {
