@@ -10,6 +10,7 @@ import LoveStepHeroSlider from "./components/LoveStepHeroSlider";
 import HeroWelcomeChip from "./components/HeroWelcomeChip";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
+import HomeRowShareMenu from "./components/HomeRowShareMenu";
 import { headers } from "next/headers";
 
 const isEnvEnabled = (value) => {
@@ -1086,6 +1087,50 @@ export default async function Home({ searchParams }) {
     },
   };
 
+  const loveStepShareTargets = [
+    { key: "love-step-new-attraction", label: "New Attraction", image: "/images/Girl.png", title: "New Attraction" },
+    { key: "love-step-past-love", label: "Past Love", image: "/images/Boy.png", title: "Past Love" },
+    { key: "love-step-soulmate", label: "Soulmate Potential", image: "/images/girljapan.png", title: "Soulmate Potential" },
+    { key: "love-step-new-beginning", label: "New Beginning", image: "/images/boy1.png", title: "New Beginning" },
+    { key: "love-step-deep-connection", label: "Deep Connection", image: "/images/boy2.png", title: "Deep Connection" },
+    { key: "love-step-love-momentum", label: "Love Momentum", image: "/images/boy3.png", title: "Love Momentum" },
+  ];
+
+  const celebrityExampleShareTargets = [
+    { key: "celeb-steffi-andre", label: "Steffi and Andre", image: "/images/wiki/sports_steffi_agassi_wimbledon.jpg", title: "Sports: Steffi and Andre" },
+    { key: "celeb-virat-anushka", label: "Virat and Anushka", image: "/images/wiki/sports_virat_anushka_mumbai.jpg", title: "Sports: Virat and Anushka" },
+    { key: "celeb-priyanka-nick", label: "Priyanka and Nick", image: "/images/wiki/hollywood_priyanka_nick_oscars_2026.png", title: "Hollywood: Priyanka and Nick" },
+    { key: "celeb-vicky-katrina", label: "Vicky and Katrina", image: "/images/wiki/hollywood_vicky_katrina_diwali.jpg", title: "Hollywood: Vicky and Katrina" },
+    { key: "celeb-kamala-doug", label: "Kamala and Doug", image: "/images/wiki/politics_kamala_doug_2024.jpg", title: "Politics: Kamala and Doug" },
+    { key: "celeb-macron-brigitte", label: "Macron and Brigitte", image: "/images/wiki/politics_macron_brigitte_cropped.jpg", title: "Politics: Macron and Brigitte" },
+  ];
+
+  const youtubeSlideshowShareTargets = [
+    {
+      key: "youtube-trump-chart",
+      label: "Trump Chart 2017",
+      image: `https://i.ytimg.com/vi/${featuredYoutubeVideoId}/hqdefault.jpg`,
+      title: "Trump Chart Strength Analysis by Himanshu (2017)",
+    },
+    {
+      key: "youtube-how-to-order",
+      label: "How to Order",
+      image: `https://i.ytimg.com/vi/${welcomeYoutubeVideoId}/hqdefault.jpg`,
+      title: "How to Order Your Astrology Reading",
+    },
+    {
+      key: "youtube-playlist-video",
+      label: "Playlist Video",
+      image: `https://i.ytimg.com/vi/${playlistYoutubeVideoId}/hqdefault.jpg`,
+      title: "Featured Playlist Astrology Video by Himanshu",
+    },
+  ];
+
+  const introVideoShareTargets = [
+    { key: "intro-video-main", label: "Intro Video 1", image: "/images/Suntarot.jpg", title: "Welcome: Himanshu Introduction" },
+    { key: "intro-video-alt", label: "Intro Video 2", image: "/images/womanreading.jpg", title: "Welcome: Himanshu Introduction" },
+  ];
+
   const professionalServiceJsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
@@ -1431,6 +1476,7 @@ export default async function Home({ searchParams }) {
       />
       <section
         className="home-hero"
+        id="home-love-reading"
         style={{
           margin: "12px 0 16px",
           padding: 16,
@@ -1453,6 +1499,15 @@ export default async function Home({ searchParams }) {
             <HeroWelcomeChip />
           </div>
           <article className="home-hero-copy" style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+              <div style={{ width: "min(100%, 360px)" }}>
+                <HomeRowShareMenu
+                  rowId="home-love-reading"
+                  title="Ex, Soulmate, or New Love: Know Your Next Love Step"
+                  targets={loveStepShareTargets}
+                />
+              </div>
+            </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               <a
                 href={heroFiverrProfileHref}
@@ -1656,6 +1711,7 @@ export default async function Home({ searchParams }) {
 
           <figure
             className="home-hero-visual"
+            id="home-relationship-examples"
             style={{
               margin: 0,
               display: "grid",
@@ -1663,6 +1719,13 @@ export default async function Home({ searchParams }) {
               minWidth: 0,
             }}
           >
+            <div style={{ width: "min(100%, 360px)", justifySelf: "end" }}>
+              <HomeRowShareMenu
+                rowId="home-relationship-examples"
+                title="Celebrity Relationship Examples"
+                targets={celebrityExampleShareTargets}
+              />
+            </div>
             <div
               style={{
                 borderRadius: 16,
@@ -1769,6 +1832,7 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
+        id="home-youtube-slideshow"
         style={{
           margin: "0 0 14px",
           padding: "14px",
@@ -1788,6 +1852,15 @@ export default async function Home({ searchParams }) {
           }}
         >
           <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+              <div style={{ width: "min(100%, 360px)" }}>
+                <HomeRowShareMenu
+                  rowId="home-youtube-slideshow"
+                  title="YouTube Video Slideshow"
+                  targets={youtubeSlideshowShareTargets}
+                />
+              </div>
+            </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               <span style={{ ...chipStyle, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}>
                 Watch before booking
@@ -1985,6 +2058,7 @@ export default async function Home({ searchParams }) {
       </section>
 
       <section
+        id="home-himanshu-intro"
         style={{
           margin: "0 0 14px",
           padding: "14px",
@@ -1995,6 +2069,15 @@ export default async function Home({ searchParams }) {
         }}
       >
         <div style={{ maxWidth: 960, margin: "0 auto" }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+            <div style={{ width: "min(100%, 360px)" }}>
+              <HomeRowShareMenu
+                rowId="home-himanshu-intro"
+                title="Welcome: Himanshu Introduction"
+                targets={introVideoShareTargets}
+              />
+            </div>
+          </div>
           <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: "clamp(20px, 2.2vw, 28px)" }}>
             Welcome: Himanshu Introduction
           </h2>
