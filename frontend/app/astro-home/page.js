@@ -3,7 +3,7 @@ import PageClient from "../PageClient";
 import ReadingPromoModal from "../components/ReadingPromoModal";
 
 const SITE_URL = "https://astro.aheadterra.com";
-const ENABLE_READING_PROMO_MODAL = false;
+const ENABLE_READING_PROMO_MODAL = process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL === "true";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),

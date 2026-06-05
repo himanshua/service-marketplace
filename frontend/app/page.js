@@ -15,7 +15,7 @@ import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
 const HOME_SHARE_KEYS = ["bestsellers", "himanshu", "ganesha"];
-const ENABLE_READING_PROMO_MODAL = false;
+const ENABLE_READING_PROMO_MODAL = process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL === "true";
 
 const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
   if (shareItems?.[key]) acc[key] = shareItems[key];
