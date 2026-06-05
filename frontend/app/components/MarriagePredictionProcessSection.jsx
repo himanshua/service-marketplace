@@ -230,6 +230,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [preparingDotCount, setPreparingDotCount] = useState(1);
   const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
+  const step3PlansRef = useRef(null);
   const step2EmailRef = useRef(null);
   const whatsappCountryMenuRef = useRef(null);
   const previousStageRef = useRef(1);
@@ -368,6 +369,13 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       step1SectionRef.current.focus({ preventScroll: true });
     }
   }, [stage]);
+
+  useEffect(() => {
+    if (stage < 3 || !step3PlansRef.current) return;
+    const selectedPlanButton = step3PlansRef.current.querySelector(`[data-plan-id="${selectedPlanId}"]`);
+    if (!selectedPlanButton) return;
+    selectedPlanButton.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [stage, selectedPlanId]);
 
   useEffect(() => {
     if (!whatsappCountryMenuOpen) return;
@@ -1427,25 +1435,34 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 </p>
               </div>
 
-              <div style={{ display: "grid", gap: 6 }}>
+              <div ref={step3PlansRef} style={{ display: "grid", gap: 6 }}>
                 {REPORT_PLANS.map((plan) => {
                   const isActive = selectedPlanId === plan.id;
                   return (
                     <button
                       key={plan.id}
+                      data-plan-id={plan.id}
                       type="button"
                       onClick={() => setSelectedPlanId(plan.id)}
                       style={{
                         border: isActive ? "2px solid #1d4ed8" : "1px solid #cbd5e1",
                         borderRadius: 10,
-                        background: isActive ? "#eff6ff" : "#fff",
+                        background: isActive ? "linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%)" : "#fff",
                         color: "#0f172a",
                         padding: "9px 10px",
                         textAlign: "left",
                         display: "grid",
                         gap: 2,
+                        boxShadow: isActive ? "0 0 0 2px rgba(30, 64, 175, 0.18), 0 10px 20px rgba(30, 64, 175, 0.12)" : "none",
+                        transform: isActive ? "translateY(-1px)" : "none",
+                        transition: "all 140ms ease",
                       }}
                     >
+                      {isActive ? (
+                        <span style={{ fontSize: 10, fontWeight: 800, color: "#1e3a8a", textTransform: "uppercase", letterSpacing: 0.4 }}>
+                          Selected Plan
+                        </span>
+                      ) : null}
                       <span style={{ fontSize: 13, fontWeight: 800 }}>{plan.title}</span>
                       <span style={{ fontSize: 12, fontWeight: 800, color: "#0b4f6c" }}>
                         ${plan.amount} (~{toLocalPriceLabel(plan.amount, localCurrencyCode)})
