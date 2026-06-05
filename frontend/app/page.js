@@ -1068,12 +1068,12 @@ export default async function Home({ searchParams }) {
   };
 
   const loveStepShareTargets = [
-    { key: "love-step-new-attraction", label: "New Attraction", image: "/images/Girl.png", title: "New Attraction" },
-    { key: "love-step-past-love", label: "Past Love", image: "/images/Boy.png", title: "Past Love" },
-    { key: "love-step-soulmate", label: "Soulmate Potential", image: "/images/girljapan.png", title: "Soulmate Potential" },
-    { key: "love-step-new-beginning", label: "New Beginning", image: "/images/boy1.png", title: "New Beginning" },
-    { key: "love-step-deep-connection", label: "Deep Connection", image: "/images/boy2.png", title: "Deep Connection" },
-    { key: "love-step-love-momentum", label: "Love Momentum", image: "/images/boy3.png", title: "Love Momentum" },
+    { key: "love-step-new-attraction", slug: "love-step-new-attraction", label: "New Attraction", image: "/images/Girl.png", title: "New Attraction" },
+    { key: "love-step-past-love", slug: "love-step-past-love", label: "Past Love", image: "/images/Boy.png", title: "Past Love" },
+    { key: "love-step-soulmate", slug: "love-step-soulmate", label: "Soulmate Potential", image: "/images/girljapan.png", title: "Soulmate Potential" },
+    { key: "love-step-new-beginning", slug: "love-step-new-beginning", label: "New Beginning", image: "/images/boy1.png", title: "New Beginning" },
+    { key: "love-step-deep-connection", slug: "love-step-deep-connection", label: "Deep Connection", image: "/images/boy2.png", title: "Deep Connection" },
+    { key: "love-step-love-momentum", slug: "love-step-love-momentum", label: "Love Momentum", image: "/images/boy3.png", title: "Love Momentum" },
   ];
 
   const celebrityExampleShareTargets = [
