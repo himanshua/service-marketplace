@@ -380,7 +380,7 @@ export default function BrihatParasharaHoraShastraPage() {
 				</HomeRow>
 				</div>
 
-				<style jsx>{`
+				<style>{`
 					.bphs-vinyl-shell {
 						position: relative;
 						padding: 0 clamp(8px, 6vw, 120px);
