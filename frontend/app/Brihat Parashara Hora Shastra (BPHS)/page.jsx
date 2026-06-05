@@ -389,17 +389,17 @@ export default function BrihatParasharaHoraShastraPage() {
 						z-index: 1;
 						overflow: hidden;
 						background:
-							radial-gradient(circle at 50% 50%, #fff7e6 0 4px, #facc15 5px 9px, transparent 10px),
-							radial-gradient(ellipse at 50% 22%, rgba(153, 27, 27, 0.98) 0 14px, transparent 15px),
-							radial-gradient(ellipse at 80% 34%, rgba(145, 24, 33, 0.98) 0 14px, transparent 15px),
-							radial-gradient(ellipse at 80% 66%, rgba(127, 29, 29, 0.98) 0 14px, transparent 15px),
-							radial-gradient(ellipse at 50% 78%, rgba(145, 24, 33, 0.98) 0 14px, transparent 15px),
-							radial-gradient(ellipse at 20% 66%, rgba(153, 27, 27, 0.98) 0 14px, transparent 15px),
-							radial-gradient(ellipse at 20% 34%, rgba(127, 29, 29, 0.98) 0 14px, transparent 15px),
-							radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.22) 0 18px, rgba(255, 247, 230, 0.08) 19px 24px, transparent 25px),
-							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.95) 0 24px, rgba(145, 24, 33, 0.95) 24px 48px),
+							radial-gradient(circle at 50% 50%, #fff7e6 0 4px, #facc15 5px 9px, #dc2626 10px 14px, #991b1b 15px 20px, transparent 21px),
+							radial-gradient(ellipse at 50% 18%, rgba(185, 28, 28, 0.95) 0 13px, transparent 14px),
+							radial-gradient(ellipse at 82% 40%, rgba(153, 27, 27, 0.95) 0 13px, transparent 14px),
+							radial-gradient(ellipse at 72% 82%, rgba(127, 29, 29, 0.95) 0 13px, transparent 14px),
+							radial-gradient(ellipse at 28% 82%, rgba(153, 27, 27, 0.95) 0 13px, transparent 14px),
+							radial-gradient(ellipse at 18% 40%, rgba(185, 28, 28, 0.95) 0 13px, transparent 14px),
+							radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.18) 0 24px, transparent 25px),
+							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.95) 0 26px, rgba(145, 24, 33, 0.95) 26px 52px),
+							repeating-linear-gradient(90deg, rgba(255, 247, 230, 0.07) 0 2px, transparent 2px 20px),
 							linear-gradient(180deg, #7f1d1d 0%, #5f0f17 100%);
-						background-size: 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, auto, auto;
+						background-size: 62px 62px, 62px 62px, 62px 62px, 62px 62px, 62px 62px, 62px 62px, 62px 62px, auto, auto, auto;
 						background-position: center center, center center, center center, center center, center center, center center, center center, center center, center center, center center;
 						border-left: 1px solid rgba(250, 204, 21, 0.35);
 						border-right: 1px solid rgba(250, 204, 21, 0.35);
@@ -419,7 +419,7 @@ export default function BrihatParasharaHoraShastraPage() {
 					}
 
 					.bphs-vinyl-right {
-						background-position: center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px;
+						background-position: center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px;
 					}
 
 					@media (max-width: 1100px) {
