@@ -90,6 +90,27 @@ export default function BphsChapter1MorePage() {
 						<p style={{ margin: 0, fontWeight: 700 }}>
 							When you put the 3 words together, it means: Telling (Kathana) the Order (Krama) of how the Universe (Srishti) was built.
 						</p>
+						<h3 style={{ margin: "16px 0 8px", color: "#0f172a", fontSize: 20, lineHeight: 1.35 }}>
+							How This Applies to Your Life &amp; Our Readings
+						</h3>
+						<p style={{ margin: "0 0 12px" }}>
+							When you sit down with me for a reading, we apply this exact ancient formula to your current life:
+						</p>
+						<blockquote
+							style={{
+								margin: "0 0 12px",
+								padding: "10px 14px",
+								borderLeft: "4px solid #1d4ed8",
+								background: "#eff6ff",
+								borderRadius: 8,
+								color: "#1e293b",
+							}}
+						>
+							We use our own inner divine power to shape our destiny, but we must follow the universe&apos;s step-by-step timing (Krama). If we try to rush the planets or skip steps, we face obstacles along the way. By reading your chart and cards, I look at your soul&apos;s blueprint to tell you the story of your path (Kathana). This helps us steer your actions in the exact right direction to reach your ultimate goals. Step by step, we use this guidance to build your beautiful life, just like finally completing your dream house (Srishti).
+						</blockquote>
+						<p style={{ margin: 0 }}>
+							Similarly, as God resides in us, we also create our own Srishti in life through right intention, right timing, and right action.
+						</p>
 					</div>
 				</HomeRow>
 			</div>
