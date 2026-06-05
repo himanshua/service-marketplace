@@ -1,5 +1,4 @@
 import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
-import UniversalShareBar from "./components/UniversalShareBar";
 import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
 import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import ReadingPromoModal from "./components/ReadingPromoModal";
@@ -11,10 +10,8 @@ import LoveStepHeroSlider from "./components/LoveStepHeroSlider";
 import HeroWelcomeChip from "./components/HeroWelcomeChip";
 import MarriagePredictionProcessSection from "./components/MarriagePredictionProcessSection";
 import { HomeRow } from "./components/HomeRow";
-import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
-const HOME_SHARE_KEYS = ["bestsellers", "himanshu", "ganesha"];
 const isEnvEnabled = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
   return normalized === "true" || normalized === "1" || normalized === "yes" || normalized === "on";
@@ -23,13 +20,6 @@ const isEnvEnabled = (value) => {
 const ENABLE_READING_PROMO_MODAL = isEnvEnabled(
   process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL_HOME ?? process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL
 );
-
-const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
-  if (shareItems?.[key]) acc[key] = shareItems[key];
-  return acc;
-}, {});
-
-const homeShareChoices = Object.keys(homeShareItems);
 
 const HOME_THEME = {
   pageBg: "linear-gradient(180deg, #f8fafc 0%, #f3f4f6 100%)",
@@ -2637,14 +2627,6 @@ export default async function Home({ searchParams }) {
           overflow: "visible",
         }}
       >
-        <div style={{ marginBottom: 10 }}>
-          <UniversalShareBar
-            shareChoices={homeShareChoices}
-            shareImages={homeShareItems}
-            shareBaseUrl="https://aheadterra.com/share"
-          />
-        </div>
-
         <div
           style={{
             display: "grid",
