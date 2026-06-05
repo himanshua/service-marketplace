@@ -62,6 +62,35 @@ export default function BphsChapter1MorePage() {
 					<ul style={{ margin: 0, paddingLeft: 20, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
 						<li>Devotion is central to receiving and preserving this sacred knowledge.</li>
 					</ul>
+					<div style={{ marginTop: 16, color: "#1f2937", fontSize: 15, lineHeight: 1.75 }}>
+						<p style={{ margin: "0 0 10px" }}>
+							<a href="mailto:himanshu@aheadterra.com" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+								himanshu@aheadterra.com
+							</a>{" "}
+							commentary:
+						</p>
+						<p style={{ margin: "0 0 12px" }}>
+							This chapter say that Here is exactly what each of the 3 words of first chapter name represents:
+						</p>
+						<p style={{ margin: "0 0 6px", fontWeight: 700 }}>1. Srishti (The "What") = The Creation</p>
+						<ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
+							<li>In the example: This is the House itself. It is the final thing that is being created.</li>
+							<li>In the chapter: This is the Universe.</li>
+						</ul>
+						<p style={{ margin: "0 0 6px", fontWeight: 700 }}>2. Krama (The "How") = The Sequence / Order</p>
+						<ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
+							<li>In the example: This is the strict order you must follow to build the house. You have to lay the foundation first, then build the walls, and put the roof on last. You cannot build the roof before the foundation.</li>
+							<li>In the chapter: This is the strict order in which the universe was built (Space first, then Air, then Fire, etc.).</li>
+						</ul>
+						<p style={{ margin: "0 0 6px", fontWeight: 700 }}>3. Kathana (The "Action") = The Story / Telling</p>
+						<ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
+							<li>In the example: This is me sitting down with you and telling you how I built the house.</li>
+							<li>In the chapter: This is the author or the sage telling the reader the history.</li>
+						</ul>
+						<p style={{ margin: 0, fontWeight: 700 }}>
+							When you put the 3 words together, it means: Telling (Kathana) the Order (Krama) of how the Universe (Srishti) was built.
+						</p>
+					</div>
 				</HomeRow>
 			</div>
 		</main>
