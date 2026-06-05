@@ -103,7 +103,8 @@ export default function BrihatParasharaHoraShastraPage() {
 
 				<HomeRow
 					id="bphs-overview-row"
-					leftColWidth={380}
+					equalColumns
+					leftColWidth={560}
 					minHeight={360}
 					label="BPHS MARRIAGE PREDICTION"
 					leftContent={
@@ -294,7 +295,7 @@ export default function BrihatParasharaHoraShastraPage() {
 							}}
 						>
 							<img
-								src="/images/chapt1sloka2.jpg"
+								src="/images/ch1sloka2.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 2"
 								style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", background: "#ffffff" }}
 							/>
