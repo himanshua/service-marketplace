@@ -100,28 +100,8 @@ export default function BrihatParasharaHoraShastraPage() {
 	return (
 		<main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)" }}>
 			<div className="bphs-vinyl-shell">
-				<div className="bphs-vinyl-rail bphs-vinyl-left" aria-hidden="true">
-					<div className="bphs-sticker bphs-flower" />
-					<div className="bphs-sticker bphs-pankh" />
-					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
-					<div className="bphs-sticker bphs-pankh" />
-					<div className="bphs-sticker bphs-flower" />
-					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
-					<div className="bphs-sticker bphs-flower" />
-					<div className="bphs-sticker bphs-pankh" />
-					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
-				</div>
-				<div className="bphs-vinyl-rail bphs-vinyl-right" aria-hidden="true">
-					<div className="bphs-sticker bphs-pankh" />
-					<div className="bphs-sticker bphs-flower" />
-					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
-					<div className="bphs-sticker bphs-flower" />
-					<div className="bphs-sticker bphs-pankh" />
-					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
-					<div className="bphs-sticker bphs-pankh" />
-					<div className="bphs-sticker bphs-flower" />
-					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
-				</div>
+				<div className="bphs-vinyl-rail bphs-vinyl-left" aria-hidden="true" />
+				<div className="bphs-vinyl-rail bphs-vinyl-right" aria-hidden="true" />
 
 				<div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", padding: "16px 8px 32px", position: "relative", zIndex: 2 }}>
 
@@ -403,25 +383,24 @@ export default function BrihatParasharaHoraShastraPage() {
 						top: 0;
 						bottom: 0;
 						width: clamp(78px, 8vw, 110px);
-						display: flex;
-						flex-direction: column;
-						align-items: center;
-						justify-content: flex-start;
-						gap: clamp(8px, 0.9vw, 14px);
-						padding: 10px 8px;
+						padding: 0;
 						pointer-events: none;
 						opacity: 0.98;
 						z-index: 1;
 						overflow: hidden;
 						background:
-							radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.18) 0 10px, transparent 11px 100%),
-							radial-gradient(circle at 0 50%, rgba(255, 247, 230, 0.22) 0 8px, transparent 9px 100%),
-							radial-gradient(circle at 100% 50%, rgba(255, 247, 230, 0.22) 0 8px, transparent 9px 100%),
-							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.95) 0 26px, rgba(145, 24, 33, 0.95) 26px 52px),
-							repeating-linear-gradient(45deg, rgba(250, 204, 21, 0.14) 0 8px, transparent 8px 24px),
-							repeating-linear-gradient(-45deg, rgba(255, 247, 230, 0.08) 0 8px, transparent 8px 24px),
+							radial-gradient(circle at 50% 50%, #fff7e6 0 5px, #facc15 6px 9px, transparent 10px),
+							radial-gradient(ellipse at 50% 14%, rgba(253, 224, 71, 0.95) 0 10px, transparent 11px),
+							radial-gradient(ellipse at 84% 32%, rgba(250, 204, 21, 0.95) 0 10px, transparent 11px),
+							radial-gradient(ellipse at 84% 68%, rgba(253, 224, 71, 0.95) 0 10px, transparent 11px),
+							radial-gradient(ellipse at 50% 86%, rgba(250, 204, 21, 0.95) 0 10px, transparent 11px),
+							radial-gradient(ellipse at 16% 68%, rgba(253, 224, 71, 0.95) 0 10px, transparent 11px),
+							radial-gradient(ellipse at 16% 32%, rgba(250, 204, 21, 0.95) 0 10px, transparent 11px),
+							repeating-radial-gradient(circle at 50% 50%, rgba(255, 247, 230, 0.18) 0 2px, transparent 3px 14px),
+							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.96) 0 24px, rgba(145, 24, 33, 0.96) 24px 48px),
 							radial-gradient(circle at 50% 50%, #7f1d1d 0%, #5f0f17 100%);
-						background-size: 56px 56px, 56px 56px, 56px 56px, auto, 56px 56px, 56px 56px, auto;
+						background-size: 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, auto, auto;
+						background-position: center center, center center, center center, center center, center center, center center, center center, center center, center center, center center;
 						border-left: 1px solid rgba(250, 204, 21, 0.35);
 						border-right: 1px solid rgba(250, 204, 21, 0.35);
 						box-shadow: inset 0 0 0 1px rgba(255, 247, 230, 0.08);
@@ -435,52 +414,12 @@ export default function BrihatParasharaHoraShastraPage() {
 						right: clamp(2px, 1.2vw, 12px);
 					}
 
-					.bphs-sticker {
-						width: clamp(54px, 5.3vw, 72px);
-						height: clamp(54px, 5.3vw, 72px);
-						border: 2px solid rgba(250, 204, 21, 0.55);
-						box-shadow: 0 10px 24px rgba(69, 10, 10, 0.35);
-						transform: rotate(-7deg);
-						background-color: rgba(127, 29, 29, 0.92);
+					.bphs-vinyl-left {
+						background-position: center 0, center 0, center 0, center 0, center 0, center 0, center 0, center 0, center 0, center 0;
 					}
 
-					.bphs-sticker-soft {
-						opacity: 0.86;
-						transform: rotate(8deg);
-					}
-
-					.bphs-vinyl-rail .bphs-sticker:nth-child(3n) {
-						transform: rotate(6deg) scale(0.96);
-					}
-
-					.bphs-vinyl-rail .bphs-sticker:nth-child(4n) {
-						transform: rotate(-10deg) scale(0.9);
-					}
-
-					.bphs-flower {
-						border-radius: 999px;
-						background:
-							radial-gradient(circle at 50% 50%, #fff7e6 0 10%, #facc15 11% 19%, transparent 20%),
-							radial-gradient(circle at 50% 18%, #fde68a 0 10%, transparent 11%),
-							radial-gradient(circle at 82% 50%, #fde68a 0 10%, transparent 11%),
-							radial-gradient(circle at 50% 82%, #fde68a 0 10%, transparent 11%),
-							radial-gradient(circle at 18% 50%, #fde68a 0 10%, transparent 11%),
-							radial-gradient(circle at 25% 25%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
-							radial-gradient(circle at 75% 25%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
-							radial-gradient(circle at 75% 75%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
-							radial-gradient(circle at 25% 75%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
-							linear-gradient(145deg, #991b1b, #7f1d1d);
-					}
-
-					.bphs-pankh {
-						width: clamp(50px, 4.8vw, 66px);
-						height: clamp(74px, 7vw, 94px);
-						border-radius: 999px 999px 70% 70%;
-						clip-path: polygon(50% 0%, 76% 20%, 90% 52%, 72% 100%, 50% 84%, 28% 100%, 10% 52%, 24% 20%);
-						background:
-							radial-gradient(circle at 50% 22%, #fff7e6 0 10%, #facc15 11% 18%, #7f1d1d 19% 24%, transparent 25%),
-							radial-gradient(circle at 50% 58%, rgba(255, 247, 230, 0.16) 0 12%, transparent 13%),
-							linear-gradient(180deg, #fde68a 0%, #facc15 38%, #b91c1c 68%, #7f1d1d 100%);
+					.bphs-vinyl-right {
+						background-position: center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px, center 27px;
 					}
 
 					@media (max-width: 1100px) {
