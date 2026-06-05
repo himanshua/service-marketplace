@@ -44,6 +44,25 @@ export const metadata = {
   ],
   alternates: {
     canonical: "/",
+    languages: {
+      "en-IN": "/",
+      "en-US": "/",
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    bing: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || undefined,
   },
   openGraph: {
     title: SITE_NAME,
@@ -56,6 +75,8 @@ export const metadata = {
     images: [
       {
         url: "/images/Himanshu-Tiwari1.jpg",
+        secureUrl: `${CANONICAL_ORIGIN}/images/Himanshu-Tiwari1.jpg`,
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "AheadTerra services gateway",
@@ -67,7 +88,12 @@ export const metadata = {
     title: SITE_NAME,
     description:
       "AheadTerra services gateway for astrology, web development, real estate, tax consultant, travel, security, and related offerings.",
-    images: ["/images/Himanshu-Tiwari1.jpg"],
+    images: [
+      {
+        url: `${CANONICAL_ORIGIN}/images/Himanshu-Tiwari1.jpg`,
+        alt: "AheadTerra services gateway",
+      },
+    ],
     creator: "@aheadterra",
   },
   icons: {

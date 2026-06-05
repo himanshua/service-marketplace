@@ -28,14 +28,17 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
+        disallow: ["/admin", "/pay", "/api", "/createpage", "/services/create"],
       },
       {
         userAgent: "Googlebot",
         allow: "/",
+        disallow: ["/admin", "/pay", "/api", "/createpage", "/services/create"],
       },
       {
         userAgent: "Bingbot",
         allow: "/",
+        disallow: ["/admin", "/pay", "/api", "/createpage", "/services/create"],
       },
     ],
     sitemap: `${origin}/sitemap.xml`,

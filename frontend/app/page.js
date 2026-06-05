@@ -658,6 +658,8 @@ export const metadata = {
     images: [
       {
         url: "https://aheadterra.com/images/Suntarot.jpg",
+        secureUrl: "https://aheadterra.com/images/Suntarot.jpg",
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "AheadTerra online astrology consultation services",
@@ -669,7 +671,12 @@ export const metadata = {
     title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
     description:
       "Vedic love prediction for ex, soulmate, or new love with compatibility and next-step guidance.",
-    images: ["https://aheadterra.com/images/Suntarot.jpg"],
+    images: [
+      {
+        url: "https://aheadterra.com/images/Suntarot.jpg",
+        alt: "AheadTerra online astrology consultation services",
+      },
+    ],
     site: "@aheadterra",
     creator: "@aheadterra",
   },
