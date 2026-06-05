@@ -9,6 +9,7 @@ import ClientVisitLogger from "./ClientVisitLogger";
 import Header from "../components/Header";
 import Script from "next/script";
 import ImageFallbackGuard from "./components/ImageFallbackGuard";
+import RouteBackgroundLayer from "./components/RouteBackgroundLayer";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ORIGIN = (() => {
@@ -99,17 +100,7 @@ export default function RootLayout({ children }) {
           background: "transparent",
         }}
       >
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            pointerEvents: "none",
-            zIndex: 0,
-            overflow: "hidden",
-          }}
-        >
-        </div>
+        <RouteBackgroundLayer />
         <div className="at-site-shell" style={{ position: "relative", zIndex: 1 }}>
         <script
           type="application/ld+json"

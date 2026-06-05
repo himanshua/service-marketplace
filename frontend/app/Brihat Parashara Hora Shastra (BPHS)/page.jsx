@@ -108,19 +108,6 @@ export default function BrihatParasharaHoraShastraPage() {
 				}}
 			>
 				<div
-					aria-hidden="true"
-					style={{
-						position: "absolute",
-						inset: 0,
-						zIndex: 0,
-						backgroundColor: "transparent",
-						backgroundImage: "url('/images/pflower1.jpg?v=1')",
-						backgroundRepeat: "repeat",
-						backgroundSize: "auto",
-						backgroundPosition: "top left",
-					}}
-				/>
-				<div
 					style={{
 						width: "100%",
 						maxWidth: 1280,
