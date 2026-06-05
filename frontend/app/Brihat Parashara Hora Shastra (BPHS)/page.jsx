@@ -104,7 +104,7 @@ export default function BrihatParasharaHoraShastraPage() {
 					minHeight: "100vh",
 					position: "relative",
 					overflow: "hidden",
-					backgroundColor: "#993333",
+					backgroundColor: "transparent",
 				}}
 			>
 				<div
@@ -113,11 +113,11 @@ export default function BrihatParasharaHoraShastraPage() {
 						position: "absolute",
 						inset: 0,
 						zIndex: 0,
-						backgroundColor: "#993333",
-						backgroundImage: "url('/images/pflower1.jpg')",
+						backgroundColor: "transparent",
+						backgroundImage: "url('/images/pflower.jpg?v=2')",
 						backgroundRepeat: "repeat",
-						backgroundPosition: "top left",
 						backgroundSize: "auto",
+						backgroundPosition: "top left",
 					}}
 				/>
 				<div
