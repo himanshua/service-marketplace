@@ -90,10 +90,8 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
   return (
     <details
       style={{
-        position: "absolute",
-        top: 8,
-        right: 8,
-        zIndex: 3,
+        alignSelf: "flex-end",
+        marginBottom: 6,
         background: "rgba(255,255,255,0.96)",
         border: "1px solid #93c5fd",
         borderRadius: 10,
