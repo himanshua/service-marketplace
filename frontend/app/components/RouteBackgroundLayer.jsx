@@ -4,13 +4,23 @@ import { useMemo, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const BACKGROUND_IMAGES = [
+  "/images/pbpl.jpg",
+  "/images/pgold.avif",
   "/images/pflower.jpg",
   "/images/pflower1.jpg",
   "/images/pflower2.jpg",
   "/images/pflower3.jpg",
   "/images/pd.jpg",
   "/images/pd1.jpg",
-  "/images/pgold.avif",
+  "/images/pd2.jpg",
+  "/images/pd3.jpg",
+  "/images/pd4.jpg",
+  "/images/pd5.jpg",
+  "/images/pd6.jpg",
+  "/images/pd7.jpg",
+  "/images/pd8.jpg",
+  "/images/pd9.jpg",
+  "/images/pd10.jpg",
 ];
 
 function hashPath(pathname) {
