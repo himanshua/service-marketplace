@@ -1,6 +1,3 @@
-import ConsultationIntakeAndPay from "./components/ConsultationIntakeAndPay";
-import MostAskedQuestionsCard from "./components/MostAskedQuestionsCard";
-import SuggestYourPackageCard from "./components/SuggestYourPackageCard";
 import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
@@ -829,6 +826,13 @@ export default async function Home({ searchParams }) {
       border: "#ddd6fe",
     },
   };
+  const homeFormHref = "/#consultation-full-name";
+  const buildPlanFormHref = (planId) => `/?pkg=${encodeURIComponent(planId)}#consultation-full-name`;
+  const planIdByOfferSource = {
+    home_offer_quick_reading: "quick-clarity",
+    home_offer_career_money: "marriage-blueprint",
+    home_offer_marriage_timing: "marriage-blueprint",
+  };
 
   const discountUsd = formatUsdBase(5);
   const hasDiscountLocalRate = Number.isFinite(usdToCurrencyRates[currency]) && usdToCurrencyRates[currency] > 0;
@@ -841,22 +845,6 @@ export default async function Home({ searchParams }) {
   const firstReadingHeadline = currency === "USD" || !firstReadingLocalAmount
     ? "Get your first reading at $5"
     : `Get your first reading at $5 (~${firstReadingLocalAmount})`;
-  const firstReadingChatTarget = buildWaLink("Hi, payment done. Please continue my first reading consultation.");
-  const firstReadingCallTarget = "tel:+919336254564";
-  const buildFirstReadingCheckoutHref = (channel) => {
-    const params = new URLSearchParams({
-      amount: "5",
-      ref: channel === "call" ? "AT-FIRST-READING-CALL" : "AT-FIRST-READING-CHAT",
-      source: channel === "call" ? "home_offer_first_reading_call" : "home_offer_first_reading_chat",
-      title: "First Online Chat/Call",
-      display: firstReadingDisplay,
-      currency,
-      next: channel === "call" ? firstReadingCallTarget : firstReadingChatTarget,
-    });
-    return `/pay/checkout?${params.toString()}`;
-  };
-  const firstReadingChatCheckoutHref = buildFirstReadingCheckoutHref("chat");
-  const firstReadingCallCheckoutHref = buildFirstReadingCheckoutHref("call");
   const fiverrGigs = await Promise.all(
     FIVERR_GIG_SOURCES.map(async (gig, index) => {
       const live = await fetchFiverrGigDetails(gig.href);
@@ -887,7 +875,7 @@ export default async function Home({ searchParams }) {
       priceCurrency: "USD",
       price: String(offer.priceUsd),
       availability: "https://schema.org/InStock",
-      url: `https://aheadterra.com/?offer=${encodeURIComponent(offer.source)}#consultation-intake`,
+      url: `https://aheadterra.com/?pkg=${encodeURIComponent(planIdByOfferSource[offer.source] || "marriage-blueprint")}#consultation-full-name`,
     })),
   };
 
@@ -1387,10 +1375,8 @@ export default async function Home({ searchParams }) {
         <ReadingPromoModal
           storageKey="at_reading_promo_home_v2"
           imageSrc="/images/womanreading.jpg"
-          readingHref="/online-astrology-consultation"
+          readingHref={buildPlanFormHref("marriage-blueprint")}
           offerHeadline={firstReadingHeadline}
-          chatCheckoutHref={firstReadingChatCheckoutHref}
-          callCheckoutHref={firstReadingCallCheckoutHref}
         />
       ) : null}
 
@@ -1569,7 +1555,7 @@ export default async function Home({ searchParams }) {
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
               <a
-                href="/?offer=home_offer_marriage_timing#consultation-full-name"
+                href={buildPlanFormHref("marriage-blueprint")}
                 className="at-cta-btn at-cta-primary"
                 style={{
                   display: "inline-flex",
@@ -2015,7 +2001,7 @@ export default async function Home({ searchParams }) {
               </p>
               <div style={{ display: "grid", gap: 8 }}>
                 <a
-                  href="/?offer=home_offer_marriage_timing#consultation-full-name"
+                  href={buildPlanFormHref("marriage-blueprint")}
                   className="at-cta-btn at-cta-primary"
                   style={{
                     display: "inline-flex",
@@ -2412,7 +2398,7 @@ export default async function Home({ searchParams }) {
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#1d4ed8" }}>
               Quick Clarity
               <a
-                href="/?pkg=quick-clarity#marriage-process-framework"
+                href={buildPlanFormHref("quick-clarity")}
                 style={{ display: "block", marginTop: 6, fontSize: 11, color: "#1d4ed8", fontWeight: 700 }}
               >
                 Start in Section 3
@@ -2432,7 +2418,7 @@ export default async function Home({ searchParams }) {
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#0f766e" }}>
               Marriage Blueprint (Most Popular)
               <a
-                href="/?pkg=marriage-blueprint#marriage-process-framework"
+                href={buildPlanFormHref("marriage-blueprint")}
                 style={{ display: "block", marginTop: 6, fontSize: 11, color: "#0f766e", fontWeight: 700 }}
               >
                 Start in Section 3
@@ -2452,7 +2438,7 @@ export default async function Home({ searchParams }) {
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#7c2d12" }}>
               Complete Roadmap
               <a
-                href="/?pkg=complete-roadmap#marriage-process-framework"
+                href={buildPlanFormHref("complete-roadmap")}
                 style={{ display: "block", marginTop: 6, fontSize: 11, color: "#7c2d12", fontWeight: 700 }}
               >
                 Start in Section 3
@@ -2671,7 +2657,7 @@ export default async function Home({ searchParams }) {
         </div>
 
         <a
-          href="/?pkg=marriage-blueprint#marriage-process-framework"
+          href={buildPlanFormHref("marriage-blueprint")}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -2719,10 +2705,59 @@ export default async function Home({ searchParams }) {
             alignItems: "stretch",
           }}
         >
-          <MostAskedQuestionsCard
-            currency={currency}
-            usdToCurrencyRates={usdToCurrencyRates}
-          />
+          <article
+            style={{
+              background: "#fdf4ff",
+              border: "2px solid #f0abfc",
+              borderRadius: 14,
+              padding: 12,
+              boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: 8,
+                background: "#a21caf",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 12,
+                padding: "4px 8px",
+                borderRadius: 999,
+              }}
+            >
+              START HERE
+            </div>
+            <h3 style={{ margin: "0 0 8px", color: "#111827", fontSize: 17, lineHeight: 1.35 }}>
+              One clear form for every marriage question
+            </h3>
+            <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>
+              Share your birth details once, ask your main question clearly, and continue through the same 3-step process.
+            </p>
+            <p style={{ margin: "0 0 12px", color: "#6b21a8", fontWeight: 700, fontSize: 13, lineHeight: 1.5 }}>
+              Marriage timing, compatibility, ex-return doubts, soulmate confusion, and next-step clarity now all start from one form only.
+            </p>
+            <a
+              href={buildPlanFormHref("marriage-blueprint")}
+              style={{
+                display: "inline-block",
+                marginTop: "auto",
+                textDecoration: "none",
+                background: "#7e22ce",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 14,
+                padding: "10px 14px",
+                borderRadius: 10,
+                alignSelf: "flex-start",
+              }}
+            >
+              Go to the form
+            </a>
+          </article>
 
           <article
             style={{
@@ -2794,7 +2829,7 @@ export default async function Home({ searchParams }) {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: "auto" }}>
               <a
-                href={firstReadingChatCheckoutHref}
+                href={homeFormHref}
                 className="at-cta-btn at-cta-whatsapp"
                 style={{
                   display: "inline-flex",
@@ -2812,7 +2847,7 @@ export default async function Home({ searchParams }) {
                 Chat
               </a>
               <a
-                href={firstReadingCallCheckoutHref}
+                href={homeFormHref}
                 className="at-cta-btn at-cta-secondary"
                 style={{
                   display: "inline-flex",
@@ -2911,7 +2946,7 @@ export default async function Home({ searchParams }) {
                 </p>
               </div>
               <a
-                href={`/?offer=${encodeURIComponent(offer.source)}#consultation-full-name`}
+                href={buildPlanFormHref(planIdByOfferSource[offer.source] || "marriage-blueprint")}
                 className="at-cta-btn at-cta-offer"
                 style={{
                   display: "inline-block",
@@ -2940,10 +2975,59 @@ export default async function Home({ searchParams }) {
             </article>
           )})}
 
-          <SuggestYourPackageCard
-            currency={currency}
-            usdToCurrencyRates={usdToCurrencyRates}
-          />
+          <article
+            style={{
+              backgroundColor: "#ffffff",
+              border: "1px solid #ddd6fe",
+              borderRadius: 14,
+              padding: 12,
+              boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-block",
+                marginBottom: 8,
+                background: "#6d28d9",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 12,
+                padding: "4px 8px",
+                borderRadius: 999,
+              }}
+            >
+              ONE FORM ONLY
+            </div>
+            <h3 style={{ margin: "0 0 8px", color: "#111827", fontSize: 16 }}>Need help choosing?</h3>
+            <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>
+              Start with the same form and describe your focus there. The package can be finalized after your details are submitted.
+            </p>
+            <div style={{ display: "grid", gap: 6, marginBottom: 12, color: "#4c1d95", fontSize: 12, fontWeight: 700 }}>
+              <div>Love and marriage clarity</div>
+              <div>Timeline and compatibility</div>
+              <div>Exact next step with one clean intake</div>
+            </div>
+            <a
+              href={buildPlanFormHref("marriage-blueprint")}
+              style={{
+                display: "inline-block",
+                textDecoration: "none",
+                background: "#6d28d9",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 13,
+                padding: "9px 12px",
+                borderRadius: 10,
+                alignSelf: "flex-start",
+                marginTop: "auto",
+              }}
+            >
+              Open the form
+            </a>
+          </article>
         </div>
 
         <div
@@ -3133,8 +3217,6 @@ export default async function Home({ searchParams }) {
             ))}
           </div>
         </section>
-
-        <ConsultationIntakeAndPay offers={offers} />
 
         <div
           style={{
