@@ -743,6 +743,10 @@ export default async function Home({ searchParams }) {
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
   const primaryMarriageCtaHeading = "Your Future Spouse Profile ($51)";
   const primaryMarriageCtaSubheading = "Unveil when and where you'll meet, plus their and your fascinating traits that will be key to connect.";
+  const packageFromQuery = String(searchParams?.pkg || "").trim().toLowerCase();
+  const initialSelectedPlanId = ["quick-clarity", "marriage-blueprint", "complete-roadmap"].includes(packageFromQuery)
+    ? packageFromQuery
+    : undefined;
 
   const offerCatalog = [
     {
@@ -2171,6 +2175,7 @@ export default async function Home({ searchParams }) {
       <MarriagePredictionProcessSection
         whatsappBaseUrl={whatsappBaseUrl}
         contactEmail="himanshu@aheadterra.com"
+        initialSelectedPlanId={initialSelectedPlanId}
       />
 
       <section

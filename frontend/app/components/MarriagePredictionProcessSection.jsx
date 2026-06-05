@@ -48,6 +48,11 @@ const REPORT_PLANS = [
   },
 ];
 
+function getValidPlanId(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  return REPORT_PLANS.some((plan) => plan.id === normalized) ? normalized : REPORT_PLANS[0].id;
+}
+
 const ISO2_TO_ISO3_OVERRIDES = {
   US: "USA",
   IN: "IND",
@@ -193,7 +198,7 @@ function wait(ms) {
   });
 }
 
-export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail }) {
+export default function MarriagePredictionProcessSection({ whatsappBaseUrl, contactEmail, initialSelectedPlanId }) {
   const resolvedWhatsappBaseUrl = String(
     whatsappBaseUrl || process.env.NEXT_PUBLIC_WHATSAPP_URL || DEFAULT_WHATSAPP_BASE_URL
   ).trim();
@@ -221,7 +226,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
   const [remainingMs, setRemainingMs] = useState(0);
   const [whatsappCountryMenuOpen, setWhatsappCountryMenuOpen] = useState(false);
   const [whatsappCountrySearch, setWhatsappCountrySearch] = useState("");
-  const [selectedPlanId, setSelectedPlanId] = useState(REPORT_PLANS[0].id);
+  const [selectedPlanId, setSelectedPlanId] = useState(() => getValidPlanId(initialSelectedPlanId));
   const [preparingDotCount, setPreparingDotCount] = useState(1);
   const step1SectionRef = useRef(null);
   const step2SectionRef = useRef(null);
@@ -266,12 +271,12 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
       }
     }
 
-    if (savedPlanId && REPORT_PLANS.some((plan) => plan.id === savedPlanId)) {
-      setSelectedPlanId(savedPlanId);
+    if (savedPlanId) {
+      setSelectedPlanId(getValidPlanId(savedPlanId));
     }
 
-    if (packageFromQuery && REPORT_PLANS.some((plan) => plan.id === packageFromQuery)) {
-      setSelectedPlanId(packageFromQuery);
+    if (packageFromQuery) {
+      setSelectedPlanId(getValidPlanId(packageFromQuery));
     }
 
     if (!savedSubmittedAt) return;
