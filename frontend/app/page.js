@@ -845,18 +845,6 @@ export default async function Home({ searchParams }) {
   const firstReadingHeadline = currency === "USD" || !firstReadingLocalAmount
     ? "Get your first reading at $5"
     : `Get your first reading at $5 (~${firstReadingLocalAmount})`;
-  const fiverrGigs = await Promise.all(
-    FIVERR_GIG_SOURCES.map(async (gig, index) => {
-      const live = await fetchFiverrGigDetails(gig.href);
-      return {
-        ...gig,
-        id: `home_fiverr_gig_${index + 1}`,
-        title: live?.title || gig.fallbackTitle,
-        description: live?.description || gig.fallbackDescription,
-        image: gig.fallbackImage,
-      };
-    })
-  );
   const consultationOffersJsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -2875,7 +2863,6 @@ export default async function Home({ searchParams }) {
               button: "#1d4ed8",
               border: "#cbd5e1",
             };
-            const detailSummary = offer.detail.split("\n").slice(0, 3).join(" • ");
             return (
             <article
               key={offer.title}
@@ -2962,16 +2949,6 @@ export default async function Home({ searchParams }) {
               >
                 Choose This Package
               </a>
-              <p
-                style={{
-                  margin: "10px 0 0",
-                  color: HOME_THEME.textBody,
-                  fontSize: 11,
-                  lineHeight: 1.45,
-                }}
-              >
-                {detailSummary}
-              </p>
             </article>
           )})}
 
@@ -3030,193 +3007,9 @@ export default async function Home({ searchParams }) {
           </article>
         </div>
 
-        <div
-          style={{
-            marginTop: 16,
-            borderRadius: 14,
-            border: "1px solid #dbeafe",
-            background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-            padding: 12,
-            boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
-          }}
-        >
-          <h3 style={{ margin: "0 0 10px", color: HOME_THEME.textStrong, fontSize: 18 }}>
-            Order Using My Top Selling Gigs on Fiverr
-          </h3>
-          <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.5 }}>
-            Live gig details are fetched from Fiverr when available. Choose any package below to order directly on Fiverr.
-          </p>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 14,
-              gridAutoRows: "1fr",
-              alignItems: "stretch",
-            }}
-          >
-            {fiverrGigs.map((gig) => (
-              <article
-                key={gig.id}
-                style={{
-                  background: "linear-gradient(180deg, #f7fffb 0%, #ffffff 100%)",
-                  border: "1px solid #99f6e4",
-                  borderRadius: 14,
-                  padding: 12,
-                  boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                  height: "100%",
-                }}
-              >
-                <div
-                  style={{
-                    display: "inline-block",
-                    marginBottom: 8,
-                    background: "#0f766e",
-                    color: "#fff",
-                    fontWeight: 800,
-                    fontSize: 12,
-                    letterSpacing: 0.4,
-                    padding: "4px 8px",
-                    borderRadius: 999,
-                  }}
-                >
-                  CHOOSE PACKAGE
-                </div>
-
-                <div
-                  style={{
-                    position: "relative",
-                    borderRadius: 10,
-                    overflow: "hidden",
-                    marginBottom: 10,
-                    border: "1px solid #99f6e4",
-                  }}
-                >
-                  <img
-                    src={gig.image}
-                    alt={gig.title}
-                    loading="lazy"
-                    style={{
-                      width: "100%",
-                      height: 150,
-                      objectFit: "cover",
-                      objectPosition: "center",
-                      display: "block",
-                      background: "#fff",
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background: "linear-gradient(180deg, rgba(15,23,42,0.04) 0%, rgba(15,23,42,0.44) 100%)",
-                    }}
-                  />
-                </div>
-
-                <div style={{ minHeight: 148 }}>
-                  <h4 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 16, lineHeight: 1.35 }}>
-                    {gig.title}
-                  </h4>
-                  <p
-                    style={{
-                      margin: 0,
-                      color: HOME_THEME.textBody,
-                      fontSize: 12,
-                      lineHeight: 1.5,
-                      display: "-webkit-box",
-                      WebkitLineClamp: 4,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {gig.description}
-                  </p>
-                </div>
-
-                <a
-                  href={gig.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="at-cta-btn at-cta-whatsapp"
-                  style={{
-                    display: "inline-flex",
-                    justifyContent: "center",
-                    textDecoration: "none",
-                    background: "#22c55e",
-                    color: "#ffffff",
-                    fontWeight: 800,
-                    fontSize: 13,
-                    padding: "9px 12px",
-                    borderRadius: 10,
-                    marginTop: "auto",
-                  }}
-                >
-                  Order on Fiverr
-                </a>
-              </article>
-            ))}
-          </div>
-        </div>
-
-        <section
-          style={{
-            marginTop: 16,
-            borderRadius: 14,
-            border: "1px solid #bfdbfe",
-            background: "linear-gradient(180deg, #f8fbff 0%, #ffffff 100%)",
-            padding: 12,
-            boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
-          }}
-        >
-          <h3 style={{ margin: "0 0 10px", color: HOME_THEME.textStrong, fontSize: 18 }}>
-            What Clients Say After Their Reading
-          </h3>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 12,
-            }}
-          >
-            {FIVERR_TESTIMONIALS.map((item) => (
-              <article
-                key={item.href}
-                style={{
-                  border: "1px solid #dbeafe",
-                  borderRadius: 12,
-                  background: "#ffffff",
-                  padding: 12,
-                  display: "grid",
-                  gap: 10,
-                }}
-              >
-                <p style={{ margin: 0, color: "#0f172a", fontSize: 14, lineHeight: 1.5 }}>
-                  “{item.quote}”
-                </p>
-                <p style={{ margin: 0, color: "#1d4ed8", fontSize: 12, fontWeight: 700 }}>{item.byline}</p>
-                <a
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    color: "#0f766e",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    textDecoration: "underline",
-                    textUnderlineOffset: 2,
-                  }}
-                >
-                  View on Fiverr
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
+        <p style={{ marginTop: 16, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>
+          Prefer external platforms? Fiverr links and testimonials are available below in the footer. Use the single form above for fastest start.
+        </p>
 
         <div
           style={{
