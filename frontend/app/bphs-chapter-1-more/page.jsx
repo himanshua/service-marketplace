@@ -96,20 +96,14 @@ export default function BphsChapter1MorePage() {
 						<p style={{ margin: "0 0 12px" }}>
 							When you sit down with me for a reading, we apply this exact ancient formula to your current life:
 						</p>
-						<blockquote
-							style={{
-								margin: "0 0 12px",
-								padding: "10px 14px",
-								borderLeft: "4px solid #1d4ed8",
-								background: "#eff6ff",
-								borderRadius: 8,
-								color: "#1e293b",
-							}}
-						>
-							We use our own inner divine power to shape our destiny, but we must follow the universe&apos;s step-by-step timing (Krama). If we try to rush the planets or skip steps, we face obstacles along the way. By reading your chart and cards, I look at your soul&apos;s blueprint to tell you the story of your path (Kathana). This helps us steer your actions in the exact right direction to reach your ultimate goals. Step by step, we use this guidance to build your beautiful life, just like finally completing your dream house (Srishti).
-						</blockquote>
+						<p style={{ margin: "0 0 12px" }}>
+							Because God resides within us, we have the divine power to shape our own destiny. However, we must still follow the universe&apos;s step-by-step timing (Krama). If we try to rush the planets or skip essential steps, we face obstacles along the way.
+						</p>
+						<p style={{ margin: "0 0 12px" }}>
+							By reading your chart and cards, I look at your soul&apos;s blueprint to tell you the story of your path (Kathana). This helps us steer your energy in the exact right direction to reach your ultimate goals.
+						</p>
 						<p style={{ margin: 0 }}>
-							Similarly, as God resides in us, we also create our own Srishti in life through right intention, right timing, and right action.
+							Ultimately, through right intention, right timing, and right action, we use this guidance to build your beautiful life step-by-step. Just like finally completing your dream house, you are creating your own Srishti.
 						</p>
 					</div>
 				</HomeRow>
