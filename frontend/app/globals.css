@@ -9,6 +9,11 @@ body {
   padding: 0;
 }
 
+.at-site-shell > main {
+  background: transparent !important;
+  background-image: none !important;
+}
+
 button {
   background: linear-gradient(135deg, #0d6f7f 0%, #1e40af 100%);
   color: #fff;
