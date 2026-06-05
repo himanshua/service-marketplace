@@ -1003,11 +1003,11 @@ export default async function Home({ searchParams }) {
   const webPageJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Marriage & Relationship Clarity",
-    headline: "Marriage & Relationship Clarity",
+    name: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    headline: "Ex, Soulmate, or New Love: Know Your Next Love Step",
     url: "https://aheadterra.com/",
     description:
-      "AheadTerra provides Vedic relationship timing and compatibility guidance with D1 (Lagna), D1 (Chandra), and D9 chart reading, practical action steps, and a clear next-love-step focus.",
+      "Confused between ex, soulmate, or new love? Get Vedic astrology-based relationship clarity, compatibility insight, and practical next-step guidance from AheadTerra.",
     inLanguage: "en",
     isPartOf: {
       "@type": "WebSite",
@@ -1016,7 +1016,7 @@ export default async function Home({ searchParams }) {
     },
     about: {
       "@type": "Thing",
-      name: "Online Astrology Consultation",
+      name: "Ex, Soulmate, or New Love relationship guidance",
     },
     primaryImageOfPage: "https://aheadterra.com/images/Suntarot.jpg",
   };
