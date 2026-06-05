@@ -104,22 +104,9 @@ export default function BrihatParasharaHoraShastraPage() {
 					minHeight: "100vh",
 					position: "relative",
 					overflow: "hidden",
-					backgroundColor: "#993333",
+					backgroundColor: "transparent",
 				}}
 			>
-				<div
-					aria-hidden="true"
-					style={{
-						position: "absolute",
-						inset: 0,
-						zIndex: 0,
-						backgroundColor: "#993333",
-						backgroundImage: "url('/images/pflower.jpg')",
-						backgroundRepeat: "repeat",
-						backgroundSize: "auto",
-						backgroundPosition: "top left",
-					}}
-				/>
 				<div
 					style={{
 						width: "100%",
@@ -398,6 +385,15 @@ export default function BrihatParasharaHoraShastraPage() {
 					</p>
 				</HomeRow>
 				</div>
+				<style>{`
+					html, body {
+						background: #993333 url('/images/pflower.jpg') top left repeat !important;
+					}
+
+					.at-site-shell {
+						background: transparent !important;
+					}
+				`}</style>
 		</main>
 	);
 }
