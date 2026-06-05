@@ -43,7 +43,7 @@ export async function generateMetadata({ searchParams }) {
 	return {
 		title: shareVariant.title,
 		description: BPHS_DESCRIPTION,
-	keywords: [
+		keywords: [
 		"Brihat Parashara Hora Shastra",
 		"BPHS",
 		"Vedic astrology",
@@ -70,8 +70,8 @@ export async function generateMetadata({ searchParams }) {
 		"Vedanga",
 		"Triskandha Jyotisha",
 		"Sanskrit sloka meaning",
-	],
-	alternates: {
+		],
+		alternates: {
 		canonical: PAGE_URL,
 	},
 	openGraph: {
@@ -113,10 +113,10 @@ export default function BrihatParasharaHoraShastraPage() {
 					style={{
 						width: "100%",
 						maxWidth: 1280,
-						backgroundColor: "#993333",
 						margin: "0 auto",
 						padding: "16px clamp(10px, 2vw, 18px) 32px",
 						zIndex: 2,
+						backgroundColor: "transparent",
 					}}
 				>
 
