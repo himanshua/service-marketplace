@@ -7,9 +7,9 @@ const BPHS_OVERVIEW_ROW_URL = `${PAGE_URL}?share=bphs-overview#bphs-overview-row
 const BPHS_CH1_ROW_URL = `${PAGE_URL}?share=bphs-ch1#bphs-ch1-row`;
 const BPHS_OVERVIEW_SHARE_URL = "https://aheadterra.com/share/bphs-overview-row";
 const BPHS_CH1_SHARE_URL = "https://aheadterra.com/share/bphs-ch1-row";
-const BPHS_DEFAULT_OG_IMAGE = "https://aheadterra.com/images/charts/d1-aries-lagna-sample-share.svg";
-const BPHS_OVERVIEW_OG_IMAGE = "https://aheadterra.com/images/bphs.jpg";
-const BPHS_CH1_OG_IMAGE = "https://aheadterra.com/images/ch1sloka1.jpg";
+const BPHS_DEFAULT_OG_IMAGE = "https://aheadterra.com/images/ch1sloka1.jpg";
+const BPHS_OVERVIEW_OG_IMAGE = "https://aheadterra.com/images/ch1sloka1.jpg";
+const BPHS_CH1_OG_IMAGE = "https://aheadterra.com/images/chapt1sloka1.jpg";
 const BPHS_DESCRIPTION =
 	"Vedic marriage prediction for single clients and clients with complicated relationship situations using Brihat Parashara Hora Shastra (BPHS) principles with D1 Lagna, D1 Chandra, and D9 Navamsa analysis.";
 
@@ -118,7 +118,7 @@ export default function BrihatParasharaHoraShastraPage() {
 						>
 							<RowShareMenu url={BPHS_OVERVIEW_ROW_URL} shareUrl={BPHS_OVERVIEW_SHARE_URL} title="BPHS Overview" />
 							<img
-								src="/images/bphs.jpg"
+								src="/images/ch1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra"
 								style={{ display: "block", width: "100%", height: "auto" }}
 							/>
@@ -151,7 +151,7 @@ export default function BrihatParasharaHoraShastraPage() {
 					</p>
 					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
 						Also study
-						<a href="https://aheadterra.com/Gamini - Jaimini Karak" style={{ color: "#1d4ed8", fontWeight: 700, marginLeft: 6 }}>
+						<a href="https://aheadterra.com/Gamini%20-%20Jaimini%20Karak" style={{ color: "#1d4ed8", fontWeight: 700, marginLeft: 6 }}>
 							Gamini - Jaimini Karak
 						</a>
 						<span> for another marriage-reading layer through karaka logic.</span>
@@ -164,13 +164,37 @@ export default function BrihatParasharaHoraShastraPage() {
 						This page uses <a href="https://aheadterra.com/bphs-chapter1" style={{ color: "#1d4ed8", fontWeight: 700 }}>BPHS</a>{" "}
 						ideas to check house strength, <a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planet</a>{" "}
 						strength, and the link between <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1</a>{" "}
-						and <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9</a>,
-						then gives simple marriage guidance.
+						and <a href="https://aheadterra.com/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9</a>, then gives simple marriage guidance.
 					</p>
 					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 14, lineHeight: 1.7 }}>
-						This page is a simple base. More BPHS shlokas, example cases, and relationship notes for single clients and
-						clients with complicated relationship situations can be
-						added here step by step.
+						This page is a simple base. More BPHS shlokas, example cases, and relationship notes for single clients and clients with complicated relationship situations can be added here step by step.
+					</p>
+
+					<h2 style={{ margin: "18px 0 8px", color: "#0f172a", fontSize: 20, lineHeight: 1.25 }}>
+						Brihat Parashara Hora Shastra (BPHS) - Chapter 1: The Creation (Srishti Krama Kathana)
+					</h2>
+					<p style={{ margin: "0 0 10px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						This chapter explains the spiritual origins of the universe, showing how the Supreme Lord created the <a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planets</a> and human <a href="https://aheadterra.com/1" style={{ color: "#1d4ed8", fontWeight: 700 }}>souls</a> before teaching the actual rules of astrology.
+					</p>
+					<ul style={{ margin: "0 0 12px", paddingLeft: 20, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<li>devotion.</li>
+					</ul>
+					<p style={{ margin: 0 }}>
+						<Link
+							href="/bphs-chapter-1-more"
+							style={{
+								display: "inline-block",
+								padding: "8px 14px",
+								borderRadius: 999,
+								background: "#1d4ed8",
+								color: "#ffffff",
+								textDecoration: "none",
+								fontWeight: 700,
+								fontSize: 13,
+							}}
+						>
+							Read More
+						</Link>
 					</p>
 				</HomeRow>
 
@@ -194,23 +218,13 @@ export default function BrihatParasharaHoraShastraPage() {
 						>
 							<RowShareMenu url={BPHS_CH1_ROW_URL} shareUrl={BPHS_CH1_SHARE_URL} title="BPHS Chapter 1 - The Creation" />
 							<img
-								src="/images/ch1sloka1.jpg"
+								src="/images/chapt1sloka1.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 1"
 								style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", background: "#ffffff" }}
 							/>
 						</div>
 					}
 				>
-					<h2 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 24, lineHeight: 1.3 }}>
-						Brihat Parashara Hora Shastra (BPHS) - Chapter 1: The Creation (Srishti Krama Kathana)
-					</h2>
-					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
-						This chapter explains the spiritual origins of the universe, showing how the Supreme Lord created the{" "}
-						<a href="https://aheadterra.com/9-graha-in-jyotisha-main-page" style={{ color: "#1d4ed8", fontWeight: 700 }}>planets</a>{" "}
-						and human <a href="https://aheadterra.com/1" style={{ color: "#1d4ed8", fontWeight: 700 }}>souls</a>{" "}
-						before teaching the actual rules of astrology.
-					</p>
-
 					<h3 style={{ margin: "12px 0 8px", color: "#0f172a", fontSize: 19, lineHeight: 1.3 }}>Sloka 1</h3>
 					<p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 17, lineHeight: 1.9 }}>
 						अथैकदा मुनिश्रेष्ठं त्रिकालज्ञं पराशरम्।<br />
@@ -280,39 +294,69 @@ export default function BrihatParasharaHoraShastraPage() {
 							}}
 						>
 							<img
-								src="/images/chapt1sloka1.jpg"
+								src="/images/chapt1sloka2.jpg"
 								alt="Brihat Parashara Hora Shastra Chapter 1 Sloka 2"
 								style={{ display: "block", width: "100%", height: "100%", objectFit: "contain", background: "#ffffff" }}
 							/>
 						</div>
 					}
 				>
-					<h3 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.3 }}>Sloka 2</h3>
-					<p style={{ margin: "0 0 12px", color: "#1f2937", fontSize: 17, lineHeight: 1.9 }}>
+					<h3 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 22, lineHeight: 1.3 }}>Śloka 2</h3>
+					<p style={{ margin: "0 0 10px", color: "#1f2937", fontSize: 17, lineHeight: 1.9, fontWeight: 700 }}>
 						भगवन् परमं पुण्यं गुह्यं वेदाङ्गमुत्तमम्।<br />
 						त्रिस्कन्धं ज्यौतिषं तस्य होरास्कन्धः प्रकीर्तितः॥ २॥
 					</p>
+					<p style={{ margin: "0 0 8px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<strong>Simple Meaning:</strong>
+					</p>
 					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
-						Astrology (Jyotisha) is a pure, secret, and supreme part of the ancient Vedas. It is divided into
-						three main branches
+						Maitreya said: "O holy teacher! Astrology (Jyotisha) is supremely sacred, highly secretive, and the most excellent limb of the ancient Vedas. It is divided into three main branches, and among them, the branch called 'Hora' (predictive astrology for individuals) is the most glorious and renowned."
+					</p>
+					<p style={{ margin: "0 0 8px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<strong>Notes and Commentary:</strong>
+					</p>
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						R. Santhanam explains that this verse serves to define exactly what Vedic Astrology is and how its vast knowledge is structured.
 					</p>
 					<ul style={{ margin: "0 0 12px", paddingLeft: 20, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
 						<li>
-							<strong>Siddhanta (or Ganita):</strong> The complex mathematics and astronomy used to calculate where
-							the planets are in the sky.
+							<strong>The Eye of the Vedas (Vedanga):</strong> The Vedas are the ancient scriptures of India, and they have six auxiliary disciplines (limbs) required to understand them. Jyotisha (Astrology) is considered the "Eye" of the Vedas because it gives humanity the vision to see the invisible forces of time and destiny.
 						</li>
 						<li>
-							<strong>Samhita:</strong> Mundane astrology, which predicts global events like weather, earthquakes,
-							politics, and the rise and fall of nations.
+							<strong>Highly Secretive (Guhyam):</strong> Maitreya calls it a secret science. This implies that the true predictive power of astrology is not meant for the arrogant or the greedy; it reveals its secrets only to the pure-hearted and devoted.
 						</li>
 						<li>
-							<strong>Hora:</strong> Predictive astrology for individuals. This is the science of reading birth charts
-							to predict a person's life, wealth, health, and destiny.
+							<strong>The Three Branches (Triskandha):</strong> Santhanam breaks down the three massive pillars of astrology:
+						</li>
+						<li>
+							<strong>Siddhanta (or Ganita):</strong> The intense mathematics and astronomy used to calculate the exact movements and longitudes of the planets in the sky.
+						</li>
+						<li>
+							<strong>Samhita:</strong> Mundane astrology. This covers global events, predicting the weather, earthquakes, the rise and fall of political empires, and agricultural yields.
+						</li>
+						<li>
+							<strong>Hora:</strong> Predictive astrology for individual human beings. This is the science of reading a specific birth chart to predict a person's lifespan, wealth, health, and destiny.
 						</li>
 					</ul>
-					<p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
-						Astrology is called a <em>Vedanga</em> (a limb of the ancient Vedic scriptures). Specifically, it is
-						considered the "eye" of the Vedas because it allows us to see into the past, present, and future.
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						By stating this, Maitreya is politely focusing his request. He acknowledges the vastness of astrology but specifically asks Sage Parashara to teach him the ultimate secrets of <strong>Hora</strong> - how to decode individual human destiny.
+					</p>
+					<p style={{ margin: 0 }}>
+						<Link
+							href="/bphs-chapter-1-sloka-2"
+							style={{
+								display: "inline-block",
+								padding: "8px 14px",
+								borderRadius: 999,
+								background: "#1d4ed8",
+								color: "#ffffff",
+								textDecoration: "none",
+								fontWeight: 700,
+								fontSize: 13,
+							}}
+						>
+							Read More
+						</Link>
 					</p>
 				</HomeRow>
 			</div>
