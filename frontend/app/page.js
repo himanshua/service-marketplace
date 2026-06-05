@@ -2842,44 +2842,25 @@ export default async function Home({ searchParams }) {
               </p>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: "auto" }}>
-              <a
-                href={homeFormHref}
-                className="at-cta-btn at-cta-whatsapp"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  textDecoration: "none",
-                  background: "#25D366",
-                  color: "#fff",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: "9px 8px",
-                  borderRadius: 10,
-                }}
-              >
-                Chat
-              </a>
-              <a
-                href={homeFormHref}
-                className="at-cta-btn at-cta-secondary"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  textDecoration: "none",
-                  background: "#1d4ed8",
-                  color: "#fff",
-                  fontWeight: 800,
-                  fontSize: 13,
-                  padding: "9px 8px",
-                  borderRadius: 10,
-                }}
-              >
-                Call
-              </a>
-            </div>
+            <a
+              href={buildPlanFormHref("quick-clarity")}
+              className="at-cta-btn at-cta-primary"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                textDecoration: "none",
+                background: "#0f766e",
+                color: "#fff",
+                fontWeight: 800,
+                fontSize: 13,
+                padding: "10px 10px",
+                borderRadius: 10,
+                marginTop: "auto",
+              }}
+            >
+              Start first reading
+            </a>
           </article>
 
           {offers.map((offer) => {
@@ -3014,23 +2995,9 @@ export default async function Home({ searchParams }) {
               <div>Timeline and compatibility</div>
               <div>Exact next step with one clean intake</div>
             </div>
-            <a
-              href={buildPlanFormHref("marriage-blueprint")}
-              style={{
-                display: "inline-block",
-                textDecoration: "none",
-                background: "#6d28d9",
-                color: "#fff",
-                fontWeight: 800,
-                fontSize: 13,
-                padding: "9px 12px",
-                borderRadius: 10,
-                alignSelf: "flex-start",
-                marginTop: "auto",
-              }}
-            >
-              Open the form
-            </a>
+            <p style={{ margin: "auto 0 0", color: "#475569", fontSize: 12, lineHeight: 1.5 }}>
+              Choose any package card above and continue with one form.
+            </p>
           </article>
         </div>
 
