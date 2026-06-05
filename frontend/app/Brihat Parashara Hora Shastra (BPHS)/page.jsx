@@ -104,8 +104,20 @@ export default function BrihatParasharaHoraShastraPage() {
 					<div className="bphs-sticker bphs-flower" />
 					<div className="bphs-sticker bphs-pankh" />
 					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
+					<div className="bphs-sticker bphs-pankh" />
+					<div className="bphs-sticker bphs-flower" />
+					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
+					<div className="bphs-sticker bphs-flower" />
+					<div className="bphs-sticker bphs-pankh" />
+					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
 				</div>
 				<div className="bphs-vinyl-rail bphs-vinyl-right" aria-hidden="true">
+					<div className="bphs-sticker bphs-pankh" />
+					<div className="bphs-sticker bphs-flower" />
+					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
+					<div className="bphs-sticker bphs-flower" />
+					<div className="bphs-sticker bphs-pankh" />
+					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
 					<div className="bphs-sticker bphs-pankh" />
 					<div className="bphs-sticker bphs-flower" />
 					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
@@ -388,16 +400,25 @@ export default function BrihatParasharaHoraShastraPage() {
 
 					.bphs-vinyl-rail {
 						position: absolute;
-						top: 26px;
-						bottom: 26px;
+						top: 0;
+						bottom: 0;
 						width: clamp(78px, 8vw, 110px);
 						display: flex;
 						flex-direction: column;
 						align-items: center;
-						justify-content: space-around;
+						justify-content: flex-start;
+						gap: clamp(8px, 0.9vw, 14px);
+						padding: 10px 8px;
 						pointer-events: none;
 						opacity: 0.95;
 						z-index: 1;
+						overflow: hidden;
+						background:
+							repeating-radial-gradient(circle at 20% 14%, rgba(251, 113, 133, 0.2) 0 8px, transparent 9px 26px),
+							repeating-radial-gradient(circle at 78% 24%, rgba(125, 211, 252, 0.2) 0 8px, transparent 9px 28px),
+							linear-gradient(180deg, rgba(255, 241, 242, 0.92), rgba(224, 231, 255, 0.92));
+						border-left: 1px solid rgba(30, 58, 138, 0.14);
+						border-right: 1px solid rgba(30, 58, 138, 0.14);
 					}
 
 					.bphs-vinyl-left {
@@ -419,6 +440,14 @@ export default function BrihatParasharaHoraShastraPage() {
 					.bphs-sticker-soft {
 						opacity: 0.86;
 						transform: rotate(8deg);
+					}
+
+					.bphs-vinyl-rail .bphs-sticker:nth-child(3n) {
+						transform: rotate(6deg) scale(0.96);
+					}
+
+					.bphs-vinyl-rail .bphs-sticker:nth-child(4n) {
+						transform: rotate(-10deg) scale(0.9);
 					}
 
 					.bphs-flower {
