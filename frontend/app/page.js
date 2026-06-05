@@ -530,7 +530,7 @@ async function fetchFiverrGigDetails(url) {
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
   title: {
-    absolute: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    absolute: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
   },
   description:
     "Confused between ex, soulmate, or new love? Get Vedic astrology-based relationship clarity, compatibility insight, and practical next-step guidance from AheadTerra.",
@@ -660,7 +660,7 @@ export const metadata = {
     "astro bhai",
   ],
   openGraph: {
-    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
     description:
       "Get relationship clarity for ex, soulmate, or new love with Vedic compatibility and timing guidance.",
     url: "https://aheadterra.com",
@@ -678,7 +678,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
     description:
       "Vedic love prediction for ex, soulmate, or new love with compatibility and next-step guidance.",
     images: ["https://aheadterra.com/images/Suntarot.jpg"],
@@ -1003,8 +1003,8 @@ export default async function Home({ searchParams }) {
   const webPageJsonLd = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Ex, Soulmate, or New Love: Know Your Next Love Step",
-    headline: "Ex, Soulmate, or New Love: Know Your Next Love Step",
+    name: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
+    headline: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
     url: "https://aheadterra.com/",
     description:
       "Confused between ex, soulmate, or new love? Get Vedic astrology-based relationship clarity, compatibility insight, and practical next-step guidance from AheadTerra.",
