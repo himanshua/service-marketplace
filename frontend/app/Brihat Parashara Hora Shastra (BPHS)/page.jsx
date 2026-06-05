@@ -102,9 +102,10 @@ export default function BrihatParasharaHoraShastraPage() {
 				style={{
 					width: "100%",
 					minHeight: "100vh",
+					backgroundColor: "#993333",
 					backgroundImage: "url('/images/pflower.jpg')",
 					backgroundRepeat: "repeat",
-					backgroundSize: "320px auto",
+					backgroundSize: "auto",
 					backgroundPosition: "top left",
 				}}
 			>
@@ -112,9 +113,9 @@ export default function BrihatParasharaHoraShastraPage() {
 					style={{
 						width: "100%",
 						maxWidth: 1280,
+						backgroundColor: "#993333",
 						margin: "0 auto",
 						padding: "16px clamp(10px, 2vw, 18px) 32px",
-						position: "relative",
 						zIndex: 2,
 					}}
 				>
