@@ -1787,14 +1787,7 @@ export default async function Home({ searchParams }) {
                 <span style={metaChipStyle}>
                   Structured D1 (Lagna) / D1 (Chandra) / D9 review
                 </span>
-                <a
-                  href={heroFiverrProfileHref}
-                  style={{ ...metaChipStyle, textDecoration: "none" }}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View Fiverr profile
-                </a>
+                <span style={metaChipStyle}>Fiverr profile available below</span>
               </div>
             </figcaption>
           </figure>
@@ -1907,16 +1900,6 @@ export default async function Home({ searchParams }) {
               <p style={{ margin: "8px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
                 If the player looks blank on your device, open the video directly on YouTube.
               </p>
-              <div style={{ marginTop: 8 }}>
-                <a
-                  href={featuredYoutubeWatchHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
-                >
-                  Open featured video on YouTube
-                </a>
-              </div>
             </div>
           </div>
 
@@ -2357,12 +2340,9 @@ export default async function Home({ searchParams }) {
           >
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#1d4ed8" }}>
               Quick Clarity
-              <a
-                href={buildPlanFormHref("quick-clarity")}
-                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#1d4ed8", fontWeight: 700 }}
-              >
-                Start in Section 3
-              </a>
+              <span style={{ display: "block", marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
+                Select in Section 3 form
+              </span>
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$21</div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
@@ -2377,12 +2357,9 @@ export default async function Home({ searchParams }) {
 
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#0f766e" }}>
               Marriage Blueprint (Most Popular)
-              <a
-                href={buildPlanFormHref("marriage-blueprint")}
-                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#0f766e", fontWeight: 700 }}
-              >
-                Start in Section 3
-              </a>
+              <span style={{ display: "block", marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
+                Select in Section 3 form
+              </span>
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$51</div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
@@ -2397,12 +2374,9 @@ export default async function Home({ searchParams }) {
 
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#7c2d12" }}>
               Complete Roadmap
-              <a
-                href={buildPlanFormHref("complete-roadmap")}
-                style={{ display: "block", marginTop: 6, fontSize: 11, color: "#7c2d12", fontWeight: 700 }}
-              >
-                Start in Section 3
-              </a>
+              <span style={{ display: "block", marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
+                Select in Section 3 form
+              </span>
             </div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$101</div>
             <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
