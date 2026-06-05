@@ -3,7 +3,14 @@ import PageClient from "../PageClient";
 import ReadingPromoModal from "../components/ReadingPromoModal";
 
 const SITE_URL = "https://astro.aheadterra.com";
-const ENABLE_READING_PROMO_MODAL = process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL === "true";
+const isEnvEnabled = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  return normalized === "true" || normalized === "1" || normalized === "yes" || normalized === "on";
+};
+
+const ENABLE_READING_PROMO_MODAL = isEnvEnabled(
+  process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL_ASTRO_HOME ?? process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL
+);
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),

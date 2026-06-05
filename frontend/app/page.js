@@ -15,7 +15,14 @@ import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
 const HOME_SHARE_KEYS = ["bestsellers", "himanshu", "ganesha"];
-const ENABLE_READING_PROMO_MODAL = process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL === "true";
+const isEnvEnabled = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  return normalized === "true" || normalized === "1" || normalized === "yes" || normalized === "on";
+};
+
+const ENABLE_READING_PROMO_MODAL = isEnvEnabled(
+  process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL_HOME ?? process.env.NEXT_PUBLIC_ENABLE_READING_PROMO_MODAL
+);
 
 const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
   if (shareItems?.[key]) acc[key] = shareItems[key];
@@ -746,7 +753,7 @@ export default async function Home({ searchParams }) {
   const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
-  const primaryMarriageCtaText = "Find Your Marriage Window ($51)";
+  const primaryMarriageCtaText = "Your Future Spouse Profile ($51)\nUnveil exactly when and where you'll meet, plus their fascinating traits.";
 
   const offerCatalog = [
     {
