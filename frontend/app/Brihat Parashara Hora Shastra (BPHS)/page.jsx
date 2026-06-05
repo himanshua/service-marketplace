@@ -453,12 +453,12 @@ export default function BrihatParasharaHoraShastraPage() {
 					.bphs-flower {
 						border-radius: 24px;
 						background:
-							radial-gradient(circle at 50% 50%, #fef3c7 0 16%, transparent 17%),
-							radial-gradient(circle at 25% 25%, #fda4af 0 18%, transparent 19%),
-							radial-gradient(circle at 75% 25%, #fb7185 0 18%, transparent 19%),
-							radial-gradient(circle at 25% 75%, #fda4af 0 18%, transparent 19%),
-							radial-gradient(circle at 75% 75%, #fb7185 0 18%, transparent 19%),
-							linear-gradient(145deg, #fff1f2, #ffe4e6);
+							radial-gradient(circle at 50% 50%, #fde047 0 16%, transparent 17%),
+							radial-gradient(circle at 25% 25%, #ef4444 0 18%, transparent 19%),
+							radial-gradient(circle at 75% 25%, #dc2626 0 18%, transparent 19%),
+							radial-gradient(circle at 25% 75%, #ef4444 0 18%, transparent 19%),
+							radial-gradient(circle at 75% 75%, #dc2626 0 18%, transparent 19%),
+							linear-gradient(145deg, #ffffff, #fef9c3);
 					}
 
 					.bphs-pankh {
