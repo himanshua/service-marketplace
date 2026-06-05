@@ -279,9 +279,9 @@ html, body {
   }
 
   .hero-welcome-chip {
-    min-height: 82px !important;
-    padding: 0 16px !important;
-    font-size: clamp(24px, 7vw, 32px) !important;
+    min-height: 48px !important;
+    padding: 0 14px !important;
+    font-size: clamp(20px, 5vw, 28px) !important;
     border-radius: 12px !important;
   }
 

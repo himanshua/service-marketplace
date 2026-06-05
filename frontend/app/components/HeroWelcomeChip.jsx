@@ -63,16 +63,19 @@ export default function HeroWelcomeChip() {
         width: "100%",
         flex: "1 1 100%",
         gap: 6,
-        padding: "0 24px",
-        minHeight: "118px",
+        padding: "0 18px",
+        minHeight: "58px",
         borderRadius: 16,
         border: "none",
         background: "#e8f4dc",
         color: "#000000",
-        fontSize: "clamp(30px, 4.2vw, 44px)",
+        fontSize: "clamp(22px, 3vw, 32px)",
         fontWeight: 700,
-        lineHeight: 1.15,
+        lineHeight: 1.05,
         boxShadow: "none",
+        whiteSpace: "nowrap",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
       }}
       title={label}
     >
