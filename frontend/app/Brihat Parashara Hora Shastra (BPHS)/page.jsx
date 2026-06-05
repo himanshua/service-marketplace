@@ -389,16 +389,16 @@ export default function BrihatParasharaHoraShastraPage() {
 						z-index: 1;
 						overflow: hidden;
 						background:
-							radial-gradient(circle at 50% 50%, #fff7e6 0 5px, #facc15 6px 9px, transparent 10px),
-							radial-gradient(ellipse at 50% 14%, rgba(253, 224, 71, 0.95) 0 10px, transparent 11px),
-							radial-gradient(ellipse at 84% 32%, rgba(250, 204, 21, 0.95) 0 10px, transparent 11px),
-							radial-gradient(ellipse at 84% 68%, rgba(253, 224, 71, 0.95) 0 10px, transparent 11px),
-							radial-gradient(ellipse at 50% 86%, rgba(250, 204, 21, 0.95) 0 10px, transparent 11px),
-							radial-gradient(ellipse at 16% 68%, rgba(253, 224, 71, 0.95) 0 10px, transparent 11px),
-							radial-gradient(ellipse at 16% 32%, rgba(250, 204, 21, 0.95) 0 10px, transparent 11px),
-							repeating-radial-gradient(circle at 50% 50%, rgba(255, 247, 230, 0.18) 0 2px, transparent 3px 14px),
-							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.96) 0 24px, rgba(145, 24, 33, 0.96) 24px 48px),
-							radial-gradient(circle at 50% 50%, #7f1d1d 0%, #5f0f17 100%);
+							radial-gradient(circle at 50% 50%, #fff7e6 0 4px, #facc15 5px 9px, transparent 10px),
+							radial-gradient(ellipse at 50% 22%, rgba(153, 27, 27, 0.98) 0 14px, transparent 15px),
+							radial-gradient(ellipse at 80% 34%, rgba(145, 24, 33, 0.98) 0 14px, transparent 15px),
+							radial-gradient(ellipse at 80% 66%, rgba(127, 29, 29, 0.98) 0 14px, transparent 15px),
+							radial-gradient(ellipse at 50% 78%, rgba(145, 24, 33, 0.98) 0 14px, transparent 15px),
+							radial-gradient(ellipse at 20% 66%, rgba(153, 27, 27, 0.98) 0 14px, transparent 15px),
+							radial-gradient(ellipse at 20% 34%, rgba(127, 29, 29, 0.98) 0 14px, transparent 15px),
+							radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.22) 0 18px, rgba(255, 247, 230, 0.08) 19px 24px, transparent 25px),
+							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.95) 0 24px, rgba(145, 24, 33, 0.95) 24px 48px),
+							linear-gradient(180deg, #7f1d1d 0%, #5f0f17 100%);
 						background-size: 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, 54px 54px, auto, auto;
 						background-position: center center, center center, center center, center center, center center, center center, center center, center center, center center, center center;
 						border-left: 1px solid rgba(250, 204, 21, 0.35);
