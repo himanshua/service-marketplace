@@ -152,6 +152,20 @@ function safeUrl(value) {
   return trimmed;
 }
 
+function resolveTargetUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return `${SITE_ORIGIN}/tarot`;
+
+  try {
+    const base = new URL(SITE_ORIGIN);
+    const parsed = new URL(value, SITE_ORIGIN);
+    const isAllowedHost = parsed.hostname === base.hostname || parsed.hostname.endsWith(`.${base.hostname}`);
+    if (!isAllowedHost) return `${SITE_ORIGIN}/tarot`;
+    return `${parsed.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch (_error) {
+    return `${SITE_ORIGIN}/tarot`;
+  }
+}
+
 export function generateMetadata({ searchParams }) {
   const parsed = parseShareParams(searchParams);
   const baseTitle = stripControl(parsed.title, 120, "AheadTerra Tarot Insight");
@@ -259,6 +273,8 @@ export default function TarotSharePage({ searchParams }) {
   const primaryCta = `${SITE_BASE}/tarot?spread=${encodeURIComponent(spread || "quick")}${
     cardSlug ? `&card=${encodeURIComponent(cardSlug)}` : ""
   }`;
+  const resolvedTargetUrl = resolveTargetUrl(primaryCta);
+  const redirectScript = `window.location.replace(${JSON.stringify(resolvedTargetUrl)});`;
 
   return (
     <main
@@ -271,6 +287,7 @@ export default function TarotSharePage({ searchParams }) {
         alignItems: "center",
       }}
     >
+      <script dangerouslySetInnerHTML={{ __html: redirectScript }} />
       <article
         style={{
           width: "min(720px, 100%)",
@@ -320,8 +337,16 @@ export default function TarotSharePage({ searchParams }) {
             {cardName}
           </h1>
           <p style={{ margin: "0 0 24px", color: "#1f2937", fontSize: "1rem", lineHeight: 1.6 }}>{description}</p>
+          <p style={{ margin: "0 0 18px", color: "#475569", fontSize: "0.95rem", lineHeight: 1.6 }}>
+            Redirecting you to the full reading.
+            {" "}
+            <a href={resolvedTargetUrl} style={{ color: "#4338ca", fontWeight: 700 }}>
+              Open it here
+            </a>
+            .
+          </p>
           <Link
-            href={primaryCta}
+            href={resolvedTargetUrl}
             style={{
               display: "inline-flex",
               alignItems: "center",

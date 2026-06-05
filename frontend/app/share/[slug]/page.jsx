@@ -76,6 +76,20 @@ const sectionMap = {
   nakshatraWheel: "nakshatra-section",       // Nakshatra Wheel
 };
 
+function resolveTargetUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return CANONICAL_ORIGIN;
+
+  try {
+    const base = new URL(CANONICAL_ORIGIN);
+    const parsed = new URL(value, CANONICAL_ORIGIN);
+    const isAllowedHost = parsed.hostname === base.hostname || parsed.hostname.endsWith(`.${base.hostname}`);
+    if (!isAllowedHost) return CANONICAL_ORIGIN;
+    return `${parsed.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch (_error) {
+    return CANONICAL_ORIGIN;
+  }
+}
+
 export default function SharePage({ params }) {
   const item = shareItems[params.slug];
   if (!item) {
@@ -93,7 +107,8 @@ export default function SharePage({ params }) {
   const resolvedTitle = item.title || item.label || "AheadTerra";
   const resolvedDescription = item.description || "AheadTerra share page";
   const resolvedAlt = item.imageAlt || item.label || resolvedTitle;
-  const resolvedTargetUrl = item.targetUrl || `${CANONICAL_ORIGIN}${sectionId ? `/#${sectionId}` : "/"}`;
+  const resolvedTargetUrl = resolveTargetUrl(item.targetUrl || `${CANONICAL_ORIGIN}${sectionId ? `/#${sectionId}` : "/"}`);
+  const redirectScript = `window.location.replace(${JSON.stringify(resolvedTargetUrl)});`;
   const descriptionParagraphs = String(resolvedDescription)
     .split(/\n\s*\n/)
     .map((part) => part.trim())
@@ -190,6 +205,7 @@ export default function SharePage({ params }) {
 
   return (
     <main style={{ padding: 40, maxWidth: 720, margin: "0 auto", textAlign: "center" }}>
+      <script dangerouslySetInnerHTML={{ __html: redirectScript }} />
       <img
         src={item.image.startsWith("http") ? item.image : `${CANONICAL_ORIGIN}${item.image}`}
         alt={resolvedAlt}
@@ -207,6 +223,14 @@ export default function SharePage({ params }) {
           </p>
         ))}
       </div>
+      <p style={{ color: "#475569", lineHeight: 1.6 }}>
+        Redirecting you to the original shared page.
+        {" "}
+        <a href={resolvedTargetUrl} style={{ color: "#1d4ed8", fontWeight: 700 }}>
+          Open it here
+        </a>
+        .
+      </p>
       {bodyParagraphs.length > 0 ? (
         <div style={{ margin: "24px 0", textAlign: "left", color: "#213247", lineHeight: 1.7 }}>
           {bodyParagraphs.map((paragraph, index) => (
