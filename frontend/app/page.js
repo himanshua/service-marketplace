@@ -3309,11 +3309,19 @@ export default async function Home({ searchParams }) {
         </div>
 
         <HomeRow
+          id="jyotisha-topics-row"
           imgSrc="/images/jyotisha-topics.jpg"
           imgAlt="Jyotisha study topics"
           leftColWidth={240}
           minHeight={230}
           imgStyle={{ height: 190, maxHeight: 190, objectFit: "cover", borderRadius: 8 }}
+          shareTargets={jyotishaTopicRows.map((topic, index) => ({
+            key: `jyotisha-topic-${index + 1}`,
+            label: topic.title,
+            image: topic.imageUrl,
+            title: topic.title,
+            description: topic.subtitle,
+          }))}
           leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>}
         >
           <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>Jyotisha Topics</p>
