@@ -831,7 +831,7 @@ export default async function Home({ searchParams }) {
   const planIdByOfferSource = {
     home_offer_quick_reading: "quick-clarity",
     home_offer_career_money: "marriage-blueprint",
-    home_offer_marriage_timing: "marriage-blueprint",
+    home_offer_marriage_timing: "complete-roadmap",
   };
 
   const discountUsd = formatUsdBase(5);
@@ -1383,7 +1383,7 @@ export default async function Home({ searchParams }) {
         <ReadingPromoModal
           storageKey="at_reading_promo_home_v2"
           imageSrc="/images/womanreading.jpg"
-          readingHref={buildPlanFormHref("marriage-blueprint")}
+          readingHref={buildPlanFormHref("quick-clarity")}
           offerHeadline={firstReadingHeadline}
         />
       ) : null}
@@ -1852,7 +1852,7 @@ export default async function Home({ searchParams }) {
                   rowId="home-youtube-slideshow"
                   title="YouTube Video Slideshow"
                   targets={youtubeSlideshowShareTargets}
-                  shareLabel="Share video"
+                  shareLabel="Share"
                 />
               </div>
             </div>
@@ -2070,7 +2070,7 @@ export default async function Home({ searchParams }) {
                 rowId="home-himanshu-intro"
                 title="Welcome: Himanshu Introduction"
                 targets={introVideoShareTargets}
-                shareLabel="Share video"
+                shareLabel="Share"
               />
             </div>
           </div>
