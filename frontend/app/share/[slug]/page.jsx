@@ -30,6 +30,7 @@ export async function generateMetadata({ params }) {
       ? resolvedImage
       : `${CANONICAL_ORIGIN}${resolvedImage}`
     : `${CANONICAL_ORIGIN}/images/default-share.png`;
+  const resolvedImageType = item.ogImageType || (absoluteImage.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg");
   const resolvedAlt = item.imageAlt || item.label || resolvedTitle;
   const shareUrl = `${CANONICAL_ORIGIN}/share/${params.slug}`;
 
@@ -45,14 +46,14 @@ export async function generateMetadata({ params }) {
       title: resolvedTitle,
       description: resolvedDescription,
       url: shareUrl,
-      type: "article",
-      images: [{ url: absoluteImage, width: resolvedWidth, height: resolvedHeight, alt: resolvedAlt }],
+      type: "website",
+      images: [{ url: absoluteImage, secureUrl: absoluteImage, type: resolvedImageType, width: resolvedWidth, height: resolvedHeight, alt: resolvedAlt }],
     },
     twitter: {
       card: "summary_large_image",
       title: resolvedTitle,
       description: resolvedDescription,
-      images: [absoluteImage],
+      images: [{ url: absoluteImage, alt: resolvedAlt }],
     },
     alternates: {
       canonical: shareUrl,
