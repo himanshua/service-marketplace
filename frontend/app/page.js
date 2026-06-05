@@ -1787,7 +1787,7 @@ export default async function Home({ searchParams }) {
                 <span style={metaChipStyle}>
                   Structured D1 (Lagna) / D1 (Chandra) / D9 review
                 </span>
-                <span style={metaChipStyle}>Fiverr profile available below</span>
+                <span style={metaChipStyle}>Fiverr profile link in footer</span>
               </div>
             </figcaption>
           </figure>
@@ -1830,7 +1830,7 @@ export default async function Home({ searchParams }) {
                 Watch before booking
               </span>
               <span style={{ ...chipStyle, background: "#ffffff" }}>
-                Visit the YouTube channel
+                YouTube link in action panel
               </span>
             </div>
             <h2
@@ -2757,7 +2757,7 @@ export default async function Home({ searchParams }) {
                 {firstReadingHeadline}
               </h3>
               <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.45 }}>
-                Start instantly with direct chat or call support.
+                Start instantly with one short intake form.
               </p>
             </div>
 
