@@ -99,7 +99,19 @@ export async function generateMetadata({ searchParams }) {
 export default function BrihatParasharaHoraShastraPage() {
 	return (
 		<main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)" }}>
-			<div style={{ width: "100%", maxWidth: 1360, margin: "0 auto", padding: "16px 8px 32px" }}>
+			<div className="bphs-vinyl-shell">
+				<div className="bphs-vinyl-rail bphs-vinyl-left" aria-hidden="true">
+					<div className="bphs-sticker bphs-flower" />
+					<div className="bphs-sticker bphs-pankh" />
+					<div className="bphs-sticker bphs-flower bphs-sticker-soft" />
+				</div>
+				<div className="bphs-vinyl-rail bphs-vinyl-right" aria-hidden="true">
+					<div className="bphs-sticker bphs-pankh" />
+					<div className="bphs-sticker bphs-flower" />
+					<div className="bphs-sticker bphs-pankh bphs-sticker-soft" />
+				</div>
+
+				<div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", padding: "16px 8px 32px", position: "relative", zIndex: 2 }}>
 
 				<HomeRow
 					id="bphs-overview-row"
@@ -317,6 +329,12 @@ export default function BrihatParasharaHoraShastraPage() {
 						<strong>Notes and Commentary:</strong>
 					</p>
 					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
+						<a href="mailto:himanshu@aheadterra.com" style={{ color: "#1d4ed8", fontWeight: 700 }}>
+							himanshu@aheadterra.com
+						</a>{" "}
+						commentary:
+					</p>
+					<p style={{ margin: "0 0 12px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
 						R. Santhanam explains that this verse serves to define exactly what Vedic Astrology is and how its vast knowledge is structured.
 					</p>
 					<ul style={{ margin: "0 0 12px", paddingLeft: 20, color: "#334155", fontSize: 15, lineHeight: 1.7 }}>
@@ -360,6 +378,80 @@ export default function BrihatParasharaHoraShastraPage() {
 						</Link>
 					</p>
 				</HomeRow>
+				</div>
+
+				<style jsx>{`
+					.bphs-vinyl-shell {
+						position: relative;
+						padding: 0 clamp(8px, 6vw, 120px);
+					}
+
+					.bphs-vinyl-rail {
+						position: absolute;
+						top: 26px;
+						bottom: 26px;
+						width: clamp(78px, 8vw, 110px);
+						display: flex;
+						flex-direction: column;
+						align-items: center;
+						justify-content: space-around;
+						pointer-events: none;
+						opacity: 0.95;
+						z-index: 1;
+					}
+
+					.bphs-vinyl-left {
+						left: clamp(2px, 1.2vw, 12px);
+					}
+
+					.bphs-vinyl-right {
+						right: clamp(2px, 1.2vw, 12px);
+					}
+
+					.bphs-sticker {
+						width: clamp(54px, 5.3vw, 72px);
+						height: clamp(54px, 5.3vw, 72px);
+						border: 2px solid rgba(15, 23, 42, 0.28);
+						box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
+						transform: rotate(-7deg);
+					}
+
+					.bphs-sticker-soft {
+						opacity: 0.86;
+						transform: rotate(8deg);
+					}
+
+					.bphs-flower {
+						border-radius: 24px;
+						background:
+							radial-gradient(circle at 50% 50%, #fef3c7 0 16%, transparent 17%),
+							radial-gradient(circle at 25% 25%, #fda4af 0 18%, transparent 19%),
+							radial-gradient(circle at 75% 25%, #fb7185 0 18%, transparent 19%),
+							radial-gradient(circle at 25% 75%, #fda4af 0 18%, transparent 19%),
+							radial-gradient(circle at 75% 75%, #fb7185 0 18%, transparent 19%),
+							linear-gradient(145deg, #fff1f2, #ffe4e6);
+					}
+
+					.bphs-pankh {
+						width: clamp(50px, 4.8vw, 66px);
+						height: clamp(74px, 7vw, 94px);
+						border-radius: 999px 999px 70% 70%;
+						clip-path: polygon(50% 0%, 76% 20%, 90% 52%, 72% 100%, 50% 84%, 28% 100%, 10% 52%, 24% 20%);
+						background:
+							radial-gradient(circle at 50% 24%, #fef9c3 0 13%, #1d4ed8 14% 21%, transparent 22%),
+							linear-gradient(180deg, #7dd3fc 0%, #2563eb 45%, #1e3a8a 100%);
+					}
+
+					@media (max-width: 1100px) {
+						.bphs-vinyl-shell {
+							padding: 0 8px;
+						}
+
+						.bphs-vinyl-rail {
+							display: none;
+						}
+					}
+				`}</style>
 			</div>
 		</main>
 	);
