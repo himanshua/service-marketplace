@@ -753,7 +753,7 @@ export default async function Home({ searchParams }) {
   const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
-  const primaryMarriageCtaText = "Your Future Spouse Profile ($51)\nUnveil exactly when and where you'll meet, plus their fascinating traits.";
+  const primaryMarriageCtaText = "Your Future Spouse Profile ($51)\nUnveil exactly when and where you'll meet, plus their and your fascinating traits that will be key to connect.";
 
   const offerCatalog = [
     {
