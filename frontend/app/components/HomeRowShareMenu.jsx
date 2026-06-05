@@ -14,7 +14,11 @@ function toAbsoluteImage(imagePath) {
   return `${SHARE_ORIGIN}/${trimmed}`;
 }
 
-function buildPreviewUrl({ title, description, image, key, targetUrl }) {
+function buildPreviewUrl({ title, description, image, key, slug, targetUrl }) {
+  if (typeof slug === "string" && slug.trim()) {
+    return `${SHARE_ORIGIN}/share/${slug.trim()}`;
+  }
+
   const payload = {
     t: title || "AheadTerra Share",
     d: description || "Shared from AheadTerra.",
@@ -40,6 +44,7 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
     return (targets || []).map((target, index) => {
       const targetTitle = target?.title || title || "AheadTerra";
       const targetDescription = target?.description || `${targetTitle} - shared from AheadTerra.`;
+      const targetSlug = target?.slug || "";
       return {
         key: target?.key || `${rowId || "row"}-${index + 1}`,
         label: target?.label || `Image ${index + 1}`,
@@ -48,6 +53,7 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
           description: targetDescription,
           image: target?.image,
           key: target?.key || `${rowId || "row"}-${index + 1}`,
+          slug: targetSlug,
           targetUrl: target?.rowUrl || rowAnchor,
         }),
         image: target?.image || "",

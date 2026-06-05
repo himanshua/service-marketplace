@@ -1085,26 +1085,46 @@ export default async function Home({ searchParams }) {
     {
       key: "youtube-trump-chart",
       label: "Trump Chart 2017",
+      slug: "home-trump-chart-video",
       image: `https://i.ytimg.com/vi/${featuredYoutubeVideoId}/hqdefault.jpg`,
       title: "Trump Chart Strength Analysis by Himanshu (2017)",
+      rowUrl: "https://aheadterra.com/#home-youtube-slideshow",
     },
     {
       key: "youtube-how-to-order",
       label: "How to Order",
+      slug: "home-how-to-order-video",
       image: `https://i.ytimg.com/vi/${welcomeYoutubeVideoId}/hqdefault.jpg`,
       title: "How to Order Your Astrology Reading",
+      rowUrl: "https://aheadterra.com/#home-youtube-slideshow",
     },
     {
       key: "youtube-playlist-video",
       label: "Playlist Video",
+      slug: "home-playlist-video",
       image: `https://i.ytimg.com/vi/${playlistYoutubeVideoId}/hqdefault.jpg`,
       title: "Featured Playlist Astrology Video by Himanshu",
+      rowUrl: "https://aheadterra.com/#home-youtube-slideshow",
     },
   ];
 
   const introVideoShareTargets = [
-    { key: "intro-video-main", label: "Intro Video 1", image: "/images/Suntarot.jpg", title: "Welcome: Himanshu Introduction" },
-    { key: "intro-video-alt", label: "Intro Video 2", image: "/images/womanreading.jpg", title: "Welcome: Himanshu Introduction" },
+    {
+      key: "intro-video-main",
+      label: "Intro Video 1",
+      slug: "home-intro-video",
+      image: "/images/Suntarot.jpg",
+      title: "Welcome: Himanshu Introduction",
+      rowUrl: "https://aheadterra.com/#home-himanshu-intro",
+    },
+    {
+      key: "intro-video-alt",
+      label: "Intro Video 2",
+      slug: "home-intro-video",
+      image: "/images/womanreading.jpg",
+      title: "Welcome: Himanshu Introduction",
+      rowUrl: "https://aheadterra.com/#home-himanshu-intro",
+    },
   ];
 
   const professionalServiceJsonLd = {
