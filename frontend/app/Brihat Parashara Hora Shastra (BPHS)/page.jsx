@@ -114,7 +114,7 @@ export default function BrihatParasharaHoraShastraPage() {
 						inset: 0,
 						zIndex: 0,
 						backgroundColor: "transparent",
-						backgroundImage: "url('/images/pflower.jpg?v=2')",
+						backgroundImage: "url('/images/pflower1.jpg?v=1')",
 						backgroundRepeat: "repeat",
 						backgroundSize: "auto",
 						backgroundPosition: "top left",
