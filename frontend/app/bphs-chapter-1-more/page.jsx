@@ -142,16 +142,16 @@ export default function BphsChapter1MorePage() {
 							How This Applies to Your Life &amp; Our Readings
 						</h3>
 						<p style={{ margin: "0 0 12px" }}>
-							When we sit down together for a reading, we apply this exact ancient formula to our current life:
+							When we sit down together for a reading, I apply this exact ancient formula to your current life:
 						</p>
 						<p style={{ margin: "0 0 12px" }}>
 							Because God resides within us, we have the divine power to shape our own destiny. However, we must still follow the universe&apos;s step-by-step timing (Krama). If we try to rush the planets or skip essential steps, we face obstacles along the way.
 						</p>
 						<p style={{ margin: "0 0 12px" }}>
-							By reading our chart and cards, I look at our soul&apos;s blueprint to tell us the story of our path (Kathana). This helps us steer our energy in the exact right direction to reach our ultimate goals.
+							By reading your chart and cards, I look at your soul&apos;s blueprint to tell you the story of your path (Kathana). This helps you steer your energy in the exact right direction to reach your ultimate goals.
 						</p>
 						<p style={{ margin: 0 }}>
-							Ultimately, through right intention, right timing, and right action, we use this guidance to build our beautiful life step-by-step. Just like finally completing our dream house, we are creating our own Srishti.
+							Ultimately, through right intention, right timing, and right action, we use this guidance to build your beautiful life step-by-step. Just like finally completing your dream house, we are creating our own Srishti.
 						</p>
 					</div>
 				</HomeRow>
