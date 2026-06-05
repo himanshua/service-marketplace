@@ -42,6 +42,20 @@ function sanitizeText(value, fallback, limit = 180) {
   return `${cleaned.slice(0, limit - 1)}…`;
 }
 
+function resolveTargetUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return CANONICAL_ORIGIN;
+
+  try {
+    const base = new URL(CANONICAL_ORIGIN);
+    const parsed = new URL(value, CANONICAL_ORIGIN);
+    const isAllowedHost = parsed.hostname === base.hostname || parsed.hostname.endsWith(`.${base.hostname}`);
+    if (!isAllowedHost) return CANONICAL_ORIGIN;
+    return `${parsed.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch (_error) {
+    return CANONICAL_ORIGIN;
+  }
+}
+
 export function generateMetadata({ params }) {
   const parsed = decodeToken(params?.token);
   const title = sanitizeText(parsed?.t, "AheadTerra Share", 120);
@@ -89,6 +103,8 @@ export default function SharePreviewPage({ params }) {
   const title = sanitizeText(parsed?.t, "AheadTerra Share", 120);
   const description = sanitizeText(parsed?.d, "Shared from AheadTerra.", 260);
   const image = toAbsoluteImage(parsed?.i);
+  const targetUrl = resolveTargetUrl(parsed?.u);
+  const redirectScript = `window.location.replace(${JSON.stringify(targetUrl)});`;
 
   return (
     <main
@@ -100,6 +116,7 @@ export default function SharePreviewPage({ params }) {
         textAlign: "center",
       }}
     >
+      <script dangerouslySetInnerHTML={{ __html: redirectScript }} />
       <img
         src={image}
         alt={title}
@@ -109,6 +126,14 @@ export default function SharePreviewPage({ params }) {
       />
       <h1 style={{ marginTop: 0 }}>{title}</h1>
       <p style={{ color: "#334155", lineHeight: 1.6 }}>{description}</p>
+      <p style={{ color: "#475569", lineHeight: 1.6 }}>
+        Redirecting you to the original shared page.
+        {" "}
+        <a href={targetUrl} style={{ color: "#1d4ed8", fontWeight: 700 }}>
+          Open it here
+        </a>
+        .
+      </p>
     </main>
   );
 }

@@ -14,13 +14,14 @@ function toAbsoluteImage(imagePath) {
   return `${SHARE_ORIGIN}/${trimmed}`;
 }
 
-function buildPreviewUrl({ title, description, image, key }) {
+function buildPreviewUrl({ title, description, image, key, targetUrl }) {
   const payload = {
     t: title || "AheadTerra Share",
     d: description || "Shared from AheadTerra.",
     i: toAbsoluteImage(image),
     c: key || "home-row",
     m: "aheadterra",
+    u: targetUrl || `${SHARE_ORIGIN}/`,
   };
 
   const token = compressToEncodedURIComponent(JSON.stringify(payload));
@@ -47,6 +48,7 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
           description: targetDescription,
           image: target?.image,
           key: target?.key || `${rowId || "row"}-${index + 1}`,
+          targetUrl: target?.rowUrl || rowAnchor,
         }),
         image: target?.image || "",
         rowUrl: target?.rowUrl || rowAnchor,

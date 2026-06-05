@@ -239,6 +239,7 @@ export default function UniversalShareBar({
       i: imageForToken,
       m: "aheadterra",
       c: String(choiceKey || "share"),
+      u: payload?.url || `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`,
     };
 
     const token = compressToEncodedURIComponent(JSON.stringify(compactPayload));
