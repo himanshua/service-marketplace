@@ -30,21 +30,21 @@ const DEFAULT_WHATSAPP_COUNTRY_CODE =
 const REPORT_PLANS = [
   {
     id: "quick-clarity",
-    title: "Quick Clarity",
+    title: "Tarot-Focused Clarity Reading",
     amount: 21,
-    summary: "One urgent question",
+    summary: "Love, emotional clarity, quick yes/no",
   },
   {
     id: "marriage-blueprint",
-    title: "Marriage Blueprint (Most Popular)",
+    title: "KP Horary + Numerology Precision Reading",
     amount: 51,
-    summary: "Timing + compatibility",
+    summary: "Career, money, decision-heavy phases",
   },
   {
     id: "complete-roadmap",
-    title: "Complete Roadmap",
+    title: "Vedic Astrology Deep Blueprint Reading",
     amount: 101,
-    summary: "Marriage + career + family planning",
+    summary: "Life path, full direction, long-term planning",
   },
 ];
 
@@ -77,7 +77,7 @@ const ISO2_TO_CURRENCY = {
 
 const USD_TO_CURRENCY_RATES = {
   USD: 1,
-  INR: 83,
+  INR: 95,
   GBP: 0.79,
   AUD: 1.52,
   CAD: 1.36,
