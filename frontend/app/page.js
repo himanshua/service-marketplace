@@ -1507,30 +1507,12 @@ export default async function Home({ searchParams }) {
               </div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              <a
-                href={heroFiverrProfileHref}
-                style={{ ...chipStyle, textDecoration: "none" }}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <span style={chipStyle}>
                 Top-rated reader
-              </a>
-              <a
-                href={heroDeliveryFiverrHref}
-                style={{ ...chipStyle, textDecoration: "none" }}
-                target="_blank"
-                rel="noreferrer"
-              >
+              </span>
+              <span style={chipStyle}>
                 48-hour delivery
-              </a>
-              <a
-                href={heroWhatsappFollowupHref}
-                style={{ ...chipStyle, textDecoration: "none" }}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Ask a quick question first
-              </a>
+              </span>
             </div>
             <h1
               style={{
@@ -1799,29 +1781,19 @@ export default async function Home({ searchParams }) {
                 confidence.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <a
-                  href={heroDeliveredIn48HoursFiverrHref}
-                  style={{ ...metaChipStyle, textDecoration: "none" }}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <span style={metaChipStyle}>
                   Delivered in 48 hours
-                </a>
-                <a
-                  href={heroStructuredReviewFiverrHref}
-                  style={{ ...metaChipStyle, textDecoration: "none" }}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                </span>
+                <span style={metaChipStyle}>
                   Structured D1 (Lagna) / D1 (Chandra) / D9 review
-                </a>
+                </span>
                 <a
-                  href={heroWhatsappFollowupHref}
+                  href={heroFiverrProfileHref}
                   style={{ ...metaChipStyle, textDecoration: "none" }}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Ask a quick question first
+                  View Fiverr profile
                 </a>
               </div>
             </figcaption>
@@ -1864,14 +1836,9 @@ export default async function Home({ searchParams }) {
               <span style={{ ...chipStyle, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}>
                 Watch before booking
               </span>
-              <a
-                href={featuredYoutubeChannelHref}
-                target="_blank"
-                rel="noreferrer"
-                style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
-              >
+              <span style={{ ...chipStyle, background: "#ffffff" }}>
                 Visit the YouTube channel
-              </a>
+              </span>
             </div>
             <h2
               style={{
@@ -1942,34 +1909,12 @@ export default async function Home({ searchParams }) {
               </p>
               <div style={{ marginTop: 8 }}>
                 <a
-                  href={usaVideoPageHref}
-                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginRight: 8 }}
-                >
-                  Open llVx_e9og3M content page
-                </a>
-                <a
-                  href={welcomeYoutubeWatchHref}
+                  href={featuredYoutubeWatchHref}
                   target="_blank"
                   rel="noreferrer"
                   style={{ ...chipStyle, textDecoration: "none", background: "#ffffff" }}
                 >
-                  Open how-to-order video
-                </a>
-                <a
-                  href={playlistYoutubeWatchHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginLeft: 8 }}
-                >
-                  Open added playlist video
-                </a>
-                <a
-                  href={directYoutubeHomeHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ ...chipStyle, textDecoration: "none", background: "#ffffff", marginLeft: 8 }}
-                >
-                  Open direct YouTube video
+                  Open featured video on YouTube
                 </a>
               </div>
             </div>
