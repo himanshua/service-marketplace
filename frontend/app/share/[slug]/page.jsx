@@ -34,12 +34,18 @@ export async function generateMetadata({ params }) {
   const shareUrl = `${CANONICAL_ORIGIN}/share/${params.slug}`;
 
   return {
+    metadataBase: new URL(CANONICAL_ORIGIN),
     title: resolvedTitle,
     description: resolvedDescription,
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
       title: resolvedTitle,
       description: resolvedDescription,
       url: shareUrl,
+      type: "article",
       images: [{ url: absoluteImage, width: resolvedWidth, height: resolvedHeight, alt: resolvedAlt }],
     },
     twitter: {
@@ -108,7 +114,6 @@ export default function SharePage({ params }) {
   const resolvedDescription = item.description || "AheadTerra share page";
   const resolvedAlt = item.imageAlt || item.label || resolvedTitle;
   const resolvedTargetUrl = resolveTargetUrl(item.targetUrl || `${CANONICAL_ORIGIN}${sectionId ? `/#${sectionId}` : "/"}`);
-  const redirectScript = `window.location.replace(${JSON.stringify(resolvedTargetUrl)});`;
   const descriptionParagraphs = String(resolvedDescription)
     .split(/\n\s*\n/)
     .map((part) => part.trim())
@@ -205,7 +210,6 @@ export default function SharePage({ params }) {
 
   return (
     <main style={{ padding: 40, maxWidth: 720, margin: "0 auto", textAlign: "center" }}>
-      <script dangerouslySetInnerHTML={{ __html: redirectScript }} />
       <img
         src={item.image.startsWith("http") ? item.image : `${CANONICAL_ORIGIN}${item.image}`}
         alt={resolvedAlt}
@@ -224,7 +228,7 @@ export default function SharePage({ params }) {
         ))}
       </div>
       <p style={{ color: "#475569", lineHeight: 1.6 }}>
-        Redirecting you to the original shared page.
+        Open the original shared page.
         {" "}
         <a href={resolvedTargetUrl} style={{ color: "#1d4ed8", fontWeight: 700 }}>
           Open it here
