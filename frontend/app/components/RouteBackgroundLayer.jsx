@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const BACKGROUND_IMAGES = [
@@ -29,20 +29,18 @@ export default function RouteBackgroundLayer() {
     return BACKGROUND_IMAGES[index];
   }, [pathname]);
 
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 0,
-        pointerEvents: "none",
-        backgroundColor: "#993333",
-        backgroundImage: `url('${selectedImage}')`,
-        backgroundRepeat: "repeat",
-        backgroundPosition: "top left",
-        backgroundSize: "auto",
-      }}
-    />
-  );
+  useEffect(() => {
+    document.body.style.backgroundColor = "#993333";
+    document.body.style.backgroundImage = `url('${selectedImage}')`;
+    document.body.style.backgroundRepeat = "repeat";
+    document.body.style.backgroundPosition = "top left";
+    document.body.style.backgroundSize = "auto";
+    document.body.style.backgroundAttachment = "scroll";
+    return () => {
+      document.body.style.backgroundImage = "";
+      document.body.style.backgroundColor = "";
+    };
+  }, [selectedImage]);
+
+  return null;
 }
