@@ -753,7 +753,8 @@ export default async function Home({ searchParams }) {
   const featuredYoutubeChannelHref = "https://www.youtube.com/@himanshutiwari8855";
   const ctaVariantRaw = typeof searchParams?.cta === "string" ? searchParams.cta.trim().toUpperCase() : "";
   const ctaVariant = ctaVariantRaw === "B" ? "B" : "A";
-  const primaryMarriageCtaText = "Your Future Spouse Profile ($51)\nUnveil exactly when and where you'll meet, plus their and your fascinating traits that will be key to connect.";
+  const primaryMarriageCtaHeading = "Your Future Spouse Profile ($51)";
+  const primaryMarriageCtaSubheading = "Unveil exactly when and where you'll meet, plus their and your fascinating traits that will be key to connect.";
 
   const offerCatalog = [
     {
@@ -1503,12 +1504,11 @@ export default async function Home({ searchParams }) {
             >
               Ex, Soulmate, or New Love: Know Your Next Love Step
             </h1>
-            <div style={{ position: "relative", margin: "0 0 10px", padding: "2px 0" }}>
+            <div style={{ position: "relative", margin: "0 0 8px", padding: "1px 0" }}>
               <LoveStepHeroSlider />
             </div>
-            <p style={{ margin: "0 0 14px", color: HOME_THEME.textBody, fontSize: 16, lineHeight: 1.65, maxWidth: 720 }}>
-              Vedic marriage and relationship guidance for serious relationship decisions, ex clarity, and your next love step. 15+ years,
-              5,000+ chart readings,
+            <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.55 }}>
+              Vedic marriage and relationship guidance for serious relationship decisions, ex clarity, and your next love step. 15+ years, 5,000+ chart readings,
               {" "}
               <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
               {" / "}
@@ -1522,24 +1522,33 @@ export default async function Home({ searchParams }) {
               {" insight."}
             </p>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
               <a
                 href="/?offer=home_offer_marriage_timing#consultation-full-name"
                 className="at-cta-btn at-cta-primary"
                 style={{
                   display: "inline-flex",
+                  flexDirection: "column",
+                  alignItems: "center",
                   justifyContent: "center",
                   textDecoration: "none",
                   background: "#0f9d58",
                   color: "#fff",
                   fontWeight: 700,
                   fontSize: 14,
-                  padding: "11px 16px",
+                  padding: "9px 14px",
                   borderRadius: 12,
                   flex: "1 1 220px",
+                  textAlign: "center",
+                  lineHeight: 1.25,
                 }}
               >
-                {primaryMarriageCtaText}
+                <span style={{ display: "block", fontSize: 16, fontWeight: 800 }}>
+                  {primaryMarriageCtaHeading}
+                </span>
+                <span style={{ display: "block", marginTop: 2, fontSize: 12, fontWeight: 600 }}>
+                  {primaryMarriageCtaSubheading}
+                </span>
               </a>
               <a
                 href="/case-study/margaret-thatcher-marriage-timing-vedic-astrology"
@@ -1552,7 +1561,7 @@ export default async function Home({ searchParams }) {
                   color: HOME_THEME.textStrong,
                   fontWeight: 700,
                   fontSize: 14,
-                  padding: "11px 16px",
+                  padding: "9px 14px",
                   borderRadius: 12,
                   border: `1px solid ${HOME_THEME.border}`,
                   flex: "1 1 200px",
