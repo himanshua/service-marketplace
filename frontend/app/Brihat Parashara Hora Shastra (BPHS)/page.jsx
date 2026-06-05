@@ -98,12 +98,29 @@ export async function generateMetadata({ searchParams }) {
 
 export default function BrihatParasharaHoraShastraPage() {
 	return (
-		<main style={{ width: "100%", background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)" }}>
-			<div className="bphs-vinyl-shell">
-				<div className="bphs-vinyl-rail bphs-vinyl-left" aria-hidden="true" />
-				<div className="bphs-vinyl-rail bphs-vinyl-right" aria-hidden="true" />
-
-				<div style={{ width: "100%", maxWidth: 1280, margin: "0 auto", padding: "16px 8px 32px", position: "relative", zIndex: 2 }}>
+			<main
+				style={{
+					width: "100%",
+					minHeight: "100vh",
+					backgroundImage: "linear-gradient(rgba(93, 12, 22, 0.14), rgba(93, 12, 22, 0.18)), url('/images/pflower.jpg')",
+					backgroundRepeat: "repeat",
+					backgroundPosition: "top left",
+					backgroundSize: "auto",
+				}}
+			>
+				<div
+					style={{
+						width: "100%",
+						maxWidth: 1280,
+						margin: "0 auto",
+						padding: "16px 8px 32px",
+						position: "relative",
+						zIndex: 2,
+						background: "rgba(255, 247, 230, 0.72)",
+						backdropFilter: "blur(1px)",
+						WebkitBackdropFilter: "blur(1px)",
+					}}
+				>
 
 				<HomeRow
 					id="bphs-overview-row"
@@ -371,68 +388,6 @@ export default function BrihatParasharaHoraShastraPage() {
 					</p>
 				</HomeRow>
 				</div>
-
-				<style>{`
-					.bphs-vinyl-shell {
-						position: relative;
-						padding: 0 clamp(8px, 6vw, 120px);
-					}
-
-					.bphs-vinyl-rail {
-						position: absolute;
-						top: 0;
-						bottom: 0;
-						width: clamp(78px, 8vw, 110px);
-						padding: 0;
-						pointer-events: none;
-						opacity: 0.98;
-						z-index: 1;
-						overflow: hidden;
-						background:
-							radial-gradient(circle at 50% 50%, #fff7e6 0 4px, #facc15 5px 9px, #dc2626 10px 14px, #991b1b 15px 20px, transparent 21px),
-							radial-gradient(ellipse at 50% 18%, rgba(185, 28, 28, 0.95) 0 13px, transparent 14px),
-							radial-gradient(ellipse at 82% 40%, rgba(153, 27, 27, 0.95) 0 13px, transparent 14px),
-							radial-gradient(ellipse at 72% 82%, rgba(127, 29, 29, 0.95) 0 13px, transparent 14px),
-							radial-gradient(ellipse at 28% 82%, rgba(153, 27, 27, 0.95) 0 13px, transparent 14px),
-							radial-gradient(ellipse at 18% 40%, rgba(185, 28, 28, 0.95) 0 13px, transparent 14px),
-							radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.18) 0 24px, transparent 25px),
-							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.95) 0 26px, rgba(145, 24, 33, 0.95) 26px 52px),
-							repeating-linear-gradient(90deg, rgba(255, 247, 230, 0.07) 0 2px, transparent 2px 20px),
-							linear-gradient(180deg, #7f1d1d 0%, #5f0f17 100%);
-						background-size: 62px 62px, 62px 62px, 62px 62px, 62px 62px, 62px 62px, 62px 62px, 62px 62px, auto, auto, auto;
-						background-position: center center, center center, center center, center center, center center, center center, center center, center center, center center, center center;
-						border-left: 1px solid rgba(250, 204, 21, 0.35);
-						border-right: 1px solid rgba(250, 204, 21, 0.35);
-						box-shadow: inset 0 0 0 1px rgba(255, 247, 230, 0.08);
-					}
-
-					.bphs-vinyl-left {
-						left: clamp(2px, 1.2vw, 12px);
-					}
-
-					.bphs-vinyl-right {
-						right: clamp(2px, 1.2vw, 12px);
-					}
-
-					.bphs-vinyl-left {
-						background-position: center 0, center 0, center 0, center 0, center 0, center 0, center 0, center 0, center 0, center 0;
-					}
-
-					.bphs-vinyl-right {
-						background-position: center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px, center 31px;
-					}
-
-					@media (max-width: 1100px) {
-						.bphs-vinyl-shell {
-							padding: 0 8px;
-						}
-
-						.bphs-vinyl-rail {
-							display: none;
-						}
-					}
-				`}</style>
-			</div>
 		</main>
 	);
 }
