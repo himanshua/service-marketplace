@@ -410,15 +410,21 @@ export default function BrihatParasharaHoraShastraPage() {
 						gap: clamp(8px, 0.9vw, 14px);
 						padding: 10px 8px;
 						pointer-events: none;
-						opacity: 0.95;
+						opacity: 0.98;
 						z-index: 1;
 						overflow: hidden;
 						background:
-							repeating-radial-gradient(circle at 20% 14%, rgba(127, 29, 29, 0.28) 0 8px, transparent 9px 26px),
-							repeating-radial-gradient(circle at 78% 24%, rgba(250, 204, 21, 0.24) 0 8px, transparent 9px 28px),
-							linear-gradient(180deg, rgba(255, 247, 230, 0.98), rgba(253, 230, 138, 0.94));
-						border-left: 1px solid rgba(127, 29, 29, 0.3);
-						border-right: 1px solid rgba(127, 29, 29, 0.3);
+							radial-gradient(circle at 50% 50%, rgba(250, 204, 21, 0.18) 0 10px, transparent 11px 100%),
+							radial-gradient(circle at 0 50%, rgba(255, 247, 230, 0.22) 0 8px, transparent 9px 100%),
+							radial-gradient(circle at 100% 50%, rgba(255, 247, 230, 0.22) 0 8px, transparent 9px 100%),
+							repeating-linear-gradient(0deg, rgba(122, 16, 24, 0.95) 0 26px, rgba(145, 24, 33, 0.95) 26px 52px),
+							repeating-linear-gradient(45deg, rgba(250, 204, 21, 0.14) 0 8px, transparent 8px 24px),
+							repeating-linear-gradient(-45deg, rgba(255, 247, 230, 0.08) 0 8px, transparent 8px 24px),
+							radial-gradient(circle at 50% 50%, #7f1d1d 0%, #5f0f17 100%);
+						background-size: 56px 56px, 56px 56px, 56px 56px, auto, 56px 56px, 56px 56px, auto;
+						border-left: 1px solid rgba(250, 204, 21, 0.35);
+						border-right: 1px solid rgba(250, 204, 21, 0.35);
+						box-shadow: inset 0 0 0 1px rgba(255, 247, 230, 0.08);
 					}
 
 					.bphs-vinyl-left {
@@ -432,9 +438,10 @@ export default function BrihatParasharaHoraShastraPage() {
 					.bphs-sticker {
 						width: clamp(54px, 5.3vw, 72px);
 						height: clamp(54px, 5.3vw, 72px);
-						border: 2px solid rgba(127, 29, 29, 0.42);
-						box-shadow: 0 12px 30px rgba(127, 29, 29, 0.24);
+						border: 2px solid rgba(250, 204, 21, 0.55);
+						box-shadow: 0 10px 24px rgba(69, 10, 10, 0.35);
 						transform: rotate(-7deg);
+						background-color: rgba(127, 29, 29, 0.92);
 					}
 
 					.bphs-sticker-soft {
@@ -451,14 +458,18 @@ export default function BrihatParasharaHoraShastraPage() {
 					}
 
 					.bphs-flower {
-						border-radius: 24px;
+						border-radius: 999px;
 						background:
-							radial-gradient(circle at 50% 50%, #facc15 0 16%, transparent 17%),
-							radial-gradient(circle at 25% 25%, #991b1b 0 18%, transparent 19%),
-							radial-gradient(circle at 75% 25%, #7f1d1d 0 18%, transparent 19%),
-							radial-gradient(circle at 25% 75%, #991b1b 0 18%, transparent 19%),
-							radial-gradient(circle at 75% 75%, #7f1d1d 0 18%, transparent 19%),
-							linear-gradient(145deg, #fff7e6, #fde68a);
+							radial-gradient(circle at 50% 50%, #fff7e6 0 10%, #facc15 11% 19%, transparent 20%),
+							radial-gradient(circle at 50% 18%, #fde68a 0 10%, transparent 11%),
+							radial-gradient(circle at 82% 50%, #fde68a 0 10%, transparent 11%),
+							radial-gradient(circle at 50% 82%, #fde68a 0 10%, transparent 11%),
+							radial-gradient(circle at 18% 50%, #fde68a 0 10%, transparent 11%),
+							radial-gradient(circle at 25% 25%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
+							radial-gradient(circle at 75% 25%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
+							radial-gradient(circle at 75% 75%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
+							radial-gradient(circle at 25% 75%, rgba(255, 247, 230, 0.9) 0 7%, transparent 8%),
+							linear-gradient(145deg, #991b1b, #7f1d1d);
 					}
 
 					.bphs-pankh {
@@ -467,8 +478,9 @@ export default function BrihatParasharaHoraShastraPage() {
 						border-radius: 999px 999px 70% 70%;
 						clip-path: polygon(50% 0%, 76% 20%, 90% 52%, 72% 100%, 50% 84%, 28% 100%, 10% 52%, 24% 20%);
 						background:
-							radial-gradient(circle at 50% 24%, #fff7e6 0 13%, #991b1b 14% 21%, transparent 22%),
-							linear-gradient(180deg, #fde68a 0%, #facc15 45%, #7f1d1d 100%);
+							radial-gradient(circle at 50% 22%, #fff7e6 0 10%, #facc15 11% 18%, #7f1d1d 19% 24%, transparent 25%),
+							radial-gradient(circle at 50% 58%, rgba(255, 247, 230, 0.16) 0 12%, transparent 13%),
+							linear-gradient(180deg, #fde68a 0%, #facc15 38%, #b91c1c 68%, #7f1d1d 100%);
 					}
 
 					@media (max-width: 1100px) {
