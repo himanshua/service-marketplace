@@ -1103,7 +1103,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
               {placeLoading ? " - loading more cities..." : ""}
             </p>
             <textarea
-              placeholder="Your marriage question(s)"
+              placeholder="Your question(s)"
               rows={2}
               value={step1.question}
               onChange={(e) => setStep1((prev) => ({ ...prev, question: e.target.value }))}
@@ -1167,7 +1167,7 @@ export default function MarriagePredictionProcessSection({ whatsappBaseUrl, cont
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Date of birth: {dobText || "-"}</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Time of birth: {timeOfBirthText || "-"}</p>
                 <p style={{ margin: "0 0 2px", color: "#334155", fontSize: 12 }}>Place of birth: {step1.pob || "-"}</p>
-                <p style={{ margin: 0, color: "#334155", fontSize: 12 }}>Marriage question(s): {step1.question || "-"}</p>
+                <p style={{ margin: 0, color: "#334155", fontSize: 12 }}>Your question(s): {step1.question || "-"}</p>
               </div>
               {!step1Locked ? (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 8 }}>
