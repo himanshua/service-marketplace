@@ -102,21 +102,22 @@ export default function BrihatParasharaHoraShastraPage() {
 				style={{
 					width: "100%",
 					minHeight: "100vh",
-					backgroundImage: "linear-gradient(rgba(93, 12, 22, 0.14), rgba(93, 12, 22, 0.18)), url('/images/pflower.jpg')",
-					backgroundRepeat: "repeat",
-					backgroundPosition: "top left",
-					backgroundSize: "auto",
+					position: "relative",
+					overflow: "hidden",
+					background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
 				}}
 			>
+				<div className="bphs-side-strip bphs-side-strip-left" aria-hidden="true" />
+				<div className="bphs-side-strip bphs-side-strip-right" aria-hidden="true" />
 				<div
 					style={{
 						width: "100%",
 						maxWidth: 1280,
 						margin: "0 auto",
-						padding: "16px 8px 32px",
+						padding: "16px clamp(10px, 2vw, 18px) 32px",
 						position: "relative",
-						zIndex: 2,
-						background: "rgba(255, 247, 230, 0.72)",
+						zIndex: 3,
+						background: "rgba(255, 247, 230, 0.8)",
 						backdropFilter: "blur(1px)",
 						WebkitBackdropFilter: "blur(1px)",
 					}}
@@ -388,6 +389,37 @@ export default function BrihatParasharaHoraShastraPage() {
 					</p>
 				</HomeRow>
 				</div>
+				<style>{`
+					.bphs-side-strip {
+						position: absolute;
+						top: 0;
+						bottom: 0;
+						width: clamp(82px, 10vw, 150px);
+						background-image: url('/images/pflower.jpg');
+						background-repeat: repeat;
+						background-size: 160px 160px;
+						background-position: top left;
+						opacity: 0.98;
+						z-index: 1;
+					}
+
+					.bphs-side-strip-left {
+						left: 0;
+						border-right: 2px solid rgba(122, 16, 24, 0.22);
+					}
+
+					.bphs-side-strip-right {
+						right: 0;
+						border-left: 2px solid rgba(122, 16, 24, 0.22);
+						background-position: top center;
+					}
+
+					@media (max-width: 980px) {
+						.bphs-side-strip {
+							display: none;
+						}
+					}
+				`}</style>
 		</main>
 	);
 }
