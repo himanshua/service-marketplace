@@ -88,55 +88,56 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
   }
 
   return (
-    <details
+    <div
       style={{
-        alignSelf: "flex-end",
-        marginBottom: 6,
-        background: "rgba(255,255,255,0.96)",
+        alignSelf: "stretch",
+        marginBottom: 8,
         border: "1px solid #93c5fd",
         borderRadius: 10,
-        padding: "4px 8px",
-        minWidth: 150,
+        padding: "6px 8px",
+        background: "linear-gradient(180deg, #ffffff 0%, #eff6ff 100%)",
+        width: "100%",
+        boxSizing: "border-box",
       }}
     >
-      <summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>Share</summary>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
-        {normalizedTargets.length > 1 ? (
-          <select
-            value={String(selectedIndex)}
-            onChange={(event) => setSelectedIndex(Number(event.target.value))}
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              borderRadius: 8,
-              border: "1px solid #bfdbfe",
-              padding: "5px 8px",
-              background: "#ffffff",
-              color: "#1e3a8a",
-            }}
-          >
-            {normalizedTargets.map((target, index) => (
-              <option key={target.key} value={String(index)}>
-                {target.label}
-              </option>
-            ))}
-          </select>
-        ) : null}
+      <p style={{ margin: "0 0 6px", fontSize: 11, fontWeight: 800, color: "#1e3a8a", letterSpacing: 0.2 }}>Share This Row</p>
 
+      {normalizedTargets.length > 1 ? (
+        <select
+          value={String(selectedIndex)}
+          onChange={(event) => setSelectedIndex(Number(event.target.value))}
+          style={{
+            width: "100%",
+            fontSize: 11,
+            fontWeight: 700,
+            borderRadius: 8,
+            border: "1px solid #bfdbfe",
+            padding: "5px 8px",
+            background: "#ffffff",
+            color: "#1e3a8a",
+            marginBottom: 6,
+          }}
+        >
+          {normalizedTargets.map((target, index) => (
+            <option key={target.key} value={String(index)}>
+              {target.label}
+            </option>
+          ))}
+        </select>
+      ) : null}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         <button
           type="button"
           onClick={handleCopyLink}
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
             fontSize: 11,
-            fontWeight: 700,
+            fontWeight: 800,
             padding: "5px 8px",
             borderRadius: 999,
             border: "1px solid #bfdbfe",
-            background: "#eff6ff",
-            color: "#1e3a8a",
+            background: "#1d4ed8",
+            color: "#ffffff",
             cursor: "pointer",
           }}
         >
@@ -158,13 +159,12 @@ export default function HomeRowShareMenu({ rowId, title, targets = [] }) {
               border: "1px solid #bfdbfe",
               background: "#eff6ff",
               color: "#1e3a8a",
-              textAlign: "left",
             }}
           >
             {item.label}
           </a>
         ))}
       </div>
-    </details>
+    </div>
   );
 }

@@ -9,7 +9,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
     ? shareTargets
     : imgSrc
     ? [{ key: `${id || label || "home-row"}-image`, label: "Image", image: imgSrc, title: label || imgAlt || "AheadTerra" }]
-    : [];
+    : [{ key: `${id || label || "home-row"}-default`, label: "Share", image: "/images/nakshatra-wheel.png", title: label || imgAlt || "AheadTerra" }];
   return (
     <div id={id} className="home-row at-home-row" style={{ display: "flex", borderBottom: "1px solid rgba(186, 230, 253, 0.7)", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
       <div
