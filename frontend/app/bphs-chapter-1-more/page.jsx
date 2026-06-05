@@ -79,31 +79,31 @@ export default function BphsChapter1MorePage() {
 						</ul>
 						<p style={{ margin: "0 0 6px", fontWeight: 700 }}>2. Krama (The "How") = The Sequence / Order</p>
 						<ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
-							<li>In the example: This is the strict order you must follow to build the house. You have to lay the foundation first, then build the walls, and put the roof on last. You cannot build the roof before the foundation.</li>
+							<li>In the example: This is the strict order we must follow to build the house. We have to lay the foundation first, then build the walls, and put the roof on last. We cannot build the roof before the foundation.</li>
 							<li>In the chapter: This is the strict order in which the universe was built (Space first, then Air, then Fire, etc.).</li>
 						</ul>
 						<p style={{ margin: "0 0 6px", fontWeight: 700 }}>3. Kathana (The "Action") = The Story / Telling</p>
 						<ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
-							<li>In the example: This is me sitting down with you and telling you how I built the house.</li>
+							<li>In the example: This is us sitting together while I tell us how I built the house.</li>
 							<li>In the chapter: This is the author or the sage telling the reader the history.</li>
 						</ul>
 						<p style={{ margin: 0, fontWeight: 700 }}>
-							When you put the 3 words together, it means: Telling (Kathana) the Order (Krama) of how the Universe (Srishti) was built.
+							When we put the 3 words together, it means: Telling (Kathana) the Order (Krama) of how the Universe (Srishti) was built.
 						</p>
 						<h3 style={{ margin: "16px 0 8px", color: "#0f172a", fontSize: 20, lineHeight: 1.35 }}>
 							How This Applies to Your Life &amp; Our Readings
 						</h3>
 						<p style={{ margin: "0 0 12px" }}>
-							When you sit down with me for a reading, we apply this exact ancient formula to your current life:
+							When we sit down together for a reading, we apply this exact ancient formula to our current life:
 						</p>
 						<p style={{ margin: "0 0 12px" }}>
 							Because God resides within us, we have the divine power to shape our own destiny. However, we must still follow the universe&apos;s step-by-step timing (Krama). If we try to rush the planets or skip essential steps, we face obstacles along the way.
 						</p>
 						<p style={{ margin: "0 0 12px" }}>
-							By reading your chart and cards, I look at your soul&apos;s blueprint to tell you the story of your path (Kathana). This helps us steer your energy in the exact right direction to reach your ultimate goals.
+							By reading our chart and cards, I look at our soul&apos;s blueprint to tell us the story of our path (Kathana). This helps us steer our energy in the exact right direction to reach our ultimate goals.
 						</p>
 						<p style={{ margin: 0 }}>
-							Ultimately, through right intention, right timing, and right action, we use this guidance to build your beautiful life step-by-step. Just like finally completing your dream house, you are creating your own Srishti.
+							Ultimately, through right intention, right timing, and right action, we use this guidance to build our beautiful life step-by-step. Just like finally completing our dream house, we are creating our own Srishti.
 						</p>
 					</div>
 				</HomeRow>
