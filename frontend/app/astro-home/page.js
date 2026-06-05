@@ -3,6 +3,7 @@ import PageClient from "../PageClient";
 import ReadingPromoModal from "../components/ReadingPromoModal";
 
 const SITE_URL = "https://astro.aheadterra.com";
+const ENABLE_READING_PROMO_MODAL = false;
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -73,14 +74,16 @@ export default function AstroHomePage() {
 
   return (
     <main className="astro-home-shell">
-      <ReadingPromoModal
-        storageKey="at_reading_promo_astro"
-        imageSrc="/images/womanreading.jpg"
-        readingHref="/online-astrology-consultation"
-        offerHeadline="Get your first reading at $5"
-        chatCheckoutHref={chatCheckoutHref}
-        callCheckoutHref={callCheckoutHref}
-      />
+      {ENABLE_READING_PROMO_MODAL ? (
+        <ReadingPromoModal
+          storageKey="at_reading_promo_astro"
+          imageSrc="/images/womanreading.jpg"
+          readingHref="/online-astrology-consultation"
+          offerHeadline="Get your first reading at $5"
+          chatCheckoutHref={chatCheckoutHref}
+          callCheckoutHref={callCheckoutHref}
+        />
+      ) : null}
 
       <section className="astro-home-banner">
         <p className="astro-home-banner-kicker">AheadTerra Landing</p>

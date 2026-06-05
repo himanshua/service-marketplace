@@ -15,6 +15,7 @@ import { shareItems } from "./share/data";
 import { headers } from "next/headers";
 
 const HOME_SHARE_KEYS = ["bestsellers", "himanshu", "ganesha"];
+const ENABLE_READING_PROMO_MODAL = false;
 
 const homeShareItems = HOME_SHARE_KEYS.reduce((acc, key) => {
   if (shareItems?.[key]) acc[key] = shareItems[key];
@@ -1339,14 +1340,16 @@ export default async function Home({ searchParams }) {
         fontFamily: "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
       }}
     >
-      <ReadingPromoModal
-        storageKey="at_reading_promo_home_v2"
-        imageSrc="/images/womanreading.jpg"
-        readingHref="/online-astrology-consultation"
-        offerHeadline={firstReadingHeadline}
-        chatCheckoutHref={firstReadingChatCheckoutHref}
-        callCheckoutHref={firstReadingCallCheckoutHref}
-      />
+      {ENABLE_READING_PROMO_MODAL ? (
+        <ReadingPromoModal
+          storageKey="at_reading_promo_home_v2"
+          imageSrc="/images/womanreading.jpg"
+          readingHref="/online-astrology-consultation"
+          offerHeadline={firstReadingHeadline}
+          chatCheckoutHref={firstReadingChatCheckoutHref}
+          callCheckoutHref={firstReadingCallCheckoutHref}
+        />
+      ) : null}
 
       <div
         aria-hidden="true"
