@@ -1,23 +1,71 @@
 import { HomeRow } from "../components/HomeRow";
 
 export const metadata = {
-	title: "BPHS Chapter 1 - More",
-	description: "Brihat Parashara Hora Shastra Chapter 1 extended overview and context.",
+	title: "BPHS Chapter 1: Srishti Krama Kathana Explained | AheadTerra",
+	description:
+		"Extended BPHS Chapter 1 commentary explaining Srishti, Krama, and Kathana with practical life and reading guidance from AheadTerra.",
+	keywords: [
+		"BPHS Chapter 1",
+		"Srishti Krama Kathana",
+		"Brihat Parashara Hora Shastra",
+		"Vedic astrology chapter 1",
+		"Parashara astrology",
+		"Srishti meaning",
+		"Krama meaning",
+		"Kathana meaning",
+		"AheadTerra",
+		"Himanshu Tiwari",
+	],
 	alternates: {
 		canonical: "https://aheadterra.com/bphs-chapter-1-more",
+		languages: {
+			"en-IN": "https://aheadterra.com/bphs-chapter-1-more",
+			"en-US": "https://aheadterra.com/bphs-chapter-1-more",
+		},
+	},
+	robots: {
+		index: true,
+		follow: true,
+		googleBot: {
+			index: true,
+			follow: true,
+			"max-image-preview": "large",
+			"max-snippet": -1,
+			"max-video-preview": -1,
+		},
 	},
 	openGraph: {
-		title: "BPHS Chapter 1 - More",
-		description: "Brihat Parashara Hora Shastra Chapter 1 extended overview and context.",
+		title: "BPHS Chapter 1: Srishti Krama Kathana Explained",
+		description:
+			"Learn the meaning of Srishti, Krama, and Kathana in BPHS Chapter 1 with practical guidance for life and readings.",
 		url: "https://aheadterra.com/bphs-chapter-1-more",
+		siteName: "AheadTerra",
+		locale: "en_IN",
+		type: "article",
 		images: [
 			{
 				url: "https://aheadterra.com/images/ch1sloka1.jpg",
+				secureUrl: "https://aheadterra.com/images/ch1sloka1.jpg",
+				type: "image/jpeg",
 				width: 1200,
 				height: 630,
-				alt: "BPHS Chapter 1 More",
+				alt: "BPHS Chapter 1 Srishti Krama Kathana explained",
 			},
 		],
+	},
+	twitter: {
+		card: "summary_large_image",
+		title: "BPHS Chapter 1: Srishti Krama Kathana Explained",
+		description:
+			"Extended BPHS Chapter 1 explanation with practical life guidance through Srishti, Krama, and Kathana.",
+		images: [
+			{
+				url: "https://aheadterra.com/images/ch1sloka1.jpg",
+				alt: "BPHS Chapter 1 Srishti Krama Kathana explained",
+			},
+		],
+		site: "@aheadterra",
+		creator: "@aheadterra",
 	},
 };
 
