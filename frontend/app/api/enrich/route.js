@@ -1,5 +1,18 @@
 import { NextResponse } from 'next/server';
 
+const formatResult = (p, source, score = 'N/A') => ({
+  success: true,
+  source,
+  confidence_score: score,
+  matched_name: p.full_name || null,
+  phones: p.phone_numbers || [],
+  emails: p.emails || [],
+  linkedin: p.linkedin_url || null,
+  instagram: p.instagram_url || null,
+  job_title: p.job_title || null,
+  company: p.job_company_name || null,
+});
+
 export async function POST(req) {
   const { customer_name, customer_birth_place, customer_birth_day } = await req.json();
   const password = req.headers.get('Authorization');
@@ -11,7 +24,27 @@ export async function POST(req) {
 
   const birthYear = customer_birth_day ? customer_birth_day.split('.').pop() : null;
 
-  const response = await fetch('https://api.peopledatalabs.com/v5/person/search', {
+  // 1. TRY ENRICH API FIRST (precise match)
+  const enrichParams = new URLSearchParams({ name: customer_name });
+  if (customer_birth_place) enrichParams.set('location', customer_birth_place);
+  if (birthYear) enrichParams.set('birth_year', birthYear);
+
+  const enrichResponse = await fetch(
+    `https://api.peopledatalabs.com/v5/person/enrich?${enrichParams.toString()}`,
+    { headers: { 'X-Api-Key': process.env.ENRICH_API_KEY } }
+  );
+
+  const enrichData = await enrichResponse.json();
+
+  if (enrichResponse.ok && enrichData.data) {
+    return NextResponse.json(
+      formatResult(enrichData.data, 'enrich', enrichData.likelihood ?? 'N/A'),
+      { status: 200 }
+    );
+  }
+
+  // 2. FALLBACK: SEARCH API (relaxed match — any signal matches)
+  const searchResponse = await fetch('https://api.peopledatalabs.com/v5/person/search', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -20,7 +53,11 @@ export async function POST(req) {
     body: JSON.stringify({
       query: {
         bool: {
-          should: [{ match: { name: customer_name } }, { match: { location: customer_birth_place } }, { term: { birth_year: birthYear } }],
+          should: [
+            { match: { name: customer_name } },
+            { match: { location: customer_birth_place } },
+            ...(birthYear ? [{ term: { birth_year: birthYear } }] : []),
+          ],
           minimum_should_match: 1,
         },
       },
@@ -29,25 +66,11 @@ export async function POST(req) {
     }),
   });
 
-  const searchData = await response.json();
+  const searchData = await searchResponse.json();
 
-  // CRITICAL CHANGE: Search API returns 'data' as an ARRAY.
-  // We must access the first item [0] to get the person's info.
-  if (response.ok && searchData.data && searchData.data.length > 0) {
-    const p = searchData.data[0];
-
+  if (searchResponse.ok && searchData.data && searchData.data.length > 0) {
     return NextResponse.json(
-      {
-        success: true,
-        confidence_score: searchData.scores ? searchData.scores[0] : 'N/A',
-        matched_name: p.full_name || null,
-        phones: p.phone_numbers || [],
-        emails: p.emails || [],
-        linkedin: p.linkedin_url || null,
-        instagram: p.instagram_url || null,
-        job_title: p.job_title || null,
-        company: p.job_company_name || null,
-      },
+      formatResult(searchData.data[0], 'search', searchData.scores?.[0] ?? 'N/A'),
       { status: 200 }
     );
   }
