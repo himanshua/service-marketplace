@@ -47,10 +47,14 @@ export async function POST(req) {
     body: JSON.stringify({
       query: {
         bool: {
-          must: [{ match: { name: customer_name } }, { match: { location: customer_birth_place } }],
+          must: [{ match: { name: customer_name } }],
+          should: [
+            // If the location matches, boost the score by 10x
+            { match: { 'location.name': { query: customer_birth_place, boost: 10 } } },
+          ],
         },
       },
-      size: 1,
+      size: 3, // Get top 3, we will sort them ourselves
     }),
   });
 
