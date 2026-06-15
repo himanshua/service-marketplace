@@ -151,7 +151,7 @@ export default function BphsChapter1MorePage() {
 							By reading your chart and cards, I look at your soul&apos;s blueprint to tell you the story of your path (Kathana). This helps you steer your energy in the exact right direction to reach your ultimate goals.
 						</p>
 						<p style={{ margin: 0 }}>
-							Ultimately, through right intention, right timing, and right action, we use this guidance to build your beautiful life step-by-step. Just like finally completing your dream house, we are creating our own Srishti.
+							Ultimately, through right intention, right timing, and right action, we use this guidance to build your beautiful life step-by-step. Just like finally completing your dream house, we are creating your own Srishti.
 						</p>
 					</div>
 				</HomeRow>
