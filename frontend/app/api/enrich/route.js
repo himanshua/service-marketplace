@@ -14,14 +14,36 @@ export async function POST(req) {
       return NextResponse.json({ success: false, method: 'search', data: [], reason: 'empty_name' }, { status: 200 });
     }
 
-    // Search API only: returns an array in searchData.data
+    // 1) Enrich first: this endpoint often succeeds for person-level lookups.
+    const enrichParams = new URLSearchParams({ name });
+    if (customer_birth_place) enrichParams.set('location', String(customer_birth_place));
+
+    const enrichResponse = await fetch(
+      `https://api.peopledatalabs.com/v5/person/enrich?${enrichParams.toString()}`,
+      {
+        method: 'GET',
+        headers: { 'X-Api-Key': process.env.ENRICH_API_KEY },
+      }
+    );
+
+    const enrichData = await enrichResponse.json();
+
+    if (enrichResponse.ok && enrichData?.data) {
+      return NextResponse.json({
+        success: true,
+        method: 'enrich',
+        data: [enrichData.data],
+      });
+    }
+
+    // 2) Search fallback: keep this broad and return candidate list.
     const searchResponse = await fetch('https://api.peopledatalabs.com/v5/person/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Api-Key': process.env.ENRICH_API_KEY },
       body: JSON.stringify({
         query: {
           bool: {
-            must: [{ match: { name } }],
+            must: [{ match: { full_name: name } }],
           },
         },
         size: 10,
