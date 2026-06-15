@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 export async function POST(req) {
-  const { customer_name, customer_birth_place, customer_birth_day } = await req.json();
+  const { customer_name, customer_birth_place } = await req.json();
   const password = req.headers.get('Authorization');
 
   if (password !== process.env.ADMIN_PASSWORD) {

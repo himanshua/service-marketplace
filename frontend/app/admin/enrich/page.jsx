@@ -4,6 +4,11 @@ import * as XLSX from 'xlsx';
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function cleanCustomerName(name) {
+  if (!name) return '';
+  return name.replace(/\d+$/, '').replace(/[._-]/g, ' ').replace(/\b[a-z]\b/gi, '').replace(/\s+/g, ' ').trim();
+}
+
 export default function MicroBatchEnricher() {
   const [password, setPassword] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -79,14 +84,14 @@ export default function MicroBatchEnricher() {
 
     for (let i = 0; i < batchUsers.length; i++) {
       const user = batchUsers[i];
+      const searchName = cleanCustomerName(user.customer_name);
       try {
         const response = await fetch('/api/enrich', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: password },
           body: JSON.stringify({
-            customer_name: user.customer_name,
+            customer_name: searchName,
             customer_birth_place: user.customer_birth_place,
-            customer_birth_day: user.customer_birth_day,
           }),
         });
 
@@ -96,24 +101,21 @@ export default function MicroBatchEnricher() {
           const p = result.data;
           results.push({
             ...user,
+            Original_Name: user.customer_name,
             Match_Name: p.full_name || 'Not Found',
             WhatsApp_Number: p.phone_numbers?.[0] || 'Not Found',
             Personal_Email: p.emails?.[0] || 'Not Found',
-            LinkedIn: p.linkedin_url || 'Not Found',
-            Instagram: p.instagram_url || 'Not Found',
-            Job_Title: p.job_title || 'Not Found',
-            Relationship: user.relationship || 'Not Provided',
             Match_Method: result.method,
           });
         } else {
-          results.push({ ...user, Match_Name: 'No Match', WhatsApp_Number: 'No Match', Personal_Email: 'No Match' });
+          results.push({ ...user, Match_Name: 'No Match' });
         }
       } catch (e) {
         results.push({ ...user, Match_Name: 'Error' });
       }
 
       setProgress(i + 1);
-      await delay(1000); // CRITICAL: Keep this delay!
+      await delay(1000); // Rate limit
     }
 
     setBatchResults(results);
