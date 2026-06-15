@@ -101,10 +101,22 @@ export default function MicroBatchEnricher() {
             Instagram: data.instagram || 'Not Found',
           });
         } else {
-          results.push({ ...user, WhatsApp_Number: 'No Match', Personal_Email: 'No Match' });
+          results.push({
+            ...user,
+            WhatsApp_Number: 'No Match',
+            Personal_Email: 'No Match',
+            LinkedIn: 'No Match',
+            Instagram: 'No Match',
+          });
         }
       } catch (error) {
-        results.push({ ...user, WhatsApp_Number: 'Error', Personal_Email: 'Error' });
+        results.push({
+          ...user,
+          WhatsApp_Number: 'Error',
+          Personal_Email: 'Error',
+          LinkedIn: 'Error',
+          Instagram: 'Error',
+        });
       }
 
       setProgress(i + 1);
