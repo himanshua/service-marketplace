@@ -47,20 +47,21 @@ export async function POST(req) {
     body: JSON.stringify({
       query: {
         bool: {
-          must: [{ match: { name: customer_name } }],
+          must: [
+            { match: { 'location.name': customer_birth_place } }, // Primary anchor: Location
+          ],
           should: [
-            // If the location matches, boost the score by 10x
-            { match: { 'location.name': { query: customer_birth_place, boost: 10 } } },
+            { match: { name: customer_name } }, // Secondary anchor: Name
           ],
         },
       },
-      size: 3, // Get top 3, we will sort them ourselves
+      size: 5, // Get 5 results, because we are casting a wider net
     }),
   });
 
   const searchData = await searchResponse.json();
   if (searchResponse.ok && searchData.data && searchData.data.length > 0) {
-    return NextResponse.json({ success: true, method: 'search', data: searchData.data[0] });
+    return NextResponse.json({ success: true, method: 'search', data: searchData.data });
   }
 
   return NextResponse.json({ success: false });
