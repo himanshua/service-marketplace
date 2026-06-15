@@ -20,9 +20,8 @@ export async function POST(req) {
     body: JSON.stringify({
       query: {
         bool: {
-          must: [{ match: { name: customer_name } }],
-          should: [{ match: { location: customer_birth_place } }, { term: { birth_year: birthYear } }],
-          minimum_should_match: 0,
+          should: [{ match: { name: customer_name } }, { match: { location: customer_birth_place } }, { term: { birth_year: birthYear } }],
+          minimum_should_match: 1,
         },
       },
       size: 1,
