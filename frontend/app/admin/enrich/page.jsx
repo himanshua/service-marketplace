@@ -84,104 +84,36 @@ export default function MicroBatchEnricher() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: password },
           body: JSON.stringify({
-            customer_id: user.customer_id,
             customer_name: user.customer_name,
-            customer_birth_place: user.birth_place,
-            customer_birth_day: user.birth_day,
+            customer_birth_place: user.customer_birth_place,
+            customer_birth_day: user.customer_birth_day,
           }),
         });
 
-        if (response.ok) {
-          const data = await response.json();
+        const result = await response.json();
+
+        if (result.success) {
+          const p = result.data;
           results.push({
             ...user,
-            // DEMOGRAPHICS
-            Match_Name: data.matched_name || 'Not Found',
-            Gender: data.gender || 'Not Found',
-            Birth_Year: data.birth_year || 'Not Found',
-            Location: data.location || 'Not Found',
-
-            // CONTACT INFO
-            Primary_Phone: data.primary_phone || 'Not Found',
-            All_Phones: data.all_phones || 'Not Found',
-            Primary_Email: data.primary_email || 'Not Found',
-            Work_Email: data.work_email || 'Not Found',
-            All_Personal_Emails: data.all_personal_emails || 'Not Found',
-
-            // PROFESSIONAL
-            Job_Title: data.job_title || 'Not Found',
-            Company: data.company || 'Not Found',
-            Company_Website: data.company_website || 'Not Found',
-            Company_Size: data.company_size || 'Not Found',
-            Industry: data.industry || 'Not Found',
-            Skills: data.skills || 'Not Found',
-            Education: data.education || 'Not Found',
-
-            // SOCIALS
-            LinkedIn: data.linkedin || 'Not Found',
-            Facebook: data.facebook || 'Not Found',
-            Instagram: data.instagram || 'Not Found',
-            Twitter: data.twitter || 'Not Found',
-            GitHub: data.github || 'Not Found',
+            Match_Name: p.full_name || 'Not Found',
+            WhatsApp_Number: p.phone_numbers?.[0] || 'Not Found',
+            Personal_Email: p.emails?.[0] || 'Not Found',
+            LinkedIn: p.linkedin_url || 'Not Found',
+            Instagram: p.instagram_url || 'Not Found',
+            Job_Title: p.job_title || 'Not Found',
+            Relationship: user.relationship || 'Not Provided',
+            Match_Method: result.method,
           });
         } else {
-          // NO MATCH SCENARIO
-          results.push({
-            ...user,
-            Match_Name: 'No Match',
-            Gender: 'No Match',
-            Birth_Year: 'No Match',
-            Location: 'No Match',
-            Primary_Phone: 'No Match',
-            All_Phones: 'No Match',
-            Primary_Email: 'No Match',
-            Work_Email: 'No Match',
-            All_Personal_Emails: 'No Match',
-            Job_Title: 'No Match',
-            Company: 'No Match',
-            Company_Website: 'No Match',
-            Company_Size: 'No Match',
-            Industry: 'No Match',
-            Skills: 'No Match',
-            Education: 'No Match',
-            LinkedIn: 'No Match',
-            Facebook: 'No Match',
-            Instagram: 'No Match',
-            Twitter: 'No Match',
-            GitHub: 'No Match',
-          });
+          results.push({ ...user, Match_Name: 'No Match', WhatsApp_Number: 'No Match', Personal_Email: 'No Match' });
         }
-      } catch (error) {
-        // ERROR SCENARIO
-        results.push({
-          ...user,
-          Match_Name: 'Error',
-          Gender: 'Error',
-          Birth_Year: 'Error',
-          Location: 'Error',
-          Primary_Phone: 'Error',
-          All_Phones: 'Error',
-          Primary_Email: 'Error',
-          Work_Email: 'Error',
-          All_Personal_Emails: 'Error',
-          Job_Title: 'Error',
-          Company: 'Error',
-          Company_Website: 'Error',
-          Company_Size: 'Error',
-          Industry: 'Error',
-          Skills: 'Error',
-          Education: 'Error',
-          LinkedIn: 'Error',
-          Facebook: 'Error',
-          Instagram: 'Error',
-          Twitter: 'Error',
-          GitHub: 'Error',
-        });
+      } catch (e) {
+        results.push({ ...user, Match_Name: 'Error' });
       }
 
       setProgress(i + 1);
-      // Mandatory 1-second delay to protect API limits
-      await delay(1000);
+      await delay(1000); // CRITICAL: Keep this delay!
     }
 
     setBatchResults(results);
