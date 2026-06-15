@@ -99,6 +99,7 @@ export default function MicroBatchEnricher() {
 
         if (result.success) {
           const p = result.data;
+          console.log('DEBUG API DATA:', p);
           results.push({
             ...user,
             Original_Name: user.customer_name,
