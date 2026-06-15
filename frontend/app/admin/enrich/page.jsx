@@ -85,12 +85,13 @@ export default function MicroBatchEnricher() {
     for (let i = 0; i < batchUsers.length; i++) {
       const user = batchUsers[i];
       const searchName = cleanCustomerName(user.customer_name);
+      const finalSearchName = searchName || String(user.customer_name || '').trim();
       try {
         const response = await fetch('/api/enrich', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: password },
           body: JSON.stringify({
-            customer_name: searchName,
+            customer_name: finalSearchName,
             customer_birth_place: user.customer_birth_place,
           }),
         });
