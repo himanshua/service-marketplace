@@ -86,8 +86,8 @@ export default function MicroBatchEnricher() {
           body: JSON.stringify({
             customer_id: user.customer_id,
             customer_name: user.customer_name,
-            customer_birth_place: user.customer_birth_place,
-            customer_birth_day: user.customer_birth_day,
+            customer_birth_place: user.birth_place,
+            customer_birth_day: user.birth_day,
           }),
         });
 
