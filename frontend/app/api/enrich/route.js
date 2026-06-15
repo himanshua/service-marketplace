@@ -48,21 +48,21 @@ export async function POST(req) {
       query: {
         bool: {
           must: [
-            { match: { 'location.name': customer_birth_place } }, // Primary anchor: Location
-          ],
-          should: [
-            { match: { name: customer_name } }, // Secondary anchor: Name
+            { match: { name: customer_name } },
+            // Removed the filter/should blocks to get a wider net of results
           ],
         },
       },
-      size: 5, // Get 5 results, because we are casting a wider net
+      size: 10, // Increase this to get 10 results instead of 1
     }),
   });
 
   const searchData = await searchResponse.json();
-  if (searchResponse.ok && searchData.data && searchData.data.length > 0) {
-    return NextResponse.json({ success: true, method: 'search', data: searchData.data });
-  }
 
-  return NextResponse.json({ success: false });
+  // Return the entire list of data
+  return NextResponse.json({
+    success: true,
+    method: 'search',
+    data: searchData.data, // This is now an array of up to 10 people
+  });
 }

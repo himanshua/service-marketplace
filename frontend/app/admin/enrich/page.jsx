@@ -98,21 +98,16 @@ export default function MicroBatchEnricher() {
         const result = await response.json();
 
         if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-          // Pick the candidate whose location best matches the input
-          const bestMatch =
-            result.data.find((p) =>
-              p.location?.name?.toLowerCase().includes(user.customer_birth_place?.toLowerCase())
-            ) || result.data[0];
-          console.log('DEBUG BEST MATCH:', bestMatch);
-          results.push({
-            ...user,
-            Original_Name: user.customer_name,
-            Match_Name: bestMatch.full_name || 'Not Found',
-            WhatsApp_Number: bestMatch.phone_numbers?.[0] || 'Not Found',
-            Personal_Email: bestMatch.emails?.[0] || 'Not Found',
-            LinkedIn: bestMatch.linkedin_url || 'Not Found',
-            Instagram: bestMatch.instagram_url || 'Not Found',
-            Match_Method: result.method,
+          // Take all results and add them as separate rows
+          result.data.forEach((p, index) => {
+            results.push({
+              ...user,
+              Original_Name: user.customer_name,
+              Match_Name: `${p.full_name} (Match ${index + 1})`,
+              Location: p.location?.name || 'Not Found',
+              LinkedIn: p.linkedin_url || 'Not Found',
+              Match_Method: result.method,
+            });
           });
         } else if (result.success && result.data && !Array.isArray(result.data)) {
           // Enrich API returns a single object, not an array
