@@ -9,6 +9,18 @@ function cleanCustomerName(name) {
   return name.replace(/\d+$/, '').replace(/[._-]/g, ' ').replace(/\b[a-z]\b/gi, '').replace(/\s+/g, ' ').trim();
 }
 
+function getValueByAliases(row, aliases) {
+  if (!row || typeof row !== 'object') return '';
+
+  const keys = Object.keys(row);
+  const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const aliasSet = new Set(aliases.map(normalize));
+
+  const matchedKey = keys.find((key) => aliasSet.has(normalize(key)));
+  if (!matchedKey) return '';
+  return String(row[matchedKey] ?? '').trim();
+}
+
 export default function MicroBatchEnricher() {
   const [password, setPassword] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -84,37 +96,96 @@ export default function MicroBatchEnricher() {
 
     for (let i = 0; i < batchUsers.length; i++) {
       const user = batchUsers[i];
-      const searchName = cleanCustomerName(user.customer_name);
-      const finalSearchName = searchName || String(user.customer_name || '').trim();
+      const originalName = getValueByAliases(user, ['customer_name', 'name', 'full_name', 'customername']);
+      const birthPlace = getValueByAliases(user, ['customer_birth_place', 'birth_place', 'location', 'city', 'place']);
+      const searchName = cleanCustomerName(originalName);
+      const finalSearchName = searchName || originalName;
+
+      if (!finalSearchName) {
+        results.push({
+          ...user,
+          Original_Name: originalName || 'Missing in sheet',
+          Match_Name: 'No Match',
+          Match_Method: 'local-validate',
+          Error_Reason: 'Missing customer_name column/value',
+        });
+        setProgress(i + 1);
+        continue;
+      }
+
       try {
         const response = await fetch('/api/enrich', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: password },
           body: JSON.stringify({
             customer_name: finalSearchName,
-            customer_birth_place: user.customer_birth_place,
+            customer_birth_place: birthPlace,
           }),
         });
 
         const result = await response.json();
+
+        if (response.status === 401) {
+          results.push({
+            ...user,
+            Original_Name: originalName || 'Not Found',
+            Match_Name: 'No Match',
+            Match_Method: 'auth',
+            Error_Reason: 'Unauthorized: wrong admin password or server env mismatch',
+          });
+          setProgress(i + 1);
+          continue;
+        }
+
+        if (!response.ok) {
+          results.push({
+            ...user,
+            Original_Name: originalName || 'Not Found',
+            Match_Name: 'No Match',
+            Match_Method: 'api-error',
+            Error_Reason: `API status ${response.status}`,
+          });
+          setProgress(i + 1);
+          continue;
+        }
 
         if (result.success && Array.isArray(result.data) && result.data.length > 0) {
           // Instead of one result per user, create a row for every match
           result.data.forEach((match, index) => {
             results.push({
               ...user,
-              Original_Name: user.customer_name,
+              Original_Name: originalName || 'Not Found',
               Match_Name: `${match.full_name || 'Not Found'} (Match ${index + 1})`,
+              WhatsApp_Number: match.phone_numbers?.[0] || 'Not Found',
+              Personal_Email: match.emails?.[0] || 'Not Found',
               Match_Location: match.location?.name || 'Not Found',
-              Match_LinkedIn: match.linkedin_url || 'Not Found',
+              LinkedIn: match.linkedin_url || 'Not Found',
+              Instagram: match.instagram_url || 'Not Found',
               Match_Method: result.method,
+              Error_Reason: '',
             });
           });
         } else {
-          results.push({ ...user, Match_Name: 'No Match' });
+          results.push({
+            ...user,
+            Original_Name: originalName || 'Not Found',
+            Match_Name: 'No Match',
+            WhatsApp_Number: 'No Match',
+            Personal_Email: 'No Match',
+            Match_Method: result.method || 'search',
+            Error_Reason: 'No candidates returned by API',
+          });
         }
       } catch (e) {
-        results.push({ ...user, Match_Name: 'Error' });
+        results.push({
+          ...user,
+          Original_Name: originalName || 'Not Found',
+          Match_Name: 'Error',
+          WhatsApp_Number: 'Error',
+          Personal_Email: 'Error',
+          Match_Method: 'network',
+          Error_Reason: e?.message || 'Network error',
+        });
       }
 
       setProgress(i + 1);
@@ -126,14 +197,29 @@ export default function MicroBatchEnricher() {
   };
 
   const downloadResults = () => {
-    const headers = ['customer_id', 'Original_Name', 'Match_Name', 'Match_Location', 'Match_LinkedIn', 'Match_Method'];
+    const headers = [
+      'customer_id',
+      'Original_Name',
+      'Match_Name',
+      'WhatsApp_Number',
+      'Personal_Email',
+      'LinkedIn',
+      'Instagram',
+      'Match_Location',
+      'Match_Method',
+      'Error_Reason',
+    ];
     const exportRows = batchResults.map((row) => ({
       customer_id: row.customer_id ?? '',
       Original_Name: row.Original_Name ?? '',
       Match_Name: row.Match_Name ?? '',
+      WhatsApp_Number: row.WhatsApp_Number ?? '',
+      Personal_Email: row.Personal_Email ?? '',
+      LinkedIn: row.LinkedIn ?? '',
+      Instagram: row.Instagram ?? '',
       Match_Location: row.Match_Location ?? '',
-      Match_LinkedIn: row.Match_LinkedIn ?? '',
       Match_Method: row.Match_Method ?? '',
+      Error_Reason: row.Error_Reason ?? '',
     }));
     const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: headers });
     const workbook = XLSX.utils.book_new();

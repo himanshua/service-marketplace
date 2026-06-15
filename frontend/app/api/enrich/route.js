@@ -11,7 +11,7 @@ export async function POST(req) {
 
     const name = String(customer_name || '').trim();
     if (!name) {
-      return NextResponse.json({ success: false, method: 'search', data: [] }, { status: 200 });
+      return NextResponse.json({ success: false, method: 'search', data: [], reason: 'empty_name' }, { status: 200 });
     }
 
     // Search API only: returns an array in searchData.data
@@ -37,7 +37,7 @@ export async function POST(req) {
         customer_birth_place,
         response: searchData,
       });
-      return NextResponse.json({ success: false, method: 'search', data: [] }, { status: 200 });
+      return NextResponse.json({ success: false, method: 'search', data: [], reason: `upstream_${searchResponse.status}` }, { status: 200 });
     }
 
     return NextResponse.json({
@@ -47,6 +47,6 @@ export async function POST(req) {
     });
   } catch (error) {
     console.error('Enrich route failure', error);
-    return NextResponse.json({ success: false, method: 'search', data: [] }, { status: 200 });
+    return NextResponse.json({ success: false, method: 'search', data: [], reason: 'server_error' }, { status: 200 });
   }
 }
