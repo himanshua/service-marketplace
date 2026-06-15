@@ -105,6 +105,8 @@ export default function MicroBatchEnricher() {
             Match_Name: p.full_name || 'Not Found',
             WhatsApp_Number: p.phone_numbers?.[0] || 'Not Found',
             Personal_Email: p.emails?.[0] || 'Not Found',
+            LinkedIn: p.linkedin_url || 'Not Found',
+            Instagram: p.instagram_url || 'Not Found',
             Match_Method: result.method,
           });
         } else {
@@ -123,7 +125,18 @@ export default function MicroBatchEnricher() {
   };
 
   const downloadResults = () => {
-    const worksheet = XLSX.utils.json_to_sheet(batchResults);
+    const headers = ['customer_id', 'Original_Name', 'Match_Name', 'WhatsApp_Number', 'Personal_Email', 'LinkedIn', 'Instagram', 'Match_Method'];
+    const exportRows = batchResults.map((row) => ({
+      customer_id: row.customer_id ?? '',
+      Original_Name: row.Original_Name ?? '',
+      Match_Name: row.Match_Name ?? '',
+      WhatsApp_Number: row.WhatsApp_Number ?? '',
+      Personal_Email: row.Personal_Email ?? '',
+      LinkedIn: row.LinkedIn ?? '',
+      Instagram: row.Instagram ?? '',
+      Match_Method: row.Match_Method ?? '',
+    }));
+    const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: headers });
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Results');
     XLSX.writeFile(workbook, 'Mini_Batch_Results.xlsx');

@@ -25,7 +25,19 @@ export async function POST(req) {
   const enrichData = await enrichResponse.json();
 
   if (enrichResponse.ok && enrichData.data) {
-    return NextResponse.json({ success: true, method: 'enrich', data: enrichData.data });
+    const p = enrichData.data;
+    return NextResponse.json({
+      success: true,
+      method: 'enrich',
+      data: {
+        full_name: p.full_name,
+        phone_numbers: p.phone_numbers,
+        emails: p.emails,
+        linkedin_url: p.linkedin_url,
+        instagram_url: p.instagram_url,
+        job_title: p.job_title,
+      },
+    });
   }
 
   // --- STEP 2: FALLBACK TO SEARCH API (Relaxed) ---
