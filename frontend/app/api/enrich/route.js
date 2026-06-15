@@ -55,17 +55,47 @@ export async function POST(request) {
       return NextResponse.json({ message: 'No data found.' }, { status: 404 });
     }
 
-    // 4. Return the cleaned contact data
+    // 4. Return the maximum contact data
     const p = result.data;
     return NextResponse.json(
       {
         customer_id,
-        matched_name: p.full_name,
-        emails: p.emails || [],
-        phones: p.phone_numbers || [],
+        
+        // Demographics & Identity
+        matched_name: p.full_name || null,
+        gender: p.gender || null,
+        birth_year: p.birth_year || null,
+        location: p.location_name || null,
+        
+        // Professional Data
+        job_title: p.job_title || null,
+        company: p.job_company_name || null,
+        company_website: p.job_company_website || null,
+        company_size: p.job_company_size || null,
+        industry: p.industry || null,
+        
+        // We join arrays with commas so they fit cleanly in one Excel cell
+        skills: p.skills ? p.skills.join(', ') : null,
+        
+        // Full Contact Lists
+        primary_phone: p.mobile_phone || p.phone_numbers?.[0] || null,
+        all_phones: p.phone_numbers ? p.phone_numbers.join(', ') : null,
+        primary_email: p.emails?.[0] || null,
+        work_email: p.work_email || null,
+        all_personal_emails: p.personal_emails ? p.personal_emails.join(', ') : null,
+        
+        // Social Footprint
         linkedin: p.linkedin_url || null,
         facebook: p.facebook_url || null,
+        twitter: p.twitter_url || null,
         instagram: p.instagram_url || null,
+        github: p.github_url || null,
+        
+        // Top Education
+        education:
+          p.education && p.education.length > 0
+            ? `${p.education[0].degrees?.[0] || 'Degree'} at ${p.education[0].school?.name || 'School'}`
+            : null,
       },
       { status: 200 }
     );

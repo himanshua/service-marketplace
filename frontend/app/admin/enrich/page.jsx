@@ -95,27 +95,87 @@ export default function MicroBatchEnricher() {
           const data = await response.json();
           results.push({
             ...user,
-            WhatsApp_Number: data.phones?.[0] || 'Not Found',
-            Personal_Email: data.emails?.[0] || 'Not Found',
+            // DEMOGRAPHICS
+            Match_Name: data.matched_name || 'Not Found',
+            Gender: data.gender || 'Not Found',
+            Birth_Year: data.birth_year || 'Not Found',
+            Location: data.location || 'Not Found',
+
+            // CONTACT INFO
+            Primary_Phone: data.primary_phone || 'Not Found',
+            All_Phones: data.all_phones || 'Not Found',
+            Primary_Email: data.primary_email || 'Not Found',
+            Work_Email: data.work_email || 'Not Found',
+            All_Personal_Emails: data.all_personal_emails || 'Not Found',
+
+            // PROFESSIONAL
+            Job_Title: data.job_title || 'Not Found',
+            Company: data.company || 'Not Found',
+            Company_Website: data.company_website || 'Not Found',
+            Company_Size: data.company_size || 'Not Found',
+            Industry: data.industry || 'Not Found',
+            Skills: data.skills || 'Not Found',
+            Education: data.education || 'Not Found',
+
+            // SOCIALS
             LinkedIn: data.linkedin || 'Not Found',
+            Facebook: data.facebook || 'Not Found',
             Instagram: data.instagram || 'Not Found',
+            Twitter: data.twitter || 'Not Found',
+            GitHub: data.github || 'Not Found',
           });
         } else {
+          // NO MATCH SCENARIO
           results.push({
             ...user,
-            WhatsApp_Number: 'No Match',
-            Personal_Email: 'No Match',
+            Match_Name: 'No Match',
+            Gender: 'No Match',
+            Birth_Year: 'No Match',
+            Location: 'No Match',
+            Primary_Phone: 'No Match',
+            All_Phones: 'No Match',
+            Primary_Email: 'No Match',
+            Work_Email: 'No Match',
+            All_Personal_Emails: 'No Match',
+            Job_Title: 'No Match',
+            Company: 'No Match',
+            Company_Website: 'No Match',
+            Company_Size: 'No Match',
+            Industry: 'No Match',
+            Skills: 'No Match',
+            Education: 'No Match',
             LinkedIn: 'No Match',
+            Facebook: 'No Match',
             Instagram: 'No Match',
+            Twitter: 'No Match',
+            GitHub: 'No Match',
           });
         }
       } catch (error) {
+        // ERROR SCENARIO
         results.push({
           ...user,
-          WhatsApp_Number: 'Error',
-          Personal_Email: 'Error',
+          Match_Name: 'Error',
+          Gender: 'Error',
+          Birth_Year: 'Error',
+          Location: 'Error',
+          Primary_Phone: 'Error',
+          All_Phones: 'Error',
+          Primary_Email: 'Error',
+          Work_Email: 'Error',
+          All_Personal_Emails: 'Error',
+          Job_Title: 'Error',
+          Company: 'Error',
+          Company_Website: 'Error',
+          Company_Size: 'Error',
+          Industry: 'Error',
+          Skills: 'Error',
+          Education: 'Error',
           LinkedIn: 'Error',
+          Facebook: 'Error',
           Instagram: 'Error',
+          Twitter: 'Error',
+          GitHub: 'Error',
         });
       }
 
