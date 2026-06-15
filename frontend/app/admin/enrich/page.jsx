@@ -98,30 +98,16 @@ export default function MicroBatchEnricher() {
         const result = await response.json();
 
         if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-          // Take all results and add them as separate rows
-          result.data.forEach((p, index) => {
+          // Instead of one result per user, create a row for every match
+          result.data.forEach((match, index) => {
             results.push({
               ...user,
               Original_Name: user.customer_name,
-              Match_Name: `${p.full_name} (Match ${index + 1})`,
-              Location: p.location?.name || 'Not Found',
-              LinkedIn: p.linkedin_url || 'Not Found',
+              Match_Name: `${match.full_name || 'Not Found'} (Match ${index + 1})`,
+              Match_Location: match.location?.name || 'Not Found',
+              Match_LinkedIn: match.linkedin_url || 'Not Found',
               Match_Method: result.method,
             });
-          });
-        } else if (result.success && result.data && !Array.isArray(result.data)) {
-          // Enrich API returns a single object, not an array
-          const p = result.data;
-          console.log('DEBUG ENRICH DATA:', p);
-          results.push({
-            ...user,
-            Original_Name: user.customer_name,
-            Match_Name: p.full_name || 'Not Found',
-            WhatsApp_Number: p.phone_numbers?.[0] || 'Not Found',
-            Personal_Email: p.emails?.[0] || 'Not Found',
-            LinkedIn: p.linkedin_url || 'Not Found',
-            Instagram: p.instagram_url || 'Not Found',
-            Match_Method: result.method,
           });
         } else {
           results.push({ ...user, Match_Name: 'No Match' });
@@ -139,15 +125,13 @@ export default function MicroBatchEnricher() {
   };
 
   const downloadResults = () => {
-    const headers = ['customer_id', 'Original_Name', 'Match_Name', 'WhatsApp_Number', 'Personal_Email', 'LinkedIn', 'Instagram', 'Match_Method'];
+    const headers = ['customer_id', 'Original_Name', 'Match_Name', 'Match_Location', 'Match_LinkedIn', 'Match_Method'];
     const exportRows = batchResults.map((row) => ({
       customer_id: row.customer_id ?? '',
       Original_Name: row.Original_Name ?? '',
       Match_Name: row.Match_Name ?? '',
-      WhatsApp_Number: row.WhatsApp_Number ?? '',
-      Personal_Email: row.Personal_Email ?? '',
-      LinkedIn: row.LinkedIn ?? '',
-      Instagram: row.Instagram ?? '',
+      Match_Location: row.Match_Location ?? '',
+      Match_LinkedIn: row.Match_LinkedIn ?? '',
       Match_Method: row.Match_Method ?? '',
     }));
     const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: headers });
