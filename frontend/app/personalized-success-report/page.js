@@ -4,7 +4,7 @@ const PAGE_PATH = "/personalized-success-report";
 const PAGE_TITLE = "Personalized Success Report | AheadTerra";
 const PAGE_DESCRIPTION =
   "Premium personalized success report combining Vedic Astrology, Tarot Reading, and Numerology with fast delivery after payment.";
-const HERO_IMAGE = "/images/1000477339.png";
+const HERO_IMAGE = "/images/file_00000000440c72068b33098cb6128f6d.png";
 
 const paymentCards = [
   {
