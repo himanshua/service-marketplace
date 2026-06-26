@@ -169,7 +169,7 @@ export default function PersonalizedSuccessReportPage() {
         }}
       />
 
-      <style jsx>{`
+      <style>{`
         .success-report-page {
           --navy-950: #070b18;
           --navy-900: #0b142b;
