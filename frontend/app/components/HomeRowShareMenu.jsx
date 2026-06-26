@@ -4,6 +4,14 @@ import { useMemo, useState } from "react";
 import { compressToEncodedURIComponent } from "lz-string";
 
 const SHARE_ORIGIN = "https://aheadterra.com";
+const PLATFORM_ICONS = {
+  WhatsApp: "🟢",
+  Telegram: "✈️",
+  X: "✖️",
+  Facebook: "📘",
+  LinkedIn: "💼",
+  Email: "✉️",
+};
 
 function toAbsoluteImage(imagePath) {
   if (!imagePath || typeof imagePath !== "string") return "";
@@ -110,6 +118,9 @@ export default function HomeRowShareMenu({ rowId, title, targets = [], shareLabe
       <summary style={{ cursor: "pointer", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <span>{shareLabel}</span>
+          <span aria-hidden="true" style={{ color: "#0f766e", fontSize: 11, letterSpacing: 1 }}>
+            🟢✈️✖️
+          </span>
           {shareLabel !== "Share" ? (
             <span style={{ color: "#0f766e", fontSize: 11, fontWeight: 800 }}>video</span>
           ) : null}
@@ -176,7 +187,10 @@ export default function HomeRowShareMenu({ rowId, title, targets = [], shareLabe
               textAlign: "left",
             }}
           >
-            {item.label}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <span aria-hidden="true">{PLATFORM_ICONS[item.label] || "🔗"}</span>
+              <span>{item.label}</span>
+            </span>
           </a>
         ))}
       </div>

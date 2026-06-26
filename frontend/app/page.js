@@ -1,7 +1,6 @@
 import ReadingPromoModal from "./components/ReadingPromoModal";
 import FloatingQuickActions from "./components/FloatingQuickActions";
 import BuildWithUsSection from "./components/BuildWithUsSection";
-import HomeHeroSlider from "./components/HomeHeroSlider";
 import HomeVideoCarousel from "./components/HomeVideoCarousel";
 import LoveStepHeroSlider from "./components/LoveStepHeroSlider";
 import HeroWelcomeChip from "./components/HeroWelcomeChip";
@@ -1084,12 +1083,14 @@ export default async function Home({ searchParams }) {
   ];
 
   const celebrityExampleShareTargets = [
-    { key: "celeb-steffi-andre", label: "Steffi and Andre", image: "/images/wiki/sports_steffi_agassi_wimbledon.jpg", title: "Sports: Steffi and Andre" },
-    { key: "celeb-virat-anushka", label: "Virat and Anushka", image: "/images/wiki/sports_virat_anushka_mumbai.jpg", title: "Sports: Virat and Anushka" },
-    { key: "celeb-priyanka-nick", label: "Priyanka and Nick", image: "/images/wiki/hollywood_priyanka_nick_oscars_2026.png", title: "Hollywood: Priyanka and Nick" },
-    { key: "celeb-vicky-katrina", label: "Vicky and Katrina", image: "/images/wiki/hollywood_vicky_katrina_diwali.jpg", title: "Hollywood: Vicky and Katrina" },
-    { key: "celeb-kamala-doug", label: "Kamala and Doug", image: "/images/wiki/politics_kamala_doug_2024.jpg", title: "Politics: Kamala and Doug" },
-    { key: "celeb-macron-brigitte", label: "Macron and Brigitte", image: "/images/wiki/politics_macron_brigitte_cropped.jpg", title: "Politics: Macron and Brigitte" },
+    {
+      key: "landing-june",
+      slug: "landing-june",
+      label: "Landing June",
+      image: "/images/landingjune.png",
+      title: "AheadTerra Landing June",
+      rowUrl: "https://aheadterra.com/#home-relationship-examples",
+    },
   ];
 
   const youtubeSlideshowShareTargets = [
@@ -1724,7 +1725,17 @@ export default async function Home({ searchParams }) {
                 position: "relative",
               }}
             >
-              <HomeHeroSlider />
+              <img
+                src="/images/landingjune.png"
+                alt="AheadTerra landing June"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  minHeight: 280,
+                  display: "block",
+                  objectFit: "cover",
+                }}
+              />
             </div>
             <figcaption
               className="hero-seller-card"
