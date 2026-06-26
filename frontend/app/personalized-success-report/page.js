@@ -1,0 +1,470 @@
+import Image from "next/image";
+
+const PAGE_PATH = "/personalized-success-report";
+const PAGE_TITLE = "Personalized Success Report | AheadTerra";
+const PAGE_DESCRIPTION =
+  "Premium personalized success report combining Vedic Astrology, Tarot Reading, and Numerology with fast delivery after payment.";
+const HERO_IMAGE = "/images/1000477339.png";
+
+const paymentCards = [
+  {
+    id: "international-payment",
+    badge: "🌍 International Payment",
+    title: "Pay with PayPal ($21 USD)",
+    href: "https://paypal.me/himanshutiwari",
+    helperText: "Secure global payment for clients outside India.",
+    cta: "Pay with PayPal ($21 USD)",
+  },
+  {
+    id: "india-payment",
+    badge: "🇮🇳 India Payment",
+    title: "Pay with Razorpay (₹1800 INR)",
+    href: "https://razorpay.me/@terraenterprises",
+    helperText: "Fast domestic checkout for India-based clients.",
+    cta: "Pay with Razorpay (₹1800 INR)",
+  },
+  {
+    id: "whatsapp",
+    badge: "💬 WhatsApp",
+    title: "Send Payment Screenshot",
+    href: "https://wa.me/919336254564",
+    helperText: "Share your payment proof for instant confirmation.",
+    cta: "Send Payment Screenshot",
+  },
+  {
+    id: "website",
+    badge: "🌐 Website",
+    title: "Visit Aheadterra",
+    href: "https://aheadterra.com",
+    helperText: "Explore services, updates, and astrology resources.",
+    cta: "Visit Aheadterra",
+  },
+];
+
+export const metadata = {
+  title: PAGE_TITLE,
+  description: PAGE_DESCRIPTION,
+  alternates: {
+    canonical: PAGE_PATH,
+  },
+  keywords: [
+    "Personalized Success Report",
+    "Vedic Astrology",
+    "Tarot Reading",
+    "Numerology",
+    "AheadTerra",
+    "Himanshu Tiwari",
+    "astrology consultation",
+  ],
+  openGraph: {
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+    url: PAGE_PATH,
+    type: "website",
+    images: [
+      {
+        url: HERO_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: "Personalized Success Report",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+    images: [HERO_IMAGE],
+  },
+};
+
+export default function PersonalizedSuccessReportPage() {
+  return (
+    <main className="success-report-page">
+      <section className="aurora aurora-top" aria-hidden="true" />
+      <section className="aurora aurora-bottom" aria-hidden="true" />
+
+      <div className="content-shell">
+        <header className="hero glass-card">
+          <div className="hero-copy">
+            <p className="eyebrow">Premium Astrology Guidance</p>
+            <h1>✨ Personalized Success Report ✨</h1>
+            <p className="lead">
+              Receive your personalized report prepared using Vedic Astrology,
+              Tarot Reading, and Numerology. Delivered within hours after
+              payment.
+            </p>
+            <ul className="feature-list" aria-label="Included methods">
+              <li>• Vedic Astrology</li>
+              <li>• Tarot Reading</li>
+              <li>• Numerology</li>
+            </ul>
+          </div>
+
+          <div className="hero-image-wrap">
+            <Image
+              src={HERO_IMAGE}
+              alt="Personalized Success Report Hero"
+              width={960}
+              height={960}
+              priority
+              sizes="(max-width: 768px) 88vw, 38vw"
+              className="hero-image"
+            />
+          </div>
+        </header>
+
+        <section className="cards-section" aria-labelledby="payment-options-title">
+          <h2 id="payment-options-title">Choose Your Payment or Contact Option</h2>
+          <div className="cards-grid">
+            {paymentCards.map((card) => (
+              <a
+                key={card.id}
+                href={card.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="payment-card glass-card"
+                aria-label={card.title}
+              >
+                <p className="card-badge">{card.badge}</p>
+                <h3>{card.title}</h3>
+                <p className="card-text">{card.helperText}</p>
+                <span className="cta">{card.cta}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <footer className="page-footer">Himanshu Tiwari</footer>
+      </div>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Service",
+            name: "Personalized Success Report",
+            provider: {
+              "@type": "Person",
+              name: "Himanshu Tiwari",
+            },
+            serviceType: "Astrology and Numerology Report",
+            areaServed: "Worldwide",
+            offers: [
+              {
+                "@type": "Offer",
+                price: "21",
+                priceCurrency: "USD",
+                url: "https://paypal.me/himanshutiwari",
+              },
+              {
+                "@type": "Offer",
+                price: "1800",
+                priceCurrency: "INR",
+                url: "https://razorpay.me/@terraenterprises",
+              },
+            ],
+          }),
+        }}
+      />
+
+      <style jsx>{`
+        .success-report-page {
+          --navy-950: #070b18;
+          --navy-900: #0b142b;
+          --navy-800: #10203f;
+          --gold-500: #d6aa46;
+          --gold-400: #efcf82;
+          --gold-300: #ffe8b2;
+          --text-main: #f2f4f9;
+          --text-soft: #bcc6df;
+          --glass-border: rgba(255, 232, 178, 0.22);
+
+          position: relative;
+          overflow: hidden;
+          min-height: 100dvh;
+          background:
+            radial-gradient(circle at 14% 10%, rgba(214, 170, 70, 0.22), transparent 48%),
+            radial-gradient(circle at 82% 0%, rgba(57, 96, 180, 0.26), transparent 45%),
+            linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 52%, #050914 100%);
+          color: var(--text-main);
+          padding: 1rem 0.9rem 2.6rem;
+        }
+
+        .aurora {
+          position: absolute;
+          pointer-events: none;
+          filter: blur(36px);
+          opacity: 0.35;
+          border-radius: 999px;
+        }
+
+        .aurora-top {
+          width: 210px;
+          height: 210px;
+          background: linear-gradient(120deg, rgba(239, 207, 130, 0.85), rgba(130, 178, 255, 0.2));
+          top: -48px;
+          right: -66px;
+          animation: drift 10s ease-in-out infinite;
+        }
+
+        .aurora-bottom {
+          width: 240px;
+          height: 240px;
+          background: linear-gradient(120deg, rgba(77, 137, 255, 0.35), rgba(255, 232, 178, 0.55));
+          bottom: -80px;
+          left: -70px;
+          animation: drift 12s ease-in-out infinite reverse;
+        }
+
+        .content-shell {
+          width: min(1120px, 100%);
+          margin: 0 auto;
+          position: relative;
+          z-index: 1;
+        }
+
+        .glass-card {
+          border: 1px solid var(--glass-border);
+          background: linear-gradient(
+            135deg,
+            rgba(22, 35, 67, 0.76),
+            rgba(15, 25, 46, 0.58)
+          );
+          backdrop-filter: blur(14px);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.08),
+            0 24px 44px rgba(0, 0, 0, 0.34);
+          border-radius: 22px;
+        }
+
+        .hero {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 1.25rem;
+          padding: 1rem;
+          animation: revealUp 0.7s ease-out both;
+        }
+
+        .hero-copy h1 {
+          margin: 0;
+          font-size: clamp(1.75rem, 7vw, 3rem);
+          line-height: 1.14;
+          letter-spacing: 0.01em;
+          color: #fff8e2;
+          text-shadow: 0 0 22px rgba(214, 170, 70, 0.24);
+        }
+
+        .eyebrow {
+          margin: 0 0 0.8rem;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          font-size: 0.74rem;
+          color: var(--gold-400);
+          font-weight: 700;
+        }
+
+        .lead {
+          margin: 0.9rem 0 0;
+          color: var(--text-soft);
+          line-height: 1.7;
+          font-size: 1rem;
+          max-width: 60ch;
+        }
+
+        .feature-list {
+          margin: 1rem 0 0;
+          padding: 0;
+          list-style: none;
+          display: grid;
+          gap: 0.45rem;
+          color: var(--gold-300);
+          font-weight: 600;
+        }
+
+        .hero-image-wrap {
+          position: relative;
+          border-radius: 18px;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          min-height: 280px;
+          animation: revealUp 0.9s ease-out both;
+        }
+
+        .hero-image {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          transform: scale(1.03);
+          transition: transform 0.7s ease;
+        }
+
+        .hero-image-wrap:hover .hero-image,
+        .hero-image-wrap:focus-within .hero-image {
+          transform: scale(1.08);
+        }
+
+        .cards-section {
+          margin-top: 1.25rem;
+          animation: revealUp 1.05s ease-out both;
+        }
+
+        .cards-section h2 {
+          margin: 0 0 0.8rem;
+          font-size: clamp(1.16rem, 4.8vw, 1.75rem);
+          color: #fdf3d3;
+          letter-spacing: 0.02em;
+        }
+
+        .cards-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 0.9rem;
+        }
+
+        .payment-card {
+          text-decoration: none;
+          color: var(--text-main);
+          border-radius: 18px;
+          padding: 1rem;
+          transition: transform 0.26s ease, box-shadow 0.26s ease, border-color 0.26s ease;
+        }
+
+        .payment-card:hover,
+        .payment-card:focus-visible {
+          transform: translateY(-3px);
+          border-color: rgba(255, 232, 178, 0.56);
+          box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.1),
+            0 26px 42px rgba(0, 0, 0, 0.4),
+            0 0 0 1px rgba(239, 207, 130, 0.28);
+          outline: none;
+        }
+
+        .card-badge {
+          margin: 0;
+          color: var(--gold-400);
+          font-weight: 700;
+          letter-spacing: 0.03em;
+          font-size: 0.9rem;
+        }
+
+        .payment-card h3 {
+          margin: 0.42rem 0 0;
+          color: #fff;
+          font-size: 1.15rem;
+          line-height: 1.3;
+        }
+
+        .card-text {
+          margin: 0.48rem 0 0;
+          color: var(--text-soft);
+          font-size: 0.96rem;
+          line-height: 1.58;
+        }
+
+        .cta {
+          margin-top: 0.85rem;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          min-height: 2.65rem;
+          border-radius: 12px;
+          border: 1px solid rgba(255, 232, 178, 0.62);
+          background: linear-gradient(180deg, rgba(239, 207, 130, 0.28), rgba(214, 170, 70, 0.2));
+          color: #fff6dc;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+        }
+
+        .page-footer {
+          margin-top: 1.4rem;
+          text-align: center;
+          color: var(--gold-400);
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          font-size: 0.78rem;
+          opacity: 0.95;
+          animation: revealUp 1.2s ease-out both;
+        }
+
+        @media (min-width: 768px) {
+          .success-report-page {
+            padding: 1.45rem 1.15rem 3rem;
+          }
+
+          .hero {
+            grid-template-columns: 1.08fr 0.92fr;
+            align-items: center;
+            gap: 1.15rem;
+            padding: 1.3rem;
+          }
+
+          .hero-image-wrap {
+            min-height: 360px;
+          }
+
+          .cards-section {
+            margin-top: 1.55rem;
+          }
+
+          .cards-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+          }
+        }
+
+        @media (min-width: 1100px) {
+          .hero {
+            padding: 1.55rem;
+            gap: 1.5rem;
+          }
+
+          .payment-card {
+            padding: 1.1rem;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .aurora,
+          .hero,
+          .hero-image-wrap,
+          .cards-section,
+          .page-footer {
+            animation: none !important;
+          }
+
+          .payment-card,
+          .hero-image {
+            transition: none !important;
+          }
+        }
+
+        @keyframes drift {
+          0%,
+          100% {
+            transform: translate3d(0, 0, 0);
+          }
+          50% {
+            transform: translate3d(14px, -12px, 0);
+          }
+        }
+
+        @keyframes revealUp {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+    </main>
+  );
+}
