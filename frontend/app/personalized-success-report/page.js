@@ -1,10 +1,52 @@
 import Image from "next/image";
 
 const PAGE_PATH = "/personalized-success-report";
+const PAGE_URL = "https://aheadterra.com/personalized-success-report";
 const PAGE_TITLE = "Personalized Success Report | AheadTerra";
 const PAGE_DESCRIPTION =
   "Premium personalized success report combining Vedic Astrology, Tarot Reading, and Numerology with fast delivery after payment.";
 const HERO_IMAGE = "/images/landingjune.png";
+const ENCODED_PAGE_URL = encodeURIComponent(PAGE_URL);
+const ENCODED_PAGE_TITLE = encodeURIComponent(PAGE_TITLE);
+
+const shareTargets = [
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    icon: "🟢",
+    href: `https://wa.me/?text=${ENCODED_PAGE_TITLE}%20${ENCODED_PAGE_URL}`,
+  },
+  {
+    id: "telegram",
+    label: "Telegram",
+    icon: "✈️",
+    href: `https://t.me/share/url?url=${ENCODED_PAGE_URL}&text=${ENCODED_PAGE_TITLE}`,
+  },
+  {
+    id: "x",
+    label: "X",
+    icon: "✖️",
+    href: `https://twitter.com/intent/tweet?url=${ENCODED_PAGE_URL}&text=${ENCODED_PAGE_TITLE}`,
+  },
+  {
+    id: "facebook",
+    label: "Facebook",
+    icon: "📘",
+    href: `https://www.facebook.com/sharer/sharer.php?u=${ENCODED_PAGE_URL}`,
+  },
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    icon: "💼",
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${ENCODED_PAGE_URL}`,
+  },
+  {
+    id: "email",
+    label: "Email",
+    icon: "✉️",
+    href: `mailto:?subject=${ENCODED_PAGE_TITLE}&body=${ENCODED_PAGE_URL}`,
+  },
+];
 
 const paymentCards = [
   {
@@ -130,6 +172,26 @@ export default function PersonalizedSuccessReportPage() {
                 <h3>{card.title}</h3>
                 <p className="card-text">{card.helperText}</p>
                 <span className="cta">{card.cta}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section className="share-section glass-card" aria-labelledby="share-page-title">
+          <h2 id="share-page-title">Share This Page</h2>
+          <p className="share-copy">Send this report page to friends and family in one tap.</p>
+          <div className="share-grid">
+            {shareTargets.map((target) => (
+              <a
+                key={target.id}
+                href={target.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="share-link"
+                aria-label={`Share on ${target.label}`}
+              >
+                <span aria-hidden="true">{target.icon}</span>
+                <span>{target.label}</span>
               </a>
             ))}
           </div>
@@ -311,6 +373,54 @@ export default function PersonalizedSuccessReportPage() {
           animation: revealUp 1.05s ease-out both;
         }
 
+        .share-section {
+          margin-top: 1.1rem;
+          padding: 1rem;
+          animation: revealUp 1.12s ease-out both;
+        }
+
+        .share-section h2 {
+          margin: 0;
+          font-size: clamp(1.05rem, 4.5vw, 1.4rem);
+          color: #fdf3d3;
+        }
+
+        .share-copy {
+          margin: 0.45rem 0 0;
+          color: var(--text-soft);
+          font-size: 0.95rem;
+        }
+
+        .share-grid {
+          margin-top: 0.85rem;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.6rem;
+        }
+
+        .share-link {
+          text-decoration: none;
+          color: #fff6dc;
+          min-height: 2.4rem;
+          border-radius: 12px;
+          border: 1px solid rgba(255, 232, 178, 0.5);
+          background: linear-gradient(180deg, rgba(239, 207, 130, 0.22), rgba(77, 137, 255, 0.16));
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.42rem;
+          font-weight: 700;
+          font-size: 0.92rem;
+          transition: transform 0.22s ease, border-color 0.22s ease;
+        }
+
+        .share-link:hover,
+        .share-link:focus-visible {
+          transform: translateY(-2px);
+          border-color: rgba(255, 232, 178, 0.72);
+          outline: none;
+        }
+
         .cards-section h2 {
           margin: 0 0 0.8rem;
           font-size: clamp(1.16rem, 4.8vw, 1.75rem);
@@ -412,9 +522,18 @@ export default function PersonalizedSuccessReportPage() {
             margin-top: 1.55rem;
           }
 
+          .share-section {
+            margin-top: 1.2rem;
+            padding: 1.1rem;
+          }
+
           .cards-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 1rem;
+          }
+
+          .share-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
 
