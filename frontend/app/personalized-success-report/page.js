@@ -508,9 +508,9 @@ export default function PersonalizedSuccessReportPage() {
 
         .hero-hotspot-whatsapp {
           left: 3.8%;
-          top: 82.0%;
-          width: 60.5%;
-          height: 5.4%;
+          top: 64.7%;
+          width: 67.0%;
+          height: 7.1%;
         }
 
         .hero-hotspot-website {
@@ -686,9 +686,9 @@ export default function PersonalizedSuccessReportPage() {
 
           .hero-hotspot-whatsapp {
             left: 4.0%;
-            top: 81.5%;
-            width: 61.0%;
-            height: 5.7%;
+            top: 64.2%;
+            width: 67.5%;
+            height: 7.4%;
           }
 
           .hero-hotspot-website {
