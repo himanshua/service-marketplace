@@ -366,9 +366,6 @@ export default function PersonalizedSuccessReportPage() {
 
         .hero-image-wrap {
           position: relative;
-          display: flex;
-          justify-content: flex-end;
-          align-items: center;
           border-radius: 18px;
           overflow: hidden;
           border: 1px solid rgba(255, 255, 255, 0.2);
@@ -379,7 +376,7 @@ export default function PersonalizedSuccessReportPage() {
           width: 100%;
           height: auto;
           object-fit: contain;
-          object-position: right center;
+          object-position: center;
           display: block;
           transform: none;
           transition: transform 0.7s ease;
@@ -522,13 +519,12 @@ export default function PersonalizedSuccessReportPage() {
         @media (max-width: 767px) {
           .hero-image-wrap {
             width: 100%;
-            aspect-ratio: 4 / 5;
           }
 
           .hero-image {
             height: auto;
             object-fit: contain;
-            object-position: right center;
+            object-position: center;
             transform: none;
           }
         }
@@ -543,10 +539,6 @@ export default function PersonalizedSuccessReportPage() {
             align-items: center;
             gap: 1.15rem;
             padding: 1.3rem;
-          }
-
-          .hero-image-wrap {
-            aspect-ratio: 4 / 5;
           }
 
           .cards-section {
