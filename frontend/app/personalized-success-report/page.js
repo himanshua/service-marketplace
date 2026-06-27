@@ -451,9 +451,9 @@ export default function PersonalizedSuccessReportPage() {
         .hero-strip-replacement {
           position: absolute;
           left: 3.8%;
-          top: 63.2%;
+          top: 64.5%;
           width: 63.5%;
-          height: 9.8%;
+          height: 5.4%;
           z-index: 5;
           display: flex;
           align-items: center;
@@ -666,9 +666,9 @@ export default function PersonalizedSuccessReportPage() {
 
           .hero-strip-replacement {
             left: 4.0%;
-            top: 62.8%;
+            top: 64.1%;
             width: 64.0%;
-            height: 10.2%;
+            height: 5.7%;
             font-size: 9px;
             padding: 0 0.5rem;
           }
