@@ -197,6 +197,9 @@ export default function PersonalizedSuccessReportPage() {
                 aria-label="Open WhatsApp to send hello or screenshot"
                 className="hero-hotspot hero-hotspot-whatsapp"
               />
+              <span className="hero-strip-replacement" aria-hidden="true">
+                Say "Hello" or send proof.
+              </span>
               <a
                 href="https://aheadterra.com/"
                 target="_blank"
@@ -445,6 +448,29 @@ export default function PersonalizedSuccessReportPage() {
           outline-offset: 2px;
         }
 
+        .hero-strip-replacement {
+          position: absolute;
+          left: 3.9%;
+          top: 64.8%;
+          width: 67.2%;
+          min-height: 5.9%;
+          z-index: 2;
+          display: grid;
+          place-items: center;
+          padding: 0.26rem 0.45rem;
+          border-radius: 10px;
+          border: 1px solid rgba(214, 170, 70, 0.62);
+          background: linear-gradient(180deg, rgba(7, 11, 24, 0.96), rgba(7, 11, 24, 0.9));
+          color: #efcf82;
+          font-size: clamp(8px, 1.15vw, 11px);
+          font-weight: 800;
+          text-align: center;
+          line-height: 1.15;
+          letter-spacing: 0.01em;
+          pointer-events: none;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+        }
+
         .hero-mobile-hint {
           position: absolute;
           left: 12px;
@@ -634,6 +660,15 @@ export default function PersonalizedSuccessReportPage() {
 
           .hero-image-frame {
             width: 100%;
+          }
+
+          .hero-strip-replacement {
+            left: 4.1%;
+            top: 64.4%;
+            width: 67.8%;
+            min-height: 6.1%;
+            font-size: 8.3px;
+            padding: 0.22rem 0.38rem;
           }
 
           .hero-hotspot-paypal {
