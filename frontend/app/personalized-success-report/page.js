@@ -457,17 +457,17 @@ export default function PersonalizedSuccessReportPage() {
         .hero-whatsapp-chip {
           position: absolute;
           left: 4.2%;
-          top: 67.4%;
+          top: 63.2%;
           z-index: 4;
           display: inline-flex;
           align-items: center;
-          padding: 7px 10px;
+          padding: 5px 8px;
           border-radius: 999px;
           text-decoration: none;
           background: rgba(15, 23, 42, 0.86);
           color: #ffffff;
           border: 1px solid rgba(52, 211, 153, 0.6);
-          font-size: 11px;
+          font-size: 10px;
           font-weight: 700;
           line-height: 1.2;
           box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
@@ -661,9 +661,9 @@ export default function PersonalizedSuccessReportPage() {
 
           .hero-whatsapp-chip {
             left: 4.5%;
-            top: 66.9%;
-            font-size: 10.5px;
-            padding: 7px 9px;
+            top: 62.8%;
+            font-size: 9.5px;
+            padding: 5px 7px;
           }
 
           .hero-image-frame {
