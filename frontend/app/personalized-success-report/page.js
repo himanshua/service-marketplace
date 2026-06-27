@@ -163,15 +163,38 @@ export default function PersonalizedSuccessReportPage() {
           </div>
 
           <div className="hero-image-wrap">
-            <Image
-              src={HERO_IMAGE}
-              alt="Personalized Success Report Hero"
-              width={960}
-              height={960}
-              priority
-              sizes="(max-width: 768px) 88vw, 38vw"
-              className="hero-image"
-            />
+            <div className="hero-image-frame">
+              <Image
+                src={HERO_IMAGE}
+                alt="Personalized Success Report Hero"
+                width={960}
+                height={960}
+                priority
+                sizes="(max-width: 768px) 88vw, 38vw"
+                className="hero-image"
+              />
+              <a
+                href="https://paypal.me/himanshutiwari"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open PayPal payment link"
+                className="hero-hotspot hero-hotspot-paypal"
+              />
+              <a
+                href="https://razorpay.me/@terraenterprises"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open Razorpay payment link"
+                className="hero-hotspot hero-hotspot-razorpay"
+              />
+              <a
+                href="https://wa.me/919336254564"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open WhatsApp contact link"
+                className="hero-hotspot hero-hotspot-whatsapp"
+              />
+            </div>
           </div>
         </header>
 
@@ -376,6 +399,12 @@ export default function PersonalizedSuccessReportPage() {
           animation: revealUp 0.9s ease-out both;
         }
 
+        .hero-image-frame {
+          position: relative;
+          width: 100%;
+          height: 100%;
+        }
+
         .hero-image {
           width: 100%;
           max-width: 100%;
@@ -386,6 +415,40 @@ export default function PersonalizedSuccessReportPage() {
           margin-inline: auto;
           transform: none;
           transition: transform 0.7s ease;
+        }
+
+        .hero-hotspot {
+          position: absolute;
+          z-index: 2;
+          display: block;
+          border-radius: 14px;
+          background: transparent;
+        }
+
+        .hero-hotspot:focus-visible {
+          outline: 3px solid rgba(59, 130, 246, 0.95);
+          outline-offset: 2px;
+        }
+
+        .hero-hotspot-paypal {
+          left: 4.5%;
+          top: 31.8%;
+          width: 59.5%;
+          height: 9.2%;
+        }
+
+        .hero-hotspot-razorpay {
+          left: 4.5%;
+          top: 58.6%;
+          width: 59.5%;
+          height: 9.2%;
+        }
+
+        .hero-hotspot-whatsapp {
+          left: 4.5%;
+          top: 83.6%;
+          width: 63%;
+          height: 5.9%;
         }
 
         .cards-section {
@@ -523,6 +586,31 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         @media (max-width: 767px) {
+          .hero-image-frame {
+            width: 100%;
+          }
+
+          .hero-hotspot-paypal {
+            left: 4.8%;
+            top: 31.4%;
+            width: 60%;
+            height: 9.4%;
+          }
+
+          .hero-hotspot-razorpay {
+            left: 4.8%;
+            top: 58.2%;
+            width: 60%;
+            height: 9.4%;
+          }
+
+          .hero-hotspot-whatsapp {
+            left: 4.8%;
+            top: 83.3%;
+            width: 63%;
+            height: 6.1%;
+          }
+
           .hero-image-wrap {
             width: 100%;
             margin-inline: auto;
