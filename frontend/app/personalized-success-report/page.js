@@ -458,18 +458,19 @@ export default function PersonalizedSuccessReportPage() {
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0 0.5rem;
+          gap: 0.38rem;
+          padding: 0 0.7rem;
           border-radius: 10px;
-          border: 1px solid rgba(214, 170, 70, 0.75);
-          background: #060b19;
-          color: #efcf82;
-          font-size: clamp(9px, 1.2vw, 12px);
-          font-weight: 800;
+          border: 1.5px solid rgba(52, 130, 255, 0.55);
+          background: linear-gradient(135deg, #0a2a5e 0%, #163880 50%, #0a2a5e 100%);
+          color: #ffffff;
+          font-size: clamp(9px, 1.2vw, 12.5px);
+          font-weight: 700;
           text-align: center;
           line-height: 1.2;
           letter-spacing: 0.01em;
           pointer-events: none;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+          box-shadow: 0 2px 8px rgba(0, 80, 200, 0.35);
         }
 
         .hero-mobile-hint {
@@ -668,8 +669,8 @@ export default function PersonalizedSuccessReportPage() {
             top: 62.8%;
             width: 64.0%;
             height: 9.2%;
-            font-size: 8.8px;
-            padding: 0;
+            font-size: 9px;
+            padding: 0 0.5rem;
           }
 
           .hero-hotspot-paypal {
