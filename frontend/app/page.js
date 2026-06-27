@@ -1909,25 +1909,26 @@ export default async function Home({ searchParams }) {
 
         .home-success-report-strip-replacement {
           position: absolute;
-          left: 3.9%;
-          top: 64.8%;
-          width: 67.2%;
-          min-height: 5.9%;
+          left: 3.0%;
+          top: 63.2%;
+          width: 75.0%;
+          height: 8.8%;
           z-index: 2;
-          display: grid;
-          place-items: center;
-          padding: 0.26rem 0.45rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0 0.5rem;
           border-radius: 10px;
-          border: 1px solid rgba(214, 170, 70, 0.62);
-          background: linear-gradient(180deg, rgba(7, 11, 24, 0.96), rgba(7, 11, 24, 0.9));
+          border: 1px solid rgba(214, 170, 70, 0.75);
+          background: #060b19;
           color: #efcf82;
-          font-size: clamp(8px, 1.15vw, 11px);
+          font-size: clamp(9px, 1.2vw, 12px);
           font-weight: 800;
           text-align: center;
-          line-height: 1.15;
+          line-height: 1.2;
           letter-spacing: 0.01em;
           pointer-events: none;
-          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
         }
 
         .home-success-report-hotspot-paypal {
@@ -2004,12 +2005,12 @@ export default async function Home({ searchParams }) {
           }
 
           .home-success-report-strip-replacement {
-            left: 4.1%;
-            top: 64.4%;
-            width: 67.8%;
-            min-height: 6.1%;
-            font-size: 8.3px;
-            padding: 0.22rem 0.38rem;
+            left: 3.2%;
+            top: 62.8%;
+            width: 75.5%;
+            height: 9.2%;
+            font-size: 8.8px;
+            padding: 0;
           }
 
           .home-success-report-hotspot-paypal {
