@@ -1767,6 +1767,15 @@ export default async function Home({ searchParams }) {
                   className="home-success-report-hotspot home-success-report-hotspot-whatsapp"
                 />
                 <a
+                  href="https://wa.me/919336254564?text=Send%20Hello%20or%20Screenshot%20to%20Start"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="WhatsApp: Send Hello or Screenshot to Start"
+                  className="home-success-report-whatsapp-chip"
+                >
+                  WhatsApp: Send Hello or Screenshot to Start
+                </a>
+                <a
                   href="https://aheadterra.com/"
                   target="_blank"
                   rel="noreferrer"
@@ -1904,6 +1913,26 @@ export default async function Home({ searchParams }) {
           outline-offset: 2px;
         }
 
+        .home-success-report-whatsapp-chip {
+          position: absolute;
+          left: 4.2%;
+          top: 75.8%;
+          z-index: 4;
+          display: inline-flex;
+          align-items: center;
+          padding: 7px 10px;
+          border-radius: 999px;
+          text-decoration: none;
+          background: rgba(15, 23, 42, 0.86);
+          color: #ffffff;
+          border: 1px solid rgba(52, 211, 153, 0.6);
+          font-size: 11px;
+          font-weight: 700;
+          line-height: 1.2;
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+          backdrop-filter: blur(8px);
+        }
+
         .home-success-report-hotspot-paypal {
           left: 4.0%;
           top: 36.2%;
@@ -2002,6 +2031,13 @@ export default async function Home({ searchParams }) {
             top: 88.4%;
             width: 70.0%;
             height: 7.1%;
+          }
+
+          .home-success-report-whatsapp-chip {
+            left: 4.5%;
+            top: 75.2%;
+            font-size: 10.5px;
+            padding: 7px 9px;
           }
         }
       `}</style>
