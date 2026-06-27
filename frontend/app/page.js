@@ -1912,7 +1912,7 @@ export default async function Home({ searchParams }) {
           left: 3.8%;
           top: 63.2%;
           width: 63.5%;
-          height: 8.8%;
+          height: 9.8%;
           z-index: 2;
           display: flex;
           align-items: center;
@@ -2009,7 +2009,7 @@ export default async function Home({ searchParams }) {
             left: 4.0%;
             top: 62.8%;
             width: 64.0%;
-            height: 9.2%;
+            height: 10.2%;
             font-size: 9px;
             padding: 0 0.5rem;
           }
