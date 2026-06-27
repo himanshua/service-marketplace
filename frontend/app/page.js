@@ -1935,30 +1935,30 @@ export default async function Home({ searchParams }) {
 
         .home-success-report-hotspot-paypal {
           left: 4.0%;
-          top: 36.2%;
-          width: 68.0%;
-          height: 12.2%;
+          top: 37.4%;
+          width: 63.5%;
+          height: 9.8%;
         }
 
         .home-success-report-hotspot-razorpay {
           left: 4.0%;
-          top: 53.4%;
-          width: 68.0%;
-          height: 12.2%;
+          top: 54.7%;
+          width: 63.5%;
+          height: 9.8%;
         }
 
         .home-success-report-hotspot-whatsapp {
           left: 4.0%;
-          top: 80.6%;
-          width: 69.0%;
-          height: 7.8%;
+          top: 81.6%;
+          width: 64.5%;
+          height: 6.2%;
         }
 
         .home-success-report-hotspot-website {
           left: 4.0%;
-          top: 88.6%;
-          width: 69.0%;
-          height: 6.9%;
+          top: 89.2%;
+          width: 64.5%;
+          height: 5.8%;
         }
 
         .home-success-report-overlay {
@@ -2007,30 +2007,30 @@ export default async function Home({ searchParams }) {
 
           .home-success-report-hotspot-paypal {
             left: 4.0%;
-            top: 35.8%;
-            width: 69.0%;
-            height: 12.8%;
+            top: 37.0%;
+            width: 64.0%;
+            height: 10.2%;
           }
 
           .home-success-report-hotspot-razorpay {
             left: 4.0%;
-            top: 53.0%;
-            width: 69.0%;
-            height: 12.8%;
+            top: 54.3%;
+            width: 64.0%;
+            height: 10.2%;
           }
 
           .home-success-report-hotspot-whatsapp {
             left: 4.0%;
-            top: 80.1%;
-            width: 70.0%;
-            height: 8.0%;
+            top: 81.1%;
+            width: 65.0%;
+            height: 6.5%;
           }
 
           .home-success-report-hotspot-website {
             left: 4.0%;
-            top: 88.4%;
-            width: 70.0%;
-            height: 7.1%;
+            top: 89.0%;
+            width: 65.0%;
+            height: 6.0%;
           }
 
           .home-success-report-whatsapp-chip {
