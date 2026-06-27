@@ -194,6 +194,13 @@ export default function PersonalizedSuccessReportPage() {
                 aria-label="Open WhatsApp contact link"
                 className="hero-hotspot hero-hotspot-whatsapp"
               />
+              <a
+                href="https://aheadterra.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open Aheadterra website link"
+                className="hero-hotspot hero-hotspot-website"
+              />
               <span className="hero-mobile-hint" aria-hidden="true">
                 Tap the highlighted areas to open payment or WhatsApp links.
               </span>
@@ -452,24 +459,31 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         .hero-hotspot-paypal {
-          left: 4.5%;
-          top: 31.8%;
-          width: 59.5%;
-          height: 9.2%;
+          left: 4.2%;
+          top: 31.2%;
+          width: 61.5%;
+          height: 10.4%;
         }
 
         .hero-hotspot-razorpay {
-          left: 4.5%;
-          top: 58.6%;
-          width: 59.5%;
-          height: 9.2%;
+          left: 4.2%;
+          top: 57.8%;
+          width: 61.5%;
+          height: 10.4%;
         }
 
         .hero-hotspot-whatsapp {
-          left: 4.5%;
-          top: 83.6%;
-          width: 63%;
-          height: 5.9%;
+          left: 4.2%;
+          top: 82.8%;
+          width: 58%;
+          height: 6.8%;
+        }
+
+        .hero-hotspot-website {
+          left: 4.2%;
+          top: 88.2%;
+          width: 58%;
+          height: 6.5%;
         }
 
         .cards-section {
@@ -617,23 +631,30 @@ export default function PersonalizedSuccessReportPage() {
 
           .hero-hotspot-paypal {
             left: 4.8%;
-            top: 31.4%;
-            width: 60%;
-            height: 9.4%;
+            top: 31.0%;
+            width: 64.5%;
+            height: 10.6%;
           }
 
           .hero-hotspot-razorpay {
             left: 4.8%;
-            top: 58.2%;
-            width: 60%;
-            height: 9.4%;
+            top: 57.6%;
+            width: 64.5%;
+            height: 10.6%;
           }
 
           .hero-hotspot-whatsapp {
             left: 4.8%;
-            top: 83.3%;
-            width: 63%;
-            height: 6.1%;
+            top: 82.5%;
+            width: 60%;
+            height: 7%;
+          }
+
+          .hero-hotspot-website {
+            left: 4.8%;
+            top: 88.0%;
+            width: 60%;
+            height: 6.7%;
           }
 
           .hero-image-wrap {
