@@ -1741,6 +1741,11 @@ export default async function Home({ searchParams }) {
                   }}
                 />
                 <a
+                  href="/personalized-success-report"
+                  aria-label="Open Personalized Success Report"
+                  className="home-success-report-fallback"
+                />
+                <a
                   href="https://paypal.me/himanshutiwari"
                   target="_blank"
                   rel="noreferrer"
@@ -1760,6 +1765,13 @@ export default async function Home({ searchParams }) {
                   rel="noreferrer"
                   aria-label="Open WhatsApp contact link"
                   className="home-success-report-hotspot home-success-report-hotspot-whatsapp"
+                />
+                <a
+                  href="https://aheadterra.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open Aheadterra website link"
+                  className="home-success-report-hotspot home-success-report-hotspot-website"
                 />
                 <span className="home-success-report-overlay" aria-hidden="true">
                   <span className="home-success-report-overlay-pill">Open Personalized Success Report</span>
@@ -1870,12 +1882,21 @@ export default async function Home({ searchParams }) {
           isolation: isolate;
         }
 
+        .home-success-report-fallback {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          display: block;
+        }
+
         .home-success-report-hotspot {
           position: absolute;
           display: block;
-          z-index: 2;
+          z-index: 3;
           border-radius: 14px;
           background: transparent;
+          cursor: pointer;
+          touch-action: manipulation;
         }
 
         .home-success-report-hotspot:focus-visible {
@@ -1884,35 +1905,44 @@ export default async function Home({ searchParams }) {
         }
 
         .home-success-report-hotspot-paypal {
-          left: 5.5%;
-          top: 31.5%;
-          width: 63%;
-          height: 9.2%;
+          left: 4.0%;
+          top: 36.2%;
+          width: 68.0%;
+          height: 12.2%;
         }
 
         .home-success-report-hotspot-razorpay {
-          left: 5.5%;
-          top: 58.3%;
-          width: 63%;
-          height: 9.2%;
+          left: 4.0%;
+          top: 53.4%;
+          width: 68.0%;
+          height: 12.2%;
         }
 
         .home-success-report-hotspot-whatsapp {
-          left: 5.5%;
-          top: 83.4%;
-          width: 66%;
-          height: 5.8%;
+          left: 4.0%;
+          top: 80.6%;
+          width: 69.0%;
+          height: 7.8%;
+        }
+
+        .home-success-report-hotspot-website {
+          left: 4.0%;
+          top: 88.6%;
+          width: 69.0%;
+          height: 6.9%;
         }
 
         .home-success-report-overlay {
           position: absolute;
           inset: 0;
+          z-index: 2;
           display: grid;
           place-items: end start;
           padding: 14px;
           background: linear-gradient(180deg, rgba(2, 6, 23, 0.02) 0%, rgba(2, 6, 23, 0.18) 100%);
           opacity: 0;
           transition: opacity 180ms ease;
+          pointer-events: none;
         }
 
         .home-success-report-overlay-pill {
@@ -1947,24 +1977,31 @@ export default async function Home({ searchParams }) {
           }
 
           .home-success-report-hotspot-paypal {
-            left: 5.5%;
-            top: 31.2%;
-            width: 63.5%;
-            height: 9.5%;
+            left: 4.0%;
+            top: 35.8%;
+            width: 69.0%;
+            height: 12.8%;
           }
 
           .home-success-report-hotspot-razorpay {
-            left: 5.5%;
-            top: 58.0%;
-            width: 63.5%;
-            height: 9.5%;
+            left: 4.0%;
+            top: 53.0%;
+            width: 69.0%;
+            height: 12.8%;
           }
 
           .home-success-report-hotspot-whatsapp {
-            left: 5.5%;
-            top: 83.1%;
-            width: 66.5%;
-            height: 6.1%;
+            left: 4.0%;
+            top: 80.1%;
+            width: 70.0%;
+            height: 8.0%;
+          }
+
+          .home-success-report-hotspot-website {
+            left: 4.0%;
+            top: 88.4%;
+            width: 70.0%;
+            height: 7.1%;
           }
         }
       `}</style>

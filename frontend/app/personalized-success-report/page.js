@@ -68,10 +68,10 @@ const paymentCards = [
   {
     id: "whatsapp",
     badge: "💬 WhatsApp",
-    title: "Send Payment Screenshot",
+    title: "Send Hello or Screenshot to Start",
     href: "https://wa.me/919336254564",
-    helperText: "Share your payment proof for instant confirmation.",
-    cta: "Send Payment Screenshot",
+    helperText: "Send a hello message or payment screenshot for instant confirmation.",
+    cta: "Send Hello or Screenshot",
   },
   {
     id: "website",
