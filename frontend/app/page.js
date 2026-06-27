@@ -1715,6 +1715,7 @@ export default async function Home({ searchParams }) {
               />
             </div>
             <div
+              className="home-success-report-card"
               style={{
                 borderRadius: 16,
                 overflow: "hidden",
@@ -1728,6 +1729,7 @@ export default async function Home({ searchParams }) {
               <a
                 href="/personalized-success-report"
                 aria-label="Open Personalized Success Report"
+                className="home-success-report-link"
                 style={{
                   display: "block",
                   width: "100%",
@@ -1739,6 +1741,7 @@ export default async function Home({ searchParams }) {
                 <img
                   src="/images/landingjune.png"
                   alt="AheadTerra landing June"
+                  className="home-success-report-image"
                   style={{
                     width: "100%",
                     height: "100%",
@@ -1748,6 +1751,9 @@ export default async function Home({ searchParams }) {
                     cursor: "pointer",
                   }}
                 />
+                <span className="home-success-report-overlay" aria-hidden="true">
+                  <span className="home-success-report-overlay-pill">Open Personalized Success Report</span>
+                </span>
               </a>
             </div>
             <a
@@ -1843,6 +1849,60 @@ export default async function Home({ searchParams }) {
           </figure>
         </div>
       </section>
+
+      <style jsx>{`
+        .home-success-report-card {
+          transition: transform 180ms ease, box-shadow 180ms ease;
+        }
+
+        .home-success-report-link {
+          position: relative;
+          isolation: isolate;
+        }
+
+        .home-success-report-overlay {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: end start;
+          padding: 14px;
+          background: linear-gradient(180deg, rgba(2, 6, 23, 0.02) 0%, rgba(2, 6, 23, 0.18) 100%);
+          opacity: 0;
+          transition: opacity 180ms ease;
+        }
+
+        .home-success-report-overlay-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 14px;
+          border-radius: 999px;
+          background: rgba(15, 23, 42, 0.88);
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 800;
+          letter-spacing: 0.01em;
+          box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+          backdrop-filter: blur(10px);
+        }
+
+        .home-success-report-card:hover,
+        .home-success-report-card:focus-within {
+          transform: translateY(-2px);
+          box-shadow: 0 16px 30px rgba(17, 24, 39, 0.14);
+        }
+
+        .home-success-report-card:hover .home-success-report-overlay,
+        .home-success-report-card:focus-within .home-success-report-overlay {
+          opacity: 1;
+        }
+
+        @media (max-width: 767px) {
+          .home-success-report-overlay {
+            opacity: 1;
+          }
+        }
+      `}</style>
 
       <section
         id="home-youtube-slideshow"
