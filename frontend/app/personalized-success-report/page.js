@@ -525,12 +525,13 @@ export default function PersonalizedSuccessReportPage() {
           .hero-image-wrap {
             width: 100%;
             min-height: 0;
-            aspect-ratio: 1 / 1;
+            aspect-ratio: 4 / 5;
           }
 
           .hero-image {
-            height: auto;
-            object-fit: contain;
+            height: 100%;
+            object-fit: cover;
+            object-position: left center;
             transform: none;
           }
         }
