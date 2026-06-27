@@ -1725,18 +1725,50 @@ export default async function Home({ searchParams }) {
                 position: "relative",
               }}
             >
-              <img
-                src="/images/landingjune.png"
-                alt="AheadTerra landing June"
+              <a
+                href="/personalized-success-report"
+                aria-label="Open Personalized Success Report"
                 style={{
+                  display: "block",
                   width: "100%",
                   height: "100%",
-                  minHeight: 280,
-                  display: "block",
-                  objectFit: "cover",
+                  color: "inherit",
+                  textDecoration: "none",
                 }}
-              />
+              >
+                <img
+                  src="/images/landingjune.png"
+                  alt="AheadTerra landing June"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    minHeight: 280,
+                    display: "block",
+                    objectFit: "cover",
+                    cursor: "pointer",
+                  }}
+                />
+              </a>
             </div>
+            <a
+              href="/personalized-success-report"
+              style={{
+                justifySelf: "end",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 14px",
+                borderRadius: 999,
+                background: "linear-gradient(135deg, #0f9d58 0%, #1d4ed8 100%)",
+                color: "#ffffff",
+                textDecoration: "none",
+                fontWeight: 800,
+                fontSize: 13,
+                boxShadow: "0 10px 22px rgba(17, 24, 39, 0.18)",
+              }}
+            >
+              Open Personalized Success Report
+            </a>
             <figcaption
               className="hero-seller-card"
               style={{
