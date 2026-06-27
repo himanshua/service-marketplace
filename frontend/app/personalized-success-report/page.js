@@ -377,13 +377,13 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         .hero-image {
-          width: 130%;
-          max-width: none;
+          width: 100%;
+          max-width: 100%;
           height: auto;
           object-fit: contain;
           object-position: center;
           display: block;
-          margin-inline: -15%;
+          margin-inline: auto;
           transform: none;
           transition: transform 0.7s ease;
         }
@@ -529,12 +529,12 @@ export default function PersonalizedSuccessReportPage() {
           }
 
           .hero-image {
-            width: 130%;
-            max-width: none;
+            width: 100%;
+            max-width: 100%;
             height: auto;
             object-fit: contain;
             object-position: center;
-            margin-inline: -15%;
+            margin-inline: auto;
             transform: none;
           }
         }
