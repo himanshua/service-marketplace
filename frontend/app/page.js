@@ -1916,7 +1916,7 @@ export default async function Home({ searchParams }) {
         .home-success-report-whatsapp-chip {
           position: absolute;
           left: 4.2%;
-          top: 75.8%;
+          top: 67.4%;
           z-index: 4;
           display: inline-flex;
           align-items: center;
@@ -2035,7 +2035,7 @@ export default async function Home({ searchParams }) {
 
           .home-success-report-whatsapp-chip {
             left: 4.5%;
-            top: 75.2%;
+            top: 66.9%;
             font-size: 10.5px;
             padding: 7px 9px;
           }
