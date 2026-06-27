@@ -366,9 +366,10 @@ export default function PersonalizedSuccessReportPage() {
 
         .hero-image-wrap {
           position: relative;
-          width: 100%;
+          width: 130%;
+          max-width: none;
           justify-self: center;
-          margin-inline: auto;
+          margin-inline: -15%;
           border-radius: 18px;
           overflow: hidden;
           border: 1px solid rgba(255, 255, 255, 0.2);
@@ -522,8 +523,8 @@ export default function PersonalizedSuccessReportPage() {
 
         @media (max-width: 767px) {
           .hero-image-wrap {
-            width: 100%;
-            max-width: 100%;
+            width: 130%;
+            margin-inline: -15%;
           }
 
           .hero-image {
@@ -548,8 +549,9 @@ export default function PersonalizedSuccessReportPage() {
           }
 
           .hero-image-wrap {
-            width: 100%;
+            width: 130%;
             justify-self: center;
+            margin-inline: -15%;
           }
 
           .cards-section {
