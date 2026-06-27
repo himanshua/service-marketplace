@@ -1760,7 +1760,7 @@ export default async function Home({ searchParams }) {
                   className="home-success-report-hotspot home-success-report-hotspot-razorpay"
                 />
                 <a
-                  href="https://wa.me/919336254564?text=Send%20a%20Hello%20or%20Screenshot%20to%20start"
+                  href="https://wa.me/919336254564?text=Say%20%22Hello%22%20or%20send%20proof."
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Open WhatsApp to send hello or screenshot"

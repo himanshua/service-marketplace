@@ -9,7 +9,7 @@ const HERO_IMAGE = "/images/landingjune.png";
 const ENCODED_PAGE_URL = encodeURIComponent(PAGE_URL);
 const ENCODED_PAGE_TITLE = encodeURIComponent(PAGE_TITLE);
 const WHATSAPP_NUMBER = "919336254564";
-const WHATSAPP_GREETING_TEXT = "Send a Hello or Screenshot to start";
+const WHATSAPP_GREETING_TEXT = 'Say "Hello" or send proof.';
 const WHATSAPP_START_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_GREETING_TEXT)}`;
 
 const shareTargets = [
@@ -71,10 +71,10 @@ const paymentCards = [
   {
     id: "whatsapp",
     badge: "💬 WhatsApp",
-    title: "Send a Hello or Screenshot to start",
+    title: 'Say "Hello" or send proof.',
     href: WHATSAPP_START_LINK,
-    helperText: "Send a Hello or Screenshot to start the process instantly.",
-    cta: "Send Hello or Screenshot",
+    helperText: 'Say "Hello" or send proof. to start the process instantly.',
+    cta: "Say Hello or send proof",
   },
   {
     id: "website",
