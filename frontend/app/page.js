@@ -1860,7 +1860,7 @@ export default async function Home({ searchParams }) {
         </div>
       </section>
 
-      <style jsx>{`
+      <style>{`
         .home-success-report-card {
           transition: transform 180ms ease, box-shadow 180ms ease;
         }
