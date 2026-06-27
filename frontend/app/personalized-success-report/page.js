@@ -461,31 +461,31 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         .hero-hotspot-paypal {
-          left: 4.0%;
-          top: 38.2%;
-          width: 62.8%;
-          height: 12.0%;
+          left: 3.8%;
+          top: 37.2%;
+          width: 65.0%;
+          height: 10.4%;
         }
 
         .hero-hotspot-razorpay {
-          left: 4.0%;
-          top: 55.7%;
-          width: 62.8%;
-          height: 12.0%;
+          left: 3.8%;
+          top: 54.6%;
+          width: 65.0%;
+          height: 10.4%;
         }
 
         .hero-hotspot-whatsapp {
-          left: 4.0%;
-          top: 80.9%;
-          width: 64.0%;
-          height: 7.5%;
+          left: 3.8%;
+          top: 81.8%;
+          width: 66.5%;
+          height: 6.0%;
         }
 
         .hero-hotspot-website {
-          left: 4.0%;
-          top: 89.5%;
-          width: 63.0%;
-          height: 5.9%;
+          left: 3.8%;
+          top: 89.2%;
+          width: 66.5%;
+          height: 6.1%;
         }
 
         .cards-section {
@@ -632,31 +632,31 @@ export default function PersonalizedSuccessReportPage() {
           }
 
           .hero-hotspot-paypal {
-            left: 4.4%;
-            top: 37.8%;
-            width: 65.0%;
-            height: 12.2%;
+            left: 4.0%;
+            top: 36.8%;
+            width: 66.0%;
+            height: 10.8%;
           }
 
           .hero-hotspot-razorpay {
-            left: 4.4%;
-            top: 55.3%;
-            width: 65.0%;
-            height: 12.2%;
+            left: 4.0%;
+            top: 54.2%;
+            width: 66.0%;
+            height: 10.8%;
           }
 
           .hero-hotspot-whatsapp {
-            left: 4.4%;
-            top: 80.5%;
-            width: 66.0%;
-            height: 7.7%;
+            left: 4.0%;
+            top: 81.3%;
+            width: 67.0%;
+            height: 6.4%;
           }
 
           .hero-hotspot-website {
-            left: 4.4%;
-            top: 89.1%;
-            width: 65.0%;
-            height: 6.2%;
+            left: 4.0%;
+            top: 89.0%;
+            width: 67.0%;
+            height: 6.4%;
           }
 
           .hero-image-wrap {
