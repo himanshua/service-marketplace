@@ -511,10 +511,10 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         .hero-hotspot-website {
-          left: 3.8%;
-          top: 89.2%;
-          width: 64.5%;
-          height: 5.8%;
+          left: 3.6%;
+          top: 86.8%;
+          width: 72.0%;
+          height: 8.5%;
         }
 
         .cards-section {
@@ -691,10 +691,10 @@ export default function PersonalizedSuccessReportPage() {
           }
 
           .hero-hotspot-website {
-            left: 4.0%;
-            top: 89.0%;
-            width: 65.0%;
-            height: 6.0%;
+            left: 3.8%;
+            top: 86.4%;
+            width: 73.0%;
+            height: 9.0%;
           }
 
           .hero-image-wrap {

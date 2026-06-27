@@ -1952,10 +1952,10 @@ export default async function Home({ searchParams }) {
         }
 
         .home-success-report-hotspot-website {
-          left: 4.0%;
-          top: 89.2%;
-          width: 64.5%;
-          height: 5.8%;
+          left: 3.6%;
+          top: 86.8%;
+          width: 72.0%;
+          height: 8.5%;
         }
 
         .home-success-report-overlay {
@@ -2024,10 +2024,10 @@ export default async function Home({ searchParams }) {
           }
 
           .home-success-report-hotspot-website {
-            left: 4.0%;
-            top: 89.0%;
-            width: 65.0%;
-            height: 6.0%;
+            left: 3.8%;
+            top: 86.4%;
+            width: 73.0%;
+            height: 9.0%;
           }
 
           .home-success-report-strip-replacement {
