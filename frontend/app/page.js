@@ -1760,7 +1760,7 @@ export default async function Home({ searchParams }) {
                   className="home-success-report-hotspot home-success-report-hotspot-razorpay"
                 />
                 <a
-                  href="https://wa.me/919336254564?text=Send%20a%20payment%20screenshot%20or%20say%20Hello%20to%20start"
+                  href="https://wa.me/919336254564?text=Send%20a%20Hello%20or%20Screenshot%20to%20start"
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Open WhatsApp to send hello or screenshot"
@@ -1930,6 +1930,7 @@ export default async function Home({ searchParams }) {
           top: 86.8%;
           width: 72.0%;
           height: 8.5%;
+          z-index: 4;
         }
 
         .home-success-report-overlay {

@@ -9,7 +9,7 @@ const HERO_IMAGE = "/images/landingjune.png";
 const ENCODED_PAGE_URL = encodeURIComponent(PAGE_URL);
 const ENCODED_PAGE_TITLE = encodeURIComponent(PAGE_TITLE);
 const WHATSAPP_NUMBER = "919336254564";
-const WHATSAPP_GREETING_TEXT = "Send a payment screenshot or say Hello to start";
+const WHATSAPP_GREETING_TEXT = "Send a Hello or Screenshot to start";
 const WHATSAPP_START_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_GREETING_TEXT)}`;
 
 const shareTargets = [
@@ -71,10 +71,10 @@ const paymentCards = [
   {
     id: "whatsapp",
     badge: "💬 WhatsApp",
-    title: "Send a payment screenshot or say Hello to start",
+    title: "Send a Hello or Screenshot to start",
     href: WHATSAPP_START_LINK,
-    helperText: "Send a payment screenshot or say Hello to start the process instantly.",
-    cta: "Send Screenshot or Hello",
+    helperText: "Send a Hello or Screenshot to start the process instantly.",
+    cta: "Send Hello or Screenshot",
   },
   {
     id: "website",
@@ -459,6 +459,7 @@ export default function PersonalizedSuccessReportPage() {
           font-size: 11px;
           font-weight: 700;
           text-align: center;
+          pointer-events: none;
           box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24);
           backdrop-filter: blur(8px);
         }
@@ -489,6 +490,7 @@ export default function PersonalizedSuccessReportPage() {
           top: 86.8%;
           width: 72.0%;
           height: 8.5%;
+          z-index: 4;
         }
 
         .cards-section {
