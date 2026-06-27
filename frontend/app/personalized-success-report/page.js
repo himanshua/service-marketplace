@@ -194,6 +194,9 @@ export default function PersonalizedSuccessReportPage() {
                 aria-label="Open WhatsApp contact link"
                 className="hero-hotspot hero-hotspot-whatsapp"
               />
+              <span className="hero-mobile-hint" aria-hidden="true">
+                Tap the highlighted areas to open payment or WhatsApp links.
+              </span>
             </div>
           </div>
         </header>
@@ -430,6 +433,24 @@ export default function PersonalizedSuccessReportPage() {
           outline-offset: 2px;
         }
 
+        .hero-mobile-hint {
+          position: absolute;
+          left: 12px;
+          right: 12px;
+          bottom: 12px;
+          z-index: 3;
+          display: none;
+          padding: 8px 10px;
+          border-radius: 999px;
+          background: rgba(7, 11, 24, 0.82);
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 700;
+          text-align: center;
+          box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24);
+          backdrop-filter: blur(8px);
+        }
+
         .hero-hotspot-paypal {
           left: 4.5%;
           top: 31.8%;
@@ -586,6 +607,10 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         @media (max-width: 767px) {
+          .hero-mobile-hint {
+            display: block;
+          }
+
           .hero-image-frame {
             width: 100%;
           }
