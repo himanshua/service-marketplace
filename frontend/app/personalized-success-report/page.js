@@ -8,6 +8,9 @@ const PAGE_DESCRIPTION =
 const HERO_IMAGE = "/images/landingjune.png";
 const ENCODED_PAGE_URL = encodeURIComponent(PAGE_URL);
 const ENCODED_PAGE_TITLE = encodeURIComponent(PAGE_TITLE);
+const WHATSAPP_NUMBER = "919336254564";
+const WHATSAPP_GREETING_TEXT = "Send Hello or Screenshot to Start";
+const WHATSAPP_START_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_GREETING_TEXT)}`;
 
 const shareTargets = [
   {
@@ -51,7 +54,7 @@ const shareTargets = [
 const paymentCards = [
   {
     id: "international-payment",
-    badge: "🌍 International Payment",
+    badge: "🌐 International Payment",
     title: "Pay with PayPal ($21 USD)",
     href: "https://paypal.me/himanshutiwari",
     helperText: "Secure global payment for clients outside India.",
@@ -69,7 +72,7 @@ const paymentCards = [
     id: "whatsapp",
     badge: "💬 WhatsApp",
     title: "Send Hello or Screenshot to Start",
-    href: "https://wa.me/919336254564",
+    href: WHATSAPP_START_LINK,
     helperText: "Send a hello message or payment screenshot for instant confirmation.",
     cta: "Send Hello or Screenshot",
   },
@@ -188,10 +191,10 @@ export default function PersonalizedSuccessReportPage() {
                 className="hero-hotspot hero-hotspot-razorpay"
               />
               <a
-                href="https://wa.me/919336254564"
+                href={WHATSAPP_START_LINK}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Open WhatsApp contact link"
+                aria-label="Open WhatsApp to send hello or screenshot"
                 className="hero-hotspot hero-hotspot-whatsapp"
               />
               <a
