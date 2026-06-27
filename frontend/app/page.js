@@ -1909,9 +1909,9 @@ export default async function Home({ searchParams }) {
 
         .home-success-report-strip-replacement {
           position: absolute;
-          left: 3.0%;
+          left: 3.8%;
           top: 63.2%;
-          width: 75.0%;
+          width: 63.5%;
           height: 8.8%;
           z-index: 2;
           display: flex;
@@ -2005,9 +2005,9 @@ export default async function Home({ searchParams }) {
           }
 
           .home-success-report-strip-replacement {
-            left: 3.2%;
+            left: 4.0%;
             top: 62.8%;
-            width: 75.5%;
+            width: 64.0%;
             height: 9.2%;
             font-size: 8.8px;
             padding: 0;
