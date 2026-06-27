@@ -1726,18 +1726,7 @@ export default async function Home({ searchParams }) {
                 position: "relative",
               }}
             >
-              <a
-                href="/personalized-success-report"
-                aria-label="Open Personalized Success Report"
-                className="home-success-report-link"
-                style={{
-                  display: "block",
-                  width: "100%",
-                  height: "100%",
-                  color: "inherit",
-                  textDecoration: "none",
-                }}
-              >
+              <div className="home-success-report-link" style={{ position: "relative", width: "100%", height: "100%" }}>
                 <img
                   src="/images/landingjune.png"
                   alt="AheadTerra landing June"
@@ -1751,10 +1740,31 @@ export default async function Home({ searchParams }) {
                     cursor: "pointer",
                   }}
                 />
+                <a
+                  href="https://paypal.me/himanshutiwari"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open PayPal payment link"
+                  className="home-success-report-hotspot home-success-report-hotspot-paypal"
+                />
+                <a
+                  href="https://razorpay.me/@terraenterprises"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open Razorpay payment link"
+                  className="home-success-report-hotspot home-success-report-hotspot-razorpay"
+                />
+                <a
+                  href="https://wa.me/919336254564"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open WhatsApp contact link"
+                  className="home-success-report-hotspot home-success-report-hotspot-whatsapp"
+                />
                 <span className="home-success-report-overlay" aria-hidden="true">
                   <span className="home-success-report-overlay-pill">Open Personalized Success Report</span>
                 </span>
-              </a>
+              </div>
             </div>
             <a
               href="/personalized-success-report"
@@ -1860,6 +1870,40 @@ export default async function Home({ searchParams }) {
           isolation: isolate;
         }
 
+        .home-success-report-hotspot {
+          position: absolute;
+          display: block;
+          z-index: 2;
+          border-radius: 14px;
+          background: transparent;
+        }
+
+        .home-success-report-hotspot:focus-visible {
+          outline: 3px solid rgba(59, 130, 246, 0.95);
+          outline-offset: 2px;
+        }
+
+        .home-success-report-hotspot-paypal {
+          left: 5.5%;
+          top: 31.5%;
+          width: 63%;
+          height: 9.2%;
+        }
+
+        .home-success-report-hotspot-razorpay {
+          left: 5.5%;
+          top: 58.3%;
+          width: 63%;
+          height: 9.2%;
+        }
+
+        .home-success-report-hotspot-whatsapp {
+          left: 5.5%;
+          top: 83.4%;
+          width: 66%;
+          height: 5.8%;
+        }
+
         .home-success-report-overlay {
           position: absolute;
           inset: 0;
@@ -1900,6 +1944,27 @@ export default async function Home({ searchParams }) {
         @media (max-width: 767px) {
           .home-success-report-overlay {
             opacity: 1;
+          }
+
+          .home-success-report-hotspot-paypal {
+            left: 5.5%;
+            top: 31.2%;
+            width: 63.5%;
+            height: 9.5%;
+          }
+
+          .home-success-report-hotspot-razorpay {
+            left: 5.5%;
+            top: 58.0%;
+            width: 63.5%;
+            height: 9.5%;
+          }
+
+          .home-success-report-hotspot-whatsapp {
+            left: 5.5%;
+            top: 83.1%;
+            width: 66.5%;
+            height: 6.1%;
           }
         }
       `}</style>
