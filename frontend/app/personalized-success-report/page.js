@@ -433,6 +433,8 @@ export default function PersonalizedSuccessReportPage() {
           display: block;
           border-radius: 14px;
           background: transparent;
+          cursor: pointer;
+          touch-action: manipulation;
         }
 
         .hero-hotspot:focus-visible {
@@ -459,31 +461,31 @@ export default function PersonalizedSuccessReportPage() {
         }
 
         .hero-hotspot-paypal {
-          left: 4.2%;
-          top: 31.2%;
-          width: 61.5%;
-          height: 10.4%;
+          left: 4.0%;
+          top: 38.2%;
+          width: 62.8%;
+          height: 12.0%;
         }
 
         .hero-hotspot-razorpay {
-          left: 4.2%;
-          top: 57.8%;
-          width: 61.5%;
-          height: 10.4%;
+          left: 4.0%;
+          top: 55.7%;
+          width: 62.8%;
+          height: 12.0%;
         }
 
         .hero-hotspot-whatsapp {
-          left: 4.2%;
-          top: 82.8%;
-          width: 58%;
-          height: 6.8%;
+          left: 4.0%;
+          top: 80.9%;
+          width: 64.0%;
+          height: 7.5%;
         }
 
         .hero-hotspot-website {
-          left: 4.2%;
-          top: 88.2%;
-          width: 58%;
-          height: 6.5%;
+          left: 4.0%;
+          top: 89.5%;
+          width: 63.0%;
+          height: 5.9%;
         }
 
         .cards-section {
@@ -630,31 +632,31 @@ export default function PersonalizedSuccessReportPage() {
           }
 
           .hero-hotspot-paypal {
-            left: 4.8%;
-            top: 31.0%;
-            width: 64.5%;
-            height: 10.6%;
+            left: 4.4%;
+            top: 37.8%;
+            width: 65.0%;
+            height: 12.2%;
           }
 
           .hero-hotspot-razorpay {
-            left: 4.8%;
-            top: 57.6%;
-            width: 64.5%;
-            height: 10.6%;
+            left: 4.4%;
+            top: 55.3%;
+            width: 65.0%;
+            height: 12.2%;
           }
 
           .hero-hotspot-whatsapp {
-            left: 4.8%;
-            top: 82.5%;
-            width: 60%;
-            height: 7%;
+            left: 4.4%;
+            top: 80.5%;
+            width: 66.0%;
+            height: 7.7%;
           }
 
           .hero-hotspot-website {
-            left: 4.8%;
-            top: 88.0%;
-            width: 60%;
-            height: 6.7%;
+            left: 4.4%;
+            top: 89.1%;
+            width: 65.0%;
+            height: 6.2%;
           }
 
           .hero-image-wrap {
