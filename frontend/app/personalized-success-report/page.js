@@ -521,6 +521,20 @@ export default function PersonalizedSuccessReportPage() {
           animation: revealUp 1.2s ease-out both;
         }
 
+        @media (max-width: 767px) {
+          .hero-image-wrap {
+            width: 100%;
+            min-height: 0;
+            aspect-ratio: 1 / 1;
+          }
+
+          .hero-image {
+            height: auto;
+            object-fit: contain;
+            transform: none;
+          }
+        }
+
         @media (min-width: 768px) {
           .success-report-page {
             padding: 1.45rem 1.15rem 3rem;
