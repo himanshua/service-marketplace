@@ -462,30 +462,30 @@ export default function PersonalizedSuccessReportPage() {
 
         .hero-hotspot-paypal {
           left: 3.8%;
-          top: 37.2%;
-          width: 65.0%;
-          height: 10.4%;
+          top: 36.2%;
+          width: 68.0%;
+          height: 12.2%;
         }
 
         .hero-hotspot-razorpay {
           left: 3.8%;
-          top: 54.6%;
-          width: 65.0%;
-          height: 10.4%;
+          top: 53.4%;
+          width: 68.0%;
+          height: 12.2%;
         }
 
         .hero-hotspot-whatsapp {
           left: 3.8%;
-          top: 81.8%;
-          width: 66.5%;
-          height: 6.0%;
+          top: 80.6%;
+          width: 69.0%;
+          height: 7.8%;
         }
 
         .hero-hotspot-website {
           left: 3.8%;
-          top: 89.2%;
-          width: 66.5%;
-          height: 6.1%;
+          top: 88.6%;
+          width: 69.0%;
+          height: 6.9%;
         }
 
         .cards-section {
@@ -633,30 +633,30 @@ export default function PersonalizedSuccessReportPage() {
 
           .hero-hotspot-paypal {
             left: 4.0%;
-            top: 36.8%;
-            width: 66.0%;
-            height: 10.8%;
+            top: 35.8%;
+            width: 69.0%;
+            height: 12.8%;
           }
 
           .hero-hotspot-razorpay {
             left: 4.0%;
-            top: 54.2%;
-            width: 66.0%;
-            height: 10.8%;
+            top: 53.0%;
+            width: 69.0%;
+            height: 12.8%;
           }
 
           .hero-hotspot-whatsapp {
             left: 4.0%;
-            top: 81.3%;
-            width: 67.0%;
-            height: 6.4%;
+            top: 80.1%;
+            width: 70.0%;
+            height: 8.0%;
           }
 
           .hero-hotspot-website {
             left: 4.0%;
-            top: 89.0%;
-            width: 67.0%;
-            height: 6.4%;
+            top: 88.4%;
+            width: 70.0%;
+            height: 7.1%;
           }
 
           .hero-image-wrap {
