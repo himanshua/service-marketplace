@@ -1949,9 +1949,9 @@ export default async function Home({ searchParams }) {
 
         .home-success-report-hotspot-whatsapp {
           left: 4.0%;
-          top: 81.6%;
-          width: 64.5%;
-          height: 6.2%;
+          top: 82.0%;
+          width: 60.5%;
+          height: 5.4%;
         }
 
         .home-success-report-hotspot-website {
@@ -2021,9 +2021,9 @@ export default async function Home({ searchParams }) {
 
           .home-success-report-hotspot-whatsapp {
             left: 4.0%;
-            top: 81.1%;
-            width: 65.0%;
-            height: 6.5%;
+            top: 81.5%;
+            width: 61.0%;
+            height: 5.7%;
           }
 
           .home-success-report-hotspot-website {
