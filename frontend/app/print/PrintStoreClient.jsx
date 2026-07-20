@@ -23,36 +23,54 @@ const products = [
     name: "Ganesha Blessing Print",
     theme: "Lord-first collection",
     description: "Elegant devotional artwork to begin your print catalog with blessings and premium framing.",
+    image: "/images/Ganesha1.JPG",
+    imageAlt: "Ganesha blessing print",
+    imageFit: "cover",
     accent: "from-amber-400 via-orange-500 to-rose-500",
   },
   {
     name: "Aries Bright Red Rose",
     theme: "Zodiac rose theme",
     description: "Mesh / Aries in a bright red rose style for bold gifting and decor.",
+    image: "/images/pflower1.jpg",
+    imageAlt: "Bright red rose print",
+    imageFit: "cover",
     accent: "from-red-500 via-rose-500 to-orange-400",
   },
   {
     name: "Taurus White Rose",
     theme: "Zodiac rose theme",
     description: "Vrishabha / Taurus with clean white rose styling for calm premium interiors.",
+    image: "/images/pflower2.jpg",
+    imageAlt: "White rose print",
+    imageFit: "cover",
     accent: "from-slate-200 via-white to-emerald-200",
   },
   {
     name: "Golden Temple Rose Print",
     theme: "Spiritual rose theme",
     description: "A holy, warm visual that combines temple elegance with rose-based art direction.",
+    image: "/images/pflower3.jpg",
+    imageAlt: "Golden themed rose print",
+    imageFit: "cover",
     accent: "from-amber-300 via-yellow-400 to-rose-500",
   },
   {
     name: "Rose Garden Bouquet",
     theme: "Floral collection",
     description: "Bouquet and garden inspired wall art with rose variations for home and gifting.",
+    image: "/images/Golden%20Orchid.jpg",
+    imageAlt: "Floral bouquet style print",
+    imageFit: "cover",
     accent: "from-pink-400 via-rose-500 to-fuchsia-500",
   },
   {
     name: "Custom Photo Frame Print",
     theme: "Upload your own photo",
     description: "Upload family, deity, or personal photos and select frame / no-frame finishing.",
+    image: "/images/womanreading.jpg",
+    imageAlt: "Custom photo frame print",
+    imageFit: "cover",
     accent: "from-blue-500 via-indigo-500 to-slate-800",
   },
 ];
@@ -149,6 +167,31 @@ export default function PrintStoreClient() {
             <h2>Rose + Zodiac Collection</h2>
             <span>Choose from rose-themed zodiac designs across all signs.</span>
           </div>
+        </div>
+      </section>
+
+      <section className="catalog-section">
+        <div className="builder-head">
+          <div>
+            <p className="section-kicker">Catalog</p>
+            <h2>Ready-made print products</h2>
+          </div>
+          <p>Browse the starter catalog before customizing size, frame, and paper.</p>
+        </div>
+        <div className="catalog-grid">
+          {products.map((product) => (
+            <article key={product.name} className="catalog-card">
+              <div>
+                <div className="catalog-photo-wrap">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={product.image} alt={product.imageAlt} loading="lazy" className="catalog-photo" />
+                </div>
+                <p>{product.theme}</p>
+                <h3>{product.name}</h3>
+                <span>{product.description}</span>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -249,18 +292,6 @@ export default function PrintStoreClient() {
                 </div>
               )}
             </div>
-            <div className="catalog-list">
-              {products.map((product) => (
-                <article key={product.name} className="product-card">
-                  <div className={`product-swatch ${product.accent}`} />
-                  <div>
-                    <p>{product.theme}</p>
-                    <h3>{product.name}</h3>
-                    <span>{product.description}</span>
-                  </div>
-                </article>
-              ))}
-            </div>
           </div>
         </div>
       </section>
@@ -290,7 +321,7 @@ export default function PrintStoreClient() {
           background: radial-gradient(circle at top, #fff4f6 0, #f8fafc 38%, #eef2ff 100%);
           color: #0f172a;
         }
-        .hero, .builder, .zodiac-section {
+        .hero, .catalog-section, .builder, .zodiac-section {
           max-width: 1200px;
           margin: 0 auto 24px;
           background: rgba(255,255,255,0.92);
@@ -381,7 +412,7 @@ export default function PrintStoreClient() {
         .hero-card p { margin: 0 0 4px; opacity: 0.82; text-transform: uppercase; font-size: 12px; letter-spacing: 0.1em; }
         .hero-card h2 { margin: 0; font-size: 28px; }
         .hero-card span { margin-top: 8px; display: block; max-width: 32ch; line-height: 1.5; }
-        .builder, .zodiac-section { padding: 20px 24px 24px; }
+        .builder, .catalog-section, .zodiac-section { padding: 20px 24px 24px; }
         .builder-head {
           display: flex;
           justify-content: space-between;
@@ -452,6 +483,51 @@ export default function PrintStoreClient() {
           color: #e2e8f0;
         }
         .placeholder strong { display: block; font-size: 20px; margin-bottom: 8px; }
+        .catalog-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 12px;
+        }
+        .catalog-card {
+          display: grid;
+          gap: 12px;
+          align-items: start;
+          padding: 12px;
+          border-radius: 14px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+        }
+        .catalog-photo-wrap {
+          border-radius: 12px;
+          overflow: hidden;
+          border: 1px solid #e2e8f0;
+          background: #fff;
+          aspect-ratio: 4 / 3;
+          margin-bottom: 10px;
+        }
+        .catalog-photo {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+        .catalog-card p {
+          margin: 0 0 4px;
+          color: #b91c1c;
+          font-size: 12px;
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+        .catalog-card h3 {
+          margin: 0 0 4px;
+          font-size: 18px;
+          color: #0f172a;
+        }
+        .catalog-card span {
+          color: #475569;
+          font-size: 13px;
+          line-height: 1.5;
+        }
         .catalog-list {
           margin-top: 14px;
           display: grid;
@@ -468,9 +544,7 @@ export default function PrintStoreClient() {
           border: 1px solid #e2e8f0;
         }
         .product-swatch {
-          width: 10px;
-          height: 100%;
-          border-radius: 999px;
+          display: none;
         }
         .product-card p { margin: 0 0 4px; color: #b91c1c; font-size: 12px; font-weight: 700; text-transform: uppercase; }
         .product-card h3 { margin: 0 0 4px; font-size: 18px; color: #0f172a; }
