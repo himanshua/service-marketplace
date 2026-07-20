@@ -105,7 +105,6 @@ export default function PrintStoreClient() {
                 >
                   <div className="catalog-watermark" aria-hidden="true">
                     <strong>AHEADTERRA</strong>
-                    <span>{product.name}</span>
                   </div>
                 </div>
                 <p>{product.theme}</p>
@@ -459,26 +458,16 @@ export default function PrintStoreClient() {
           pointer-events: none;
           background: linear-gradient(180deg, rgba(15, 23, 42, 0.06) 0%, rgba(15, 23, 42, 0.24) 100%);
         }
-        .catalog-watermark strong,
-        .catalog-watermark span {
+        .catalog-watermark strong {
           position: absolute;
-          color: rgba(255,255,255,0.72);
-          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
-          transform: rotate(-18deg);
+          color: rgba(255,255,255,0.58);
+          text-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+          transform: rotate(-16deg);
           text-transform: uppercase;
           text-align: center;
-        }
-        .catalog-watermark strong {
-          font-size: clamp(18px, 3vw, 32px);
+          font-size: clamp(14px, 2.1vw, 22px);
           font-weight: 950;
-          letter-spacing: 0.18em;
-        }
-        .catalog-watermark span {
-          margin-top: 48px;
-          max-width: 88%;
-          font-size: clamp(10px, 1.6vw, 14px);
-          font-weight: 850;
-          letter-spacing: 0.08em;
+          letter-spacing: 0.14em;
         }
         .catalog-card p {
           margin: 0 0 4px;
