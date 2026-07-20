@@ -520,7 +520,7 @@ export const metadata = {
     absolute: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
   },
   description:
-    "Confused between ex, soulmate, or new love? Get Vedic astrology-based relationship clarity, compatibility insight, and practical next-step guidance from AheadTerra.",
+    "Confused between ex, soulmate, or new love? Get Vedic astrology-based relationship clarity, compatibility insight, practical next-step guidance, and access to the AheadTerra Print Studio.",
   referrer: "origin-when-cross-origin",
   formatDetection: {
     email: false,
@@ -614,6 +614,12 @@ export const metadata = {
     "old friend ex guidance",
     "career prediction consultation",
     "love relationship prediction",
+    "AheadTerra Print Studio",
+    "print studio",
+    "Ganesha print store",
+    "zodiac rose print",
+    "custom photo print",
+    "framed print online",
     "foreign settlement astrology",
     "finance and money astrology",
     "astrology reading packages",
@@ -649,7 +655,7 @@ export const metadata = {
   openGraph: {
     title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
     description:
-      "Get relationship clarity for ex, soulmate, or new love with Vedic compatibility and timing guidance.",
+      "Get relationship clarity for ex, soulmate, or new love with Vedic compatibility and timing guidance, plus explore AheadTerra Print Studio.",
     url: "https://aheadterra.com",
     siteName: "AheadTerra",
     type: "website",
@@ -669,7 +675,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "Ex, Soulmate, or New Love: Know Your Next Love Step | AheadTerra",
     description:
-      "Vedic love prediction for ex, soulmate, or new love with compatibility and next-step guidance.",
+      "Vedic love prediction for ex, soulmate, or new love with compatibility and next-step guidance, plus the AheadTerra Print Studio.",
     images: [
       {
         url: "https://aheadterra.com/images/Suntarot.jpg",
@@ -1911,7 +1917,7 @@ export default async function Home({ searchParams }) {
           position: absolute;
           left: 3.8%;
           top: 64.5%;
-          width: 63.5%;
+          width: 44.5%;
           height: 5.4%;
           z-index: 2;
           display: flex;
@@ -2008,7 +2014,7 @@ export default async function Home({ searchParams }) {
           .home-success-report-strip-replacement {
             left: 4.0%;
             top: 64.1%;
-            width: 64.0%;
+            width: 44.8%;
             height: 5.7%;
             font-size: 9px;
             padding: 0 0.5rem;
@@ -3642,6 +3648,65 @@ export default async function Home({ searchParams }) {
               style={{ textDecoration: "none", border: "1px solid #1d4ed8", borderRadius: 8, padding: "7px 10px", background: "#fff", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}
             >
               Email: himanshu@aheadterra.com
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section
+        style={{
+          margin: "0 0 18px",
+          padding: "16px",
+          borderRadius: 18,
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "linear-gradient(135deg, #fff7ed 0%, #fff 45%, #ecfeff 100%)",
+          overflow: "hidden",
+        }}
+      >
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ maxWidth: 720 }}>
+            <p style={{ margin: "0 0 6px", color: "#b45309", fontWeight: 800, fontSize: 12, letterSpacing: 0.3 }}>
+              NEW: Print Store Launch
+            </p>
+            <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.2 }}>
+              Ganesha first, then rose themes, zodiac rose prints, and custom photo uploads.
+            </h2>
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>
+              Choose A5, A4, A3, 24 x 12, 24 x 24, 24 x 36, or 24 x 48 sizes with frame / no-frame options. Preview
+              is watermarked and paid file is full-size without watermark.
+            </p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <a
+              href="/print"
+              style={{
+                textDecoration: "none",
+                background: "linear-gradient(135deg, #0f766e 0%, #7c3aed 100%)",
+                color: "#fff",
+                fontWeight: 800,
+                borderRadius: 12,
+                padding: "12px 16px",
+                boxShadow: "0 10px 20px rgba(15, 118, 110, 0.18)",
+              }}
+            >
+              Open Print Store
+            </a>
+            <a
+              href="https://wa.me/919336254564?text=Hi%20I%20want%20to%20order%20a%20print.%20Please%20show%20me%20the%20catalog."
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                textDecoration: "none",
+                background: "#fff",
+                color: "#0f172a",
+                fontWeight: 800,
+                borderRadius: 12,
+                padding: "12px 16px",
+                border: "1px solid #cbd5e1",
+              }}
+            >
+              WhatsApp Catalog
             </a>
           </div>
         </div>

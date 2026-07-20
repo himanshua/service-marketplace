@@ -34,6 +34,7 @@ const CANONICAL_ROUTE_URLS = {
   "/privacy": "https://security.aheadterra.com/privacy",
   "/terms": "https://security.aheadterra.com/terms",
   "/printing-services": "https://aheadterra.com/printing-services",
+  "/print": "https://aheadterra.com/print",
   "/furniture-services": "https://aheadterra.com/furniture-services",
   "/services": "https://aheadterra.com/services",
   "/bphs-chapter1": "https://aheadterra.com/bphs-chapter1",
@@ -66,6 +67,7 @@ const STATIC_ROUTES = [
   "/terms",
   "/privacy",
   "/how-to-order",
+  "/print",
   // App-only / utility routes intentionally excluded from sitemap:
   // - /login, /signup
   // - /chat
@@ -101,6 +103,7 @@ const ROUTE_IMAGE_MAP = {
   "/real-estate": ["/images/realestate1.JPG"],
   "/tax-consultant": ["/images/tax1.JPG"],
   "/printing-services": ["/images/Terra2.png"],
+  "/print": ["/images/Terra2.png"],
   "/furniture-services": ["/images/carpenter-frame-1.jpg"],
   "/travel": ["/images/travel11.jpeg"],
   "/cab": ["/images/travel11.jpeg"],
