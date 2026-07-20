@@ -183,10 +183,6 @@ export default function PrintProductDetailClient({ product }) {
                 ) : (
                   <div className="preview-loading">Preparing watermarked preview</div>
                 )}
-                <div className="watermark-layer">
-                  <span>AHEADTERRA</span>
-                  <span>{product.name}</span>
-                </div>
               </div>
             </div>
             <canvas ref={canvasRef} className="hidden-canvas" />
@@ -342,28 +338,6 @@ export default function PrintProductDetailClient({ product }) {
           letter-spacing: 0.12em;
           text-align: center;
           padding: 24px;
-        }
-        .watermark-layer {
-          position: absolute;
-          inset: 0;
-          display: grid;
-          place-items: center;
-          pointer-events: none;
-          background: linear-gradient(180deg, rgba(15, 23, 42, 0.02) 0%, rgba(15, 23, 42, 0.18) 100%);
-        }
-        .watermark-layer span {
-          position: absolute;
-          color: rgba(255,255,255,0.62);
-          font-weight: 900;
-          letter-spacing: 0.2em;
-          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-          transform: rotate(-18deg);
-          text-transform: uppercase;
-        }
-        .watermark-layer span:first-child { font-size: clamp(20px, 3vw, 44px); }
-        .watermark-layer span:last-child {
-          margin-top: 64px;
-          font-size: clamp(16px, 2vw, 28px);
         }
         .detail-panel {
           display: grid;
