@@ -3141,7 +3141,7 @@ export default async function Home({ searchParams }) {
               backgroundColor: "#ffffff",
               border: "1px solid #ddd6fe",
               borderRadius: 14,
-              padding: 12,
+              padding: 10,
               boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
               display: "flex",
               flexDirection: "column",
@@ -3151,7 +3151,7 @@ export default async function Home({ searchParams }) {
             <div
               style={{
                 display: "inline-block",
-                marginBottom: 8,
+                marginBottom: 6,
                 background: "#6d28d9",
                 color: "#fff",
                 fontWeight: 800,
@@ -3162,17 +3162,17 @@ export default async function Home({ searchParams }) {
             >
               ONE FORM ONLY
             </div>
-            <h3 style={{ margin: "0 0 8px", color: "#111827", fontSize: 16 }}>Need help choosing?</h3>
-            <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>
-              Start with the same form and describe your focus there. The package can be finalized after your details are submitted.
+            <h3 style={{ margin: "0 0 6px", color: "#111827", fontSize: 15, lineHeight: 1.25 }}>Need help choosing?</h3>
+            <p style={{ margin: "0 0 6px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.35 }}>
+              Use the same form, share your goal, and we will finalize the right package after submission.
             </p>
-            <div style={{ display: "grid", gap: 6, marginBottom: 12, color: "#4c1d95", fontSize: 12, fontWeight: 700 }}>
+            <div style={{ display: "grid", gap: 4, marginBottom: 8, color: "#4c1d95", fontSize: 11, fontWeight: 700, lineHeight: 1.3 }}>
               <div>Love and marriage clarity</div>
               <div>Timeline and compatibility</div>
-              <div>Exact next step with one clean intake</div>
+              <div>One clean intake</div>
             </div>
-            <p style={{ margin: "auto 0 0", color: "#475569", fontSize: 12, lineHeight: 1.5 }}>
-              Choose any package card above and continue with one form.
+            <p style={{ margin: "auto 0 0", color: "#475569", fontSize: 11, lineHeight: 1.35 }}>
+              Pick any package above and continue with one form.
             </p>
           </article>
         </div>
