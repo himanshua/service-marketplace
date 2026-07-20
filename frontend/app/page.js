@@ -3141,7 +3141,7 @@ export default async function Home({ searchParams }) {
               backgroundColor: "#ffffff",
               border: "1px solid #ddd6fe",
               borderRadius: 14,
-              padding: 8,
+              padding: 10,
               boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
               display: "flex",
               flexDirection: "column",
@@ -3151,59 +3151,22 @@ export default async function Home({ searchParams }) {
             <div
               style={{
                 display: "inline-block",
-                marginBottom: 4,
+                marginBottom: 6,
                 background: "#6d28d9",
                 color: "#fff",
                 fontWeight: 800,
-                fontSize: 11,
-                padding: "3px 7px",
+                fontSize: 12,
+                padding: "4px 8px",
                 borderRadius: 999,
               }}
             >
               ONE FORM ONLY
             </div>
-            <h3 style={{ margin: "0 0 4px", color: "#111827", fontSize: 14, lineHeight: 1.2 }}>Need help choosing?</h3>
-            <p style={{ margin: "0 0 4px", color: HOME_THEME.textBody, fontSize: 11, lineHeight: 1.25 }}>
-              Use the same form, share your goal, and we will finalize the right package after submission.
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6, color: "#4c1d95", fontSize: 10, fontWeight: 700, lineHeight: 1.2 }}>
-              <span>Love and marriage clarity</span>
-              <span>Timeline and compatibility</span>
-              <span>One clean intake</span>
-            </div>
-            <p style={{ margin: "auto 0 0", color: "#475569", fontSize: 10, lineHeight: 1.2 }}>
-              Pick any package above and continue with one form.
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 11, lineHeight: 1.3 }}>
+              <strong style={{ color: "#111827" }}>Need help choosing?</strong> Use the same form, share your goal, and we will finalize the right package after submission.<br />
+              Love and marriage clarity, timeline and compatibility, one clean intake. Fiverr links, testimonials, and quality review are below.
             </p>
           </article>
-        </div>
-
-        <div
-          style={{
-            marginTop: 16,
-            padding: "12px 14px",
-            borderRadius: 12,
-            border: "1px solid #f59e0b",
-            background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)",
-            boxShadow: "0 8px 18px rgba(245, 158, 11, 0.12)",
-          }}
-        >
-          <p style={{ margin: 0, color: "#92400e", fontSize: 14, fontWeight: 800, lineHeight: 1.6 }}>
-            Prefer external platforms? Fiverr links and testimonials are available below in the footer. Use the single form above for fastest start.
-          </p>
-        </div>
-
-        <div
-          style={{
-            marginTop: 12,
-            borderRadius: 12,
-            padding: "10px 12px",
-            background: "#fff1f2",
-            border: "1px solid #fecdd3",
-            color: "#881337",
-            fontSize: 13,
-          }}
-        >
-          <strong>Quality promise:</strong> if your submitted question is unclear, we help you refine it before final interpretation so you receive practical guidance, not a generic response.
         </div>
 
         <div
