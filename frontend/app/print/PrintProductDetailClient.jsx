@@ -30,7 +30,18 @@ export default function PrintProductDetailClient({ product }) {
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
   }, [paperMeta.label, price, product.name, selectedFrame, sizeMeta.label]);
 
-  const drawWatermarkedPreview = async () => {
+  const paidDeliveryUrl = useMemo(() => {
+    const message = [
+      `Hi AheadTerra, I have completed payment for: ${product.name}`,
+      `Size: ${sizeMeta.label}`,
+      `Frame: ${selectedFrame === "frame" ? "With frame" : "No frame"}`,
+      `Paper: ${paperMeta.label}`,
+      `Please share full-resolution digital file download access after payment verification.`,
+    ].join("\n");
+    return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
+  }, [paperMeta.label, product.name, selectedFrame, sizeMeta.label]);
+
+  const drawPreview = async ({ lowRes = false } = {}) => {
     const canvas = canvasRef.current;
     const image = imageRef.current;
     if (!canvas || !image) return;
@@ -38,8 +49,8 @@ export default function PrintProductDetailClient({ product }) {
     const context = canvas.getContext("2d");
     if (!context) return;
 
-    const width = 1200;
-    const height = 900;
+    const width = lowRes ? 900 : 1200;
+    const height = lowRes ? 675 : 900;
     canvas.width = width;
     canvas.height = height;
 
@@ -66,34 +77,52 @@ export default function PrintProductDetailClient({ product }) {
 
     context.save();
     context.fillStyle = "rgba(255,255,255,0.55)";
-    context.font = "bold 44px Arial";
+    context.font = lowRes ? "bold 52px Arial" : "bold 44px Arial";
     context.textAlign = "center";
     context.translate(width / 2, height / 2);
     context.rotate(-Math.PI / 8);
     context.fillText("AHEADTERRA", 0, -10);
     context.restore();
 
-    context.fillStyle = "rgba(15, 23, 42, 0.75)";
+    context.fillStyle = "rgba(15, 23, 42, 0.78)";
     context.fillRect(0, height - 110, width, 110);
     context.fillStyle = "#fff";
     context.font = "700 34px Arial";
     context.fillText(product.name, width / 2, height - 62);
     context.font = "500 24px Arial";
-    context.fillText(`Preview only • Order hard copy with or without frame`, width / 2, height - 28);
+    context.fillText(`Sample preview only • Full file after payment`, width / 2, height - 28);
+
+    if (lowRes) {
+      context.save();
+      context.globalAlpha = 0.35;
+      context.fillStyle = "#ffffff";
+      context.font = "bold 28px Arial";
+      context.textAlign = "left";
+      for (let y = 60; y < height; y += 120) {
+        for (let x = 30; x < width; x += 260) {
+          context.save();
+          context.translate(x, y);
+          context.rotate(-0.35);
+          context.fillText("AHEADTERRA", 0, 0);
+          context.restore();
+        }
+      }
+      context.restore();
+    }
   };
 
-  const handleDownload = async () => {
-    await drawWatermarkedPreview();
+  const handleDownloadSample = async () => {
+    await drawPreview({ lowRes: true });
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 0.95));
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
     if (!blob) return;
 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${product.slug}-preview.png`;
+    link.download = `${product.slug}-sample-preview.jpg`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -102,10 +131,10 @@ export default function PrintProductDetailClient({ product }) {
     const image = imageRef.current;
     if (!image) return;
 
-    const onLoad = () => drawWatermarkedPreview();
+    const onLoad = () => drawPreview({ lowRes: false });
     image.addEventListener("load", onLoad);
     if (image.complete) {
-      drawWatermarkedPreview();
+      drawPreview({ lowRes: false });
     }
 
     return () => image.removeEventListener("load", onLoad);
@@ -118,7 +147,7 @@ export default function PrintProductDetailClient({ product }) {
           <div>
             <p className="detail-kicker">AheadTerra</p>
             <h1>{product.name}</h1>
-            <p className="detail-copy">View the preview, then download it or order a hard copy with frame or without frame.</p>
+            <p className="detail-copy">Download a low-resolution sample preview. Full-resolution digital delivery is shared after payment verification.</p>
           </div>
           <Link href="/print" className="back-link">Back to catalog</Link>
         </div>
@@ -171,8 +200,12 @@ export default function PrintProductDetailClient({ product }) {
             </label>
 
             <div className="detail-actions">
-              <button type="button" onClick={handleDownload}>Download preview</button>
+              <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
               <a href={whatsappUrl} target="_blank" rel="noreferrer">Order hard copy</a>
+            </div>
+
+            <div className="payment-note">
+              <strong>Digital file policy:</strong> Full-resolution download is released after payment confirmation. Send payment proof on WhatsApp to receive delivery.
             </div>
 
             <div className="detail-order-links">
@@ -181,6 +214,9 @@ export default function PrintProductDetailClient({ product }) {
               </a>
               <a href={`${whatsappUrl}&text=${encodeURIComponent(`Hi AheadTerra, I want ${product.name} with frame. ${sizeMeta.label}`)}`} target="_blank" rel="noreferrer">
                 Order with frame
+              </a>
+              <a href={paidDeliveryUrl} target="_blank" rel="noreferrer">
+                I have paid - send full-resolution file
               </a>
             </div>
           </div>
@@ -326,6 +362,15 @@ export default function PrintProductDetailClient({ product }) {
           gap: 12px;
           flex-wrap: wrap;
         }
+        .payment-note {
+          border: 1px solid #fde68a;
+          background: #fffbeb;
+          border-radius: 12px;
+          padding: 10px 12px;
+          color: #92400e;
+          line-height: 1.5;
+          font-size: 13px;
+        }
         .detail-actions button,
         .detail-actions a,
         .detail-order-links a {
@@ -341,9 +386,9 @@ export default function PrintProductDetailClient({ product }) {
           background: linear-gradient(135deg, #0f766e 0%, #7c3aed 100%);
         }
         .detail-order-links a:last-child {
-          background: #fff;
-          color: #0f172a;
-          border: 1px solid #cbd5e1;
+          background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+          color: #fff;
+          border: 1px solid #1d4ed8;
         }
         .hidden-loader,
         .hidden-canvas {
