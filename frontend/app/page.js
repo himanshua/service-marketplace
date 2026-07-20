@@ -3712,7 +3712,20 @@ export default async function Home({ searchParams }) {
         </div>
       </section>
 
-      <p style={{ marginTop: 18, color: HOME_THEME.textMuted, fontSize: 14 }}>
+      <p
+        style={{
+          marginTop: 18,
+          padding: "12px 14px",
+          borderRadius: 12,
+          border: "1px solid #f59e0b",
+          background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)",
+          color: "#92400e",
+          fontSize: 14,
+          fontWeight: 800,
+          lineHeight: 1.5,
+          boxShadow: "0 8px 18px rgba(245, 158, 11, 0.14)",
+        }}
+      >
         GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
       </p>
 
