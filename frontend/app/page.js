@@ -3148,6 +3148,8 @@ export default async function Home({ searchParams }) {
               height: "auto",
               alignSelf: "start",
               justifySelf: "start",
+              gridColumn: "1 / -1",
+              maxWidth: 520,
             }}
           >
             <div
