@@ -3177,9 +3177,20 @@ export default async function Home({ searchParams }) {
           </article>
         </div>
 
-        <p style={{ marginTop: 16, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>
-          Prefer external platforms? Fiverr links and testimonials are available below in the footer. Use the single form above for fastest start.
-        </p>
+        <div
+          style={{
+            marginTop: 16,
+            padding: "12px 14px",
+            borderRadius: 12,
+            border: "1px solid #f59e0b",
+            background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)",
+            boxShadow: "0 8px 18px rgba(245, 158, 11, 0.12)",
+          }}
+        >
+          <p style={{ margin: 0, color: "#92400e", fontSize: 14, fontWeight: 800, lineHeight: 1.6 }}>
+            Prefer external platforms? Fiverr links and testimonials are available below in the footer. Use the single form above for fastest start.
+          </p>
+        </div>
 
         <div
           style={{
