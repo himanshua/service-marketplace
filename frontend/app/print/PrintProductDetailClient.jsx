@@ -8,6 +8,11 @@ function getSizeMeta(sizeId) {
   return sizes.find((item) => item.id === sizeId) || sizes[0];
 }
 
+function toUsdFromInr(inrAmount) {
+  const safeInr = Number(inrAmount) || 0;
+  return Math.max(1, Math.ceil(safeInr / 95));
+}
+
 export default function PrintProductDetailClient({ product }) {
   const [selectedSize, setSelectedSize] = useState(sizes[1].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
@@ -19,18 +24,10 @@ export default function PrintProductDetailClient({ product }) {
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
   const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
 
-  const whatsappUrl = useMemo(() => {
-    const message = [
-      `Hi AheadTerra, I want to order: ${product.name}`,
-      `Size: ${sizeMeta.label}`,
-      `Frame: ${selectedFrame === "frame" ? "With frame" : "No frame"}`,
-      `Paper: ${paperMeta.label}`,
-      `Estimated price: ₹${price}`,
-    ].join("\n");
-    return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [paperMeta.label, price, product.name, selectedFrame, sizeMeta.label]);
+  const noFramePrice = sizeMeta.noFrame + paperMeta.add;
+  const withFramePrice = sizeMeta.frame + paperMeta.add;
 
-  const paidDeliveryUrl = useMemo(() => {
+  const paymentProofUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I have completed payment for: ${product.name}`,
       `Size: ${sizeMeta.label}`,
@@ -40,6 +37,22 @@ export default function PrintProductDetailClient({ product }) {
     ].join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
   }, [paperMeta.label, product.name, selectedFrame, sizeMeta.label]);
+
+  const buildCheckoutHref = ({ frameMode, inrAmount }) => {
+    const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
+    const usdAmount = toUsdFromInr(inrAmount);
+    const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${frameMode === "frame" ? "F" : "NF"}`;
+    const params = new URLSearchParams({
+      amount: String(usdAmount),
+      ref,
+      source: "print_store",
+      title: `${product.name} (${frameLabel})`,
+      display: `INR ${inrAmount}`,
+      currency: "INR",
+      next: paymentProofUrl,
+    });
+    return `/pay/checkout?${params.toString()}`;
+  };
 
   const drawPreview = async ({ lowRes = false } = {}) => {
     const canvas = canvasRef.current;
@@ -201,21 +214,21 @@ export default function PrintProductDetailClient({ product }) {
 
             <div className="detail-actions">
               <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
-              <a href={whatsappUrl} target="_blank" rel="noreferrer">Order hard copy</a>
+              <a href={buildCheckoutHref({ frameMode: selectedFrame, inrAmount: price })}>Pay with PayPal / Card</a>
             </div>
 
             <div className="payment-note">
-              <strong>Digital file policy:</strong> Full-resolution download is released after payment confirmation. Send payment proof on WhatsApp to receive delivery.
+              <strong>Digital file policy:</strong> Full-resolution download is released after payment confirmation. Use secure checkout (PayPal/Razorpay), then share proof to receive delivery.
             </div>
 
             <div className="detail-order-links">
-              <a href={`${whatsappUrl}&text=${encodeURIComponent(`Hi AheadTerra, I want ${product.name} with no frame. ${sizeMeta.label}`)}`} target="_blank" rel="noreferrer">
+              <a href={buildCheckoutHref({ frameMode: "no-frame", inrAmount: noFramePrice })}>
                 Order without frame
               </a>
-              <a href={`${whatsappUrl}&text=${encodeURIComponent(`Hi AheadTerra, I want ${product.name} with frame. ${sizeMeta.label}`)}`} target="_blank" rel="noreferrer">
+              <a href={buildCheckoutHref({ frameMode: "frame", inrAmount: withFramePrice })}>
                 Order with frame
               </a>
-              <a href={paidDeliveryUrl} target="_blank" rel="noreferrer">
+              <a href={paymentProofUrl} target="_blank" rel="noreferrer">
                 I have paid - send full-resolution file
               </a>
             </div>
