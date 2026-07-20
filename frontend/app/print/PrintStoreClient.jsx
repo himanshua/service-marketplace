@@ -122,16 +122,16 @@ export default function PrintStoreClient() {
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">AheadTerra Print Studio</p>
-          <h1>Start with a Ganesha print, then explore rose and zodiac collections.</h1>
+          <h1>Browse Ganesha, rose, zodiac, and custom photo prints.</h1>
           <p className="lead">
             Browse ready-made catalog prints or upload your own image. Choose frame / no frame, photo paper or PP vinyl,
             and order your custom wall print for pickup or delivery.
           </p>
           <div className="hero-chips">
-            <span>Start with Ganesha</span>
-            <span>Rose-inspired designs</span>
-            <span>Zodiac rose collections</span>
-            <span>Custom upload supported</span>
+            <span>Devotional prints</span>
+            <span>Floral collections</span>
+            <span>Zodiac artwork</span>
+            <span>Custom photo uploads</span>
           </div>
           <div className="hero-actions">
             <a href="#catalog">Browse catalog</a>
@@ -140,14 +140,14 @@ export default function PrintStoreClient() {
         </div>
         <div className="hero-panel">
           <div className="hero-card hero-card-primary">
-            <p>Start with</p>
+            <p>Featured print</p>
             <h2>Ganesha Blessing Print</h2>
-            <span>Premium devotional wall art for your first launch product.</span>
+            <span>Devotional wall print available with frame or no-frame finish.</span>
           </div>
           <div className="hero-card hero-card-secondary">
             <p>Theme</p>
             <h2>Rose + Zodiac Collection</h2>
-            <span>Mesh through Meen with rose color variations.</span>
+            <span>Choose from rose-themed zodiac designs across all signs.</span>
           </div>
         </div>
       </section>
@@ -156,7 +156,7 @@ export default function PrintStoreClient() {
         <div className="builder-head">
           <div>
             <p className="section-kicker">Step 1</p>
-            <h2>Choose a print your customers will love and customize it</h2>
+            <h2>Choose a print, select size, and customize the finish</h2>
           </div>
           <p>
             Sizes: A5 (8 x 6), A5 Large (8 x 7), A4, A3, 24 x 12, 24 x 24, 24 x 36, 24 x 48.
