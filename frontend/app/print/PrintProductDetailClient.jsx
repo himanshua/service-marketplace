@@ -17,6 +17,7 @@ export default function PrintProductDetailClient({ product }) {
   const [selectedSize, setSelectedSize] = useState(sizes[1].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
+  const [previewImageUrl, setPreviewImageUrl] = useState("");
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
 
@@ -54,7 +55,7 @@ export default function PrintProductDetailClient({ product }) {
     return `/pay/checkout?${params.toString()}`;
   };
 
-  const drawPreview = async ({ lowRes = false } = {}) => {
+  const drawPreview = async ({ lowRes = false, updatePreview = false } = {}) => {
     const canvas = canvasRef.current;
     const image = imageRef.current;
     if (!canvas || !image) return;
@@ -122,6 +123,10 @@ export default function PrintProductDetailClient({ product }) {
       }
       context.restore();
     }
+
+    if (updatePreview) {
+      setPreviewImageUrl(canvas.toDataURL("image/jpeg", 0.9));
+    }
   };
 
   const handleDownloadSample = async () => {
@@ -144,10 +149,11 @@ export default function PrintProductDetailClient({ product }) {
     const image = imageRef.current;
     if (!image) return;
 
-    const onLoad = () => drawPreview({ lowRes: false });
+    setPreviewImageUrl("");
+    const onLoad = () => drawPreview({ lowRes: false, updatePreview: true });
     image.addEventListener("load", onLoad);
     if (image.complete) {
-      drawPreview({ lowRes: false });
+      drawPreview({ lowRes: false, updatePreview: true });
     }
 
     return () => image.removeEventListener("load", onLoad);
@@ -171,8 +177,12 @@ export default function PrintProductDetailClient({ product }) {
             <img ref={imageRef} src={product.image} alt={product.imageAlt} className="hidden-loader" />
             <div className="preview-frame">
               <div className="preview-photo-wrap">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={product.image} alt={product.imageAlt} className="preview-photo" />
+                {previewImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={previewImageUrl} alt={product.imageAlt} className="preview-photo" />
+                ) : (
+                  <div className="preview-loading">Preparing watermarked preview</div>
+                )}
                 <div className="watermark-layer">
                   <span>AHEADTERRA</span>
                   <span>{product.name}</span>
@@ -320,6 +330,19 @@ export default function PrintProductDetailClient({ product }) {
           object-fit: cover;
           display: block;
         }
+        .preview-loading {
+          width: 100%;
+          height: 560px;
+          display: grid;
+          place-items: center;
+          color: #fff;
+          background: linear-gradient(135deg, #111827 0%, #7f1d1d 100%);
+          font-weight: 900;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          text-align: center;
+          padding: 24px;
+        }
         .watermark-layer {
           position: absolute;
           inset: 0;
@@ -419,7 +442,8 @@ export default function PrintProductDetailClient({ product }) {
             flex-direction: column;
           }
           .preview-frame,
-          .preview-photo {
+          .preview-photo,
+          .preview-loading {
             min-height: 420px;
             height: 420px;
           }
