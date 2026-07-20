@@ -3146,10 +3146,8 @@ export default async function Home({ searchParams }) {
               display: "flex",
               flexDirection: "column",
               height: "auto",
-              alignSelf: "start",
-              justifySelf: "start",
               gridColumn: "1 / -1",
-              maxWidth: 520,
+              width: "100%",
             }}
           >
             <div
