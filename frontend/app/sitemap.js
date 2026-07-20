@@ -1,7 +1,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { shareItems } from "./share/data";
+import { products as printProducts } from "./print/printData.js";
+import { shareItems } from "./share/data.js";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
@@ -103,7 +104,7 @@ const ROUTE_IMAGE_MAP = {
   "/real-estate": ["/images/realestate1.JPG"],
   "/tax-consultant": ["/images/tax1.JPG"],
   "/printing-services": ["/images/Terra2.png"],
-  "/print": ["/images/Terra2.png"],
+  "/print": ["/images/aries-red-rose.png"],
   "/furniture-services": ["/images/carpenter-frame-1.jpg"],
   "/travel": ["/images/travel11.jpeg"],
   "/cab": ["/images/travel11.jpeg"],
@@ -238,6 +239,12 @@ function toAbsoluteImageUrl(imagePath, pageUrl) {
 function resolveImagesForPath(pathname, pageUrl) {
   let candidateImages = ROUTE_IMAGE_MAP[pathname] || [];
 
+  if (pathname.startsWith("/print/")) {
+    const slug = pathname.replace("/print/", "");
+    const product = printProducts.find((item) => item.slug === slug);
+    candidateImages = product ? [product.image] : candidateImages;
+  }
+
   if (pathname.startsWith("/share/")) {
     const slug = pathname.replace("/share/", "");
     const item = shareItems[slug];
@@ -302,6 +309,14 @@ export default function sitemap() {
     })
   );
 
+  const printProductEntries = printProducts.map((product) =>
+    buildEntry(`/print/${product.slug}`, canonicalOrigin, {
+      priority: 0.7,
+      changeFrequency: "weekly",
+      lastModified: getRouteLastModified("/print", now),
+    })
+  );
+
   const discoveredEntries = discoveredRoutes.map((route) =>
     buildEntry(route, canonicalOrigin, {
       priority: route === "/" ? 1.0 : route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? 0.8 : 0.6,
@@ -315,6 +330,7 @@ export default function sitemap() {
     ...staticEntries,
     ...rootNumberEntries,
     ...tarotPageEntries,
+    ...printProductEntries,
     // admin/user detail entries intentionally omitted
   ];
 
