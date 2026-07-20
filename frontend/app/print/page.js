@@ -37,9 +37,9 @@ export const metadata = {
     type: "website",
     images: [
       {
-        url: "https://aheadterra.com/images/aries-red-rose.png",
-        secureUrl: "https://aheadterra.com/images/aries-red-rose.png",
-        type: "image/png",
+        url: "https://aheadterra.com/images/aries-red-rose-social.jpg",
+        secureUrl: "https://aheadterra.com/images/aries-red-rose-social.jpg",
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "AheadTerra premium red rose print catalog preview",
@@ -51,7 +51,7 @@ export const metadata = {
     title: "AheadTerra Print Studio | Rose, Zodiac, Ganesha & Custom Wall Prints",
     description:
       "Premium rose, zodiac, Ganesha, devotional, and custom photo wall prints with protected previews and secure checkout.",
-    images: ["https://aheadterra.com/images/aries-red-rose.png"],
+    images: ["https://aheadterra.com/images/aries-red-rose-social.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
   },

@@ -31,6 +31,7 @@ export const products = [
     theme: "Zodiac rose theme",
     description: "Professional Aries red rose art for premium wall printing and gifting.",
     image: "/images/aries-red-rose.png",
+    shareImage: "/images/aries-red-rose-social.jpg",
     imageAlt: "Mesh Aries bright red rose print",
     imageFit: "cover",
     accent: "from-red-500 via-rose-500 to-orange-400",

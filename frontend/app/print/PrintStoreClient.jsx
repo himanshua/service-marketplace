@@ -72,7 +72,7 @@ export default function PrintStoreClient() {
               url="https://aheadterra.com/print"
               title="AheadTerra Print Studio - rose, zodiac, devotional, and custom wall prints"
               description="Shop protected previews for rose, zodiac, Ganesha, devotional, and custom photo wall prints with frame and no-frame choices."
-              image="/images/aries-red-rose.png"
+              image="/images/aries-red-rose-social.jpg"
             />
           </div>
           <p className="eyebrow">AheadTerra Print Studio</p>

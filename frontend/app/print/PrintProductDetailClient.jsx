@@ -184,7 +184,7 @@ export default function PrintProductDetailClient({ product }) {
                 url={`https://aheadterra.com/print/${product.slug}`}
                 title={`${product.name} - AheadTerra Print Studio`}
                 description={`${product.description} Order as a premium wall print with secure checkout and delivery after payment verification.`}
-                image={product.image}
+                image={product.shareImage || product.image}
               />
             </div>
             <Link href="/print" className="back-link">Back to catalog</Link>

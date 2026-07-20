@@ -48,7 +48,7 @@ export function RowShareMenu({ url, title, shareUrl, description, image }) {
 	const whatsappShareUrl = buildWhatsappShareUrl(targetUrl);
 	const encodedUrl = encodeURIComponent(resolvedShareUrl);
 	const encodedTitle = encodeURIComponent(title);
-	const encodedText = encodeURIComponent(`${title} ${whatsappShareUrl}`);
+	const encodedText = encodeURIComponent(`${whatsappShareUrl}\n${title}`);
 
 	const shareLinks = [
 		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },

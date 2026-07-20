@@ -16,6 +16,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const product = getPrintProductBySlug(params.slug);
   if (!product) return {};
+  const socialImage = product.shareImage || product.image;
 
   return {
     metadataBase: new URL("https://aheadterra.com"),
@@ -40,9 +41,9 @@ export async function generateMetadata({ params }) {
       type: "website",
       images: [
         {
-          url: `https://aheadterra.com${product.image}`,
-          secureUrl: `https://aheadterra.com${product.image}`,
-          type: getImageType(product.image),
+          url: `https://aheadterra.com${socialImage}`,
+          secureUrl: `https://aheadterra.com${socialImage}`,
+          type: getImageType(socialImage),
           width: 1200,
           height: 630,
           alt: product.imageAlt,
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }) {
       card: "summary_large_image",
       title: `${product.name} | AheadTerra Print Studio`,
       description: `${product.name} premium wall print with protected preview and secure checkout from AheadTerra.`,
-      images: [`https://aheadterra.com${product.image}`],
+      images: [`https://aheadterra.com${socialImage}`],
       site: "@aheadterra",
       creator: "@aheadterra",
     },
