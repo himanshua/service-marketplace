@@ -3141,30 +3141,31 @@ export default async function Home({ searchParams }) {
               backgroundColor: "#ffffff",
               border: "1px solid #ddd6fe",
               borderRadius: 14,
-              padding: 10,
+              padding: 8,
               boxShadow: "0 8px 20px rgba(15, 23, 42, 0.08)",
               display: "flex",
               flexDirection: "column",
-              height: "100%",
+              height: "auto",
+              alignSelf: "start",
+              justifySelf: "start",
             }}
           >
             <div
               style={{
                 display: "inline-block",
-                marginBottom: 6,
+                marginBottom: 4,
                 background: "#6d28d9",
                 color: "#fff",
                 fontWeight: 800,
-                fontSize: 12,
-                padding: "4px 8px",
+                fontSize: 11,
+                padding: "3px 7px",
                 borderRadius: 999,
               }}
             >
               ONE FORM ONLY
             </div>
-            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 11, lineHeight: 1.3 }}>
-              <strong style={{ color: "#111827" }}>Need help choosing?</strong> Use the same form, share your goal, and we will finalize the right package after submission.<br />
-              Love and marriage clarity, timeline and compatibility, one clean intake. Fiverr links, testimonials, and quality review are below.
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 10, lineHeight: 1.15 }}>
+              <strong style={{ color: "#111827" }}>Need help choosing?</strong> Use the same form, share your goal, and we will finalize the right package after submission. Love and marriage clarity, timeline and compatibility, one clean intake.
             </p>
           </article>
         </div>
