@@ -1,10 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import { compressToEncodedURIComponent } from "lz-string";
 
-export function RowShareMenu({ url, title, shareUrl }) {
+const SHARE_ORIGIN = "https://aheadterra.com";
+
+function toAbsoluteImage(imagePath) {
+	if (!imagePath || typeof imagePath !== "string") return "";
+	const trimmed = imagePath.trim();
+	if (!trimmed) return "";
+	if (/^https?:\/\//i.test(trimmed)) return trimmed;
+	if (trimmed.startsWith("/")) return `${SHARE_ORIGIN}${trimmed}`;
+	return `${SHARE_ORIGIN}/${trimmed}`;
+}
+
+function buildPreviewShareUrl({ title, description, image, targetUrl }) {
+	if (!image) return targetUrl;
+
+	const payload = {
+		t: title || "AheadTerra Share",
+		d: description || `${title || "AheadTerra"} - shared from AheadTerra.`,
+		i: toAbsoluteImage(image),
+		m: "aheadterra",
+		u: targetUrl || SHARE_ORIGIN,
+	};
+
+	const token = compressToEncodedURIComponent(JSON.stringify(payload));
+	return token ? `${SHARE_ORIGIN}/share/preview/${token}` : targetUrl;
+}
+
+export function RowShareMenu({ url, title, shareUrl, description, image }) {
 	const [copyStatus, setCopyStatus] = useState("idle");
-	const resolvedShareUrl = shareUrl || url;
+	const targetUrl = url || SHARE_ORIGIN;
+	const resolvedShareUrl = shareUrl || buildPreviewShareUrl({ title, description, image, targetUrl });
 	const encodedUrl = encodeURIComponent(resolvedShareUrl);
 	const encodedTitle = encodeURIComponent(title);
 	const encodedText = encodeURIComponent(`${title} ${resolvedShareUrl}`);
