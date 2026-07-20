@@ -29,7 +29,7 @@ export const products = [
     slug: "mesh-aries-bright-red-rose",
     name: "Mesh (Aries) Bright Red Rose",
     theme: "Zodiac rose theme",
-    description: "AI-created Aries red rose art for premium wall printing and gifting.",
+    description: "Professional Aries red rose art for premium wall printing and gifting.",
     image: "/images/pflower1.svg",
     imageAlt: "Mesh Aries bright red rose print",
     imageFit: "cover",
