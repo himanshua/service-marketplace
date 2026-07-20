@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, products, sizes, zodiacRoseMap } from "./printData";
 
 export default function PrintStoreClient() {
@@ -53,6 +54,12 @@ export default function PrintStoreClient() {
     <main className="print-store-page">
       <section className="hero">
         <div className="hero-copy">
+          <div className="print-share-slot">
+            <RowShareMenu
+              url="https://aheadterra.com/print"
+              title="AheadTerra Print Studio - rose, zodiac, devotional, and custom wall prints"
+            />
+          </div>
           <p className="eyebrow">AheadTerra Print Studio</p>
           <h1>Browse Ganesha, rose, zodiac, and custom photo prints.</h1>
           <p className="lead">
@@ -258,6 +265,17 @@ export default function PrintStoreClient() {
           grid-template-columns: 1.2fr 0.8fr;
           gap: 20px;
           padding: 24px;
+        }
+        .hero-copy {
+          position: relative;
+          padding-top: 42px;
+        }
+        .print-share-slot {
+          position: absolute;
+          top: 0;
+          right: 0;
+          width: 160px;
+          min-height: 36px;
         }
         .hero-copy h1, .builder-head h2 {
           margin: 0;
@@ -536,6 +554,7 @@ export default function PrintStoreClient() {
         @media (max-width: 640px) {
           .print-store-page { padding: 14px; }
           .hero, .builder, .zodiac-section { padding: 16px; }
+          .hero-copy { padding-top: 48px; }
           .hero-card h2 { font-size: 22px; }
         }
       `}</style>

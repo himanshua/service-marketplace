@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, sizes } from "./printData";
 
 function getSizeMeta(sizeId) {
@@ -168,7 +169,15 @@ export default function PrintProductDetailClient({ product }) {
             <h1>{product.name}</h1>
             <p className="detail-copy">Download a low-resolution sample preview. Full-resolution digital delivery is shared after payment verification.</p>
           </div>
-          <Link href="/print" className="back-link">Back to catalog</Link>
+          <div className="detail-top-actions">
+            <div className="print-share-slot">
+              <RowShareMenu
+                url={`https://aheadterra.com/print/${product.slug}`}
+                title={`${product.name} - AheadTerra Print Studio`}
+              />
+            </div>
+            <Link href="/print" className="back-link">Back to catalog</Link>
+          </div>
         </div>
 
         <div className="detail-grid">
@@ -264,6 +273,16 @@ export default function PrintProductDetailClient({ product }) {
           gap: 12px;
           align-items: flex-start;
           margin-bottom: 20px;
+        }
+        .detail-top-actions {
+          display: grid;
+          gap: 10px;
+          justify-items: end;
+        }
+        .print-share-slot {
+          position: relative;
+          width: 160px;
+          min-height: 36px;
         }
         .detail-kicker {
           margin: 0 0 8px;
