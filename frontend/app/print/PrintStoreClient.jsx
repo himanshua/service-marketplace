@@ -122,15 +122,15 @@ export default function PrintStoreClient() {
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">AheadTerra Print Studio</p>
-          <h1>Ganesha first, then rose themes, then zodiac rose prints.</h1>
+          <h1>Start with a Ganesha print, then explore rose and zodiac collections.</h1>
           <p className="lead">
             Browse ready-made catalog prints or upload your own image. Choose frame / no frame, photo paper or PP vinyl,
             and order your custom wall print for pickup or delivery.
           </p>
           <div className="hero-chips">
-            <span>Ganesha first</span>
-            <span>Rose as the main theme</span>
-            <span>Zodiac rose sub-themes</span>
+            <span>Start with Ganesha</span>
+            <span>Rose-inspired designs</span>
+            <span>Zodiac rose collections</span>
             <span>Custom upload supported</span>
           </div>
           <div className="hero-actions">
@@ -156,7 +156,7 @@ export default function PrintStoreClient() {
         <div className="builder-head">
           <div>
             <p className="section-kicker">Step 1</p>
-            <h2>Choose your print and customize it</h2>
+            <h2>Choose a print your customers will love and customize it</h2>
           </div>
           <p>
             Sizes: A5 (8 x 6), A5 Large (8 x 7), A4, A3, 24 x 12, 24 x 24, 24 x 36, 24 x 48.

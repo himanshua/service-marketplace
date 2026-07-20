@@ -3670,7 +3670,7 @@ export default async function Home({ searchParams }) {
               NEW: Print Store Launch
             </p>
             <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.2 }}>
-              Ganesha first, then rose themes, zodiac rose prints, and custom photo uploads.
+              Start with Ganesha prints, then explore rose themes, zodiac rose prints, and custom photo uploads.
             </h2>
             <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>
               Choose A5, A4, A3, 24 x 12, 24 x 24, 24 x 36, or 24 x 48 sizes with frame / no-frame options. Preview
