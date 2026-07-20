@@ -70,8 +70,7 @@ export default function PrintProductDetailClient({ product }) {
     context.textAlign = "center";
     context.translate(width / 2, height / 2);
     context.rotate(-Math.PI / 8);
-    context.fillText("AI CREATED PREVIEW", 0, -40);
-    context.fillText("AHEADTERRA WATERMARK", 0, 18);
+    context.fillText("AHEADTERRA WATERMARK", 0, -10);
     context.restore();
 
     context.fillStyle = "rgba(15, 23, 42, 0.75)";
@@ -117,7 +116,7 @@ export default function PrintProductDetailClient({ product }) {
       <section className="detail-shell">
         <div className="detail-top">
           <div>
-            <p className="detail-kicker">AI-created preview</p>
+            <p className="detail-kicker">AheadTerra watermark</p>
             <h1>{product.name}</h1>
             <p className="detail-copy">View the watermarked preview, then download it or order a hard copy with frame or without frame.</p>
           </div>
@@ -133,7 +132,7 @@ export default function PrintProductDetailClient({ product }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={product.image} alt={product.imageAlt} className="preview-photo" />
                 <div className="watermark-layer">
-                  <span>AI CREATED PREVIEW</span>
+                  <span>AHEADTERRA WATERMARK</span>
                   <span>{product.name}</span>
                 </div>
               </div>
