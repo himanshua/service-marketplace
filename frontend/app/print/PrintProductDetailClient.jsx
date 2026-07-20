@@ -1,0 +1,373 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { paperTypes, sizes } from "./printData";
+
+function getSizeMeta(sizeId) {
+  return sizes.find((item) => item.id === sizeId) || sizes[0];
+}
+
+export default function PrintProductDetailClient({ product }) {
+  const [selectedSize, setSelectedSize] = useState(sizes[1].id);
+  const [selectedFrame, setSelectedFrame] = useState("no-frame");
+  const [selectedPaper, setSelectedPaper] = useState("photo");
+  const canvasRef = useRef(null);
+  const imageRef = useRef(null);
+
+  const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
+  const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
+  const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
+
+  const whatsappUrl = useMemo(() => {
+    const message = [
+      `Hi AheadTerra, I want to order: ${product.name}`,
+      `Size: ${sizeMeta.label}`,
+      `Frame: ${selectedFrame === "frame" ? "With frame" : "No frame"}`,
+      `Paper: ${paperMeta.label}`,
+      `Estimated price: ₹${price}`,
+    ].join("\n");
+    return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
+  }, [paperMeta.label, price, product.name, selectedFrame, sizeMeta.label]);
+
+  const drawWatermarkedPreview = async () => {
+    const canvas = canvasRef.current;
+    const image = imageRef.current;
+    if (!canvas || !image) return;
+
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    const width = 1200;
+    const height = 900;
+    canvas.width = width;
+    canvas.height = height;
+
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+
+    const imageRatio = image.naturalWidth / image.naturalHeight;
+    const canvasRatio = width / height;
+    let drawWidth = width;
+    let drawHeight = height;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (imageRatio > canvasRatio) {
+      drawHeight = width / imageRatio;
+      offsetY = (height - drawHeight) / 2;
+    } else {
+      drawWidth = height * imageRatio;
+      offsetX = (width - drawWidth) / 2;
+    }
+
+    context.drawImage(image, offsetX, offsetY, drawWidth, drawHeight);
+
+    context.save();
+    context.fillStyle = "rgba(255,255,255,0.55)";
+    context.font = "bold 44px Arial";
+    context.textAlign = "center";
+    context.translate(width / 2, height / 2);
+    context.rotate(-Math.PI / 8);
+    context.fillText("AI CREATED PREVIEW", 0, -40);
+    context.fillText("AHEADTERRA WATERMARK", 0, 18);
+    context.restore();
+
+    context.fillStyle = "rgba(15, 23, 42, 0.75)";
+    context.fillRect(0, height - 110, width, 110);
+    context.fillStyle = "#fff";
+    context.font = "700 34px Arial";
+    context.fillText(product.name, width / 2, height - 62);
+    context.font = "500 24px Arial";
+    context.fillText(`Preview only • Order hard copy with or without frame`, width / 2, height - 28);
+  };
+
+  const handleDownload = async () => {
+    await drawWatermarkedPreview();
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 0.95));
+    if (!blob) return;
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${product.slug}-watermarked-preview.png`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  useEffect(() => {
+    const image = imageRef.current;
+    if (!image) return;
+
+    const onLoad = () => drawWatermarkedPreview();
+    image.addEventListener("load", onLoad);
+    if (image.complete) {
+      drawWatermarkedPreview();
+    }
+
+    return () => image.removeEventListener("load", onLoad);
+  }, [product.image]);
+
+  return (
+    <main className="print-detail-page">
+      <section className="detail-shell">
+        <div className="detail-top">
+          <div>
+            <p className="detail-kicker">AI-created preview</p>
+            <h1>{product.name}</h1>
+            <p className="detail-copy">View the watermarked preview, then download it or order a hard copy with frame or without frame.</p>
+          </div>
+          <Link href="/print" className="back-link">Back to catalog</Link>
+        </div>
+
+        <div className="detail-grid">
+          <div className="preview-card">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img ref={imageRef} src={product.image} alt={product.imageAlt} className="hidden-loader" />
+            <div className="preview-frame">
+              <div className="preview-photo-wrap">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={product.image} alt={product.imageAlt} className="preview-photo" />
+                <div className="watermark-layer">
+                  <span>AI CREATED PREVIEW</span>
+                  <span>{product.name}</span>
+                </div>
+              </div>
+            </div>
+            <canvas ref={canvasRef} className="hidden-canvas" />
+          </div>
+
+          <div className="detail-panel">
+            <div className="detail-price">₹{price}</div>
+            <p className="detail-sub">Select size, paper, and frame option.</p>
+
+            <label>
+              Size
+              <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
+                {sizes.map((size) => (
+                  <option key={size.id} value={size.id}>{size.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Frame
+              <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
+                <option value="no-frame">Without frame</option>
+                <option value="frame">With frame</option>
+              </select>
+            </label>
+
+            <label>
+              Paper
+              <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
+                {paperTypes.map((paper) => (
+                  <option key={paper.id} value={paper.id}>{paper.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <div className="detail-actions">
+              <button type="button" onClick={handleDownload}>Download watermarked preview</button>
+              <a href={whatsappUrl} target="_blank" rel="noreferrer">Order hard copy</a>
+            </div>
+
+            <div className="detail-order-links">
+              <a href={`${whatsappUrl}&text=${encodeURIComponent(`Hi AheadTerra, I want ${product.name} with no frame. ${sizeMeta.label}`)}`} target="_blank" rel="noreferrer">
+                Order without frame
+              </a>
+              <a href={`${whatsappUrl}&text=${encodeURIComponent(`Hi AheadTerra, I want ${product.name} with frame. ${sizeMeta.label}`)}`} target="_blank" rel="noreferrer">
+                Order with frame
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <style>{`
+        .print-detail-page {
+          min-height: 100vh;
+          padding: 24px;
+          background: radial-gradient(circle at top, #fff7ed 0, #f8fafc 40%, #eef2ff 100%);
+          color: #0f172a;
+        }
+        .detail-shell {
+          max-width: 1200px;
+          margin: 0 auto;
+          background: rgba(255,255,255,0.96);
+          border: 1px solid #e2e8f0;
+          border-radius: 24px;
+          padding: 24px;
+          box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        }
+        .detail-top {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          align-items: flex-start;
+          margin-bottom: 20px;
+        }
+        .detail-kicker {
+          margin: 0 0 8px;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          color: #b91c1c;
+          font-weight: 800;
+          font-size: 12px;
+        }
+        .detail-top h1 {
+          margin: 0;
+          font-size: clamp(28px, 4vw, 48px);
+          line-height: 1.05;
+        }
+        .detail-copy {
+          margin: 10px 0 0;
+          color: #475569;
+          line-height: 1.6;
+          max-width: 720px;
+        }
+        .back-link {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 10px 14px;
+          border-radius: 12px;
+          text-decoration: none;
+          background: #fff;
+          color: #0f172a;
+          border: 1px solid #cbd5e1;
+          font-weight: 800;
+        }
+        .detail-grid {
+          display: grid;
+          grid-template-columns: 1.2fr 0.8fr;
+          gap: 18px;
+        }
+        .preview-card, .detail-panel {
+          border-radius: 20px;
+          border: 1px solid #e2e8f0;
+          background: #fff;
+          padding: 16px;
+        }
+        .preview-frame {
+          border-radius: 18px;
+          overflow: hidden;
+          background: linear-gradient(135deg, #0f172a, #111827);
+          min-height: 560px;
+          display: grid;
+          place-items: center;
+        }
+        .preview-photo-wrap {
+          position: relative;
+          width: 100%;
+          height: 100%;
+        }
+        .preview-photo {
+          width: 100%;
+          height: 560px;
+          object-fit: cover;
+          display: block;
+        }
+        .watermark-layer {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          pointer-events: none;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0.02) 0%, rgba(15, 23, 42, 0.18) 100%);
+        }
+        .watermark-layer span {
+          position: absolute;
+          color: rgba(255,255,255,0.62);
+          font-weight: 900;
+          letter-spacing: 0.2em;
+          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+          transform: rotate(-18deg);
+          text-transform: uppercase;
+        }
+        .watermark-layer span:first-child { font-size: clamp(20px, 3vw, 44px); }
+        .watermark-layer span:last-child {
+          margin-top: 64px;
+          font-size: clamp(16px, 2vw, 28px);
+        }
+        .detail-panel {
+          display: grid;
+          gap: 14px;
+          align-content: start;
+        }
+        .detail-price {
+          font-size: 42px;
+          font-weight: 900;
+          color: #0f172a;
+        }
+        .detail-sub {
+          margin: 0;
+          color: #475569;
+        }
+        .detail-panel label {
+          display: grid;
+          gap: 6px;
+          font-weight: 800;
+          color: #0f172a;
+        }
+        .detail-panel select {
+          width: 100%;
+          padding: 12px;
+          border-radius: 12px;
+          border: 1px solid #cbd5e1;
+          background: #f8fafc;
+        }
+        .detail-actions,
+        .detail-order-links {
+          display: flex;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .detail-actions button,
+        .detail-actions a,
+        .detail-order-links a {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 12px 14px;
+          border-radius: 12px;
+          text-decoration: none;
+          font-weight: 800;
+          border: 1px solid #0f766e;
+          color: #fff;
+          background: linear-gradient(135deg, #0f766e 0%, #7c3aed 100%);
+        }
+        .detail-order-links a:last-child {
+          background: #fff;
+          color: #0f172a;
+          border: 1px solid #cbd5e1;
+        }
+        .hidden-loader,
+        .hidden-canvas {
+          position: absolute;
+          left: -99999px;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+        }
+        @media (max-width: 900px) {
+          .detail-grid {
+            grid-template-columns: 1fr;
+          }
+          .detail-top {
+            flex-direction: column;
+          }
+          .preview-frame,
+          .preview-photo {
+            min-height: 420px;
+            height: 420px;
+          }
+        }
+      `}</style>
+    </main>
+  );
+}

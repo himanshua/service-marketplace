@@ -1,94 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-
-const sizes = [
-  { id: "a5", label: "A5 (8 x 6 in)", noFrame: 170, frame: 250 },
-  { id: "a5-large", label: "A5 Large (8 x 7 in)", noFrame: 190, frame: 280 },
-  { id: "a4", label: "A4 (8.3 x 11.7 in)", noFrame: 220, frame: 320 },
-  { id: "a3", label: "A3 (11.7 x 16.5 in)", noFrame: 300, frame: 420 },
-  { id: "24x12", label: "24 x 12 in", noFrame: 360, frame: 500 },
-  { id: "24x24", label: "24 x 24 in", noFrame: 450, frame: 650 },
-  { id: "24x36", label: "24 x 36 in", noFrame: 650, frame: 900 },
-  { id: "24x48", label: "24 x 48 in", noFrame: 850, frame: 1200 },
-];
-
-const paperTypes = [
-  { id: "photo", label: "Photo paper", add: 0 },
-  { id: "pp-vinyl", label: "PP vinyl", add: 60 },
-];
-
-const products = [
-  {
-    name: "Ganesha Blessing Print",
-    theme: "Lord-first collection",
-    description: "Elegant devotional artwork to begin your print catalog with blessings and premium framing.",
-    image: "/images/Ganesha1.JPG",
-    imageAlt: "Ganesha blessing print",
-    imageFit: "cover",
-    accent: "from-amber-400 via-orange-500 to-rose-500",
-  },
-  {
-    name: "Aries Bright Red Rose",
-    theme: "Zodiac rose theme",
-    description: "Mesh / Aries in a bright red rose style for bold gifting and decor.",
-    image: "/images/pflower1.jpg",
-    imageAlt: "Bright red rose print",
-    imageFit: "cover",
-    accent: "from-red-500 via-rose-500 to-orange-400",
-  },
-  {
-    name: "Taurus White Rose",
-    theme: "Zodiac rose theme",
-    description: "Vrishabha / Taurus with clean white rose styling for calm premium interiors.",
-    image: "/images/pflower2.jpg",
-    imageAlt: "White rose print",
-    imageFit: "cover",
-    accent: "from-slate-200 via-white to-emerald-200",
-  },
-  {
-    name: "Golden Temple Rose Print",
-    theme: "Spiritual rose theme",
-    description: "A holy, warm visual that combines temple elegance with rose-based art direction.",
-    image: "/images/pflower3.jpg",
-    imageAlt: "Golden themed rose print",
-    imageFit: "cover",
-    accent: "from-amber-300 via-yellow-400 to-rose-500",
-  },
-  {
-    name: "Rose Garden Bouquet",
-    theme: "Floral collection",
-    description: "Bouquet and garden inspired wall art with rose variations for home and gifting.",
-    image: "/images/Golden%20Orchid.jpg",
-    imageAlt: "Floral bouquet style print",
-    imageFit: "cover",
-    accent: "from-pink-400 via-rose-500 to-fuchsia-500",
-  },
-  {
-    name: "Custom Photo Frame Print",
-    theme: "Upload your own photo",
-    description: "Upload family, deity, or personal photos and select frame / no-frame finishing.",
-    image: "/images/womanreading.jpg",
-    imageAlt: "Custom photo frame print",
-    imageFit: "cover",
-    accent: "from-blue-500 via-indigo-500 to-slate-800",
-  },
-];
-
-const zodiacRoseMap = [
-  ["Mesh (Aries)", "Bright Red Rose"],
-  ["Vrishabha (Taurus)", "White Rose"],
-  ["Mithun (Gemini)", "Peach or Multi-colored Rose"],
-  ["Karka (Cancer)", "Pure White Rose"],
-  ["Simha (Leo)", "Orange or Golden Rose"],
-  ["Kanya (Virgo)", "Light Pink or Peach Rose"],
-  ["Tula (Libra)", "Pink Rose"],
-  ["Vrishchika (Scorpio)", "Dark Red or Maroon Rose"],
-  ["Dhanu (Sagittarius)", "Yellow Rose"],
-  ["Makar (Capricorn)", "Dark Purple or Blue Rose"],
-  ["Kumbha (Aquarius)", "Blue or Lavender Rose"],
-  ["Meen (Pisces)", "Yellow or Light Pink Rose"],
-];
+import { paperTypes, products, sizes, zodiacRoseMap } from "./printData";
 
 export default function PrintStoreClient() {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
@@ -180,7 +94,8 @@ export default function PrintStoreClient() {
         </div>
         <div className="catalog-grid">
           {products.map((product) => (
-            <article key={product.name} className="catalog-card">
+            <Link key={product.slug} href={`/print/${product.slug}`} className="catalog-link">
+              <article className="catalog-card">
               <div>
                 <div className="catalog-photo-wrap">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -190,7 +105,8 @@ export default function PrintStoreClient() {
                 <h3>{product.name}</h3>
                 <span>{product.description}</span>
               </div>
-            </article>
+              </article>
+            </Link>
           ))}
         </div>
       </section>
@@ -487,6 +403,10 @@ export default function PrintStoreClient() {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
           gap: 12px;
+        }
+        .catalog-link {
+          text-decoration: none;
+          color: inherit;
         }
         .catalog-card {
           display: grid;
