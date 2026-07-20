@@ -97,14 +97,21 @@ export default function PrintStoreClient() {
             <Link key={product.slug} href={`/print/${product.slug}`} className="catalog-link" aria-label={`Open ${product.name} preview`}>
               <article className="catalog-card">
               <div>
-                <div className="catalog-photo-wrap">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={product.image} alt={product.imageAlt} loading="lazy" className="catalog-photo" />
+                <div
+                  className="catalog-photo-wrap"
+                  role="img"
+                  aria-label={product.imageAlt}
+                  style={{ backgroundImage: `url(${product.image})` }}
+                >
+                  <div className="catalog-watermark" aria-hidden="true">
+                    <strong>AHEADTERRA</strong>
+                    <span>{product.name}</span>
+                  </div>
                 </div>
                 <p>{product.theme}</p>
                 <h3>{product.name}</h3>
                 <span>{product.description}</span>
-                <strong className="catalog-preview-link">View watermarked AI preview</strong>
+                <strong className="catalog-preview-link">View protected preview</strong>
               </div>
               </article>
             </Link>
@@ -433,18 +440,45 @@ export default function PrintStoreClient() {
           border: 1px solid #e2e8f0;
         }
         .catalog-photo-wrap {
+          position: relative;
           border-radius: 12px;
           overflow: hidden;
           border: 1px solid #e2e8f0;
           background: #fff;
+          background-position: center;
+          background-repeat: no-repeat;
+          background-size: cover;
           aspect-ratio: 4 / 3;
           margin-bottom: 10px;
         }
-        .catalog-photo {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
+        .catalog-watermark {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          pointer-events: none;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0.06) 0%, rgba(15, 23, 42, 0.24) 100%);
+        }
+        .catalog-watermark strong,
+        .catalog-watermark span {
+          position: absolute;
+          color: rgba(255,255,255,0.72);
+          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
+          transform: rotate(-18deg);
+          text-transform: uppercase;
+          text-align: center;
+        }
+        .catalog-watermark strong {
+          font-size: clamp(18px, 3vw, 32px);
+          font-weight: 950;
+          letter-spacing: 0.18em;
+        }
+        .catalog-watermark span {
+          margin-top: 48px;
+          max-width: 88%;
+          font-size: clamp(10px, 1.6vw, 14px);
+          font-weight: 850;
+          letter-spacing: 0.08em;
         }
         .catalog-card p {
           margin: 0 0 4px;
