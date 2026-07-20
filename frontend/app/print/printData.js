@@ -16,16 +16,6 @@ export const paperTypes = [
 
 export const products = [
   {
-    slug: "mesh-aries-bright-red-rose",
-    name: "Mesh (Aries) Bright Red Rose",
-    theme: "Zodiac rose theme",
-    description: "AI-created Aries red rose art for premium wall printing and gifting.",
-    image: "/images/pflower1.jpg",
-    imageAlt: "Mesh Aries bright red rose print",
-    imageFit: "cover",
-    accent: "from-red-500 via-rose-500 to-orange-400",
-  },
-  {
     slug: "ganesha-blessing-print",
     name: "Ganesha Blessing Print",
     theme: "Lord-first collection",
@@ -34,6 +24,16 @@ export const products = [
     imageAlt: "Ganesha blessing print",
     imageFit: "cover",
     accent: "from-amber-400 via-orange-500 to-rose-500",
+  },
+  {
+    slug: "mesh-aries-bright-red-rose",
+    name: "Mesh (Aries) Bright Red Rose",
+    theme: "Zodiac rose theme",
+    description: "AI-created Aries red rose art for premium wall printing and gifting.",
+    image: "/images/pflower1.jpg",
+    imageAlt: "Mesh Aries bright red rose print",
+    imageFit: "cover",
+    accent: "from-red-500 via-rose-500 to-orange-400",
   },
   {
     slug: "taurus-white-rose",
