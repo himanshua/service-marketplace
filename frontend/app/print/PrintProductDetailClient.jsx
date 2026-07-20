@@ -25,6 +25,7 @@ export default function PrintProductDetailClient({ product }) {
   const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
   const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
+  const usdPrice = toUsdFromInr(price);
 
   const noFramePrice = sizeMeta.noFrame + paperMeta.add;
   const withFramePrice = sizeMeta.frame + paperMeta.add;
@@ -49,8 +50,8 @@ export default function PrintProductDetailClient({ product }) {
       ref,
       source: "print_store",
       title: `${product.name} (${frameLabel})`,
-      display: `INR ${inrAmount}`,
-      currency: "INR",
+      display: `$${usdAmount} (~₹${inrAmount} local equivalent)`,
+      currency: "USD",
       next: paymentProofUrl,
     });
     return `/pay/checkout?${params.toString()}`;
@@ -200,7 +201,10 @@ export default function PrintProductDetailClient({ product }) {
           </div>
 
           <div className="detail-panel">
-            <div className="detail-price">₹{price}</div>
+            <div className="detail-price">
+              <strong>${usdPrice}</strong>
+              <span>~₹{price} local equivalent</span>
+            </div>
             <p className="detail-sub">Select size, paper, and frame option.</p>
 
             <label>
@@ -366,9 +370,19 @@ export default function PrintProductDetailClient({ product }) {
           align-content: start;
         }
         .detail-price {
+          color: #0f172a;
+          display: grid;
+          gap: 4px;
+        }
+        .detail-price strong {
           font-size: 42px;
           font-weight: 900;
-          color: #0f172a;
+          line-height: 1;
+        }
+        .detail-price span {
+          color: #64748b;
+          font-size: 14px;
+          font-weight: 800;
         }
         .detail-sub {
           margin: 0;

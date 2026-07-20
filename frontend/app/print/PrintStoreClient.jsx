@@ -5,6 +5,11 @@ import { useEffect, useMemo, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, products, sizes, zodiacRoseMap } from "./printData";
 
+function toUsdFromInr(inrAmount) {
+  const safeInr = Number(inrAmount) || 0;
+  return Math.max(1, Math.ceil(safeInr / 95));
+}
+
 export default function PrintStoreClient() {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
@@ -19,6 +24,7 @@ export default function PrintStoreClient() {
 
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
   const totalPrice = basePrice + paperMeta.add;
+  const totalUsdPrice = toUsdFromInr(totalPrice);
   const whatsappUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I want to order a print.`,
@@ -28,12 +34,12 @@ export default function PrintStoreClient() {
       `Paper: ${paperMeta.label}`,
       customName ? `Name: ${customName}` : null,
       previewUrl ? `Custom upload: yes` : null,
-      `Estimated price: ₹${totalPrice}`,
+      `Estimated price: $${totalUsdPrice} (~₹${totalPrice} local equivalent)`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, paperMeta.label, previewUrl, selectedFrame, selectedTheme, sizeMeta.label, totalPrice]);
+  }, [customName, paperMeta.label, previewUrl, selectedFrame, selectedTheme, sizeMeta.label, totalPrice, totalUsdPrice]);
 
   useEffect(() => {
     return () => {
@@ -197,9 +203,9 @@ export default function PrintStoreClient() {
 
             <div className="price-box">
               <p>Estimated price</p>
-              <h3>₹{totalPrice}</h3>
+              <h3>${totalUsdPrice}</h3>
               <span>
-                {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Preview with watermark,
+                ~₹{totalPrice} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Preview with watermark,
                 paid file without watermark
               </span>
             </div>
