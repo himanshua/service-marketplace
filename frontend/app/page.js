@@ -2892,8 +2892,8 @@ export default async function Home({ searchParams }) {
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
             gap: 14,
-            gridAutoRows: "1fr",
-            alignItems: "stretch",
+            gridAutoRows: "auto",
+            alignItems: "start",
           }}
         >
           <article
