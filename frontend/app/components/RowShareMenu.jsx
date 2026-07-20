@@ -29,13 +29,26 @@ function buildPreviewShareUrl({ title, description, image, targetUrl }) {
 	return token ? `${SHARE_ORIGIN}/share/preview/${token}` : targetUrl;
 }
 
+function buildWhatsappShareUrl(targetUrl) {
+	try {
+		const parsed = new URL(targetUrl || SHARE_ORIGIN, SHARE_ORIGIN);
+		parsed.searchParams.set("utm_source", "whatsapp");
+		parsed.searchParams.set("utm_medium", "share");
+		parsed.searchParams.set("share_preview", Date.now().toString(36));
+		return parsed.toString();
+	} catch (_error) {
+		return targetUrl || SHARE_ORIGIN;
+	}
+}
+
 export function RowShareMenu({ url, title, shareUrl, description, image }) {
 	const [copyStatus, setCopyStatus] = useState("idle");
 	const targetUrl = url || SHARE_ORIGIN;
 	const resolvedShareUrl = shareUrl || buildPreviewShareUrl({ title, description, image, targetUrl });
+	const whatsappShareUrl = buildWhatsappShareUrl(targetUrl);
 	const encodedUrl = encodeURIComponent(resolvedShareUrl);
 	const encodedTitle = encodeURIComponent(title);
-	const encodedText = encodeURIComponent(`${title} ${resolvedShareUrl}`);
+	const encodedText = encodeURIComponent(`${title} ${whatsappShareUrl}`);
 
 	const shareLinks = [
 		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },
