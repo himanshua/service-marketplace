@@ -11,7 +11,7 @@ function getSizeMeta(sizeId) {
 
 function toUsdFromInr(inrAmount) {
   const safeInr = Number(inrAmount) || 0;
-  return Math.max(1, Math.ceil(safeInr / 95));
+  return Math.max(5, Math.ceil(safeInr / 95));
 }
 
 export default function PrintProductDetailClient({ product }) {
