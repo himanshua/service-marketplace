@@ -37,7 +37,7 @@ export async function generateMetadata({ params }) {
       description: `${product.description} Order as a premium wall print with secure checkout and delivery after payment verification.`,
       url: `https://aheadterra.com/print/${product.slug}`,
       siteName: "AheadTerra",
-      type: "product",
+      type: "website",
       images: [
         {
           url: `https://aheadterra.com${product.image}`,
