@@ -26,16 +26,6 @@ export const products = [
     accent: "from-red-500 via-rose-500 to-orange-400",
   },
   {
-    slug: "taurus-white-rose",
-    name: "Vrishabha (Taurus) White Rose",
-    theme: "Zodiac rose theme",
-    description: "AI-created Taurus white rose art with a clean premium finish.",
-    image: "/images/pflower2.jpg",
-    imageAlt: "Taurus white rose print",
-    imageFit: "cover",
-    accent: "from-slate-200 via-white to-emerald-200",
-  },
-  {
     slug: "ganesha-blessing-print",
     name: "Ganesha Blessing Print",
     theme: "Lord-first collection",
@@ -44,6 +34,16 @@ export const products = [
     imageAlt: "Ganesha blessing print",
     imageFit: "cover",
     accent: "from-amber-400 via-orange-500 to-rose-500",
+  },
+  {
+    slug: "taurus-white-rose",
+    name: "Vrishabha (Taurus) White Rose",
+    theme: "Zodiac rose theme",
+    description: "AI-created Taurus white rose art with a clean premium finish.",
+    image: "/images/pflower2.jpg",
+    imageAlt: "Taurus white rose print",
+    imageFit: "cover",
+    accent: "from-slate-200 via-white to-emerald-200",
   },
   {
     slug: "golden-temple-rose-print",

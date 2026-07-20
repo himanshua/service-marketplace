@@ -94,7 +94,7 @@ export default function PrintStoreClient() {
         </div>
         <div className="catalog-grid">
           {products.map((product) => (
-            <Link key={product.slug} href={`/print/${product.slug}`} className="catalog-link">
+            <Link key={product.slug} href={`/print/${product.slug}`} className="catalog-link" aria-label={`Open ${product.name} preview`}>
               <article className="catalog-card">
               <div>
                 <div className="catalog-photo-wrap">
@@ -104,6 +104,7 @@ export default function PrintStoreClient() {
                 <p>{product.theme}</p>
                 <h3>{product.name}</h3>
                 <span>{product.description}</span>
+                <strong className="catalog-preview-link">View watermarked AI preview</strong>
               </div>
               </article>
             </Link>
@@ -413,6 +414,20 @@ export default function PrintStoreClient() {
           gap: 12px;
           align-items: start;
           padding: 12px;
+        .catalog-link {
+          display: block;
+          text-decoration: none;
+          color: inherit;
+          cursor: pointer;
+          transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .catalog-link:hover {
+          transform: translateY(-2px);
+        }
+        .catalog-link:focus-visible {
+          outline: 3px solid rgba(124, 58, 237, 0.35);
+          outline-offset: 3px;
+        }
           border-radius: 14px;
           background: #f8fafc;
           border: 1px solid #e2e8f0;
@@ -469,6 +484,15 @@ export default function PrintStoreClient() {
         .product-card p { margin: 0 0 4px; color: #b91c1c; font-size: 12px; font-weight: 700; text-transform: uppercase; }
         .product-card h3 { margin: 0 0 4px; font-size: 18px; color: #0f172a; }
         .product-card span { color: #475569; font-size: 13px; line-height: 1.5; }
+        .catalog-preview-link {
+          display: inline-flex;
+          margin-top: 10px;
+          color: #7c3aed;
+          font-size: 12px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.08em;
+        }
         .zodiac-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
