@@ -70,7 +70,7 @@ export default function PrintProductDetailClient({ product }) {
     context.textAlign = "center";
     context.translate(width / 2, height / 2);
     context.rotate(-Math.PI / 8);
-    context.fillText("AHEADTERRA WATERMARK", 0, -10);
+    context.fillText("AHEADTERRA", 0, -10);
     context.restore();
 
     context.fillStyle = "rgba(15, 23, 42, 0.75)";
@@ -93,7 +93,7 @@ export default function PrintProductDetailClient({ product }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${product.slug}-watermarked-preview.png`;
+    link.download = `${product.slug}-preview.png`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -116,9 +116,9 @@ export default function PrintProductDetailClient({ product }) {
       <section className="detail-shell">
         <div className="detail-top">
           <div>
-            <p className="detail-kicker">AheadTerra watermark</p>
+            <p className="detail-kicker">AheadTerra</p>
             <h1>{product.name}</h1>
-            <p className="detail-copy">View the watermarked preview, then download it or order a hard copy with frame or without frame.</p>
+            <p className="detail-copy">View the preview, then download it or order a hard copy with frame or without frame.</p>
           </div>
           <Link href="/print" className="back-link">Back to catalog</Link>
         </div>
@@ -132,7 +132,7 @@ export default function PrintProductDetailClient({ product }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={product.image} alt={product.imageAlt} className="preview-photo" />
                 <div className="watermark-layer">
-                  <span>AHEADTERRA WATERMARK</span>
+                  <span>AHEADTERRA</span>
                   <span>{product.name}</span>
                 </div>
               </div>
@@ -171,7 +171,7 @@ export default function PrintProductDetailClient({ product }) {
             </label>
 
             <div className="detail-actions">
-              <button type="button" onClick={handleDownload}>Download watermarked preview</button>
+              <button type="button" onClick={handleDownload}>Download preview</button>
               <a href={whatsappUrl} target="_blank" rel="noreferrer">Order hard copy</a>
             </div>
 
