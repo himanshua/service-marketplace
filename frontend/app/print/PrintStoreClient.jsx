@@ -5,9 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, products, sizes, zodiacRoseMap } from "./printData";
 
+const USD_TO_INR_RATE = 95;
+
 function toUsdFromInr(inrAmount) {
   const safeInr = Number(inrAmount) || 0;
-  return Math.max(5, Math.ceil(safeInr / 95));
+  return Math.max(5, Math.ceil(safeInr / USD_TO_INR_RATE));
+}
+
+function toInrFromUsd(usdAmount) {
+  return Math.round((Number(usdAmount) || 0) * USD_TO_INR_RATE);
 }
 
 export default function PrintStoreClient() {
@@ -25,6 +31,7 @@ export default function PrintStoreClient() {
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
   const totalPrice = basePrice + paperMeta.add;
   const totalUsdPrice = toUsdFromInr(totalPrice);
+  const totalLocalEquivalent = toInrFromUsd(totalUsdPrice);
   const whatsappUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I want to order a print.`,
@@ -34,12 +41,12 @@ export default function PrintStoreClient() {
       `Paper: ${paperMeta.label}`,
       customName ? `Name: ${customName}` : null,
       previewUrl ? `Custom upload: yes` : null,
-      `Estimated price: $${totalUsdPrice} (~₹${totalPrice} local equivalent)`,
+      `Estimated price: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, paperMeta.label, previewUrl, selectedFrame, selectedTheme, sizeMeta.label, totalPrice, totalUsdPrice]);
+  }, [customName, paperMeta.label, previewUrl, selectedFrame, selectedTheme, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
 
   useEffect(() => {
     return () => {
@@ -205,7 +212,7 @@ export default function PrintStoreClient() {
               <p>Estimated price</p>
               <h3>${totalUsdPrice}</h3>
               <span>
-                ~₹{totalPrice} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Preview with watermark,
+                ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Preview with watermark,
                 paid file without watermark
               </span>
             </div>

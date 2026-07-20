@@ -5,13 +5,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, sizes } from "./printData";
 
+const USD_TO_INR_RATE = 95;
+
 function getSizeMeta(sizeId) {
   return sizes.find((item) => item.id === sizeId) || sizes[0];
 }
 
 function toUsdFromInr(inrAmount) {
   const safeInr = Number(inrAmount) || 0;
-  return Math.max(5, Math.ceil(safeInr / 95));
+  return Math.max(5, Math.ceil(safeInr / USD_TO_INR_RATE));
+}
+
+function toInrFromUsd(usdAmount) {
+  return Math.round((Number(usdAmount) || 0) * USD_TO_INR_RATE);
 }
 
 export default function PrintProductDetailClient({ product }) {
@@ -26,6 +32,7 @@ export default function PrintProductDetailClient({ product }) {
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
   const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
   const usdPrice = toUsdFromInr(price);
+  const localEquivalent = toInrFromUsd(usdPrice);
 
   const noFramePrice = sizeMeta.noFrame + paperMeta.add;
   const withFramePrice = sizeMeta.frame + paperMeta.add;
@@ -44,13 +51,14 @@ export default function PrintProductDetailClient({ product }) {
   const buildCheckoutHref = ({ frameMode, inrAmount }) => {
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
     const usdAmount = toUsdFromInr(inrAmount);
+    const localEquivalentAmount = toInrFromUsd(usdAmount);
     const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${frameMode === "frame" ? "F" : "NF"}`;
     const params = new URLSearchParams({
       amount: String(usdAmount),
       ref,
       source: "print_store",
       title: `${product.name} (${frameLabel})`,
-      display: `$${usdAmount} (~₹${inrAmount} local equivalent)`,
+      display: `$${usdAmount} (~₹${localEquivalentAmount} local equivalent)`,
       currency: "USD",
       next: paymentProofUrl,
     });
@@ -203,7 +211,7 @@ export default function PrintProductDetailClient({ product }) {
           <div className="detail-panel">
             <div className="detail-price">
               <strong>${usdPrice}</strong>
-              <span>~₹{price} local equivalent</span>
+              <span>~₹{localEquivalent} local equivalent</span>
             </div>
             <p className="detail-sub">Select size, paper, and frame option.</p>
 
