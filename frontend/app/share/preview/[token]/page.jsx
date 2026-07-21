@@ -78,6 +78,8 @@ export function generateMetadata({ params }) {
       images: [
         {
           url: image,
+          secureUrl: image,
+          type: image.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg",
           width: 1200,
           height: 630,
           alt: title,

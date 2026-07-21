@@ -41,12 +41,26 @@ function buildWhatsappShareUrl(targetUrl) {
 	}
 }
 
+function buildFacebookShareUrl(targetUrl) {
+	try {
+		const parsed = new URL(targetUrl || SHARE_ORIGIN, SHARE_ORIGIN);
+		parsed.searchParams.set("utm_source", "facebook");
+		parsed.searchParams.set("utm_medium", "share");
+		parsed.searchParams.set("fb_preview", Date.now().toString(36));
+		return parsed.toString();
+	} catch (_error) {
+		return targetUrl || SHARE_ORIGIN;
+	}
+}
+
 export function RowShareMenu({ url, title, shareUrl, description, image }) {
 	const [copyStatus, setCopyStatus] = useState("idle");
 	const targetUrl = url || SHARE_ORIGIN;
 	const resolvedShareUrl = shareUrl || buildPreviewShareUrl({ title, description, image, targetUrl });
 	const whatsappShareUrl = buildWhatsappShareUrl(targetUrl);
+	const facebookShareUrl = buildFacebookShareUrl(targetUrl);
 	const encodedUrl = encodeURIComponent(resolvedShareUrl);
+	const encodedFacebookUrl = encodeURIComponent(facebookShareUrl);
 	const encodedTitle = encodeURIComponent(title);
 	const encodedText = encodeURIComponent(`${whatsappShareUrl}\n${title}`);
 
@@ -54,7 +68,7 @@ export function RowShareMenu({ url, title, shareUrl, description, image }) {
 		{ label: "WhatsApp", href: `https://api.whatsapp.com/send?text=${encodedText}` },
 		{ label: "Telegram", href: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}` },
 		{ label: "X", href: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}` },
-		{ label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
+		{ label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${encodedFacebookUrl}` },
 		{ label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}` },
 		{ label: "Email", href: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(resolvedShareUrl)}` },
 	];
