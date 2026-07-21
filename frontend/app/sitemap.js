@@ -104,7 +104,7 @@ const ROUTE_IMAGE_MAP = {
   "/real-estate": ["/images/realestate1.JPG"],
   "/tax-consultant": ["/images/tax1.JPG"],
   "/printing-services": ["/images/Terra2.png"],
-  "/print": ["/images/aries-red-rose.png"],
+  "/print": ["/images/terraprintstudio1-social.jpg"],
   "/furniture-services": ["/images/carpenter-frame-1.jpg"],
   "/travel": ["/images/travel11.jpeg"],
   "/cab": ["/images/travel11.jpeg"],
@@ -242,7 +242,7 @@ function resolveImagesForPath(pathname, pageUrl) {
   if (pathname.startsWith("/print/")) {
     const slug = pathname.replace("/print/", "");
     const product = printProducts.find((item) => item.slug === slug);
-    candidateImages = product ? [product.image] : candidateImages;
+    candidateImages = product ? [product.shareImage || product.image] : candidateImages;
   }
 
   if (pathname.startsWith("/share/")) {

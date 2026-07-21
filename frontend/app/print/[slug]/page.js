@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getPrintProductBySlug, products } from "../printData";
 import PrintProductDetailClient from "../PrintProductDetailClient";
 
+const siteUrl = "https://aheadterra.com";
+
 function getImageType(imagePath) {
   if (imagePath.endsWith(".png")) return "image/png";
   if (imagePath.endsWith(".webp")) return "image/webp";
@@ -17,16 +19,25 @@ export async function generateMetadata({ params }) {
   const product = getPrintProductBySlug(params.slug);
   if (!product) return {};
   const socialImage = product.shareImage || product.image;
+  const title = `${product.name} | Terra Print Studio by AheadTerra`;
+  const description = `${product.description} Order photo paper, PP vinyl, frame, or no-frame print options from Terra Print Studio with protected preview and secure checkout.`;
 
   return {
-    metadataBase: new URL("https://aheadterra.com"),
-    title: `${product.name} | AheadTerra Print Studio`,
-    description: `${product.name} premium wall print with protected preview, secure checkout, digital delivery, and frame or no-frame print options from AheadTerra.`,
+    metadataBase: new URL(siteUrl),
+    title,
+    description,
     keywords: [
       product.name,
       product.theme,
+      "Terra Print Studio",
+      "Terra Enterprises printing",
       "AheadTerra print studio",
       "premium wall print",
+      "photo frame printing Lucknow",
+      "gift poster printing",
+      "custom windshield banner",
+      "car windshield banner",
+      "truck windshield print",
       "protected print preview",
       "framed wall print",
       "photo paper print",
@@ -34,15 +45,16 @@ export async function generateMetadata({ params }) {
     ],
     alternates: { canonical: `/print/${product.slug}` },
     openGraph: {
-      title: `${product.name} | AheadTerra Print Studio`,
-      description: `${product.description} Order as a premium wall print with secure checkout and delivery after payment verification.`,
-      url: `https://aheadterra.com/print/${product.slug}`,
+      title,
+      description,
+      url: `${siteUrl}/print/${product.slug}`,
       siteName: "AheadTerra",
       type: "website",
+      locale: "en_IN",
       images: [
         {
-          url: `https://aheadterra.com${socialImage}`,
-          secureUrl: `https://aheadterra.com${socialImage}`,
+          url: `${siteUrl}${socialImage}`,
+          secureUrl: `${siteUrl}${socialImage}`,
           type: getImageType(socialImage),
           width: 1200,
           height: 630,
@@ -52,9 +64,9 @@ export async function generateMetadata({ params }) {
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.name} | AheadTerra Print Studio`,
-      description: `${product.name} premium wall print with protected preview and secure checkout from AheadTerra.`,
-      images: [`https://aheadterra.com${socialImage}`],
+      title,
+      description,
+      images: [`${siteUrl}${socialImage}`],
       site: "@aheadterra",
       creator: "@aheadterra",
     },
@@ -79,5 +91,35 @@ export default function PrintProductPage({ params }) {
     notFound();
   }
 
-  return <PrintProductDetailClient product={product} />;
+  const socialImage = product.shareImage || product.image;
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    image: [`${siteUrl}${socialImage}`],
+    brand: {
+      "@type": "Brand",
+      name: "Terra Print Studio",
+    },
+    category: product.theme,
+    url: `${siteUrl}/print/${product.slug}`,
+    offers: {
+      "@type": "Offer",
+      price: "5",
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+      url: `${siteUrl}/print/${product.slug}`,
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <PrintProductDetailClient product={product} />
+    </>
+  );
 }

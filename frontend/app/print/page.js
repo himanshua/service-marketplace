@@ -1,10 +1,15 @@
 import PrintStoreClient from "./PrintStoreClient";
+import { products } from "./printData";
+
+const siteUrl = "https://aheadterra.com";
+const pageTitle = "Terra Print Studio Lucknow | Photo Frames, Wall Prints & Vehicle Banners";
+const pageDescription =
+  "Order Terra Print Studio photo frames, gift posters, devotional wall prints, rose artwork, and custom car or truck windshield banners in Lucknow with protected previews.";
 
 export const metadata = {
-  metadataBase: new URL("https://aheadterra.com"),
-  title: "Terra Print Studio | Photo Frames, Wall Prints & Vehicle Windshield Banners",
-  description:
-    "Order Terra Print Studio photo frames, wall prints, gift posters, rose prints, devotional prints, and custom vehicle windshield banners in Lucknow.",
+  metadataBase: new URL(siteUrl),
+  title: pageTitle,
+  description: pageDescription,
   keywords: [
     "Terra Print Studio",
     "Terra Enterprises printing",
@@ -36,12 +41,12 @@ export const metadata = {
     canonical: "/print",
   },
   openGraph: {
-    title: "Terra Print Studio | Photo Frames, Wall Prints & Vehicle Windshield Banners",
-    description:
-      "Shop protected previews for photo frames, gift posters, devotional wall prints, rose artwork, and custom car or truck windshield banners.",
-    url: "https://aheadterra.com/print",
+    title: pageTitle,
+    description: pageDescription,
+    url: `${siteUrl}/print`,
     siteName: "AheadTerra",
     type: "website",
+    locale: "en_IN",
     images: [
       {
         url: "https://aheadterra.com/images/terraprintstudio1-social.jpg",
@@ -55,9 +60,8 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Terra Print Studio | Photo Frames, Wall Prints & Vehicle Windshield Banners",
-    description:
-      "Photo frames, gift posters, devotional wall prints, rose artwork, and custom vehicle windshield banners with protected previews.",
+    title: pageTitle,
+    description: pageDescription,
     images: ["https://aheadterra.com/images/terraprintstudio1-social.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
@@ -76,5 +80,28 @@ export const metadata = {
 };
 
 export default function PrintPage() {
-  return <PrintStoreClient />;
+  const catalogJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Terra Print Studio catalog",
+    description: pageDescription,
+    url: `${siteUrl}/print`,
+    itemListElement: products.map((product, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: `${siteUrl}/print/${product.slug}`,
+      name: product.name,
+      image: `${siteUrl}${product.shareImage || product.image}`,
+    })),
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }}
+      />
+      <PrintStoreClient />
+    </>
+  );
 }
