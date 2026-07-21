@@ -70,22 +70,22 @@ export default function PrintStoreClient() {
           <div className="print-share-slot">
             <RowShareMenu
               url="https://aheadterra.com/print"
-              title="AheadTerra Print Studio - rose, zodiac, devotional, and custom wall prints"
-              description="Shop protected previews for rose, zodiac, Ganesha, devotional, and custom photo wall prints with frame and no-frame choices."
-              image="/images/aries-red-rose-social.jpg"
+              title="Terra Print Studio - photo frames, wall prints, and vehicle windshield banners"
+              description="Shop protected previews for photo frames, gift posters, devotional wall prints, rose artwork, and custom car or truck windshield banners."
+              image="/images/terraprintstudio1-social.jpg"
             />
           </div>
-          <p className="eyebrow">AheadTerra Print Studio</p>
-          <h1>Browse Ganesha, rose, zodiac, and custom photo prints.</h1>
+          <p className="eyebrow">Terra Print Studio by Terra Enterprises</p>
+          <h1>Browse photo frames, wall prints, gift posters, and vehicle windshield banners.</h1>
           <p className="lead">
-            Browse ready-made catalog prints or upload your own image. Choose frame / no frame, photo paper or PP vinyl,
-            and order your custom wall print for pickup or delivery.
+            Browse ready-made catalog designs or upload your own image. Choose frame / no frame, photo paper or PP vinyl,
+            and order custom wall prints, gift posters, or car and truck windshield banners for pickup or delivery.
           </p>
           <div className="hero-chips">
+            <span>Photo frames</span>
+            <span>Vehicle windshield banners</span>
             <span>Devotional prints</span>
             <span>Floral collections</span>
-            <span>Zodiac artwork</span>
-            <span>Custom photo uploads</span>
           </div>
           <div className="hero-actions">
             <a href="#catalog">Browse catalog</a>
@@ -95,13 +95,13 @@ export default function PrintStoreClient() {
         <div className="hero-panel">
           <div className="hero-card hero-card-primary">
             <p>Featured print</p>
-            <h2>Ganesha Blessing Print</h2>
-            <span>Devotional wall print available with frame or no-frame finish.</span>
+            <h2>Aapki Yaad Photo Frame Studio</h2>
+            <span>Family, baby, wedding, pet, and gift photo prints with premium frame options.</span>
           </div>
           <div className="hero-card hero-card-secondary">
             <p>Theme</p>
-            <h2>Rose + Zodiac Collection</h2>
-            <span>Choose from rose-themed zodiac designs across all signs.</span>
+            <h2>Custom Windshield Banners</h2>
+            <span>Car and truck windshield artwork with Hindi text, rose designs, and business branding.</span>
           </div>
         </div>
       </section>
@@ -156,6 +156,9 @@ export default function PrintStoreClient() {
             <label>
               Print category
               <select value={selectedTheme} onChange={(event) => setSelectedTheme(event.target.value)}>
+                <option value="photo-frame">Photo Frame Prints</option>
+                <option value="gift-poster">Gift Posters</option>
+                <option value="windshield">Vehicle Windshield Banners</option>
                 <option value="ganesha">Ganesha Prints</option>
                 <option value="rose">Rose Theme Prints</option>
                 <option value="zodiac">Zodiac Rose Prints</option>

@@ -2,10 +2,17 @@ import PrintStoreClient from "./PrintStoreClient";
 
 export const metadata = {
   metadataBase: new URL("https://aheadterra.com"),
-  title: "AheadTerra Print Studio | Rose, Zodiac, Ganesha & Custom Wall Prints",
+  title: "Terra Print Studio | Photo Frames, Wall Prints & Vehicle Windshield Banners",
   description:
-    "Order premium rose, zodiac, Ganesha, devotional, and custom photo wall prints from AheadTerra with photo paper, PP vinyl, frame, and no-frame options.",
+    "Order Terra Print Studio photo frames, wall prints, gift posters, rose prints, devotional prints, and custom vehicle windshield banners in Lucknow.",
   keywords: [
+    "Terra Print Studio",
+    "Terra Enterprises printing",
+    "custom windshield banner Lucknow",
+    "truck windshield print",
+    "car windshield banner",
+    "photo frame printing Lucknow",
+    "gift print poster",
     "AheadTerra print studio",
     "AheadTerra prints",
     "wall prints online",
@@ -29,29 +36,29 @@ export const metadata = {
     canonical: "/print",
   },
   openGraph: {
-    title: "AheadTerra Print Studio | Rose, Zodiac, Ganesha & Custom Wall Prints",
+    title: "Terra Print Studio | Photo Frames, Wall Prints & Vehicle Windshield Banners",
     description:
-      "Shop protected previews for rose, zodiac, Ganesha, devotional, and custom photo wall prints with frame and no-frame choices.",
+      "Shop protected previews for photo frames, gift posters, devotional wall prints, rose artwork, and custom car or truck windshield banners.",
     url: "https://aheadterra.com/print",
     siteName: "AheadTerra",
     type: "website",
     images: [
       {
-        url: "https://aheadterra.com/images/aries-red-rose-social.jpg",
-        secureUrl: "https://aheadterra.com/images/aries-red-rose-social.jpg",
+        url: "https://aheadterra.com/images/terraprintstudio1-social.jpg",
+        secureUrl: "https://aheadterra.com/images/terraprintstudio1-social.jpg",
         type: "image/jpeg",
         width: 1200,
         height: 630,
-        alt: "AheadTerra premium red rose print catalog preview",
+        alt: "Terra Print Studio photo frame and gift print catalog preview",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "AheadTerra Print Studio | Rose, Zodiac, Ganesha & Custom Wall Prints",
+    title: "Terra Print Studio | Photo Frames, Wall Prints & Vehicle Windshield Banners",
     description:
-      "Premium rose, zodiac, Ganesha, devotional, and custom photo wall prints with protected previews and secure checkout.",
-    images: ["https://aheadterra.com/images/aries-red-rose-social.jpg"],
+      "Photo frames, gift posters, devotional wall prints, rose artwork, and custom vehicle windshield banners with protected previews.",
+    images: ["https://aheadterra.com/images/terraprintstudio1-social.jpg"],
     site: "@aheadterra",
     creator: "@aheadterra",
   },
