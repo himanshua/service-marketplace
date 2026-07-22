@@ -7,6 +7,8 @@ import { paperTypes, shippingMethods, shippingRegions, shippingUsdToInrRate, siz
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
+const DIGITAL_DOWNLOAD_USD = 5;
+const MIN_PRINT_USD = 6;
 
 function getSizeMeta(sizeId) {
   return sizes.find((item) => item.id === sizeId) || sizes[0];
@@ -14,7 +16,7 @@ function getSizeMeta(sizeId) {
 
 function toUsdFromInr(inrAmount) {
   const safeInr = Number(inrAmount) || 0;
-  return Math.max(5, Math.ceil(safeInr / USD_TO_INR_RATE));
+  return Math.max(MIN_PRINT_USD, Math.ceil(safeInr / USD_TO_INR_RATE));
 }
 
 function toInrFromUsd(usdAmount) {
@@ -63,6 +65,7 @@ export default function PrintProductDetailClient({ product }) {
   const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
   const usdPrice = toUsdFromInr(price);
   const localEquivalent = toInrFromUsd(usdPrice);
+  const digitalLocalEquivalent = toInrFromUsd(DIGITAL_DOWNLOAD_USD);
 
   const noFramePrice = sizeMeta.noFrame + paperMeta.add;
   const withFramePrice = sizeMeta.frame + paperMeta.add;
@@ -85,17 +88,17 @@ export default function PrintProductDetailClient({ product }) {
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
   }, [customFileName, customImageUrl, customerDetails, isCustomPhotoProduct, paperMeta.label, product.name, selectedFrame, selectedShippingRange, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
-  const buildCheckoutHref = ({ frameMode, inrAmount }) => {
+  const buildCheckoutHref = ({ frameMode, inrAmount, fulfillmentType = "physical_print" }) => {
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
-    const usdAmount = toUsdFromInr(inrAmount);
+    const isDigitalDownload = fulfillmentType === "digital_download";
+    const usdAmount = isDigitalDownload ? DIGITAL_DOWNLOAD_USD : toUsdFromInr(inrAmount);
     const localEquivalentAmount = toInrFromUsd(usdAmount);
-    const checkoutShippingRange = frameMode === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
-    const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${frameMode === "frame" ? "F" : "NF"}`;
+    const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${isDigitalDownload ? "DIGITAL" : frameMode === "frame" ? "F" : "NF"}`;
     const params = new URLSearchParams({
       amount: String(usdAmount),
       ref,
-      source: "print_store",
-      title: `${product.name} (${frameLabel})`,
+      source: isDigitalDownload ? "print_store_digital_download" : "print_store",
+      title: `${product.name} (${isDigitalDownload ? "Digital download" : frameLabel})`,
       display: `$${usdAmount} (~₹${localEquivalentAmount} local equivalent)`,
       currency: "USD",
       next: paymentProofUrl,
@@ -205,16 +208,18 @@ export default function PrintProductDetailClient({ product }) {
     setCustomerDetails((current) => ({ ...current, [field]: event.target.value }));
   };
 
-  const handleCheckoutClick = async (event, { frameMode, inrAmount }) => {
+  const handleCheckoutClick = async (event, { frameMode, inrAmount, fulfillmentType = "physical_print" }) => {
     event.preventDefault();
     setOrderSubmitStatus("submitting");
     setOrderSubmitError("");
 
-    const checkoutHref = buildCheckoutHref({ frameMode, inrAmount });
+    const isDigitalDownload = fulfillmentType === "digital_download";
+    const checkoutHref = buildCheckoutHref({ frameMode, inrAmount, fulfillmentType });
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
-    const usdAmount = toUsdFromInr(inrAmount);
+    const usdAmount = isDigitalDownload ? DIGITAL_DOWNLOAD_USD : toUsdFromInr(inrAmount);
     const localEquivalentAmount = toInrFromUsd(usdAmount);
-    const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${frameMode === "frame" ? "F" : "NF"}`;
+    const checkoutShippingRange = frameMode === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
+    const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${isDigitalDownload ? "DIGITAL" : frameMode === "frame" ? "F" : "NF"}`;
 
     try {
       const response = await fetch(`${API}/api/print-orders`, {
@@ -222,22 +227,24 @@ export default function PrintProductDetailClient({ product }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           referenceId: ref,
-          source: "print_product_detail",
+          fulfillmentType,
+          source: isDigitalDownload ? "print_product_digital_download" : "print_product_detail",
           productSlug: product.slug,
           productName: product.name,
           theme: product.theme,
-          size: sizeMeta.label,
-          frame: frameLabel,
-          paper: paperMeta.label,
+          size: isDigitalDownload ? "Digital file" : sizeMeta.label,
+          frame: isDigitalDownload ? "No frame - digital download" : frameLabel,
+          paper: isDigitalDownload ? "Digital download" : paperMeta.label,
           customNote: product.description,
           customImageStatus: isCustomPhotoProduct ? (customImageUrl ? `Uploaded in browser: ${customFileName}` : "Custom photo not uploaded before checkout") : "Catalog image selected",
+          digitalDeliveryEmail: customerDetails.email,
           printPriceUsd: usdAmount,
           printPriceInrEquivalent: localEquivalentAmount,
-          shippingRegion: shippingRegion.label,
-          shippingMethod: shippingMethod.label,
-          shippingEstimateUsd: formatUsdRange(checkoutShippingRange),
-          shippingEstimateInr: formatInrRange(checkoutShippingRange),
-          shippingDelivery: shippingEstimate.delivery,
+          shippingRegion: isDigitalDownload ? "Digital delivery" : shippingRegion.label,
+          shippingMethod: isDigitalDownload ? "Email / WhatsApp digital delivery" : shippingMethod.label,
+          shippingEstimateUsd: isDigitalDownload ? "$0.00" : formatUsdRange(checkoutShippingRange),
+          shippingEstimateInr: isDigitalDownload ? "~₹0" : formatInrRange(checkoutShippingRange),
+          shippingDelivery: isDigitalDownload ? "After approval and payment confirmation" : shippingEstimate.delivery,
           customer: customerDetails,
           checkoutUrl: typeof window !== "undefined" ? new URL(checkoutHref, window.location.origin).toString() : checkoutHref,
         }),
@@ -319,7 +326,8 @@ export default function PrintProductDetailClient({ product }) {
           <div className="detail-panel">
             <div className="detail-price">
               <strong>${usdPrice}</strong>
-              <span>~₹{localEquivalent} local equivalent</span>
+              <span>Physical prints start at $6 • ~₹{localEquivalent} local equivalent</span>
+              <em>Digital download only: ${DIGITAL_DOWNLOAD_USD} (~₹{digitalLocalEquivalent})</em>
             </div>
             <p className="detail-sub">Select size, paper, and frame option.</p>
 
@@ -411,6 +419,9 @@ export default function PrintProductDetailClient({ product }) {
               <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
               <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: selectedFrame, inrAmount: price })} disabled={orderSubmitStatus === "submitting"}>
                 {orderSubmitStatus === "submitting" ? "Saving details..." : "Pay with PayPal / Card"}
+              </button>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "no-frame", inrAmount: 0, fulfillmentType: "digital_download" })} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : "Download only - $5"}
               </button>
             </div>
             {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
@@ -581,6 +592,12 @@ export default function PrintProductDetailClient({ product }) {
           color: #64748b;
           font-size: 14px;
           font-weight: 800;
+        }
+        .detail-price em {
+          color: #854d0e;
+          font-size: 13px;
+          font-style: normal;
+          font-weight: 900;
         }
         .detail-sub {
           margin: 0;

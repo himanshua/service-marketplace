@@ -49,17 +49,21 @@ router.post("/", printOrderLimiter, async (req, res, next) => {
     const city = clean(customer.city, 120);
     const postalCode = clean(customer.postalCode, 40);
     const address = clean(customer.address, 1000);
+    const fulfillmentType = clean(body.fulfillmentType, 40) || "physical_print";
+    const isDigitalDownload = fulfillmentType === "digital_download";
 
     if (!name || name.length < 2) return res.status(400).json({ message: "Please add customer name before payment." });
     if (!phone || !PHONE_REGEX.test(phone)) return res.status(400).json({ message: "Please add a valid WhatsApp/phone number before payment." });
     if (email && !EMAIL_REGEX.test(email)) return res.status(400).json({ message: "Please add a valid email or leave it blank." });
-    if (!country || !city || !postalCode || !address) {
+    if (isDigitalDownload && !email) return res.status(400).json({ message: "Please add email for digital download delivery." });
+    if (!isDigitalDownload && (!country || !city || !postalCode || !address)) {
       return res.status(400).json({ message: "Please add full shipping country, city, postal code, and address before payment." });
     }
 
     const referenceId = clean(body.referenceId, 120) || `ATP-PRINT-${Date.now()}`;
     const order = await PrintOrder.create({
       referenceId,
+      fulfillmentType,
       source: clean(body.source, 80) || "print_store",
       productSlug: clean(body.productSlug, 180),
       productName: clean(body.productName, 240),
@@ -69,6 +73,7 @@ router.post("/", printOrderLimiter, async (req, res, next) => {
       paper: clean(body.paper, 120),
       customNote: clean(body.customNote, 1000),
       customImageStatus: clean(body.customImageStatus, 120),
+      digitalDeliveryEmail: clean(body.digitalDeliveryEmail, 320) || email,
       printPriceUsd: Number(body.printPriceUsd) || 0,
       printPriceInrEquivalent: Number(body.printPriceInrEquivalent) || 0,
       shippingRegion: clean(body.shippingRegion, 180),
@@ -98,15 +103,16 @@ router.post("/", printOrderLimiter, async (req, res, next) => {
         "New Terra Print Studio order details saved before payment:",
         "",
         `Reference: ${referenceId}`,
+        `Fulfillment: ${isDigitalDownload ? "Digital download" : "Physical print"}`,
         `Product: ${order.productName || "Custom print"}`,
         `Theme: ${order.theme || "(not provided)"}`,
         `Size: ${order.size || "(not provided)"}`,
         `Frame: ${order.frame || "(not provided)"}`,
         `Paper: ${order.paper || "(not provided)"}`,
         `Print price: $${order.printPriceUsd || 0} (~₹${order.printPriceInrEquivalent || 0})`,
-        `Shipping: ${order.shippingRegion || "(not provided)"} / ${order.shippingMethod || "(not provided)"}`,
-        `Shipping estimate: ${order.shippingEstimateUsd || "(not provided)"} (${order.shippingEstimateInr || "(not provided)"})`,
-        `Delivery: ${order.shippingDelivery || "(not provided)"}`,
+        isDigitalDownload ? `Digital delivery email: ${order.digitalDeliveryEmail || email}` : `Shipping: ${order.shippingRegion || "(not provided)"} / ${order.shippingMethod || "(not provided)"}`,
+        isDigitalDownload ? null : `Shipping estimate: ${order.shippingEstimateUsd || "(not provided)"} (${order.shippingEstimateInr || "(not provided)"})`,
+        isDigitalDownload ? null : `Delivery: ${order.shippingDelivery || "(not provided)"}`,
         "",
         `Name: ${name}`,
         `Phone: ${phone}`,
@@ -128,15 +134,17 @@ router.post("/", printOrderLimiter, async (req, res, next) => {
           <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:760px;">
             ${buildRows([
               ["Reference", referenceId],
+              ["Fulfillment", isDigitalDownload ? "Digital download" : "Physical print"],
               ["Product", order.productName || "Custom print"],
               ["Theme", order.theme],
               ["Size", order.size],
               ["Frame", order.frame],
               ["Paper", order.paper],
               ["Print price", `$${order.printPriceUsd || 0} (~₹${order.printPriceInrEquivalent || 0})`],
-              ["Shipping", `${order.shippingRegion || ""} / ${order.shippingMethod || ""}`],
-              ["Shipping estimate", `${order.shippingEstimateUsd || ""} (${order.shippingEstimateInr || ""})`],
-              ["Delivery", order.shippingDelivery],
+              ["Digital delivery email", isDigitalDownload ? order.digitalDeliveryEmail || email : ""],
+              ["Shipping", isDigitalDownload ? "Not required" : `${order.shippingRegion || ""} / ${order.shippingMethod || ""}`],
+              ["Shipping estimate", isDigitalDownload ? "Not required" : `${order.shippingEstimateUsd || ""} (${order.shippingEstimateInr || ""})`],
+              ["Delivery", isDigitalDownload ? "Email delivery after approval/payment" : order.shippingDelivery],
               ["Name", name],
               ["Phone", phone],
               ["Email", email || "(not provided)"],

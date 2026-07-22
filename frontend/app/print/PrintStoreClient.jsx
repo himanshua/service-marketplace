@@ -7,10 +7,12 @@ import { paperTypes, products, shippingMethods, shippingRegions, shippingUsdToIn
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
+const DIGITAL_DOWNLOAD_USD = 5;
+const MIN_PRINT_USD = 6;
 
 function toUsdFromInr(inrAmount) {
   const safeInr = Number(inrAmount) || 0;
-  return Math.max(5, Math.ceil(safeInr / USD_TO_INR_RATE));
+  return Math.max(MIN_PRINT_USD, Math.ceil(safeInr / USD_TO_INR_RATE));
 }
 
 function toInrFromUsd(usdAmount) {
@@ -30,6 +32,7 @@ export default function PrintStoreClient() {
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
   const [selectedTheme, setSelectedTheme] = useState("ganesha");
+  const [selectedProductSlug, setSelectedProductSlug] = useState(products[0].slug);
   const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
   const [customName, setCustomName] = useState("");
@@ -53,11 +56,15 @@ export default function PrintStoreClient() {
   const shippingMethod = useMemo(() => shippingMethods.find((item) => item.id === selectedShippingMethod) || shippingMethods[0], [selectedShippingMethod]);
   const shippingEstimate = shippingRegion.estimates[selectedShippingMethod] || shippingRegion.estimates[shippingMethods[0].id];
   const selectedShippingRange = selectedFrame === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
+  const selectedProduct = useMemo(() => products.find((item) => item.slug === selectedProductSlug) || products[0], [selectedProductSlug]);
+  const isCustomUpload = selectedTheme === "custom";
+  const previewImageSrc = isCustomUpload ? previewUrl : selectedProduct.image;
 
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
   const totalPrice = basePrice + paperMeta.add;
   const totalUsdPrice = toUsdFromInr(totalPrice);
   const totalLocalEquivalent = toInrFromUsd(totalUsdPrice);
+  const digitalLocalEquivalent = toInrFromUsd(DIGITAL_DOWNLOAD_USD);
   const frameLabel = selectedFrame === "frame" ? "With frame" : "No frame";
   const orderReference = useMemo(
     () => `ATP-PRINT-CUSTOM-${selectedTheme.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 12)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`,
@@ -67,6 +74,7 @@ export default function PrintStoreClient() {
     const message = [
       `Hi AheadTerra, I want to order a print.`,
       `Theme: ${selectedTheme}`,
+      !isCustomUpload ? `Selected print: ${selectedProduct.name}` : null,
       `Size: ${sizeMeta.label}`,
       `Frame: ${frameLabel}`,
       `Paper: ${paperMeta.label}`,
@@ -74,18 +82,19 @@ export default function PrintStoreClient() {
       `Shipping method: ${shippingMethod.label}`,
       `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name: ${customName}` : null,
-      previewUrl ? `Custom upload: yes` : null,
+      isCustomUpload && previewUrl ? `Custom upload: yes` : null,
       `Estimated price: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [customName, frameLabel, isCustomUpload, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
 
   const paymentProofUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I have completed payment for a custom print order.`,
       `Theme: ${selectedTheme}`,
+      !isCustomUpload ? `Selected print: ${selectedProduct.name}` : null,
       `Size: ${sizeMeta.label}`,
       `Frame: ${frameLabel}`,
       `Paper: ${paperMeta.label}`,
@@ -93,14 +102,14 @@ export default function PrintStoreClient() {
       `Shipping method: ${shippingMethod.label}`,
       `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name/note: ${customName}` : null,
-      previewUrl ? `Custom upload: yes` : null,
+      isCustomUpload && previewUrl ? `Custom upload: yes` : null,
       `Paid amount: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
       `Please verify payment and confirm print details.`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [customName, frameLabel, isCustomUpload, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
 
   const checkoutUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -114,6 +123,19 @@ export default function PrintStoreClient() {
     });
     return `/pay/checkout?${params.toString()}`;
   }, [frameLabel, orderReference, paymentProofUrl, selectedTheme, totalLocalEquivalent, totalUsdPrice]);
+
+  const digitalCheckoutUrl = useMemo(() => {
+    const params = new URLSearchParams({
+      amount: String(DIGITAL_DOWNLOAD_USD),
+      ref: `${orderReference}-DIGITAL`,
+      source: "print_store_digital_download",
+      title: `${isCustomUpload ? "Custom uploaded print" : selectedProduct.name} (Digital download)`,
+      display: `$${DIGITAL_DOWNLOAD_USD} (~₹${digitalLocalEquivalent} local equivalent)`,
+      currency: "USD",
+      next: paymentProofUrl,
+    });
+    return `/pay/checkout?${params.toString()}`;
+  }, [digitalLocalEquivalent, isCustomUpload, orderReference, paymentProofUrl, selectedProduct.name]);
 
   useEffect(() => {
     return () => {
@@ -134,35 +156,42 @@ export default function PrintStoreClient() {
     setCustomerDetails((current) => ({ ...current, [field]: event.target.value }));
   };
 
-  const handleCheckoutClick = async (event) => {
+  const handleCheckoutClick = async (event, fulfillmentType = "physical_print") => {
     event.preventDefault();
     setOrderSubmitStatus("submitting");
     setOrderSubmitError("");
+    const isDigitalDownload = fulfillmentType === "digital_download";
+    const activeCheckoutUrl = isDigitalDownload ? digitalCheckoutUrl : checkoutUrl;
+    const activePriceUsd = isDigitalDownload ? DIGITAL_DOWNLOAD_USD : totalUsdPrice;
+    const activeLocalEquivalent = isDigitalDownload ? digitalLocalEquivalent : totalLocalEquivalent;
+    const activeReference = isDigitalDownload ? `${orderReference}-DIGITAL` : orderReference;
 
     try {
       const response = await fetch(`${API}/api/print-orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          referenceId: orderReference,
-          source: "print_store_builder",
-          productSlug: "custom-builder",
-          productName: "Terra Print Studio Custom Print",
+          referenceId: activeReference,
+          fulfillmentType,
+          source: isDigitalDownload ? "print_store_digital_download" : "print_store_builder",
+          productSlug: isCustomUpload ? "custom-builder" : selectedProduct.slug,
+          productName: isCustomUpload ? "Terra Print Studio Custom Print" : selectedProduct.name,
           theme: selectedTheme,
-          size: sizeMeta.label,
-          frame: frameLabel,
-          paper: paperMeta.label,
+          size: isDigitalDownload ? "Digital file" : sizeMeta.label,
+          frame: isDigitalDownload ? "No frame - digital download" : frameLabel,
+          paper: isDigitalDownload ? "Digital download" : paperMeta.label,
           customNote: customName,
-          customImageStatus: previewUrl ? `Uploaded in browser: ${fileName}` : "No browser upload before checkout",
-          printPriceUsd: totalUsdPrice,
-          printPriceInrEquivalent: totalLocalEquivalent,
-          shippingRegion: shippingRegion.label,
-          shippingMethod: shippingMethod.label,
-          shippingEstimateUsd: formatUsdRange(selectedShippingRange),
-          shippingEstimateInr: formatInrRange(selectedShippingRange),
-          shippingDelivery: shippingEstimate.delivery,
+          customImageStatus: isCustomUpload ? (previewUrl ? `Uploaded in browser: ${fileName}` : "Custom upload not selected before checkout") : `Catalog image selected: ${selectedProduct.image}`,
+          digitalDeliveryEmail: customerDetails.email,
+          printPriceUsd: activePriceUsd,
+          printPriceInrEquivalent: activeLocalEquivalent,
+          shippingRegion: isDigitalDownload ? "Digital delivery" : shippingRegion.label,
+          shippingMethod: isDigitalDownload ? "Email / WhatsApp digital delivery" : shippingMethod.label,
+          shippingEstimateUsd: isDigitalDownload ? "$0.00" : formatUsdRange(selectedShippingRange),
+          shippingEstimateInr: isDigitalDownload ? "~₹0" : formatInrRange(selectedShippingRange),
+          shippingDelivery: isDigitalDownload ? "After approval and payment confirmation" : shippingEstimate.delivery,
           customer: customerDetails,
-          checkoutUrl: typeof window !== "undefined" ? new URL(checkoutUrl, window.location.origin).toString() : checkoutUrl,
+          checkoutUrl: typeof window !== "undefined" ? new URL(activeCheckoutUrl, window.location.origin).toString() : activeCheckoutUrl,
         }),
       });
 
@@ -171,7 +200,7 @@ export default function PrintStoreClient() {
         throw new Error(data?.message || "Please complete shipping details before payment.");
       }
 
-      const nextUrl = new URL(checkoutUrl, window.location.origin);
+      const nextUrl = new URL(activeCheckoutUrl, window.location.origin);
       nextUrl.searchParams.set("printOrderId", data.orderId || "");
       window.location.assign(`${nextUrl.pathname}${nextUrl.search}`);
     } catch (error) {
@@ -283,6 +312,17 @@ export default function PrintStoreClient() {
               </select>
             </label>
 
+            {isCustomUpload ? null : (
+              <label>
+                Select catalog print
+                <select value={selectedProductSlug} onChange={(event) => setSelectedProductSlug(event.target.value)}>
+                  {products.map((product) => (
+                    <option key={product.slug} value={product.slug}>{product.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+
             <label>
               Size
               <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
@@ -341,10 +381,12 @@ export default function PrintStoreClient() {
               />
             </label>
 
-            <label>
-              Upload your image
-              <input type="file" accept="image/*" onChange={handleUpload} />
-            </label>
+            {isCustomUpload ? (
+              <label>
+                Upload your image
+                <input type="file" accept="image/*" onChange={handleUpload} />
+              </label>
+            ) : null}
 
             <div className="shipping-details-form">
               <strong>Shipping and contact details</strong>
@@ -382,9 +424,15 @@ export default function PrintStoreClient() {
               <p>Estimated price</p>
               <h3>${totalUsdPrice}</h3>
               <span>
-                ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
+                Physical prints start at $6 • ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
                 standard shipping or pickup charges are confirmed separately before dispatch
               </span>
+            </div>
+
+            <div className="download-box">
+              <p>Digital download only</p>
+              <h3>${DIGITAL_DOWNLOAD_USD}</h3>
+              <span>~₹{digitalLocalEquivalent} local equivalent • No shipping • Final file delivered after approval and payment confirmation</span>
             </div>
 
             <div className="shipping-box">
@@ -412,8 +460,11 @@ export default function PrintStoreClient() {
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
                 Order on WhatsApp
               </a>
-              <button type="button" onClick={handleCheckoutClick} disabled={orderSubmitStatus === "submitting"}>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, "physical_print")} disabled={orderSubmitStatus === "submitting"}>
                 {orderSubmitStatus === "submitting" ? "Saving details..." : "Pay with PayPal / Razorpay"}
+              </button>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, "digital_download")} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : "Download only - $5"}
               </button>
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
@@ -422,9 +473,9 @@ export default function PrintStoreClient() {
 
           <div className="preview-panel">
             <div className="preview-frame">
-              {previewUrl ? (
+              {previewImageSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewUrl} alt="Uploaded preview" />
+                <img src={previewImageSrc} alt={isCustomUpload ? "Uploaded preview" : selectedProduct.imageAlt} />
               ) : (
                 <div className="placeholder">
                   <strong>Upload preview</strong>
@@ -644,6 +695,15 @@ export default function PrintStoreClient() {
         .price-box p { margin: 0 0 4px; color: #334155; font-size: 13px; }
         .price-box h3 { margin: 0; font-size: 30px; color: #0f172a; }
         .price-box span { display: block; margin-top: 6px; color: #475569; font-size: 13px; line-height: 1.5; }
+        .download-box {
+          border-radius: 16px;
+          padding: 14px;
+          background: linear-gradient(135deg, #fefce8, #eff6ff);
+          border: 1px solid #fde68a;
+        }
+        .download-box p { margin: 0 0 4px; color: #854d0e; font-size: 13px; }
+        .download-box h3 { margin: 0; font-size: 28px; color: #0f172a; }
+        .download-box span { display: block; margin-top: 6px; color: #475569; font-size: 13px; line-height: 1.5; }
         .shipping-box {
           border-radius: 16px;
           padding: 14px;
