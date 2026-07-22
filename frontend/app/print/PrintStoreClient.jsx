@@ -31,6 +31,7 @@ export default function PrintStoreClient() {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
+  const [fulfillmentMode, setFulfillmentMode] = useState("physical_print");
   const [selectedProductSlug, setSelectedProductSlug] = useState(products[0].slug);
   const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
@@ -57,6 +58,7 @@ export default function PrintStoreClient() {
   const selectedShippingRange = selectedFrame === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
   const selectedProduct = useMemo(() => products.find((item) => item.slug === selectedProductSlug) || products[0], [selectedProductSlug]);
   const isCustomUpload = selectedProductSlug === "custom";
+  const isDigitalMode = fulfillmentMode === "digital_download";
   const selectedTheme = isCustomUpload ? "custom" : selectedProduct.theme;
   const previewImageSrc = isCustomUpload ? previewUrl : selectedProduct.image;
 
@@ -65,6 +67,8 @@ export default function PrintStoreClient() {
   const totalUsdPrice = toUsdFromInr(totalPrice);
   const totalLocalEquivalent = toInrFromUsd(totalUsdPrice);
   const digitalLocalEquivalent = toInrFromUsd(DIGITAL_DOWNLOAD_USD);
+  const activeDisplayPrice = isDigitalMode ? DIGITAL_DOWNLOAD_USD : totalUsdPrice;
+  const activeLocalEquivalent = isDigitalMode ? digitalLocalEquivalent : totalLocalEquivalent;
   const frameLabel = selectedFrame === "frame" ? "With frame" : "No frame";
   const orderReference = useMemo(
     () => `ATP-PRINT-${isCustomUpload ? "CUSTOM" : selectedProduct.slug.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 14)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`,
@@ -73,43 +77,45 @@ export default function PrintStoreClient() {
   const whatsappUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I want to order a print.`,
+      `Order option: ${isDigitalMode ? "Digital download" : "Print copy"}`,
       `Theme: ${selectedTheme}`,
       !isCustomUpload ? `Selected print: ${selectedProduct.name}` : null,
-      `Size: ${sizeMeta.label}`,
-      `Frame: ${frameLabel}`,
-      `Paper: ${paperMeta.label}`,
-      `Shipping destination: ${shippingRegion.label}`,
-      `Shipping method: ${shippingMethod.label}`,
-      `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
+      isDigitalMode ? `Delivery: email digital file` : `Size: ${sizeMeta.label}`,
+      isDigitalMode ? null : `Frame: ${frameLabel}`,
+      isDigitalMode ? null : `Paper: ${paperMeta.label}`,
+      isDigitalMode ? null : `Shipping destination: ${shippingRegion.label}`,
+      isDigitalMode ? null : `Shipping method: ${shippingMethod.label}`,
+      isDigitalMode ? null : `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name: ${customName}` : null,
       isCustomUpload && previewUrl ? `Custom upload: yes` : null,
-      `Estimated price: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
+      `Estimated price: $${activeDisplayPrice} (~₹${activeLocalEquivalent} local equivalent)`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, frameLabel, isCustomUpload, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [activeDisplayPrice, activeLocalEquivalent, customName, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const paymentProofUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I have completed payment for a custom print order.`,
+      `Order option: ${isDigitalMode ? "Digital download" : "Print copy"}`,
       `Theme: ${selectedTheme}`,
       !isCustomUpload ? `Selected print: ${selectedProduct.name}` : null,
-      `Size: ${sizeMeta.label}`,
-      `Frame: ${frameLabel}`,
-      `Paper: ${paperMeta.label}`,
-      `Shipping destination: ${shippingRegion.label}`,
-      `Shipping method: ${shippingMethod.label}`,
-      `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
+      isDigitalMode ? `Delivery: email digital file` : `Size: ${sizeMeta.label}`,
+      isDigitalMode ? null : `Frame: ${frameLabel}`,
+      isDigitalMode ? null : `Paper: ${paperMeta.label}`,
+      isDigitalMode ? null : `Shipping destination: ${shippingRegion.label}`,
+      isDigitalMode ? null : `Shipping method: ${shippingMethod.label}`,
+      isDigitalMode ? null : `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name/note: ${customName}` : null,
       isCustomUpload && previewUrl ? `Custom upload: yes` : null,
-      `Paid amount: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
+      `Paid amount: $${activeDisplayPrice} (~₹${activeLocalEquivalent} local equivalent)`,
       `Please verify payment and confirm print details.`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, frameLabel, isCustomUpload, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [activeDisplayPrice, activeLocalEquivalent, customName, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const checkoutUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -299,6 +305,17 @@ export default function PrintStoreClient() {
 
         <div className="builder-grid">
           <div className="control-panel">
+            <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
+              <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
+                <strong>Digital download</strong>
+                <span>$5</span>
+              </button>
+              <button type="button" role="radio" aria-checked={!isDigitalMode} className={!isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("physical_print")}>
+                <strong>Print copy</strong>
+                <span>from $6</span>
+              </button>
+            </div>
+
             <label>
               Choose print
               <select value={selectedProductSlug} onChange={(event) => setSelectedProductSlug(event.target.value)}>
@@ -311,53 +328,57 @@ export default function PrintStoreClient() {
               </select>
             </label>
 
-            <label>
-              Size
-              <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
-                {sizes.map((size) => (
-                  <option key={size.id} value={size.id}>
-                    {size.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {isDigitalMode ? null : (
+              <>
+                <label>
+                  Size
+                  <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
+                    {sizes.map((size) => (
+                      <option key={size.id} value={size.id}>
+                        {size.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <label>
-              Frame option
-              <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
-                <option value="no-frame">No frame</option>
-                <option value="frame">With frame</option>
-              </select>
-            </label>
+                <label>
+                  Frame option
+                  <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
+                    <option value="no-frame">No frame</option>
+                    <option value="frame">With frame</option>
+                  </select>
+                </label>
 
-            <label>
-              Paper type
-              <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
-                {paperTypes.map((paper) => (
-                  <option key={paper.id} value={paper.id}>
-                    {paper.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <label>
+                  Paper type
+                  <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
+                    {paperTypes.map((paper) => (
+                      <option key={paper.id} value={paper.id}>
+                        {paper.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-            <label>
-              Shipping destination
-              <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
-                {shippingRegions.map((region) => (
-                  <option key={region.id} value={region.id}>{region.label}</option>
-                ))}
-              </select>
-            </label>
+                <label>
+                  Shipping destination
+                  <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
+                    {shippingRegions.map((region) => (
+                      <option key={region.id} value={region.id}>{region.label}</option>
+                    ))}
+                  </select>
+                </label>
 
-            <label>
-              Shipping method
-              <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
-                {shippingMethods.map((method) => (
-                  <option key={method.id} value={method.id}>{method.label}</option>
-                ))}
-              </select>
-            </label>
+                <label>
+                  Shipping method
+                  <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
+                    {shippingMethods.map((method) => (
+                      <option key={method.id} value={method.id}>{method.label}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
 
             <label>
               Your name or note
@@ -377,7 +398,7 @@ export default function PrintStoreClient() {
             ) : null}
 
             <div className="shipping-details-form">
-              <strong>Shipping and contact details</strong>
+              <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
               <label>
                 Full name
                 <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
@@ -388,55 +409,63 @@ export default function PrintStoreClient() {
               </label>
               <label>
                 Email
-                <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder="Optional, for receipt" />
+                <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder={isDigitalMode ? "Required for digital file delivery" : "Optional, for receipt"} />
               </label>
-              <label>
-                Country / region
-                <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
-              </label>
-              <label>
-                City
-                <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
-              </label>
-              <label>
-                Postal code
-                <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
-              </label>
-              <label className="full-row">
-                Full shipping address
-                <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
-              </label>
+              {isDigitalMode ? null : (
+                <>
+                  <label>
+                    Country / region
+                    <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
+                  </label>
+                  <label>
+                    City
+                    <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
+                  </label>
+                  <label>
+                    Postal code
+                    <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
+                  </label>
+                  <label className="full-row">
+                    Full shipping address
+                    <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
+                  </label>
+                </>
+              )}
             </div>
 
-            <div className="price-box">
-              <p>Estimated price</p>
-              <h3>${totalUsdPrice}</h3>
-              <span>
-                Physical prints start at $6 • ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
-                standard shipping or pickup charges are confirmed separately before dispatch
-              </span>
-            </div>
+            {isDigitalMode ? (
+              <div className="download-box">
+                <p>Digital download</p>
+                <h3>${DIGITAL_DOWNLOAD_USD}</h3>
+                <span>~₹{digitalLocalEquivalent} local equivalent • No shipping • Final file delivered after approval and payment confirmation</span>
+              </div>
+            ) : (
+              <>
+                <div className="price-box">
+                  <p>Print copy estimate</p>
+                  <h3>${totalUsdPrice}</h3>
+                  <span>
+                    Physical prints start at $6 • ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
+                    standard shipping or pickup charges are confirmed separately before dispatch
+                  </span>
+                </div>
 
-            <div className="download-box">
-              <p>Digital download only</p>
-              <h3>${DIGITAL_DOWNLOAD_USD}</h3>
-              <span>~₹{digitalLocalEquivalent} local equivalent • No shipping • Final file delivered after approval and payment confirmation</span>
-            </div>
-
-            <div className="shipping-box">
-              <p>Estimated shipping extra</p>
-              <h3>{formatUsdRange(selectedShippingRange)}</h3>
-              <span>{formatInrRange(selectedShippingRange)} local equivalent • {shippingMethod.label} • {shippingEstimate.delivery}</span>
-              <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
-              <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
-              {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
-            </div>
+                <div className="shipping-box">
+                  <p>Estimated shipping extra</p>
+                  <h3>{formatUsdRange(selectedShippingRange)}</h3>
+                  <span>{formatInrRange(selectedShippingRange)} local equivalent • {shippingMethod.label} • {shippingEstimate.delivery}</span>
+                  <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
+                  <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
+                  {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
+                </div>
+              </>
+            )}
 
             <div className="order-guide">
               <strong>How print orders work</strong>
               <ol>
-                <li>Choose size, paper, frame option, and upload your image or select a catalog print.</li>
-                <li>Provide delivery country/region, city, postal code, phone number, and preferred shipping method.</li>
+                <li>Choose digital download or print copy, then select a catalog print or upload your image.</li>
+                <li>{isDigitalMode ? "Provide name, phone, and email for digital delivery." : "Provide delivery country/region, city, postal code, phone number, and preferred shipping method."}</li>
                 <li>We confirm artwork, final size, print price, and shipping or pickup charges before production.</li>
                 <li>After payment by PayPal/Razorpay or WhatsApp confirmation, printing starts.</li>
                 <li>Standard shipping is charged extra as per address, package size, and courier rate; local pickup can be arranged where available.</li>
@@ -448,11 +477,8 @@ export default function PrintStoreClient() {
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
                 Order on WhatsApp
               </a>
-              <button type="button" onClick={(event) => handleCheckoutClick(event, "physical_print")} disabled={orderSubmitStatus === "submitting"}>
-                {orderSubmitStatus === "submitting" ? "Saving details..." : "Pay with PayPal / Razorpay"}
-              </button>
-              <button type="button" onClick={(event) => handleCheckoutClick(event, "digital_download")} disabled={orderSubmitStatus === "submitting"}>
-                {orderSubmitStatus === "submitting" ? "Saving details..." : "Download only - $5"}
+              <button type="button" onClick={(event) => handleCheckoutClick(event, fulfillmentMode)} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
               </button>
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
@@ -634,6 +660,42 @@ export default function PrintStoreClient() {
         .control-panel {
           display: grid;
           gap: 12px;
+        }
+        .mode-switch {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 6px;
+          padding: 6px;
+          border-radius: 16px;
+          border: 1px solid #cbd5e1;
+          background: #f8fafc;
+        }
+        .mode-switch button {
+          display: grid;
+          gap: 2px;
+          justify-items: center;
+          padding: 11px 10px;
+          border-radius: 12px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: #475569;
+          cursor: pointer;
+          text-align: center;
+        }
+        .mode-switch button.active {
+          background: #0f172a;
+          color: #fff;
+          border-color: #0f172a;
+          box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+        }
+        .mode-switch strong {
+          font-size: 13px;
+          line-height: 1.2;
+        }
+        .mode-switch span {
+          font-size: 12px;
+          font-weight: 900;
+          opacity: 0.82;
         }
         .control-panel label {
           display: grid;
