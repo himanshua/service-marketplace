@@ -31,7 +31,6 @@ export default function PrintStoreClient() {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
-  const [selectedTheme, setSelectedTheme] = useState("ganesha");
   const [selectedProductSlug, setSelectedProductSlug] = useState(products[0].slug);
   const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
@@ -57,7 +56,8 @@ export default function PrintStoreClient() {
   const shippingEstimate = shippingRegion.estimates[selectedShippingMethod] || shippingRegion.estimates[shippingMethods[0].id];
   const selectedShippingRange = selectedFrame === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
   const selectedProduct = useMemo(() => products.find((item) => item.slug === selectedProductSlug) || products[0], [selectedProductSlug]);
-  const isCustomUpload = selectedTheme === "custom";
+  const isCustomUpload = selectedProductSlug === "custom";
+  const selectedTheme = isCustomUpload ? "custom" : selectedProduct.theme;
   const previewImageSrc = isCustomUpload ? previewUrl : selectedProduct.image;
 
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
@@ -67,8 +67,8 @@ export default function PrintStoreClient() {
   const digitalLocalEquivalent = toInrFromUsd(DIGITAL_DOWNLOAD_USD);
   const frameLabel = selectedFrame === "frame" ? "With frame" : "No frame";
   const orderReference = useMemo(
-    () => `ATP-PRINT-CUSTOM-${selectedTheme.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 12)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`,
-    [selectedFrame, selectedSize, selectedTheme]
+    () => `ATP-PRINT-${isCustomUpload ? "CUSTOM" : selectedProduct.slug.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 14)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`,
+    [isCustomUpload, selectedFrame, selectedProduct.slug, selectedSize]
   );
   const whatsappUrl = useMemo(() => {
     const message = [
@@ -116,13 +116,13 @@ export default function PrintStoreClient() {
       amount: String(totalUsdPrice),
       ref: orderReference,
       source: "print_store_builder",
-      title: `Terra Print Studio ${selectedTheme} (${frameLabel})`,
+      title: `Terra Print Studio ${isCustomUpload ? "custom upload" : selectedProduct.name} (${frameLabel})`,
       display: `$${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
       currency: "USD",
       next: paymentProofUrl,
     });
     return `/pay/checkout?${params.toString()}`;
-  }, [frameLabel, orderReference, paymentProofUrl, selectedTheme, totalLocalEquivalent, totalUsdPrice]);
+  }, [frameLabel, isCustomUpload, orderReference, paymentProofUrl, selectedProduct.name, totalLocalEquivalent, totalUsdPrice]);
 
   const digitalCheckoutUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -300,28 +300,16 @@ export default function PrintStoreClient() {
         <div className="builder-grid">
           <div className="control-panel">
             <label>
-              Order type
-              <select value={selectedTheme} onChange={(event) => setSelectedTheme(event.target.value)}>
-                <option value="photo-frame">Photo Frame Prints</option>
-                <option value="gift-poster">Gift Posters</option>
-                <option value="windshield">Vehicle Windshield Banners</option>
-                <option value="ganesha">Ganesha Prints</option>
-                <option value="rose">Rose Theme Prints</option>
-                <option value="zodiac">Zodiac Rose Prints</option>
-                <option value="custom">Custom Photo Upload</option>
-              </select>
-            </label>
-
-            {isCustomUpload ? null : (
-              <label>
-                Choose ready-made design
-                <select value={selectedProductSlug} onChange={(event) => setSelectedProductSlug(event.target.value)}>
+              Choose print
+              <select value={selectedProductSlug} onChange={(event) => setSelectedProductSlug(event.target.value)}>
+                <optgroup label="Ready-made designs">
                   {products.map((product) => (
                     <option key={product.slug} value={product.slug}>{product.name}</option>
                   ))}
-                </select>
-              </label>
-            )}
+                </optgroup>
+                <option value="custom">Upload my own photo</option>
+              </select>
+            </label>
 
             <label>
               Size
