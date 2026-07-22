@@ -462,8 +462,14 @@ export default function PrintStoreClient() {
           <div className="preview-panel">
             <div className="preview-frame">
               {previewImageSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewImageSrc} alt={isCustomUpload ? "Uploaded preview" : selectedProduct.imageAlt} />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={previewImageSrc} alt={isCustomUpload ? "Uploaded preview" : selectedProduct.imageAlt} />
+                  <div className="preview-watermark" aria-hidden="true">
+                    <strong>AHEADTERRA</strong>
+                    <span>aheadterra.com</span>
+                  </div>
+                </>
               ) : (
                 <div className="placeholder">
                   <strong>Upload preview</strong>
@@ -727,6 +733,7 @@ export default function PrintStoreClient() {
           line-height: 1.5;
         }
         .preview-frame {
+          position: relative;
           min-height: 320px;
           border-radius: 16px;
           overflow: hidden;
@@ -740,6 +747,35 @@ export default function PrintStoreClient() {
           height: 100%;
           object-fit: cover;
           display: block;
+        }
+        .preview-watermark {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          pointer-events: none;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0.04), rgba(15, 23, 42, 0.22));
+        }
+        .preview-watermark strong {
+          color: rgba(255,255,255,0.72);
+          font-size: clamp(34px, 7vw, 78px);
+          font-weight: 950;
+          letter-spacing: 0.12em;
+          text-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+          transform: rotate(-15deg);
+        }
+        .preview-watermark span {
+          position: absolute;
+          right: 16px;
+          bottom: 14px;
+          padding: 7px 10px;
+          border-radius: 999px;
+          background: rgba(15, 23, 42, 0.72);
+          color: #fff;
+          font-size: 12px;
+          font-weight: 900;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
         }
         .placeholder {
           padding: 20px;
