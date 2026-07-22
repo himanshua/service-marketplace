@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, products, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes, zodiacRoseMap } from "./printData";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
 
 function toUsdFromInr(inrAmount) {
@@ -32,6 +33,17 @@ export default function PrintStoreClient() {
   const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
   const [customName, setCustomName] = useState("");
+  const [customerDetails, setCustomerDetails] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    country: "",
+    city: "",
+    postalCode: "",
+    address: "",
+  });
+  const [orderSubmitStatus, setOrderSubmitStatus] = useState("idle");
+  const [orderSubmitError, setOrderSubmitError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [fileName, setFileName] = useState("No file selected");
 
@@ -47,6 +59,10 @@ export default function PrintStoreClient() {
   const totalUsdPrice = toUsdFromInr(totalPrice);
   const totalLocalEquivalent = toInrFromUsd(totalUsdPrice);
   const frameLabel = selectedFrame === "frame" ? "With frame" : "No frame";
+  const orderReference = useMemo(
+    () => `ATP-PRINT-CUSTOM-${selectedTheme.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 12)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`,
+    [selectedFrame, selectedSize, selectedTheme]
+  );
   const whatsappUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I want to order a print.`,
@@ -87,10 +103,9 @@ export default function PrintStoreClient() {
   }, [customName, frameLabel, paperMeta.label, previewUrl, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
 
   const checkoutUrl = useMemo(() => {
-    const ref = `ATP-PRINT-CUSTOM-${selectedTheme.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 12)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`;
     const params = new URLSearchParams({
       amount: String(totalUsdPrice),
-      ref,
+      ref: orderReference,
       source: "print_store_builder",
       title: `Terra Print Studio ${selectedTheme} (${frameLabel})`,
       display: `$${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
@@ -98,7 +113,7 @@ export default function PrintStoreClient() {
       next: paymentProofUrl,
     });
     return `/pay/checkout?${params.toString()}`;
-  }, [frameLabel, paymentProofUrl, selectedFrame, selectedSize, selectedTheme, totalLocalEquivalent, totalUsdPrice]);
+  }, [frameLabel, orderReference, paymentProofUrl, selectedTheme, totalLocalEquivalent, totalUsdPrice]);
 
   useEffect(() => {
     return () => {
@@ -113,6 +128,56 @@ export default function PrintStoreClient() {
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
     setFileName(file.name);
+  };
+
+  const handleCustomerDetailChange = (field) => (event) => {
+    setCustomerDetails((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const handleCheckoutClick = async (event) => {
+    event.preventDefault();
+    setOrderSubmitStatus("submitting");
+    setOrderSubmitError("");
+
+    try {
+      const response = await fetch(`${API}/api/print-orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          referenceId: orderReference,
+          source: "print_store_builder",
+          productSlug: "custom-builder",
+          productName: "Terra Print Studio Custom Print",
+          theme: selectedTheme,
+          size: sizeMeta.label,
+          frame: frameLabel,
+          paper: paperMeta.label,
+          customNote: customName,
+          customImageStatus: previewUrl ? `Uploaded in browser: ${fileName}` : "No browser upload before checkout",
+          printPriceUsd: totalUsdPrice,
+          printPriceInrEquivalent: totalLocalEquivalent,
+          shippingRegion: shippingRegion.label,
+          shippingMethod: shippingMethod.label,
+          shippingEstimateUsd: formatUsdRange(selectedShippingRange),
+          shippingEstimateInr: formatInrRange(selectedShippingRange),
+          shippingDelivery: shippingEstimate.delivery,
+          customer: customerDetails,
+          checkoutUrl: typeof window !== "undefined" ? new URL(checkoutUrl, window.location.origin).toString() : checkoutUrl,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.message || "Please complete shipping details before payment.");
+      }
+
+      const nextUrl = new URL(checkoutUrl, window.location.origin);
+      nextUrl.searchParams.set("printOrderId", data.orderId || "");
+      window.location.assign(`${nextUrl.pathname}${nextUrl.search}`);
+    } catch (error) {
+      setOrderSubmitStatus("error");
+      setOrderSubmitError(error?.message || "Could not save order details. Please try again.");
+    }
   };
 
   return (
@@ -281,6 +346,38 @@ export default function PrintStoreClient() {
               <input type="file" accept="image/*" onChange={handleUpload} />
             </label>
 
+            <div className="shipping-details-form">
+              <strong>Shipping and contact details</strong>
+              <label>
+                Full name
+                <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
+              </label>
+              <label>
+                WhatsApp / phone
+                <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
+              </label>
+              <label>
+                Email
+                <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder="Optional, for receipt" />
+              </label>
+              <label>
+                Country / region
+                <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
+              </label>
+              <label>
+                City
+                <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
+              </label>
+              <label>
+                Postal code
+                <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
+              </label>
+              <label className="full-row">
+                Full shipping address
+                <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
+              </label>
+            </div>
+
             <div className="price-box">
               <p>Estimated price</p>
               <h3>${totalUsdPrice}</h3>
@@ -315,9 +412,12 @@ export default function PrintStoreClient() {
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
                 Order on WhatsApp
               </a>
-              <Link href={checkoutUrl}>Pay with PayPal / Razorpay</Link>
+              <button type="button" onClick={handleCheckoutClick} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : "Pay with PayPal / Razorpay"}
+              </button>
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
+            {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
           </div>
 
           <div className="preview-panel">
@@ -426,7 +526,7 @@ export default function PrintStoreClient() {
           gap: 12px;
           margin-top: 18px;
         }
-        .hero-actions a, .action-row a {
+        .hero-actions a, .action-row a, .action-row button {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -437,7 +537,10 @@ export default function PrintStoreClient() {
           color: #fff;
           background: linear-gradient(135deg, #0f766e 0%, #7c3aed 100%);
           box-shadow: 0 10px 20px rgba(15, 118, 110, 0.2);
+          border: 0;
+          cursor: pointer;
         }
+        .action-row button:disabled { opacity: 0.72; cursor: wait; }
         .action-row a:last-child {
           background: #fff;
           color: #0f172a;
@@ -496,6 +599,8 @@ export default function PrintStoreClient() {
         }
         .control-panel select,
         .control-panel input[type="text"],
+        .control-panel input[type="email"],
+        .control-panel textarea,
         .control-panel input[type="file"] {
           width: 100%;
           padding: 12px;
@@ -503,6 +608,32 @@ export default function PrintStoreClient() {
           border: 1px solid #cbd5e1;
           background: #f8fafc;
           color: #0f172a;
+        }
+        .shipping-details-form {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          padding: 14px;
+          border-radius: 16px;
+          border: 1px solid #c7d2fe;
+          background: #eef2ff;
+        }
+        .shipping-details-form > strong,
+        .shipping-details-form .full-row {
+          grid-column: 1 / -1;
+        }
+        .shipping-details-form > strong {
+          color: #3730a3;
+          font-size: 14px;
+        }
+        .order-error {
+          border: 1px solid #fecaca;
+          background: #fef2f2;
+          color: #991b1b;
+          border-radius: 12px;
+          padding: 10px 12px;
+          font-size: 13px;
+          font-weight: 800;
         }
         .price-box {
           border-radius: 16px;

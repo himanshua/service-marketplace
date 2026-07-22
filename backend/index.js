@@ -18,6 +18,7 @@ import paypalConsultationRoutes from "./routes/paypalConsultation.js";
 import cabLocationRoutes from "./routes/cabLocation.js";
 import razorpayRoutes from "./routes/razorpay.js";
 import whatsappWebhookRoutes from "./routes/whatsappWebhook.js";
+import printOrderRoutes from "./routes/printOrders.js";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -138,6 +139,9 @@ console.log('Cab location routes mounted at /api/cab-location');
 
 app.use('/api/whatsapp', whatsappWebhookRoutes);
 console.log('WhatsApp webhook routes mounted at /api/whatsapp');
+
+app.use('/api/print-orders', printOrderRoutes);
+console.log('Print order routes mounted at /api/print-orders');
 
 app.use('/api/astro', astroRoutes);
 console.log('Astro routes mounted at /api/astro');

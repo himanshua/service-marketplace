@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes } from "./printData";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
 
 function getSizeMeta(sizeId) {
@@ -37,6 +38,17 @@ export default function PrintProductDetailClient({ product }) {
   const [previewImageUrl, setPreviewImageUrl] = useState("");
   const [customImageUrl, setCustomImageUrl] = useState("");
   const [customFileName, setCustomFileName] = useState("No file selected");
+  const [customerDetails, setCustomerDetails] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    country: "",
+    city: "",
+    postalCode: "",
+    address: "",
+  });
+  const [orderSubmitStatus, setOrderSubmitStatus] = useState("idle");
+  const [orderSubmitError, setOrderSubmitError] = useState("");
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
   const isCustomPhotoProduct = product.slug === "custom-photo-frame-print";
@@ -64,16 +76,20 @@ export default function PrintProductDetailClient({ product }) {
       `Shipping destination: ${shippingRegion.label}`,
       `Shipping method: ${shippingMethod.label}`,
       `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
+      customerDetails.name ? `Customer: ${customerDetails.name}` : null,
+      customerDetails.phone ? `Phone: ${customerDetails.phone}` : null,
+      customerDetails.address ? `Address: ${customerDetails.address}, ${customerDetails.city}, ${customerDetails.country} ${customerDetails.postalCode}` : null,
       isCustomPhotoProduct ? `Customer image: ${customImageUrl ? customFileName : "not uploaded yet"}` : null,
       `Please share full-resolution digital file download access after payment verification.`,
     ].filter(Boolean).join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customFileName, customImageUrl, isCustomPhotoProduct, paperMeta.label, product.name, selectedFrame, selectedShippingRange, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
+  }, [customFileName, customImageUrl, customerDetails, isCustomPhotoProduct, paperMeta.label, product.name, selectedFrame, selectedShippingRange, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const buildCheckoutHref = ({ frameMode, inrAmount }) => {
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
     const usdAmount = toUsdFromInr(inrAmount);
     const localEquivalentAmount = toInrFromUsd(usdAmount);
+    const checkoutShippingRange = frameMode === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
     const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${frameMode === "frame" ? "F" : "NF"}`;
     const params = new URLSearchParams({
       amount: String(usdAmount),
@@ -183,6 +199,62 @@ export default function PrintProductDetailClient({ product }) {
     if (customImageUrl) URL.revokeObjectURL(customImageUrl);
     setCustomImageUrl(URL.createObjectURL(file));
     setCustomFileName(file.name);
+  };
+
+  const handleCustomerDetailChange = (field) => (event) => {
+    setCustomerDetails((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const handleCheckoutClick = async (event, { frameMode, inrAmount }) => {
+    event.preventDefault();
+    setOrderSubmitStatus("submitting");
+    setOrderSubmitError("");
+
+    const checkoutHref = buildCheckoutHref({ frameMode, inrAmount });
+    const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
+    const usdAmount = toUsdFromInr(inrAmount);
+    const localEquivalentAmount = toInrFromUsd(usdAmount);
+    const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${frameMode === "frame" ? "F" : "NF"}`;
+
+    try {
+      const response = await fetch(`${API}/api/print-orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          referenceId: ref,
+          source: "print_product_detail",
+          productSlug: product.slug,
+          productName: product.name,
+          theme: product.theme,
+          size: sizeMeta.label,
+          frame: frameLabel,
+          paper: paperMeta.label,
+          customNote: product.description,
+          customImageStatus: isCustomPhotoProduct ? (customImageUrl ? `Uploaded in browser: ${customFileName}` : "Custom photo not uploaded before checkout") : "Catalog image selected",
+          printPriceUsd: usdAmount,
+          printPriceInrEquivalent: localEquivalentAmount,
+          shippingRegion: shippingRegion.label,
+          shippingMethod: shippingMethod.label,
+          shippingEstimateUsd: formatUsdRange(checkoutShippingRange),
+          shippingEstimateInr: formatInrRange(checkoutShippingRange),
+          shippingDelivery: shippingEstimate.delivery,
+          customer: customerDetails,
+          checkoutUrl: typeof window !== "undefined" ? new URL(checkoutHref, window.location.origin).toString() : checkoutHref,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data?.message || "Please complete shipping details before payment.");
+      }
+
+      const nextUrl = new URL(checkoutHref, window.location.origin);
+      nextUrl.searchParams.set("printOrderId", data.orderId || "");
+      window.location.assign(`${nextUrl.pathname}${nextUrl.search}`);
+    } catch (error) {
+      setOrderSubmitStatus("error");
+      setOrderSubmitError(error?.message || "Could not save order details. Please try again.");
+    }
   };
 
   useEffect(() => {
@@ -303,10 +375,45 @@ export default function PrintProductDetailClient({ product }) {
               </label>
             ) : null}
 
+            <div className="shipping-details-form">
+              <strong>Shipping and contact details</strong>
+              <label>
+                Full name
+                <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
+              </label>
+              <label>
+                WhatsApp / phone
+                <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
+              </label>
+              <label>
+                Email
+                <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder="Optional, for receipt" />
+              </label>
+              <label>
+                Country / region
+                <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
+              </label>
+              <label>
+                City
+                <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
+              </label>
+              <label>
+                Postal code
+                <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
+              </label>
+              <label className="full-row">
+                Full shipping address
+                <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
+              </label>
+            </div>
+
             <div className="detail-actions">
               <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
-              <a href={buildCheckoutHref({ frameMode: selectedFrame, inrAmount: price })}>Pay with PayPal / Card</a>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: selectedFrame, inrAmount: price })} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : "Pay with PayPal / Card"}
+              </button>
             </div>
+            {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
 
             <div className="payment-note">
               <strong>Order process:</strong> We confirm artwork, final size, print price, and standard shipping or pickup charges before production. Shipping is extra and depends on delivery address, package size, and courier rate.
@@ -334,12 +441,12 @@ export default function PrintProductDetailClient({ product }) {
             </div>
 
             <div className="detail-order-links">
-              <a href={buildCheckoutHref({ frameMode: "no-frame", inrAmount: noFramePrice })}>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "no-frame", inrAmount: noFramePrice })} disabled={orderSubmitStatus === "submitting"}>
                 Order without frame
-              </a>
-              <a href={buildCheckoutHref({ frameMode: "frame", inrAmount: withFramePrice })}>
+              </button>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "frame", inrAmount: withFramePrice })} disabled={orderSubmitStatus === "submitting"}>
                 Order with frame
-              </a>
+              </button>
               <a href={paymentProofUrl} target="_blank" rel="noreferrer">
                 I have paid - send full-resolution file
               </a>
@@ -486,12 +593,32 @@ export default function PrintProductDetailClient({ product }) {
           color: #0f172a;
         }
         .detail-panel select,
+        .detail-panel input[type="text"],
+        .detail-panel input[type="email"],
+        .detail-panel textarea,
         .detail-panel input[type="file"] {
           width: 100%;
           padding: 12px;
           border-radius: 12px;
           border: 1px solid #cbd5e1;
           background: #f8fafc;
+        }
+        .shipping-details-form {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          padding: 14px;
+          border-radius: 16px;
+          border: 1px solid #c7d2fe;
+          background: #eef2ff;
+        }
+        .shipping-details-form > strong,
+        .shipping-details-form .full-row {
+          grid-column: 1 / -1;
+        }
+        .shipping-details-form > strong {
+          color: #3730a3;
+          font-size: 14px;
         }
         .upload-note {
           color: #64748b;
@@ -557,7 +684,8 @@ export default function PrintProductDetailClient({ product }) {
         }
         .detail-actions button,
         .detail-actions a,
-        .detail-order-links a {
+        .detail-order-links a,
+        .detail-order-links button {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -569,10 +697,21 @@ export default function PrintProductDetailClient({ product }) {
           color: #fff;
           background: linear-gradient(135deg, #0f766e 0%, #7c3aed 100%);
         }
+        .detail-actions button:disabled,
+        .detail-order-links button:disabled { opacity: 0.72; cursor: wait; }
         .detail-order-links a:last-child {
           background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
           color: #fff;
           border: 1px solid #1d4ed8;
+        }
+        .order-error {
+          border: 1px solid #fecaca;
+          background: #fef2f2;
+          color: #991b1b;
+          border-radius: 12px;
+          padding: 10px 12px;
+          font-size: 13px;
+          font-weight: 800;
         }
         .hidden-loader,
         .hidden-canvas {
