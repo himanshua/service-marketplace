@@ -88,13 +88,20 @@ export default function PrintStoreClient() {
       isDigitalMode ? null : `Shipping method: ${shippingMethod.label}`,
       isDigitalMode ? null : `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name: ${customName}` : null,
+      !isDigitalMode && customerDetails.name ? `Customer name: ${customerDetails.name}` : null,
+      !isDigitalMode && customerDetails.phone ? `Phone: ${customerDetails.phone}` : null,
+      !isDigitalMode && customerDetails.email ? `Email: ${customerDetails.email}` : null,
+      !isDigitalMode && customerDetails.country ? `Country/region: ${customerDetails.country}` : null,
+      !isDigitalMode && customerDetails.city ? `City: ${customerDetails.city}` : null,
+      !isDigitalMode && customerDetails.postalCode ? `Postal code: ${customerDetails.postalCode}` : null,
+      !isDigitalMode && customerDetails.address ? `Address: ${customerDetails.address}` : null,
       isCustomUpload && previewUrl ? `Custom upload: yes` : null,
       `Estimated price: $${activeDisplayPrice} (~₹${activeLocalEquivalent} local equivalent)`,
     ]
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [activeDisplayPrice, activeLocalEquivalent, customName, customerDetails.email, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
+  }, [activeDisplayPrice, activeLocalEquivalent, customName, customerDetails.address, customerDetails.city, customerDetails.country, customerDetails.email, customerDetails.name, customerDetails.phone, customerDetails.postalCode, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const paymentProofUrl = useMemo(() => {
     const message = [
@@ -110,6 +117,13 @@ export default function PrintStoreClient() {
       isDigitalMode ? null : `Shipping method: ${shippingMethod.label}`,
       isDigitalMode ? null : `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name/note: ${customName}` : null,
+      !isDigitalMode && customerDetails.name ? `Customer name: ${customerDetails.name}` : null,
+      !isDigitalMode && customerDetails.phone ? `Phone: ${customerDetails.phone}` : null,
+      !isDigitalMode && customerDetails.email ? `Email: ${customerDetails.email}` : null,
+      !isDigitalMode && customerDetails.country ? `Country/region: ${customerDetails.country}` : null,
+      !isDigitalMode && customerDetails.city ? `City: ${customerDetails.city}` : null,
+      !isDigitalMode && customerDetails.postalCode ? `Postal code: ${customerDetails.postalCode}` : null,
+      !isDigitalMode && customerDetails.address ? `Address: ${customerDetails.address}` : null,
       isCustomUpload && previewUrl ? `Custom upload: yes` : null,
       `Paid amount: $${activeDisplayPrice} (~₹${activeLocalEquivalent} local equivalent)`,
       `Please verify payment and confirm print details.`,
@@ -117,7 +131,7 @@ export default function PrintStoreClient() {
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [activeDisplayPrice, activeLocalEquivalent, customName, customerDetails.email, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
+  }, [activeDisplayPrice, activeLocalEquivalent, customName, customerDetails.address, customerDetails.city, customerDetails.country, customerDetails.email, customerDetails.name, customerDetails.phone, customerDetails.postalCode, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const checkoutUrl = useMemo(() => {
     const params = new URLSearchParams({
