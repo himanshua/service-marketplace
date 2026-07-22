@@ -47,6 +47,8 @@ export default function PrintStoreClient() {
   });
   const [orderSubmitStatus, setOrderSubmitStatus] = useState("idle");
   const [orderSubmitError, setOrderSubmitError] = useState("");
+  const [locationStatus, setLocationStatus] = useState("");
+  const [locationStatusType, setLocationStatusType] = useState("idle");
   const [previewUrl, setPreviewUrl] = useState("");
   const [fileName, setFileName] = useState("No file selected");
 
@@ -176,6 +178,46 @@ export default function PrintStoreClient() {
 
   const handleCustomerDetailChange = (field) => (event) => {
     setCustomerDetails((current) => ({ ...current, [field]: event.target.value }));
+  };
+
+  const handleAutoFillLocation = () => {
+    if (typeof window === "undefined" || !navigator.geolocation) {
+      setLocationStatusType("error");
+      setLocationStatus("Auto location is not available in this browser.");
+      return;
+    }
+
+    setLocationStatusType("loading");
+    setLocationStatus("Finding city and country...");
+
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`);
+          const data = await response.json();
+          const country = data.countryName || data.principalSubdivision || "";
+          const city = data.city || data.locality || data.principalSubdivision || "";
+
+          if (!country && !city) throw new Error("Location details not found");
+
+          setCustomerDetails((current) => ({
+            ...current,
+            country: country || current.country,
+            city: city || current.city,
+          }));
+          setLocationStatusType("success");
+          setLocationStatus("City and country added. Please check before ordering.");
+        } catch {
+          setLocationStatusType("error");
+          setLocationStatus("Could not auto-fill location. Please enter city and country manually.");
+        }
+      },
+      () => {
+        setLocationStatusType("error");
+        setLocationStatus("Location permission was not allowed. Please enter city and country manually.");
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }
+    );
   };
 
   const handleCheckoutClick = async (event, fulfillmentType = "physical_print") => {
@@ -429,6 +471,12 @@ export default function PrintStoreClient() {
               </label>
               {isDigitalMode ? null : (
                 <>
+                  <div className="auto-location-row">
+                    <button type="button" onClick={handleAutoFillLocation} disabled={locationStatusType === "loading"}>
+                      {locationStatusType === "loading" ? "Finding location..." : "Auto-fill city/country"}
+                    </button>
+                    {locationStatus ? <span className={locationStatusType}>{locationStatus}</span> : null}
+                  </div>
                   <label>
                     Country / region
                     <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
@@ -749,6 +797,34 @@ export default function PrintStoreClient() {
           color: #3730a3;
           font-size: 14px;
         }
+        .auto-location-row {
+          grid-column: 1 / -1;
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .auto-location-row button {
+          padding: 10px 12px;
+          border-radius: 12px;
+          border: 1px solid #0f766e;
+          background: #fff;
+          color: #0f766e;
+          font-weight: 900;
+          cursor: pointer;
+        }
+        .auto-location-row button:disabled {
+          opacity: 0.68;
+          cursor: wait;
+        }
+        .auto-location-row span {
+          color: #475569;
+          font-size: 12px;
+          font-weight: 800;
+          line-height: 1.4;
+        }
+        .auto-location-row span.success { color: #166534; }
+        .auto-location-row span.error { color: #991b1b; }
         .order-error {
           border: 1px solid #fecaca;
           background: #fef2f2;
