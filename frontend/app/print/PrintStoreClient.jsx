@@ -81,6 +81,7 @@ export default function PrintStoreClient() {
       `Theme: ${selectedTheme}`,
       !isCustomUpload ? `Selected print: ${selectedProduct.name}` : null,
       isDigitalMode ? `Delivery: email digital file` : `Size: ${sizeMeta.label}`,
+      isDigitalMode && customerDetails.email ? `Digital delivery email: ${customerDetails.email}` : null,
       isDigitalMode ? null : `Frame: ${frameLabel}`,
       isDigitalMode ? null : `Paper: ${paperMeta.label}`,
       isDigitalMode ? null : `Shipping destination: ${shippingRegion.label}`,
@@ -93,7 +94,7 @@ export default function PrintStoreClient() {
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [activeDisplayPrice, activeLocalEquivalent, customName, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
+  }, [activeDisplayPrice, activeLocalEquivalent, customName, customerDetails.email, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const paymentProofUrl = useMemo(() => {
     const message = [
@@ -102,6 +103,7 @@ export default function PrintStoreClient() {
       `Theme: ${selectedTheme}`,
       !isCustomUpload ? `Selected print: ${selectedProduct.name}` : null,
       isDigitalMode ? `Delivery: email digital file` : `Size: ${sizeMeta.label}`,
+      isDigitalMode && customerDetails.email ? `Digital delivery email: ${customerDetails.email}` : null,
       isDigitalMode ? null : `Frame: ${frameLabel}`,
       isDigitalMode ? null : `Paper: ${paperMeta.label}`,
       isDigitalMode ? null : `Shipping destination: ${shippingRegion.label}`,
@@ -115,7 +117,7 @@ export default function PrintStoreClient() {
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [activeDisplayPrice, activeLocalEquivalent, customName, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
+  }, [activeDisplayPrice, activeLocalEquivalent, customName, customerDetails.email, frameLabel, isCustomUpload, isDigitalMode, paperMeta.label, previewUrl, selectedProduct.name, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const checkoutUrl = useMemo(() => {
     const params = new URLSearchParams({
