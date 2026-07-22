@@ -247,9 +247,20 @@ export default function PrintStoreClient() {
               <p>Estimated price</p>
               <h3>${totalUsdPrice}</h3>
               <span>
-                ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Preview with watermark,
-                paid file without watermark
+                ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
+                standard shipping or pickup charges are confirmed separately before dispatch
               </span>
+            </div>
+
+            <div className="order-guide">
+              <strong>How print orders work</strong>
+              <ol>
+                <li>Choose size, paper, frame option, and upload your image or select a catalog print.</li>
+                <li>We confirm artwork, final size, print price, and shipping or pickup charges before production.</li>
+                <li>After payment by PayPal/Razorpay or WhatsApp confirmation, printing starts.</li>
+                <li>Standard shipping is charged extra as per address, package size, and courier rate; local pickup can be arranged where available.</li>
+                <li>Dispatch details and tracking are shared after packing. Custom prints are made to order.</li>
+              </ol>
             </div>
 
             <div className="action-row">
@@ -454,6 +465,30 @@ export default function PrintStoreClient() {
         .price-box p { margin: 0 0 4px; color: #334155; font-size: 13px; }
         .price-box h3 { margin: 0; font-size: 30px; color: #0f172a; }
         .price-box span { display: block; margin-top: 6px; color: #475569; font-size: 13px; line-height: 1.5; }
+        .order-guide {
+          border: 1px solid #bbf7d0;
+          background: #f0fdf4;
+          border-radius: 16px;
+          padding: 14px;
+          color: #14532d;
+        }
+        .order-guide strong {
+          display: block;
+          margin-bottom: 8px;
+          color: #166534;
+          font-size: 14px;
+        }
+        .order-guide ol {
+          margin: 0;
+          padding-left: 20px;
+          display: grid;
+          gap: 6px;
+        }
+        .order-guide li {
+          color: #166534;
+          font-size: 13px;
+          line-height: 1.5;
+        }
         .preview-frame {
           min-height: 320px;
           border-radius: 16px;

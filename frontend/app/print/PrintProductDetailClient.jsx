@@ -274,7 +274,18 @@ export default function PrintProductDetailClient({ product }) {
             </div>
 
             <div className="payment-note">
-              <strong>Digital file policy:</strong> Full-resolution download is released after payment confirmation. Use secure checkout (PayPal/Razorpay), then share proof to receive delivery.
+              <strong>Order process:</strong> We confirm artwork, final size, print price, and standard shipping or pickup charges before production. Shipping is extra and depends on delivery address, package size, and courier rate.
+            </div>
+
+            <div className="print-process">
+              <strong>After you order</strong>
+              <ol>
+                <li>Share or upload the final image and confirm size, frame, and paper.</li>
+                <li>Approve the watermarked preview or requested correction before print.</li>
+                <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
+                <li>Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins.</li>
+                <li>Courier or pickup details are confirmed before dispatch, and tracking is shared when available.</li>
+              </ol>
             </div>
 
             <div className="detail-order-links">
@@ -457,6 +468,29 @@ export default function PrintProductDetailClient({ product }) {
           color: #92400e;
           line-height: 1.5;
           font-size: 13px;
+        }
+        .print-process {
+          border: 1px solid #bbf7d0;
+          background: #f0fdf4;
+          border-radius: 12px;
+          padding: 12px;
+          color: #14532d;
+        }
+        .print-process strong {
+          display: block;
+          margin-bottom: 8px;
+          color: #166534;
+        }
+        .print-process ol {
+          margin: 0;
+          padding-left: 20px;
+          display: grid;
+          gap: 6px;
+        }
+        .print-process li {
+          color: #166534;
+          font-size: 13px;
+          line-height: 1.5;
         }
         .detail-actions button,
         .detail-actions a,
