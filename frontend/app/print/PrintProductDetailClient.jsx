@@ -25,8 +25,12 @@ export default function PrintProductDetailClient({ product }) {
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
   const [previewImageUrl, setPreviewImageUrl] = useState("");
+  const [customImageUrl, setCustomImageUrl] = useState("");
+  const [customFileName, setCustomFileName] = useState("No file selected");
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
+  const isCustomPhotoProduct = product.slug === "custom-photo-frame-print";
+  const activeImageUrl = customImageUrl || product.image;
 
   const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
@@ -43,10 +47,11 @@ export default function PrintProductDetailClient({ product }) {
       `Size: ${sizeMeta.label}`,
       `Frame: ${selectedFrame === "frame" ? "With frame" : "No frame"}`,
       `Paper: ${paperMeta.label}`,
+      isCustomPhotoProduct ? `Customer image: ${customImageUrl ? customFileName : "not uploaded yet"}` : null,
       `Please share full-resolution digital file download access after payment verification.`,
-    ].join("\n");
+    ].filter(Boolean).join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [paperMeta.label, product.name, selectedFrame, sizeMeta.label]);
+  }, [customFileName, customImageUrl, isCustomPhotoProduct, paperMeta.label, product.name, selectedFrame, sizeMeta.label]);
 
   const buildCheckoutHref = ({ frameMode, inrAmount }) => {
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
@@ -155,6 +160,14 @@ export default function PrintProductDetailClient({ product }) {
     URL.revokeObjectURL(url);
   };
 
+  const handleCustomImageUpload = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (customImageUrl) URL.revokeObjectURL(customImageUrl);
+    setCustomImageUrl(URL.createObjectURL(file));
+    setCustomFileName(file.name);
+  };
+
   useEffect(() => {
     const image = imageRef.current;
     if (!image) return;
@@ -167,7 +180,13 @@ export default function PrintProductDetailClient({ product }) {
     }
 
     return () => image.removeEventListener("load", onLoad);
-  }, [product.image]);
+  }, [activeImageUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (customImageUrl) URL.revokeObjectURL(customImageUrl);
+    };
+  }, [customImageUrl]);
 
   return (
     <main className="print-detail-page">
@@ -194,7 +213,7 @@ export default function PrintProductDetailClient({ product }) {
         <div className="detail-grid">
           <div className="preview-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={imageRef} src={product.image} alt={product.imageAlt} className="hidden-loader" />
+            <img ref={imageRef} src={activeImageUrl} alt={customImageUrl ? "Uploaded custom photo frame preview" : product.imageAlt} className="hidden-loader" />
             <div className="preview-frame">
               <div className="preview-photo-wrap">
                 {previewImageUrl ? (
@@ -240,6 +259,14 @@ export default function PrintProductDetailClient({ product }) {
                 ))}
               </select>
             </label>
+
+            {isCustomPhotoProduct ? (
+              <label>
+                Choose your photo
+                <input type="file" accept="image/*" onChange={handleCustomImageUpload} />
+                <span className="upload-note">{customFileName}</span>
+              </label>
+            ) : null}
 
             <div className="detail-actions">
               <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
@@ -402,12 +429,19 @@ export default function PrintProductDetailClient({ product }) {
           font-weight: 800;
           color: #0f172a;
         }
-        .detail-panel select {
+        .detail-panel select,
+        .detail-panel input[type="file"] {
           width: 100%;
           padding: 12px;
           border-radius: 12px;
           border: 1px solid #cbd5e1;
           background: #f8fafc;
+        }
+        .upload-note {
+          color: #64748b;
+          font-size: 12px;
+          font-weight: 700;
+          line-height: 1.4;
         }
         .detail-actions,
         .detail-order-links {
