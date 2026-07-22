@@ -14,6 +14,99 @@ export const paperTypes = [
   { id: "pp-vinyl", label: "PP vinyl", add: 60 },
 ];
 
+export const shippingUsdToInrRate = 96.5;
+
+export const shippingMethods = [
+  {
+    id: "india-post-ems",
+    label: "India Post Speed Post / EMS",
+    description: "Most economical tracked option. Charges are mainly weight-based, suitable for lightweight prints and framed artwork.",
+  },
+  {
+    id: "private-express",
+    label: "Private Express Courier",
+    description: "DHL, FedEx, or partner-network booking through local agents for faster door-to-door delivery and stronger tracking.",
+  },
+];
+
+export const shippingRegions = [
+  {
+    id: "india",
+    label: "India (Domestic)",
+    estimates: {
+      "india-post-ems": { noFrame: [0.4, 0.75], frame: [1.5, 2.1], delivery: "2 - 5 Working Days" },
+      "private-express": { noFrame: [0.8, 1.55], frame: [2, 2.6], delivery: "1 - 3 Working Days" },
+    },
+  },
+  {
+    id: "uae-gulf",
+    label: "UAE & Gulf",
+    estimates: {
+      "india-post-ems": { noFrame: [8.3, 11.4], frame: [14.5, 15.5], delivery: "5 - 8 Working Days" },
+      "private-express": { noFrame: [15.5, 18.65], frame: [21.75, 25.9], delivery: "3 - 5 Working Days" },
+    },
+  },
+  {
+    id: "singapore-se-asia",
+    label: "Singapore & SE Asia",
+    estimates: {
+      "india-post-ems": { noFrame: [7.25, 10.35], frame: [12.4, 14.5], delivery: "5 - 7 Working Days" },
+      "private-express": { noFrame: [14.5, 17.6], frame: [20.7, 25.9], delivery: "3 - 5 Working Days" },
+    },
+  },
+  {
+    id: "china-east-asia",
+    label: "China & East Asia",
+    note: "For China, customs declaration should say: Personal Gift - Decorative Photo / Print (No Commercial Value).",
+    estimates: {
+      "india-post-ems": { noFrame: [11.5, 13.5], frame: [18.65, 22.8], delivery: "6 - 10 Working Days" },
+      "private-express": { noFrame: [18.65, 21.75], frame: [29, 34.2], delivery: "3 - 6 Working Days" },
+    },
+  },
+  {
+    id: "uk-europe",
+    label: "UK & Europe",
+    estimates: {
+      "india-post-ems": { noFrame: [12.4, 15.5], frame: [19.7, 21.75], delivery: "6 - 9 Working Days" },
+      "private-express": { noFrame: [20.7, 24.85], frame: [29, 33.15], delivery: "4 - 6 Working Days" },
+    },
+  },
+  {
+    id: "russia-eastern-europe",
+    label: "Russia & Eastern Europe",
+    note: "India Post EMS is usually the most stable option for Russia; express may use Middle Eastern or regional partner routing.",
+    estimates: {
+      "india-post-ems": { noFrame: [13.5, 15.5], frame: [22.8, 25.9], delivery: "8 - 14 Working Days" },
+      "private-express": { noFrame: [22.8, 26.95], frame: [35.2, 41.5], delivery: "6 - 12 Working Days" },
+    },
+  },
+  {
+    id: "africa",
+    label: "Africa (South Africa, Kenya, etc.)",
+    note: "India Post EMS can save about $12 - $15 versus private express for many African destinations.",
+    estimates: {
+      "india-post-ems": { noFrame: [14.5, 16.6], frame: [24.85, 29], delivery: "8 - 15 Working Days" },
+      "private-express": { noFrame: [24.85, 29], frame: [37.3, 43.5], delivery: "4 - 7 Working Days" },
+    },
+  },
+  {
+    id: "australia-nz",
+    label: "Australia & NZ",
+    estimates: {
+      "india-post-ems": { noFrame: [11.4, 14.5], frame: [18.65, 22.8], delivery: "7 - 11 Working Days" },
+      "private-express": { noFrame: [22.8, 26.95], frame: [31.1, 36.25], delivery: "4 - 6 Working Days" },
+    },
+  },
+  {
+    id: "usa-canada",
+    label: "USA & Canada",
+    estimates: {
+      "india-post-ems": { noFrame: [16.6, 18.85], frame: [25.9, 28], delivery: "7 - 12 Working Days" },
+      "private-express": { noFrame: [24.85, 29], frame: [36.25, 41.25], delivery: "3 - 6 Working Days" },
+    },
+  },
+];
+
 export const products = [
   {
     slug: "ganesha-blessing-print",

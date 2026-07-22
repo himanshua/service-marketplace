@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
-import { paperTypes, products, sizes, zodiacRoseMap } from "./printData";
+import { paperTypes, products, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes, zodiacRoseMap } from "./printData";
 
 const USD_TO_INR_RATE = 95;
 
@@ -16,17 +16,31 @@ function toInrFromUsd(usdAmount) {
   return Math.round((Number(usdAmount) || 0) * USD_TO_INR_RATE);
 }
 
+function formatUsdRange(range) {
+  return `$${range[0].toFixed(2)} - $${range[1].toFixed(2)}`;
+}
+
+function formatInrRange(range) {
+  return `~₹${Math.round(range[0] * shippingUsdToInrRate)} - ₹${Math.round(range[1] * shippingUsdToInrRate)}`;
+}
+
 export default function PrintStoreClient() {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
   const [selectedTheme, setSelectedTheme] = useState("ganesha");
+  const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
+  const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
   const [customName, setCustomName] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [fileName, setFileName] = useState("No file selected");
 
   const sizeMeta = useMemo(() => sizes.find((item) => item.id === selectedSize) || sizes[0], [selectedSize]);
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
+  const shippingRegion = useMemo(() => shippingRegions.find((item) => item.id === selectedShippingRegion) || shippingRegions[0], [selectedShippingRegion]);
+  const shippingMethod = useMemo(() => shippingMethods.find((item) => item.id === selectedShippingMethod) || shippingMethods[0], [selectedShippingMethod]);
+  const shippingEstimate = shippingRegion.estimates[selectedShippingMethod] || shippingRegion.estimates[shippingMethods[0].id];
+  const selectedShippingRange = selectedFrame === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
 
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
   const totalPrice = basePrice + paperMeta.add;
@@ -40,6 +54,9 @@ export default function PrintStoreClient() {
       `Size: ${sizeMeta.label}`,
       `Frame: ${frameLabel}`,
       `Paper: ${paperMeta.label}`,
+      `Shipping destination: ${shippingRegion.label}`,
+      `Shipping method: ${shippingMethod.label}`,
+      `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name: ${customName}` : null,
       previewUrl ? `Custom upload: yes` : null,
       `Estimated price: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
@@ -47,7 +64,7 @@ export default function PrintStoreClient() {
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedTheme, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
 
   const paymentProofUrl = useMemo(() => {
     const message = [
@@ -56,6 +73,9 @@ export default function PrintStoreClient() {
       `Size: ${sizeMeta.label}`,
       `Frame: ${frameLabel}`,
       `Paper: ${paperMeta.label}`,
+      `Shipping destination: ${shippingRegion.label}`,
+      `Shipping method: ${shippingMethod.label}`,
+      `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       customName ? `Name/note: ${customName}` : null,
       previewUrl ? `Custom upload: yes` : null,
       `Paid amount: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
@@ -64,7 +84,7 @@ export default function PrintStoreClient() {
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedTheme, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedShippingRange, selectedTheme, shippingMethod.label, shippingRegion.label, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
 
   const checkoutUrl = useMemo(() => {
     const ref = `ATP-PRINT-CUSTOM-${selectedTheme.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 12)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`;
@@ -229,6 +249,24 @@ export default function PrintStoreClient() {
             </label>
 
             <label>
+              Shipping destination
+              <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
+                {shippingRegions.map((region) => (
+                  <option key={region.id} value={region.id}>{region.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Shipping method
+              <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
+                {shippingMethods.map((method) => (
+                  <option key={method.id} value={method.id}>{method.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
               Your name or note
               <input
                 type="text"
@@ -252,10 +290,20 @@ export default function PrintStoreClient() {
               </span>
             </div>
 
+            <div className="shipping-box">
+              <p>Estimated shipping extra</p>
+              <h3>{formatUsdRange(selectedShippingRange)}</h3>
+              <span>{formatInrRange(selectedShippingRange)} local equivalent • {shippingMethod.label} • {shippingEstimate.delivery}</span>
+              <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
+              <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
+              {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
+            </div>
+
             <div className="order-guide">
               <strong>How print orders work</strong>
               <ol>
                 <li>Choose size, paper, frame option, and upload your image or select a catalog print.</li>
+                <li>Provide delivery country/region, city, postal code, phone number, and preferred shipping method.</li>
                 <li>We confirm artwork, final size, print price, and shipping or pickup charges before production.</li>
                 <li>After payment by PayPal/Razorpay or WhatsApp confirmation, printing starts.</li>
                 <li>Standard shipping is charged extra as per address, package size, and courier rate; local pickup can be arranged where available.</li>
@@ -465,6 +513,16 @@ export default function PrintStoreClient() {
         .price-box p { margin: 0 0 4px; color: #334155; font-size: 13px; }
         .price-box h3 { margin: 0; font-size: 30px; color: #0f172a; }
         .price-box span { display: block; margin-top: 6px; color: #475569; font-size: 13px; line-height: 1.5; }
+        .shipping-box {
+          border-radius: 16px;
+          padding: 14px;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+        }
+        .shipping-box p { margin: 0 0 4px; color: #334155; font-size: 13px; }
+        .shipping-box h3 { margin: 0; font-size: 24px; color: #0f172a; }
+        .shipping-box span,
+        .shipping-box small { display: block; margin-top: 6px; color: #475569; font-size: 13px; line-height: 1.5; }
         .order-guide {
           border: 1px solid #bbf7d0;
           background: #f0fdf4;

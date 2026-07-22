@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
-import { paperTypes, sizes } from "./printData";
+import { paperTypes, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes } from "./printData";
 
 const USD_TO_INR_RATE = 95;
 
@@ -20,10 +20,20 @@ function toInrFromUsd(usdAmount) {
   return Math.round((Number(usdAmount) || 0) * USD_TO_INR_RATE);
 }
 
+function formatUsdRange(range) {
+  return `$${range[0].toFixed(2)} - $${range[1].toFixed(2)}`;
+}
+
+function formatInrRange(range) {
+  return `~₹${Math.round(range[0] * shippingUsdToInrRate)} - ₹${Math.round(range[1] * shippingUsdToInrRate)}`;
+}
+
 export default function PrintProductDetailClient({ product }) {
   const [selectedSize, setSelectedSize] = useState(sizes[1].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
+  const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
+  const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
   const [previewImageUrl, setPreviewImageUrl] = useState("");
   const [customImageUrl, setCustomImageUrl] = useState("");
   const [customFileName, setCustomFileName] = useState("No file selected");
@@ -34,6 +44,10 @@ export default function PrintProductDetailClient({ product }) {
 
   const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
+  const shippingRegion = useMemo(() => shippingRegions.find((item) => item.id === selectedShippingRegion) || shippingRegions[0], [selectedShippingRegion]);
+  const shippingMethod = useMemo(() => shippingMethods.find((item) => item.id === selectedShippingMethod) || shippingMethods[0], [selectedShippingMethod]);
+  const shippingEstimate = shippingRegion.estimates[selectedShippingMethod] || shippingRegion.estimates[shippingMethods[0].id];
+  const selectedShippingRange = selectedFrame === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
   const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
   const usdPrice = toUsdFromInr(price);
   const localEquivalent = toInrFromUsd(usdPrice);
@@ -47,11 +61,14 @@ export default function PrintProductDetailClient({ product }) {
       `Size: ${sizeMeta.label}`,
       `Frame: ${selectedFrame === "frame" ? "With frame" : "No frame"}`,
       `Paper: ${paperMeta.label}`,
+      `Shipping destination: ${shippingRegion.label}`,
+      `Shipping method: ${shippingMethod.label}`,
+      `Estimated shipping extra: ${formatUsdRange(selectedShippingRange)} (${formatInrRange(selectedShippingRange)})`,
       isCustomPhotoProduct ? `Customer image: ${customImageUrl ? customFileName : "not uploaded yet"}` : null,
       `Please share full-resolution digital file download access after payment verification.`,
     ].filter(Boolean).join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customFileName, customImageUrl, isCustomPhotoProduct, paperMeta.label, product.name, selectedFrame, sizeMeta.label]);
+  }, [customFileName, customImageUrl, isCustomPhotoProduct, paperMeta.label, product.name, selectedFrame, selectedShippingRange, shippingMethod.label, shippingRegion.label, sizeMeta.label]);
 
   const buildCheckoutHref = ({ frameMode, inrAmount }) => {
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
@@ -260,6 +277,24 @@ export default function PrintProductDetailClient({ product }) {
               </select>
             </label>
 
+            <label>
+              Shipping destination
+              <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
+                {shippingRegions.map((region) => (
+                  <option key={region.id} value={region.id}>{region.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              Shipping method
+              <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
+                {shippingMethods.map((method) => (
+                  <option key={method.id} value={method.id}>{method.label}</option>
+                ))}
+              </select>
+            </label>
+
             {isCustomPhotoProduct ? (
               <label>
                 Choose your photo
@@ -277,10 +312,20 @@ export default function PrintProductDetailClient({ product }) {
               <strong>Order process:</strong> We confirm artwork, final size, print price, and standard shipping or pickup charges before production. Shipping is extra and depends on delivery address, package size, and courier rate.
             </div>
 
+            <div className="shipping-estimate">
+              <strong>Estimated shipping extra</strong>
+              <span>{shippingRegion.label} • {shippingMethod.label}</span>
+              <b>{formatUsdRange(selectedShippingRange)} ({formatInrRange(selectedShippingRange)})</b>
+              <small>Delivery estimate: {shippingEstimate.delivery}</small>
+              <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
+              <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
+              {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
+            </div>
+
             <div className="print-process">
               <strong>After you order</strong>
               <ol>
-                <li>Share or upload the final image and confirm size, frame, and paper.</li>
+                <li>Share or upload the final image and confirm size, frame, paper, delivery country, city, postal code, and phone number.</li>
                 <li>Approve the watermarked preview or requested correction before print.</li>
                 <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
                 <li>Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins.</li>
@@ -469,6 +514,24 @@ export default function PrintProductDetailClient({ product }) {
           line-height: 1.5;
           font-size: 13px;
         }
+        .shipping-estimate {
+          border: 1px solid #cbd5e1;
+          background: #f8fafc;
+          border-radius: 12px;
+          padding: 12px;
+          color: #0f172a;
+        }
+        .shipping-estimate strong,
+        .shipping-estimate span,
+        .shipping-estimate b,
+        .shipping-estimate small {
+          display: block;
+          line-height: 1.5;
+        }
+        .shipping-estimate strong { color: #334155; margin-bottom: 4px; }
+        .shipping-estimate b { font-size: 20px; margin-top: 4px; }
+        .shipping-estimate span,
+        .shipping-estimate small { color: #475569; font-size: 13px; }
         .print-process {
           border: 1px solid #bbf7d0;
           background: #f0fdf4;
