@@ -109,6 +109,16 @@ export const shippingRegions = [
 
 export const products = [
   {
+    slug: "ganesha-blessing-print",
+    name: "Ganesha Blessing Print",
+    theme: "Lord-first collection",
+    description: "Devotional print to start the catalog with blessings and framed display options.",
+    image: "/images/Ganesha1.JPG",
+    imageAlt: "Ganesha blessing print",
+    imageFit: "cover",
+    accent: "from-amber-400 via-orange-500 to-rose-500",
+  },
+  {
     slug: "mesh-aries-bright-red-rose",
     name: "Mesh (Aries) Bright Red Rose",
     theme: "Zodiac rose theme",
@@ -272,6 +282,17 @@ export const products = [
     imageAlt: "Custom highway truck windshield print by Terra Enterprises",
     imageFit: "cover",
     accent: "from-orange-500 via-stone-700 to-rose-500",
+  },
+  {
+    slug: "custom-car-windshield-rose-banner",
+    name: "Custom Car Windshield Rose Banner",
+    theme: "Car windshield print",
+    description: "Premium car windshield banner preview with rose artwork, custom Hindi text, and Terra Enterprises print branding.",
+    image: "/images/terraprintstudio5.png",
+    shareImage: "/images/terraprintstudio5-social.jpg",
+    imageAlt: "Custom car windshield rose banner by Terra Enterprises",
+    imageFit: "cover",
+    accent: "from-yellow-400 via-red-600 to-black",
   },
 ];
 
