@@ -256,8 +256,7 @@ export default function PrintStoreClient() {
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
                 Order on WhatsApp
               </a>
-              <Link href={checkoutUrl}>Pay with PayPal / Card</Link>
-              <Link href={checkoutUrl}>Pay with Razorpay</Link>
+              <Link href={checkoutUrl}>Pay with PayPal / Razorpay</Link>
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
           </div>
