@@ -32,12 +32,13 @@ export default function PrintStoreClient() {
   const totalPrice = basePrice + paperMeta.add;
   const totalUsdPrice = toUsdFromInr(totalPrice);
   const totalLocalEquivalent = toInrFromUsd(totalUsdPrice);
+  const frameLabel = selectedFrame === "frame" ? "With frame" : "No frame";
   const whatsappUrl = useMemo(() => {
     const message = [
       `Hi AheadTerra, I want to order a print.`,
       `Theme: ${selectedTheme}`,
       `Size: ${sizeMeta.label}`,
-      `Frame: ${selectedFrame === "frame" ? "With frame" : "No frame"}`,
+      `Frame: ${frameLabel}`,
       `Paper: ${paperMeta.label}`,
       customName ? `Name: ${customName}` : null,
       previewUrl ? `Custom upload: yes` : null,
@@ -46,7 +47,38 @@ export default function PrintStoreClient() {
       .filter(Boolean)
       .join("\n");
     return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
-  }, [customName, paperMeta.label, previewUrl, selectedFrame, selectedTheme, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedTheme, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+
+  const paymentProofUrl = useMemo(() => {
+    const message = [
+      `Hi AheadTerra, I have completed payment for a custom print order.`,
+      `Theme: ${selectedTheme}`,
+      `Size: ${sizeMeta.label}`,
+      `Frame: ${frameLabel}`,
+      `Paper: ${paperMeta.label}`,
+      customName ? `Name/note: ${customName}` : null,
+      previewUrl ? `Custom upload: yes` : null,
+      `Paid amount: $${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
+      `Please verify payment and confirm print details.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return `https://wa.me/919336254564?text=${encodeURIComponent(message)}`;
+  }, [customName, frameLabel, paperMeta.label, previewUrl, selectedTheme, sizeMeta.label, totalLocalEquivalent, totalUsdPrice]);
+
+  const checkoutUrl = useMemo(() => {
+    const ref = `ATP-PRINT-CUSTOM-${selectedTheme.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 12)}-${selectedSize.toUpperCase()}-${selectedFrame === "frame" ? "F" : "NF"}`;
+    const params = new URLSearchParams({
+      amount: String(totalUsdPrice),
+      ref,
+      source: "print_store_builder",
+      title: `Terra Print Studio ${selectedTheme} (${frameLabel})`,
+      display: `$${totalUsdPrice} (~₹${totalLocalEquivalent} local equivalent)`,
+      currency: "USD",
+      next: paymentProofUrl,
+    });
+    return `/pay/checkout?${params.toString()}`;
+  }, [frameLabel, paymentProofUrl, selectedFrame, selectedSize, selectedTheme, totalLocalEquivalent, totalUsdPrice]);
 
   useEffect(() => {
     return () => {
@@ -224,6 +256,8 @@ export default function PrintStoreClient() {
               <a href={whatsappUrl} target="_blank" rel="noreferrer">
                 Order on WhatsApp
               </a>
+              <Link href={checkoutUrl}>Pay with PayPal / Card</Link>
+              <Link href={checkoutUrl}>Pay with Razorpay</Link>
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
           </div>
