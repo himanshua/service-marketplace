@@ -167,6 +167,12 @@ export default function PrintStoreClient() {
     };
   }, [previewUrl]);
 
+  useEffect(() => {
+    if (fulfillmentMode === "digital_download" && selectedProductSlug === "custom") {
+      setSelectedProductSlug(products[0].slug);
+    }
+  }, [fulfillmentMode, selectedProductSlug]);
+
   const handleUpload = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -382,7 +388,7 @@ export default function PrintStoreClient() {
                     <option key={product.slug} value={product.slug}>{product.name}</option>
                   ))}
                 </optgroup>
-                <option value="custom">Upload my own photo</option>
+                {isDigitalMode ? null : <option value="custom">Upload my own photo</option>}
               </select>
             </label>
 
