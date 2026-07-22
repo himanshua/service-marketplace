@@ -300,7 +300,7 @@ export default function PrintStoreClient() {
         <div className="builder-grid">
           <div className="control-panel">
             <label>
-              Print category
+              Order type
               <select value={selectedTheme} onChange={(event) => setSelectedTheme(event.target.value)}>
                 <option value="photo-frame">Photo Frame Prints</option>
                 <option value="gift-poster">Gift Posters</option>
@@ -314,7 +314,7 @@ export default function PrintStoreClient() {
 
             {isCustomUpload ? null : (
               <label>
-                Select catalog print
+                Choose ready-made design
                 <select value={selectedProductSlug} onChange={(event) => setSelectedProductSlug(event.target.value)}>
                   {products.map((product) => (
                     <option key={product.slug} value={product.slug}>{product.name}</option>
