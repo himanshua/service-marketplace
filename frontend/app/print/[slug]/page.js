@@ -19,8 +19,8 @@ export async function generateMetadata({ params }) {
   const product = getPrintProductBySlug(params.slug);
   if (!product) return {};
   const socialImage = product.shareImage || product.image;
-  const title = `${product.name} | Terra Print Studio by AheadTerra`;
-  const description = `${product.description} Order photo paper, PP vinyl, frame, or no-frame print options from Terra Print Studio with protected preview and secure checkout.`;
+  const title = product.seoTitle || `${product.name} | Terra Print Studio by AheadTerra`;
+  const description = product.seoDescription || `${product.description} Order photo paper, PP vinyl, frame, or no-frame print options from Terra Print Studio with protected preview and secure checkout.`;
 
   return {
     metadataBase: new URL(siteUrl),
@@ -42,6 +42,7 @@ export async function generateMetadata({ params }) {
       "framed wall print",
       "photo paper print",
       "PP vinyl print",
+      ...(product.seoKeywords || []),
     ],
     alternates: { canonical: `/print/${product.slug}` },
     openGraph: {
@@ -96,7 +97,7 @@ export default function PrintProductPage({ params }) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.description,
+    description: product.seoDescription || product.description,
     image: [`${siteUrl}${socialImage}`],
     brand: {
       "@type": "Brand",

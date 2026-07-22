@@ -4,7 +4,7 @@ import { products } from "./printData";
 const siteUrl = "https://aheadterra.com";
 const pageTitle = "Terra Print Studio Lucknow | Photo Frames, Wall Prints & Vehicle Banners";
 const pageDescription =
-  "Order Terra Print Studio photo frames, gift posters, devotional wall prints, rose artwork, and custom car or truck windshield banners in Lucknow with protected previews.";
+  "Order Terra Print Studio photo frames, gift posters, Siddhivinayak-style Ganesha devotional wall prints, rose artwork, and custom car or truck windshield banners in Lucknow with protected previews.";
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -24,6 +24,9 @@ export const metadata = {
     "custom wall print",
     "custom photo print",
     "Ganesha print",
+    "Siddhivinayak Ganesha print",
+    "Lord Ganesha blessing print",
+    "Ganpati photo frame print",
     "devotional wall print",
     "rose theme print",
     "red rose wall print",
