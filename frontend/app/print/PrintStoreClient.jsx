@@ -344,6 +344,13 @@ export default function PrintStoreClient() {
               </select>
             </label>
 
+            {isCustomUpload ? (
+              <label>
+                Upload your image
+                <input type="file" accept="image/*" onChange={handleUpload} />
+              </label>
+            ) : null}
+
             {isDigitalMode ? null : (
               <>
                 <label>
@@ -405,13 +412,6 @@ export default function PrintStoreClient() {
                 placeholder="Optional: Gift note or name"
               />
             </label>
-
-            {isCustomUpload ? (
-              <label>
-                Upload your image
-                <input type="file" accept="image/*" onChange={handleUpload} />
-              </label>
-            ) : null}
 
             <div className="shipping-details-form">
               <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
