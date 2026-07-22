@@ -555,10 +555,12 @@ export default function PrintStoreClient() {
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previewImageSrc} alt={isCustomUpload ? "Uploaded preview" : selectedProduct.imageAlt} />
-                  <div className="preview-watermark" aria-hidden="true">
-                    <strong>AHEADTERRA</strong>
-                    <span>aheadterra.com</span>
-                  </div>
+                  {isCustomUpload ? null : (
+                    <div className="preview-watermark" aria-hidden="true">
+                      <strong>AHEADTERRA</strong>
+                      <span>aheadterra.com</span>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="placeholder">
