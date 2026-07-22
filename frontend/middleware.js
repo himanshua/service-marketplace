@@ -56,6 +56,20 @@ const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-servic
 const BPHS_CANONICAL_PATH = "/bphs-chapter1";
 const LEGACY_BPHS_SLUG_PATH = "/bphs-vedic-marriage-prediction";
 const LEGACY_BPHS_PATH = "/Brihat Parashara Hora Shastra (BPHS)";
+const PROTECTED_PRINT_IMAGE_PATHS = new Set([
+  "/images/Ganesha1.JPG",
+  "/images/aries-red-rose.png",
+  "/images/pflower2.jpg",
+  "/images/pflower3.jpg",
+  "/images/Golden%20Orchid.jpg",
+  "/images/Golden Orchid.jpg",
+  "/images/womanreading.jpg",
+  "/images/terraprintstudio1.png",
+  "/images/terraprintstudio2.png",
+  "/images/terraprintstudio3.png",
+  "/images/terraprintstudio4.png",
+  "/images/terraprintstudio5.png",
+]);
 
 function isRscOrDataRequest(request) {
   const rscHeader = String(request.headers.get("rsc") || "").toLowerCase();
@@ -95,6 +109,12 @@ function parseRefererHost(refererHeader) {
 
 function isMainDomainHost(host) {
   return host === "aheadterra.com" || host === "www.aheadterra.com";
+}
+
+function isDocumentOpen(request) {
+  const fetchDest = String(request.headers.get("sec-fetch-dest") || "").toLowerCase();
+  const acceptHeader = String(request.headers.get("accept") || "").toLowerCase();
+  return fetchDest === "document" || acceptHeader.includes("text/html");
 }
 
 function isAheadterraHost(host) {
@@ -143,6 +163,13 @@ export function middleware(request) {
   const refererHost = parseRefererHost(request.headers.get("referer"));
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
   const isRscRequest = isRscOrDataRequest(request);
+
+  if (isMainDomainHost(host) && isDocumentOpen(request) && PROTECTED_PRINT_IMAGE_PATHS.has(decodedPathname)) {
+    const target = new URL(request.url);
+    target.pathname = "/image-preview";
+    target.search = `?src=${encodeURIComponent(decodedPathname)}`;
+    return NextResponse.redirect(target, 302);
+  }
 
   // Force old BPHS URL variants to the stable slug route.
   if (
