@@ -55,6 +55,7 @@ export default function PrintProductDetailClient({ product }) {
   const canvasRef = useRef(null);
   const imageRef = useRef(null);
   const isCustomPhotoProduct = product.slug === "custom-photo-frame-print";
+  const isAmazonProduct = product.isAmazonProduct || false;
   const isDigitalMode = fulfillmentMode === "digital_download";
   const activeImageUrl = customImageUrl || product.image;
 
@@ -287,6 +288,12 @@ export default function PrintProductDetailClient({ product }) {
     };
   }, [customImageUrl]);
 
+  useEffect(() => {
+    if (isAmazonProduct) {
+      setSelectedPaper("pp-vinyl");
+    }
+  }, [isAmazonProduct]);
+
   return (
     <main className="print-detail-page">
       <section className="detail-shell">
@@ -332,95 +339,109 @@ export default function PrintProductDetailClient({ product }) {
               <span>{isDigitalMode ? `Digital file delivery • ~₹${digitalLocalEquivalent} local equivalent` : `Physical prints start at $6 • ~₹${localEquivalent} local equivalent`}</span>
               <em>{isDigitalMode ? "Full-resolution file is shared after payment verification." : `Digital download only: $${DIGITAL_DOWNLOAD_USD} (~₹${digitalLocalEquivalent})`}</em>
             </div>
-            <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
-              <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
-                <strong>Digital download</strong>
-                <span>$5</span>
-              </button>
-              <button type="button" role="radio" aria-checked={!isDigitalMode} className={!isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("physical_print")}>
-                <strong>Print copy</strong>
-                <span>from $6</span>
-              </button>
-            </div>
-            <p className="detail-sub">{isDigitalMode ? "Enter email and contact details for digital delivery." : "Select size, paper, and frame option."}</p>
-
-            {!isDigitalMode ? (
+            {isAmazonProduct ? (
               <>
-                <label>
-                  Size
-                  <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
-                    {sizes.map((size) => (
-                      <option key={size.id} value={size.id}>{size.label}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  Frame
-                  <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
-                    <option value="no-frame">Without frame</option>
-                    <option value="frame">With frame</option>
-                  </select>
-                </label>
-
-                <label>
-                  Paper
-                  <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
-                    {paperTypes.map((paper) => (
-                      <option key={paper.id} value={paper.id}>{paper.label}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  Shipping destination
-                  <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
-                    {shippingRegions.map((region) => (
-                      <option key={region.id} value={region.id}>{region.label}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  Shipping method
-                  <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
-                    {shippingMethods.map((method) => (
-                      <option key={method.id} value={method.id}>{method.label}</option>
-                    ))}
-                  </select>
-                </label>
+                <div className="amazon-notice">
+                  <strong>Available on Amazon.in</strong>
+                  <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
+                </div>
+                <div className="detail-actions amazon-action">
+                  <a href={product.amazonUrl} target="_blank" rel="noreferrer" className="amazon-button">
+                    Buy on Amazon
+                  </a>
+                </div>
               </>
-            ) : null}
+            ) : (
+              <>
+                <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
+                  <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
+                    <strong>Digital download</strong>
+                    <span>$5</span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={!isDigitalMode} className={!isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("physical_print")}>
+                    <strong>Print copy</strong>
+                    <span>from $6</span>
+                  </button>
+                </div>
+                <p className="detail-sub">{isDigitalMode ? "Enter email and contact details for digital delivery." : "Select size, paper, and frame option."}</p>
 
-            {isCustomPhotoProduct ? (
-              <label>
-                Choose your photo
-                <input type="file" accept="image/*" onChange={handleCustomImageUpload} />
-                <span className="upload-note">{customFileName}</span>
-              </label>
-            ) : null}
+                {!isDigitalMode ? (
+                  <>
+                    <label>
+                      Size
+                      <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
+                        {sizes.map((size) => (
+                          <option key={size.id} value={size.id}>{size.label}</option>
+                        ))}
+                      </select>
+                    </label>
 
-            <div className="shipping-details-form">
-              <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
-              <label>
-                Full name
-                <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
-              </label>
-              <label>
-                WhatsApp / phone
-                <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
-              </label>
-              <label>
-                Email
-                <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder={isDigitalMode ? "Required for digital download" : "Optional, for receipt"} />
-              </label>
-              {!isDigitalMode ? (
-                <>
+                    <label>
+                      Frame
+                      <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
+                        <option value="no-frame">Without frame</option>
+                        <option value="frame">With frame</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      Paper
+                      <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
+                        {paperTypes.map((paper) => (
+                          <option key={paper.id} value={paper.id}>{paper.label}</option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Shipping destination
+                      <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
+                        {shippingRegions.map((region) => (
+                          <option key={region.id} value={region.id}>{region.label}</option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label>
+                      Shipping method
+                      <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
+                        {shippingMethods.map((method) => (
+                          <option key={method.id} value={method.id}>{method.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                ) : null}
+
+                {isCustomPhotoProduct ? (
                   <label>
-                    Country / region
-                    <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
+                    Choose your photo
+                    <input type="file" accept="image/*" onChange={handleCustomImageUpload} />
+                    <span className="upload-note">{customFileName}</span>
+                  </label>
+                ) : null}
+
+                <div className="shipping-details-form">
+                  <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
+                  <label>
+                    Full name
+                    <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
                   </label>
                   <label>
+                    WhatsApp / phone
+                    <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
+                  </label>
+                  <label>
+                    Email
+                    <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder={isDigitalMode ? "Required for digital download" : "Optional, for receipt"} />
+                  </label>
+                  {!isDigitalMode ? (
+                    <>
+                      <label>
+                        Country / region
+                        <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
+                      </label>
+                      <label>
                     City
                     <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
                   </label>
@@ -489,6 +510,8 @@ export default function PrintProductDetailClient({ product }) {
                   I have paid - send digital file
                 </a>
               </div>
+            )}
+              </>
             )}
           </div>
         </div>
@@ -782,6 +805,45 @@ export default function PrintProductDetailClient({ product }) {
           background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
           color: #fff;
           border: 1px solid #1d4ed8;
+        }
+        .amazon-notice {
+          display: grid;
+          gap: 8px;
+          padding: 14px;
+          border-radius: 16px;
+          border: 2px solid #1e40af;
+          background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+          color: #1e3a8a;
+        }
+        .amazon-notice strong {
+          color: #1e40af;
+          font-size: 14px;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .amazon-notice p {
+          margin: 0;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #1e3a8a;
+        }
+        .amazon-action .amazon-button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 12px 16px;
+          border-radius: 12px;
+          text-decoration: none;
+          font-weight: 800;
+          color: #fff;
+          background: linear-gradient(135deg, #ff9900 0%, #ff7700 100%);
+          box-shadow: 0 10px 20px rgba(255, 153, 0, 0.2);
+          border: 0;
+          cursor: pointer;
+        }
+        .amazon-action .amazon-button:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 28px rgba(255, 153, 0, 0.3);
         }
         .order-error {
           border: 1px solid #fecaca;
