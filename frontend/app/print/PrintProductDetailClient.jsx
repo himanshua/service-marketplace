@@ -345,6 +345,9 @@ export default function PrintProductDetailClient({ product }) {
               <div className="amazon-notice">
                 <strong>Available on Amazon.in</strong>
                 <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
+                <a href={product.amazonUrl} target="_blank" rel="noreferrer" className="amazon-button">
+                  Buy on Amazon
+                </a>
               </div>
             ) : null}
 
