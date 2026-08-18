@@ -311,7 +311,7 @@ export const products = [
     name: "Kedarnath Sticker - Lord Shiva Design",
     theme: "Devotional sticker",
     description: "Stunning Kedarnath temple and Lord Shiva sticker with sacred mantra 'Satyam Shivam Sundaram'. Perfect for laptops, water bottles, notebooks, vehicles, and wall decoration.",
-    image: "/images/kedarnath.jpg",
+    image: "/images/Kedarnath.jpg",
     imageAlt: "Kedarnath Sticker featuring Lord Shiva with sacred temple and Himalayan peaks",
     imageFit: "cover",
     accent: "from-blue-600 via-indigo-600 to-purple-700",
