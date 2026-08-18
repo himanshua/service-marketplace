@@ -326,7 +326,7 @@ export default function PrintProductDetailClient({ product }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={previewImageUrl} alt={product.imageAlt} className="preview-photo" />
                 ) : (
-                  <div className="preview-loading">Preparing watermarked preview</div>
+                  <div className="preview-loading">Preparing {activeImageUrl.split('/').pop()}</div>
                 )}
               </div>
             </div>
