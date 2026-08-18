@@ -35,6 +35,7 @@ export default function PrintStoreClient() {
   const [selectedProductSlug, setSelectedProductSlug] = useState(products[0].slug);
   const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
+  const [isAmazonCheckout, setIsAmazonCheckout] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customerDetails, setCustomerDetails] = useState({
     name: "",
@@ -63,6 +64,7 @@ export default function PrintStoreClient() {
   const isDigitalMode = fulfillmentMode === "digital_download";
   const selectedTheme = isCustomUpload ? "custom" : selectedProduct.theme;
   const previewImageSrc = isCustomUpload ? previewUrl : selectedProduct.image;
+  const isAmazonProduct = selectedProduct.isAmazonProduct || false;
 
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
   const totalPrice = basePrice + paperMeta.add;
@@ -382,7 +384,10 @@ export default function PrintStoreClient() {
 
             <label>
               Choose print
-              <select value={selectedProductSlug} onChange={(event) => setSelectedProductSlug(event.target.value)}>
+              <select value={selectedProductSlug} onChange={(event) => {
+                setSelectedProductSlug(event.target.value);
+                setIsAmazonCheckout(false);
+              }}>
                 <optgroup label="Ready-made designs">
                   {products.map((product) => (
                     <option key={product.slug} value={product.slug}>{product.name}</option>
@@ -399,7 +404,12 @@ export default function PrintStoreClient() {
               </label>
             ) : null}
 
-            {isDigitalMode ? null : (
+            {isAmazonProduct ? (
+              <div className="amazon-product-notice">
+                <strong>Amazon product</strong>
+                <p>This product is available for purchase on Amazon. Click "Buy on Amazon" to order directly with fast shipping and Amazon's customer service.</p>
+              </div>
+            ) : isDigitalMode ? null : (
               <>
                 <label>
                   Size
@@ -503,7 +513,13 @@ export default function PrintStoreClient() {
               )}
             </div>
 
-            {isDigitalMode ? (
+            {isAmazonProduct ? (
+              <div className="amazon-price-info">
+                <p>Available on Amazon</p>
+                <h3>Starts from $5</h3>
+                <span>Fast delivery, easy returns, and secure payments with Amazon.in</span>
+              </div>
+            ) : isDigitalMode ? (
               <div className="download-box">
                 <p>Digital download</p>
                 <h3>${DIGITAL_DOWNLOAD_USD}</h3>
@@ -544,12 +560,20 @@ export default function PrintStoreClient() {
             </div>
 
             <div className="action-row">
-              <a href={whatsappUrl} target="_blank" rel="noreferrer">
-                Order on WhatsApp
-              </a>
-              <button type="button" onClick={(event) => handleCheckoutClick(event, fulfillmentMode)} disabled={orderSubmitStatus === "submitting"}>
-                {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
-              </button>
+              {isAmazonProduct ? (
+                <a href={selectedProduct.amazonUrl} target="_blank" rel="noreferrer">
+                  Buy on Amazon
+                </a>
+              ) : (
+                <>
+                  <a href={whatsappUrl} target="_blank" rel="noreferrer">
+                    Order on WhatsApp
+                  </a>
+                  <button type="button" onClick={(event) => handleCheckoutClick(event, fulfillmentMode)} disabled={orderSubmitStatus === "submitting"}>
+                    {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
+                  </button>
+                </>
+              )}
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
             {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
@@ -788,6 +812,36 @@ export default function PrintStoreClient() {
           background: #f8fafc;
           color: #0f172a;
         }
+        .amazon-product-notice {
+          display: grid;
+          gap: 8px;
+          padding: 14px;
+          border-radius: 16px;
+          border: 2px solid #1e40af;
+          background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+          color: #1e3a8a;
+        }
+        .amazon-product-notice strong {
+          color: #1e40af;
+          font-size: 14px;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+        .amazon-product-notice p {
+          margin: 0;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #1e3a8a;
+        }
+        .amazon-price-info {
+          border-radius: 16px;
+          padding: 14px;
+          background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+          border: 1px solid #bfdbfe;
+        }
+        .amazon-price-info p { margin: 0 0 4px; color: #0c4a6e; font-size: 13px; }
+        .amazon-price-info h3 { margin: 0; font-size: 28px; color: #0f172a; }
+        .amazon-price-info span { display: block; margin-top: 6px; color: #0c4a6e; font-size: 13px; line-height: 1.5; }
         .shipping-details-form {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
