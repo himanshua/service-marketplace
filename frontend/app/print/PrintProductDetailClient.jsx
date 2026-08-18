@@ -56,6 +56,7 @@ export default function PrintProductDetailClient({ product }) {
   const imageRef = useRef(null);
   const isCustomPhotoProduct = product.slug === "custom-photo-frame-print";
   const isAmazonProduct = product.isAmazonProduct || false;
+  const hasAmazonOffer = Boolean(product.amazonUrl);
   const isDigitalMode = fulfillmentMode === "digital_download";
   const activeImageUrl = customImageUrl || product.image;
 
@@ -340,179 +341,170 @@ export default function PrintProductDetailClient({ product }) {
               <em>{isDigitalMode ? "Full-resolution file is shared after payment verification." : `Digital download only: $${DIGITAL_DOWNLOAD_USD} (~₹${digitalLocalEquivalent})`}</em>
             </div>
 
-            {isAmazonProduct ? (
+            {hasAmazonOffer ? (
+              <div className="amazon-notice">
+                <strong>Available on Amazon.in</strong>
+                <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
+              </div>
+            ) : null}
+
+            <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
+              <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
+                <strong>Digital download</strong>
+                <span>$5</span>
+              </button>
+              <button type="button" role="radio" aria-checked={!isDigitalMode} className={!isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("physical_print")}>
+                <strong>Print copy</strong>
+                <span>from $6</span>
+              </button>
+            </div>
+            <p className="detail-sub">{isDigitalMode ? "Enter email and contact details for digital delivery." : "Select size, paper, and frame option."}</p>
+
+            {!isDigitalMode ? (
               <>
-                <div className="amazon-notice">
-                  <strong>Available on Amazon.in</strong>
-                  <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
-                </div>
-                <div className="detail-actions amazon-action">
-                  <a href={product.amazonUrl} target="_blank" rel="noreferrer" className="amazon-button">
-                    Buy on Amazon
-                  </a>
-                </div>
+                <label>
+                  Size
+                  <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
+                    {sizes.map((size) => (
+                      <option key={size.id} value={size.id}>{size.label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Frame
+                  <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
+                    <option value="no-frame">Without frame</option>
+                    <option value="frame">With frame</option>
+                  </select>
+                </label>
+
+                <label>
+                  Paper
+                  <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
+                    {paperTypes.map((paper) => (
+                      <option key={paper.id} value={paper.id}>{paper.label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Shipping destination
+                  <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
+                    {shippingRegions.map((region) => (
+                      <option key={region.id} value={region.id}>{region.label}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Shipping method
+                  <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
+                    {shippingMethods.map((method) => (
+                      <option key={method.id} value={method.id}>{method.label}</option>
+                    ))}
+                  </select>
+                </label>
               </>
+            ) : null}
+
+            {isCustomPhotoProduct ? (
+              <label>
+                Choose your photo
+                <input type="file" accept="image/*" onChange={handleCustomImageUpload} />
+                <span className="upload-note">{customFileName}</span>
+              </label>
+            ) : null}
+
+            <div className="shipping-details-form">
+              <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
+              <label>
+                Full name
+                <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
+              </label>
+              <label>
+                WhatsApp / phone
+                <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
+              </label>
+              <label>
+                Email
+                <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder={isDigitalMode ? "Required for digital download" : "Optional, for receipt"} />
+              </label>
+              {!isDigitalMode ? (
+                <>
+                  <label>
+                    Country / region
+                    <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
+                  </label>
+                  <label>
+                    City
+                    <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
+                  </label>
+                  <label>
+                    Postal code
+                    <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
+                  </label>
+                  <label className="full-row">
+                    Full shipping address
+                    <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
+                  </label>
+                </>
+              ) : null}
+            </div>
+
+            <div className="detail-actions">
+              <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: selectedFrame, inrAmount: price, fulfillmentType: fulfillmentMode })} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
+              </button>
+            </div>
+            {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
+
+            <div className="payment-note">
+              <strong>Order process:</strong> We confirm artwork, final size, print price, and standard shipping or pickup charges before production. Shipping is extra and depends on delivery address, package size, and courier rate.
+            </div>
+
+            {!isDigitalMode ? (
+              <div className="shipping-estimate">
+                <strong>Estimated shipping extra</strong>
+                <span>{shippingRegion.label} • {shippingMethod.label}</span>
+                <b>{formatUsdRange(selectedShippingRange)} ({formatInrRange(selectedShippingRange)})</b>
+                <small>Delivery estimate: {shippingEstimate.delivery}</small>
+                <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
+                <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
+                {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
+              </div>
+            ) : null}
+
+            <div className="print-process">
+              <strong>After you order</strong>
+              <ol>
+                <li>{isDigitalMode ? "Confirm your email and WhatsApp number for full-resolution digital delivery." : "Share or upload the final image and confirm size, frame, paper, delivery country, city, postal code, and phone number."}</li>
+                <li>Approve the watermarked preview or requested correction before print.</li>
+                <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
+                <li>{isDigitalMode ? "The full-resolution file is shared after payment verification." : "Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins."}</li>
+                <li>{isDigitalMode ? "No shipping address is needed for digital download orders." : "Courier or pickup details are confirmed before dispatch, and tracking is shared when available."}</li>
+              </ol>
+            </div>
+
+            {!isDigitalMode ? (
+              <div className="detail-order-links">
+                <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "no-frame", inrAmount: noFramePrice })} disabled={orderSubmitStatus === "submitting"}>
+                  Order without frame
+                </button>
+                <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "frame", inrAmount: withFramePrice })} disabled={orderSubmitStatus === "submitting"}>
+                  Order with frame
+                </button>
+                <a href={paymentProofUrl} target="_blank" rel="noreferrer">
+                  I have paid - confirm print order
+                </a>
+              </div>
             ) : (
-              <>
-                <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
-                  <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
-                    <strong>Digital download</strong>
-                    <span>$5</span>
-                  </button>
-                  <button type="button" role="radio" aria-checked={!isDigitalMode} className={!isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("physical_print")}>
-                    <strong>Print copy</strong>
-                    <span>from $6</span>
-                  </button>
-                </div>
-                <p className="detail-sub">{isDigitalMode ? "Enter email and contact details for digital delivery." : "Select size, paper, and frame option."}</p>
-
-                {!isDigitalMode ? (
-                  <>
-                    <label>
-                      Size
-                      <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
-                        {sizes.map((size) => (
-                          <option key={size.id} value={size.id}>{size.label}</option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label>
-                      Frame
-                      <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
-                        <option value="no-frame">Without frame</option>
-                        <option value="frame">With frame</option>
-                      </select>
-                    </label>
-
-                    <label>
-                      Paper
-                      <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
-                        {paperTypes.map((paper) => (
-                          <option key={paper.id} value={paper.id}>{paper.label}</option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label>
-                      Shipping destination
-                      <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
-                        {shippingRegions.map((region) => (
-                          <option key={region.id} value={region.id}>{region.label}</option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label>
-                      Shipping method
-                      <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
-                        {shippingMethods.map((method) => (
-                          <option key={method.id} value={method.id}>{method.label}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </>
-                ) : null}
-
-                {isCustomPhotoProduct ? (
-                  <label>
-                    Choose your photo
-                    <input type="file" accept="image/*" onChange={handleCustomImageUpload} />
-                    <span className="upload-note">{customFileName}</span>
-                  </label>
-                ) : null}
-
-                <div className="shipping-details-form">
-                  <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
-                  <label>
-                    Full name
-                    <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
-                  </label>
-                  <label>
-                    WhatsApp / phone
-                    <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
-                  </label>
-                  <label>
-                    Email
-                    <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder={isDigitalMode ? "Required for digital download" : "Optional, for receipt"} />
-                  </label>
-                  {!isDigitalMode ? (
-                    <>
-                      <label>
-                        Country / region
-                        <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
-                      </label>
-                      <label>
-                        City
-                        <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
-                      </label>
-                      <label>
-                        Postal code
-                        <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
-                      </label>
-                      <label className="full-row">
-                        Full shipping address
-                        <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
-                      </label>
-                    </>
-                  ) : null}
-                </div>
-
-                <div className="detail-actions">
-                  <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
-                  <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: selectedFrame, inrAmount: price, fulfillmentType: fulfillmentMode })} disabled={orderSubmitStatus === "submitting"}>
-                    {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
-                  </button>
-                </div>
-                {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
-
-                <div className="payment-note">
-                  <strong>Order process:</strong> We confirm artwork, final size, print price, and standard shipping or pickup charges before production. Shipping is extra and depends on delivery address, package size, and courier rate.
-                </div>
-
-                {!isDigitalMode ? (
-                  <div className="shipping-estimate">
-                    <strong>Estimated shipping extra</strong>
-                    <span>{shippingRegion.label} • {shippingMethod.label}</span>
-                    <b>{formatUsdRange(selectedShippingRange)} ({formatInrRange(selectedShippingRange)})</b>
-                    <small>Delivery estimate: {shippingEstimate.delivery}</small>
-                    <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
-                    <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
-                    {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
-                  </div>
-                ) : null}
-
-                <div className="print-process">
-                  <strong>After you order</strong>
-                  <ol>
-                    <li>{isDigitalMode ? "Confirm your email and WhatsApp number for full-resolution digital delivery." : "Share or upload the final image and confirm size, frame, paper, delivery country, city, postal code, and phone number."}</li>
-                    <li>Approve the watermarked preview or requested correction before print.</li>
-                    <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
-                    <li>{isDigitalMode ? "The full-resolution file is shared after payment verification." : "Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins."}</li>
-                    <li>{isDigitalMode ? "No shipping address is needed for digital download orders." : "Courier or pickup details are confirmed before dispatch, and tracking is shared when available."}</li>
-                  </ol>
-                </div>
-
-                {!isDigitalMode ? (
-                  <div className="detail-order-links">
-                    <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "no-frame", inrAmount: noFramePrice })} disabled={orderSubmitStatus === "submitting"}>
-                      Order without frame
-                    </button>
-                    <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "frame", inrAmount: withFramePrice })} disabled={orderSubmitStatus === "submitting"}>
-                      Order with frame
-                    </button>
-                    <a href={paymentProofUrl} target="_blank" rel="noreferrer">
-                      I have paid - confirm print order
-                    </a>
-                  </div>
-                ) : (
-                  <div className="detail-order-links">
-                    <a href={paymentProofUrl} target="_blank" rel="noreferrer">
-                      I have paid - send digital file
-                    </a>
-                  </div>
-                )}
-              </>
+              <div className="detail-order-links">
+                <a href={paymentProofUrl} target="_blank" rel="noreferrer">
+                  I have paid - send digital file
+                </a>
+              </div>
             )}
           </div>
         </div>

@@ -65,6 +65,7 @@ export default function PrintStoreClient() {
   const selectedTheme = isCustomUpload ? "custom" : selectedProduct.theme;
   const previewImageSrc = isCustomUpload ? previewUrl : selectedProduct.image;
   const isAmazonProduct = selectedProduct.isAmazonProduct || false;
+  const hasAmazonOffer = Boolean(selectedProduct.amazonUrl);
 
   const basePrice = selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame;
   const totalPrice = basePrice + paperMeta.add;
@@ -404,7 +405,7 @@ export default function PrintStoreClient() {
               </label>
             ) : null}
 
-            {isAmazonProduct ? (
+            {hasAmazonOffer ? (
               <div className="amazon-product-notice">
                 <strong>Available on Amazon.in</strong>
                 <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
@@ -570,7 +571,7 @@ export default function PrintStoreClient() {
               <button type="button" onClick={(event) => handleCheckoutClick(event, fulfillmentMode)} disabled={orderSubmitStatus === "submitting"}>
                 {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
               </button>
-              {isAmazonProduct ? (
+              {hasAmazonOffer ? (
                 <a href={selectedProduct.amazonUrl} target="_blank" rel="noreferrer" className="amazon-inline-link">
                   Buy on Amazon
                 </a>

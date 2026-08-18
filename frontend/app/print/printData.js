@@ -317,7 +317,7 @@ export const products = [
     imageFit: "cover",
     accent: "from-blue-600 via-indigo-600 to-purple-700",
     amazonUrl: "https://www.amazon.in/dp/B0HFK8GGGJ",
-    isAmazonProduct: true,
+    isAmazonProduct: false,
   },
 ];
 
