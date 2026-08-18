@@ -339,19 +339,15 @@ export default function PrintProductDetailClient({ product }) {
               <span>{isDigitalMode ? `Digital file delivery • ~₹${digitalLocalEquivalent} local equivalent` : `Physical prints start at $6 • ~₹${localEquivalent} local equivalent`}</span>
               <em>{isDigitalMode ? "Full-resolution file is shared after payment verification." : `Digital download only: $${DIGITAL_DOWNLOAD_USD} (~₹${digitalLocalEquivalent})`}</em>
             </div>
+
             {isAmazonProduct ? (
-              <>
-                <div className="amazon-notice">
-                  <strong>Available on Amazon.in</strong>
-                  <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
-                </div>
-                <div className="detail-actions amazon-action">
-                  <a href={product.amazonUrl} target="_blank" rel="noreferrer" className="amazon-button">
-                    Buy on Amazon
-                  </a>
-                </div>
-              </>
-            ) : (
+              <div className="amazon-notice">
+                <strong>Available on Amazon.in</strong>
+                <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
+              </div>
+            ) : null}
+
+            {!isAmazonProduct ? (
               <>
                 <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
                   <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
@@ -511,6 +507,14 @@ export default function PrintProductDetailClient({ product }) {
                 </a>
               </div>
             )}
+
+            {isAmazonProduct ? (
+              <div className="detail-actions amazon-action">
+                <a href={product.amazonUrl} target="_blank" rel="noreferrer" className="amazon-button">
+                  Buy on Amazon
+                </a>
+              </div>
+            ) : null}
               </>
             )}
           </div>

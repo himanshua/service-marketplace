@@ -406,10 +406,12 @@ export default function PrintStoreClient() {
 
             {isAmazonProduct ? (
               <div className="amazon-product-notice">
-                <strong>Amazon product</strong>
-                <p>This product is available for purchase on Amazon. Click "Buy on Amazon" to order directly with fast shipping and Amazon's customer service.</p>
+                <strong>Available on Amazon.in</strong>
+                <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
               </div>
-            ) : isDigitalMode ? null : (
+            ) : null}
+
+            {isDigitalMode ? null : (
               <>
                 <label>
                   Size
@@ -513,13 +515,7 @@ export default function PrintStoreClient() {
               )}
             </div>
 
-            {isAmazonProduct ? (
-              <div className="amazon-price-info">
-                <p>Available on Amazon</p>
-                <h3>Starts from $5</h3>
-                <span>Fast delivery, easy returns, and secure payments with Amazon.in</span>
-              </div>
-            ) : isDigitalMode ? (
+            {isDigitalMode ? (
               <div className="download-box">
                 <p>Digital download</p>
                 <h3>${DIGITAL_DOWNLOAD_USD}</h3>
@@ -547,6 +543,14 @@ export default function PrintStoreClient() {
               </>
             )}
 
+            {isAmazonProduct ? (
+              <div className="amazon-price-info">
+                <p>Available on Amazon</p>
+                <h3>Starts from $5</h3>
+                <span>Fast delivery, easy returns, and secure payments with Amazon.in</span>
+              </div>
+            ) : null}
+
             <div className="order-guide">
               <strong>How print orders work</strong>
               <ol>
@@ -560,20 +564,17 @@ export default function PrintStoreClient() {
             </div>
 
             <div className="action-row">
+              <a href={whatsappUrl} target="_blank" rel="noreferrer">
+                Order on WhatsApp
+              </a>
+              <button type="button" onClick={(event) => handleCheckoutClick(event, fulfillmentMode)} disabled={orderSubmitStatus === "submitting"}>
+                {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
+              </button>
               {isAmazonProduct ? (
-                <a href={selectedProduct.amazonUrl} target="_blank" rel="noreferrer">
+                <a href={selectedProduct.amazonUrl} target="_blank" rel="noreferrer" className="amazon-inline-link">
                   Buy on Amazon
                 </a>
-              ) : (
-                <>
-                  <a href={whatsappUrl} target="_blank" rel="noreferrer">
-                    Order on WhatsApp
-                  </a>
-                  <button type="button" onClick={(event) => handleCheckoutClick(event, fulfillmentMode)} disabled={orderSubmitStatus === "submitting"}>
-                    {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
-                  </button>
-                </>
-              )}
+              ) : null}
               <a href="https://aheadterra.com/printing-services">More printing services</a>
             </div>
             {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
