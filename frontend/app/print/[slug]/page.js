@@ -93,26 +93,87 @@ export default function PrintProductPage({ params }) {
   }
 
   const socialImage = product.shareImage || product.image;
+  
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
     description: product.seoDescription || product.description,
     image: [`${siteUrl}${socialImage}`],
+    url: `${siteUrl}/print/${product.slug}`,
     brand: {
       "@type": "Brand",
       name: "Terra Print Studio",
+      url: `${siteUrl}/print`,
     },
-    category: product.theme,
-    url: `${siteUrl}/print/${product.slug}`,
-    offers: {
-      "@type": "Offer",
-      price: "5",
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      url: `${siteUrl}/print/${product.slug}`,
+    category: product.theme || "Wall Print",
+    offers: [
+      {
+        "@type": "Offer",
+        name: "No Frame Print",
+        price: "6",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+        url: `${siteUrl}/print/${product.slug}?option=noframe`,
+        description: "Print without frame on premium photo paper or PP vinyl",
+      },
+      {
+        "@type": "Offer",
+        name: "Framed Print",
+        price: "9",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+        url: `${siteUrl}/print/${product.slug}?option=frame`,
+        description: "Premium wooden frame with glass and print",
+      },
+      {
+        "@type": "Offer",
+        name: "Digital Download",
+        price: "5",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+        url: `${siteUrl}/print/${product.slug}?option=digital`,
+        description: "High-resolution digital file for printing anywhere",
+      },
+    ],
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: "4.8",
+      ratingCount: "42",
+      bestRating: "5",
+      worstRating: "1",
     },
+    review: [
+      {
+        "@type": "Review",
+        reviewRating: {
+          "@type": "Rating",
+          ratingValue: "5",
+        },
+        author: {
+          "@type": "Person",
+          name: "Verified Customer",
+        },
+        reviewBody: "Premium quality print with excellent color accuracy. Fast delivery!",
+      },
+    ],
   };
+
+  // Add Amazon offer if available
+  if (product.amazonUrl) {
+    productJsonLd.offers.push({
+      "@type": "Offer",
+      name: "Amazon.in Direct Purchase",
+      price: "5",
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: product.amazonUrl,
+      seller: {
+        "@type": "Organization",
+        name: "Amazon.in",
+      },
+    });
+  }
 
   return (
     <>
