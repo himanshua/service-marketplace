@@ -38,7 +38,10 @@ const SERVICE_DOMAINS = [
     label: "Real Estate",
     href: "https://realty.aheadterra.com",
     ctaMessage: "Hi, I want paid consultation for Real Estate guidance. Please share process.",
-    children: [{ label: "Real Estate Solutions", href: "https://realty.aheadterra.com/real-estate" }],
+    children: [
+      { label: "Real Estate Solutions", href: "https://realty.aheadterra.com/real-estate" },
+      { label: "Real Estate Canva Templates", href: "https://aheadterra.com/realtor-templates" },
+    ],
   },
   {
     label: "Tax Consultant",

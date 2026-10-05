@@ -36,7 +36,10 @@ export default function NavBar() {
     {
       key: "realestate",
       label: "Real Estate",
-      items: [{ label: "Real Estate Solutions", href: "/real-estate" }],
+      items: [
+        { label: "Real Estate Solutions", href: "/real-estate" },
+        { label: "Real Estate Canva Templates", href: "/realtor-templates" },
+      ],
     },
     {
       key: "travel",
