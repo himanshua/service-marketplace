@@ -142,6 +142,7 @@ export default function CheckoutPage() {
   const [cardError, setCardError] = useState("");
   const [postPayTarget, setPostPayTarget] = useState("");
   const isFirstReadingFlow = String(serviceTitle || "").toLowerCase().includes("first");
+  const isAcrylicProductOrder = String(source || "").startsWith("acrylic_");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -196,9 +197,9 @@ export default function CheckoutPage() {
 
   const rate = usdToCurrency[currency] || 1;
   const packageAmount = useMemo(() => amountUsd * rate, [amountUsd, rate]);
-  const serviceFee = useMemo(() => amountUsd * 0.125 * rate, [amountUsd, rate]);
+  const serviceFee = useMemo(() => isAcrylicProductOrder ? 0 : amountUsd * 0.125 * rate, [amountUsd, isAcrylicProductOrder, rate]);
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
-  const totalUsd = useMemo(() => amountUsd + amountUsd * 0.125, [amountUsd]);
+  const totalUsd = useMemo(() => amountUsd + (isAcrylicProductOrder ? 0 : amountUsd * 0.125), [amountUsd, isAcrylicProductOrder]);
   const dualAmountLabel = useMemo(() => {
     const usdLabel = formatMoney(totalUsd, "USD");
     const localLabel = formatMoney(total, currency);
@@ -406,7 +407,7 @@ export default function CheckoutPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", color: "#334155" }}>
                 <span>Service fee</span>
-                <strong>{formatMoney(serviceFee, currency)}</strong>
+                <strong>{isAcrylicProductOrder ? "No extra fee" : formatMoney(serviceFee, currency)}</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", color: "#0f172a", fontSize: 18 }}>
                 <span>Total</span>

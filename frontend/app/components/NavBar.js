@@ -85,6 +85,7 @@ export default function NavBar() {
       label: "More Services",
       items: [
         { label: "Tax Consultant Website", href: "/tax-consultant" },
+        { label: "Acrylic LED & ACP Products", href: "/acrylic-led-acp" },
         { label: "Print Store", href: "/print" },
         { label: "Printing and Plotting", href: "/printing-services" },
         { label: "Furniture and Carpentry", href: "/furniture-services" },

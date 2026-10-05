@@ -46,6 +46,7 @@ const CANONICAL_ROUTE_URLS = {
 
 const STATIC_ROUTES = [
   "/",
+  "/acrylic-led-acp",
   "/16-7th-house-marriage-vedic-astrology",
   "/astrobhai",
   "/web-development",
@@ -103,6 +104,7 @@ const ROUTE_IMAGE_MAP = {
   "/web-development": ["/images/Himanshu-Tiwari1.jpg"],
   "/real-estate": ["/images/realestate1.JPG"],
   "/realtor-templates": ["/images/promo-poster.jpg"],
+  "/acrylic-led-acp": ["/images/Ramdarbar3.jpg", "/images/Ramdarbar5.jpg", "/images/Ramdarbar6.jpg"],
   "/himanshu-fiverr-seller-astrologer": ["/images/fiverr-gigs/gig1.jpg"],
   "/tax-consultant": ["/images/tax1.JPG"],
   "/printing-services": ["/images/Terra2.png"],
