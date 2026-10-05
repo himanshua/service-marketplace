@@ -515,11 +515,41 @@ function detectBotFromPayload(payload) {
     const ua = asTrimmedString(payload?.userAgent).toLowerCase();
     const meta = payload?.meta && typeof payload.meta === "object" ? payload.meta : null;
     const webdriver = meta && meta.webdriver === true;
+    const uaData = payload?.uaData && typeof payload.uaData === "object" ? payload.uaData : null;
     const uaDataBrands = Array.isArray(payload?.uaData?.brands)
       ? payload.uaData.brands.map((b) => asTrimmedString(b?.brand || b).toLowerCase()).filter(Boolean)
       : [];
     const hasOnlyNotABrand = uaDataBrands.length > 0 && uaDataBrands.every((b) => /not\s*a\W*brand/i.test(b));
     const hasStableDeviceIdentity = Boolean(asTrimmedString(payload?.deviceId) || asTrimmedString(payload?.deviceFingerprint));
+
+    const platformFamily = (value) => {
+      const normalized = asTrimmedString(value).toLowerCase();
+      if (!normalized) return "";
+      if (/android/.test(normalized)) return "android";
+      if (/iphone|ipad|ipod|\bios\b|cpu (?:iphone )?os/.test(normalized)) return "ios";
+      if (/windows|win32|win64/.test(normalized)) return "windows";
+      if (/macintosh|mac os|macos/.test(normalized)) return "macos";
+      if (/linux|x11/.test(normalized)) return "linux";
+      return "";
+    };
+    const uaPlatform = platformFamily(ua);
+    const hintedPlatform = platformFamily(uaData?.platform);
+    if (uaPlatform && hintedPlatform && uaPlatform !== hintedPlatform) {
+      return { isBot: true, reason: "ua_client_hints_platform_mismatch" };
+    }
+
+    const uaChromeMajor = Number(ua.match(/(?:chrome|chromium)\/(\d+)/i)?.[1]);
+    const hintedChromeBrand = Array.isArray(uaData?.brands)
+      ? uaData.brands.find((brand) => /google chrome|chromium/i.test(asTrimmedString(brand?.brand || brand)))
+      : null;
+    const hintedChromeMajor = Number(asTrimmedString(hintedChromeBrand?.version).match(/^\d+/)?.[0]);
+    if (
+      Number.isFinite(uaChromeMajor) &&
+      Number.isFinite(hintedChromeMajor) &&
+      Math.abs(uaChromeMajor - hintedChromeMajor) > 5
+    ) {
+      return { isBot: true, reason: "ua_client_hints_version_mismatch" };
+    }
 
     // High-signal automation indicators
     if (ua.includes("headlesschrome")) return { isBot: true, reason: "headlesschrome" };
@@ -923,6 +953,14 @@ export async function GET(request) {
             { $or: [{ humanQualified: true }, { humanQualified: { $exists: false } }] },
             { "meta.webdriver": { $ne: true } },
             { userAgent: { $regex: humanBrowserUASignature, $not: botUASignature } },
+            {
+              $nor: [
+                { userAgent: /windows nt/i, "uaData.platform": /linux|android|mac/i },
+                { userAgent: /android/i, "uaData.platform": /windows|linux|mac/i },
+                { userAgent: /(?:x11;\s*)?linux/i, "uaData.platform": /windows|android|mac/i },
+                { userAgent: /(?:macintosh|mac os x)/i, "uaData.platform": /windows|linux|android/i },
+              ],
+            },
           ],
         };
 
@@ -1007,7 +1045,14 @@ export async function GET(request) {
       if (!humanBrowserUASignature.test(ua)) return true;
       const meta = v?.meta && typeof v.meta === "object" ? v.meta : null;
       if (meta && meta.webdriver === true) return true;
-      const detected = detectBotFromPayload({ userAgent: v?.userAgent, meta: v?.meta });
+      const detected = detectBotFromPayload({
+        userAgent: v?.userAgent,
+        meta: v?.meta,
+        uaData: v?.uaData,
+        deviceId: v?.deviceId,
+        deviceFingerprint: v?.deviceFingerprint,
+        platform: v?.platform,
+      });
       return Boolean(detected?.isBot);
     };
 
