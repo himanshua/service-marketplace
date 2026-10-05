@@ -1,4 +1,4 @@
-const PAYPAL_CHECKOUT_URL = "https://www.paypal.com/ncp/payment/PLB-XCWP8MBR";
+const PAYPAL_CHECKOUT_URL = "https://www.paypal.com/ncp/payment/PLB-XCWP8MBR57QT?at_code=CANVA_STP_PLB";
 
 const benefits = [
   "5 High-Converting Master Templates",

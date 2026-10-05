@@ -77,7 +77,7 @@ export default function RealtorTemplatesPage() {
     },
     offers: {
       "@type": "Offer",
-      url: "https://www.paypal.com/ncp/payment/PLB-XCWP8MBR",
+      url: "https://www.paypal.com/ncp/payment/PLB-XCWP8MBR57QT?at_code=CANVA_STP_PLB",
       price: "9.00",
       priceCurrency: "USD",
       availability: "https://schema.org/InStock",
