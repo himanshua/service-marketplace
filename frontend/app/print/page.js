@@ -2,43 +2,34 @@ import PrintStoreClient from "./PrintStoreClient";
 import { products } from "./printData";
 
 const siteUrl = "https://aheadterra.com";
-const pageTitle = "Terra Print Studio Lucknow | Photo Frames, Wall Prints & Vehicle Banners";
+const pageTitle = "Terra Print Studio Lucknow | Custom Photo Prints, Posters & Vehicle Banners";
 const pageDescription =
-  "Order Terra Print Studio photo frames, gift posters, Siddhivinayak-style Ganesha devotional wall prints, rose artwork, and custom car or truck windshield banners in Lucknow with protected previews.";
+  "Order custom photo prints, framed wall art, devotional posters, zodiac rose prints, and car or truck windshield banners in Lucknow from Terra Print Studio with protected preview and secure checkout.";
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
   title: pageTitle,
   description: pageDescription,
+  applicationName: "AheadTerra",
+  category: "printing",
   keywords: [
     "Terra Print Studio",
-    "Terra Enterprises printing",
-    "custom windshield banner Lucknow",
-    "truck windshield print",
-    "car windshield banner",
+    "custom photo prints Lucknow",
     "photo frame printing Lucknow",
-    "gift print poster",
-    "AheadTerra print studio",
-    "AheadTerra prints",
-    "wall prints online",
+    "framed prints online",
     "custom wall print",
-    "custom photo print",
-    "Ganesha print",
-    "Siddhivinayak Ganesha print",
-    "Lord Ganesha blessing print",
-    "Ganpati photo frame print",
+    "gift print poster",
     "devotional wall print",
-    "rose theme print",
-    "red rose wall print",
+    "Ganesha print",
     "zodiac rose print",
-    "astrology zodiac print",
-    "custom photo upload print",
-    "framed print",
-    "no frame print",
-    "photo poster print",
+    "custom windshield banner",
+    "car windshield banner",
+    "truck windshield print",
     "PP vinyl print",
     "photo paper print",
-    "rose bouquet print",
+    "AheadTerra print studio",
+    "Terra Enterprises printing",
+    "online print store India",
   ],
   alternates: {
     canonical: "/print",
@@ -57,7 +48,7 @@ export const metadata = {
         type: "image/jpeg",
         width: 1200,
         height: 630,
-        alt: "Terra Print Studio photo frame and gift print catalog preview",
+        alt: "Terra Print Studio catalog preview with framed prints and personalized design options",
       },
     ],
   },
@@ -85,10 +76,20 @@ export const metadata = {
 export default function PrintPage() {
   const catalogJsonLd = {
     "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: "Terra Print Studio catalog",
+    "@type": "Store",
+    name: "Terra Print Studio",
     description: pageDescription,
     url: `${siteUrl}/print`,
+    image: `${siteUrl}/images/terraprintstudio1-social.jpg`,
+    areaServed: "Lucknow, India",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Lucknow",
+      addressCountry: "IN",
+    },
+    sameAs: ["https://www.instagram.com/aheadterra/", "https://www.facebook.com/aheadterra"],
+    priceRange: "$$",
+    numberOfItems: products.length,
     itemListElement: products.map((product, index) => ({
       "@type": "ListItem",
       position: index + 1,

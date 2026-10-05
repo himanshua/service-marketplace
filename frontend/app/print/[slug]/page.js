@@ -26,6 +26,8 @@ export async function generateMetadata({ params }) {
     metadataBase: new URL(siteUrl),
     title,
     description,
+    applicationName: "AheadTerra",
+    category: product.theme || "print",
     keywords: [
       product.name,
       product.theme,
@@ -33,13 +35,13 @@ export async function generateMetadata({ params }) {
       "Terra Enterprises printing",
       "AheadTerra print studio",
       "premium wall print",
-      "photo frame printing Lucknow",
-      "gift poster printing",
+      "custom photo print",
+      "framed wall print",
+      "gift print poster",
       "custom windshield banner",
       "car windshield banner",
       "truck windshield print",
       "protected print preview",
-      "framed wall print",
       "photo paper print",
       "PP vinyl print",
       ...(product.seoKeywords || []),
@@ -59,7 +61,7 @@ export async function generateMetadata({ params }) {
           type: getImageType(socialImage),
           width: 1200,
           height: 630,
-          alt: product.imageAlt,
+          alt: product.imageAlt || product.name,
         },
       ],
     },
@@ -93,7 +95,7 @@ export default function PrintProductPage({ params }) {
   }
 
   const socialImage = product.shareImage || product.image;
-  
+
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -107,6 +109,8 @@ export default function PrintProductPage({ params }) {
       url: `${siteUrl}/print`,
     },
     category: product.theme || "Wall Print",
+    sku: product.slug,
+    material: "Premium print paper / PP vinyl / framed wood",
     offers: [
       {
         "@type": "Offer",
@@ -115,6 +119,7 @@ export default function PrintProductPage({ params }) {
         priceCurrency: "USD",
         availability: "https://schema.org/InStock",
         url: `${siteUrl}/print/${product.slug}?option=noframe`,
+        priceValidUntil: "2027-12-31",
         description: "Print without frame on premium photo paper or PP vinyl",
       },
       {
@@ -124,6 +129,7 @@ export default function PrintProductPage({ params }) {
         priceCurrency: "USD",
         availability: "https://schema.org/InStock",
         url: `${siteUrl}/print/${product.slug}?option=frame`,
+        priceValidUntil: "2027-12-31",
         description: "Premium wooden frame with glass and print",
       },
       {
@@ -133,6 +139,7 @@ export default function PrintProductPage({ params }) {
         priceCurrency: "USD",
         availability: "https://schema.org/InStock",
         url: `${siteUrl}/print/${product.slug}?option=digital`,
+        priceValidUntil: "2027-12-31",
         description: "High-resolution digital file for printing anywhere",
       },
     ],
