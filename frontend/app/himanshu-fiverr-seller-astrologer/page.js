@@ -316,6 +316,9 @@ export default function HimanshuFiverrAstrologerPage() {
             <a className="at-cta-btn at-cta-primary" href={FIVERR_PROFILE_URL} target="_blank" rel="noopener noreferrer">
               Visit Himanshu’s Fiverr Profile
             </a>
+            <a className="at-cta-btn at-cta-whatsapp" href="https://wa.me/919336254564?text=Hi%2C%20I%27m%20contacting%20you%20about%20your%20Fiverr%20astrology%20services." target="_blank" rel="noopener noreferrer">
+              WhatsApp a question
+            </a>
           </div>
         </section>
 

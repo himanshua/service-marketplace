@@ -145,7 +145,7 @@ export default function AcrylicLedAcpClient() {
         </p>
         <div className="at-landing-banner-actions">
           <a className="at-cta-btn at-cta-primary" href="#acrylic-order">Choose product & order</a>
-          <a className="at-cta-btn at-cta-secondary" href="https://wa.me/919336254564" target="_blank" rel="noopener noreferrer">Ask about a custom design</a>
+          <a className="at-cta-btn at-cta-whatsapp" href="https://wa.me/919336254564?text=Hi%2C%20I%27m%20interested%20in%20custom%20acrylic%20LED%20or%20ACP%20products." target="_blank" rel="noopener noreferrer">WhatsApp us about acrylic / ACP</a>
         </div>
       </section>
 

@@ -115,7 +115,7 @@ export default function CctvInstallationClient() {
         <p className="at-landing-banner-text">Request a full camera installation package for <strong>$30</strong>. Share your installation address and camera needs; we’ll confirm site coverage, compatible equipment, and six-month recording setup.</p>
         <div className="at-landing-banner-actions">
           <a className="at-cta-btn at-cta-primary" href="#cctv-order">Request installation · $30</a>
-          <a className="at-cta-btn at-cta-secondary" href="https://wa.me/919336254564" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+          <a className="at-cta-btn at-cta-whatsapp" href="https://wa.me/919336254564?text=Hi%2C%20I%27m%20interested%20in%20CCTV%20camera%20installation%20with%20six-month%20recording." target="_blank" rel="noopener noreferrer">WhatsApp us about CCTV installation</a>
         </div>
       </section>
 

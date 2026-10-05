@@ -50,6 +50,14 @@ export default function RealtorTemplates() {
           >
             Get Instant Access - Just $9
           </a>
+          <a
+            className="at-cta-btn at-cta-whatsapp realtor-templates-whatsapp"
+            href="https://wa.me/919336254564?text=Hi%2C%20I%27m%20interested%20in%20the%20real%20estate%20Canva%20templates."
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Questions? WhatsApp us
+          </a>
           <p className="realtor-templates-trust">
             🔒 Secure checkout via PayPal. Instant template link after payment.
           </p>
