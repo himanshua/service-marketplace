@@ -367,7 +367,7 @@ function formatFromUsd(amountUsd, currency, usdToCurrencyRates) {
   const rate = usdToCurrencyRates[currency] || 1;
   const converted = amountUsd * rate;
   const fractionDigits = currency === "JPY" ? 0 : 2;
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
     maximumFractionDigits: fractionDigits,

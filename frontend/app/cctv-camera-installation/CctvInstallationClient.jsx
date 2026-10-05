@@ -10,23 +10,29 @@ const PRICE_USD = 30;
 
 function money(value, currency) {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: currency === "INR" ? 0 : 2 }).format(value);
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : undefined, { style: "currency", currency, maximumFractionDigits: currency === "INR" ? 0 : 2 }).format(value);
   } catch {
     return `${currency} ${Number(value).toFixed(2)}`;
   }
 }
 
 export default function CctvInstallationClient() {
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [rates, setRates] = useState(USD_TO_LOCAL_FALLBACK);
   const [form, setForm] = useState({ name: "", phone: "", email: "", country: "", city: "", postalCode: "", address: "", cameraCount: "1", notes: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const region = (navigator.language || "").split("-").pop()?.toUpperCase();
-    if (region && COUNTRY_CURRENCY[region]) setCurrency(COUNTRY_CURRENCY[region]);
     let active = true;
+    fetch("https://ipapi.co/json/")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        const detectedCurrency = COUNTRY_CURRENCY[String(data?.country_code || "").toUpperCase()];
+        if (active && detectedCurrency) setCurrency(detectedCurrency);
+      })
+      .catch(() => {});
+
     fetch("https://api.frankfurter.app/latest?from=USD")
       .then((response) => response.ok ? response.json() : null)
       .then((data) => { if (active && data?.rates) setRates({ ...USD_TO_LOCAL_FALLBACK, ...data.rates, USD: 1 }); })
@@ -40,7 +46,7 @@ export default function CctvInstallationClient() {
       setForm((current) => ({ ...current, [field]: value }));
       if (field === "country") {
         const normalized = value.trim().toLowerCase();
-        const cc = { india: "IN", "united states": "US", usa: "US", "united kingdom": "GB", uk: "GB", canada: "CA", australia: "AU", singapore: "SG", "united arab emirates": "AE", uae: "AE", germany: "DE", france: "FR" }[normalized];
+        const cc = { india: "IN", bharat: "IN", "भारत": "IN", in: "IN", "united states": "US", usa: "US", "united kingdom": "GB", uk: "GB", canada: "CA", australia: "AU", singapore: "SG", "united arab emirates": "AE", uae: "AE", germany: "DE", france: "FR" }[normalized];
         if (cc && COUNTRY_CURRENCY[cc]) setCurrency(COUNTRY_CURRENCY[cc]);
       }
     };

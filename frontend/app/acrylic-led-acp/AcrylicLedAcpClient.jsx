@@ -21,7 +21,7 @@ const FALLBACK_RATES = { USD: 1, INR: 95, EUR: 0.92, GBP: 0.78, CAD: 1.37, AUD: 
 
 function money(value, currency) {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: currency === "INR" ? 0 : 2 }).format(value);
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : undefined, { style: "currency", currency, maximumFractionDigits: currency === "INR" ? 0 : 2 }).format(value);
   } catch {
     return `${currency} ${Number(value).toFixed(2)}`;
   }
@@ -30,7 +30,7 @@ function money(value, currency) {
 export default function AcrylicLedAcpClient() {
   const [productId, setProductId] = useState(PRODUCT_OPTIONS[0].id);
   const [quantity, setQuantity] = useState(1);
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [rates, setRates] = useState(FALLBACK_RATES);
   const [form, setForm] = useState({ name: "", email: "", phone: "", country: "", city: "", postalCode: "", address: "", customNote: "" });
   const [busy, setBusy] = useState(false);
@@ -41,10 +41,15 @@ export default function AcrylicLedAcpClient() {
   const localEstimate = (rates[currency] || 1) * totalUsd;
 
   useEffect(() => {
-    const localeRegion = (navigator.language || "").split("-").pop()?.toUpperCase();
-    if (localeRegion && CURRENCY_BY_COUNTRY[localeRegion]) setCurrency(CURRENCY_BY_COUNTRY[localeRegion]);
-
     let cancelled = false;
+    fetch("https://ipapi.co/json/")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        const detectedCurrency = CURRENCY_BY_COUNTRY[String(data?.country_code || "").toUpperCase()];
+        if (!cancelled && detectedCurrency) setCurrency(detectedCurrency);
+      })
+      .catch(() => {});
+
     fetch("https://api.frankfurter.app/latest?from=USD")
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
@@ -60,7 +65,7 @@ export default function AcrylicLedAcpClient() {
     if (field === "country") {
       const normalized = value.trim().toLowerCase();
       const normalizedCountries = {
-        india: "IN", "united states": "US", usa: "US", "united kingdom": "GB", uk: "GB", britain: "GB",
+        india: "IN", bharat: "IN", "भारत": "IN", in: "IN", "united states": "US", usa: "US", "united kingdom": "GB", uk: "GB", britain: "GB",
         canada: "CA", australia: "AU", singapore: "SG", "united arab emirates": "AE", uae: "AE",
         germany: "DE", france: "FR", italy: "IT", spain: "ES", netherlands: "NL", ireland: "IE",
       };

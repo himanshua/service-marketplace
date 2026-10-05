@@ -51,7 +51,7 @@ const TIMEZONE_TO_CURRENCY = {
 
 function formatMoney(amount, currency) {
   const safeAmount = Number.isFinite(amount) ? amount : 0;
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,
     maximumFractionDigits: 2,
