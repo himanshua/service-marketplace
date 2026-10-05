@@ -93,6 +93,7 @@ const SERVICE_DOMAINS = [
     ctaMessage: "Hi, I want to discuss paid services from AheadTerra. Please share options.",
     children: [
       { label: "Tax Consultant Website", href: "https://tax.aheadterra.com/tax-consultant" },
+      { label: "CCTV Camera Installation", href: "https://aheadterra.com/cctv-camera-installation" },
       { label: "Acrylic LED & ACP Products", href: "https://aheadterra.com/acrylic-led-acp" },
       { label: "Printing and Plotting", href: "https://others.aheadterra.com/printing-services" },
       { label: "Furniture and Carpentry", href: "https://others.aheadterra.com/furniture-services" },

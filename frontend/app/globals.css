@@ -1518,3 +1518,251 @@ html, body {
     height: 300px;
   }
 }
+
+.cctv-service-page {
+  margin: 18px auto;
+}
+
+.cctv-service-hero {
+  padding: clamp(20px, 4vw, 38px);
+}
+
+.cctv-service-hero .at-landing-banner-title {
+  max-width: 21ch;
+  font-size: clamp(30px, 5vw, 54px);
+}
+
+.cctv-service-hero .at-landing-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cctv-service-hero .at-landing-banner-actions a {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 11px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.cctv-service-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 0.76fr);
+  align-items: center;
+  gap: clamp(18px, 4vw, 38px);
+  margin-top: 16px;
+  padding: clamp(16px, 3vw, 30px);
+  border: 1px solid #dbe4f0;
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+}
+
+.cctv-section-kicker {
+  margin: 0 0 7px;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 950;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cctv-service-copy h2,
+.cctv-order-heading h2 {
+  margin: 0 0 10px;
+  color: #0f172a;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.2;
+}
+
+.cctv-service-copy > p:not(.cctv-section-kicker),
+.cctv-order-heading > p:not(.cctv-section-kicker) {
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.cctv-service-copy ul {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-left: 22px;
+  color: #1f2a44;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.cctv-service-showcase > img {
+  display: block;
+  width: min(100%, 420px);
+  max-height: 620px;
+  justify-self: center;
+  border-radius: 13px;
+  object-fit: cover;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+}
+
+.cctv-price-panel {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 19px;
+  border: 1px solid #bbf7d0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f0fdf4, #eff6ff);
+  color: #166534;
+  text-align: center;
+}
+
+.cctv-price-panel strong {
+  color: #0f172a;
+  font-size: 32px;
+}
+
+.cctv-price-panel span:last-of-type,
+.cctv-price-panel small {
+  max-width: 70ch;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.cctv-order-section {
+  margin-top: 18px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #dbe4f0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.cctv-order-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid #dbe4f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.cctv-order-form > label {
+  display: grid;
+  gap: 6px;
+  color: #1f2a44;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cctv-order-form input,
+.cctv-order-form textarea,
+.cctv-order-total select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 500;
+}
+
+.cctv-order-form textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.cctv-field-wide {
+  grid-column: 1 / -1;
+}
+
+.cctv-order-total {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.cctv-order-total strong {
+  color: #0f172a;
+  font-size: 20px;
+}
+
+.cctv-order-total label {
+  display: grid;
+  grid-template-columns: 1fr minmax(100px, 180px);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cctv-order-total small,
+.cctv-form-note {
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.cctv-submit-button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0f4aa2, #1d4ed8);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 950;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(29, 78, 216, 0.22);
+}
+
+.cctv-submit-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.cctv-form-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.cctv-form-note {
+  margin: -4px 0 0;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .cctv-service-showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cctv-service-showcase > img {
+    width: min(100%, 360px);
+    max-height: 520px;
+  }
+}
+
+@media (max-width: 520px) {
+  .cctv-order-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cctv-field-wide {
+    grid-column: auto;
+  }
+
+  .cctv-order-total label {
+    grid-template-columns: 1fr;
+  }
+}

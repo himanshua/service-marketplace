@@ -142,7 +142,7 @@ export default function CheckoutPage() {
   const [cardError, setCardError] = useState("");
   const [postPayTarget, setPostPayTarget] = useState("");
   const isFirstReadingFlow = String(serviceTitle || "").toLowerCase().includes("first");
-  const isAcrylicProductOrder = String(source || "").startsWith("acrylic_");
+  const isFixedPriceProductOrder = String(source || "").startsWith("acrylic_") || String(source || "").startsWith("cctv_");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search || "");
@@ -197,9 +197,9 @@ export default function CheckoutPage() {
 
   const rate = usdToCurrency[currency] || 1;
   const packageAmount = useMemo(() => amountUsd * rate, [amountUsd, rate]);
-  const serviceFee = useMemo(() => isAcrylicProductOrder ? 0 : amountUsd * 0.125 * rate, [amountUsd, isAcrylicProductOrder, rate]);
+  const serviceFee = useMemo(() => isFixedPriceProductOrder ? 0 : amountUsd * 0.125 * rate, [amountUsd, isFixedPriceProductOrder, rate]);
   const total = useMemo(() => packageAmount + serviceFee, [packageAmount, serviceFee]);
-  const totalUsd = useMemo(() => amountUsd + (isAcrylicProductOrder ? 0 : amountUsd * 0.125), [amountUsd, isAcrylicProductOrder]);
+  const totalUsd = useMemo(() => amountUsd + (isFixedPriceProductOrder ? 0 : amountUsd * 0.125), [amountUsd, isFixedPriceProductOrder]);
   const dualAmountLabel = useMemo(() => {
     const usdLabel = formatMoney(totalUsd, "USD");
     const localLabel = formatMoney(total, currency);
@@ -407,7 +407,7 @@ export default function CheckoutPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", color: "#334155" }}>
                 <span>Service fee</span>
-                <strong>{isAcrylicProductOrder ? "No extra fee" : formatMoney(serviceFee, currency)}</strong>
+                <strong>{isFixedPriceProductOrder ? "No extra fee" : formatMoney(serviceFee, currency)}</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", color: "#0f172a", fontSize: 18 }}>
                 <span>Total</span>
