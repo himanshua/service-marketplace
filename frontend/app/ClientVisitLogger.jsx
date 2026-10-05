@@ -377,18 +377,23 @@ export default function ClientVisitLogger() {
 
         // If we already logged and we didn't get geo, don't post again.
         if (!alreadyLogged || geo) {
-          await fetch('/api/visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          const response = await fetch('/api/visitors', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (response.ok) {
+            const result = await response.json().catch(() => null);
+            if (result?.ok) {
+              try {
+                sessionStorage.setItem('aheadterra_visit_logged', '1');
+                if (geo) sessionStorage.setItem('aheadterra_visit_logged_geo', '1');
+              } catch (e) {}
+            }
+          }
         }
-        try {
-          sessionStorage.setItem('aheadterra_visit_logged', '1');
-          if (geo) sessionStorage.setItem('aheadterra_visit_logged_geo', '1');
-        } catch (e) {}
       } catch (e) {
-        // fallback to simple POST
-        if (!alreadyLogged) {
-          fetch('/api/visitors', { method: 'POST' }).catch(() => {});
-        }
-        try { sessionStorage.setItem('aheadterra_visit_logged', '1'); } catch (e) {}
+        // Leave the session unmarked so a later navigation can retry verification.
       }
     })();
   }, []);

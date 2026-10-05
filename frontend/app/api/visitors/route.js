@@ -8,7 +8,7 @@ const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || null;
 const TURNSTILE_SECRET_KEY =
   process.env.TURNSTILE_SECRET_KEY || process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || "";
-const TURNSTILE_ENFORCEMENT_MODE = String(process.env.VISITOR_TURNSTILE_ENFORCEMENT || "soft").toLowerCase();
+const TURNSTILE_ENFORCEMENT_MODE = "strict";
 
 const VISITOR_POST_WINDOW_MS = 60 * 1000;
 const VISITOR_POST_LIMIT_PER_IP = 90;
@@ -97,7 +97,11 @@ function isLikelyHumanBrowserUA(userAgent) {
 
 async function verifyTurnstileToken(token, remoteIp) {
   if (!TURNSTILE_SECRET_KEY) {
-    return { ok: true, reason: "turnstile_not_configured", errorCodes: [] };
+    return {
+      ok: process.env.NODE_ENV !== "production",
+      reason: "turnstile_not_configured",
+      errorCodes: [],
+    };
   }
 
   const tokenStr = asTrimmedString(token);
@@ -575,10 +579,21 @@ export async function POST(request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const col = await getVisitorsCollection();
 
     const ipHeader = getClientIpFromRequest(request) || null;
     const uaHeader = request.headers.get("user-agent") || null;
+
+    const incomingUserAgent = body.ua || body.userAgent || uaHeader || "";
+    const incomingBot = detectBotFromPayload({
+      userAgent: incomingUserAgent,
+      meta: body.meta,
+      uaData: body.uaData,
+      deviceId: body.deviceId,
+      deviceFingerprint: body.deviceFingerprint,
+    });
+    if (incomingBot.isBot || !isLikelyHumanBrowserUA(incomingUserAgent)) {
+      return NextResponse.json({ ok: true, skipped: "non_human_or_automated_traffic" });
+    }
 
     if (!checkAndRecordVisitorRate(ipHeader)) {
       await logBlockedVisitorAttempt({ request, body, reason: "rate_limited", status: 429 });
@@ -586,35 +601,12 @@ export async function POST(request) {
     }
 
     const turnstile = await verifyTurnstileToken(body.turnstileToken, ipHeader);
-    const uaForTurnstileCheck = body.ua || body.userAgent || uaHeader || "";
-    const softModeAllowsBypass =
-      TURNSTILE_ENFORCEMENT_MODE !== "strict" &&
-      !detectBotFromPayload({ userAgent: uaForTurnstileCheck, meta: body?.meta }).isBot &&
-      isLikelyHumanBrowserUA(uaForTurnstileCheck);
-
-    let turnstileBypassed = false;
     if (!turnstile.ok) {
-      if (softModeAllowsBypass) {
-        turnstileBypassed = true;
-        await logVisitorSecurityEvent({
-          type: "visitor_turnstile_soft_bypass",
-          request,
-          body,
-          reason: turnstile.reason || "turnstile_failed",
-          status: 202,
-          details: {
-            errorCodes: Array.isArray(turnstile.errorCodes) ? turnstile.errorCodes : [],
-            action: turnstile.action || null,
-            hostname: turnstile.hostname || null,
-            enforcementMode: TURNSTILE_ENFORCEMENT_MODE,
-          },
-        });
-      } else {
-        await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
-        return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
-      }
+      await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
+      return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
     }
 
+    const col = await getVisitorsCollection();
     const payload = {
       ip: body.ip || ipHeader || null,
       locality: body.locality || null,
@@ -641,10 +633,11 @@ export async function POST(request) {
       meta: body.meta || null,
       antiBot: {
         turnstileVerified: turnstile.ok,
-        turnstileBypassed,
+        turnstileBypassed: false,
         turnstileReason: turnstile.reason,
         turnstileEnforcementMode: TURNSTILE_ENFORCEMENT_MODE,
       },
+      humanVerified: Boolean(turnstile.ok),
     };
 
     const serverDeviceFingerprint = buildDeviceFingerprint(payload);
@@ -743,10 +736,11 @@ export async function POST(request) {
           antiBot: {
             ...(recentSameDevice.antiBot && typeof recentSameDevice.antiBot === "object" ? recentSameDevice.antiBot : {}),
             turnstileVerified: turnstile.ok,
-            turnstileBypassed,
+            turnstileBypassed: false,
             turnstileReason: turnstile.reason,
             turnstileEnforcementMode: TURNSTILE_ENFORCEMENT_MODE,
           },
+          humanVerified: Boolean(turnstile.ok),
         };
 
         await col.updateOne(
@@ -867,7 +861,6 @@ export async function GET(request) {
         uniqueToday: 0,
         totalLast24h: 0,
         uniqueDevicesLast24h: 0,
-        blockedToday: 0,
         countsByLocation: [],
         countsByDevice: [],
         googleGeocodingEnabled: Boolean(process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY),
@@ -902,11 +895,17 @@ export async function GET(request) {
 
     // Legacy bot filtering: old rows may not have isBot yet, so also filter by UA signatures.
     // Keep this regex conservative (avoid matching normal browsers).
-    const botUASignature = /(headlesschrome|puppeteer|playwright|selenium|cypress|lighthouse|pagespeed|phantomjs|slimerjs|bingpreview|facebookexternalhit|telegrambot|discordbot|python-requests|aiohttp|curl|wget|httpclient|go-http-client|spider|crawler|bot|slurp)/i;
+    const botUASignature = /(headless\s*chrome|puppeteer|playwright|selenium|cypress|lighthouse|pagespeed|phantomjs|slimerjs|bingpreview|facebookexternalhit|telegrambot|discordbot|python-requests|aiohttp|curl|wget|httpclient|go-http-client|spider|crawler|bot|slurp)/i;
+    const humanBrowserUASignature = /(mozilla|chrome|safari|firefox|edg|opr)/i;
     const botFilter = includeBots
       ? {}
       : {
-          $and: [{ isBot: { $ne: true } }, { userAgent: { $not: botUASignature } }],
+          $and: [
+            { isBot: { $ne: true } },
+            { humanVerified: true },
+            { "meta.webdriver": { $ne: true } },
+            { userAgent: { $regex: humanBrowserUASignature, $not: botUASignature } },
+          ],
         };
 
     const excludedDeviceIds = Array.from(getExcludedDeviceIdsSet());
@@ -983,9 +982,11 @@ export async function GET(request) {
     }
 
     const looksLikeBot = (v) => {
+      if (v?.humanVerified !== true) return true;
       if (v?.isBot === true) return true;
       const ua = asTrimmedString(v?.userAgent).toLowerCase();
       if (botUASignature.test(ua)) return true;
+      if (!humanBrowserUASignature.test(ua)) return true;
       const meta = v?.meta && typeof v.meta === "object" ? v.meta : null;
       if (meta && meta.webdriver === true) return true;
       const detected = detectBotFromPayload({ userAgent: v?.userAgent, meta: v?.meta });
@@ -1013,10 +1014,6 @@ export async function GET(request) {
     const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
     const totalToday = await col
       .countDocuments({ ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } })
-      .catch(() => 0);
-
-    const blockedToday = await getVisitorSecurityEventsCollection()
-      .then((secCol) => secCol.countDocuments({ type: "visitor_blocked", createdAt: { $gte: startOfDay, $lte: endOfDay } }))
       .catch(() => 0);
 
     const startLast24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -1145,6 +1142,7 @@ export async function GET(request) {
             createdAt: 1,
             isBot: 1,
             botReason: 1,
+            humanVerified: 1,
           },
         })
         .sort({ createdAt: detailsSortOldest ? 1 : -1 })
@@ -1319,7 +1317,6 @@ export async function GET(request) {
       uniqueToday,
       totalLast24h,
       uniqueDevicesLast24h,
-      blockedToday,
       countsByLocation,
       countsByDevice,
       details,

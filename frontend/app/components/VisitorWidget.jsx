@@ -48,7 +48,6 @@ export default function VisitorWidget() {
   const [uniqueToday, setUniqueToday] = useState(0);
   const [totalLast24h, setTotalLast24h] = useState(0);
   const [uniqueDevicesLast24h, setUniqueDevicesLast24h] = useState(0);
-  const [blockedToday, setBlockedToday] = useState(0);
   const [groupLookup, setGroupLookup] = useState({});
   const [brandLookup, setBrandLookup] = useState({});
   const [secondsLeft, setSecondsLeft] = useState(60);
@@ -281,7 +280,6 @@ export default function VisitorWidget() {
         setUniqueToday(Number(data.uniqueToday || 0));
         setTotalLast24h(Number(data.totalLast24h || 0));
         setUniqueDevicesLast24h(Number(data.uniqueDevicesLast24h || 0));
-        setBlockedToday(Number(data.blockedToday || 0));
         // Build group and brand lookups from server-provided aggregation when available
         try {
           const locations = data.countsByLocation || [];
@@ -793,7 +791,7 @@ export default function VisitorWidget() {
         </div>
       )}
       <div style={{ fontSize: 11, color: '#425871', marginBottom: 10, lineHeight: 1.45, background: '#f4f8fd', border: '1px solid #dbe6f4', borderRadius: 10, padding: '8px 9px' }}>
-        {totalRecent} total • {uniqueCount} shown • Last 24h: {totalLast24h} total, {uniqueDevicesLast24h} devices • Blocked today: {blockedToday}
+        {totalRecent} verified visits • {uniqueCount} shown • Last 24h: {uniqueDevicesLast24h} unique verified visitors
       </div>
       {/* groupLookup populated from raw recent visitors via separate fetch */}
 
