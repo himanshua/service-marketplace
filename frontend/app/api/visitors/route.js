@@ -8,7 +8,7 @@ const GOOGLE_GEOCODING_API_KEY =
   process.env.GOOGLE_GEOCODING_API_KEY || process.env.GOOGLE_MAPS_API_KEY || null;
 const TURNSTILE_SECRET_KEY =
   process.env.TURNSTILE_SECRET_KEY || process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || "";
-const TURNSTILE_ENFORCEMENT_MODE = "strict";
+const TURNSTILE_ENFORCEMENT_MODE = String(process.env.VISITOR_TURNSTILE_ENFORCEMENT || "soft").toLowerCase();
 
 const VISITOR_POST_WINDOW_MS = 60 * 1000;
 const VISITOR_POST_LIMIT_PER_IP = 90;
@@ -601,9 +601,24 @@ export async function POST(request) {
     }
 
     const turnstile = await verifyTurnstileToken(body.turnstileToken, ipHeader);
+    const softModeAllowsMissingToken =
+      TURNSTILE_ENFORCEMENT_MODE !== "strict" &&
+      turnstile.reason === "missing_turnstile_token" &&
+      !incomingBot.isBot &&
+      isLikelyHumanBrowserUA(incomingUserAgent) &&
+      asTrimmedString(body.deviceId).length >= 16 &&
+      Boolean(asTrimmedString(body.platform)) &&
+      Boolean(asTrimmedString(body.timezone)) &&
+      Array.isArray(body.languages) &&
+      body.languages.length > 0 &&
+      Boolean(asTrimmedString(body.screenSize)) &&
+      body?.meta?.webdriver !== true;
+    const turnstileBypassed = !turnstile.ok && softModeAllowsMissingToken;
     if (!turnstile.ok) {
-      await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
-      return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
+      if (!turnstileBypassed) {
+        await logBlockedVisitorAttempt({ request, body, reason: turnstile.reason || "turnstile_failed", status: 403 });
+        return NextResponse.json({ ok: false, error: "turnstile_failed" }, { status: 403 });
+      }
     }
 
     const col = await getVisitorsCollection();
@@ -633,11 +648,12 @@ export async function POST(request) {
       meta: body.meta || null,
       antiBot: {
         turnstileVerified: turnstile.ok,
-        turnstileBypassed: false,
+        turnstileBypassed,
         turnstileReason: turnstile.reason,
         turnstileEnforcementMode: TURNSTILE_ENFORCEMENT_MODE,
       },
       humanVerified: Boolean(turnstile.ok),
+      humanQualified: Boolean(turnstile.ok || turnstileBypassed),
     };
 
     const serverDeviceFingerprint = buildDeviceFingerprint(payload);
@@ -736,11 +752,12 @@ export async function POST(request) {
           antiBot: {
             ...(recentSameDevice.antiBot && typeof recentSameDevice.antiBot === "object" ? recentSameDevice.antiBot : {}),
             turnstileVerified: turnstile.ok,
-            turnstileBypassed: false,
+            turnstileBypassed,
             turnstileReason: turnstile.reason,
             turnstileEnforcementMode: TURNSTILE_ENFORCEMENT_MODE,
           },
           humanVerified: Boolean(turnstile.ok),
+          humanQualified: Boolean(turnstile.ok || turnstileBypassed),
         };
 
         await col.updateOne(
@@ -902,9 +919,8 @@ export async function GET(request) {
       : {
           $and: [
             { isBot: { $ne: true } },
-            // Keep legacy browser visits that predate the humanVerified field;
-            // the UA and webdriver filters below still screen those records.
-            { $or: [{ humanVerified: true }, { humanVerified: { $exists: false } }] },
+            // Keep bot-screened legacy visits and qualified browser fallback visits.
+            { $or: [{ humanQualified: true }, { humanQualified: { $exists: false } }] },
             { "meta.webdriver": { $ne: true } },
             { userAgent: { $regex: humanBrowserUASignature, $not: botUASignature } },
           ],
@@ -984,7 +1000,7 @@ export async function GET(request) {
     }
 
     const looksLikeBot = (v) => {
-      if (v?.humanVerified === false) return true;
+      if (v?.humanQualified === false) return true;
       if (v?.isBot === true) return true;
       const ua = asTrimmedString(v?.userAgent).toLowerCase();
       if (botUASignature.test(ua)) return true;
@@ -1145,6 +1161,7 @@ export async function GET(request) {
             isBot: 1,
             botReason: 1,
             humanVerified: 1,
+            humanQualified: 1,
           },
         })
         .sort({ createdAt: detailsSortOldest ? 1 : -1 })
