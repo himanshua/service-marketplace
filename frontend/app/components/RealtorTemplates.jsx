@@ -1,3 +1,5 @@
+import { RowShareMenu } from "./RowShareMenu";
+
 const PAYPAL_CHECKOUT_URL = "https://www.paypal.com/ncp/payment/PLB-XCWP8MBR57QT?at_code=CANVA_STP_PLB";
 
 const benefits = [
@@ -9,7 +11,13 @@ const benefits = [
 export default function RealtorTemplates() {
   return (
     <main className="at-landing-shell realtor-templates-page">
-      <section className="at-landing-banner realtor-templates-hero">
+      <section className="at-landing-banner realtor-templates-hero" style={{ position: "relative" }}>
+        <RowShareMenu
+          url="https://aheadterra.com/realtor-templates"
+          title="5 Premium Real Estate Canva Templates"
+          description="Editable Canva templates for Just Listed, Sold, and Open House posts. Get instant access for $9."
+          image="/images/promo-poster.jpg"
+        />
         <p className="at-landing-banner-kicker">Real Estate Canva Templates</p>
         <h1 className="at-landing-banner-title">Stop Wasting Hours on Design.</h1>
         <p className="at-landing-banner-text">
