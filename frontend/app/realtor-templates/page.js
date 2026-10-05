@@ -2,7 +2,7 @@ import RealtorTemplates from "../components/RealtorTemplates";
 
 const SITE_URL = "https://aheadterra.com";
 const PAGE_URL = `${SITE_URL}/realtor-templates`;
-const POSTER_URL = `${SITE_URL}/promo-poster.jpg`;
+const POSTER_URL = `${SITE_URL}/images/promo-poster.jpg`;
 const pageTitle = "Real Estate Canva Templates for Realtors | 5 Templates for $9";
 const pageDescription =
   "Save design time with 5 premium, editable real estate Canva templates for Just Listed, Sold, and Open House posts. Works with free Canva; instant access for $9.";

@@ -74,16 +74,6 @@ const nextConfig = {
       },
     ];
   },
-  async rewrites() {
-    return {
-      beforeFiles: [
-        {
-          source: '/promo-poster.jpg',
-          destination: '/images/promo-poster.jpg',
-        },
-      ],
-    };
-  },
 };
 
 module.exports = nextConfig;

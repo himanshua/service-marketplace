@@ -19,7 +19,7 @@ export default function RealtorTemplates() {
 
       <section className="realtor-templates-content" aria-label="Real estate Canva template offer">
         <div className="realtor-templates-image-card">
-          <img src="/promo-poster.jpg" alt="5 Premium Real Estate Templates" />
+          <img src="/images/promo-poster.jpg" alt="5 Premium Real Estate Templates" />
         </div>
 
         <div className="realtor-templates-offer-card">
