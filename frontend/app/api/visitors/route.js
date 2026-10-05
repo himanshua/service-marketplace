@@ -1061,7 +1061,33 @@ export async function GET(request) {
       return Array.isArray(arr) ? arr.filter((v) => !looksLikeBot(v)) : [];
     };
 
-    const recentAll = await col.find(baseFilterMongo).sort({ createdAt: -1 }).limit(500).toArray();
+    const VISITOR_METRIC_SCAN_LIMIT = 10000;
+    const countUniqueVisitorIdentities = (rows) => {
+      const ids = new Set();
+      for (const row of filterBotsIfNeeded(rows)) {
+        const fingerprint = asTrimmedString(row?.deviceFingerprint).toLowerCase();
+        if (fingerprint) {
+          ids.add(`fp:${fingerprint}`);
+          continue;
+        }
+
+        const normalizedId = normalizeDeviceId(row?.deviceId);
+        if (normalizedId) {
+          ids.add(`id:${normalizedId}`);
+          continue;
+        }
+
+        const ip = asTrimmedString(row?.ip).toLowerCase();
+        const ua = asTrimmedString(row?.userAgent).toLowerCase();
+        const platform = asTrimmedString(row?.platform).toLowerCase();
+        const timezone = asTrimmedString(row?.timezone).toLowerCase();
+        const fallback = `${ip}|${ua}|${platform}|${timezone}`;
+        if (fallback !== "|||") ids.add(`fp:${fallback}`);
+      }
+      return ids.size;
+    };
+
+    const recentAll = await col.find(baseFilterMongo).sort({ createdAt: -1 }).limit(VISITOR_METRIC_SCAN_LIMIT).toArray();
     const recent = filterBotsIfNeeded(recentAll);
 
     let rawRecent = null;
@@ -1070,64 +1096,27 @@ export async function GET(request) {
       rawRecent = filterBotsIfNeeded(rawAll);
     }
 
-    const totalRecent = await col.countDocuments(baseFilterMongo).catch(() => 0);
+    const totalRecent = recent.length;
 
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
     const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    const totalToday = await col
-      .countDocuments({ ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } })
-      .catch(() => 0);
+    const todayRows = await col
+      .find({ ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } })
+      .sort({ createdAt: -1 })
+      .limit(VISITOR_METRIC_SCAN_LIMIT)
+      .toArray();
+    const totalToday = filterBotsIfNeeded(todayRows).length;
 
     const startLast24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    const totalLast24h = await col
-      .countDocuments({ ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now } })
-      .catch(() => 0);
-
-    const uniqueDevicesLast24h = await col
-      .find(
-        { ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now } },
-        {
-          projection: {
-            deviceId: 1,
-            deviceFingerprint: 1,
-            ip: 1,
-            userAgent: 1,
-            platform: 1,
-            timezone: 1,
-          },
-        }
-      )
+    const last24HourRows = await col
+      .find({ ...baseFilterMongo, createdAt: { $gte: startLast24h, $lte: now } })
       .sort({ createdAt: -1 })
-      .limit(5000)
-      .toArray()
-      .then((rows) => {
-        const ids = new Set();
-        for (const row of Array.isArray(rows) ? rows : []) {
-          const fingerprint = asTrimmedString(row?.deviceFingerprint).toLowerCase();
-          if (fingerprint) {
-            ids.add(`fp:${fingerprint}`);
-            continue;
-          }
-
-          const normalizedId = normalizeDeviceId(row?.deviceId);
-          if (normalizedId) {
-            ids.add(`id:${normalizedId}`);
-            continue;
-          }
-
-          // Fallback identity for restrictive environments where storage-based
-          // deviceId can be unavailable/churn: stable browser fingerprint bucket.
-          const ip = asTrimmedString(row?.ip).toLowerCase();
-          const ua = asTrimmedString(row?.userAgent).toLowerCase();
-          const platform = asTrimmedString(row?.platform).toLowerCase();
-          const timezone = asTrimmedString(row?.timezone).toLowerCase();
-          const fallback = `${ip}|${ua}|${platform}|${timezone}`;
-          if (fallback !== "|||") ids.add(`fp:${fallback}`);
-        }
-        return ids.size;
-      })
-      .catch(() => 0);
+      .limit(VISITOR_METRIC_SCAN_LIMIT)
+      .toArray();
+    const screenedLast24HourRows = filterBotsIfNeeded(last24HourRows);
+    const totalLast24h = screenedLast24HourRows.length;
+    const uniqueDevicesLast24h = countUniqueVisitorIdentities(screenedLast24HourRows);
 
     // Location counts (based on the recent window)
     const locationMap = new Map();
@@ -1329,48 +1318,7 @@ export async function GET(request) {
     }
 
     // Unique today based on device identity, closer to analytics visitor semantics.
-    const uniqueToday = await col
-      .find(
-        { ...baseFilterMongo, createdAt: { $gte: startOfDay, $lte: endOfDay } },
-        {
-          projection: {
-            deviceId: 1,
-            deviceFingerprint: 1,
-            ip: 1,
-            userAgent: 1,
-            platform: 1,
-            timezone: 1,
-          },
-        }
-      )
-      .sort({ createdAt: -1 })
-      .limit(5000)
-      .toArray()
-      .then((rows) => {
-        const ids = new Set();
-        for (const row of Array.isArray(rows) ? rows : []) {
-          const fingerprint = asTrimmedString(row?.deviceFingerprint).toLowerCase();
-          if (fingerprint) {
-            ids.add(`fp:${fingerprint}`);
-            continue;
-          }
-
-          const normalizedId = normalizeDeviceId(row?.deviceId);
-          if (normalizedId) {
-            ids.add(`id:${normalizedId}`);
-            continue;
-          }
-
-          const ip = asTrimmedString(row?.ip).toLowerCase();
-          const ua = asTrimmedString(row?.userAgent).toLowerCase();
-          const platform = asTrimmedString(row?.platform).toLowerCase();
-          const timezone = asTrimmedString(row?.timezone).toLowerCase();
-          const fallback = `${ip}|${ua}|${platform}|${timezone}`;
-          if (fallback !== "|||") ids.add(`fp:${fallback}`);
-        }
-        return ids.size;
-      })
-      .catch(() => 0);
+    const uniqueToday = countUniqueVisitorIdentities(todayRows);
 
     const response = {
       visitors: rawRecent || unique,
