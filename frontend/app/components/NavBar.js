@@ -21,6 +21,7 @@ export default function NavBar() {
       items: [
         { label: "Astro Home", href: "https://astro.aheadterra.com/" },
         { label: "Astrobhai", href: "/astrobhai" },
+        { label: "Himanshu Fiverr Seller Astrologer", href: "/himanshu-fiverr-seller-astrologer" },
         { label: "Pick a Card Tarot", href: "/tarot" },
         { label: "Your 2026 Focus", href: "/planetpulse" },
         { label: "How to Order", href: "/how-to-order" },

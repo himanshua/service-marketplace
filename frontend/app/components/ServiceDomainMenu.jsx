@@ -21,6 +21,7 @@ const SERVICE_DOMAINS = [
     children: [
       { label: "Astro Home", href: "https://astro.aheadterra.com/" },
       { label: "Astrobhai", href: "https://astro.aheadterra.com/astrobhai" },
+      { label: "Himanshu Fiverr Seller Astrologer", href: "https://aheadterra.com/himanshu-fiverr-seller-astrologer" },
       { label: "Pick a Card Tarot", href: "https://astro.aheadterra.com/tarot" },
       { label: "Your 2026 Focus", href: "https://astro.aheadterra.com/planetpulse" },
       { label: "How to Order", href: "https://astro.aheadterra.com/how-to-order" },
