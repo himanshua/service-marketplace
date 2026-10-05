@@ -1,3 +1,5 @@
+import { RowShareMenu } from "../components/RowShareMenu";
+
 const SITE_URL = "https://aheadterra.com";
 const PAGE_URL = `${SITE_URL}/himanshu-fiverr-seller-astrologer`;
 const FIVERR_PROFILE_URL = "https://www.fiverr.com/himanshutiwari/";
@@ -306,7 +308,13 @@ export default function HimanshuFiverrAstrologerPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd) }}
       />
       <main className="at-landing-shell himanshu-fiverr-page">
-        <section className="at-landing-banner himanshu-fiverr-hero">
+        <section className="at-landing-banner himanshu-fiverr-hero" style={{ position: "relative" }}>
+          <RowShareMenu
+            url={PAGE_URL}
+            title="Himanshu Tiwari Fiverr Profile: 19 Astrology, Tarot & Web Gigs"
+            description="Explore Himanshu Tiwari's Fiverr services in astrology, tarot, numerology, psychic readings, and web development."
+            image={FIVERR_PROFILE_IMAGE}
+          />
           <p className="at-landing-banner-kicker">Fiverr Seller · 19 Services</p>
           <h1 className="at-landing-banner-title">Himanshu Tiwari — Fiverr Astrologer & Seller</h1>
           <p className="at-landing-banner-text">

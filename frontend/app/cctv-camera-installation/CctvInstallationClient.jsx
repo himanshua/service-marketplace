@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RowShareMenu } from "../components/RowShareMenu";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 const USD_TO_LOCAL_FALLBACK = { USD: 1, INR: 95, EUR: 0.92, GBP: 0.78, CAD: 1.37, AUD: 1.53, SGD: 1.35, AED: 3.67 };
@@ -109,7 +110,13 @@ export default function CctvInstallationClient() {
 
   return (
     <main className="at-landing-shell cctv-service-page">
-      <section className="at-landing-banner cctv-service-hero">
+      <section className="at-landing-banner cctv-service-hero" style={{ position: "relative" }}>
+        <RowShareMenu
+          url="https://aheadterra.com/cctv-camera-installation"
+          title="CCTV Camera Installation with Six-Month Recording"
+          description="Request full CCTV camera installation with six-month recording. $30 package; submit your site address for a coverage review."
+          image="/images/Ramdarbar7.jpg"
+        />
         <p className="at-landing-banner-kicker">CCTV Camera Installation</p>
         <h1 className="at-landing-banner-title">CCTV installation with six-month recording</h1>
         <p className="at-landing-banner-text">Request a full camera installation package for <strong>$30</strong>. Share your installation address and camera needs; we’ll confirm site coverage, compatible equipment, and six-month recording setup.</p>

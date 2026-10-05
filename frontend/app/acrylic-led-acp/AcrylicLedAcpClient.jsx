@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { RowShareMenu } from "../components/RowShareMenu";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
@@ -137,7 +138,13 @@ export default function AcrylicLedAcpClient() {
 
   return (
     <main className="at-landing-shell acrylic-store-page">
-      <section className="at-landing-banner acrylic-store-hero">
+      <section className="at-landing-banner acrylic-store-hero" style={{ position: "relative" }}>
+        <RowShareMenu
+          url="https://aheadterra.com/acrylic-led-acp"
+          title="Custom Acrylic LED Photo Frames, Sign Holders & ACP Displays"
+          description="Custom acrylic photo frames, LED boards, sign holders, cutting, bending, and ACP tabletop work."
+          image="/images/Ramdarbar3.jpg"
+        />
         <p className="at-landing-banner-kicker">Custom Acrylic · LED · ACP</p>
         <h1 className="at-landing-banner-title">Acrylic LED photo frames, devotional showpieces, sign holders & ACP displays</h1>
         <p className="at-landing-banner-text">
