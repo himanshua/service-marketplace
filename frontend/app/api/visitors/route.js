@@ -902,7 +902,9 @@ export async function GET(request) {
       : {
           $and: [
             { isBot: { $ne: true } },
-            { humanVerified: true },
+            // Keep legacy browser visits that predate the humanVerified field;
+            // the UA and webdriver filters below still screen those records.
+            { $or: [{ humanVerified: true }, { humanVerified: { $exists: false } }] },
             { "meta.webdriver": { $ne: true } },
             { userAgent: { $regex: humanBrowserUASignature, $not: botUASignature } },
           ],
@@ -982,7 +984,7 @@ export async function GET(request) {
     }
 
     const looksLikeBot = (v) => {
-      if (v?.humanVerified !== true) return true;
+      if (v?.humanVerified === false) return true;
       if (v?.isBot === true) return true;
       const ua = asTrimmedString(v?.userAgent).toLowerCase();
       if (botUASignature.test(ua)) return true;

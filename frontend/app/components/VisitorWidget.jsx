@@ -791,7 +791,7 @@ export default function VisitorWidget() {
         </div>
       )}
       <div style={{ fontSize: 11, color: '#425871', marginBottom: 10, lineHeight: 1.45, background: '#f4f8fd', border: '1px solid #dbe6f4', borderRadius: 10, padding: '8px 9px' }}>
-        {totalRecent} verified visits • {uniqueCount} shown • Last 24h: {uniqueDevicesLast24h} unique verified visitors
+        {totalRecent} human-screened visits • {uniqueCount} shown • Last 24h: {uniqueDevicesLast24h} unique visitors
       </div>
       {/* groupLookup populated from raw recent visitors via separate fetch */}
 
