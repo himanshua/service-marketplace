@@ -1,0 +1,52 @@
+const PAYPAL_CHECKOUT_URL = "https://www.paypal.com/ncp/payment/PLB-XCWP8MBR";
+
+const benefits = [
+  "5 High-Converting Master Templates",
+  "100% Editable in Free Canva",
+  "Instant Access",
+];
+
+export default function RealtorTemplates() {
+  return (
+    <main className="at-landing-shell realtor-templates-page">
+      <section className="at-landing-banner realtor-templates-hero">
+        <p className="at-landing-banner-kicker">Real Estate Canva Templates</p>
+        <h1 className="at-landing-banner-title">Stop Wasting Hours on Design.</h1>
+        <p className="at-landing-banner-text">
+          Get Premium Real Estate Canva Templates for Just Listed, Sold, and Open House.
+        </p>
+      </section>
+
+      <section className="realtor-templates-content" aria-label="Real estate Canva template offer">
+        <div className="realtor-templates-image-card">
+          <img src="/promo-poster.jpg" alt="5 Premium Real Estate Templates" />
+        </div>
+
+        <div className="realtor-templates-offer-card">
+          <p className="realtor-templates-eyebrow">A simple design toolkit for busy realtors</p>
+          <h2>Beautiful listing graphics, ready when you are.</h2>
+          <ul className="realtor-templates-benefits">
+            {benefits.map((benefit) => (
+              <li key={benefit}>
+                <span aria-hidden="true">✅</span>
+                <span>{benefit}</span>
+              </li>
+            ))}
+          </ul>
+
+          <a
+            className="at-cta-btn at-cta-primary realtor-templates-cta"
+            href={PAYPAL_CHECKOUT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Get Instant Access - Just $9
+          </a>
+          <p className="realtor-templates-trust">
+            🔒 Secure checkout via PayPal. Instant template link after payment.
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}

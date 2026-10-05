@@ -102,6 +102,7 @@ const ROUTE_IMAGE_MAP = {
   "/how-to-order": ["/images/reading.jpg"],
   "/web-development": ["/images/Himanshu-Tiwari1.jpg"],
   "/real-estate": ["/images/realestate1.JPG"],
+  "/realtor-templates": ["/promo-poster.jpg"],
   "/tax-consultant": ["/images/tax1.JPG"],
   "/printing-services": ["/images/Terra2.png"],
   "/print": ["/images/terraprintstudio1-social.jpg"],

@@ -785,3 +785,133 @@ html, body {
     font-size: 13px;
   }
 }
+
+.realtor-templates-page {
+  margin: 18px auto;
+}
+
+.realtor-templates-hero {
+  padding: clamp(20px, 4vw, 40px);
+}
+
+.realtor-templates-hero .at-landing-banner-title {
+  max-width: 18ch;
+  font-size: clamp(34px, 6vw, 64px);
+  letter-spacing: -0.04em;
+}
+
+.realtor-templates-hero .at-landing-banner-text {
+  max-width: 58ch;
+  font-size: clamp(16px, 2vw, 19px);
+}
+
+.realtor-templates-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 28px);
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid rgba(30, 58, 138, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1);
+}
+
+.realtor-templates-image-card {
+  display: grid;
+  min-height: 280px;
+  place-items: center;
+  overflow: hidden;
+  padding: clamp(10px, 2vw, 20px);
+  border: 1px solid #dbeafe;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #eff6ff, #fff7ed 58%, #f5f3ff);
+}
+
+.realtor-templates-image-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 620px;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+}
+
+.realtor-templates-offer-card {
+  padding: clamp(8px, 2vw, 22px);
+}
+
+.realtor-templates-eyebrow {
+  margin: 0 0 8px;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.realtor-templates-offer-card h2 {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.realtor-templates-benefits {
+  display: grid;
+  gap: 14px;
+  margin: 22px 0;
+  padding: 0;
+  color: #1f2a44;
+  font-size: clamp(15px, 1.6vw, 17px);
+  font-weight: 750;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.realtor-templates-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.realtor-templates-cta {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: clamp(16px, 2vw, 19px);
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+}
+
+.realtor-templates-trust {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .realtor-templates-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .realtor-templates-image-card {
+    min-height: 0;
+  }
+
+  .realtor-templates-image-card img {
+    max-height: 520px;
+  }
+
+  .realtor-templates-offer-card {
+    padding: 8px 4px 4px;
+  }
+}
