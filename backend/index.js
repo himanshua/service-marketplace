@@ -25,6 +25,7 @@ import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
 import morgan from "morgan";
 import rateLimit from "express-rate-limit";
+import { requireTurnstile } from "./middleware/requireTurnstile.js";
 dotenv.config();
 
 const app = express();
@@ -36,6 +37,21 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json());
+const turnstileProtectedPostPaths = [
+  /^\/api\/(?:enquiries|enquiry)\/?$/,
+  /^\/api\/feedback\/request\/?$/,
+  /^\/api\/paypal-consultation\/?$/,
+  /^\/api\/(?:print-orders|cctv-installation)\/?$/,
+  /^\/api\/auth\/(?:signup|google-login)\/?$/,
+  /^\/api\/tarot\/session\/?$/,
+  /^\/api\/d1-moon-comment(?:\/[^/]+\/replies)?\/?$/,
+];
+app.use((req, res, next) => {
+  if (req.method === "POST" && turnstileProtectedPostPaths.some((pattern) => pattern.test(req.path))) {
+    return requireTurnstile(req, res, next);
+  }
+  next();
+});
 app.use(morgan("dev"));
 app.set('trust proxy', 1);
 
