@@ -28,6 +28,13 @@ import rateLimit from "express-rate-limit";
 dotenv.config();
 
 const app = express();
+const blockedScraperUserAgent = /(?:ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|bytespider|gptbot|claudebot|ccbot|amazonbot|meta-externalagent|yandexadditional|dataforseobot)/i;
+app.use((req, res, next) => {
+  if (blockedScraperUserAgent.test(req.get("user-agent") || "")) {
+    return res.status(403).json({ message: "Automated scraping is not allowed." });
+  }
+  next();
+});
 app.use(express.json());
 app.use(morgan("dev"));
 app.set('trust proxy', 1);

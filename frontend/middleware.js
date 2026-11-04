@@ -52,6 +52,10 @@ const ASTRO_15_ALIASES = new Set([
 ]);
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
+// Block common command-line automation clients and known content-scraping crawlers.
+// Major search engines are intentionally not included so they remain crawlable.
+const BLOCKED_AUTOMATION_UA = /(?:headlesschrome|puppeteer|playwright|selenium|cypress|phantomjs|scrapy|python-requests|python-urllib|aiohttp|curl\/|wget\/|go-http-client|libwww-perl|mechanize)/i;
+const BLOCKED_SCRAPER_UA = /(?:ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|bytespider|gptbot|claudebot|ccbot|amazonbot|meta-externalagent|yandexadditional|dataforseobot)/i;
 const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-services"]);
 const BPHS_CANONICAL_PATH = "/bphs-chapter1";
 const LEGACY_BPHS_SLUG_PATH = "/bphs-vedic-marriage-prediction";
@@ -161,6 +165,14 @@ function buildSubdomainRedirect(request, pathPrefix, subdomain) {
 }
 
 export function middleware(request) {
+  const userAgent = request.headers.get("user-agent") || "";
+  if (BLOCKED_AUTOMATION_UA.test(userAgent) || BLOCKED_SCRAPER_UA.test(userAgent)) {
+    return new Response("Automated access is not allowed.", {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
   const host = getHostWithoutPort(request);
   const pathname = request.nextUrl.pathname;
   const decodedPathname = (() => {
@@ -290,5 +302,5 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
 };

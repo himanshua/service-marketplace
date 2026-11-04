@@ -40,6 +40,10 @@ export default function robots() {
         allow: "/",
         disallow: ["/admin", "/pay", "/api", "/createpage", "/services/create"],
       },
+      ...["AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "BLEXBot", "Bytespider", "GPTBot", "ClaudeBot", "CCBot", "Amazonbot", "meta-externalagent", "YandexAdditional", "DataForSeoBot"].map((userAgent) => ({
+        userAgent,
+        disallow: "/",
+      })),
     ],
     sitemap: `${origin}/sitemap.xml`,
     host: origin,
