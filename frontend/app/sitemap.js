@@ -46,6 +46,7 @@ const CANONICAL_ROUTE_URLS = {
 
 const STATIC_ROUTES = [
   "/",
+  "/diwali-backlit-acrylic",
   "/cctv-camera-installation",
   "/acrylic-led-acp",
   "/16-7th-house-marriage-vedic-astrology",
@@ -93,6 +94,7 @@ const DEFAULT_IMAGE = "/images/himanshu-tiwari-og.jpg";
 
 const ROUTE_IMAGE_MAP = {
   "/": ["/images/Himanshu-Tiwari1.jpg"],
+  "/diwali-backlit-acrylic": ["/images/diwali.jpg"],
   "/astrobhai": ["/images/astrobhai.JPG"],
   "/tarot": ["/images/reading.jpg"],
   "/marriage-prediction-by-date-of-birth": ["/images/reading.jpg"],
@@ -293,7 +295,7 @@ export default function sitemap() {
 
   const staticEntries = STATIC_ROUTES.map((route) =>
     buildEntry(route, canonicalOrigin, {
-      priority: route === "/" ? 1.0 : route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? 0.8 : 0.6,
+      priority: route === "/" ? 1.0 : route === "/diwali-backlit-acrylic" || route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? 0.8 : 0.6,
       changeFrequency: route === "/" || route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? "daily" : "weekly",
       lastModified: getRouteLastModified(route, now),
     })
