@@ -148,6 +148,64 @@
   line-height: 1.55;
 }
 
+.gallery {
+  margin-top: 24px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid #f0dfcc;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 38px rgba(91, 48, 23, 0.07);
+}
+
+.galleryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.galleryCard {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #eed9c1;
+  border-radius: 17px;
+  background: #fffaf3;
+  box-shadow: 0 8px 22px rgba(91, 48, 23, 0.08);
+}
+
+.galleryCard a {
+  display: block;
+  overflow: hidden;
+  background: #2b1d16;
+}
+
+.galleryCard img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2400 / 1792;
+  object-fit: cover;
+  transition: transform 220ms ease;
+}
+
+.galleryCard a:hover img {
+  transform: scale(1.025);
+}
+
+.galleryCard a:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: -3px;
+}
+
+.galleryCard figcaption {
+  padding: 12px 14px 14px;
+  color: #62483b;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
 .intro,
 .serviceArea,
 .faq,
@@ -339,6 +397,10 @@
     grid-template-columns: 1fr;
   }
 
+  .galleryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .featureCard {
     min-height: 0;
   }
@@ -393,5 +455,16 @@
 
   .faqGrid {
     grid-template-columns: 1fr;
+  }
+
+  .gallery {
+    margin-top: 15px;
+    padding: 21px 17px;
+    border-radius: 18px;
+  }
+
+  .galleryGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 }

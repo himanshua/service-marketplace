@@ -1,8 +1,26 @@
 import styles from "./page.module.css";
+import Image from "next/image";
 
 const SITE_URL = "https://aheadterra.com";
 const PAGE_URL = `${SITE_URL}/diwali-backlit-acrylic`;
 const IMAGE_URL = `${SITE_URL}/images/diwali.jpg`;
+const GALLERY_IMAGES = [
+  {
+    src: "/images/diwali1.png",
+    alt: "Round blue LED backlit acrylic Akhand Jyoti themed photo display example from Terra Enterprises, Lucknow",
+    caption: "Akhand Jyoti-inspired circular photo display",
+  },
+  {
+    src: "/images/diwali2.png",
+    alt: "LED backlit acrylic Ganesha photo frame with warm illuminated border, a Diwali display example",
+    caption: "Warm-lit Ganesha acrylic photo frame",
+  },
+  {
+    src: "/images/diwali3.png",
+    alt: "Multiple illuminated acrylic devotional photo displays with Ganesha artwork",
+    caption: "A selection of devotional backlit photo displays",
+  },
+];
 const PAGE_TITLE = "Backlit Photo Frames in Lucknow | Terra Enterprises";
 const PAGE_DESCRIPTION =
   "Custom LED backlit acrylic photo frames in Lucknow from Terra Enterprises. Explore devotional and Diwali photo displays; send your image, size and location for a quote. Delivery is confirmed per order.";
@@ -35,7 +53,10 @@ export const metadata = {
     siteName: "AheadTerra",
     type: "website",
     locale: "en_IN",
-    images: [{ url: IMAGE_URL, width: 1600, height: 1200, alt: "Illuminated acrylic Lakshmi and Ganesha devotional display examples" }],
+    images: [
+      { url: IMAGE_URL, width: 1600, height: 1200, alt: "Illuminated acrylic Lakshmi and Ganesha devotional display examples" },
+      ...GALLERY_IMAGES.map(({ src, alt }) => ({ url: `${SITE_URL}${src}`, alt })),
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -67,6 +88,13 @@ const structuredData = {
       caption: "Backlit acrylic devotional photo displays featuring Lakshmi and Ganesha, offered as custom photo-display examples by Terra Enterprises in Lucknow",
       representativeOfPage: true,
     },
+    ...GALLERY_IMAGES.map((image, index) => ({
+      "@type": "ImageObject",
+      "@id": `${PAGE_URL}#gallery-image-${index + 1}`,
+      contentUrl: `${SITE_URL}${image.src}`,
+      url: `${SITE_URL}${image.src}`,
+      caption: image.caption,
+    })),
     {
       "@type": "Service",
       "@id": `${PAGE_URL}#service`,
@@ -174,6 +202,32 @@ export default function DiwaliBacklitAcrylicPage() {
             <img src="/images/diwali.jpg" alt="Two LED backlit acrylic photo frames displaying devotional Lakshmi and Ganesha artwork by Terra Enterprises, Lucknow" width="1600" height="1200" fetchPriority="high" />
             <figcaption>Backlit acrylic photo display examples featuring Lakshmi and Ganesha artwork. Ask Terra Enterprises about adapting your own suitable photo or devotional image.</figcaption>
           </figure>
+        </section>
+
+        <section className={styles.gallery} aria-labelledby="diwali-gallery-heading">
+          <div className={styles.sectionHeading}>
+            <p className={styles.eyebrow}>More photo examples</p>
+            <h2 id="diwali-gallery-heading">Backlit acrylic photo frames by Terra Enterprises</h2>
+            <p>Browse additional LED devotional and festive display examples. Ask us about photo suitability, size, lighting, pricing and delivery for your location.</p>
+          </div>
+          <div className={styles.galleryGrid}>
+            {GALLERY_IMAGES.map((image) => (
+              <figure className={styles.galleryCard} key={image.src}>
+                <a href={image.src} target="_blank" rel="noopener noreferrer" aria-label={`Open full-size image: ${image.caption}`}>
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    width={2400}
+                    height={1792}
+                    sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw"
+                    quality={82}
+                    loading="lazy"
+                  />
+                </a>
+                <figcaption>{image.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
         </section>
 
         <section className={styles.intro}>

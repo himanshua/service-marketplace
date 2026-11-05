@@ -94,7 +94,7 @@ const DEFAULT_IMAGE = "/images/himanshu-tiwari-og.jpg";
 
 const ROUTE_IMAGE_MAP = {
   "/": ["/images/Himanshu-Tiwari1.jpg"],
-  "/diwali-backlit-acrylic": ["/images/diwali.jpg"],
+  "/diwali-backlit-acrylic": ["/images/diwali.jpg", "/images/diwali1.png", "/images/diwali2.png", "/images/diwali3.png"],
   "/astrobhai": ["/images/astrobhai.JPG"],
   "/tarot": ["/images/reading.jpg"],
   "/marriage-prediction-by-date-of-birth": ["/images/reading.jpg"],
