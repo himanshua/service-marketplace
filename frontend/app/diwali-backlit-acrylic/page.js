@@ -3,9 +3,9 @@ import styles from "./page.module.css";
 const SITE_URL = "https://aheadterra.com";
 const PAGE_URL = `${SITE_URL}/diwali-backlit-acrylic`;
 const IMAGE_URL = `${SITE_URL}/images/diwali.jpg`;
-const PAGE_TITLE = "Diwali Backlit Acrylic Rangoli & Akhand Jyoti Decor | AheadTerra";
+const PAGE_TITLE = "Diwali Backlit Acrylic Decor: Rangoli & Akhand Jyoti | AheadTerra";
 const PAGE_DESCRIPTION =
-  "Explore custom backlit LED acrylic Diwali decor and ask about rangoli-inspired and Akhand Jyoti designs. Enquiries welcome from Lucknow, Delhi NCR, across India, the USA and worldwide; design, quote and delivery are confirmed individually.";
+  "Custom backlit LED acrylic Diwali decor and devotional displays. Ask about rangoli or Akhand Jyoti-inspired designs. Enquiries from Lucknow, NCR, India and overseas; quotes and delivery are confirmed individually.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -53,8 +53,17 @@ const structuredData = {
       url: PAGE_URL,
       name: PAGE_TITLE,
       description: PAGE_DESCRIPTION,
-      primaryImageOfPage: { "@type": "ImageObject", url: IMAGE_URL },
+      mainEntity: { "@id": `${PAGE_URL}#service` },
+      primaryImageOfPage: { "@id": `${PAGE_URL}#primary-image` },
       inLanguage: "en-IN",
+    },
+    {
+      "@type": "ImageObject",
+      "@id": `${PAGE_URL}#primary-image`,
+      contentUrl: IMAGE_URL,
+      url: IMAGE_URL,
+      caption: "Illuminated acrylic Lakshmi and Ganesha devotional display examples for Diwali decor",
+      representativeOfPage: true,
     },
     {
       "@type": "Service",
@@ -70,7 +79,7 @@ const structuredData = {
         { "@type": "Country", name: "United States" },
         { "@type": "Place", name: "International destinations, subject to confirmation" },
       ],
-      image: IMAGE_URL,
+      image: { "@id": `${PAGE_URL}#primary-image` },
       url: PAGE_URL,
     },
     {
@@ -143,15 +152,15 @@ export default function DiwaliBacklitAcrylicPage() {
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Custom festive acrylic · LED illumination</p>
-            <h1>Diwali Backlit Acrylic Rangoli &amp; Akhand Jyoti Decor</h1>
+            <h1>Custom Backlit LED Acrylic Diwali Decor</h1>
             <p className={styles.lead}>
-              Give your festive space a warm focal point with a custom illuminated acrylic display. Ask about Diwali rangoli-inspired patterns, devotional artwork and Akhand Jyoti-inspired decorative panels, made to your brief after design and delivery details are confirmed.
+              Give your festive space a warm focal point with custom illuminated acrylic decor. Ask about Diwali rangoli-inspired patterns, devotional artwork and Akhand Jyoti-inspired decorative panels, made to your brief after design and delivery details are confirmed.
             </p>
             <div className={styles.actions}>
               <a className={styles.primaryButton} href={whatsappHref} target="_blank" rel="noopener noreferrer">Ask for options &amp; a quote</a>
               <a className={styles.secondaryButton} href="#design-options">Explore design ideas</a>
             </div>
-            <p className={styles.locationNote}>Enquiries from Lucknow · Delhi NCR · India · USA · worldwide destinations</p>
+            <p className={styles.locationNote}>Enquiries from Lucknow · Delhi NCR · India · USA · international destinations</p>
           </div>
           <figure className={styles.heroImage}>
             <img src="/images/diwali.jpg" alt="Two illuminated acrylic devotional displays featuring Lakshmi and Ganesha, shown as Diwali decor examples" width="1600" height="1200" fetchPriority="high" />
@@ -161,9 +170,9 @@ export default function DiwaliBacklitAcrylicPage() {
 
         <section className={styles.intro}>
           <p className={styles.eyebrow}>Festive lighting with a personal touch</p>
-          <h2>Custom LED acrylic Diwali decor, designed around your idea</h2>
+          <h2>Custom Diwali LED acrylic decor, designed around your idea</h2>
           <p>
-            Looking for <strong>backlit acrylic Diwali decoration</strong> that feels more personal than off-the-shelf decor? Share the motif you have in mind—traditional rangoli geometry, floral borders, a devotional image, or a symbolic Akhand Jyoti composition. We can discuss an illuminated acrylic concept and confirm what is practical for the requested size, artwork, finish and destination.
+            Looking for <strong>backlit acrylic Diwali decoration</strong> or a distinctive <strong>Diwali sajawat</strong> idea? Share the motif you have in mind—traditional rangoli geometry, floral borders, a devotional image, or a symbolic Akhand Jyoti composition. We can discuss an illuminated acrylic concept and confirm what is practical for the requested size, artwork, finish and destination.
           </p>
           <p>
             The photograph on this page shows two finished devotional display examples with Lakshmi and Ganesha artwork. It is a real product example, not a picture of a rangoli or an Akhand Jyoti panel. If you have a specific reference, send it on WhatsApp so the available design and production options can be checked before quoting.
