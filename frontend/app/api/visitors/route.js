@@ -15,6 +15,42 @@ const VISITOR_POST_LIMIT_PER_IP = 90;
 const visitorPostRateMap = new Map();
 const VISITOR_DEVICE_COOLDOWN_MS = Number(process.env.VISITOR_DEVICE_COOLDOWN_MS || 30 * 60 * 1000);
 
+// Repeated hosting/proxy traffic identified in the visitor widget. Keep the
+// exclusions narrowly scoped to postal code + city/region + country so genuine
+// visitors elsewhere in these metro areas remain visible. Records are retained.
+const REPEATED_VISITOR_LOCATION_FILTER = {
+  $nor: [
+    {
+      $and: [
+        { postal: /^059284/i },
+        { $or: [{ country: /singapore/i }, { countryCode: /^sg$/i }] },
+        { $or: [{ locality: /downtown\s*core/i }, { city: /singapore/i }] },
+      ],
+    },
+    {
+      $and: [
+        { postal: /^100051/i },
+        { $or: [{ country: /china/i }, { countryCode: /^cn$/i }] },
+        { $or: [{ locality: /dong\s*cheng/i }, { city: /beijing/i }] },
+      ],
+    },
+    {
+      $and: [
+        { postal: /^95052/i },
+        { $or: [{ country: /united\s*states|\busa\b|^us$/i }, { countryCode: /^us$/i }] },
+        { $or: [{ city: /santa\s*clara/i }, { region: /california/i }] },
+      ],
+    },
+    {
+      $and: [
+        { postal: /^20147/i },
+        { $or: [{ country: /united\s*states|\busa\b|^us$/i }, { countryCode: /^us$/i }] },
+        { $or: [{ city: /ashburn/i }, { region: /virginia/i }] },
+      ],
+    },
+  ],
+};
+
 function normalizeDeviceId(value) {
   const s = asTrimmedString(value);
   if (!s) return "";
@@ -988,9 +1024,12 @@ export async function GET(request) {
       : {};
 
     const baseFilterMongo = {
-      ...botFilter,
-      ...excludedDeviceFilter,
-      ...excludedUAFilter,
+      $and: [
+        botFilter,
+        excludedDeviceFilter,
+        excludedUAFilter,
+        REPEATED_VISITOR_LOCATION_FILTER,
+      ],
     };
 
     const detailsFilterMongo = {
