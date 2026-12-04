@@ -336,6 +336,60 @@ export default function PrivateToursSection() {
 
 			<div
 				style={{
+					position: "relative",
+					display: "grid",
+					gridTemplateColumns: "minmax(230px, 0.75fr) minmax(260px, 1.25fr)",
+					alignItems: "stretch",
+					gap: 0,
+					minHeight: 260,
+					borderTop: "1px solid #e8eef6",
+					background: "linear-gradient(135deg, #fff7e8 0%, #f6fbff 100%)",
+					overflow: "hidden",
+				}}
+			>
+				<div
+					style={{
+						display: "flex",
+						flexDirection: "column",
+						justifyContent: "center",
+						padding: "28px 26px",
+						zIndex: 2,
+					}}
+				>
+					<p style={{ margin: "0 0 8px", color: "#b45309", fontWeight: 900, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+						Your private trip, your pace
+					</p>
+					<h3 style={{ margin: 0, color: "#17324f", fontSize: "clamp(24px, 3vw, 38px)", lineHeight: 1.12 }}>
+						Explore India &amp; Nepal with a trusted local travel companion
+					</h3>
+					<p style={{ margin: "12px 0 0", color: "#4a6071", lineHeight: 1.65, maxWidth: 420 }}>
+						Personalized routes, verified transport, family-safe hotels and hidden local experiences—planned around your interests.
+					</p>
+				</div>
+
+				<div
+					style={{
+						display: "grid",
+						gridTemplateColumns: "1fr 0.72fr 0.72fr",
+						gap: 8,
+						padding: 10,
+						minHeight: 260,
+					}}
+				>
+					<img src="/images/wiki/destinations/varanasi.jpg" alt="Personalized Varanasi private tour with a local guide" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 240, objectFit: "cover", borderRadius: 16, display: "block" }} />
+					<div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: 8 }}>
+						<img src="/images/bmw5.jpeg" alt="India road trip travel companion" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
+						<img src="/images/wiki/destinations/agra.jpg" alt="Agra and Taj Mahal private tour" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
+					</div>
+					<div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: 8 }}>
+						<img src="/images/Himanshu-Tiwari1.jpg" alt="Himanshu Tiwari personal local guide" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
+						<img src="/images/wiki/destinations/kathmandu.jpg" alt="Kathmandu Nepal private tour destination" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
+					</div>
+				</div>
+			</div>
+
+			<div
+				style={{
 					display: "grid",
 					gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
 					borderTop: "1px solid #e8eef6",
