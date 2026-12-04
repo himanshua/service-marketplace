@@ -3,14 +3,14 @@
 import { useState } from "react";
 
 const DESTINATIONS = [
-  { name: "Lucknow", image: "/images/travel11.jpeg", href: "/travel-guide?src=popular_lucknow#travel-guide-form" },
-  { name: "Ayodhya", image: "/images/wiki/ayodhya_ram_mandir_inauguration_day_picture.jpg", href: "/travel-guide?src=popular_ayodhya#travel-guide-form" },
-  { name: "Varanasi", image: "/images/Travel10.jpg", href: "/travel-guide?src=popular_varanasi#travel-guide-form" },
-  { name: "Agra & Taj Mahal", image: "/images/Travel10.jpg", href: "/taj-mahal-agra-from-lucknow?src=popular_agra" },
-  { name: "Jaipur", image: "/images/travel13.jpeg", href: "/travel-guide?src=popular_jaipur#travel-guide-form" },
-  { name: "Uttarakhand", image: "/images/KedarnathTerra.jpg", href: "/travel-guide?src=popular_uttarakhand#travel-guide-form" },
-  { name: "Kathmandu & Nepal", image: "/images/travel15.jpeg", href: "/travel-guide?src=popular_nepal#travel-guide-form" },
-  { name: "Custom India Tour", image: "/images/travel14.jpeg", href: "/travel-guide?src=popular_custom#travel-guide-form" },
+  { name: "Lucknow", image: "/images/wiki/destinations/lucknow.jpg", source: "https://commons.wikimedia.org/wiki/File:Bara_Imambara,_Lucknow_3.jpg", href: "/travel-guide?src=popular_lucknow#travel-guide-form" },
+  { name: "Ayodhya", image: "/images/wiki/destinations/ayodhya.jpg", source: "https://commons.wikimedia.org/wiki/File:Sarayu_River_night_view,_Ayodhya_001.jpg", href: "/travel-guide?src=popular_ayodhya#travel-guide-form" },
+  { name: "Varanasi", image: "/images/wiki/destinations/varanasi.jpg", source: "https://commons.wikimedia.org/wiki/File:Varanasi_Munshi_Ghat3.jpg", href: "/travel-guide?src=popular_varanasi#travel-guide-form" },
+  { name: "Agra & Taj Mahal", image: "/images/wiki/destinations/agra.jpg", source: "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg", href: "/taj-mahal-agra-from-lucknow?src=popular_agra" },
+  { name: "Jaipur", image: "/images/wiki/destinations/jaipur.jpg", source: "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg", href: "/travel-guide?src=popular_jaipur#travel-guide-form" },
+  { name: "Nainital & Uttarakhand", image: "/images/wiki/destinations/nainital.jpg", source: "https://commons.wikimedia.org/wiki/File:Naini_Lake,_Nainital,_Uttarakhand,_India.jpg", href: "/travel-guide?src=popular_nainital#travel-guide-form" },
+  { name: "Kathmandu & Nepal", image: "/images/wiki/destinations/kathmandu.jpg", source: "https://commons.wikimedia.org/wiki/File:Kathmandu_3.jpg", href: "/travel-guide?src=popular_nepal#travel-guide-form" },
+  { name: "Custom India Tour", image: "/images/travel14.jpeg", source: "", href: "/travel-guide?src=popular_custom#travel-guide-form" },
 ];
 
 export default function PrivateToursSection() {
@@ -87,6 +87,9 @@ export default function PrivateToursSection() {
               <span style={{ position: "absolute", left: 8, right: 8, bottom: 8, borderRadius: 8, background: "rgba(15, 23, 42, 0.82)", color: "#fff", padding: "8px 9px", fontWeight: 900, fontSize: 13, textAlign: "center", lineHeight: 1.25 }}>
                 {item.name}
               </span>
+              {item.source ? (
+                <span style={{ position: "absolute", right: 6, top: 6, borderRadius: 6, background: "rgba(255, 255, 255, 0.9)", color: "#334155", fontSize: 9, lineHeight: 1, padding: "5px 6px", fontWeight: 800 }}>Wikimedia</span>
+              ) : null}
             </a>
           ))}
         </div>
