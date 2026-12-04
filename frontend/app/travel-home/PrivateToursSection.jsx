@@ -236,6 +236,33 @@ export default function PrivateToursSection() {
 				>
 					Customizable Private Tours
 				</p>
+				<div
+					style={{
+						display: "inline-flex",
+						alignItems: "center",
+						justifyContent: "center",
+						gap: 10,
+						marginBottom: 10,
+					}}
+				>
+					<img
+						src="/images/Himanshuprofessional.jpeg"
+						alt="Himanshu T., verified local tour guide"
+						style={{
+							width: 58,
+							height: 68,
+							objectFit: "cover",
+							objectPosition: "center 18%",
+							borderRadius: 10,
+							border: "2px solid #fff",
+							boxShadow: "0 5px 16px rgba(15, 23, 42, 0.18)",
+						}}
+					/>
+					<div style={{ textAlign: "left", lineHeight: 1.25 }}>
+						<div style={{ color: "#17324f", fontWeight: 900, fontSize: 15 }}>Himanshu T.</div>
+						<div style={{ color: "#64748b", fontSize: 12, fontWeight: 700 }}>Verified Local Tour Guide</div>
+					</div>
+				</div>
 				<h2
 					style={{
 						margin: "0 auto",
@@ -245,7 +272,7 @@ export default function PrivateToursSection() {
 						lineHeight: 1.15,
 					}}
 				>
-					Simply Message Your Local Tour Guide to Personalize Your Tour
+					Simply Message Himanshu T. to Personalize Your Tour
 				</h2>
 			</div>
 
