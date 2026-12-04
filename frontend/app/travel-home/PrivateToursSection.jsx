@@ -251,284 +251,238 @@ export default function PrivateToursSection() {
 
 			<div
 				style={{
-					display: "grid",
-					gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-					gap: 10,
-					padding: "14px 24px 12px",
-					alignItems: "end",
-				}}
-			>
-				<label style={{ display: "grid", gap: 6 }}>
-					<span
-						style={{
-							color: "#1f2a44",
-							fontWeight: 800,
-							fontSize: 13,
-						}}
-					>
-						Destination
-					</span>
-					<select
-						value={destination}
-						onChange={(event) => setDestination(event.target.value)}
-						style={{
-							width: "100%",
-							padding: "11px 12px",
-							borderRadius: 10,
-							border: "1px solid #b7c7d8",
-							background: "#fff",
-							color: "#1f2a44",
-						}}
-					>
-						{DESTINATIONS.map((item) => (
-							<option key={item.name}>{item.name}</option>
-						))}
-					</select>
-				</label>
-
-				<label style={{ display: "grid", gap: 6 }}>
-					<span
-						style={{
-							color: "#1f2a44",
-							fontWeight: 800,
-							fontSize: 13,
-						}}
-					>
-						Date
-					</span>
-					<input
-						type="date"
-						value={date}
-						onChange={(event) => setDate(event.target.value)}
-						style={{
-							width: "100%",
-							boxSizing: "border-box",
-							padding: "10px 12px",
-							borderRadius: 10,
-							border: "1px solid #b7c7d8",
-							background: "#fff",
-							color: "#1f2a44",
-						}}
-					/>
-				</label>
-
-				<a
-					href={whatsappHref}
-					target="_blank"
-					rel="noopener noreferrer"
-					style={{
-						display: "inline-flex",
-						minHeight: 43,
-						alignItems: "center",
-						justifyContent: "center",
-						borderRadius: 10,
-						background: "#16a34a",
-						color: "#fff",
-						fontWeight: 900,
-						textDecoration: "none",
-						textAlign: "center",
-						padding: "10px 14px",
-					}}
-				>
-					Start by Messaging Your Guide
-				</a>
-			</div>
-
-			<div
-				style={{
 					position: "relative",
-					display: "grid",
-					gridTemplateColumns: "minmax(230px, 0.75fr) minmax(260px, 1.25fr)",
-					alignItems: "stretch",
-					gap: 0,
-					minHeight: 260,
+					minHeight: 420,
 					borderTop: "1px solid #e8eef6",
-					background: "linear-gradient(135deg, #fff7e8 0%, #f6fbff 100%)",
 					overflow: "hidden",
+					backgroundImage: "url('/images/travel17.jpg')",
+					backgroundSize: "cover",
+					backgroundPosition: "center 58%",
 				}}
 			>
 				<div
 					style={{
-						display: "flex",
-						flexDirection: "column",
-						justifyContent: "center",
-						padding: "28px 26px",
+						position: "absolute",
+						inset: 0,
+						background: "linear-gradient(180deg, rgba(7, 18, 31, 0.08) 0%, rgba(7, 18, 31, 0.48) 100%)",
+					}}
+				/>
+
+				<div
+					style={{
+						position: "absolute",
+						left: "50%",
+						bottom: 30,
+						transform: "translateX(-50%)",
+						width: "calc(100% - 48px)",
+						maxWidth: 860,
 						zIndex: 2,
 					}}
 				>
-					<p style={{ margin: "0 0 8px", color: "#b45309", fontWeight: 900, fontSize: 12, letterSpacing: "0.08em", textTransform: "uppercase" }}>
-						Your private trip, your pace
-					</p>
-					<h3 style={{ margin: 0, color: "#17324f", fontSize: "clamp(24px, 3vw, 38px)", lineHeight: 1.12 }}>
-						Explore India &amp; Nepal with a trusted local travel companion
-					</h3>
-					<p style={{ margin: "12px 0 0", color: "#4a6071", lineHeight: 1.65, maxWidth: 420 }}>
-						Personalized routes, verified transport, family-safe hotels and hidden local experiences—planned around your interests.
-					</p>
-				</div>
-
-				<div
-					style={{
-						display: "grid",
-						gridTemplateColumns: "1fr 0.72fr 0.72fr",
-						gap: 8,
-						padding: 10,
-						minHeight: 260,
-					}}
-				>
-					<img src="/images/wiki/destinations/varanasi.jpg" alt="Personalized Varanasi private tour with a local guide" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 240, objectFit: "cover", borderRadius: 16, display: "block" }} />
-					<div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: 8 }}>
-						<img src="/images/bmw5.jpeg" alt="India road trip travel companion" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
-						<img src="/images/wiki/destinations/agra.jpg" alt="Agra and Taj Mahal private tour" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
-					</div>
-					<div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: 8 }}>
-						<img src="/images/Himanshu-Tiwari1.jpg" alt="Himanshu Tiwari personal local guide" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
-						<img src="/images/wiki/destinations/kathmandu.jpg" alt="Kathmandu Nepal private tour destination" loading="lazy" style={{ width: "100%", height: "100%", minHeight: 116, objectFit: "cover", borderRadius: 14, display: "block" }} />
-					</div>
-				</div>
-			</div>
-
-			<div
-				style={{
-					display: "grid",
-					gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-					borderTop: "1px solid #e8eef6",
-				}}
-			>
-				{[
-					["All Tours Customizable", "Start by messaging your guide"],
-					["100% Private Tours", "Just you and your local guide"],
-					["Quality Assured Guides", "Screened and verified via interviews"],
-				].map(([title, copy]) => (
-					<div
-						key={title}
+					<p
 						style={{
-							padding: "16px 20px",
-							borderRight: "1px solid #e8eef6",
+							margin: "0 0 9px",
+							color: "#fff",
 							textAlign: "center",
+							fontSize: 13,
+							fontWeight: 900,
+							textShadow: "0 2px 10px rgba(0, 0, 0, 0.55)",
 						}}
 					>
-						<div
-							style={{
-								color: "#0d366e",
-								fontWeight: 900,
-								fontSize: 14,
-							}}
+						Plan a private trip with your local travel companion
+					</p>
+					<div
+						style={{
+							display: "grid",
+							gridTemplateColumns: "minmax(170px, 1fr) minmax(160px, 0.72fr) minmax(210px, 0.9fr)",
+							alignItems: "stretch",
+							gap: 8,
+							padding: 8,
+							borderRadius: 14,
+							background: "rgba(255,255,255,0.96)",
+							boxShadow: "0 14px 38px rgba(0, 0, 0, 0.28)",
+						}}
+					>
+						<label style={{ display: "grid", gap: 3, padding: "4px 8px" }}>
+							<span style={{ color: "#64748b", fontWeight: 800, fontSize: 11 }}>Destination</span>
+							<select
+								value={destination}
+								onChange={(event) => setDestination(event.target.value)}
+								style={{ width: "100%", border: "none", outline: "none", background: "transparent", color: "#17324f", fontWeight: 900, fontSize: 15, padding: "5px 0" }}
+							>
+								{DESTINATIONS.map((item) => <option key={item.name}>{item.name}</option>)}
+							</select>
+						</label>
+
+						<label style={{ display: "grid", gap: 3, padding: "4px 8px", borderLeft: "1px solid #dde6f1", borderRight: "1px solid #dde6f1" }}>
+							<span style={{ color: "#64748b", fontWeight: 800, fontSize: 11 }}>Date</span>
+							<input
+								type="date"
+								value={date}
+								onChange={(event) => setDate(event.target.value)}
+								style={{ width: "100%", border: "none", outline: "none", background: "transparent", color: "#17324f", fontWeight: 900, fontSize: 15, padding: "5px 0" }}
+							/>
+						</label>
+
+						<a
+							href={whatsappHref}
+							target="_blank"
+							rel="noopener noreferrer"
+							style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 56, borderRadius: 9, background: "#16a34a", color: "#fff", fontWeight: 900, textDecoration: "none", textAlign: "center", padding: "10px 14px" }}
 						>
-							{title}
-						</div>
-						<div
-							style={{
-								color: "#64748b",
-								fontSize: 12,
-								lineHeight: 1.5,
-								marginTop: 4,
-							}}
-						>
-							{copy}
-						</div>
+							Start by Messaging Your Guide
+						</a>
 					</div>
-				))}
+				</div>
 			</div>
 
 			<div
 				style={{
-					padding: "18px 24px 24px",
-					borderTop: "1px solid #e8eef6",
-					background: "#fbfdff",
+					display: "none",
 				}}
 			>
-				<h3
-					style={{
-						margin: "0 0 12px",
-						color: "#17324f",
-						fontSize: 20,
-					}}
-				>
-					Popular India and Nepal Tour Destinations
-				</h3>
 				<div
 					style={{
 						display: "grid",
-						gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-						gap: 12,
+						gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+						borderTop: "1px solid #e8eef6",
 					}}
 				>
-					{DESTINATIONS.slice(0, showAllDestinations ? DESTINATIONS.length : 8).map((item) => (
-						<a
-							key={item.name}
-							href={item.href}
+					{[
+						["All Tours Customizable", "Start by messaging your guide"],
+						["100% Private Tours", "Just you and your local guide"],
+						["Quality Assured Guides", "Screened and verified via interviews"],
+					].map(([title, copy]) => (
+						<div
+							key={title}
 							style={{
-								position: "relative",
-								display: "block",
-								minHeight: 150,
-								borderRadius: 12,
-								overflow: "hidden",
-								textDecoration: "none",
-								border: "1px solid #dbe4ef",
-								background: "#eaf0f7",
+								padding: "16px 20px",
+								borderRight: "1px solid #e8eef6",
+								textAlign: "center",
 							}}
 						>
-							<img
-								src={item.image}
-								alt={`${item.name} private guide tour destination`}
-								loading="lazy"
+							<div
 								style={{
-									width: "100%",
-									height: 150,
-									objectFit: "cover",
-									display: "block",
-								}}
-							/>
-							<span
-								style={{
-									position: "absolute",
-									left: 8,
-									right: 8,
-									bottom: 8,
-									borderRadius: 8,
-									background: "rgba(15, 23, 42, 0.82)",
-									color: "#fff",
-									padding: "8px 9px",
+									color: "#0d366e",
 									fontWeight: 900,
-									fontSize: 13,
-									textAlign: "center",
-									lineHeight: 1.25,
+									fontSize: 14,
 								}}
 							>
-								{item.name}
-							</span>
-							{item.source ? (
-								<span
-									style={{
-										position: "absolute",
-										right: 6,
-										top: 6,
-										borderRadius: 6,
-										background: "rgba(255, 255, 255, 0.9)",
-										color: "#334155",
-										fontSize: 9,
-										lineHeight: 1,
-										padding: "5px 6px",
-										fontWeight: 800,
-									}}
-								>
-									Wikimedia
-								</span>
-							) : null}
-						</a>
+								{title}
+							</div>
+							<div
+								style={{
+									color: "#64748b",
+									fontSize: 12,
+									lineHeight: 1.5,
+									marginTop: 4,
+								}}
+							>
+								{copy}
+							</div>
+						</div>
 					))}
 				</div>
 
-				<div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
-					<button
-						type="button"
-						onClick={() => setShowAllDestinations((current) => !current)}
-						aria-expanded={showAllDestinations}
-						style={{ minHeight: 46, padding: "11px 18px", borderRadius: 999, border: "1px solid #0d47a1", background: showAllDestinations ? "#fff" : "#0d47a1", color: showAllDestinations ? "#0d47a1" : "#fff", fontWeight: 900, cursor: "pointer", boxShadow: showAllDestinations ? "none" : "0 8px 18px rgba(13, 71, 161, 0.18)" }}
+				<div
+					style={{
+						padding: "18px 24px 24px",
+						borderTop: "1px solid #e8eef6",
+						background: "#fbfdff",
+					}}
+				>
+					<h3
+						style={{
+							margin: "0 0 12px",
+							color: "#17324f",
+							fontSize: 20,
+						}}
 					>
-						{showAllDestinations ? "Show Popular Destinations" : "View All India and Nepal Tour Destinations"}
-					</button>
+						Popular India and Nepal Tour Destinations
+					</h3>
+					<div
+						style={{
+							display: "grid",
+							gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+							gap: 12,
+						}}
+					>
+						{DESTINATIONS.slice(0, showAllDestinations ? DESTINATIONS.length : 8).map((item) => (
+							<a
+								key={item.name}
+								href={item.href}
+								style={{
+									position: "relative",
+									display: "block",
+									minHeight: 150,
+									borderRadius: 12,
+									overflow: "hidden",
+									textDecoration: "none",
+									border: "1px solid #dbe4ef",
+									background: "#eaf0f7",
+								}}
+							>
+								<img
+									src={item.image}
+									alt={`${item.name} private guide tour destination`}
+									loading="lazy"
+									style={{
+										width: "100%",
+										height: 150,
+										objectFit: "cover",
+										display: "block",
+									}}
+								/>
+								<span
+									style={{
+										position: "absolute",
+										left: 8,
+										right: 8,
+										bottom: 8,
+										borderRadius: 8,
+										background: "rgba(15, 23, 42, 0.82)",
+										color: "#fff",
+										padding: "8px 9px",
+										fontWeight: 900,
+										fontSize: 13,
+										textAlign: "center",
+										lineHeight: 1.25,
+									}}
+								>
+									{item.name}
+								</span>
+								{item.source ? (
+									<span
+										style={{
+											position: "absolute",
+											right: 6,
+											top: 6,
+											borderRadius: 6,
+											background: "rgba(255, 255, 255, 0.9)",
+											color: "#334155",
+											fontSize: 9,
+											lineHeight: 1,
+											padding: "5px 6px",
+											fontWeight: 800,
+										}}
+									>
+										Wikimedia
+									</span>
+								) : null}
+							</a>
+						))}
+					</div>
+
+					<div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+						<button
+							type="button"
+							onClick={() => setShowAllDestinations((current) => !current)}
+							aria-expanded={showAllDestinations}
+							style={{ minHeight: 46, padding: "11px 18px", borderRadius: 999, border: "1px solid #0d47a1", background: showAllDestinations ? "#fff" : "#0d47a1", color: showAllDestinations ? "#0d47a1" : "#fff", fontWeight: 900, cursor: "pointer", boxShadow: showAllDestinations ? "none" : "0 8px 18px rgba(13, 71, 161, 0.18)" }}
+						>
+							{showAllDestinations ? "Show Popular Destinations" : "View All India and Nepal Tour Destinations"}
+						</button>
+					</div>
 				</div>
 			</div>
 		</section>
