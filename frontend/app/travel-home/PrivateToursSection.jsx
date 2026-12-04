@@ -908,7 +908,8 @@ export default function PrivateToursSection() {
 						"Local itinerary & guide",
 						"Air ticket assistance",
 						"Family-safe hotel booking",
-						"AC cab/SUV arrangement",
+						"Car with licensed driver",
+						"Need only a driver",
 						"Airport/railway pickup",
 						"Complete India/Nepal package",
 					].map((service) => (
@@ -951,7 +952,7 @@ export default function PrivateToursSection() {
 						fontSize: 13,
 					}}
 				>
-					<strong>Transparent transport support:</strong> Personal Local Companion &amp; Trip Coordinator; commercial AC cab/SUV arranged through verified providers on actual bills, with no hidden commission. We do not promote a private or white-plate vehicle as a commercial taxi.
+					<strong>Transparent transport support:</strong> Personal Local Companion &amp; Trip Coordinator; a commercial AC cab/SUV with a licensed driver can be arranged through verified providers on actual bills, with no hidden commission. For a driver-only request, the guest’s vehicle eligibility and applicable permits are confirmed separately. We do not promote a private or white-plate vehicle as a commercial taxi.
 				</div>
 
 				<a
