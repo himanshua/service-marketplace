@@ -336,11 +336,7 @@ export default function PrivateToursSection() {
 				</div>
 			</div>
 
-			<div
-				style={{
-					display: "none",
-				}}
-			>
+			<div>
 				<div
 					style={{
 						display: "grid",
