@@ -1,6 +1,7 @@
 import Link from "next/link";
 import TravelHomeLeadClient from "./TravelHomeLeadClient";
 import TripPlannerClient from "./TripPlannerClient";
+import PrivateToursSection from "./PrivateToursSection";
 import { HomeRow } from "../components/HomeRow";
 
 const SITE_URL = "https://travel.aheadterra.com";
@@ -48,6 +49,8 @@ export default function TravelHomePage() {
       </section>
 
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+        <PrivateToursSection />
+
         <HomeRow
           id="personal-travel-host"
           imgSrc="/images/bmw1.jpeg"
