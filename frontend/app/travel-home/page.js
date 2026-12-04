@@ -3,38 +3,145 @@ import TravelHomeLeadClient from "./TravelHomeLeadClient";
 import TripPlannerClient from "./TripPlannerClient";
 import PrivateToursSection from "./PrivateToursSection";
 import { HomeRow } from "../components/HomeRow";
+import { RowShareMenu } from "../components/RowShareMenu";
 
 const SITE_URL = "https://travel.aheadterra.com";
+const PAGE_URL = `${SITE_URL}/`;
+const PAGE_TITLE = "Personal Local Guide & Travel Companion Across India & Nepal | Himanshu Tiwari";
+const PAGE_DESCRIPTION =
+  "Book Himanshu Tiwari as a personal India and Nepal travel companion. Advance bookings for private family trips, spiritual yatras and overland circuits with transparent local planning, verified AC cab/SUV providers and family-safe hotels.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Personal Local Guide & Travel Companion Across India & Nepal | Himanshu Tiwari",
-  description:
-    "Book Himanshu Tiwari in advance as your personal local guide and travel companion across India and Nepal. Custom family, spiritual, solo and overland trips with transparent local cabs, hotels and route planning.",
+  title: { absolute: PAGE_TITLE },
+  description: PAGE_DESCRIPTION,
   keywords: [
     "personal local guide India",
     "travel companion India Nepal",
     "India Nepal private guide",
-    "family tour companion",
-    "spiritual yatra guide",
+    "family tour companion India",
+    "spiritual yatra guide India",
     "overland trip guide India Nepal",
     "Lucknow personal travel host",
+    "Himanshu Tiwari local guide",
     "Himanshu Tiwari GoWithGuide",
+    "Lucknow to Ayodhya Varanasi guide",
+    "India Nepal custom itinerary",
+    "foreign tourist guide India",
+    "senior citizen family tour India",
+    "advance booking private guide",
   ],
-  alternates: { canonical: "/" },
+  authors: [{ name: "Himanshu Tiwari" }],
+  creator: "Himanshu Tiwari",
+  publisher: "Terra Enterprises",
+  category: "Travel and Tourism",
+  alternates: { canonical: PAGE_URL },
   openGraph: {
     title: "Your Personal Local Guide & Travel Companion Across India & Nepal",
     description:
-      "Advance bookings for family trips, spiritual yatras and overland road trips with one dedicated travel host.",
-    url: SITE_URL,
+      "Advance-booked personal travel hosting for families, spiritual yatras, foreign visitors and overland road trips.",
+    url: PAGE_URL,
+    siteName: "AheadTerra Travel",
+    locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: `${SITE_URL}/images/travel17.jpg`,
+        width: 1200,
+        height: 630,
+        alt: "Personal India and Nepal travel companion with Himanshu Tiwari",
+      },
+    ],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Personal India & Nepal Local Guide | Himanshu Tiwari",
+    description: "Custom family trips, spiritual yatras and overland circuits with a personal travel companion.",
+    images: [`${SITE_URL}/images/travel17.jpg`],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+};
+
+const travelStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: PAGE_TITLE,
+      description: PAGE_DESCRIPTION,
+      inLanguage: "en-IN",
+      primaryImageOfPage: { "@type": "ImageObject", url: `${SITE_URL}/images/travel17.jpg` },
+      isPartOf: { "@type": "WebSite", url: "https://aheadterra.com", name: "AheadTerra" },
+    },
+    {
+      "@type": "Person",
+      "@id": `${PAGE_URL}#himanshu-tiwari`,
+      name: "Himanshu Tiwari",
+      alternateName: "Himanshu T.",
+      jobTitle: "Personal Local Tour Guide and Travel Companion",
+      image: `${SITE_URL}/images/Himanshuprofessional.jpeg`,
+      url: `${SITE_URL}/`,
+      worksFor: { "@type": "Organization", name: "Terra Enterprises", address: { "@type": "PostalAddress", addressLocality: "Lucknow", addressRegion: "Uttar Pradesh", addressCountry: "IN" } },
+      sameAs: ["https://gowithguide.com/supplier/97371"],
+    },
+    {
+      "@type": "TouristInformationCenter",
+      "@id": `${PAGE_URL}#travel-service`,
+      name: "Personal India & Nepal Travel Companion — Himanshu Tiwari",
+      url: PAGE_URL,
+      telephone: "+91-9336254564",
+      image: `${SITE_URL}/images/travel17.jpg`,
+      address: { "@type": "PostalAddress", addressLocality: "Lucknow", addressRegion: "Uttar Pradesh", addressCountry: "IN" },
+      areaServed: [
+        { "@type": "Country", name: "India" },
+        { "@type": "Country", name: "Nepal" },
+      ],
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Advance private travel planning services",
+        itemListElement: [
+          { "@type": "Offer", itemOffered: { "@type": "Service", name: "Personal local itinerary and guide support" } },
+          { "@type": "Offer", itemOffered: { "@type": "Service", name: "Air ticket assistance" } },
+          { "@type": "Offer", itemOffered: { "@type": "Service", name: "Family-safe hotel booking support" } },
+          { "@type": "Offer", itemOffered: { "@type": "Service", name: "Commercial AC car or SUV with licensed driver arrangement" } },
+          { "@type": "Offer", itemOffered: { "@type": "Service", name: "Airport and railway pickup coordination" } },
+        ],
+      },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "AheadTerra", item: "https://aheadterra.com/" },
+        { "@type": "ListItem", position: 2, name: "Travel", item: `${SITE_URL}/travel` },
+        { "@type": "ListItem", position: 3, name: "Travel Home", item: PAGE_URL },
+      ],
+    },
+  ],
 };
 
 export default function TravelHomePage() {
   return (
     <main className="profile-main home-main astro-home-shell">
-      <section className="astro-home-banner">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(travelStructuredData) }} />
+      <section className="astro-home-banner" style={{ position: "relative" }}>
+        <RowShareMenu
+          url={PAGE_URL}
+          title="Personal Local Guide & Travel Companion Across India & Nepal"
+          description="Book Himanshu Tiwari in advance for custom family trips, spiritual yatras and overland travel across India and Nepal."
+          image="/images/travel17.jpg"
+        />
         <p className="astro-home-banner-kicker">Personal India & Nepal Travel Host</p>
         <h1 className="astro-home-banner-title">
           Your Personal Local Guide & Travel Companion Across India & Nepal
