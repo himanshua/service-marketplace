@@ -48,7 +48,15 @@ export default function TravelHomePage() {
         </div>
       </section>
 
-      <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
+      <div
+        className="home-container"
+        style={{
+          flexDirection: "column",
+          padding: 0,
+          width: "100%",
+          maxWidth: "1540px",
+        }}
+      >
         <PrivateToursSection />
 
         <HomeRow
