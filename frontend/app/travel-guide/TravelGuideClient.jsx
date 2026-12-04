@@ -214,7 +214,7 @@ export default function TravelGuideClient() {
             <option>Car + itinerary</option>
             <option>Car only</option>
             <option>Hotels + itinerary</option>
-            <option>Complete package (car + hotels + itinerary + security)</option>
+            <option>Complete package (car + hotels + itinerary)</option>
             <option>Custom</option>
           </select>
         </label>
@@ -226,7 +226,7 @@ export default function TravelGuideClient() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           rows={5}
-          placeholder="Flight/train arrival, family details, Taj Mahal plan, Nainital/Kathmandu extension, security request, etc."
+          placeholder="Flight/train arrival, family details, Taj Mahal plan, Nainital/Kathmandu extension, preferred verified cab/SUV or family-safe hotel, etc."
           style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none", resize: "vertical" }}
         />
       </label>

@@ -56,6 +56,8 @@ const SERVICE_DOMAINS = [
     ctaMessage: "Hi, I want to book a paid Travel planning consultation. Please guide me.",
     children: [
       { label: "Travel Home", href: "https://travel.aheadterra.com/?src=service_menu_travel_home" },
+      { label: "Pan-India & Nepal Private Guide", href: "https://travel.aheadterra.com/?src=service_menu_private_guide#personal-travel-host" },
+      { label: "AI Trip & Cost Planner", href: "https://travel.aheadterra.com/?src=service_menu_ai_planner#ai-trip-planner" },
       { label: "Travel Services", href: "https://travel.aheadterra.com/travel?src=service_menu_travel_services" },
       { label: "Complete Travel Guide", href: "https://travel.aheadterra.com/travel-guide?src=service_menu_travel_guide" },
       { label: "Taj Mahal & Agra from Lucknow", href: "https://travel.aheadterra.com/taj-mahal-agra-from-lucknow?src=service_menu_taj_agra" },

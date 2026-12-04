@@ -25,9 +25,8 @@ const GUIDE_JSON_LD = {
   serviceType: [
     "Local travel guide",
     "Itinerary planning",
-    "Car support",
-    "Hotel support",
-    "Travel security support",
+    "Verified commercial car and SUV support",
+    "Family-safe hotel support",
   ],
 };
 
@@ -50,7 +49,7 @@ export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Complete Travel Guide: Lucknow, Ayodhya, Varanasi, Agra, Nainital, Kathmandu | Himanshu Tiwari",
   description:
-    "Get a complete travel plan with Himanshu Tiwari from any city: Lucknow local guide support, car + security support, hotel help, and custom itineraries for Ayodhya, Varanasi, Kanpur, Agra, Nainital, Kathmandu, and Taj Mahal visits.",
+    "Get a complete personal travel plan with Himanshu Tiwari from any city: Lucknow local guide support, verified commercial AC cab/SUV coordination, family-safe hotel help, and custom India and Nepal itineraries.",
   alternates: {
     canonical: "/travel-guide",
   },
@@ -60,9 +59,9 @@ export const metadata = {
     "Lucknow itinerary planner",
     "Ayodhya Varanasi Agra itinerary",
     "Taj Mahal visit from Lucknow",
-    "travel support for foreigners in India",
+    "travel companion for foreigners in India",
     "Delhi to Lucknow travel planner",
-    "car and security for travel India",
+    "verified cab SUV itinerary India",
     "custom Uttar Pradesh travel plan",
     "Nainital travel itinerary",
     "Kathmandu India tour planner",
@@ -143,7 +142,7 @@ export default function TravelGuidePage() {
           <h2 style={{ marginTop: 0 }}>Ask your city and get your plan</h2>
           <p style={{ marginTop: 0, color: "#4a6071", lineHeight: 1.65 }}>
             Tell me where you are coming from and which cities you want to visit. I will share practical options for
-            itinerary, transport, hotel support, and security-focused travel arrangements.
+            itinerary, verified commercial AC cab/SUV coordination and family-safe hotel support.
           </p>
           <TravelGuideClient />
         </HomeRow>

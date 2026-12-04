@@ -175,7 +175,7 @@ export default function TravelHomeLeadClient() {
           value={whereToIndia}
           onChange={(e) => setWhereToIndia(e.target.value)}
           rows={7}
-          placeholder="Tell me your cities and style: Lucknow, Ayodhya, Varanasi, Agra, Nainital, etc. Mention family size, budget level, and if you need car/hotel/security support."
+          placeholder="Tell me your cities and style: Lucknow, Ayodhya, Varanasi, Agra, Nainital, etc. Mention family size, budget level, and whether you need verified commercial AC cab/SUV or family-safe hotel support."
           style={{
             padding: "12px 14px",
             borderRadius: 12,

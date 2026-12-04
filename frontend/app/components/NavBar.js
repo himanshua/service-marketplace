@@ -47,6 +47,8 @@ export default function NavBar() {
       label: "Tour and Travel",
       items: [
         { label: "Travel Home", href: "/travel-home?src=nav_travel_home" },
+        { label: "Pan-India & Nepal Private Guide", href: "/travel-home?src=nav_private_guide#personal-travel-host" },
+        { label: "AI Trip & Cost Planner", href: "/travel-home?src=nav_ai_planner#ai-trip-planner" },
         { label: "Travel Services", href: "/travel?src=nav_travel_services" },
         { label: "Complete Travel Guide", href: "/travel-guide?src=nav_travel_guide" },
         {
