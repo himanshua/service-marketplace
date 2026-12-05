@@ -1818,154 +1818,73 @@ html, body {
 .destination-directory-container {
   display: block;
   width: 100%;
-  max-width: 1540px;
+  max-width: none;
   border: 0;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.10);
-  padding: 16px;
-  overflow: visible;
-}
-
-.destination-directory-page,
-.destination-directory-page * {
-  box-sizing: border-box;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 10px 0 16px;
 }
 
 .destination-directory-search {
-  padding: 10px !important;
-  border: 1px solid #d7e1ec;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px !important;
   border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
-}
-
-.destination-search-controls > label {
-  min-height: 56px;
-  border: 1px solid #d7e1ec;
-  border-radius: 8px;
-  background: #f8fbff;
-}
-
-.destination-search-controls > label:focus-within {
-  border-color: #0ea5e9;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
-
-.destination-search-controls input,
-.destination-search-controls select {
-  color: #111827;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.destination-search-controls input::placeholder {
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-.destination-directory-card {
-  border: 1px solid rgba(191, 219, 254, 0.72);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.10);
-}
-
-.destination-directory-card:hover {
-  border-color: rgba(14, 165, 233, 0.55);
-  box-shadow: 0 18px 38px rgba(14, 116, 144, 0.16);
-}
-
-.destination-directory-card h2 {
-  color: #0b1f3a;
-}
-
-.destination-directory-card p,
-.destination-directory-card span {
-  color: #4a6071;
-}
-
-.destination-directory-card .destination-card-arrow {
-  background: #e0f2fe;
-  color: #0d47a1;
-}
-
-.destination-directory-card:hover .destination-card-arrow {
-  background: #0d47a1;
-  color: #ffffff;
-}
-
-.destination-directory-actions button {
-  min-height: 44px;
-  border-radius: 999px;
-  font-weight: 800;
-}
-
-.destination-directory-actions button:disabled {
-  opacity: 0.45;
 }
 
 .destination-search-controls {
-  display: flex !important;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: thin;
+  width: 100%;
+  overflow: visible;
 }
 
 .destination-search-controls > label {
-  flex: 0 0 210px;
-  min-width: 210px;
+  min-height: 58px;
 }
 
 .destination-search-controls > label:first-child {
-  flex: 1 1 360px;
-  min-width: 280px;
+  flex: 1 1 45%;
+  max-width: none;
 }
 
-.destination-results-toolbar {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: thin;
+.destination-search-controls > label:not(:first-child) {
+  flex: 0 0 22%;
+  min-width: 180px;
 }
 
-.destination-results-toolbar > div:first-child {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: baseline;
-  gap: 10px;
+.destination-directory-card {
+  width: 100%;
 }
 
-.destination-results-toolbar > div:first-child p:last-child {
-  margin-top: 0;
-  white-space: nowrap;
+.destination-directory-card > div:first-child,
+.destination-directory-card img {
+  width: 100%;
 }
 
-.destination-results-toolbar > div:last-child {
-  flex: 0 0 auto;
-  margin-left: auto;
+.destination-directory-page .home-container {
+  width: 100% !important;
+  max-width: none !important;
 }
 
 @media (max-width: 700px) {
+  .destination-directory-container {
+    padding: 8px 0 12px;
+  }
+
+  .destination-directory-search {
+    min-height: 64px;
+  }
+
   .destination-search-controls {
-    scroll-snap-type: x proximity;
+    overflow-x: auto;
   }
 
-  .destination-search-controls > label,
   .destination-search-controls > label:first-child {
-    flex-basis: 220px;
-    min-width: 220px;
-    scroll-snap-align: start;
+    flex-basis: 58%;
+    min-width: 230px;
   }
 
-  .destination-results-toolbar {
-    align-items: center;
-  }
-
-  .destination-results-toolbar > div:first-child {
-    display: flex;
+  .destination-search-controls > label:not(:first-child) {
+    flex-basis: 190px;
   }
 }

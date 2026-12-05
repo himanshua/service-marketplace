@@ -111,7 +111,7 @@ export default function DestinationBrowser({ destinations }) {
       </div>
 
       {visible.length > 0 ? (
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="destination-card-grid mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((item) => (
             <Link
               key={`${item.country}-${item.slug}`}
