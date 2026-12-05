@@ -117,7 +117,15 @@ export default function NavBar() {
   ];
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    let token = "";
+    try {
+      if (typeof localStorage !== "undefined") {
+        token = localStorage.getItem("token") || "";
+      }
+    } catch (_storageError) {
+      token = "";
+    }
+
     if (token) {
       fetch(
         `${process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com"}/api/auth/me`,
@@ -135,22 +143,40 @@ export default function NavBar() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
     const handler = () => {
-      const token = localStorage.getItem("token");
-      if (!token) setUser(null);
+      try {
+        const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : "";
+        if (!token) setUser(null);
+      } catch (_storageError) {
+        setUser(null);
+      }
     };
-    window.addEventListener("storage", handler);
-    return () => window.removeEventListener("storage", handler);
+    try {
+      window.addEventListener("storage", handler);
+      return () => window.removeEventListener("storage", handler);
+    } catch (_listenerError) {
+      return;
+    }
   }, []);
 
   useEffect(() => {
+    if (typeof document === "undefined") return;
     const handleOutsideClick = (event) => {
-      if (!navMenuRef.current?.contains(event.target)) {
+      try {
+        if (!navMenuRef.current?.contains(event.target)) {
+          setOpenDropdown(null);
+        }
+      } catch (_outsideClickError) {
         setOpenDropdown(null);
       }
     };
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
+    try {
+      document.addEventListener("mousedown", handleOutsideClick);
+      return () => document.removeEventListener("mousedown", handleOutsideClick);
+    } catch (_listenerError) {
+      return;
+    }
   }, []);
 
   const handleGuardedNavigation = (href) => {
@@ -158,14 +184,22 @@ export default function NavBar() {
       setShowAuthPrompt(true);
       return;
     }
-    window.location.href = href;
+    try {
+      if (typeof window !== "undefined") window.location.href = href;
+    } catch (_navigationError) {
+      // Keep the menu usable if location assignment is restricted.
+    }
   };
 
   const navigateRootHome = (event) => {
     event?.preventDefault?.();
     setOpenDropdown(null);
     setMenuOpen(false);
-    window.location.assign(ROOT_HOME_URL);
+    try {
+      if (typeof window !== "undefined") window.location.assign(ROOT_HOME_URL);
+    } catch (_navigationError) {
+      // Restricted browser sandboxes may deny location assignment.
+    }
   };
 
   const handleSearchSubmit = (event) => {
@@ -176,7 +210,11 @@ export default function NavBar() {
     setMenuOpen(false);
 
     if (!value) {
-      window.location.assign(ROOT_HOME_URL);
+      try {
+        if (typeof window !== "undefined") window.location.assign(ROOT_HOME_URL);
+      } catch (_navigationError) {
+        // Keep the search form usable if navigation is restricted.
+      }
       return;
     }
 
@@ -205,14 +243,22 @@ export default function NavBar() {
 
     const match = directMatches.find((item) => item.test(normalized));
     if (match) {
-      window.location.assign(match.url);
+      try {
+        if (typeof window !== "undefined") window.location.assign(match.url);
+      } catch (_navigationError) {
+        // Keep the menu usable if location assignment is restricted.
+      }
       return;
     }
 
     const searchUrl = new URL("https://www.google.com/search");
     const scope = "site:aheadterra.com OR site:astro.aheadterra.com OR site:others.aheadterra.com";
     searchUrl.searchParams.set("q", `${value} ${scope}`);
-    window.location.assign(searchUrl.toString());
+    try {
+      if (typeof window !== "undefined") window.location.assign(searchUrl.toString());
+    } catch (_navigationError) {
+      // Restricted browser sandboxes may deny location assignment.
+    }
   };
 
   const renderSubmenuItem = (item) => {
@@ -335,9 +381,15 @@ export default function NavBar() {
                   onClick={async () => {
                     setMenuOpen(false);
                     setOpenDropdown(null);
-                    localStorage.clear();
-                    await signOut({ redirect: false });
-                    window.location.href = ROOT_HOME_URL;
+                    try {
+                      if (typeof localStorage !== "undefined") localStorage.clear();
+                    } catch (_storageError) {}
+                    try {
+                      await signOut({ redirect: false });
+                    } catch (_signOutError) {}
+                    try {
+                      if (typeof window !== "undefined") window.location.href = ROOT_HOME_URL;
+                    } catch (_navigationError) {}
                   }}
                 >
                   Logout
@@ -370,9 +422,15 @@ export default function NavBar() {
                 onClick={async () => {
                   setMenuOpen(false);
                   setOpenDropdown(null);
-                  localStorage.clear();
-                  await signOut({ redirect: false });
-                  window.location.href = ROOT_HOME_URL;
+                  try {
+                    if (typeof localStorage !== "undefined") localStorage.clear();
+                  } catch (_storageError) {}
+                  try {
+                    await signOut({ redirect: false });
+                  } catch (_signOutError) {}
+                  try {
+                    if (typeof window !== "undefined") window.location.href = ROOT_HOME_URL;
+                  } catch (_navigationError) {}
                 }}
               >
                 Logout
