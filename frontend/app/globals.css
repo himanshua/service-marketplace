@@ -1889,3 +1889,45 @@ html, body {
     color: #0d47a1;
   }
 }
+
+/* Premium destination directory */
+.destination-directory-page,
+.destination-directory-page * {
+  box-sizing: border-box;
+}
+
+.destination-directory-page h1,
+.destination-directory-page h2,
+.destination-directory-page p,
+.destination-directory-page nav,
+.destination-directory-page span,
+.destination-directory-page label {
+  overflow-wrap: anywhere;
+}
+
+.destination-directory-page .destination-hero {
+  isolation: isolate;
+}
+
+.destination-directory-page button {
+  padding: 8px 16px;
+}
+
+@media (max-width: 640px) {
+  .destination-directory-page {
+    background: #f7f9f8 !important;
+  }
+
+  .destination-directory-page .destination-hero {
+    min-height: 390px;
+  }
+
+  .destination-directory-page h1 {
+    max-width: 320px;
+  }
+
+  .destination-directory-page select,
+  .destination-directory-page input {
+    min-width: 0;
+  }
+}
