@@ -52,11 +52,6 @@ const ASTRO_15_ALIASES = new Set([
 ]);
 
 const HOME_INTENT_COOKIE = "__at_internal_nav";
-// Block common command-line automation clients and known content-scraping crawlers.
-// Major search engines are intentionally not included so they remain crawlable.
-const BLOCKED_AUTOMATION_UA = /(?:scrapy|python-requests|python-urllib|aiohttp|curl\/|wget\/|go-http-client|libwww-perl|mechanize)/i;
-const BLOCKED_SCRAPER_UA = /(?:ahrefsbot|semrushbot|mj12bot|dotbot|blexbot|bytespider|gptbot|claudebot|ccbot|amazonbot|meta-externalagent|yandexadditional|dataforseobot)/i;
-const KNOWN_CRAWLER_UA = /(?:googlebot|google-inspectiontool|googleother|gemini|bingbot|yandexbot|duckduckbot|baiduspider|applebot|whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterestbot|skypeuripreview|embedly|outbrain|vkshare)/i;
 const MAIN_DOMAIN_ONLY_PATHS = new Set(["/printing-services", "/furniture-services"]);
 const BPHS_CANONICAL_PATH = "/bphs-chapter1";
 const LEGACY_BPHS_SLUG_PATH = "/bphs-vedic-marriage-prediction";
