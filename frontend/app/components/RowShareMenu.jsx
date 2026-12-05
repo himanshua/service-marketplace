@@ -88,20 +88,25 @@ export function RowShareMenu({ url, title, shareUrl, description, image }) {
 	];
 
 	async function handleCopyLink() {
-		if (!navigator?.clipboard) {
+		try {
+			if (typeof window === "undefined" || typeof navigator === "undefined" || !navigator.clipboard) {
+				setCopyStatus("error");
+				return;
+			}
+
+			await navigator.clipboard.writeText(resolvedShareUrl);
+			setCopyStatus("copied");
+		} catch (_error) {
 			setCopyStatus("error");
-			window.setTimeout(() => setCopyStatus("idle"), 1500);
-			return;
 		}
 
 		try {
-			await navigator.clipboard.writeText(resolvedShareUrl);
-			setCopyStatus("copied");
-		} catch {
-			setCopyStatus("error");
+			if (typeof window !== "undefined") {
+				window.setTimeout(() => setCopyStatus("idle"), 1500);
+			}
+		} catch (_timeoutError) {
+			// Clipboard feedback is optional in restricted browser sandboxes.
 		}
-
-		window.setTimeout(() => setCopyStatus("idle"), 1500);
 	}
 
 	return (

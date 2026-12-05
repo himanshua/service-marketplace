@@ -168,7 +168,9 @@ export default function TravelHomePage() {
           maxWidth: "1540px",
         }}
       >
-        <PrivateToursSection />
+        <TravelHomeErrorBoundary>
+          <PrivateToursSection />
+        </TravelHomeErrorBoundary>
 
         <HomeRow
           id="personal-travel-host"
