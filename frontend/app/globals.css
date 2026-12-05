@@ -1306,14 +1306,6 @@ html, body {
   object-fit: cover;
 }
 
-.acrylic-example-card h3 {
-  margin: 0;
-  padding: 12px 14px;
-  color: #0f172a;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
 .acrylic-priced-services {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1787,4 +1779,54 @@ html, body {
 .astro-home-shell > .home-container {
   width: 100%;
   max-width: 1520px;
+}
+
+.travel17-search-panel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 30px;
+  width: calc(100% - 48px);
+  max-width: 860px;
+  background: transparent;
+  border-radius: 14px;
+  padding: 0;
+  box-shadow: none;
+  z-index: 2;
+}
+
+.travel17-search-grid {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(160px, 0.72fr) minmax(210px, 0.9fr);
+  align-items: stretch;
+}
+
+.travel17-search-cta {
+  min-height: 56px;
+}
+
+@media (max-width: 700px) {
+  .travel17-search-panel {
+    width: calc(100% - 20px) !important;
+    bottom: 12px !important;
+  }
+
+  .travel17-search-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .travel17-search-cta {
+    grid-column: 1 / -1;
+    min-height: 48px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .travel17-search-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .travel17-search-cta {
+    grid-column: auto;
+  }
 }

@@ -490,6 +490,7 @@ export default function PrivateToursSection() {
 				/>
 
 				<div
+					className="travel17-search-panel"
 					style={{
 						position: "absolute",
 						left: "50%",
@@ -513,6 +514,7 @@ export default function PrivateToursSection() {
 						Plan a private trip with your local travel companion
 					</p>
 					<div
+						className="travel17-search-grid"
 						style={{
 							display: "grid",
 							gridTemplateColumns: "minmax(170px, 1fr) minmax(160px, 0.72fr) minmax(210px, 0.9fr)",
@@ -546,6 +548,7 @@ export default function PrivateToursSection() {
 						</label>
 
 						<a
+							className="travel17-search-cta"
 							href={whatsappHref}
 							target="_blank"
 							rel="noopener noreferrer"
@@ -799,7 +802,7 @@ export default function PrivateToursSection() {
 						</label>
 
 						<label
-							style={{
+						 style={{
 								display: "flex",
 								flexDirection: "column",
 								gap: 4,
