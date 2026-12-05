@@ -4,6 +4,7 @@ import TripPlannerClient from "./TripPlannerClient";
 import PrivateToursSection from "./PrivateToursSection";
 import { HomeRow } from "../components/HomeRow";
 import { RowShareMenu } from "../components/RowShareMenu";
+import TravelHomeErrorBoundary from "./TravelHomeErrorBoundary";
 
 const SITE_URL = "https://travel.aheadterra.com";
 const PAGE_URL = `${SITE_URL}/`;
@@ -144,14 +145,17 @@ export default function TravelHomePage() {
         />
         <p className="astro-home-banner-kicker">Personal India & Nepal Travel Host</p>
         <h1 className="astro-home-banner-title">
-          Your Personal Local Guide & Travel Companion Across India & Nepal
+          Your Personal Travel Companion &amp; Local Host Across India &amp; Nepal
         </h1>
         <p className="astro-home-banner-text">
-          Planning a family trip, spiritual yatra, or overland road trip anywhere in India or Nepal? Book me in advance as your dedicated personal travel host—I travel to your starting city and handle your route, logistics, fair local prices, and hidden gems.
+          Not a typical travel agency. Book me in advance as your dedicated local host—I travel to your starting city (Lucknow, Varanasi, Ayodhya, Agra, Jaipur, Uttarakhand, or Nepal) and manage your route, safety, fair local prices, and hidden gems.
         </p>
         <div className="astro-home-banner-actions">
-          <a href="#ai-trip-planner" className="at-cta-btn at-cta-primary">Plan My Trip</a>
-          <a href="#advance-booking" className="at-cta-btn at-cta-secondary">Lock Travel Dates</a>
+          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20book%20a%20free%2010-minute%20intro%20call%20for%20my%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Book Free 10-Min Intro Call</a>
+          <a href="#ai-trip-planner" className="at-cta-btn at-cta-secondary">Check Trip Plan &amp; Companion Fee</a>
+        </div>
+        <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 10, border: "1px solid #bbf7d0", background: "rgba(240, 253, 244, 0.96)", color: "#14532d", fontWeight: 900, lineHeight: 1.55 }}>
+          100% Refund Guarantee if cancelled 7+ days before the trip, or free date rescheduling.
         </div>
       </section>
 
@@ -168,19 +172,34 @@ export default function TravelHomePage() {
 
         <HomeRow
           id="personal-travel-host"
-          imgSrc="/images/bmw1.jpeg"
-          imgAlt="Himanshu Tiwari personal travel host across India and Nepal"
-          imgStyle={{ objectFit: "cover" }}
+          imgSrc="/images/Himanshuprofessional.jpeg"
+          imgAlt="Himanshu Tiwari, verified personal travel guide"
+          imgStyle={{ objectFit: "cover", objectPosition: "center 18%" }}
           leftColWidth={320}
         >
-          <p style={{ margin: "0 0 6px", color: "#0d47a1", fontWeight: 900 }}>Verified personal travel host</p>
+          <p style={{ margin: "0 0 6px", color: "#0d47a1", fontWeight: 900 }}>Why Travelers Trust Me</p>
           <h2 style={{ margin: "0 0 8px" }}>Himanshu Tiwari</h2>
           <p style={{ color: "#1f2a44", lineHeight: 1.75, marginTop: 0 }}>
-            <strong>Verified Local Tour Guide (GoWithGuide)</strong> · B.Tech/M.Tech Engineer · Founder of <strong>Terra Enterprises</strong>, GST Registered, Lucknow. Personally experienced across North India—Lucknow, Varanasi, Ayodhya, Agra, Jaipur and Uttarakhand—and Nepal, including Kathmandu and overland border routes.
+            <strong>Verified Local Tour Guide (GoWithGuide)</strong> · B.Tech/M.Tech Engineer · Founder of <strong>Terra Enterprises</strong>, GST Registered, Lucknow. Personally experienced across Lucknow, Varanasi, Ayodhya, Agra, Jaipur, Uttarakhand and Nepal.
           </p>
-          <p style={{ color: "#14532d", lineHeight: 1.7, marginBottom: 0, fontWeight: 800 }}>
-            Verified commercial AC cabs/SUVs and family-safe hotels arranged transparently at actual bills (zero hidden commission).
-          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: "12px 0" }}>
+            {[
+              ["/images/wiki/destinations/lucknow.jpg", "Lucknow Heritage"],
+              ["/images/wiki/destinations/nainital.jpg", "Uttarakhand"],
+              ["/images/wiki/destinations/kathmandu.jpg", "Nepal"],
+            ].map(([src, label]) => (
+              <figure key={label} style={{ margin: 0 }}>
+                <img src={src} alt={`${label} travel photo`} style={{ width: "100%", height: 118, objectFit: "cover", borderRadius: 10, border: "1px solid #dbe4ef", display: "block" }} />
+                <figcaption style={{ color: "#64748b", fontSize: 11, textAlign: "center", marginTop: 5, fontWeight: 800 }}>{label}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div style={{ padding: "12px 14px", borderRadius: 12, border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#14532d", lineHeight: 1.65, fontWeight: 800 }}>
+            <strong>Zero Hidden Commission</strong><br />You pay hotels and verified commercial AC cabs directly at actual bills. You only pay my transparent daily companion fee.
+          </div>
+          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20please%20share%20your%20intro%20video%20and%20my%20trip%20call%20slots." target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 12, color: "#0d47a1", fontWeight: 900, textDecoration: "underline" }}>
+            60-second Intro Video — request via WhatsApp
+          </a>
         </HomeRow>
 
         <HomeRow
@@ -195,7 +214,9 @@ export default function TravelHomePage() {
           <p style={{ color: "#4a6071", lineHeight: 1.65, marginTop: 0 }}>
             Choose a circuit, duration and traveler group for a sample route and companion-fee estimate. Final plans, stops and costs are confirmed after a personal call.
           </p>
-          <TripPlannerClient />
+          <TravelHomeErrorBoundary>
+            <TripPlannerClient />
+          </TravelHomeErrorBoundary>
         </HomeRow>
 
         <HomeRow
@@ -209,7 +230,9 @@ export default function TravelHomePage() {
           <p style={{ color: "#4a6071", lineHeight: 1.65, marginTop: 0 }}>
             Send a custom India or Nepal trip enquiry. I will follow up with a practical route, advance dates and transparent cost structure.
           </p>
-          <TravelHomeLeadClient />
+          <TravelHomeErrorBoundary>
+            <TravelHomeLeadClient />
+          </TravelHomeErrorBoundary>
         </HomeRow>
 
         <HomeRow
@@ -223,8 +246,8 @@ export default function TravelHomePage() {
           <h2 style={{ marginTop: 0 }}>Plan with clarity. Travel with peace of mind.</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
             <div style={{ border: "1px solid #d7e1ec", borderRadius: 12, padding: 14, background: "#fcfdff" }}>
-              <strong style={{ color: "#0d366e" }}>Step 1 · Free 10-Minute Video Call & Custom Plan</strong>
-              <p style={{ margin: "8px 0 0", color: "#4a6071", lineHeight: 1.65 }}>Discuss the route, travel pace, family needs, budget and starting city before any commitment.</p>
+              <strong style={{ color: "#0d366e" }}>Step 1 · Free 10-Minute Video Call</strong>
+              <p style={{ margin: "8px 0 0", color: "#4a6071", lineHeight: 1.65 }}>Discuss dates, family or senior-citizen needs, route, budget and preferences before paying anything.</p>
             </div>
             <div style={{ border: "1px solid #d7e1ec", borderRadius: 12, padding: 14, background: "#fcfdff" }}>
               <strong style={{ color: "#0d366e" }}>Step 2 · Lock Dates with 25% Token Advance</strong>
@@ -232,7 +255,7 @@ export default function TravelHomePage() {
             </div>
             <div style={{ border: "1px solid #bfe0ca", borderRadius: 12, padding: 14, background: "#effaf4" }}>
               <strong style={{ color: "#14532d" }}>Step 3 · Stress-Free Travel Together</strong>
-              <p style={{ margin: "8px 0 0", color: "#4a6071", lineHeight: 1.65 }}>100% refund if cancelled 7+ days before the confirmed start date, or free date rescheduling subject to availability.</p>
+              <p style={{ margin: "8px 0 0", color: "#4a6071", lineHeight: 1.65 }}>I meet you at your starting or destination city and coordinate the agreed route, stays and local support.</p>
             </div>
           </div>
         </HomeRow>
@@ -278,6 +301,21 @@ export default function TravelHomePage() {
             <li><a href="https://gowithguide.com/supplier/97371" target="_blank" rel="noopener noreferrer" style={{ color: "#1976d2", textDecoration: "underline" }}>GoWithGuide Profile</a></li>
           </ul>
         </HomeRow>
+      </div>
+
+      <div className="travel-mobile-sticky-actions">
+        <a
+          href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20book%20a%20free%2010-minute%20intro%20call%20for%20my%20India%20or%20Nepal%20trip."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="travel-mobile-sticky-whatsapp"
+        >WhatsApp Now</a>
+        <a
+          href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20please%20share%20a%20slot%20for%20a%20free%2010-minute%20video%20call."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="travel-mobile-sticky-call"
+        >Free 10-Min Call</a>
       </div>
     </main>
   );

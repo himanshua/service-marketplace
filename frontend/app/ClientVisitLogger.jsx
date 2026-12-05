@@ -15,6 +15,7 @@ function getTurnstileState() {
       widgetId: null,
       container: null,
       executing: false,
+      needsReset: false,
     };
   }
   if (!window.__aheadterraTurnstileState) {
@@ -24,6 +25,7 @@ function getTurnstileState() {
       widgetId: null,
       container: null,
       executing: false,
+      needsReset: false,
     };
   }
   return window.__aheadterraTurnstileState;
@@ -131,111 +133,109 @@ async function getTurnstileToken() {
   const state = getTurnstileState();
   if (state.tokenPromise) return state.tokenPromise;
   if (turnstileTokenPromise) return turnstileTokenPromise;
+  if (state.executing) return null;
 
-  turnstileTokenPromise = (async () => {
-  state.tokenPromise = turnstileTokenPromise;
-  try {
-    if (!TURNSTILE_SITE_KEY || typeof window === "undefined" || typeof document === "undefined") {
-      return null;
-    }
+  const tokenPromise = (async () => {
+    try {
+      if (!TURNSTILE_SITE_KEY || typeof window === "undefined" || typeof document === "undefined") return null;
 
-    const turnstile = await ensureTurnstileScript();
-    if (!turnstile || typeof turnstile.render !== "function" || typeof turnstile.execute !== "function") {
-      return null;
-    }
+      const turnstile = await ensureTurnstileScript();
+      if (!turnstile || typeof turnstile.render !== "function" || typeof turnstile.execute !== "function") return null;
 
-    if (!state.container || !state.container.isConnected) {
-      const container = document.createElement("div");
-      container.style.position = "fixed";
-      container.style.left = "-10000px";
-      container.style.top = "-10000px";
-      container.style.width = "1px";
-      container.style.height = "1px";
-      container.setAttribute("aria-hidden", "true");
-      document.body.appendChild(container);
-      state.container = container;
-      state.widgetId = null;
-    }
-    const container = state.container;
+      if (!state.container || !state.container.isConnected) {
+        const container = document.createElement("div");
+        container.style.position = "fixed";
+        container.style.left = "-10000px";
+        container.style.top = "-10000px";
+        container.style.width = "1px";
+        container.style.height = "1px";
+        container.setAttribute("aria-hidden", "true");
+        document.body.appendChild(container);
+        state.container = container;
+        state.widgetId = null;
+        state.needsReset = false;
+      }
 
-    return await new Promise((resolve) => {
-      let settled = false;
+      return await new Promise((resolve) => {
+        let settled = false;
+        let timeout;
+        const finish = (value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          state.executing = false;
+          resolve(value || null);
+        };
 
-      const finish = (value) => {
-        if (settled) return;
-        settled = true;
-        state.executing = false;
-        resolve(value || null);
-      };
+        timeout = setTimeout(() => {
+          if (state.widgetId != null && typeof turnstile.reset === "function") {
+            try {
+              turnstile.reset(state.widgetId);
+              state.needsReset = false;
+            } catch (_error) {
+              state.needsReset = true;
+            }
+          }
+          finish(null);
+        }, 8000);
 
-      const timeout = setTimeout(() => finish(null), 8000);
+        try {
+          if (state.widgetId == null) {
+            state.widgetId = turnstile.render(state.container, {
+              sitekey: TURNSTILE_SITE_KEY,
+              size: "normal",
+              appearance: "execute",
+              action: "visit_logger",
+              callback: (token) => finish(token || null),
+              "error-callback": () => finish(null),
+              "expired-callback": () => finish(null),
+              "timeout-callback": () => finish(null),
+            });
+          }
 
-      try {
-        if (state.widgetId == null) {
-          state.widgetId = turnstile.render(container, {
-            sitekey: TURNSTILE_SITE_KEY,
-            size: "normal",
-            appearance: "execute",
-            action: "visit_logger",
-            callback: (token) => {
-              clearTimeout(timeout);
-              finish(token || null);
-            },
-            "error-callback": () => {
-              state.executing = false;
-              clearTimeout(timeout);
-              finish(null);
-            },
-            "expired-callback": () => {
-              state.executing = false;
-              clearTimeout(timeout);
-              finish(null);
-            },
-            "timeout-callback": () => {
-              state.executing = false;
-              clearTimeout(timeout);
-              finish(null);
-            },
-          });
-        }
-
-        if (state.widgetId != null && typeof turnstile.execute === "function") {
-          if (state.executing) {
-            clearTimeout(timeout);
+          if (settled || state.widgetId == null || state.executing) {
             finish(null);
             return;
           }
 
-          if (typeof turnstile.reset === "function") {
-            try {
-              turnstile.reset(state.widgetId);
-            } catch {
-              // Ignore reset failures and attempt execute anyway.
+          if (state.needsReset) {
+            if (typeof turnstile.reset !== "function") {
+              finish(null);
+              return;
             }
+            turnstile.reset(state.widgetId);
+            state.needsReset = false;
           }
 
+          // Mark the widget as running before invoking Cloudflare; a second
+          // effect/request cannot call execute() on the same live widget.
           state.executing = true;
+          state.needsReset = true;
           turnstile.execute(state.widgetId);
-        } else {
-          clearTimeout(timeout);
+        } catch (_error) {
+          if (state.widgetId != null && typeof turnstile.reset === "function") {
+            try {
+              turnstile.reset(state.widgetId);
+              state.needsReset = false;
+            } catch (_resetError) {
+              state.needsReset = true;
+            }
+          }
           finish(null);
         }
-      } catch (e) {
-        state.executing = false;
-        clearTimeout(timeout);
-        finish(null);
-      }
-    });
-  } catch (e) {
-    return null;
-  }
+      });
+    } catch (_error) {
+      return null;
+    }
   })();
 
+  state.tokenPromise = tokenPromise;
+  turnstileTokenPromise = tokenPromise;
   try {
-    return await turnstileTokenPromise;
+    return await tokenPromise;
   } finally {
-    state.tokenPromise = null;
-    turnstileTokenPromise = null;
+    if (state.tokenPromise === tokenPromise) state.tokenPromise = null;
+    if (turnstileTokenPromise === tokenPromise) turnstileTokenPromise = null;
   }
 }
 

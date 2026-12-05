@@ -747,6 +747,19 @@ html, body {
   margin-top: 10px;
 }
 
+.astro-home-banner-actions .at-cta-btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
 .astro-home-banner-reading,
 .at-landing-banner-reading {
   margin: 10px 0 0;
@@ -1828,5 +1841,51 @@ html, body {
 
   .travel17-search-cta {
     grid-column: auto;
+  }
+}
+
+.travel-mobile-sticky-actions {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .travel-mobile-sticky-actions {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 5000;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.55);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.24);
+    backdrop-filter: blur(10px);
+  }
+
+  .travel-mobile-sticky-whatsapp,
+  .travel-mobile-sticky-call {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 900;
+  }
+
+  .travel-mobile-sticky-whatsapp {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  .travel-mobile-sticky-call {
+    border: 1px solid #0d47a1;
+    background: #eff6ff;
+    color: #0d47a1;
   }
 }

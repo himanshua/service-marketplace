@@ -4,6 +4,23 @@ import { signOut, signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 
 const ROOT_HOME_URL = "https://aheadterra.com/";
+const CROSS_SUBDOMAIN_PATH_PREFIXES = [
+  "/astrobhai", "/tarot", "/planetpulse", "/how-to-order", "/chat", "/nebulahoroscope",
+  "/web-development", "/real-estate", "/tax-consultant", "/travel-home", "/travel", "/travel-guide",
+  "/taj-mahal-agra-from-lucknow", "/travel-partner", "/hotels", "/cab", "/security", "/standards",
+  "/privacy", "/terms", "/services", "/gochara-transit",
+];
+
+function requiresFullPageNavigation(href) {
+  try {
+    const url = new URL(href, ROOT_HOME_URL);
+    if (url.hostname !== "aheadterra.com" && url.hostname !== "www.aheadterra.com") return true;
+    const pathname = url.pathname;
+    return CROSS_SUBDOMAIN_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  } catch {
+    return false;
+  }
+}
 
 export default function NavBar() {
   const [user, setUser] = useState(null);
@@ -215,19 +232,16 @@ export default function NavBar() {
       );
     }
 
-    return (
-      <Link
-        key={item.label}
-        href={item.href}
-        className="nav-sub-link"
-        onClick={() => {
-          setOpenDropdown(null);
-          setMenuOpen(false);
-        }}
-      >
-        {item.label}
-      </Link>
-    );
+    const onClick = () => {
+      setOpenDropdown(null);
+      setMenuOpen(false);
+    };
+
+    if (requiresFullPageNavigation(item.href)) {
+      return <a key={item.label} href={item.href} className="nav-sub-link" onClick={onClick}>{item.label}</a>;
+    }
+
+    return <Link key={item.label} href={item.href} prefetch={false} className="nav-sub-link" onClick={onClick}>{item.label}</Link>;
   };
 
   const renderDrawerItem = (item) => {
@@ -247,19 +261,16 @@ export default function NavBar() {
       );
     }
 
-    return (
-      <Link
-        key={item.label}
-        href={item.href}
-        className="nav-drawer-link"
-        onClick={() => {
-          setOpenDropdown(null);
-          setMenuOpen(false);
-        }}
-      >
-        {item.label}
-      </Link>
-    );
+    const onClick = () => {
+      setOpenDropdown(null);
+      setMenuOpen(false);
+    };
+
+    if (requiresFullPageNavigation(item.href)) {
+      return <a key={item.label} href={item.href} className="nav-drawer-link" onClick={onClick}>{item.label}</a>;
+    }
+
+    return <Link key={item.label} href={item.href} prefetch={false} className="nav-drawer-link" onClick={onClick}>{item.label}</Link>;
   };
 
   return (
@@ -461,9 +472,9 @@ export default function NavBar() {
               <a href={ROOT_HOME_URL} className="nav-drawer-link" onClick={navigateRootHome}>
                 Home
               </a>
-              <Link href="/services" className="nav-drawer-link" onClick={() => setMenuOpen(false)}>
+              <a href="/services" className="nav-drawer-link" onClick={() => setMenuOpen(false)}>
                 All Services
-              </Link>
+              </a>
             </div>
           </section>
 

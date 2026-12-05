@@ -99,12 +99,16 @@ const TURNSTILE_PROTECTED_PATHS = [
 ];
 
 export async function publicSubmissionFetch(url, options = {}) {
-  const method = String(options.method || "GET").toUpperCase();
+  const isRequest = typeof Request !== "undefined" && url instanceof Request;
+  const requestUrl = isRequest ? url.url : url;
+  const method = String(options.method || (isRequest ? url.method : "GET")).toUpperCase();
   let parsedUrl;
   try {
-    parsedUrl = new URL(url, typeof window === "undefined" ? "https://aheadterra.com" : window.location.origin);
+    parsedUrl = new URL(requestUrl, typeof window === "undefined" ? "https://aheadterra.com" : window.location.origin);
   } catch {
-    return fetch(url, options);
+    // Always use the saved native fetch here; calling global fetch would recurse
+    // because this function is installed as the window.fetch interceptor.
+    return nativeFetch(url, options);
   }
 
   if (method !== "POST" || !TURNSTILE_PROTECTED_PATHS.some((pattern) => pattern.test(parsedUrl.pathname))) {
