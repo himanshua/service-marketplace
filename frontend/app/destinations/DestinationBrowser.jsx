@@ -93,7 +93,7 @@ export default function DestinationBrowser({ destinations }) {
   return (
     <div>
       <div className="destination-directory-search relative z-20 p-3 sm:p-4">
-        <div className="grid gap-2 lg:grid-cols-[minmax(280px,1fr)_210px_230px]">
+        <div className="destination-search-controls grid gap-2 lg:grid-cols-[minmax(280px,1fr)_210px_230px]">
           <label
             htmlFor="destination-search"
             className="flex min-h-14 items-center gap-3 rounded-2xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-600"
@@ -167,7 +167,7 @@ export default function DestinationBrowser({ destinations }) {
         </div>
       </div>
 
-      <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+      <div className="destination-results-toolbar mt-7 flex items-center justify-between gap-3">
         <div>
           <p className="text-xl font-black tracking-tight text-slate-950">
             Explore destinations
