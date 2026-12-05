@@ -317,6 +317,12 @@ export default function TravelHomePage() {
           className="travel-mobile-sticky-call"
         >Free 10-Min Call</a>
       </div>
+
+      <noscript>
+        <div style={{ margin: "12px", padding: "12px", borderRadius: 10, border: "1px solid #bfdbfe", background: "#eff6ff", color: "#1e3a8a", lineHeight: 1.6 }}>
+          Trip planning and WhatsApp booking are available. Contact Himanshu Tiwari at <a href="https://wa.me/919336254564" style={{ color: "#166534", fontWeight: 900 }}>+91 9336254564</a>.
+        </div>
+      </noscript>
     </main>
   );
 }

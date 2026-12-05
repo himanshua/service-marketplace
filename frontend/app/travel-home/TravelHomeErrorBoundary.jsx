@@ -28,7 +28,7 @@ export default class TravelHomeErrorBoundary extends Component {
             borderRadius: 12,
             background: "#fff7f7",
             color: "#7f1d1d",
-            lineAlign: "left",
+            textAlign: "left",
           }}
         >
           <strong>We could not display this live planning section.</strong>
