@@ -60,7 +60,9 @@ function getOrCreateStableDeviceId() {
   let deviceId = "";
 
   try {
-    deviceId = localStorage.getItem(DEVICE_ID_KEY) || "";
+    if (typeof localStorage !== "undefined") {
+      deviceId = localStorage.getItem(DEVICE_ID_KEY) || "";
+    }
   } catch {
     // ignore
   }
@@ -69,27 +71,37 @@ function getOrCreateStableDeviceId() {
 
   if (!deviceId) {
     try {
-      deviceId = sessionStorage.getItem(DEVICE_ID_KEY) || "";
+      if (typeof sessionStorage !== "undefined") {
+        deviceId = sessionStorage.getItem(DEVICE_ID_KEY) || "";
+      }
     } catch {
       // ignore
     }
   }
 
   if (!deviceId) {
-    deviceId =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    try {
+      deviceId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    } catch (_cryptoError) {
+      deviceId = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    }
   }
 
   try {
-    localStorage.setItem(DEVICE_ID_KEY, deviceId);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(DEVICE_ID_KEY, deviceId);
+    }
   } catch {
     // ignore
   }
 
   try {
-    sessionStorage.setItem(DEVICE_ID_KEY, deviceId);
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(DEVICE_ID_KEY, deviceId);
+    }
   } catch {
     // ignore
   }
@@ -138,6 +150,8 @@ async function getTurnstileToken() {
 
 export default function ClientVisitLogger() {
   useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
     let alreadyLogged = false;
     let alreadyLoggedGeo = false;
     try {
@@ -217,23 +231,53 @@ export default function ClientVisitLogger() {
 
         const deviceId = getOrCreateStableDeviceId();
 
-        const ua = navigator.userAgent || '';
-        const platform = navigator.platform || '';
-        const languages = navigator.languages || (navigator.language ? [navigator.language] : []);
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-        const screenSize = (typeof screen !== 'undefined') ? `${screen.width}x${screen.height}` : '';
-        const hwConcurrency = navigator.hardwareConcurrency || null;
-        const deviceMemory = navigator.deviceMemory || null;
-        const touchPoints = navigator.maxTouchPoints || 0;
+        let ua = "";
+        let platform = "";
+        let languages = [];
+        let screenSize = "";
+        let hwConcurrency = null;
+        let deviceMemory = null;
+        let touchPoints = 0;
+        try {
+          ua = typeof navigator !== "undefined" ? (navigator.userAgent || "") : "";
+          platform = typeof navigator !== "undefined" ? (navigator.platform || "") : "";
+          languages = typeof navigator !== "undefined"
+            ? (navigator.languages || (navigator.language ? [navigator.language] : []))
+            : [];
+          screenSize = typeof screen !== "undefined" ? `${screen.width}x${screen.height}` : "";
+          hwConcurrency = typeof navigator !== "undefined" ? (navigator.hardwareConcurrency || null) : null;
+          deviceMemory = typeof navigator !== "undefined" ? (navigator.deviceMemory || null) : null;
+          touchPoints = typeof navigator !== "undefined" ? (navigator.maxTouchPoints || 0) : 0;
+        } catch (_browserInfoError) {
+          ua = "";
+          platform = "";
+          languages = [];
+          screenSize = "";
+        }
 
         let uaData = null;
-        if (navigator.userAgentData) {
-          try {
+        try {
+          if (typeof navigator !== "undefined" && navigator.userAgentData) {
             const high = await navigator.userAgentData.getHighEntropyValues?.(['platform','model','platformVersion','uaFullVersion']) || {};
             uaData = { brands: navigator.userAgentData.brands || navigator.userAgentData.uaList || [], mobile: navigator.userAgentData.mobile, ...high };
-          } catch (e) {
-            uaData = { brands: navigator.userAgentData.brands, mobile: navigator.userAgentData.mobile };
           }
+        } catch (_uaDataError) {
+          try {
+            uaData = typeof navigator !== "undefined"
+              ? { brands: navigator.userAgentData?.brands, mobile: navigator.userAgentData?.mobile }
+              : null;
+          } catch (_fallbackError) {
+            uaData = null;
+          }
+        }
+
+        let timezone = "UTC";
+        try {
+          timezone = typeof Intl !== "undefined" && Intl.DateTimeFormat
+            ? (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC")
+            : "UTC";
+        } catch (_timezoneError) {
+          timezone = "UTC";
         }
 
         // For first-time logging, try to include GPS if available.
@@ -274,23 +318,32 @@ export default function ClientVisitLogger() {
 
         // If we already logged and we didn't get geo, don't post again.
         if (!alreadyLogged || geo) {
-          const response = await fetch('/api/visitors', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          if (response.ok) {
-            const result = await response.json().catch(() => null);
-            if (result?.ok) {
-              try {
-                sessionStorage.setItem('aheadterra_visit_logged', '1');
-                if (geo) sessionStorage.setItem('aheadterra_visit_logged_geo', '1');
-              } catch (e) {}
+          try {
+            if (typeof window === "undefined" || typeof fetch !== "function") return;
+            const response = await fetch('/api/visitors', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            if (response.ok) {
+              const responseJson = await response.json().catch(() => null);
+              if (responseJson?.ok) {
+                try {
+                  if (typeof sessionStorage !== "undefined") {
+                    sessionStorage.setItem("aheadterra_visit_logged", "1");
+                    if (geo) sessionStorage.setItem("aheadterra_visit_logged_geo", "1");
+                  }
+                } catch (_sessionError) {
+                  // Restricted storage is optional; visitor logging can continue.
+                }
+              }
             }
+          } catch (e) {
+            // ignore
           }
         }
       } catch (e) {
-        // Leave the session unmarked so a later navigation can retry verification.
+        // ignore
       }
     })();
   }, []);

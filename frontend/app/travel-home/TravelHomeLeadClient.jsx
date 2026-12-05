@@ -71,7 +71,16 @@ export default function TravelHomeLeadClient() {
           pickup: cleanOrigin,
           drop: cleanDropLocation,
           message,
-          sourceUrl: typeof window !== "undefined" ? String(window.location.href || "https://travel.aheadterra.com/") : "https://travel.aheadterra.com/",
+          sourceUrl: (() => {
+            try {
+              if (typeof window === "undefined" || !window.location) {
+                return "https://travel.aheadterra.com/travel-home";
+              }
+              return String(window.location.href || "https://travel.aheadterra.com/travel-home");
+            } catch (_error) {
+              return "https://travel.aheadterra.com/travel-home";
+            }
+          })(),
         }),
       });
 
