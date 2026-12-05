@@ -166,16 +166,6 @@ function buildSubdomainRedirect(request, pathPrefix, subdomain) {
 }
 
 export function middleware(request) {
-  const userAgent = request.headers.get("user-agent") || "";
-  const isKnownCrawler = KNOWN_CRAWLER_UA.test(userAgent);
-  const isBrowserRequest = isDocumentOpen(request) || isRscOrDataRequest(request);
-  if (!isKnownCrawler && !isBrowserRequest && (BLOCKED_AUTOMATION_UA.test(userAgent) || BLOCKED_SCRAPER_UA.test(userAgent))) {
-    return new Response("Automated access is not allowed.", {
-      status: 403,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
-    });
-  }
-
   const host = getHostWithoutPort(request);
   const pathname = request.nextUrl.pathname;
   const decodedPathname = (() => {
