@@ -38,7 +38,10 @@ export default function DestinationDetailPage({ params }) {
   const whatsappUrl = `https://wa.me/919336254564?text=${encodeURIComponent(`Hello Himanshu, I am interested in planning a trip to ${item.name}, ${item.stateOrProvince}. Please share available options and an estimate.`)}`;
 
   return (
-    <main className="min-h-screen bg-[#f7faf8] text-slate-900">
+    <main
+      className="min-h-screen"
+      style={{ backgroundColor: "#ffffff", color: "#0f172a", isolation: "isolate" }}
+    >
       <article className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
         <nav className="mb-6 text-sm text-slate-500" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-emerald-700">Travel Home</Link>

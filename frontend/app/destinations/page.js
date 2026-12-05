@@ -16,7 +16,10 @@ export const metadata = {
 
 export default function DestinationsPage() {
   return (
-    <main className="min-h-screen bg-[#f7faf8] text-slate-900">
+    <main
+      className="min-h-screen"
+      style={{ backgroundColor: "#ffffff", color: "#0f172a", isolation: "isolate" }}
+    >
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <nav className="mb-6 text-sm text-slate-500" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-emerald-700">Travel Home</Link>

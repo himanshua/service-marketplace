@@ -40,6 +40,19 @@ export default function RouteBackgroundLayer() {
   }, [pathname]);
 
   useEffect(() => {
+    if (pathname === "/destinations" || pathname.startsWith("/destinations/")) {
+      document.body.style.backgroundColor = "#ffffff";
+      document.body.style.backgroundImage = "none";
+      document.body.style.backgroundRepeat = "no-repeat";
+      document.body.style.backgroundPosition = "top left";
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundAttachment = "scroll";
+      return () => {
+        document.body.style.backgroundImage = "";
+        document.body.style.backgroundColor = "";
+      };
+    }
+
     document.body.style.backgroundColor = "#993333";
     document.body.style.backgroundImage = `url('${selectedImage}')`;
     document.body.style.backgroundRepeat = "repeat";
