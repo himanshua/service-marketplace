@@ -5,7 +5,13 @@ import { installPublicSubmissionFetchProtection } from "./lib/turnstileSubmissio
 
 export default function ClientProvider({ children }) {
   useEffect(() => {
-    installPublicSubmissionFetchProtection();
+    try {
+      if (typeof window !== "undefined" && typeof document !== "undefined") {
+        installPublicSubmissionFetchProtection();
+      }
+    } catch (_providerError) {
+      // Keep normal Next.js rendering usable if Turnstile interception is unavailable.
+    }
   }, []);
 
   return <SessionProvider>{children}</SessionProvider>;
