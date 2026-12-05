@@ -9,34 +9,45 @@ export default function SessionSyncProvider({ children }) {
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
-    if (
-      session &&
-      session.user &&
-      !localStorage.getItem("token")
-    ) {
-      setSyncing(true);
-      fetch(`${API}/api/auth/google-login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: session.user.email,
-          name: session.user.name,
-          image: session.user.image,
-        }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.token) {
-            localStorage.setItem("token", data.token);
-            window.location.reload();
-          } else {
-            setSyncing(false);
-          }
+    if (typeof window === "undefined") return;
+
+    try {
+      if (
+        session &&
+        session.user &&
+        typeof localStorage !== "undefined" &&
+        !localStorage.getItem("token")
+      ) {
+        setSyncing(true);
+        fetch(`${API}/api/auth/google-login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: session.user.email,
+            name: session.user.name,
+            image: session.user.image,
+          }),
         })
-        .catch((error) => {
-          console.error("Session sync failed:", error);
-          setSyncing(false);
-        });
+          .then((res) => res.json())
+          .then((data) => {
+            try {
+              if (data.token && typeof localStorage !== "undefined") {
+                localStorage.setItem("token", data.token);
+                if (typeof window !== "undefined") window.location.reload();
+              } else {
+                setSyncing(false);
+              }
+            } catch (_storageError) {
+              setSyncing(false);
+            }
+          })
+          .catch((error) => {
+            console.error("Session sync failed:", error);
+            setSyncing(false);
+          });
+      }
+    } catch (_sessionError) {
+      setSyncing(false);
     }
   }, [session]);
 
