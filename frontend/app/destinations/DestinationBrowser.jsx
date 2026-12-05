@@ -92,7 +92,7 @@ export default function DestinationBrowser({ destinations }) {
 
   return (
     <div>
-      <div className="relative z-20 -mt-12 rounded-[28px] border border-white/80 bg-white p-3 shadow-[0_18px_50px_rgba(15,23,42,0.16)] sm:p-4 lg:-mt-16">
+      <div className="destination-directory-search relative z-20 p-3 sm:p-4">
         <div className="grid gap-2 lg:grid-cols-[minmax(280px,1fr)_210px_230px]">
           <label
             htmlFor="destination-search"
@@ -208,7 +208,7 @@ export default function DestinationBrowser({ destinations }) {
             <Link
               key={`${item.country}-${item.slug}`}
               href={`/destinations/${item.country}/${item.slug}`}
-              className="group overflow-hidden rounded-[22px] border border-slate-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.07)] transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-[0_18px_40px_rgba(15,23,42,0.12)]"
+              className="destination-directory-card group overflow-hidden transition duration-300 hover:-translate-y-1"
             >
               <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
                 {item.image ? (
@@ -240,7 +240,7 @@ export default function DestinationBrowser({ destinations }) {
                   <span className="text-sm text-slate-500">
                     {item.countryName}
                   </span>
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-lg font-bold text-emerald-700 transition group-hover:bg-emerald-700 group-hover:text-white">
+                  <span className="destination-card-arrow flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold transition">
                     &rarr;
                   </span>
                 </div>
@@ -259,7 +259,7 @@ export default function DestinationBrowser({ destinations }) {
 
       {pageCount > 1 && (
         <nav
-          className="mt-8 flex items-center justify-center gap-2"
+          className="destination-directory-actions mt-8 flex items-center justify-center gap-2"
           aria-label="Destination pagination"
         >
           <button
