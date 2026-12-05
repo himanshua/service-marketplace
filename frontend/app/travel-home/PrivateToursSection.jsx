@@ -694,14 +694,12 @@ export default function PrivateToursSection() {
 					</div>
 
 					<div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
-						<button
-							type="button"
-							onClick={() => setShowAllDestinations((current) => !current)}
-							aria-expanded={showAllDestinations}
-							style={{ minHeight: 46, padding: "11px 18px", borderRadius: 999, border: "1px solid #0d47a1", background: showAllDestinations ? "#fff" : "#0d47a1", color: showAllDestinations ? "#0d47a1" : "#fff", fontWeight: 900, cursor: "pointer", boxShadow: showAllDestinations ? "none" : "0 8px 18px rgba(13, 71, 161, 0.18)" }}
+						<a
+							href="/destinations?src=travel_home_view_all"
+							style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 46, padding: "11px 18px", borderRadius: 999, border: "1px solid #0d47a1", background: "#0d47a1", color: "#fff", fontWeight: 900, textDecoration: "none", boxShadow: "0 8px 18px rgba(13, 71, 161, 0.18)" }}
 						>
-							{showAllDestinations ? "Show Popular Destinations" : "View All India and Nepal Tour Destinations"}
-						</button>
+							Explore the Full Destination Directory
+						</a>
 					</div>
 				</div>
 

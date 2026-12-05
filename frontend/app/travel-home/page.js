@@ -153,6 +153,7 @@ export default function TravelHomePage() {
         <div className="astro-home-banner-actions">
           <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20book%20a%20free%2010-minute%20intro%20call%20for%20my%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Book Free 10-Min Intro Call</a>
           <a href="#ai-trip-planner" className="at-cta-btn at-cta-secondary">Check Trip Plan &amp; Companion Fee</a>
+          <Link href="/destinations?src=travel_home_banner" className="at-cta-btn at-cta-secondary">Explore India &amp; Nepal Destinations</Link>
         </div>
         <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 10, border: "1px solid #bbf7d0", background: "rgba(240, 253, 244, 0.96)", color: "#14532d", fontWeight: 900, lineHeight: 1.55 }}>
           100% Refund Guarantee if cancelled 7+ days before the trip, or free date rescheduling.
