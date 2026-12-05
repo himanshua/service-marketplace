@@ -27,6 +27,7 @@ const PATH_SUBDOMAIN_MAP = {
   "/travel-partner": "travel",
   "/hotels": "travel",
   "/cab": "travel",
+  "/destinations": "travel",
   "/security": "security",
   "/standards": "security",
   "/privacy": "security",

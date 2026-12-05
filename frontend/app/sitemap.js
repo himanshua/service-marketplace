@@ -1,8 +1,8 @@
-
 import fs from "node:fs";
 import path from "node:path";
 import { products as printProducts } from "./print/printData.js";
 import { shareItems } from "./share/data.js";
+import { ALL_DESTINATIONS } from "./destinations/destinationData.js";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
@@ -72,6 +72,7 @@ const STATIC_ROUTES = [
   "/privacy",
   "/how-to-order",
   "/print",
+  "/destinations",
   // App-only / utility routes intentionally excluded from sitemap:
   // - /login, /signup
   // - /chat
@@ -325,6 +326,14 @@ export default function sitemap() {
     })
   );
 
+  const destinationEntries = ALL_DESTINATIONS.map((item) =>
+    buildEntry(`/destinations/${item.country}/${item.slug}`, canonicalOrigin, {
+      priority: item.image ? 0.7 : 0.55,
+      changeFrequency: "weekly",
+      lastModified: getRouteLastModified(`/destinations/${item.country}/${item.slug}`, now),
+    })
+  );
+
   const discoveredEntries = discoveredRoutes.map((route) =>
     buildEntry(route, canonicalOrigin, {
       priority: route === "/" ? 1.0 : route === "/marriage-prediction-by-date-of-birth" || route === "/how-to-order" ? 0.8 : 0.6,
@@ -339,6 +348,7 @@ export default function sitemap() {
     ...rootNumberEntries,
     ...tarotPageEntries,
     ...printProductEntries,
+    ...destinationEntries,
     // admin/user detail entries intentionally omitted
   ];
 
