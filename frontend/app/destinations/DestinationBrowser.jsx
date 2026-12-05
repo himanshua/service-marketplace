@@ -3,54 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 
-function SearchIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-4-4" />
-    </svg>
-  );
-}
-
-function PinIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-4 w-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-      <circle cx="12" cy="10" r="2.5" />
-    </svg>
-  );
-}
-
-function GlobeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3c-3 3.5-3 14 0 18" />
-    </svg>
-  );
-}
-
 export default function DestinationBrowser({ destinations }) {
   const [country, setCountry] = useState("all");
   const [region, setRegion] = useState("all");
@@ -98,9 +50,6 @@ export default function DestinationBrowser({ destinations }) {
             htmlFor="destination-search"
             className="flex min-h-14 items-center gap-3 rounded-2xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-600"
           >
-            <span className="text-slate-500">
-              <SearchIcon />
-            </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
                 Where do you want to go?
@@ -118,9 +67,6 @@ export default function DestinationBrowser({ destinations }) {
           </label>
 
           <label className="flex min-h-14 items-center gap-3 rounded-2xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-600">
-            <span className="text-emerald-700">
-              <GlobeIcon />
-            </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
                 Country
@@ -142,9 +88,6 @@ export default function DestinationBrowser({ destinations }) {
           </label>
 
           <label className="flex min-h-14 items-center gap-3 rounded-2xl bg-slate-50 px-4 ring-1 ring-slate-200 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-600">
-            <span className="text-emerald-700">
-              <PinIcon />
-            </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
                 Region
@@ -164,41 +107,6 @@ export default function DestinationBrowser({ destinations }) {
               </select>
             </span>
           </label>
-        </div>
-      </div>
-
-      <div className="destination-results-toolbar mt-7 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xl font-black tracking-tight text-slate-950">
-            Explore destinations
-          </p>
-          <p
-            className="mt-1 text-sm text-slate-500"
-            aria-live="polite"
-          >{`${filtered.length} places found`}</p>
-        </div>
-        <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
-          {[
-            ["all", "All"],
-            ["india", "India"],
-            ["nepal", "Nepal"],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => {
-                resetAndSet(setCountry, value);
-                resetAndSet(setRegion, "all");
-              }}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
-                country === value
-                  ? "bg-emerald-700 text-white shadow-sm"
-                  : "border border-slate-200 bg-white text-slate-700 hover:border-emerald-600"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -231,7 +139,18 @@ export default function DestinationBrowser({ destinations }) {
               </div>
               <div className="p-5">
                 <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.12em] text-emerald-700">
-                  <PinIcon /> {item.stateOrProvince}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                    <circle cx="12" cy="10" r="2.5" />
+                  </svg>{" "}
+                  {item.stateOrProvince}
                 </p>
                 <h2 className="mt-2 text-xl font-black tracking-tight text-slate-950">
                   {item.name}
