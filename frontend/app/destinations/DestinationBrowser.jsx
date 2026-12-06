@@ -166,9 +166,9 @@ export default function DestinationBrowser({ destinations }) {
               className={styles.card}
             >
               <div className={styles.imageWrap}>
-                {item.image ? (
+                {item.image || item.slug ? (
                   <img
-                    src={item.image}
+                    src={item.image || `/images/wiki/destinations/${item.slug}.jpg`}
                     alt={`${item.name}, ${item.stateOrProvince}, ${item.countryName}`}
                     className={styles.image}
                     loading="lazy"
