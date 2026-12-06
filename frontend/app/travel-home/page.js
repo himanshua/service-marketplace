@@ -212,8 +212,8 @@ export default function TravelHomePage() {
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
-          <p style={{ margin: "0 0 6px", color: "#0d47a1", fontWeight: 900 }}>AI-assisted trip planning</p>
-          <h2 style={{ margin: "0 0 8px" }}>AI India & Nepal Trip + Companion Cost Estimator</h2>
+          <p style={{ margin: "0 0 6px", color: "#0d47a1", fontWeight: 900 }}>Instant trip planning</p>
+          <h2 style={{ margin: "0 0 8px" }}>Instant India & Nepal Trip + Companion Fee Estimator</h2>
           <p style={{ color: "#4a6071", lineHeight: 1.65, marginTop: 0 }}>
             Choose a circuit, duration and traveler group for a sample route and companion-fee estimate. Final plans, stops and costs are confirmed after a personal call.
           </p>

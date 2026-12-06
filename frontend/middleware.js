@@ -223,10 +223,18 @@ export function middleware(request) {
     return NextResponse.redirect(target, 308);
   }
 
+  // Canonical Travel subdomain: serve Travel Home at / and permanently redirect /travel-home.
+  if (host === "travel.aheadterra.com" && pathname === "/travel-home") {
+    const target = new URL("/", request.url);
+    target.search = request.nextUrl.search;
+    return NextResponse.redirect(target, 308);
+  }
+
   // Keep astro root stable on refresh; redirect-to-main is only for other subdomains.
   if (
     subdomain &&
     subdomain !== "astro" &&
+    subdomain !== "travel" &&
     SUBDOMAIN_ROOT_MAP[subdomain] &&
     pathname === "/" &&
     (refererHost === host || hasInternalNavCookie)

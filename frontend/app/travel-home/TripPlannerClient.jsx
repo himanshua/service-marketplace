@@ -116,7 +116,11 @@ export default function TripPlannerClient() {
           <p style={{ margin: "0 0 6px", color: "#14532d", fontWeight: 900 }}>Transparent companion fee</p>
           <p style={{ margin: "0 0 8px", color: "#1f2a44", lineHeight: 1.6 }}><strong style={{ fontSize: 24 }}>{currency === "INR" ? `₹${estimate.dailyInr.toLocaleString("en-IN")}` : `$${estimate.dailyUsd}`} / day</strong></p>
           <p style={{ margin: 0, color: "#36515f", lineHeight: 1.6 }}>Estimated <strong>{currency === "INR" ? `₹${estimate.totalInr.toLocaleString("en-IN")}` : `$${estimate.totalUsd}`}</strong> for {days} day{days === 1 ? "" : "s"}.</p>
-          <p style={{ margin: "10px 0 0", color: "#5c6b75", fontSize: 12, lineHeight: 1.55 }}>Sample estimate only. Hotels and verified commercial transport are charged directly at actual bills.</p>
+          <ul style={{ margin: "10px 0 0", paddingLeft: 18, color: "#36515f", fontSize: 12, lineHeight: 1.65 }}>
+            <li><strong>Included in Companion Fee:</strong> route planning, local hosting, on-ground guidance, hotel &amp; cab coordination.</li>
+            <li><strong>Paid Separately at Actual Bills:</strong> hotels, commercial AC cab/driver, monument entry tickets, meals, and the host's actual outstation train/bus transit and simple stay when starting outside Lucknow.</li>
+          </ul>
+          <p style={{ margin: "8px 0 0", color: "#5c6b75", fontSize: 12, lineHeight: 1.55 }}>Sample estimate only. Actual transport and stay arrangements are shared upfront with no hidden markup.</p>
         </div>
       </div>
 

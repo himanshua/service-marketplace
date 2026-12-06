@@ -173,7 +173,7 @@ export default function TravelHomeLeadClient() {
             value={travelDate}
             min={new Date().toISOString().slice(0, 10)}
             onChange={(e) => setTravelDate(e.target.value)}
-            placeholder="June 2026"
+            placeholder="January 2027"
             style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
           />
         </label>
