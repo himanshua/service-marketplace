@@ -1945,3 +1945,22 @@ html, body {
     object-position: 62% center;
   }
 }
+
+/* Travel Home first-viewport hero image */
+.travel-home-hero-banner {
+  min-height: 360px;
+}
+
+.travel-home-hero-image {
+  object-position: center 55%;
+}
+
+@media (max-width: 700px) {
+  .travel-home-hero-banner {
+    min-height: 400px;
+  }
+
+  .travel-home-hero-image {
+    object-position: 58% center;
+  }
+}

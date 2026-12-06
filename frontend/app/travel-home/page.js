@@ -135,8 +135,20 @@ const travelStructuredData = {
 export default function TravelHomePage() {
   return (
     <main className="profile-main home-main astro-home-shell">
+      <link rel="preload" as="image" href="/images/travel-home-hero.jpg" fetchPriority="high" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(travelStructuredData) }} />
-      <section className="astro-home-banner" style={{ position: "relative" }}>
+      <section className="astro-home-banner travel-home-hero-banner" style={{ position: "relative", isolation: "isolate", overflow: "hidden", minHeight: 360 }}>
+        <img
+          src="/images/travel-home-hero.jpg"
+          alt="Panoramic Himalayan mountain landscape in Ladakh, India"
+          width={1800}
+          height={900}
+          fetchPriority="high"
+          decoding="async"
+          className="travel-home-hero-image"
+          style={{ position: "absolute", inset: 0, zIndex: -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 55%" }}
+        />
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, background: "linear-gradient(90deg, rgba(7,18,31,.82) 0%, rgba(7,18,31,.48) 58%, rgba(7,18,31,.18) 100%)" }} />
         <RowShareMenu
           url={PAGE_URL}
           title="Personal Local Guide & Travel Companion Across India & Nepal"

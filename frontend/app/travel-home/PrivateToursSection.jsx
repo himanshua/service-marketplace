@@ -47,18 +47,6 @@ export default function PrivateToursSection() {
 					background: "linear-gradient(135deg, #f5f9ff 0%, #fff 70%)",
 				}}
 			>
-				<p
-					style={{
-						margin: "0 0 6px",
-						color: "#0d47a1",
-						fontWeight: 900,
-						letterSpacing: "0.06em",
-						fontSize: 12,
-						textTransform: "uppercase",
-					}}
-				>
-					Customizable Private Tours
-				</p>
 				<div
 					style={{
 						display: "inline-flex",
@@ -86,17 +74,6 @@ export default function PrivateToursSection() {
 						<div style={{ color: "#64748b", fontSize: 12, fontWeight: 700 }}>Verified Local Tour Guide</div>
 					</div>
 				</div>
-				<h2
-					style={{
-						margin: "0 auto",
-						maxWidth: 760,
-						color: "#17324f",
-						fontSize: "clamp(24px, 4vw, 38px)",
-						lineHeight: 1.15,
-					}}
-				>
-					Plan a Private Trip with Your Local Travel Companion
-				</h2>
 			</div>
 
 			<div
@@ -137,18 +114,6 @@ export default function PrivateToursSection() {
 						zIndex: 10040,
 					}}
 				>
-					<p
-						style={{
-							margin: "0 0 9px",
-							color: "#fff",
-							textAlign: "center",
-							fontSize: 13,
-							fontWeight: 900,
-							textShadow: "0 2px 10px rgba(0, 0, 0, 0.55)",
-						}}
-					>
-						Plan a private trip with your local travel companion
-					</p>
 					<div
 						className="travel17-search-grid"
 						style={{
