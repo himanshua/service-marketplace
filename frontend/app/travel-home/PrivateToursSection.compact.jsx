@@ -74,6 +74,11 @@ export default function PrivateToursSection() {
               </a>
             ))}
           </div>
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+            <a href="/destinations?src=travel_home_popular" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 46, padding: "11px 18px", borderRadius: 999, border: "1px solid #0d47a1", background: "#0d47a1", color: "#fff", fontWeight: 900, textDecoration: "none", boxShadow: "0 8px 18px rgba(13,71,161,.18)" }}>
+              Explore All Destinations
+            </a>
+          </div>
         </div>
       )}
     </section>
