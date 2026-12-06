@@ -245,6 +245,7 @@ const EXACT_IMAGE_MAP = {
   tamdil: "/images/wiki/destinations/aizawl.jpg",
   "tinjure-milke": "/images/wiki/destinations/kathmandu.jpg",
   sinja: "/images/wiki/destinations/rara-lake.jpg",
+  pokhara: "/images/wiki/destinations/pokhara.jpg",
 };
 
 function buildIndiaDestinations() {
