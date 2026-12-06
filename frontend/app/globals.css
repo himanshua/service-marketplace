@@ -1812,6 +1812,7 @@ html, body {
 
 .travel-hero-search-field {
   position: relative;
+  z-index: 10060;
   display: grid;
   gap: 3px;
   min-width: 0;
@@ -1941,4 +1942,37 @@ html, body {
   }
   .travel-hero-primary-cta { min-height: 52px; }
   .travel-hero-trust-row { grid-template-columns: 1fr; }
+}
+
+/* Keep Travel Home autocomplete visible below the search field */
+.travel-home-hero-banner {
+  overflow: visible !important;
+  z-index: 20;
+}
+
+.travel-hero-search-shell {
+  width: 100%;
+  max-width: none;
+  overflow: visible;
+}
+
+.travel-hero-search-field {
+  position: relative;
+  z-index: 10060;
+}
+
+.travel-hero-suggestions {
+  top: calc(100% + 8px);
+  bottom: auto;
+  width: min(520px, calc(100vw - 32px));
+  min-width: 280px;
+  z-index: 10070;
+}
+
+@media (max-width: 700px) {
+  .travel-hero-suggestions {
+    left: 0;
+    right: auto;
+    width: min(520px, calc(100vw - 32px));
+  }
 }
