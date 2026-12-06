@@ -42,73 +42,16 @@ export default function PrivateToursSection() {
 		>
 			<div
 				style={{
-					padding: "22px 24px 16px",
-					textAlign: "center",
-					background: "linear-gradient(135deg, #f5f9ff 0%, #fff 70%)",
-				}}
-			>
-				<div
-					style={{
-						display: "inline-flex",
-						alignItems: "center",
-						justifyContent: "center",
-						gap: 10,
-						marginBottom: 10,
-					}}
-				>
-					<img
-						src="/images/Himanshuprofessional.jpeg"
-						alt="Himanshu T., verified local tour guide"
-						style={{
-							width: 58,
-							height: 68,
-							objectFit: "cover",
-							objectPosition: "center 18%",
-							borderRadius: 10,
-							border: "2px solid #fff",
-							boxShadow: "0 5px 16px rgba(15, 23, 42, 0.18)",
-						}}
-					/>
-					<div style={{ textAlign: "left", lineHeight: 1.25 }}>
-						<div style={{ color: "#17324f", fontWeight: 900, fontSize: 15 }}>Himanshu T.</div>
-						<div style={{ color: "#64748b", fontSize: 12, fontWeight: 700 }}>Verified Local Tour Guide</div>
-					</div>
-				</div>
-			</div>
-
-			<div
-				style={{
 					position: "relative",
-					minHeight: 420,
+					width: "100%",
 					borderTop: "1px solid #e8eef6",
-					overflow: "visible",
+					padding: "14px",
+					background: "#f8fbff",
 				}}
 			>
-				<img
-					src="/images/travel17.jpg"
-					alt="Scenic India and Himalayan travel landscape"
-					width={1600}
-					height={900}
-					fetchPriority="high"
-					className="travel17-hero-image"
-					style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 58%", zIndex: 0 }}
-				/>
-
-				<div
-					style={{
-						position: "absolute",
-						inset: 0,
-						background: "linear-gradient(180deg, rgba(7, 18, 31, 0.08) 0%, rgba(7, 18, 31, 0.48) 100%)",
-					}}
-				/>
-
 				<div
 					className="travel17-search-panel"
 					style={{
-						position: "absolute",
-						left: "50%",
-						bottom: 30,
-						transform: "translateX(-50%)",
 						width: "calc(100% - 48px)",
 						maxWidth: 860,
 						zIndex: 10040,

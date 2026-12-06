@@ -1789,178 +1789,156 @@ html, body {
   }
 }
 
-/* Destination directory — reuse the Travel Home visual system */
-.destination-directory-page {
-  color: #111827;
+/* Unified Travel Home hero */
+.travel-home-hero-banner {
+  min-height: 520px;
+  padding-bottom: 14px;
 }
 
-.destination-directory-banner {
-  margin-bottom: 12px;
+.travel-hero-search-shell {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 190px 230px;
+  gap: 8px;
+  max-width: 960px;
+  margin-top: 12px;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 14px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 14px 38px rgba(0,0,0,.28);
 }
 
-.destination-breadcrumb {
+.travel-hero-search-field {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px 8px;
+}
+
+.travel-hero-search-field label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.travel-hero-search-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #17324f;
+  font-size: 15px;
+  font-weight: 900;
+  padding: 5px 0;
+}
+
+.travel-hero-date-field {
+  border-left: 1px solid #dde6f1;
+  border-right: 1px solid #dde6f1;
+}
+
+.travel-hero-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 10050;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid #d7e1ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(15,23,42,.28);
+}
+
+.travel-hero-suggestions button {
+  width: 100%;
+  min-height: 58px;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
-  color: #e0f2fe;
-  font-size: 13px;
-  font-weight: 800;
+  gap: 9px;
+  border: 0;
+  border-bottom: 1px solid #eef2f7;
+  background: #fff;
+  color: #17324f;
+  cursor: pointer;
+  text-align: left;
+  padding: 7px 9px;
 }
 
-.destination-breadcrumb a {
-  color: #ffffff;
+.travel-hero-suggestions img {
+  width: 48px;
+  height: 44px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.travel-hero-suggestions span { min-width: 0; }
+.travel-hero-suggestions strong { display: block; font-size: 13px; }
+.travel-hero-suggestions small { color: #64748b; font-size: 11px; }
+
+.travel-hero-primary-cta {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 900;
+  text-decoration: none;
+  text-align: center;
+  padding: 10px 14px;
+}
+
+.travel-hero-trust-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 4px;
+  color: #36515f;
+  font-size: 11px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.travel-hero-trust-row span {
+  border-radius: 8px;
+  background: #f0fdf4;
+  padding: 7px 4px;
+}
+
+.travel-hero-secondary-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.travel-hero-secondary-links a {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.destination-directory-container {
-  display: block;
-  width: 100%;
-  max-width: none;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 10px 0 16px;
-}
-
-.destination-directory-search {
-  width: 100%;
-  min-height: 76px;
-  padding: 8px !important;
-  border-radius: 12px;
-}
-
-.destination-search-controls {
-  width: 100%;
-  overflow: visible;
-}
-
-.destination-search-controls > label {
-  min-height: 58px;
-}
-
-.destination-search-controls > label:first-child {
-  flex: 1 1 45%;
-  max-width: none;
-}
-
-.destination-search-controls > label:not(:first-child) {
-  flex: 0 0 22%;
-  min-width: 180px;
-}
-
-.destination-directory-card {
-  width: 100%;
-}
-
-.destination-directory-card > div:first-child,
-.destination-directory-card img {
-  width: 100%;
-}
-
-.destination-directory-page .home-container {
-  width: 100% !important;
-  max-width: none !important;
-}
-
-.destination-directory-page,
-.destination-directory-container,
-.destination-directory-container > * {
-  display: block;
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0;
-  flex: none !important;
-  float: none !important;
-  position: relative;
-}
-
 @media (max-width: 700px) {
-  .destination-directory-container {
-    padding: 8px 0 12px;
+  .travel-home-hero-banner { min-height: 520px; }
+  .travel-hero-search-shell {
+    grid-template-columns: 1fr;
+    max-width: 100%;
   }
-
-  .destination-directory-search {
-    min-height: 64px;
+  .travel-hero-date-field {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid #dde6f1;
   }
-
-  .destination-search-controls {
-    overflow-x: auto;
-  }
-
-  .destination-search-controls > label:first-child {
-    flex-basis: 58%;
-    min-width: 230px;
-  }
-
-  .destination-search-controls > label:not(:first-child) {
-    flex-basis: 190px;
-  }
-}
-
-/* Travel Home hero search CTA — mobile responsive */
-@media (max-width: 700px) {
-  .travel17-search-panel {
-    width: calc(100% - 20px) !important;
-    bottom: 10px !important;
-  }
-
-  .travel17-search-grid {
-    grid-template-columns: minmax(0, 1fr) 1fr !important;
-  }
-
-  .travel17-search-cta {
-    grid-column: 1 / -1;
-    width: 100%;
-    min-width: 0;
-    min-height: 48px !important;
-    line-height: 1.25;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
-@media (max-width: 380px) {
-  .travel17-search-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .travel17-search-cta {
-    min-height: 52px !important;
-    padding: 8px 10px !important;
-    font-size: 13px;
-  }
-}
-
-/* Travel Home hero image */
-.travel17-hero-image {
-  object-position: center 58%;
-}
-
-@media (max-width: 700px) {
-  .travel17-hero-image {
-    object-position: 62% center;
-  }
-}
-
-/* Travel Home first-viewport hero image */
-.travel-home-hero-banner {
-  min-height: 360px;
-}
-
-.travel-home-hero-image {
-  object-position: center 55%;
-}
-
-@media (max-width: 700px) {
-  .travel-home-hero-banner {
-    min-height: 400px;
-  }
-
-  .travel-home-hero-image {
-    object-position: 58% center;
-  }
+  .travel-hero-primary-cta { min-height: 52px; }
+  .travel-hero-trust-row { grid-template-columns: 1fr; }
 }

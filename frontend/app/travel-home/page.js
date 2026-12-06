@@ -5,6 +5,7 @@ import PrivateToursSection from "./PrivateToursSection";
 import { HomeRow } from "../components/HomeRow";
 import { RowShareMenu } from "../components/RowShareMenu";
 import TravelHomeErrorBoundary from "./TravelHomeErrorBoundary";
+import TravelHeroSearchClient from "./TravelHeroSearchClient";
 
 const SITE_URL = "https://travel.aheadterra.com";
 const PAGE_URL = `${SITE_URL}/`;
@@ -163,13 +164,20 @@ export default function TravelHomePage() {
           Discover India and Nepal with personalized travel guidance, private tours and flexible trip planning.
         </p>
         <div className="astro-home-banner-actions">
-          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20book%20a%20free%2010-minute%20intro%20call%20for%20my%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Book Free 10-Min Intro Call</a>
-          <a href="#ai-trip-planner" className="at-cta-btn at-cta-secondary">Check Trip Plan &amp; Companion Fee</a>
-          <Link href="/destinations?src=travel_home_banner" className="at-cta-btn at-cta-secondary">Explore India &amp; Nepal Destinations</Link>
+          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Start by Messaging Your Guide</a>
         </div>
-        <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 10, border: "1px solid #bbf7d0", background: "rgba(240, 253, 244, 0.96)", color: "#14532d", fontWeight: 900, lineHeight: 1.55 }}>
+        <div className="travel-hero-secondary-links">
+          <a href="#ai-trip-planner">Check Trip Plan &amp; Companion Fee</a>
+          <Link href="/destinations?src=travel_home_banner">Explore India &amp; Nepal Destinations</Link>
+        </div>
+        <div style={{ marginTop: 8, padding: "7px 10px", borderRadius: 8, border: "1px solid #bbf7d0", background: "rgba(240,253,244,.94)", color: "#14532d", fontSize: 12, lineHeight: 1.45, fontWeight: 800 }}>
           100% Refund Guarantee if cancelled 7+ days before the trip, or free date rescheduling.
         </div>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 10, borderRadius: 999, background: "rgba(255,255,255,.94)", color: "#17324f", padding: "5px 10px 5px 5px", boxShadow: "0 8px 20px rgba(15,23,42,.18)" }}>
+          <img src="/images/Himanshuprofessional.jpeg" alt="Himanshu T., verified local tour guide" width={38} height={38} style={{ width: 38, height: 38, borderRadius: 999, objectFit: "cover", objectPosition: "center 18%" }} />
+          <span style={{ lineHeight: 1.1 }}><strong style={{ display: "block", fontSize: 13 }}>Himanshu T.</strong><small style={{ color: "#64748b", fontSize: 10, fontWeight: 800 }}>Verified Local Tour Guide</small></span>
+        </div>
+        <TravelHomeErrorBoundary><TravelHeroSearchClient /></TravelHomeErrorBoundary>
       </section>
 
       <div
