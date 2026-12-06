@@ -239,6 +239,12 @@ const EXACT_IMAGE_MAP = {
   gangtok: "/images/wiki/destinations/gangtok.jpg",
   kathmandu: "/images/wiki/destinations/kathmandu.jpg",
   bhaktapur: "/images/wiki/destinations/bhaktapur.jpg",
+  havelock: "/images/wiki/destinations/port-blair.jpg",
+  "neil-island": "/images/wiki/destinations/port-blair.jpg",
+  "deva-ka-smruti": "/images/wiki/destinations/diu.jpg",
+  tamdil: "/images/wiki/destinations/aizawl.jpg",
+  "tinjure-milke": "/images/wiki/destinations/kathmandu.jpg",
+  sinja: "/images/wiki/destinations/rara-lake.jpg",
 };
 
 function buildIndiaDestinations() {
