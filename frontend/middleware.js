@@ -266,6 +266,12 @@ export function middleware(request) {
     }
   }
 
+  if (host === "travel.aheadterra.com" && pathname === "/") {
+    const rewriteUrl = new URL("/travel-home", request.url);
+    rewriteUrl.search = request.nextUrl.search;
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
   if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {
     const rewriteUrl = new URL(SUBDOMAIN_ROOT_MAP[subdomain], request.url);
     return NextResponse.rewrite(rewriteUrl);
