@@ -176,6 +176,19 @@ export function middleware(request) {
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
   const isRscRequest = isRscOrDataRequest(request);
 
+  // Canonical Travel subdomain: serve Travel Home at / and permanently redirect /travel-home.
+  if (host === "travel.aheadterra.com" && pathname === "/travel-home") {
+    const target = new URL("/", request.url);
+    target.search = request.nextUrl.search;
+    return NextResponse.redirect(target, 308);
+  }
+
+  if (host === "travel.aheadterra.com" && pathname === "/") {
+    const rewriteUrl = new URL("/travel-home", request.url);
+    rewriteUrl.search = request.nextUrl.search;
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
   if (isMainDomainHost(host) && isDocumentOpen(request) && PROTECTED_PRINT_IMAGE_PATHS.has(decodedPathname)) {
     const target = new URL(request.url);
     target.pathname = "/image-preview";
@@ -223,13 +236,6 @@ export function middleware(request) {
     return NextResponse.redirect(target, 308);
   }
 
-  // Canonical Travel subdomain: serve Travel Home at / and permanently redirect /travel-home.
-  if (host === "travel.aheadterra.com" && pathname === "/travel-home") {
-    const target = new URL("/", request.url);
-    target.search = request.nextUrl.search;
-    return NextResponse.redirect(target, 308);
-  }
-
   // Keep astro root stable on refresh; redirect-to-main is only for other subdomains.
   if (
     subdomain &&
@@ -264,12 +270,6 @@ export function middleware(request) {
         return NextResponse.redirect(redirectUrl, 301);
       }
     }
-  }
-
-  if (host === "travel.aheadterra.com" && pathname === "/") {
-    const rewriteUrl = new URL("/travel-home", request.url);
-    rewriteUrl.search = request.nextUrl.search;
-    return NextResponse.rewrite(rewriteUrl);
   }
 
   if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {

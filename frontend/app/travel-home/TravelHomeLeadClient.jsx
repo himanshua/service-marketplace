@@ -74,11 +74,11 @@ export default function TravelHomeLeadClient() {
           sourceUrl: (() => {
             try {
               if (typeof window === "undefined" || !window.location) {
-                return "https://travel.aheadterra.com/travel-home";
+                return "https://travel.aheadterra.com/";
               }
-              return String(window.location.href || "https://travel.aheadterra.com/travel-home");
+              return String(window.location.href || "https://travel.aheadterra.com/");
             } catch (_error) {
-              return "https://travel.aheadterra.com/travel-home";
+              return "https://travel.aheadterra.com/";
             }
           })(),
         }),
