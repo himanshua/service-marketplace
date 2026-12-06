@@ -203,6 +203,9 @@ export default function TravelHomePage() {
           <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20please%20share%20your%20intro%20video%20and%20my%20trip%20call%20slots." target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 12, color: "#0d47a1", fontWeight: 900, textDecoration: "underline" }}>
             60-second Intro Video — request via WhatsApp
           </a>
+          <p style={{ margin: "10px 0", color: "#36515f", lineHeight: 1.65 }}>
+            For trips starting outside Lucknow, the host's actual train/bus transit and simple stay are shared upfront with no hidden markup.
+          </p>
         </HomeRow>
 
         <HomeRow
