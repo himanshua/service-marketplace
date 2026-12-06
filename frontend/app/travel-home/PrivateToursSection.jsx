@@ -104,7 +104,7 @@ export default function PrivateToursSection() {
 					position: "relative",
 					minHeight: 420,
 					borderTop: "1px solid #e8eef6",
-					overflow: "hidden",
+					overflow: "visible",
 					backgroundImage: "url('/images/travel17.jpg')",
 					backgroundSize: "cover",
 					backgroundPosition: "center 58%",
@@ -127,7 +127,7 @@ export default function PrivateToursSection() {
 						transform: "translateX(-50%)",
 						width: "calc(100% - 48px)",
 						maxWidth: 860,
-						zIndex: 2,
+						zIndex: 10040,
 					}}
 				>
 					<p
@@ -165,7 +165,7 @@ export default function PrivateToursSection() {
 								style={{ width: "100%", border: "none", outline: "none", background: "transparent", color: "#17324f", fontWeight: 900, fontSize: 15, padding: "5px 0" }}
 							/>
 							{showSuggestions && destinationQuery && destinationSuggestions.length > 0 && (
-								<div style={{ position: "absolute", left: 0, right: 0, top: "calc(100% + 7px)", zIndex: 20, maxHeight: 280, overflowY: "auto", border: "1px solid #d7e1ec", borderRadius: 10, background: "#fff", boxShadow: "0 12px 30px rgba(15,23,42,.18)" }}>
+								<div style={{ position: "absolute", left: 0, right: 0, bottom: "calc(100% + 8px)", zIndex: 10050, maxHeight: 280, minWidth: 280, overflowY: "auto", border: "1px solid #d7e1ec", borderRadius: 10, background: "#fff", boxShadow: "0 12px 30px rgba(15,23,42,.28)" }}>
 									{destinationSuggestions.map((item) => (
 										<button key={`${item.country}-${item.slug}`} type="button" onClick={() => { setSelectedDestination(item); setDestinationQuery(item.name); setShowSuggestions(false); }} style={{ width: "100%", minHeight: 58, display: "flex", alignItems: "center", gap: 9, border: 0, borderBottom: "1px solid #eef2f7", background: "#fff", color: "#17324f", cursor: "pointer", textAlign: "left", padding: "7px 9px" }}>
 											<img src={item.image || `/images/wiki/destinations/${item.slug}.jpg`} alt={`${item.name}, ${item.stateOrProvince}, ${item.countryName}`} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ width: 48, height: 44, borderRadius: 7, objectFit: "cover" }} />
