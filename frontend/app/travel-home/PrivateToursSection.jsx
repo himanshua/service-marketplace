@@ -49,27 +49,8 @@ export default function PrivateToursSection() {
 					background: "#f8fbff",
 				}}
 			>
-				<div
-					className="travel17-search-panel"
-					style={{
-						width: "calc(100% - 48px)",
-						maxWidth: 860,
-						zIndex: 10040,
-					}}
-				>
-					<div
-						className="travel17-search-grid"
-						style={{
-							display: "grid",
-							gridTemplateColumns: "minmax(170px, 1fr) minmax(160px, 0.72fr) minmax(210px, 0.9fr)",
-							alignItems: "stretch",
-							gap: 8,
-							padding: 8,
-							borderRadius: 14,
-							background: "rgba(255,255,255,0.96)",
-							boxShadow: "0 14px 38px rgba(0, 0, 0, 0.28)",
-						}}
-					>
+				<div className="travel17-search-panel" style={{ width: "100%", maxWidth: 860, zIndex: 10040 }}>
+					<div className="travel17-search-grid" style={{ display: "grid", gridTemplateColumns: "minmax(170px, 1fr) minmax(160px, 0.72fr) minmax(210px, 0.9fr)", alignItems: "stretch", gap: 8, padding: 8, borderRadius: 14, background: "rgba(255,255,255,0.96)", boxShadow: "0 14px 38px rgba(0, 0, 0, 0.28)" }}>
 						<label style={{ position: "relative", display: "grid", gap: 3, padding: "4px 8px" }}>
 							<span style={{ color: "#64748b", fontWeight: 800, fontSize: 11 }}>Where do you want to go?</span>
 							<input
@@ -115,7 +96,7 @@ export default function PrivateToursSection() {
 				</div>
 			</div>
 
-			<div>
+			<div style={{ display: "none" }}>
 				<div
 					style={{
 						display: "grid",
@@ -237,185 +218,6 @@ export default function PrivateToursSection() {
 							style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 46, padding: "11px 18px", borderRadius: 999, border: "1px solid #0d47a1", background: "#0d47a1", color: "#fff", fontWeight: 900, textDecoration: "none", boxShadow: "0 8px 18px rgba(13, 71, 161, 0.18)" }}
 						>
 							Explore the Full Destination Directory
-						</a>
-					</div>
-				</div>
-
-				<div
-					style={{
-						padding: "0 24px 24px",
-						borderTop: "1px solid #e8eef6",
-						background: "#fff",
-						display: "none",
-					}}
-				>
-					<h3
-						style={{
-							margin: "0 0 16px",
-							color: "#17324f",
-							fontSize: 20,
-						}}
-					>
-						Customize Your Travel Experience
-					</h3>
-
-					<div
-						style={{
-							display: "grid",
-							gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-							gap: 12,
-							marginBottom: 16,
-						}}
-					>
-						<label
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								gap: 4,
-								padding: "12px 16px",
-								borderRadius: 12,
-								border: "1px solid #dbe4ef",
-								background: "#f9fafb",
-							}}
-						>
-							<span style={{ color: "#0d47a1", fontWeight: 700, fontSize: 14 }}>Local itinerary & guide</span>
-							<span style={{ color: "#64748b", fontSize: 13, lineHeight: 1.4 }}>
-								Personalize your tour with a local guide and customized itinerary.
-							</span>
-							<label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-								<input
-									type="checkbox"
-									checked={selectedServices.includes("Local itinerary & guide")}
-									onChange={(e) => {
-										const checked = e.target.checked;
-										setSelectedServices((current) =>
-											checked
-												? [...current, "Local itinerary & guide"]
-												: current.filter((service) => service !== "Local itinerary & guide")
-										);
-									}}
-									style={{ width: 20, height: 20 }}
-								/>
-								<span style={{ color: "#17324f", fontWeight: 500, fontSize: 14 }}>
-									{selectedServices.includes("Local itinerary & guide") ? "Included" : "Select"}
-								</span>
-							</label>
-						</label>
-
-						<label
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								gap: 4,
-								padding: "12px 16px",
-								borderRadius: 12,
-								border: "1px solid #dbe4ef",
-								background: "#f9fafb",
-							}}
-						>
-							<span style={{ color: "#0d47a1", fontWeight: 700, fontSize: 14 }}>Transportation</span>
-							<span style={{ color: "#64748b", fontSize: 13, lineHeight: 1.4 }}>
-								Comfortable and reliable transportation options for your tour.
-							</span>
-							<label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-								<input
-									type="checkbox"
-									checked={selectedServices.includes("Transportation")}
-									onChange={(e) => {
-										const checked = e.target.checked;
-										setSelectedServices((current) =>
-											checked
-												? [...current, "Transportation"]
-												: current.filter((service) => service !== "Transportation")
-										);
-									}}
-									style={{ width: 20, height: 20 }}
-								/>
-								<span style={{ color: "#17324f", fontWeight: 500, fontSize: 14 }}>
-									{selectedServices.includes("Transportation") ? "Included" : "Select"}
-								</span>
-							</label>
-						</label>
-
-						<label
-						 style={{
-								display: "flex",
-								flexDirection: "column",
-								gap: 4,
-								padding: "12px 16px",
-								borderRadius: 12,
-								border: "1px solid #dbe4ef",
-								background: "#f9fafb",
-							}}
-						>
-							<span style={{ color: "#0d47a1", fontWeight: 700, fontSize: 14 }}>Accommodations</span>
-							<span style={{ color: "#64748b", fontSize: 13, lineHeight: 1.4 }}>
-								Comfortable and quality accommodations to suit your preferences.
-							</span>
-							<label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-								<input
-									type="checkbox"
-									checked={selectedServices.includes("Accommodations")}
-									onChange={(e) => {
-										const checked = e.target.checked;
-										setSelectedServices((current) =>
-											checked
-												? [...current, "Accommodations"]
-												: current.filter((service) => service !== "Accommodations")
-										);
-									}}
-									style={{ width: 20, height: 20 }}
-								/>
-								<span style={{ color: "#17324f", fontWeight: 500, fontSize: 14 }}>
-									{selectedServices.includes("Accommodations") ? "Included" : "Select"}
-								</span>
-							</label>
-						</label>
-
-						<label
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								gap: 4,
-								padding: "12px 16px",
-								borderRadius: 12,
-								border: "1px solid #dbe4ef",
-								background: "#f9fafb",
-							}}
-						>
-							<span style={{ color: "#0d47a1", fontWeight: 700, fontSize: 14 }}>Meals</span>
-							<span style={{ color: "#64748b", fontSize: 13, lineHeight: 1.4 }}>
-								Enjoy authentic local meals and beverages during your tour.
-							</span>
-							<label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-								<input
-									type="checkbox"
-									checked={selectedServices.includes("Meals")}
-									onChange={(e) => {
-										const checked = e.target.checked;
-										setSelectedServices((current) =>
-											checked
-												? [...current, "Meals"]
-												: current.filter((service) => service !== "Meals")
-										);
-									}}
-									style={{ width: 20, height: 20 }}
-								/>
-								<span style={{ color: "#17324f", fontWeight: 500, fontSize: 14 }}>
-									{selectedServices.includes("Meals") ? "Included" : "Select"}
-								</span>
-							</label>
-						</label>
-					</div>
-
-					<div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
-						<a
-							href={whatsappHref}
-							target="_blank"
-							rel="noopener noreferrer"
-							style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 56, borderRadius: 9, background: "#16a34a", color: "#fff", fontWeight: 900, textDecoration: "none", textAlign: "center", padding: "10px 14px", width: "100%" }}
-						>
-							Customize and Inquire via WhatsApp
 						</a>
 					</div>
 				</div>
