@@ -24,9 +24,9 @@ export default function DestinationsPage() {
           <span>Destinations</span>
         </nav>
         <p className="astro-home-banner-kicker">Destination Directory</p>
-        <h1 className="astro-home-banner-title">Explore India &amp; Nepal</h1>
+        <h1 className="astro-home-banner-title">Explore Incredible Destinations Across India &amp; Nepal</h1>
         <p className="astro-home-banner-text">
-          Discover memorable cities, spiritual sites, mountain escapes and wildlife journeys. Routes and availability are confirmed before travel.
+          Discover beautiful cities, heritage sites, mountains, temples, beaches, wildlife and cultural experiences. Find your next destination and plan your journey with AheadTerra Travel.
         </p>
       </section>
 

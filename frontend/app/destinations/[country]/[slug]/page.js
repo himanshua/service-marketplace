@@ -55,8 +55,8 @@ export default function DestinationDetailPage({ params }) {
           {item.image ? (
             <img src={item.image} alt={`${item.name}, ${item.stateOrProvince}`} className="h-[300px] w-full object-cover sm:h-[430px]" />
           ) : (
-            <div className="flex h-[300px] items-center justify-center bg-slate-100 px-6 text-center text-slate-500 sm:h-[430px]">
-              Verified destination photography is being added
+            <div className="flex h-[300px] items-end bg-gradient-to-br from-sky-100 to-amber-50 px-6 py-6 sm:h-[430px]">
+              <span className="border-l-4 border-sky-500 pl-3 font-black text-slate-700">{item.name}</span>
             </div>
           )}
           <div className="p-6 sm:p-9">
