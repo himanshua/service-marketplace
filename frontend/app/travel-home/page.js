@@ -135,11 +135,11 @@ const travelStructuredData = {
 export default function TravelHomePage() {
   return (
     <main className="profile-main home-main astro-home-shell">
-      <link rel="preload" as="image" href="/images/travel-home-hero.jpg" fetchPriority="high" />
+      <link rel="preload" as="image" href="/images/wiki/destinations/leh.jpg" fetchPriority="high" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(travelStructuredData) }} />
       <section className="astro-home-banner travel-home-hero-banner" style={{ position: "relative", isolation: "isolate", overflow: "hidden", minHeight: 360 }}>
         <img
-          src="/images/travel-home-hero.jpg"
+          src="/images/wiki/destinations/leh.jpg"
           alt="Panoramic Himalayan mountain landscape in Ladakh, India"
           width={1800}
           height={900}
