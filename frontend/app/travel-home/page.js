@@ -1,7 +1,7 @@
 import Link from "next/link";
 import TravelHomeLeadClient from "./TravelHomeLeadClient";
 import TripPlannerClient from "./TripPlannerClient";
-import PrivateToursSection from "./PrivateToursSection";
+import PrivateToursSection from "./PrivateToursSection.compact";
 import { HomeRow } from "../components/HomeRow";
 import { RowShareMenu } from "../components/RowShareMenu";
 import TravelHomeErrorBoundary from "./TravelHomeErrorBoundary";
