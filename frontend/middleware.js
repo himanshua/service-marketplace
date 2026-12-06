@@ -186,7 +186,11 @@ export function middleware(request) {
   if (host === "travel.aheadterra.com" && pathname === "/") {
     const rewriteUrl = new URL("/travel-home", request.url);
     rewriteUrl.search = request.nextUrl.search;
-    return NextResponse.rewrite(rewriteUrl);
+    const response = NextResponse.rewrite(rewriteUrl);
+    response.headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+    response.headers.set("CDN-Cache-Control", "no-store");
+    response.headers.set("Vercel-CDN-Cache-Control", "no-store");
+    return response;
   }
 
   if (isMainDomainHost(host) && isDocumentOpen(request) && PROTECTED_PRINT_IMAGE_PATHS.has(decodedPathname)) {
