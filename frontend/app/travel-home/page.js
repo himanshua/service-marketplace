@@ -145,10 +145,10 @@ export default function TravelHomePage() {
         />
         <p className="astro-home-banner-kicker">Personal India & Nepal Travel Host</p>
         <h1 className="astro-home-banner-title">
-          Your Personal Travel Companion &amp; Local Host Across India &amp; Nepal
+          Plan a Private Trip with Your Local Travel Companion
         </h1>
         <p className="astro-home-banner-text">
-          Not a typical travel agency. Book me in advance as your dedicated local host—I travel to your starting city (Lucknow, Varanasi, Ayodhya, Agra, Jaipur, Uttarakhand, or Nepal) and manage your route, safety, fair local prices, and hidden gems.
+          Discover India and Nepal with personalized travel guidance, private tours and flexible trip planning.
         </p>
         <div className="astro-home-banner-actions">
           <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20book%20a%20free%2010-minute%20intro%20call%20for%20my%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Book Free 10-Min Intro Call</a>

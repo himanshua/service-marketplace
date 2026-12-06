@@ -305,6 +305,24 @@ export const INDIA_DESTINATIONS = buildIndiaDestinations();
 export const NEPAL_DESTINATIONS = buildNepalDestinations();
 export const ALL_DESTINATIONS = [...INDIA_DESTINATIONS, ...NEPAL_DESTINATIONS];
 
+export const FEATURED_DESTINATION_IDS = [
+  "india:lucknow",
+  "india:ayodhya",
+  "india:varanasi",
+  "india:agra",
+  "india:jaipur",
+  "india:nainital",
+  "nepal:kathmandu",
+  "nepal:pokhara",
+];
+
+export const FEATURED_DESTINATIONS = FEATURED_DESTINATION_IDS
+  .map((id) => {
+    const [country, slug] = id.split(":");
+    return findDestination(country, slug);
+  })
+  .filter(Boolean);
+
 export function findDestination(country, slug) {
-  return ALL_DESTINATIONS.find((item) => item.country === String(country || "").toLowerCase() && item.slug === String(slug || "").toLowerCase()) || null;
+  return ALL_DESTINATIONS.find((item) => item.country === country && item.slug === slug) || null;
 }

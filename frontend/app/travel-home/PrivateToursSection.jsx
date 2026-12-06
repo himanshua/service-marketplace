@@ -1,397 +1,26 @@
 "use client";
 
-import { useState } from "react";
-
-const DESTINATIONS = [
-	{
-		name: "Lucknow",
-		image: "/images/wiki/destinations/lucknow.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:Bara_Imambara,_Lucknow_3.jpg",
-		href: "/travel-guide?src=popular_lucknow#travel-guide-form",
-	},
-	{
-		name: "Ayodhya",
-		image: "/images/wiki/destinations/ayodhya.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:Sarayu_River_night_view,_Ayodhya_001.jpg",
-		href: "/travel-guide?src=popular_ayodhya#travel-guide-form",
-	},
-	{
-		name: "Varanasi",
-		image: "/images/wiki/destinations/varanasi.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:Varanasi_Munshi_Ghat3.jpg",
-		href: "/travel-guide?src=popular_varanasi#travel-guide-form",
-	},
-	{
-		name: "Agra & Taj Mahal",
-		image: "/images/wiki/destinations/agra.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg",
-		href: "/taj-mahal-agra-from-lucknow?src=popular_agra",
-	},
-	{
-		name: "Jaipur",
-		image: "/images/wiki/destinations/jaipur.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:East_facade_Hawa_Mahal_Jaipur_from_ground_level_(July_2022)_-_img_01.jpg",
-		href: "/travel-guide?src=popular_jaipur#travel-guide-form",
-	},
-	{
-		name: "Nainital & Uttarakhand",
-		image: "/images/wiki/destinations/nainital.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:Naini_Lake,_Nainital,_Uttarakhand,_India.jpg",
-		href: "/travel-guide?src=popular_nainital#travel-guide-form",
-	},
-	{
-		name: "Kathmandu & Nepal",
-		image: "/images/wiki/destinations/kathmandu.jpg",
-		source: "https://commons.wikimedia.org/wiki/File:Kathmandu_3.jpg",
-		href: "/travel-guide?src=popular_nepal#travel-guide-form",
-	},
-	{
-		name: "Custom India Tour",
-		image: "/images/travel14.jpeg",
-		source: "",
-		href: "/travel-guide?src=popular_custom#travel-guide-form",
-	},
-	{
-		name: "Delhi",
-		image: "/images/wiki/destinations/delhi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Red_Fort",
-		href: "/travel-guide?src=destination_delhi#travel-guide-form",
-	},
-	{
-		name: "Mumbai",
-		image: "/images/wiki/destinations/mumbai.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Gateway_of_India",
-		href: "/travel-guide?src=destination_mumbai#travel-guide-form",
-	},
-	{
-		name: "Prayagraj",
-		image: "/images/wiki/destinations/prayagraj.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Triveni_Sangam",
-		href: "/travel-guide?src=destination_prayagraj#travel-guide-form",
-	},
-	{
-		name: "Rishikesh",
-		image: "/images/wiki/destinations/rishikesh.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Rishikesh",
-		href: "/travel-guide?src=destination_rishikesh#travel-guide-form",
-	},
-	{
-		name: "Haridwar",
-		image: "/images/wiki/destinations/haridwar.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Haridwar",
-		href: "/travel-guide?src=destination_haridwar#travel-guide-form",
-	},
-	{
-		name: "Dehradun",
-		image: "/images/wiki/destinations/mussoorie.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Mussoorie",
-		href: "/travel-guide?src=destination_dehradun#travel-guide-form",
-	},
-	{
-		name: "Mussoorie",
-		image: "/images/wiki/destinations/mussoorie.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Mussoorie",
-		href: "/travel-guide?src=destination_mussoorie#travel-guide-form",
-	},
-	{
-		name: "Jim Corbett",
-		image: "/images/wiki/destinations/jimcorbett.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Jim_Corbett_National_Park",
-		href: "/travel-guide?src=destination_corbett#travel-guide-form",
-	},
-	{
-		name: "Kedarnath",
-		image: "/images/KedarnathTerra.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Kedarnath_Temple",
-		href: "/travel-guide?src=destination_kedarnath#travel-guide-form",
-	},
-	{
-		name: "Udaipur",
-		image: "/images/wiki/destinations/jaipur.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Udaipur",
-		href: "/travel-guide?src=destination_udaipur#travel-guide-form",
-	},
-	{
-		name: "Jodhpur",
-		image: "/images/wiki/destinations/jaipur.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Jodhpur",
-		href: "/travel-guide?src=destination_jodhpur#travel-guide-form",
-	},
-	{
-		name: "Ranthambore",
-		image: "/images/wiki/destinations/jimcorbett.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Ranthambore_National_Park",
-		href: "/travel-guide?src=destination_ranthambore#travel-guide-form",
-	},
-	{
-		name: "Srinagar & Kashmir",
-		image: "/images/wiki/destinations/srinagar.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Dal_Lake",
-		href: "/travel-guide?src=destination_srinagar#travel-guide-form",
-	},
-	{
-		name: "Leh & Ladakh",
-		image: "/images/wiki/destinations/leh.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Ladakh",
-		href: "/travel-guide?src=destination_leh#travel-guide-form",
-	},
-	{
-		name: "Goa",
-		image: "/images/travel13.jpeg",
-		source: "",
-		href: "/travel-guide?src=destination_goa#travel-guide-form",
-	},
-	{
-		name: "Munnar",
-		image: "/images/wiki/destinations/munnar.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Munnar",
-		href: "/travel-guide?src=destination_munnar#travel-guide-form",
-	},
-	{
-		name: "Kolkata",
-		image: "/images/wiki/destinations/kolkata.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Victoria_Memorial,_Kolkata",
-		href: "/travel-guide?src=destination_kolkata#travel-guide-form",
-	},
-	{
-		name: "Amritsar",
-		image: "/images/wiki/destinations/amritsar.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Golden_Temple,_Amritsar",
-		href: "/travel-guide?src=destination_amritsar#travel-guide-form",
-	},
-	{
-		name: "Hampi",
-		image: "/images/wiki/destinations/hampi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Hampi",
-		href: "/travel-guide?src=destination_hampi#travel-guide-form",
-	},
-	{
-		name: "Mysuru",
-		image: "/images/travel13.jpeg",
-		source: "",
-		href: "/travel-guide?src=destination_mysuru#travel-guide-form",
-	},
-	{
-		name: "Darjeeling",
-		image: "/images/wiki/destinations/nainital.jpg",
-		source: "",
-		href: "/travel-guide?src=destination_darjeeling#travel-guide-form",
-	},
-	{
-		name: "Pokhara",
-		image: "/images/wiki/destinations/kathmandu.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Pokhara",
-		href: "/travel-guide?src=destination_pokhara#travel-guide-form",
-	},
-	{
-		name: "Bhaktapur & Patan",
-		image: "/images/wiki/destinations/bhaktapur.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Bhaktapur_Durbar_Square",
-		href: "/travel-guide?src=destination_nepal_heritage#travel-guide-form",
-	},
-	{
-		name: "Shimla",
-		image: "/images/wiki/destinations/shimla.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Shimla",
-		href: "/travel-guide?src=destination_shimla#travel-guide-form",
-	},
-	{
-		name: "Manali",
-		image: "/images/wiki/destinations/manali.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Manali",
-		href: "/travel-guide?src=destination_manali#travel-guide-form",
-	},
-	{
-		name: "Chandigarh",
-		image: "/images/wiki/destinations/delhi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Chandigarh",
-		href: "/travel-guide?src=destination_chandigarh#travel-guide-form",
-	},
-	{
-		name: "Mathura & Vrindavan",
-		image: "/images/wiki/destinations/vrindavan.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Mathura_and_Vrindavan",
-		href: "/travel-guide?src=destination_mathura_vrindavan#travel-guide-form",
-	},
-	{
-		name: "Dharamshala & McLeod Ganj",
-		image: "/images/wiki/destinations/dharamshala.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Dharamsala",
-		href: "/travel-guide?src=destination_dharamshala#travel-guide-form",
-	},
-	{
-		name: "Kasol & Kullu",
-		image: "/images/wiki/destinations/manali.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Kullu_district",
-		href: "/travel-guide?src=destination_kasol_kullu#travel-guide-form",
-	},
-	{
-		name: "Kurukshetra",
-		image: "/images/wiki/destinations/delhi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Kurukshetra",
-		href: "/travel-guide?src=destination_kurukshetra#travel-guide-form",
-	},
-	{
-		name: "Gangtok",
-		image: "/images/wiki/destinations/gangtok.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Gangtok",
-		href: "/travel-guide?src=destination_gangtok#travel-guide-form",
-	},
-	{
-		name: "Guwahati",
-		image: "/images/wiki/destinations/guwahati.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Guwahati",
-		href: "/travel-guide?src=destination_guwahati#travel-guide-form",
-	},
-	{
-		name: "Kaziranga",
-		image: "/images/wiki/destinations/kaziranga.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Kaziranga_National_Park",
-		href: "/travel-guide?src=destination_kaziranga#travel-guide-form",
-	},
-	{
-		name: "Shillong",
-		image: "/images/wiki/destinations/shillong.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Shillong",
-		href: "/travel-guide?src=destination_shillong#travel-guide-form",
-	},
-	{
-		name: "Tawang",
-		image: "/images/wiki/destinations/tawang.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Tawang_Monastery",
-		href: "/travel-guide?src=destination_tawang#travel-guide-form",
-	},
-	{
-		name: "Bengaluru",
-		image: "/images/travel13.jpeg",
-		source: "",
-		href: "/travel-guide?src=destination_bengaluru#travel-guide-form",
-	},
-	{
-		name: "Chennai",
-		image: "/images/wiki/destinations/chennai.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Chennai",
-		href: "/travel-guide?src=destination_chennai#travel-guide-form",
-	},
-	{
-		name: "Hyderabad",
-		image: "/images/wiki/destinations/hyderabad.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Hyderabad",
-		href: "/travel-guide?src=destination_hyderabad#travel-guide-form",
-	},
-	{
-		name: "Kochi",
-		image: "/images/wiki/destinations/munnar.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Kochi",
-		href: "/travel-guide?src=destination_kochi#travel-guide-form",
-	},
-	{
-		name: "Alleppey",
-		image: "/images/wiki/destinations/munnar.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Alappuzha",
-		href: "/travel-guide?src=destination_alleppey#travel-guide-form",
-	},
-	{
-		name: "Ooty",
-		image: "/images/wiki/destinations/mysuru.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Ooty",
-		href: "/travel-guide?src=destination_ooty#travel-guide-form",
-	},
-	{
-		name: "Madurai",
-		image: "/images/wiki/destinations/hampi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Madurai",
-		href: "/travel-guide?src=destination_madurai#travel-guide-form",
-	},
-	{
-		name: "Rameswaram",
-		image: "/images/wiki/destinations/hampi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Rameswaram",
-		href: "/travel-guide?src=destination_rameswaram#travel-guide-form",
-	},
-	{
-		name: "Pondicherry",
-		image: "/images/travel13.jpeg",
-		source: "",
-		href: "/travel-guide?src=destination_pondicherry#travel-guide-form",
-	},
-	{
-		name: "Khajuraho",
-		image: "/images/wiki/destinations/hampi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Khajuraho_Group_of_Monuments",
-		href: "/travel-guide?src=destination_khajuraho#travel-guide-form",
-	},
-	{
-		name: "Orchha",
-		image: "/images/wiki/destinations/hampi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Orchha",
-		href: "/travel-guide?src=destination_orchha#travel-guide-form",
-	},
-	{
-		name: "Gwalior",
-		image: "/images/wiki/destinations/delhi.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Gwalior_Fort",
-		href: "/travel-guide?src=destination_gwalior#travel-guide-form",
-	},
-	{
-		name: "Pushkar",
-		image: "/images/wiki/destinations/jaipur.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Pushkar",
-		href: "/travel-guide?src=destination_pushkar#travel-guide-form",
-	},
-	{
-		name: "Jaisalmer",
-		image: "/images/wiki/destinations/jaipur.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Jaisalmer",
-		href: "/travel-guide?src=destination_jaisalmer#travel-guide-form",
-	},
-	{
-		name: "Mount Abu",
-		image: "/images/wiki/destinations/nainital.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Mount_Abu",
-		href: "/travel-guide?src=destination_mountabu#travel-guide-form",
-	},
-	{
-		name: "Dwarka & Somnath",
-		image: "/images/travel14.jpeg",
-		source: "",
-		href: "/travel-guide?src=destination_dwarka_somnath#travel-guide-form",
-	},
-	{
-		name: "Ahmedabad",
-		image: "/images/travel13.jpeg",
-		source: "",
-		href: "/travel-guide?src=destination_ahmedabad#travel-guide-form",
-	},
-	{
-		name: "Lumbini",
-		image: "/images/wiki/destinations/kathmandu.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Lumbini",
-		href: "/travel-guide?src=destination_lumbini#travel-guide-form",
-	},
-	{
-		name: "Chitwan",
-		image: "/images/wiki/destinations/kathmandu.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Chitwan_National_Park",
-		href: "/travel-guide?src=destination_chitwan#travel-guide-form",
-	},
-	{
-		name: "Nagarkot",
-		image: "/images/wiki/destinations/kathmandu.jpg",
-		source: "https://commons.wikimedia.org/wiki/Category:Nagarkot",
-		href: "/travel-guide?src=destination_nagarkot#travel-guide-form",
-	},
-];
+import { useMemo, useState } from "react";
+import { ALL_DESTINATIONS, FEATURED_DESTINATIONS } from "../destinations/destinationData";
 
 export default function PrivateToursSection() {
-	const [destination, setDestination] = useState("Lucknow");
+	const [destinationQuery, setDestinationQuery] = useState("");
+	const [selectedDestination, setSelectedDestination] = useState(null);
 	const [date, setDate] = useState("");
-	const [showAllDestinations, setShowAllDestinations] = useState(false);
+	const [showSuggestions, setShowSuggestions] = useState(false);
 	const [selectedServices, setSelectedServices] = useState(["Local itinerary & guide"]);
+
+	const destinationSuggestions = useMemo(() => {
+		const needle = destinationQuery.trim().toLowerCase();
+		if (!needle) return [];
+		return ALL_DESTINATIONS
+			.filter((item) => [item.name, item.stateOrProvince, item.countryName, item.category].join(" ").toLowerCase().includes(needle))
+			.slice(0, 8);
+	}, [destinationQuery]);
 
 	const message = [
 		"Hello Himanshu, I want to customize a private India/Nepal tour.",
-		`Destination: ${destination}`,
+		`Destination: ${selectedDestination ? selectedDestination.name : "Not specified"}`,
 		`Preferred date: ${date || "Flexible / to be discussed"}`,
 		`Requested services: ${selectedServices.join(", ") || "Complete trip planning"}`,
 		"Please personalize the itinerary and contact me on WhatsApp.",
@@ -466,7 +95,7 @@ export default function PrivateToursSection() {
 						lineHeight: 1.15,
 					}}
 				>
-					Simply Message Himanshu T. to Personalize Your Tour
+					Plan a Private Trip with Your Local Travel Companion
 				</h2>
 			</div>
 
@@ -526,21 +155,32 @@ export default function PrivateToursSection() {
 							boxShadow: "0 14px 38px rgba(0, 0, 0, 0.28)",
 						}}
 					>
-						<label style={{ display: "grid", gap: 3, padding: "4px 8px" }}>
-							<span style={{ color: "#64748b", fontWeight: 800, fontSize: 11 }}>Destination</span>
-							<select
-								value={destination}
-								onChange={(event) => setDestination(event.target.value)}
+						<label style={{ position: "relative", display: "grid", gap: 3, padding: "4px 8px" }}>
+							<span style={{ color: "#64748b", fontWeight: 800, fontSize: 11 }}>Where do you want to go?</span>
+							<input
+								value={destinationQuery}
+								placeholder="Search city, destination or attraction..."
+								onChange={(event) => { setDestinationQuery(event.target.value); setSelectedDestination(null); setShowSuggestions(true); }}
+								onFocus={() => setShowSuggestions(true)}
 								style={{ width: "100%", border: "none", outline: "none", background: "transparent", color: "#17324f", fontWeight: 900, fontSize: 15, padding: "5px 0" }}
-							>
-								{DESTINATIONS.map((item) => <option key={item.name}>{item.name}</option>)}
-							</select>
+							/>
+							{showSuggestions && destinationQuery && destinationSuggestions.length > 0 && (
+								<div style={{ position: "absolute", left: 0, right: 0, top: "calc(100% + 7px)", zIndex: 20, maxHeight: 280, overflowY: "auto", border: "1px solid #d7e1ec", borderRadius: 10, background: "#fff", boxShadow: "0 12px 30px rgba(15,23,42,.18)" }}>
+									{destinationSuggestions.map((item) => (
+										<button key={`${item.country}-${item.slug}`} type="button" onClick={() => { setSelectedDestination(item); setDestinationQuery(item.name); setShowSuggestions(false); }} style={{ width: "100%", minHeight: 58, display: "flex", alignItems: "center", gap: 9, border: 0, borderBottom: "1px solid #eef2f7", background: "#fff", color: "#17324f", cursor: "pointer", textAlign: "left", padding: "7px 9px" }}>
+											<img src={item.image || `/images/wiki/destinations/${item.slug}.jpg`} alt={`${item.name}, ${item.stateOrProvince}, ${item.countryName}`} onError={(event) => { event.currentTarget.style.display = "none"; }} style={{ width: 48, height: 44, borderRadius: 7, objectFit: "cover" }} />
+											<span style={{ minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{item.name}</strong><small style={{ color: "#64748b", fontSize: 11 }}>{item.stateOrProvince} · {item.countryName}</small></span>
+										</button>
+									))}
+								</div>
+							)}
 						</label>
 
 						<label style={{ display: "grid", gap: 3, padding: "4px 8px", borderLeft: "1px solid #dde6f1", borderRight: "1px solid #dde6f1" }}>
 							<span style={{ color: "#64748b", fontWeight: 800, fontSize: 11 }}>Date</span>
 							<input
 								type="date"
+								min={new Date().toISOString().slice(0, 10)}
 								value={date}
 								onChange={(event) => setDate(event.target.value)}
 								style={{ width: "100%", border: "none", outline: "none", background: "transparent", color: "#17324f", fontWeight: 900, fontSize: 15, padding: "5px 0" }}
@@ -627,10 +267,10 @@ export default function PrivateToursSection() {
 							gap: 12,
 						}}
 					>
-						{DESTINATIONS.slice(0, showAllDestinations ? DESTINATIONS.length : 8).map((item) => (
+						{FEATURED_DESTINATIONS.map((item) => (
 							<a
 								key={item.name}
-								href={item.href}
+								href={`/destinations/${item.country}/${item.slug}?src=travel_home_featured`}
 								style={{
 									position: "relative",
 									display: "block",
@@ -670,25 +310,8 @@ export default function PrivateToursSection() {
 									}}
 								>
 									{item.name}
+									<div style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>{item.stateOrProvince} · {item.countryName}</div>
 								</span>
-								{item.source ? (
-									<span
-										style={{
-											position: "absolute",
-											right: 6,
-											top: 6,
-											borderRadius: 6,
-											background: "rgba(255, 255, 255, 0.9)",
-											color: "#334155",
-											fontSize: 9,
-											lineHeight: 1,
-											padding: "5px 6px",
-											fontWeight: 800,
-										}}
-									>
-										Wikimedia
-									</span>
-								) : null}
 							</a>
 						))}
 					</div>
