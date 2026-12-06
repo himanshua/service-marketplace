@@ -65,7 +65,7 @@ export default function DestinationBrowser({ destinations }) {
   return (
     <div className={styles.shell}>
       <div className={styles.searchPanel}>
-        <label className={styles.field} htmlFor="destination-search">
+        <label className={`${styles.field} ${styles.searchField}`} htmlFor="destination-search">
           <span className={styles.fieldLabel}>Where do you want to go?</span>
           <input
             id="destination-search"

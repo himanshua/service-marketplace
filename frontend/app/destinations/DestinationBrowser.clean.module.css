@@ -10,6 +10,7 @@
   background: #fff;
   box-shadow: 0 12px 30px rgba(15, 45, 74, 0.10);
 }
+.searchField { grid-column: 1 / -1; }
 .field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .fieldLabel { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; }
 .control { width: 100%; min-height: 48px; border: 1px solid #d7e1ec; border-radius: 8px; background: #f8fbff; padding: 0 12px; color: #111827; font-size: 14px; font-weight: 800; outline: none; }
@@ -61,7 +62,7 @@
   .grid { grid-template-columns: 1fr; }
   .toolbar { align-items: flex-start; }
   .title { font-size: 17px; }
-  .description { -webkit-line-clamp: 3; }
+  .description { -webkit-line-clamp: 3; line-clamp: 3; }
   .pagination { flex-wrap: wrap; }
   .pageText { width: 100%; text-align: center; order: -1; }
 }
