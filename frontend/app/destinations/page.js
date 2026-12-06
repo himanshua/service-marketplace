@@ -30,7 +30,7 @@ export default function DestinationsPage() {
         </p>
       </section>
 
-      <div className="home-container destination-directory-container">
+      <div className="destination-directory-container">
         <DestinationBrowser destinations={ALL_DESTINATIONS} />
       </div>
     </main>

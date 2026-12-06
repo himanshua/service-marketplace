@@ -1866,6 +1866,18 @@ html, body {
   max-width: none !important;
 }
 
+.destination-directory-page,
+.destination-directory-container,
+.destination-directory-container > * {
+  display: block;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  flex: none !important;
+  float: none !important;
+  position: relative;
+}
+
 @media (max-width: 700px) {
   .destination-directory-container {
     padding: 8px 0 12px;
