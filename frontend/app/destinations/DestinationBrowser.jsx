@@ -174,7 +174,7 @@ export default function DestinationBrowser({ destinations }) {
                     loading="lazy"
                     decoding="async"
                     onError={(event) => {
-                      event.currentTarget.style.display = "none";
+                      event.currentTarget.hidden = true;
                       event.currentTarget.parentElement?.querySelector("[data-fallback]")?.removeAttribute("hidden");
                     }}
                   />

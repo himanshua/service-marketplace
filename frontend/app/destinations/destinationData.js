@@ -234,9 +234,9 @@ const EXACT_IMAGE_MAP = {
   mumbai: "/images/wiki/destinations/mumbai.jpg",
   guwahati: "/images/wiki/destinations/guwahati.jpg",
   kaziranga: "/images/wiki/destinations/kaziranga.jpg",
-  gangtok: "/images/wiki/destinations/gangtok.jpg",
-  shillong: "/images/wiki/destinations/shillong.jpg",
   tawang: "/images/wiki/destinations/tawang.jpg",
+  shillong: "/images/wiki/destinations/shillong.jpg",
+  gangtok: "/images/wiki/destinations/gangtok.jpg",
   kathmandu: "/images/wiki/destinations/kathmandu.jpg",
   bhaktapur: "/images/wiki/destinations/bhaktapur.jpg",
 };
