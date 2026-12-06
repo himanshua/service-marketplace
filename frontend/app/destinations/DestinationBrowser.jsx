@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import styles from "./DestinationBrowser.module.css";
+import styles from "./DestinationBrowser.clean.module.css";
 
 export default function DestinationBrowser({ destinations }) {
   const [country, setCountry] = useState("all");
