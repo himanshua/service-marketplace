@@ -1934,3 +1934,14 @@ html, body {
     font-size: 13px;
   }
 }
+
+/* Travel Home hero image */
+.travel17-hero-image {
+  object-position: center 58%;
+}
+
+@media (max-width: 700px) {
+  .travel17-hero-image {
+    object-position: 62% center;
+  }
+}

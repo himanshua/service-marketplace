@@ -105,11 +105,18 @@ export default function PrivateToursSection() {
 					minHeight: 420,
 					borderTop: "1px solid #e8eef6",
 					overflow: "visible",
-					backgroundImage: "url('/images/travel17.jpg')",
-					backgroundSize: "cover",
-					backgroundPosition: "center 58%",
 				}}
 			>
+				<img
+					src="/images/travel17.jpg"
+					alt="Scenic India and Himalayan travel landscape"
+					width={1600}
+					height={900}
+					fetchPriority="high"
+					className="travel17-hero-image"
+					style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 58%", zIndex: 0 }}
+				/>
+
 				<div
 					style={{
 						position: "absolute",

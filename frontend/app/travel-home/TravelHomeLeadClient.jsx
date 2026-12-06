@@ -169,8 +169,9 @@ export default function TravelHomeLeadClient() {
         <label style={{ display: "grid", gap: 6 }}>
           <span style={{ fontWeight: 800, color: "#1f2a44" }}>Tentative travel date</span>
           <input
-            type="text"
+            type="date"
             value={travelDate}
+            min={new Date().toISOString().slice(0, 10)}
             onChange={(e) => setTravelDate(e.target.value)}
             placeholder="June 2026"
             style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
