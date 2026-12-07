@@ -43,6 +43,7 @@ export default function DestinationTemplate({
   nearby,
   planning,
   itinerary,
+  faqs,
 }) {
   const item = itemProp && typeof itemProp === "object" ? itemProp : {};
   const safeAttractions = Array.isArray(attractions) ? attractions : [];
@@ -52,6 +53,7 @@ export default function DestinationTemplate({
   const safeNearby = Array.isArray(nearby) ? nearby : [];
   const safePlanning = planning && typeof planning === "object" ? planning : {};
   const safeItinerary = Array.isArray(itinerary) ? itinerary.filter((line) => typeof line === "string" && line.trim()) : [];
+  const safeFaqs = Array.isArray(faqs) ? faqs.filter((faq) => faq && typeof faq.question === "string" && typeof faq.answer === "string" && faq.question.trim() && faq.answer.trim()) : [];
 
   const destinationName = typeof item.name === "string" && item.name.trim() ? item.name.trim() : "Destination";
   const countryName = typeof item.countryName === "string" && item.countryName.trim() ? item.countryName.trim() : "India or Nepal";
@@ -93,6 +95,7 @@ export default function DestinationTemplate({
     `${entry?.id || ""}|${entry?.country || ""}|${entry?.slug || ""}|${entry?.name || ""}`
   );
   const itineraryKeys = uniqueKeys(safeItinerary, "itinerary", (line) => line);
+  const faqKeys = uniqueKeys(safeFaqs, "faq", (faq) => faq.question);
 
   return (
     <main className={styles.page}>
@@ -215,6 +218,30 @@ export default function DestinationTemplate({
           </div>
         )}
       </section>
+
+      {safeFaqs.length > 0 && (
+        <section className={styles.section}>
+          <p className={styles.kicker}>Frequently asked questions</p>
+          <h2>Planning {destinationName}</h2>
+          <div className={styles.planGrid}>
+            {safeFaqs.map((faq, index) => (
+              <article key={`faq-${index}-${faq.question.slice(0, 36)}`}>
+                <h3>{faq.question.trim()}</h3>
+                <p>{faq.answer.trim()}</p>
+              </article>
+            ))}
+          </div>
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: safeFaqs.map((faq) => ({
+              "@type": "Question",
+              name: faq.question.trim(),
+              acceptedAnswer: { "@type": "Answer", text: faq.answer.trim() },
+            })),
+          }) }} />
+        </section>
+      )}
 
       {safeValidNearby.length > 0 && (
         <section className={styles.section}>
