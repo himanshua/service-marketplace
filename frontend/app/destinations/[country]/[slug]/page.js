@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ALL_DESTINATIONS, findDestination } from "../../destinationData";
+import LucknowDetail from "./LucknowDetail";
 
 export function generateStaticParams() {
   return ALL_DESTINATIONS.map((item) => ({ country: item.country, slug: item.slug }));
@@ -36,6 +37,10 @@ export default function DestinationDetailPage({ params }) {
     .slice(0, 3);
 
   const whatsappUrl = `https://wa.me/919336254564?text=${encodeURIComponent(`Hello Himanshu, I am interested in planning a trip to ${item.name}, ${item.stateOrProvince}. Please share available options and an estimate.`)}`;
+
+  if (params.country === "india" && params.slug === "lucknow") {
+    return <LucknowDetail whatsappUrl={whatsappUrl} related={related} />;
+  }
 
   return (
     <main
