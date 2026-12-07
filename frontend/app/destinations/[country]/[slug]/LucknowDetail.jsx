@@ -5,15 +5,15 @@ export default function LucknowDetail({ whatsappUrl, related }) {
     { name: "Bara Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A major Lucknow landmark famous for its grand central hall, Mughal-era architecture and the Bhool Bhulaiya labyrinth." },
     { name: "Rumi Darwaza", image: "/images/rumidarwaza.jpg", text: "An iconic Awadhi gateway near the old city, known for its Mughal-era architectural form and evening views." },
     { name: "British Residency", image: "/images/Residency.jpg", text: "A historic 1857 siege complex of ruins, gardens and preserved structures explaining Lucknow's colonial-era history." },
-    { name: "Chota Imambara", image: "/images/rumidarwaza.jpg", text: "A richly decorated Shia Muslim monument and religious complex in the Hussainabad area." },
+    { name: "Chota Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A richly decorated Shia Muslim monument and religious complex in the Hussainabad area." },
     { name: "Ambedkar Memorial Park", image: "/images/wiki/destinations/lucknow.jpg", text: "A large landscaped sandstone memorial and public park dedicated to social reformers and Ambedkarite ideals." },
     { name: "Hazratganj", image: "/images/wiki/destinations/lucknow.jpg", text: "Lucknow's central shopping and dining district, popular for cafés, boutiques, chikan clothing and an evening city walk." },
   ];
 
   const experiences = [
     { name: "Awadhi Food", image: "/images/chaat-to-kebabs.jpg", text: "Taste kebabs, biryani, korma and traditional sweets through a guided old-city food walk." },
-    { name: "Old-City Heritage Walk", image: "/images/wiki/destinations/lucknow.jpg", text: "Explore Chowk, Rumi Darwaza and the Hussainabad heritage zone with time for architecture and local markets." },
-    { name: "Chikan Shopping", image: "/images/rumidarwaza.jpg", text: "Browse Aminabad and Hazratganj for Lucknow chikan embroidery, textiles and local crafts." },
+    { name: "Old-City Heritage Walk", image: "/images/rumidarwaza.jpg", text: "Explore Chowk, Rumi Darwaza and the Hussainabad heritage zone with time for architecture and local markets." },
+    { name: "Chikan Shopping", image: "/images/Residency.jpg", text: "Browse Aminabad and Hazratganj for Lucknow chikan embroidery, textiles and local crafts." },
   ];
 
   const nearby = [
