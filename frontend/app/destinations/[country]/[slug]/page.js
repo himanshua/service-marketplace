@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ALL_DESTINATIONS, findDestination } from "../../destinationData";
 import LucknowDetail from "./LucknowDetail";
+import PilotDestinationDetail from "./PilotDestinationDetail";
 
 const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
 
@@ -62,12 +63,28 @@ export function generateMetadata({ params }) {
   if (!item) return {};
 
   const isLucknow = params.country === "india" && params.slug === "lucknow";
+  const pilotTitles = {
+    agra: "Agra Travel Guide | Taj Mahal, Agra Fort & Itinerary",
+    jaipur: "Jaipur Travel Guide | Amber Fort, Hawa Mahal & Itinerary",
+    varanasi: "Varanasi Travel Guide | Ghats, Temples & Itinerary",
+    manali: "Manali Travel Guide | Valleys, Solang & Itinerary",
+    kathmandu: "Kathmandu Travel Guide | Durbar Square, Swayambhunath & Stupas",
+  };
+  const pilotDescriptions = {
+    agra: "Plan Agra with the Taj Mahal, Agra Fort, Mehtab Bagh, local crafts and practical 2-day itinerary guidance.",
+    jaipur: "Explore Jaipur's forts, royal palaces, Pink City bazaars and practical 2–3 day travel planning.",
+    varanasi: "Discover Varanasi's Ganga ghats, Kashi Vishwanath area, Sarnath and practical 2–3 day itinerary guidance.",
+    manali: "Plan Manali around the Beas valley, Hadimba Temple, Solang Valley, weather and practical 3–4 day travel.",
+    kathmandu: "Explore Kathmandu's historic squares, Swayambhunath, Boudhanath and practical 3–4 day valley planning.",
+  };
+  const pilotTitle = pilotTitles[item.slug];
+  const pilotDescription = pilotDescriptions[item.slug];
   const title = isLucknow
     ? "Lucknow Travel Guide | Places to Visit, Food & Itinerary"
-    : `${item.name} Travel Guide | ${item.stateOrProvince}, ${item.countryName}`;
+    : pilotTitle || `${item.name} Travel Guide | ${item.stateOrProvince}, ${item.countryName}`;
   const description = isLucknow
     ? "Explore Lucknow with Bara Imambara, Rumi Darwaza, British Residency, Chota Imambara, Hazratganj, Awadhi food and a practical 2-day itinerary."
-    : `${item.name} in ${item.stateOrProvince}, ${item.countryName}: ${item.category || "travel"} ideas, local experiences and practical trip planning with AheadTerra Travel. ${item.durationEstimate || "Custom duration"}.`;
+    : pilotDescription || `${item.name} in ${item.stateOrProvince}, ${item.countryName}: ${item.category || "travel"} ideas, local experiences and practical trip planning with AheadTerra Travel. ${item.durationEstimate || "Custom duration"}.`;
   const uniqueTitle = trimMetadataText(title, 60);
   const uniqueDescription = trimMetadataText(description, 155);
   const url = `${TRAVEL_ORIGIN}/destinations/${item.country}/${item.slug}`;
@@ -127,6 +144,18 @@ export default function DestinationDetailPage({ params }) {
     return (
       <>
         <LucknowDetail whatsappUrl={whatsappUrl} related={related} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
+      </>
+    );
+  }
+
+  if (
+    (params.country === "india" && ["agra", "jaipur", "varanasi", "manali"].includes(params.slug)) ||
+    (params.country === "nepal" && params.slug === "kathmandu")
+  ) {
+    return (
+      <>
+        <PilotDestinationDetail item={item} whatsappUrl={whatsappUrl} related={related} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
       </>
     );

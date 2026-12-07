@@ -1,5 +1,8 @@
 import { headers } from "next/headers";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
 
@@ -23,7 +26,8 @@ function resolveCanonicalOrigin(hostname = "") {
 export default function robots() {
   let hostname = "";
   try {
-    hostname = headers().get("host") || "";
+    const requestHeaders = headers();
+    hostname = requestHeaders.get("x-forwarded-host") || requestHeaders.get("host") || "";
   } catch (_error) {
     hostname = "";
   }
