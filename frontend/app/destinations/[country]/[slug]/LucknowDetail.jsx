@@ -2,18 +2,18 @@ import Link from "next/link";
 
 export default function LucknowDetail({ whatsappUrl, related }) {
   const attractions = [
-    { name: "Bara Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A major Lucknow landmark famous for its grand central hall, Mughal-era architecture and the Bhool Bhulaiya labyrinth." },
+    { name: "Bara Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A major Lucknow landmark famous for its grand central hall, Nawabi-era Awadhi architecture and the Bhool Bhulaiya labyrinth." },
     { name: "Rumi Darwaza", image: "/images/rumidarwaza.jpg", text: "An iconic Awadhi gateway near the old city, known for its Mughal-era architectural form and evening views." },
     { name: "British Residency", image: "/images/Residency.jpg", text: "A historic 1857 siege complex of ruins, gardens and preserved structures explaining Lucknow's colonial-era history." },
-    { name: "Chota Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A richly decorated Shia Muslim monument and religious complex in the Hussainabad area." },
-    { name: "Ambedkar Memorial Park", image: "/images/wiki/destinations/lucknow.jpg", text: "A large landscaped sandstone memorial and public park dedicated to social reformers and Ambedkarite ideals." },
-    { name: "Hazratganj", image: "/images/wiki/destinations/lucknow.jpg", text: "Lucknow's central shopping and dining district, popular for cafés, boutiques, chikan clothing and an evening city walk." },
+    { name: "Chota Imambara", image: "/images/wiki/destinations/chota-imambara.jpg", text: "A richly decorated Shia Muslim monument and religious complex in the Hussainabad area." },
+    { name: "Ambedkar Memorial Park", image: "/images/wiki/destinations/ambedkar-park.jpg", text: "A large landscaped sandstone memorial and public park dedicated to social reformers and Ambedkarite ideals." },
+    { name: "Hazratganj", image: "/images/wiki/destinations/hazratganj.jpg", text: "Lucknow's central shopping and dining district, popular for cafés, boutiques, chikan clothing and an evening city walk." },
   ];
 
   const experiences = [
-    { name: "Awadhi Food", image: "/images/chaat-to-kebabs.jpg", text: "Taste kebabs, biryani, korma and traditional sweets through a guided old-city food walk." },
+    { name: "Awadhi Food", image: "/images/lucknow-awadhi-food.jpg", text: "Taste kebabs, biryani, korma and traditional sweets through a guided old-city food walk." },
     { name: "Old-City Heritage Walk", image: "/images/rumidarwaza.jpg", text: "Explore Chowk, Rumi Darwaza and the Hussainabad heritage zone with time for architecture and local markets." },
-    { name: "Chikan Shopping", image: "/images/Residency.jpg", text: "Browse Aminabad and Hazratganj for Lucknow chikan embroidery, textiles and local crafts." },
+    { name: "Chikan Shopping", image: "/images/lucknow-chikan.jpg", text: "Browse Aminabad and Hazratganj for Lucknow chikan embroidery, textiles and local crafts." },
   ];
 
   const nearby = [
@@ -113,6 +113,9 @@ export default function LucknowDetail({ whatsappUrl, related }) {
           <figure><img src="/images/rumidarwaza.jpg" alt="Rumi Darwaza in Lucknow" loading="lazy" /><figcaption>Rumi Darwaza</figcaption></figure>
           <figure><img src="/images/Residency.jpg" alt="British Residency ruins in Lucknow" loading="lazy" /><figcaption>British Residency</figcaption></figure>
           <figure><img src="/images/chaat-to-kebabs.jpg" alt="Lucknow food and local flavours" loading="lazy" /><figcaption>Awadhi food and local flavours</figcaption></figure>
+          <figure><img src="/images/wiki/destinations/chota-imambara.jpg" alt="Chota Imambara in Lucknow" loading="lazy" /><figcaption>Chota Imambara</figcaption></figure>
+          <figure><img src="/images/wiki/destinations/ambedkar-park.jpg" alt="Ambedkar Memorial Park in Lucknow" loading="lazy" /><figcaption>Ambedkar Memorial Park</figcaption></figure>
+          <figure><img src="/images/wiki/destinations/hazratganj.jpg" alt="Hazratganj shopping district in Lucknow" loading="lazy" /><figcaption>Hazratganj</figcaption></figure>
         </div>
       </section>
     </main>
