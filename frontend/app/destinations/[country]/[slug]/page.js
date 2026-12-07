@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ALL_DESTINATIONS, findDestination } from "../../destinationData";
 import LucknowDetail from "./LucknowDetail";
 import PilotDestinationDetail from "./PilotDestinationDetail";
+import Next50DestinationDetail from "./Next50DestinationDetail";
 
 const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
 
@@ -156,6 +157,19 @@ export default function DestinationDetailPage({ params }) {
     return (
       <>
         <PilotDestinationDetail item={item} whatsappUrl={whatsappUrl} related={related} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
+      </>
+    );
+  }
+
+  const next50Ids = new Set([
+    "india:srinagar","india:gulmarg","india:pahalgam","india:sonamarg","india:vaishno-devi-katra","india:shimla","india:dharamshala","india:dalhousie","india:spiti-valley","india:kasol","india:amritsar","india:chandigarh-punjab","india:pathankot","india:anandpur-sahib","india:jalandhar","india:kurukshetra","india:gurugram","india:panchkula","india:morni-hills","india:surajkund","india:rishikesh","india:haridwar","india:nainital","india:mussoorie","india:kedarnath","india:badrinath","india:auli","india:jim-corbett","india:ayodhya","india:prayagraj","india:mathura","india:vrindavan","india:chitrakoot","india:dudhwa","india:kushinagar","india:delhi","india:old-delhi","india:new-delhi","india:humayun-tomb","india:qutub-minar","india:leh","india:nubra-valley","india:pangong-lake","india:kargil","india:tso-moriri","india:chandigarh","india:rock-garden","india:sukhna-lake","india:capitol-complex","india:rose-garden"
+  ]);
+
+  if (next50Ids.has(`${params.country}:${params.slug}`)) {
+    return (
+      <>
+        <Next50DestinationDetail item={item} whatsappUrl={whatsappUrl} related={related} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
       </>
     );
