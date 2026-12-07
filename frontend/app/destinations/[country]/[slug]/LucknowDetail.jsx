@@ -2,15 +2,24 @@ import Link from "next/link";
 
 export default function LucknowDetail({ whatsappUrl, related }) {
   const attractions = [
-    { name: "Bara Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A major Lucknow landmark known for its large central hall, Mughal-era architecture and the Bhool Bhulaiya passage complex." },
-    { name: "Rumi Darwaza", image: "/images/rumidarwaza.jpg", text: "An iconic 18th-century gateway between historic Chowk and the old city, especially distinctive in evening light." },
-    { name: "Chota Imambara", image: "/images/rumidarwaza.jpg", text: "A notable Shia Muslim place of worship with decorative architecture, interiors and a historic presence beside Hussainabad." },
+    { name: "Bara Imambara", image: "/images/wiki/destinations/lucknow.jpg", text: "A major Lucknow landmark famous for its grand central hall, Mughal-era architecture and the Bhool Bhulaiya labyrinth." },
+    { name: "Rumi Darwaza", image: "/images/rumidarwaza.jpg", text: "An iconic Awadhi gateway near the old city, known for its Mughal-era architectural form and evening views." },
+    { name: "British Residency", image: "/images/Residency.jpg", text: "A historic 1857 siege complex of ruins, gardens and preserved structures explaining Lucknow's colonial-era history." },
+    { name: "Chota Imambara", image: "/images/rumidarwaza.jpg", text: "A richly decorated Shia Muslim monument and religious complex in the Hussainabad area." },
+    { name: "Ambedkar Memorial Park", image: "/images/wiki/destinations/lucknow.jpg", text: "A large landscaped sandstone memorial and public park dedicated to social reformers and Ambedkarite ideals." },
+    { name: "Hazratganj", image: "/images/wiki/destinations/lucknow.jpg", text: "Lucknow's central shopping and dining district, popular for cafés, boutiques, chikan clothing and an evening city walk." },
   ];
 
   const experiences = [
-    { name: "Awadhi Food", image: "/images/chaat-to-kebabs.jpg", text: "Try the city's kebabs, biryani, korma, kulfi and traditional sweets through a well-paced local food walk." },
-    { name: "Heritage Walk", image: "/images/wiki/destinations/lucknow.jpg", text: "Explore the old-city lanes, historic gateways and architecture around Chowk and the Hussainabad heritage zone." },
-    { name: "Local Markets", image: "/images/rumidarwaza.jpg", text: "Visit Aminabad and Hazratganj for textiles, chikan embroidery, handicrafts and local shopping." },
+    { name: "Awadhi Food", image: "/images/chaat-to-kebabs.jpg", text: "Taste kebabs, biryani, korma and traditional sweets through a guided old-city food walk." },
+    { name: "Old-City Heritage Walk", image: "/images/wiki/destinations/lucknow.jpg", text: "Explore Chowk, Rumi Darwaza and the Hussainabad heritage zone with time for architecture and local markets." },
+    { name: "Chikan Shopping", image: "/images/rumidarwaza.jpg", text: "Browse Aminabad and Hazratganj for Lucknow chikan embroidery, textiles and local crafts." },
+  ];
+
+  const nearby = [
+    { name: "Ayodhya", slug: "ayodhya", image: "/images/wiki/destinations/ayodhya.jpg", text: "Uttar Pradesh · Pilgrimage & heritage" },
+    { name: "Varanasi", slug: "varanasi", image: "/images/wiki/destinations/varanasi.jpg", text: "Uttar Pradesh · Ghats & cultural heritage" },
+    { name: "Agra", slug: "agra", image: "/images/wiki/destinations/agra.jpg", text: "Uttar Pradesh · Mughal heritage" },
   ];
 
   return (
@@ -74,20 +83,18 @@ export default function LucknowDetail({ whatsappUrl, related }) {
         </div>
       </section>
 
-      {related.length > 0 && (
-        <section className="lucknow-section">
-          <p className="lucknow-kicker">Continue your journey</p>
-          <h2>Explore Nearby Destinations</h2>
-          <div className="lucknow-nearby-grid">
-            {related.map((item) => (
-              <Link key={`${item.country}-${item.slug}`} href={`/destinations/${item.country}/${item.slug}`} className="lucknow-nearby-card">
-                <img src={item.image || "/images/wiki/destinations/lucknow.jpg"} alt={`${item.name}, ${item.stateOrProvince}`} loading="lazy" />
-                <div><h3>{item.name}</h3><p>{item.stateOrProvince} · {item.countryName}</p></div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="lucknow-section">
+        <p className="lucknow-kicker">Continue your journey</p>
+        <h2>Explore Nearby Destinations</h2>
+        <div className="lucknow-nearby-grid">
+          {nearby.map((item) => (
+            <Link key={item.slug} href={`/destinations/india/${item.slug}`} className="lucknow-nearby-card">
+              <img src={item.image} alt={`${item.name}, Uttar Pradesh`} loading="lazy" />
+              <div><h3>{item.name}</h3><p>{item.text}</p></div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <section className="lucknow-cta-section">
         <p>Personal Local Travel Companion</p>
@@ -95,6 +102,17 @@ export default function LucknowDetail({ whatsappUrl, related }) {
         <div className="lucknow-hero-actions">
           <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="lucknow-btn lucknow-btn-primary">Plan This Trip</a>
           <Link href="/travel-home#travel-enquiry" className="lucknow-btn lucknow-btn-secondary">Send Trip Enquiry</Link>
+        </div>
+      </section>
+
+      <section className="lucknow-section">
+        <p className="lucknow-kicker">Photo gallery</p>
+        <h2>See Lucknow</h2>
+        <div className="lucknow-gallery-grid">
+          <figure><img src="/images/wiki/destinations/lucknow.jpg" alt="Historic Lucknow architecture" loading="lazy" /><figcaption>Bara Imambara and historic Lucknow</figcaption></figure>
+          <figure><img src="/images/rumidarwaza.jpg" alt="Rumi Darwaza in Lucknow" loading="lazy" /><figcaption>Rumi Darwaza</figcaption></figure>
+          <figure><img src="/images/Residency.jpg" alt="British Residency ruins in Lucknow" loading="lazy" /><figcaption>British Residency</figcaption></figure>
+          <figure><img src="/images/chaat-to-kebabs.jpg" alt="Lucknow food and local flavours" loading="lazy" /><figcaption>Awadhi food and local flavours</figcaption></figure>
         </div>
       </section>
     </main>

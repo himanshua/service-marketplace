@@ -2021,3 +2021,12 @@ html, body {
 
 @media (max-width:900px) { .lucknow-card-grid,.lucknow-nearby-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:700px) { .lucknow-detail-page { padding:6px 6px 20px; } .lucknow-hero { min-height:460px; aspect-ratio:auto; } .lucknow-hero-copy { padding:20px; } .lucknow-card-grid,.lucknow-nearby-grid,.lucknow-plan-grid { grid-template-columns:1fr; } .lucknow-btn { width:100%; } .lucknow-hero-actions { flex-direction:column; } }
+
+.lucknow-gallery-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.lucknow-gallery-grid figure { margin:0; overflow:hidden; border:1px solid #dbe4ef; border-radius:14px; background:#fff; box-shadow:0 10px 24px rgba(15,23,42,.08); }
+.lucknow-gallery-grid img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
+.lucknow-gallery-grid figcaption { padding:12px; color:#4a6071; font-size:13px; font-weight:800; }
+
+@media (max-width:900px) {
+  .lucknow-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
