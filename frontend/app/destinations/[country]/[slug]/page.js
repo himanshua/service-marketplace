@@ -9,8 +9,8 @@ export function generateStaticParams() {
 export function generateMetadata({ params }) {
   const item = findDestination(params.country, params.slug);
   if (!item) return {};
-  const title = `${item.name}, ${item.stateOrProvince} Travel Guide | AheadTerra`;
-  const description = `${item.name} trip ideas in ${item.stateOrProvince}, ${item.countryName}. Request a custom itinerary and local travel support.`;
+  const title = params.country === "india" && params.slug === "lucknow" ? "Lucknow Travel Guide | Places to Visit, Food & Itinerary | AheadTerra" : `${item.name}, ${item.stateOrProvince} Travel Guide | AheadTerra`;
+  const description = params.country === "india" && params.slug === "lucknow" ? "Explore Lucknow with Bara Imambara, Rumi Darwaza, Chota Imambara, Awadhi food, heritage walks and a practical 2-day itinerary." : `${item.name} trip ideas in ${item.stateOrProvince}, ${item.countryName}. Request a custom itinerary and local travel support.`;
   const url = `https://travel.aheadterra.com/destinations/${item.country}/${item.slug}`;
   return {
     title,
