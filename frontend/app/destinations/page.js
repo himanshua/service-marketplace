@@ -3,14 +3,19 @@ import DestinationBrowser from "./DestinationBrowser";
 import { ALL_DESTINATIONS } from "./destinationData";
 
 export const metadata = {
-  title: "India & Nepal Destinations | AheadTerra Travel",
-  description: "Explore destinations across India and Nepal, including states, Union Territories and Nepal provinces, with custom travel planning from Himanshu Tiwari.",
+  title: "India & Nepal Destinations | States, Cities & Travel Places",
+  description: "Explore destinations across all Indian states and Union Territories and Nepal's provinces. Browse travel places, cultural sites, mountains, wildlife and pilgrimage destinations with AheadTerra Travel.",
   alternates: { canonical: "https://travel.aheadterra.com/destinations" },
   openGraph: {
     title: "Explore India & Nepal Destinations",
     description: "Browse destination ideas and plan a custom India or Nepal trip.",
     url: "https://travel.aheadterra.com/destinations",
     type: "website",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
 };
 

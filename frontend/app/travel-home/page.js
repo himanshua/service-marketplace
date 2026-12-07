@@ -9,9 +9,9 @@ import TravelHeroSearchClient from "./TravelHeroSearchClient";
 
 const SITE_URL = "https://travel.aheadterra.com";
 const PAGE_URL = `${SITE_URL}/`;
-const PAGE_TITLE = "Personal Local Guide & Travel Companion Across India & Nepal | Himanshu Tiwari";
+const PAGE_TITLE = "Private India & Nepal Tours | Himanshu Tiwari Personal Travel Guide";
 const PAGE_DESCRIPTION =
-  "Book Himanshu Tiwari as a personal India and Nepal travel companion. Advance bookings for private family trips, spiritual yatras and overland circuits with transparent local planning, verified AC cab/SUV providers and family-safe hotels.";
+  "Plan custom private India and Nepal tours with Himanshu Tiwari. Family trips, spiritual yatras, heritage circuits and overland travel with transparent planning and local hosting.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -32,6 +32,16 @@ export const metadata = {
     "foreign tourist guide India",
     "senior citizen family tour India",
     "advance booking private guide",
+    "India private tour guide",
+    "Nepal private tour guide",
+    "Lucknow personal guide",
+    "Lucknow Ayodhya Varanasi tour",
+    "Taj Mahal Agra Jaipur tour",
+    "India Nepal overland trip",
+    "custom India tour planning",
+    "family holiday guide India",
+    "senior citizen India tour",
+    "spiritual yatra guide",
   ],
   authors: [{ name: "Himanshu Tiwari" }],
   creator: "Himanshu Tiwari",
@@ -39,16 +49,16 @@ export const metadata = {
   category: "Travel and Tourism",
   alternates: { canonical: PAGE_URL },
   openGraph: {
-    title: "Your Personal Local Guide & Travel Companion Across India & Nepal",
+    title: "Private India & Nepal Tours with Himanshu Tiwari",
     description:
-      "Advance-booked personal travel hosting for families, spiritual yatras, foreign visitors and overland road trips.",
+      "Custom family tours, spiritual yatras, heritage circuits and private overland travel with a personal local travel companion.",
     url: PAGE_URL,
     siteName: "AheadTerra Travel",
     locale: "en_IN",
     type: "website",
     images: [
       {
-        url: `${SITE_URL}/images/travel17.jpg`,
+        url: `${SITE_URL}/images/wiki/destinations/leh.jpg`,
         width: 1200,
         height: 630,
         alt: "Personal India and Nepal travel companion with Himanshu Tiwari",
@@ -57,9 +67,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Personal India & Nepal Local Guide | Himanshu Tiwari",
-    description: "Custom family trips, spiritual yatras and overland circuits with a personal travel companion.",
-    images: [`${SITE_URL}/images/travel17.jpg`],
+    title: "Private India & Nepal Tours | Himanshu Tiwari",
+    description: "Family tours, spiritual yatras, heritage circuits and custom overland travel with a local travel companion.",
+    images: [`${SITE_URL}/images/wiki/destinations/leh.jpg`],
   },
   robots: {
     index: true,
@@ -84,7 +94,7 @@ const travelStructuredData = {
       name: PAGE_TITLE,
       description: PAGE_DESCRIPTION,
       inLanguage: "en-IN",
-      primaryImageOfPage: { "@type": "ImageObject", url: `${SITE_URL}/images/travel17.jpg` },
+      primaryImageOfPage: { "@type": "ImageObject", url: `${SITE_URL}/images/wiki/destinations/leh.jpg` },
       isPartOf: { "@type": "WebSite", url: "https://aheadterra.com", name: "AheadTerra" },
     },
     {
@@ -104,7 +114,7 @@ const travelStructuredData = {
       name: "Personal India & Nepal Travel Companion — Himanshu Tiwari",
       url: PAGE_URL,
       telephone: "+91-9336254564",
-      image: `${SITE_URL}/images/travel17.jpg`,
+      image: `${SITE_URL}/images/wiki/destinations/leh.jpg`,
       address: { "@type": "PostalAddress", addressLocality: "Lucknow", addressRegion: "Uttar Pradesh", addressCountry: "IN" },
       areaServed: [
         { "@type": "Country", name: "India" },
@@ -154,7 +164,7 @@ export default function TravelHomePage() {
           url={PAGE_URL}
           title="Personal Local Guide & Travel Companion Across India & Nepal"
           description="Book Himanshu Tiwari in advance for custom family trips, spiritual yatras and overland travel across India and Nepal."
-          image="/images/travel17.jpg"
+          image="/images/wiki/destinations/leh.jpg"
         />
         <p className="astro-home-banner-kicker">Personal India & Nepal Travel Host</p>
         <h1 className="astro-home-banner-title">
