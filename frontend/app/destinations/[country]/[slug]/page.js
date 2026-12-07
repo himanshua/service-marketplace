@@ -3,6 +3,56 @@ import { notFound } from "next/navigation";
 import { ALL_DESTINATIONS, findDestination } from "../../destinationData";
 import LucknowDetail from "./LucknowDetail";
 
+const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
+
+function destinationImageUrl(imagePath) {
+  if (!imagePath) return null;
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  if (imagePath.startsWith("/")) return `${TRAVEL_ORIGIN}${imagePath}`;
+  return `${TRAVEL_ORIGIN}/${imagePath}`;
+}
+
+function buildDestinationJsonLd(item) {
+  const url = `${TRAVEL_ORIGIN}/destinations/${item.country}/${item.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Travel Home", item: `${TRAVEL_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: "Destinations", item: `${TRAVEL_ORIGIN}/destinations` },
+          { "@type": "ListItem", position: 3, name: item.name, item: url },
+        ],
+      },
+      {
+        "@type": "TouristDestination",
+        "@id": `${url}#destination`,
+        name: item.name,
+        description: item.overview,
+        url,
+        ...(item.image ? { image: destinationImageUrl(item.image) } : {}),
+        touristType: item.category,
+        containedInPlace: {
+          "@type": "AdministrativeArea",
+          name: item.stateOrProvince,
+          containedInPlace: { "@type": "Country", name: item.countryName },
+        },
+      },
+    ],
+  };
+}
+
+function trimMetadataText(value, limit) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (text.length <= limit) return text;
+  const clipped = text.slice(0, limit - 1);
+  const lastSpace = clipped.lastIndexOf(" ");
+  return `${clipped.slice(0, lastSpace > limit * 0.65 ? lastSpace : limit - 1).trim()}…`;
+}
+
 export function generateStaticParams() {
   return ALL_DESTINATIONS.map((item) => ({ country: item.country, slug: item.slug }));
 }
@@ -10,19 +60,54 @@ export function generateStaticParams() {
 export function generateMetadata({ params }) {
   const item = findDestination(params.country, params.slug);
   if (!item) return {};
-  const title = params.country === "india" && params.slug === "lucknow" ? "Lucknow Travel Guide | Places to Visit, Food & Itinerary | AheadTerra" : `${item.name}, ${item.stateOrProvince} Travel Guide | AheadTerra`;
-  const description = params.country === "india" && params.slug === "lucknow" ? "Explore Lucknow with Bara Imambara, Rumi Darwaza, British Residency, Chota Imambara, Hazratganj, Awadhi food and a practical 2-day itinerary." : `${item.name} trip ideas in ${item.stateOrProvince}, ${item.countryName}. Request a custom itinerary and local travel support.`;
-  const url = `https://travel.aheadterra.com/destinations/${item.country}/${item.slug}`;
+
+  const isLucknow = params.country === "india" && params.slug === "lucknow";
+  const title = isLucknow
+    ? "Lucknow Travel Guide | Places to Visit, Food & Itinerary"
+    : `${item.name} Travel Guide | ${item.stateOrProvince}, ${item.countryName}`;
+  const description = isLucknow
+    ? "Explore Lucknow with Bara Imambara, Rumi Darwaza, British Residency, Chota Imambara, Hazratganj, Awadhi food and a practical 2-day itinerary."
+    : `${item.name} in ${item.stateOrProvince}, ${item.countryName}: ${item.category || "travel"} ideas, local experiences and practical trip planning with AheadTerra Travel. ${item.durationEstimate || "Custom duration"}.`;
+  const uniqueTitle = trimMetadataText(title, 60);
+  const uniqueDescription = trimMetadataText(description, 155);
+  const url = `${TRAVEL_ORIGIN}/destinations/${item.country}/${item.slug}`;
+  const imageUrl = destinationImageUrl(item.image);
+  const imageAlt = `${item.name} travel destination in ${item.stateOrProvince}, ${item.countryName}`;
+
   return {
-    title,
-    description,
-    alternates: { canonical: url },
+    title: uniqueTitle,
+    description: uniqueDescription,
+    keywords: [item.name, `${item.name} travel guide`, item.stateOrProvince, item.countryName, item.category, "India Nepal travel", "AheadTerra Travel"].filter(Boolean),
+    alternates: {
+      canonical: url,
+      languages: { "en-IN": url },
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     openGraph: {
-      title,
-      description,
+      title: uniqueTitle,
+      description: uniqueDescription,
       url,
+      siteName: "AheadTerra Travel",
+      locale: "en_IN",
       type: "article",
-      ...(item.image ? { images: [{ url: `https://travel.aheadterra.com${item.image}`, alt: `${item.name}, ${item.stateOrProvince}` }] } : {}),
+      ...(imageUrl ? { images: [{ url: imageUrl, secureUrl: imageUrl, width: 1200, height: 630, type: "image/jpeg", alt: imageAlt }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: uniqueTitle,
+      description: uniqueDescription,
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: imageAlt }] } : {}),
+      creator: "@aheadterra",
     },
   };
 }
@@ -39,7 +124,12 @@ export default function DestinationDetailPage({ params }) {
   const whatsappUrl = `https://wa.me/919336254564?text=${encodeURIComponent(`Hello Himanshu, I am interested in planning a trip to ${item.name}, ${item.stateOrProvince}. Please share available options and an estimate.`)}`;
 
   if (params.country === "india" && params.slug === "lucknow") {
-    return <LucknowDetail whatsappUrl={whatsappUrl} related={related} />;
+    return (
+      <>
+        <LucknowDetail whatsappUrl={whatsappUrl} related={related} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
+      </>
+    );
   }
 
   return (
@@ -58,7 +148,7 @@ export default function DestinationDetailPage({ params }) {
 
         <header className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
           {item.image ? (
-            <img src={item.image} alt={`${item.name}, ${item.stateOrProvince}`} className="h-[300px] w-full object-cover sm:h-[430px]" />
+            <img src={item.image} alt={`${item.name} travel destination in ${item.stateOrProvince}, ${item.countryName}`} className="h-[300px] w-full object-cover sm:h-[430px]" />
           ) : (
             <div className="flex h-[300px] items-end bg-gradient-to-br from-sky-100 to-amber-50 px-6 py-6 sm:h-[430px]">
               <span className="border-l-4 border-sky-500 pl-3 font-black text-slate-700">{item.name}</span>
@@ -74,7 +164,7 @@ export default function DestinationDetailPage({ params }) {
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="rounded-full bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800">
                 Plan this trip on WhatsApp
               </a>
-              <Link href="/travel-home#travel-enquiry" className="rounded-full border border-slate-300 px-6 py-3 font-bold text-slate-800 hover:border-emerald-700">
+              <Link href="/travel-home#travel-home-form" className="rounded-full border border-slate-300 px-6 py-3 font-bold text-slate-800 hover:border-emerald-700">
                 Send trip enquiry
               </Link>
             </div>
@@ -126,16 +216,7 @@ export default function DestinationDetailPage({ params }) {
           </section>
         )}
       </article>
-
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "TouristDestination",
-        name: item.name,
-        description: item.overview,
-        url: `https://travel.aheadterra.com/destinations/${item.country}/${item.slug}`,
-        ...(item.image ? { image: `https://travel.aheadterra.com${item.image}` } : {}),
-        containedInPlace: { "@type": "AdministrativeArea", name: item.stateOrProvince },
-      }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
     </main>
   );
 }

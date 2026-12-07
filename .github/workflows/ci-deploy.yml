@@ -44,21 +44,37 @@ jobs:
       - name: Skip Vercel CLI deploy (Git integration handles deploys)
         run: |
           echo "Skipping npx vercel — repository is connected to Vercel via Git integration."
-      - name: Wait for deployed sitemap
+      - name: Wait for deployed main sitemap
         run: |
           SITE_URL="https://aheadterra.com"
           echo "Waiting for $SITE_URL/sitemap.xml to be reachable..."
           for i in 1 2 3 4 5 6 7 8 9 10; do
             if curl -fsSL "$SITE_URL/sitemap.xml" -o /dev/null; then
-              echo "Sitemap reachable."
-              exit 0
+              echo "Main sitemap reachable."
+              break
             fi
-            echo "Sitemap not reachable yet (attempt $i/10). Waiting 20s..."
+            echo "Main sitemap not reachable yet (attempt $i/10). Waiting 20s..."
             sleep 20
           done
-          echo "Sitemap still not reachable; skipping submission."
-          exit 0
 
+      - name: Wait for deployed Travel sitemap and robots
+        run: |
+          for url in "https://travel.aheadterra.com/sitemap.xml" "https://travel.aheadterra.com/robots.txt"; do
+            echo "Waiting for $url to be reachable..."
+            reachable=false
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              if curl -fsSL "$url" -o /dev/null; then
+                echo "$url reachable."
+                reachable=true
+                break
+              fi
+              echo "$url not reachable yet (attempt $i/10). Waiting 20s..."
+              sleep 20
+            done
+            if [ "$reachable" = "false" ]; then
+              echo "$url still not reachable; skipping its verification."
+            fi
+          done
       - name: Check Google sitemap secrets presence
         id: sitemap_secrets
         shell: bash
@@ -89,6 +105,18 @@ jobs:
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           SITEMAP_SITE_URL: sc-domain:aheadterra.com
           SITEMAP_URL: https://aheadterra.com/sitemap.xml
+        run: node ./frontend/scripts/submit-sitemap.mjs
+
+      - id: submit_travel_sitemap
+        name: Submit Travel sitemap
+        if: ${{ steps.sitemap_secrets.outputs.ready == 'true' }}
+        continue-on-error: true
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          SITEMAP_SITE_URL: https://travel.aheadterra.com/
+          SITEMAP_URL: https://travel.aheadterra.com/sitemap.xml
         run: node ./frontend/scripts/submit-sitemap.mjs
 
       - name: Warn if sitemap submission failed

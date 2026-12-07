@@ -1,16 +1,33 @@
-const DEFAULT_ORIGIN = "https://aheadterra.com";
+import { headers } from "next/headers";
 
-function resolveCanonicalOrigin() {
-  const raw = process.env.NEXT_PUBLIC_CANONICAL_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_ORIGIN;
-  try {
-    return new URL(raw).origin;
-  } catch (_error) {
-    return DEFAULT_ORIGIN;
+const DEFAULT_ORIGIN = "https://aheadterra.com";
+const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
+
+function resolveCanonicalOrigin(hostname = "") {
+  const raw = process.env.NEXT_PUBLIC_CANONICAL_ORIGIN || process.env.NEXT_PUBLIC_SITE_URL;
+  let configuredOrigin = DEFAULT_ORIGIN;
+  if (raw) {
+    try {
+      configuredOrigin = new URL(raw).origin;
+    } catch (_error) {
+      configuredOrigin = DEFAULT_ORIGIN;
+    }
   }
+
+  const normalizedHost = String(hostname || "").toLowerCase().split(":")[0];
+  if (normalizedHost === "travel.aheadterra.com") return TRAVEL_ORIGIN;
+  if (configuredOrigin === TRAVEL_ORIGIN) return TRAVEL_ORIGIN;
+  return configuredOrigin;
 }
 
 export default function robots() {
-  const origin = resolveCanonicalOrigin();
+  let hostname = "";
+  try {
+    hostname = headers().get("host") || "";
+  } catch (_error) {
+    hostname = "";
+  }
+  const origin = resolveCanonicalOrigin(hostname);
   const isProd = process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview";
 
   if (!isProd) {

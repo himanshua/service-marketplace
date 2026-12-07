@@ -220,6 +220,10 @@ function getRouteLastModified(pathname, fallbackIso) {
 }
 
 function resolveUrl(pathname, baseOrigin) {
+  if (pathname === "/destinations" || pathname.startsWith("/destinations/")) {
+    return `https://travel.aheadterra.com${pathname}`;
+  }
+
   const mapped = CANONICAL_ROUTE_URLS[pathname];
   if (!mapped) return `${baseOrigin}${pathname}`;
 
@@ -247,6 +251,14 @@ function toAbsoluteImageUrl(imagePath, pageUrl) {
 
 function resolveImagesForPath(pathname, pageUrl) {
   let candidateImages = ROUTE_IMAGE_MAP[pathname] || [];
+
+  if (pathname.startsWith("/destinations/")) {
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments.length === 3) {
+      const destination = ALL_DESTINATIONS.find((item) => item.country === segments[1] && item.slug === segments[2]);
+      if (destination?.image) candidateImages = [destination.image];
+    }
+  }
 
   if (pathname.startsWith("/print/")) {
     const slug = pathname.replace("/print/", "");

@@ -263,7 +263,9 @@ function buildIndiaDestinations() {
           groupType: group.type,
           category,
           image: EXACT_IMAGE_MAP[slug] || image,
-          overview: `${name} is a destination in ${group.name}, India. It is suitable for travelers looking for ${category.toLowerCase()} experiences. Confirm current opening hours, permits, seasonal access and travel arrangements before departure.`,
+          overview: slug === "agra"
+            ? "Agra in Uttar Pradesh is known for Mughal-era monuments, riverfront heritage and established craft traditions. A practical visit usually combines the Taj Mahal, Agra Fort and nearby heritage sights while allowing time for traffic and monument entry planning."
+            : `${name} is a destination in ${group.name}, India. It is suitable for travelers looking for ${category.toLowerCase()} experiences. Confirm current opening hours, permits, seasonal access and travel arrangements before departure.`,
           attractions: ["Main landmark or local highlight", "Nearby cultural or natural attraction", "Local market or community experience"],
           activities: ["Sightseeing", "Local food walk", "Photography", "Guided cultural or nature experience"],
           travelTips: ["Confirm opening hours before travel.", "Carry suitable clothing for the season.", "Ask Himanshu Tiwari for a custom route and local booking support."],
@@ -290,7 +292,9 @@ function buildNepalDestinations() {
           groupType: group.type,
           category,
           image: EXACT_IMAGE_MAP[slug] || image,
-          overview: `${name} is a destination in ${group.name}, Nepal. It is useful for travelers interested in ${String(category || "travel").toLowerCase()} experiences. Verify permits, routes, altitude conditions and seasonal access before travel.`,
+          overview: slug === "kathmandu"
+            ? "Kathmandu is Nepal's principal cultural and travel gateway, with historic temple squares, neighborhood courtyards and strong links to Himalayan routes. Visits should allow time for UNESCO-related heritage areas, local traffic and permit or route checks for onward travel."
+            : `${name} is a destination in ${group.name}, Nepal. It is useful for travelers interested in ${String(category || "travel").toLowerCase()} experiences. Verify permits, routes, altitude conditions and seasonal access before travel.`,
           attractions: ["Main landmark or local highlight", "Nearby trekking or cultural attraction", "Local market or community experience"],
           activities: ["Sightseeing", "Local food walk", "Guided cultural or nature experience", "Photography"],
           travelTips: ["Confirm permits and seasonal road conditions.", "Plan altitude or trekking routes carefully.", "Ask for a custom India-Nepal route and transport plan."],

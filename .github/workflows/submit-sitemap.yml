@@ -35,8 +35,20 @@ jobs:
         run: |
           curl -fsSL "https://aheadterra.com/sitemap.xml" -o /dev/null
 
-      - name: Submit sitemap
+      - name: Check Travel sitemap and robots availability
+        run: |
+          curl -fsSL "https://travel.aheadterra.com/sitemap.xml" -o /dev/null
+          curl -fsSL "https://travel.aheadterra.com/robots.txt" -o /dev/null
+
+      - name: Submit main sitemap
         if: ${{ env.HAS_GOOGLE_OAUTH == 'true' }}
+        run: node ./frontend/scripts/submit-sitemap.mjs
+
+      - name: Submit Travel sitemap
+        if: ${{ env.HAS_GOOGLE_OAUTH == 'true' }}
+        env:
+          SITEMAP_SITE_URL: https://travel.aheadterra.com/
+          SITEMAP_URL: https://travel.aheadterra.com/sitemap.xml
         run: node ./frontend/scripts/submit-sitemap.mjs
 
       - name: Missing secrets
