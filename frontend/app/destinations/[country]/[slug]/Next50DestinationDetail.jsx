@@ -34,7 +34,7 @@ function makeAttractions(item) {
 const GALLERY_MAP = {
   srinagar: ["/images/wiki/destinations/srinagar.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/pahalgam.jpg"],
   gulmarg: ["/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg", "/images/wiki/destinations/sonamarg.jpg"],
-  pahalgam: ["/images/wiki/destinations/pahalgam.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg"],
+  pahalgam: ["/images/destinations/pahalgam-aru-valley.jpg", "/images/wiki/destinations/pahalgam.jpg", "/images/wiki/destinations/gulmarg.jpg"],
   sonamarg: ["/images/wiki/destinations/sonamarg.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg"],
   shimla: ["/images/wiki/destinations/shimla.jpg", "/images/wiki/destinations/kasol.jpg", "/images/wiki/destinations/nainital.jpg"],
   dharamshala: ["/images/wiki/destinations/dharamshala.jpg", "/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/shimla.jpg"],
