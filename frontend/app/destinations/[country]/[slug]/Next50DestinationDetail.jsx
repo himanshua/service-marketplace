@@ -36,12 +36,22 @@ const GALLERY_MAP = {
   gulmarg: ["/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg", "/images/wiki/destinations/sonamarg.jpg"],
   pahalgam: ["/images/destinations/pahalgam-aru-valley.jpg", "/images/wiki/destinations/pahalgam.jpg", "/images/wiki/destinations/gulmarg.jpg"],
   sonamarg: ["/images/wiki/destinations/sonamarg.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg"],
+  "vaishno-devi-katra": ["/images/wiki/destinations/vaishno-devi-katra.jpg", "/images/wiki/destinations/srinagar.jpg", "/images/wiki/destinations/pahalgam.jpg"],
   shimla: ["/images/wiki/destinations/shimla.jpg", "/images/wiki/destinations/kasol.jpg", "/images/wiki/destinations/nainital.jpg"],
   dharamshala: ["/images/wiki/destinations/dharamshala.jpg", "/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/shimla.jpg"],
   dalhousie: ["/images/wiki/destinations/dalhousie.jpg", "/images/wiki/destinations/dharamshala.jpg", "/images/wiki/destinations/shimla.jpg"],
   "spiti-valley": ["/images/wiki/destinations/spiti-valley.jpg", "/images/wiki/destinations/manali.jpg", "/images/wiki/destinations/auli.jpg"],
   kasol: ["/images/wiki/destinations/kasol.jpg", "/images/wiki/destinations/manali.jpg", "/images/wiki/destinations/shimla.jpg"],
   amritsar: ["/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/jalandhar.jpg", "/images/wiki/destinations/anandpur-sahib.jpg"],
+  "chandigarh-punjab": ["/images/wiki/destinations/chandigarh-punjab.jpg", "/images/wiki/destinations/rock-garden.jpg", "/images/wiki/destinations/capitol-complex.jpg"],
+  pathankot: ["/images/wiki/destinations/pathankot.jpg", "/images/wiki/destinations/dharamshala.jpg", "/images/wiki/destinations/amritsar.jpg"],
+  "anandpur-sahib": ["/images/wiki/destinations/anandpur-sahib.jpg", "/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/jalandhar.jpg"],
+  jalandhar: ["/images/wiki/destinations/jalandhar.jpg", "/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/anandpur-sahib.jpg"],
+  kurukshetra: ["/images/wiki/destinations/kurukshetra.jpg", "/images/wiki/destinations/delhi.jpg", "/images/wiki/destinations/mathura.jpg"],
+  gurugram: ["/images/wiki/destinations/gurugram.jpg", "/images/wiki/destinations/new-delhi.jpg", "/images/wiki/destinations/delhi.jpg"],
+  panchkula: ["/images/wiki/destinations/panchkula.jpg", "/images/wiki/destinations/chandigarh.jpg", "/images/wiki/destinations/morni-hills.jpg"],
+  "morni-hills": ["/images/wiki/destinations/morni-hills.jpg", "/images/wiki/destinations/panchkula.jpg", "/images/wiki/destinations/sukhna-lake.jpg"],
+  surajkund: ["/images/wiki/destinations/surajkund.jpg", "/images/wiki/destinations/gurugram.jpg", "/images/wiki/destinations/delhi.jpg"],
   rishikesh: ["/images/wiki/destinations/rishikesh.jpg", "/images/wiki/destinations/haridwar.jpg", "/images/wiki/destinations/mussoorie.jpg"],
   haridwar: ["/images/wiki/destinations/haridwar.jpg", "/images/wiki/destinations/rishikesh.jpg", "/images/wiki/destinations/badrinath.jpg"],
   nainital: ["/images/wiki/destinations/nainital.jpg", "/images/wiki/destinations/mussoorie.jpg", "/images/wiki/destinations/auli.jpg"],
@@ -49,25 +59,54 @@ const GALLERY_MAP = {
   kedarnath: ["/images/KedarnathTerra.jpg", "/images/wiki/destinations/badrinath.jpg", "/images/wiki/destinations/auli.jpg"],
   badrinath: ["/images/wiki/destinations/badrinath.jpg", "/images/KedarnathTerra.jpg", "/images/wiki/destinations/auli.jpg"],
   auli: ["/images/wiki/destinations/auli.jpg", "/images/wiki/destinations/badrinath.jpg", "/images/wiki/destinations/nainital.jpg"],
+  "jim-corbett": ["/images/wiki/destinations/jimcorbett.jpg", "/images/wiki/destinations/nainital.jpg", "/images/wiki/destinations/dudhwa.jpg"],
+  ayodhya: ["/images/wiki/destinations/ayodhya.jpg", "/images/wiki/destinations/prayagraj.jpg", "/images/wiki/destinations/kushinagar.jpg"],
+  prayagraj: ["/images/wiki/destinations/prayagraj.jpg", "/images/wiki/destinations/ayodhya.jpg", "/images/wiki/destinations/chitrakoot.jpg"],
+  mathura: ["/images/wiki/destinations/mathura.jpg", "/images/wiki/destinations/vrindavan.jpg", "/images/wiki/destinations/delhi.jpg"],
+  vrindavan: ["/images/wiki/destinations/vrindavan.jpg", "/images/wiki/destinations/mathura.jpg", "/images/wiki/destinations/ayodhya.jpg"],
+  chitrakoot: ["/images/wiki/destinations/chitrakoot.jpg", "/images/wiki/destinations/prayagraj.jpg", "/images/wiki/destinations/ayodhya.jpg"],
+  dudhwa: ["/images/wiki/destinations/dudhwa.jpg", "/images/wiki/destinations/kushinagar.jpg", "/images/wiki/destinations/nainital.jpg"],
+  kushinagar: ["/images/wiki/destinations/kushinagar.jpg", "/images/wiki/destinations/ayodhya.jpg", "/images/wiki/destinations/prayagraj.jpg"],
+  delhi: ["/images/wiki/destinations/delhi.jpg", "/images/wiki/destinations/new-delhi.jpg", "/images/wiki/destinations/old-delhi.jpg"],
+  "old-delhi": ["/images/wiki/destinations/old-delhi.jpg", "/images/wiki/destinations/qutub-minar.jpg", "/images/wiki/destinations/humayun-tomb.jpg"],
+  "new-delhi": ["/images/wiki/destinations/new-delhi.jpg", "/images/wiki/destinations/delhi.jpg", "/images/wiki/destinations/humayun-tomb.jpg"],
+  "humayun-tomb": ["/images/wiki/destinations/humayun-tomb.jpg", "/images/wiki/destinations/new-delhi.jpg", "/images/wiki/destinations/qutub-minar.jpg"],
+  "qutub-minar": ["/images/wiki/destinations/qutub-minar.jpg", "/images/wiki/destinations/humayun-tomb.jpg", "/images/wiki/destinations/delhi.jpg"],
   leh: ["/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/nubra-valley.jpg", "/images/wiki/destinations/pangong-lake.jpg"],
   "nubra-valley": ["/images/wiki/destinations/nubra-valley.jpg", "/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/pangong-lake.jpg"],
   "pangong-lake": ["/images/wiki/destinations/pangong-lake.jpg", "/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/nubra-valley.jpg"],
+  kargil: ["/images/wiki/destinations/kargil.jpg", "/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/pangong-lake.jpg"],
+  "tso-moriri": ["/images/wiki/destinations/tso-moriri.jpg", "/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/pangong-lake.jpg"],
   chandigarh: ["/images/wiki/destinations/chandigarh.jpg", "/images/wiki/destinations/rock-garden.jpg", "/images/wiki/destinations/sukhna-lake.jpg"],
+  "rock-garden": ["/images/wiki/destinations/rock-garden.jpg", "/images/wiki/destinations/chandigarh.jpg", "/images/wiki/destinations/capitol-complex.jpg"],
+  "sukhna-lake": ["/images/wiki/destinations/sukhna-lake.jpg", "/images/wiki/destinations/rock-garden.jpg", "/images/wiki/destinations/chandigarh.jpg"],
+  "capitol-complex": ["/images/wiki/destinations/capitol-complex.jpg", "/images/wiki/destinations/rock-garden.jpg", "/images/wiki/destinations/sukhna-lake.jpg"],
+  "rose-garden": ["/images/wiki/destinations/rose-garden.jpg", "/images/wiki/destinations/chandigarh.jpg", "/images/wiki/destinations/sukhna-lake.jpg"],
 };
+
+function uniqueGalleryImages(item) {
+  const mapped=GALLERY_MAP[item.slug]||[];
+  const candidates=[...mapped,item.image].filter(Boolean);
+  const unique=[];
+  for(const src of candidates) {
+    if(!unique.includes(src)) unique.push(src);
+  }
+  return unique.slice(0,3);
+}
 
 export default function Next50DestinationDetail({item,whatsappUrl,related}) {
   const category=categoryFor(item);
   const expNames=EXPERIENCE_NAMES[category]||EXPERIENCE_NAMES.culture;
-  const experienceImages=GALLERY_MAP[item.slug]||[item.image].filter(Boolean);
+  const galleryImages=uniqueGalleryImages(item);
+  const experienceImages=galleryImages;
   const experiences=expNames.map((name,index)=>({name,image:experienceImages[(index+1)%experienceImages.length]||item.image||null,category:index===0?"Recommended experience":"Local experience",description:`Include ${name.toLowerCase()} in a measured ${item.name} visit. Confirm seasonal access, route conditions and local arrangements before travel.`}));
   const baseAttractions=makeAttractions(item);
-  const attractionImages=GALLERY_MAP[item.slug]||[item.image].filter(Boolean);
+  const attractionImages=galleryImages;
   const attractions=baseAttractions.map((entry,index)=>({...entry,image:attractionImages[index%attractionImages.length]||item.image||null}));
   const nearby=(Array.isArray(related)?related:[]).slice(0,3).map(candidate=>({id:`${candidate.country}-${candidate.slug}`,name:candidate.name,slug:candidate.slug,country:candidate.country,countryName:candidate.countryName,stateOrProvince:candidate.stateOrProvince,image:candidate.image}));
-  const galleryImages=GALLERY_MAP[item.slug]||[item.image].filter(Boolean);
   const gallery=galleryImages.map((src,index)=>({
     src,
-    alt:index===0?`${item.name} destination view in ${item.stateOrProvince}, ${item.countryName}`:(attractions[index-1]?`${attractions[index-1].name} in ${item.name}, ${item.stateOrProvince}`:`${item.name} regional view`),
+    alt:index===0?`${item.name} destination view in ${item.stateOrProvince}, ${item.countryName}`:(attractions[index-1]?`${attractions[index-1].name} and nearby regional view in ${item.name}, ${item.stateOrProvince}`:`${item.name} regional view`),
     caption:index===0?`Explore ${item.name}`:(attractions[index-1]?.name||`${item.name} regional view`),
   }));
   const attractionNames=attractions.slice(0,3).map((entry)=>entry.name);
