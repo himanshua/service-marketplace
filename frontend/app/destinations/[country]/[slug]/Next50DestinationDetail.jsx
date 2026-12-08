@@ -31,17 +31,45 @@ function makeAttractions(item) {
   return [];
 }
 
+const GALLERY_MAP = {
+  srinagar: ["/images/wiki/destinations/srinagar.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/pahalgam.jpg"],
+  gulmarg: ["/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg", "/images/wiki/destinations/sonamarg.jpg"],
+  pahalgam: ["/images/wiki/destinations/pahalgam.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg"],
+  sonamarg: ["/images/wiki/destinations/sonamarg.jpg", "/images/wiki/destinations/gulmarg.jpg", "/images/wiki/destinations/srinagar.jpg"],
+  shimla: ["/images/wiki/destinations/shimla.jpg", "/images/wiki/destinations/kasol.jpg", "/images/wiki/destinations/nainital.jpg"],
+  dharamshala: ["/images/wiki/destinations/dharamshala.jpg", "/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/shimla.jpg"],
+  dalhousie: ["/images/wiki/destinations/dalhousie.jpg", "/images/wiki/destinations/dharamshala.jpg", "/images/wiki/destinations/shimla.jpg"],
+  "spiti-valley": ["/images/wiki/destinations/spiti-valley.jpg", "/images/wiki/destinations/manali.jpg", "/images/wiki/destinations/auli.jpg"],
+  kasol: ["/images/wiki/destinations/kasol.jpg", "/images/wiki/destinations/manali.jpg", "/images/wiki/destinations/shimla.jpg"],
+  amritsar: ["/images/wiki/destinations/amritsar.jpg", "/images/wiki/destinations/jalandhar.jpg", "/images/wiki/destinations/anandpur-sahib.jpg"],
+  rishikesh: ["/images/wiki/destinations/rishikesh.jpg", "/images/wiki/destinations/haridwar.jpg", "/images/wiki/destinations/mussoorie.jpg"],
+  haridwar: ["/images/wiki/destinations/haridwar.jpg", "/images/wiki/destinations/rishikesh.jpg", "/images/wiki/destinations/badrinath.jpg"],
+  nainital: ["/images/wiki/destinations/nainital.jpg", "/images/wiki/destinations/mussoorie.jpg", "/images/wiki/destinations/auli.jpg"],
+  mussoorie: ["/images/wiki/destinations/mussoorie.jpg", "/images/wiki/destinations/nainital.jpg", "/images/wiki/destinations/rishikesh.jpg"],
+  kedarnath: ["/images/KedarnathTerra.jpg", "/images/wiki/destinations/badrinath.jpg", "/images/wiki/destinations/auli.jpg"],
+  badrinath: ["/images/wiki/destinations/badrinath.jpg", "/images/KedarnathTerra.jpg", "/images/wiki/destinations/auli.jpg"],
+  auli: ["/images/wiki/destinations/auli.jpg", "/images/wiki/destinations/badrinath.jpg", "/images/wiki/destinations/nainital.jpg"],
+  leh: ["/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/nubra-valley.jpg", "/images/wiki/destinations/pangong-lake.jpg"],
+  "nubra-valley": ["/images/wiki/destinations/nubra-valley.jpg", "/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/pangong-lake.jpg"],
+  "pangong-lake": ["/images/wiki/destinations/pangong-lake.jpg", "/images/wiki/destinations/leh.jpg", "/images/wiki/destinations/nubra-valley.jpg"],
+  chandigarh: ["/images/wiki/destinations/chandigarh.jpg", "/images/wiki/destinations/rock-garden.jpg", "/images/wiki/destinations/sukhna-lake.jpg"],
+};
+
 export default function Next50DestinationDetail({item,whatsappUrl,related}) {
   const category=categoryFor(item);
   const expNames=EXPERIENCE_NAMES[category]||EXPERIENCE_NAMES.culture;
-  const experiences=expNames.map((name,index)=>({name,image:item.image||null,category:index===0?"Recommended experience":"Local experience",description:`Include ${name.toLowerCase()} in a measured ${item.name} visit. Confirm seasonal access, route conditions and local arrangements before travel.`}));
-  const attractions=makeAttractions(item);
+  const experienceImages=GALLERY_MAP[item.slug]||[item.image].filter(Boolean);
+  const experiences=expNames.map((name,index)=>({name,image:experienceImages[(index+1)%experienceImages.length]||item.image||null,category:index===0?"Recommended experience":"Local experience",description:`Include ${name.toLowerCase()} in a measured ${item.name} visit. Confirm seasonal access, route conditions and local arrangements before travel.`}));
+  const baseAttractions=makeAttractions(item);
+  const attractionImages=GALLERY_MAP[item.slug]||[item.image].filter(Boolean);
+  const attractions=baseAttractions.map((entry,index)=>({...entry,image:attractionImages[index%attractionImages.length]||item.image||null}));
   const nearby=(Array.isArray(related)?related:[]).slice(0,3).map(candidate=>({id:`${candidate.country}-${candidate.slug}`,name:candidate.name,slug:candidate.slug,country:candidate.country,countryName:candidate.countryName,stateOrProvince:candidate.stateOrProvince,image:candidate.image}));
-  const gallery=(item.image? [
-    {src:item.image,alt:`${item.name} destination view in ${item.stateOrProvince}, ${item.countryName}`,caption:`Explore ${item.name}`},
-    ...(attractions[0]?[{src:item.image,alt:`${attractions[0].name} and surrounding ${item.name} destination`,caption:attractions[0].name}]:[]),
-    ...(attractions[1]?[{src:item.image,alt:`${attractions[1].name} in ${item.name}, ${item.stateOrProvince}`,caption:attractions[1].name}]:[])
-  ]:[]);
+  const galleryImages=GALLERY_MAP[item.slug]||[item.image].filter(Boolean);
+  const gallery=galleryImages.map((src,index)=>({
+    src,
+    alt:index===0?`${item.name} destination view in ${item.stateOrProvince}, ${item.countryName}`:(attractions[index-1]?`${attractions[index-1].name} in ${item.name}, ${item.stateOrProvince}`:`${item.name} regional view`),
+    caption:index===0?`Explore ${item.name}`:(attractions[index-1]?.name||`${item.name} regional view`),
+  }));
   const attractionNames=attractions.slice(0,3).map((entry)=>entry.name);
   const categoryAnswer=category==="mountains"?"Mountain roads, snow and weather can change access quickly; check current conditions and permits before departure.":category==="pilgrimage"?"Temple entry rules, queue arrangements and festival periods vary; confirm official timings and permitted belongings before visiting.":category==="wildlife"?"Safari availability and park zones vary by season and booking rules; confirm the current schedule with the managing authority.":category==="lakes"?"Water transport and lakeside access are weather-dependent; confirm local conditions and operator availability before travel.":"Opening hours, entry rules and local road conditions should be confirmed directly before each visit.";
   const faqs=[
