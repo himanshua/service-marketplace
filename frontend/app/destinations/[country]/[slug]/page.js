@@ -5,6 +5,7 @@ import LucknowDetail from "./LucknowDetail";
 import PilotDestinationDetail from "./PilotDestinationDetail";
 import Next50DestinationDetail from "./Next50DestinationDetail";
 import Next75DestinationDetail from "./Next75DestinationDetail";
+import Next106DestinationDetail from "./Next106DestinationDetail";
 
 const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
 
@@ -195,6 +196,30 @@ export default function DestinationDetailPage({ params }) {
     return (
       <>
         <Next75DestinationDetail item={item} whatsappUrl={whatsappUrl} related={related} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
+      </>
+    );
+  }
+
+  const next106Ids = new Set(
+    ALL_DESTINATIONS
+      .filter((candidate) => ![
+        "india:lucknow",
+        "india:agra",
+        "india:jaipur",
+        "india:varanasi",
+        "india:manali",
+        "nepal:kathmandu",
+        ...[...next50Ids].map((id) => id),
+        ...[...next75Ids].map((id) => id),
+      ].includes(`${candidate.country}:${candidate.slug}`))
+      .map((candidate) => `${candidate.country}:${candidate.slug}`)
+  );
+
+  if (next106Ids.has(`${params.country}:${params.slug}`)) {
+    return (
+      <>
+        <Next106DestinationDetail item={item} whatsappUrl={whatsappUrl} related={related} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
       </>
     );
