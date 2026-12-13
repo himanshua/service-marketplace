@@ -72,6 +72,7 @@ export default function TravelHomeLeadClient() {
     }
 
     let cancelled = false;
+    setCitySuggestions([]);
     const timer = setTimeout(async () => {
       setCityLoading(true);
       try {
@@ -108,7 +109,12 @@ export default function TravelHomeLeadClient() {
           suggestions = Array.isArray(data?.suggestions) ? data.suggestions.slice(0, 6) : [];
         }
 
-        if (!cancelled) setCitySuggestions(suggestions);
+        if (!cancelled) {
+          const uniqueSuggestions = suggestions.filter((item, index, items) =>
+            items.findIndex((other) => other.label.toLowerCase() === item.label.toLowerCase()) === index
+          );
+          setCitySuggestions(uniqueSuggestions);
+        }
       } catch (_error) {
         if (!cancelled) setCitySuggestions([]);
       } finally {
