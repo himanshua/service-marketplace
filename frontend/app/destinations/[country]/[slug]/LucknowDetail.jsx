@@ -1,4 +1,5 @@
 import Link from "next/link";
+import styles from "./LucknowDetail.module.css";
 
 export default function LucknowDetail({ whatsappUrl, related }) {
   const attractions = [
@@ -28,7 +29,7 @@ export default function LucknowDetail({ whatsappUrl, related }) {
         <Link href="/">Travel Home</Link><span>/</span><Link href="/destinations">Destinations</Link><span>/</span><span>Lucknow</span>
       </nav>
 
-      <section className="lucknow-hero">
+      <section className={styles.hero}>
         <img src="/images/wiki/destinations/lucknow.jpg" alt="Bara Imambara and historic architecture in Lucknow, Uttar Pradesh" width={1600} height={900} fetchPriority="high" />
         <div className="lucknow-hero-overlay" />
         <div className="lucknow-hero-copy">
