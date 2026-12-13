@@ -1,4 +1,5 @@
 import Link from "next/link";
+import styles from "./NagarkotDetail.module.css";
 
 export default function NagarkotDetail({ item, whatsappUrl }) {
   const attractionNames = item?.attractions?.length
@@ -65,23 +66,13 @@ export default function NagarkotDetail({ item, whatsappUrl }) {
         <Link href="/">Travel Home</Link><span>/</span><Link href="/destinations">Destinations</Link><span>/</span><span>Nagarkot</span>
       </nav>
 
-      <section className="lucknow-hero">
+      <section className={styles.hero}>
         <img
           src="/images/wiki/destinations/nagarkot.jpg"
           alt="Himalayan sunrise panorama and ridge views at Nagarkot, Bagmati Province"
           width={1600}
           height={900}
           fetchPriority="high"
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            marginInline: "auto",
-            objectFit: "cover",
-            objectPosition: "50% 50%",
-            transform: "none",
-          }}
         />
         <div className="lucknow-hero-overlay" />
         <div className="lucknow-hero-copy">
