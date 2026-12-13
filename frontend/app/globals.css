@@ -2193,6 +2193,42 @@ html, body {
   line-height: 1.7;
 }
 
+.trip-estimator-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 4px 0 10px;
+  color: #36515f;
+  font-size: 13px;
+}
+
+.trip-estimator-ai-note {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 11px 13px;
+  color: #36515f;
+}
+
+.trip-estimator-ai-note p {
+  margin: 4px 0 0;
+  line-height: 1.55;
+  font-size: 13px;
+}
+
+.trip-estimator-ai-note strong {
+  display: block;
+  color: #0d366e;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+
+.trip-estimator-ai-note small {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .trip-estimator-actions {
   display: flex;
   flex-wrap: wrap;

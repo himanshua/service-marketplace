@@ -1,6 +1,7 @@
 "use client";
 // filepath: c:\Users\Dell\Documents\ServiceMarketplace\frontend\app\admin\AdminDashboardClient.jsx
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 const ROLES = ["usernormal", "userexpert", "useradmin"];
 
@@ -168,6 +169,7 @@ export default function AdminDashboardClient() {
   return (
     <main>
       <h1>Admin Dashboard</h1>
+      <p style={{ marginBottom: 16 }}><Link href="/admin/travel-pricing">Dynamic Traveller Pricing</Link></p>
       <h2>Create User</h2>
       <form onSubmit={handleCreateUser} style={{ marginBottom: 24 }}>
         <input

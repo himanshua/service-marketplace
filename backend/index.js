@@ -18,6 +18,7 @@ import paypalConsultationRoutes from "./routes/paypalConsultation.js";
 import cabLocationRoutes from "./routes/cabLocation.js";
 import razorpayRoutes from "./routes/razorpay.js";
 import whatsappWebhookRoutes from "./routes/whatsappWebhook.js";
+import travelPricingRoutes from "./routes/travelPricing.js";
 import printOrderRoutes from "./routes/printOrders.js";
 import cctvInstallationRoutes from "./routes/cctvInstallation.js";
 import cors from "cors";
@@ -27,6 +28,7 @@ import morgan from "morgan";
 import rateLimit from "express-rate-limit";
 import { requireTurnstile } from "./middleware/requireTurnstile.js";
 dotenv.config();
+const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
 
 const app = express();
 app.use(express.json());
@@ -172,6 +174,9 @@ console.log('Astro routes mounted at /api/astro');
 app.use('/api/d1-moon-comment', d1MoonCommentRoutes);
 console.log('D1 moon comment routes mounted at /api/d1-moon-comment');
 
+app.use('/api/travel-pricing', travelPricingRoutes);
+console.log('Travel pricing routes mounted at /api/travel-pricing');
+
 // Swagger setup
 const swaggerSpec = swaggerJsdoc({
   definition: {
@@ -186,19 +191,10 @@ const swaggerSpec = swaggerJsdoc({
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Connect to the database
-if (process.env.NODE_ENV !== "test") {
-  mongoose
-    .connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(() => console.log("Connected to MongoDB"))
-    .catch((err) => console.error("Error connecting to MongoDB:", err));
-}
-
-// Start + DB connect
 async function start() {
   if (process.env.NODE_ENV === "test") return;
-  const mongoUri = process.env.MONGO_URI;
   if (!mongoUri) {
-    console.error("FATAL ERROR: MONGO_URI not set in env");
+    console.error("FATAL ERROR: MONGO_URI or MONGODB_URI not set in env");
     process.exit(1);
   }
   try {
