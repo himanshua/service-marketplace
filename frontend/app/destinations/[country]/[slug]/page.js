@@ -6,6 +6,7 @@ import PilotDestinationDetail from "./PilotDestinationDetail";
 import Next50DestinationDetail from "./Next50DestinationDetail";
 import Next75DestinationDetail from "./Next75DestinationDetail";
 import Next106DestinationDetail from "./Next106DestinationDetail";
+import NagarkotDetail from "./NagarkotDetail";
 
 const TRAVEL_ORIGIN = "https://travel.aheadterra.com";
 
@@ -66,12 +67,14 @@ export function generateMetadata({ params }) {
   if (!item) return {};
 
   const isLucknow = params.country === "india" && params.slug === "lucknow";
+  const isNagarkot = params.country === "nepal" && params.slug === "nagarkot";
   const pilotTitles = {
     agra: "Agra Travel Guide | Taj Mahal, Agra Fort & Itinerary",
     jaipur: "Jaipur Travel Guide | Amber Fort, Hawa Mahal & Itinerary",
     varanasi: "Varanasi Travel Guide | Ghats, Temples & Itinerary",
     manali: "Manali Travel Guide | Valleys, Solang & Itinerary",
     kathmandu: "Kathmandu Travel Guide | Durbar Square, Swayambhunath & Stupas",
+    nagarkot: "Nagarkot Travel Guide | Sunrise, Hiking & Valley Views",
   };
   const pilotDescriptions = {
     agra: "Plan Agra with the Taj Mahal, Agra Fort, Mehtab Bagh, local crafts and practical 2-day itinerary guidance.",
@@ -79,6 +82,7 @@ export function generateMetadata({ params }) {
     varanasi: "Discover Varanasi's Ganga ghats, Kashi Vishwanath area, Sarnath and practical 2–3 day itinerary guidance.",
     manali: "Plan Manali around the Beas valley, Hadimba Temple, Solang Valley, weather and practical 3–4 day travel.",
     kathmandu: "Explore Kathmandu's historic squares, Swayambhunath, Boudhanath and practical 3–4 day valley planning.",
+    nagarkot: "Experience Nagarkot's stunning sunrises, hiking trails, and panoramic valley views near Kathmandu.",
   };
   const pilotTitle = pilotTitles[item.slug];
   const pilotDescription = pilotDescriptions[item.slug];
@@ -142,6 +146,15 @@ export default function DestinationDetailPage({ params }) {
     .slice(0, 3);
 
   const whatsappUrl = `https://wa.me/919336254564?text=${encodeURIComponent(`Hello Himanshu, I am interested in planning a trip to ${item.name}, ${item.stateOrProvince}. Please share available options and an estimate.`)}`;
+
+  if (params.country === "nepal" && params.slug === "nagarkot") {
+    return (
+      <>
+        <NagarkotDetail item={item} whatsappUrl={whatsappUrl} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildDestinationJsonLd(item)) }} />
+      </>
+    );
+  }
 
   if (params.country === "india" && params.slug === "lucknow") {
     return (

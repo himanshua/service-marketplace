@@ -251,6 +251,10 @@ const EXACT_IMAGE_MAP = {
   prayagraj: "/images/wiki/destinations/prayagraj.jpg",
   vrindavan: "/images/wiki/destinations/vrindavan.jpg",
   delhi: "/images/wiki/destinations/delhi.jpg",
+  kathmandu: "/images/wiki/destinations/kathmandu.jpg",
+  bhaktapur: "/images/wiki/destinations/bhaktapur.jpg",
+  patan: "/images/wiki/destinations/patan.jpg",
+  nagarkot: "/images/wiki/destinations/nagarkot.jpg",
   leh: "/images/wiki/destinations/leh.jpg",
 };
 
@@ -288,6 +292,7 @@ function buildNepalDestinations() {
   for (const province of COUNTRY_GROUPS.nepal.regions) {
     for (const group of province.groups) {
       for (const [slug, name, category, image] of group.destinations) {
+        const isNagarkot = slug === "nagarkot";
         destinations.push({
           slug,
           name,
@@ -300,11 +305,19 @@ function buildNepalDestinations() {
           image: EXACT_IMAGE_MAP[slug] || image,
           overview: slug === "kathmandu"
             ? "Kathmandu is Nepal's principal cultural and travel gateway, with historic temple squares, neighborhood courtyards and strong links to Himalayan routes. Visits should allow time for UNESCO-related heritage areas, local traffic and permit or route checks for onward travel."
-            : `${name} is a destination in ${group.name}, Nepal. It is useful for travelers interested in ${String(category || "travel").toLowerCase()} experiences. Verify permits, routes, altitude conditions and seasonal access before travel.`,
-          attractions: ["Main landmark or local highlight", "Nearby trekking or cultural attraction", "Local market or community experience"],
-          activities: ["Sightseeing", "Local food walk", "Guided cultural or nature experience", "Photography"],
-          travelTips: ["Confirm permits and seasonal road conditions.", "Plan altitude or trekking routes carefully.", "Ask for a custom India-Nepal route and transport plan."],
-          durationEstimate: "2–5 days",
+            : isNagarkot
+              ? "Nagarkot is a hill station on the eastern rim of the Kathmandu Valley in Bhaktapur District, known for Himalayan sunrise viewpoints, ridge walks and a cool retreat above Kathmandu."
+              : `${name} is a destination in ${group.name}, Nepal. It is useful for travelers interested in ${String(category || "travel").toLowerCase()} experiences. Verify permits, routes, altitude conditions and seasonal access before travel.`,
+          attractions: isNagarkot
+            ? ["Nagarkot View Tower", "Nagarkot Panoramic Hiking Trail", "Changu Narayan Temple"]
+            : ["Main landmark or local highlight", "Nearby trekking or cultural attraction", "Local market or community experience"],
+          activities: isNagarkot
+            ? ["Sunrise Himalayan viewing", "Nagarkot nature walk", "Kathmandu Valley excursion"]
+            : ["Sightseeing", "Local food walk", "Guided cultural or nature experience", "Photography"],
+          travelTips: isNagarkot
+            ? ["Check cloud and sunrise conditions the evening before.", "Carry warm layers and suitable walking footwear.", "Arrange the Kathmandu road return and any nearby valley transfer in advance."]
+            : ["Confirm permits and seasonal road conditions.", "Plan altitude or trekking routes carefully.", "Ask for a custom India-Nepal route and transport plan."],
+          durationEstimate: isNagarkot ? "1–2 days" : "2–5 days",
         });
       }
     }
