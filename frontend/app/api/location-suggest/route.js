@@ -83,41 +83,51 @@ async function fetchGoogleByLatLng(lat, lng) {
 }
 
 async function fetchNominatimByQuery(q) {
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=en&q=${encodeURIComponent(q)}`;
-  const res = await fetch(url, {
-    next: { revalidate: 0 },
-    cache: "no-store",
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&featuretype=city&addressdetails=1&accept-language=en&q=${encodeURIComponent(q)}`;
+  const res = await fetchWithTimeout(url, {
     headers: {
       "Accept-Language": "en",
       "User-Agent": "AheadTerra/1.0 (contact: himanshu@aheadterra.com)",
     },
-  });
+  }, 8000);
   if (!res.ok) return [];
 
   const data = await res.json().catch(() => []);
   if (!Array.isArray(data)) return [];
 
   return data
-    .map((item) => ({ label: asText(item?.display_name), source: "nominatim" }))
+    .map((item) => {
+      const address = item?.address || {};
+      const city = asText(address.city || address.town || address.village || address.municipality || item?.name);
+      const country = asText(address.country);
+      const label = [city, country].filter(Boolean).join(", ");
+      return { label: label || asText(item?.display_name), source: "nominatim" };
+    })
     .filter((item) => asText(item?.label))
     .slice(0, 6);
 }
 
-async function fetchNominatimByLatLng(lat, lng) {
-  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=en&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
-  const res = await fetch(url, {
-    next: { revalidate: 0 },
-    cache: "no-store",
-    headers: {
-      "Accept-Language": "en",
-      "User-Agent": "AheadTerra/1.0 (contact: himanshu@aheadterra.com)",
-    },
-  });
+async function fetchPhotonByQuery(q) {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lang=en`;
+  const res = await fetchWithTimeout(url, {
+    headers: { "Accept-Language": "en" },
+  }, 8000);
   if (!res.ok) return [];
 
   const data = await res.json().catch(() => ({}));
-  const label = asText(data?.display_name);
-  return label ? [{ label, source: "nominatim" }] : [];
+  if (!Array.isArray(data?.features)) return [];
+
+  return data.features
+    .map((feature) => {
+      const properties = feature?.properties || {};
+      if (properties.type && !["city", "town", "village", "municipality", "locality", "state"].includes(properties.type)) return null;
+      const city = asText(properties.city || properties.name);
+      const country = asText(properties.country);
+      const label = [city, country].filter(Boolean).join(", ");
+      return label ? { label, source: "photon" } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 6);
 }
 
 function uniqueByLabel(items) {
@@ -129,6 +139,19 @@ function uniqueByLabel(items) {
     if (!map.has(key)) map.set(key, { label, source: item?.source || "unknown" });
   }
   return Array.from(map.values());
+}
+
+const suggestionCache = new Map();
+const SUGGESTION_CACHE_LIMIT = 200;
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal, cache: "no-store" });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function GET(request) {
@@ -152,10 +175,21 @@ export async function GET(request) {
       return NextResponse.json({ suggestions: [] });
     }
 
-    const googleItems = await fetchGoogleByQuery(q).catch(() => []);
-    const fallbackItems = googleItems.length ? [] : await fetchNominatimByQuery(q).catch(() => []);
+    const cacheKey = q.trim().toLowerCase();
+    const cached = suggestionCache.get(cacheKey);
 
-    return NextResponse.json({ suggestions: uniqueByLabel([...googleItems, ...fallbackItems]) });
+    const googleItems = await fetchGoogleByQuery(q).catch(() => []);
+    const nominatimItems = await fetchNominatimByQuery(q).catch(() => []);
+    const photonItems = await fetchPhotonByQuery(q).catch(() => []);
+
+    const allItems = uniqueByLabel([...googleItems, ...nominatimItems, ...photonItems]);
+    if (allItems.length) {
+      suggestionCache.set(cacheKey, allItems);
+      if (suggestionCache.size > SUGGESTION_CACHE_LIMIT) suggestionCache.delete(suggestionCache.keys().next().value);
+    } else if (cached) {
+      return NextResponse.json({ suggestions: cached });
+    }
+    return NextResponse.json({ suggestions: allItems });
   } catch {
     return NextResponse.json({ suggestions: [] }, { status: 200 });
   }
