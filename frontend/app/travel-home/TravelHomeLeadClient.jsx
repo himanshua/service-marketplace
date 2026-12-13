@@ -1,105 +1,191 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ALL_DESTINATIONS } from "../destinations/destinationData";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
+const WHATSAPP_NUMBER = "919336254564";
+
+const COUNTRY_CODES = [
+  ["IN", "India", "+91", "98765 43210"],
+  ["US", "United States", "+1", "201 555 0123"],
+  ["GB", "United Kingdom", "+44", "7700 900123"],
+  ["AE", "United Arab Emirates", "+971", "50 123 4567"],
+  ["AU", "Australia", "+61", "412 345 678"],
+  ["CA", "Canada", "+1", "416 555 0123"],
+  ["NP", "Nepal", "+977", "9801 234567"],
+  ["BD", "Bangladesh", "+880", "1712 345678"],
+  ["LK", "Sri Lanka", "+94", "77 123 4567"],
+  ["SG", "Singapore", "+65", "9123 4567"],
+  ["MY", "Malaysia", "+60", "12 345 6789"],
+  ["TH", "Thailand", "+66", "81 234 5678"],
+  ["DE", "Germany", "+49", "1512 3456789"],
+  ["FR", "France", "+33", "6 12 34 56 78"],
+  ["IT", "Italy", "+39", "312 345 6789"],
+  ["ES", "Spain", "+34", "612 34 56 78"],
+  ["NL", "Netherlands", "+31", "6 12345678"],
+  ["CH", "Switzerland", "+41", "79 123 45 67"],
+  ["NZ", "New Zealand", "+64", "21 123 4567"],
+  ["ZA", "South Africa", "+27", "71 123 4567"],
+  ["KE", "Kenya", "+254", "712 345678"],
+  ["SA", "Saudi Arabia", "+966", "50 123 4567"],
+  ["QA", "Qatar", "+974", "3312 3456"],
+  ["OM", "Oman", "+968", "9212 3456"],
+  ["BH", "Bahrain", "+973", "3600 1234"],
+  ["KW", "Kuwait", "+965", "5001 2345"],
+  ["JP", "Japan", "+81", "90 1234 5678"],
+  ["KR", "South Korea", "+82", "10 1234 5678"],
+  ["CN", "China", "+86", "138 0013 8000"],
+  ["HK", "Hong Kong", "+852", "5123 4567"],
+  ["PH", "Philippines", "+63", "917 123 4567"],
+  ["ID", "Indonesia", "+62", "812 3456 7890"],
+  ["BR", "Brazil", "+55", "11 91234 5678"],
+  ["MX", "Mexico", "+52", "55 1234 5678"],
+  ["AR", "Argentina", "+54", "9 11 1234 5678"],
+  ["TR", "Türkiye", "+90", "532 123 4567"],
+  ["EG", "Egypt", "+20", "100 123 4567"],
+];
+
+function digitsOnly(value) {
+  return String(value || "").replace(/\D/g, "");
+}
 
 export default function TravelHomeLeadClient() {
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
   const [origin, setOrigin] = useState("");
+  const [citySuggestions, setCitySuggestions] = useState([]);
+  const [cityLoading, setCityLoading] = useState(false);
   const [dropLocation, setDropLocation] = useState("");
   const [travelDate, setTravelDate] = useState("");
-  const [whereToIndia, setWhereToIndia] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const submit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    const query = origin.trim();
+    if (query.length < 2) {
+      setCitySuggestions([]);
+      setCityLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setCityLoading(true);
+      try {
+        const response = await fetch(`/api/location-suggest?q=${encodeURIComponent(query)}`, { cache: "no-store" });
+        const data = response.ok ? await response.json() : {};
+        if (!cancelled) setCitySuggestions(Array.isArray(data?.suggestions) ? data.suggestions.slice(0, 6) : []);
+      } catch (_error) {
+        if (!cancelled) setCitySuggestions([]);
+      } finally {
+        if (!cancelled) setCityLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [origin]);
+
+  const selectedCountry = COUNTRY_CODES.find((item) => item[2] === countryCode) || COUNTRY_CODES[0];
+
+  const destinationSuggestions = useMemo(() => {
+    const query = dropLocation.trim().toLowerCase();
+    if (!query) return ALL_DESTINATIONS.slice(0, 8);
+    return ALL_DESTINATIONS
+      .filter((item) => [item.name, item.countryName, item.stateOrProvince, item.region]
+        .some((value) => String(value || "").toLowerCase().includes(query)))
+      .slice(0, 8);
+  }, [dropLocation]);
+
+  const validate = () => {
+    const cleanName = name.trim();
+    const cleanPhone = digitsOnly(phone);
+    const cleanOrigin = origin.trim();
+    const cleanDropLocation = dropLocation.trim();
+
+    if (cleanName.length < 2) return "Please enter your name.";
+    if (cleanPhone.length < 7 || cleanPhone.length > 15) return "Please enter a valid phone / WhatsApp number.";
+    if (cleanOrigin.length < 2) return "Please add your starting city.";
+    if (cleanDropLocation.length < 2) return "Please add your drop location.";
+    return "";
+  };
+
+  const buildMessage = () => {
+    const fullPhone = `${countryCode} ${phone.trim()}`;
+    return [
+      "Hello Himanshu, I want to enquire about a trip.",
+      `Name: ${name.trim()}`,
+      `Phone/WhatsApp: ${fullPhone}`,
+      `Starting city: ${origin.trim()}`,
+      `Drop location: ${dropLocation.trim()}`,
+      `Tentative travel date: ${travelDate || "Not provided"}`,
+    ].join("\n");
+  };
+
+  const openWhatsApp = () => {
+    setError("");
+    setNotice("");
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
+    window.open(href, "_blank", "noopener,noreferrer");
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
     setError("");
     setNotice("");
 
-    const cleanName = String(name || "").trim();
-    const cleanEmail = String(email || "").trim();
-    const cleanPhone = String(phone || "").trim();
-    const cleanOrigin = String(origin || "").trim();
-    const cleanDropLocation = String(dropLocation || "").trim();
-    const cleanTravelDate = String(travelDate || "").trim();
-    const cleanWhereToIndia = String(whereToIndia || "").trim();
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
 
-    if (!cleanName || cleanName.length < 2) {
-      setError("Please enter your name.");
-      return;
-    }
-    if (!cleanPhone || cleanPhone.length < 8) {
-      setError("Please add a valid phone / WhatsApp number.");
-      return;
-    }
-    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(cleanEmail)) {
-      setError("Please enter a valid email or leave it blank.");
-      return;
-    }
-    if (!cleanDropLocation || cleanDropLocation.length < 2) {
-      setError("Please add your drop location.");
-      return;
-    }
-    if (!cleanWhereToIndia || cleanWhereToIndia.length < 6) {
-      setError("Please describe where in India you want to travel.");
-      return;
-    }
+    const cleanName = name.trim();
+    const fullPhone = `${countryCode} ${phone.trim()}`;
+    const cleanOrigin = origin.trim();
+    const cleanDropLocation = dropLocation.trim();
+    const message = buildMessage();
 
     setSubmitting(true);
     try {
-      const message = [
-        `Drop location: ${cleanDropLocation}`,
-        `Where in India: ${cleanWhereToIndia}`,
-        `Origin city/country: ${cleanOrigin || "Not provided"}`,
-        `Tentative travel date: ${cleanTravelDate || "Not provided"}`,
-        `Phone/WhatsApp: ${cleanPhone || "Not provided"}`,
-      ].join("\n");
-
-      const res = await fetch(`${API}/api/enquiries`, {
+      const response = await fetch(`${API}/api/enquiries`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           enquiryType: "travel-home-route",
           name: cleanName,
-          email: cleanEmail,
-          phone: cleanPhone,
+          phone: fullPhone,
           pickup: cleanOrigin,
           drop: cleanDropLocation,
           message,
-          sourceUrl: (() => {
-            try {
-              if (typeof window === "undefined" || !window.location) {
-                return "https://travel.aheadterra.com/";
-              }
-              return String(window.location.href || "https://travel.aheadterra.com/");
-            } catch (_error) {
-              return "https://travel.aheadterra.com/";
-            }
-          })(),
+          sourceUrl: window.location.href,
         }),
       });
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
         setError(data?.message || "Unable to submit right now. Please try again.");
         return;
       }
 
       setNotice(data?.message || "Thanks! Your travel request has been received.");
       setName("");
-      setEmail("");
       setPhone("");
       setOrigin("");
       setDropLocation("");
       setTravelDate("");
-      setWhereToIndia("");
-    } catch (err) {
-      console.error("Travel home lead failed", err);
+      setCitySuggestions([]);
+    } catch (_error) {
       setError("Network error. Please try again.");
     } finally {
       setSubmitting(false);
@@ -107,138 +193,94 @@ export default function TravelHomeLeadClient() {
   };
 
   return (
-    <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name <small aria-label="required">*</small></span>
+    <form onSubmit={submit} className="travel-enquiry-form">
+      <div className="travel-enquiry-grid">
+        <label>
+          <span>Name <b>*</b></span>
+          <input type="text" required autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
+        </label>
+
+        <fieldset className="travel-enquiry-phone">
+          <legend>Phone / WhatsApp <b>*</b></legend>
+          <div>
+            <select value={countryCode} onChange={(event) => setCountryCode(event.target.value)} aria-label="Country calling code">
+              {COUNTRY_CODES.map(([code, country, dial, placeholder]) => (
+                <option key={`${code}-${dial}`} value={dial}>{dial} · {country}</option>
+              ))}
+            </select>
+            <input
+              type="tel"
+              required
+              inputMode="tel"
+              autoComplete="tel-national"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder={selectedCountry[3]}
+              aria-label="Phone or WhatsApp number"
+            />
+          </div>
+        </fieldset>
+
+        <label className="travel-enquiry-autocomplete">
+          <span>Starting City <b>*</b></span>
           <input
-            type="text"
+            type="search"
             required
-            autoComplete="name"
-            aria-required="true"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
-          />
-        </label>
-
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
-          />
-        </label>
-
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Phone / WhatsApp <small aria-label="required">*</small></span>
-          <input
-            type="tel"
-            required
-            autoComplete="tel"
-            aria-required="true"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91..."
-            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
-          />
-        </label>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Where are you coming from?</span>
-          <input
-            type="text"
             value={origin}
-            onChange={(e) => setOrigin(e.target.value)}
-            placeholder="Delhi, Mumbai, London, Kathmandu..."
-            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
+            onChange={(event) => setOrigin(event.target.value)}
+            placeholder="City, country"
+            autoComplete="off"
           />
+          {(cityLoading || citySuggestions.length > 0) ? (
+            <div className="travel-enquiry-suggestions" role="listbox" aria-label="Starting city suggestions">
+              {cityLoading ? <div className="travel-enquiry-suggestion-empty">Searching worldwide cities…</div> : null}
+              {citySuggestions.map((item) => (
+                <button key={item.label} type="button" role="option" onClick={() => { setOrigin(item.label); setCitySuggestions([]); }}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </label>
 
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Drop location <small aria-label="required">*</small></span>
+        <label className="travel-enquiry-autocomplete">
+          <span>Drop Location <b>*</b></span>
           <input
-            type="text"
+            type="search"
             required
-            aria-required="true"
             value={dropLocation}
-            onChange={(e) => setDropLocation(e.target.value)}
-            placeholder="Ayodhya, Agra, Nainital, Varanasi..."
-            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
+            onChange={(event) => setDropLocation(event.target.value)}
+            placeholder="Search destination or country"
+            autoComplete="off"
           />
+          {dropLocation.trim() && destinationSuggestions.length > 0 ? (
+            <div className="travel-enquiry-suggestions" role="listbox" aria-label="Destination suggestions">
+              {destinationSuggestions.map((item) => (
+                <button key={`${item.country}:${item.slug}`} type="button" role="option" onClick={() => setDropLocation(`${item.name}, ${item.countryName}`)}>
+                  <strong>{item.name}</strong>
+                  <small>{item.countryName}</small>
+                </button>
+              ))}
+            </div>
+          ) : null}
         </label>
 
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Tentative travel date</span>
-          <input
-            type="date"
-            value={travelDate}
-            min={new Date().toISOString().slice(0, 10)}
-            onChange={(e) => setTravelDate(e.target.value)}
-            placeholder="January 2027"
-            style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #cbd6e2", outline: "none" }}
-          />
+        <label>
+          <span>Tentative Travel Date</span>
+          <input type="date" value={travelDate} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setTravelDate(event.target.value)} />
         </label>
       </div>
 
-      <label style={{ display: "grid", gap: 6 }}>
-        <span style={{ fontWeight: 900, color: "#1f2a44", fontSize: 20 }}>Where in India do you want to go? <small aria-label="required" style={{ fontSize: 13 }}>*</small></span>
-        <textarea
-          required
-          aria-required="true"
-          value={whereToIndia}
-          onChange={(e) => setWhereToIndia(e.target.value)}
-          rows={7}
-          placeholder="Tell me your cities and style: Lucknow, Ayodhya, Varanasi, Agra, Nainital, etc. Mention family size, budget level, and whether you need verified commercial AC cab/SUV or family-safe hotel support."
-          style={{
-            padding: "12px 14px",
-            borderRadius: 12,
-            border: "1px solid #b7c7d8",
-            outline: "none",
-            resize: "vertical",
-            fontSize: 16,
-            lineHeight: 1.6,
-          }}
-        />
-      </label>
+      {error ? <div role="alert" className="travel-enquiry-error">{error}</div> : null}
+      {notice ? <div role="status" aria-live="polite" className="travel-enquiry-success">{notice}</div> : null}
 
-      {error ? (
-        <div role="alert" style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #ffb4b4", background: "#fff5f5", color: "#8a1f1f" }}>
-          {error}
-        </div>
-      ) : null}
-      {notice ? (
-        <div role="status" aria-live="polite" style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #b7e4c7", background: "#e7f7ef", color: "#1b4332" }}>
-          {notice}
-        </div>
-      ) : null}
-
-      <button
-        type="submit"
-        disabled={submitting}
-        style={{
-          width: "fit-content",
-          padding: "12px 18px",
-          borderRadius: 999,
-          border: "1px solid #0d47a1",
-          background: submitting ? "#0d47a1cc" : "#0d47a1",
-          color: "#fff",
-          fontWeight: 900,
-          cursor: submitting ? "not-allowed" : "pointer",
-        }}
-      >
-        {submitting ? "Sending to travel desk..." : "Send trip enquiry"}
-      </button>
-
-      <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>
-        Typical response time: within 10-30 minutes on WhatsApp. Required fields are marked with *. No spam, no sharing of your details.
+      <div className="travel-enquiry-actions">
+        <button type="submit" disabled={submitting} className="travel-enquiry-submit">
+          {submitting ? "Sending enquiry…" : "Send Trip Enquiry"}
+        </button>
+        <button type="button" onClick={openWhatsApp} className="travel-enquiry-whatsapp-button">
+          Send Enquiry on WhatsApp
+        </button>
       </div>
     </form>
   );
