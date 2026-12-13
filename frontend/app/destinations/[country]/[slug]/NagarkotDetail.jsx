@@ -149,10 +149,10 @@ export default function NagarkotDetail({ item, whatsappUrl }) {
         <p className="lucknow-kicker">Photo gallery</p>
         <h2>See Nagarkot</h2>
         <div className="lucknow-gallery-grid">
-          <figure><img src="/images/wiki/destinations/nagarkot.jpg" alt="Mountain ridges and Himalayan panorama from Nagarkot" loading="lazy" /><figcaption>Nagarkot Himalayan panorama</figcaption></figure>
-          <figure><img src="/images/wiki/destinations/nagarkot.jpg" alt="Nagarkot hill station landscape in Bhaktapur District" loading="lazy" /><figcaption>Nagarkot hill views</figcaption></figure>
-          <figure><img src="/images/wiki/destinations/bhaktapur.jpg" alt="Nearby Bhaktapur heritage and Newar architecture" loading="lazy" /><figcaption>Nearby Bhaktapur</figcaption></figure>
-          <figure><img src="/images/wiki/destinations/kathmandu.jpg" alt="Kathmandu Valley city and mountain panorama" loading="lazy" /><figcaption>Nepal valley gateway: Kathmandu</figcaption></figure>
+          <figure><img src="/images/destinations/nagarkot-morning-view.jpg" alt="Morning Himalayan view over the Nagarkot hill landscape" loading="lazy" /><figcaption>Morning view over Nagarkot</figcaption></figure>
+          <figure><img src="/images/destinations/nagarkot-himalayas.jpg" alt="Himalayan mountain panorama seen from Nagarkot viewpoint terrace" loading="lazy" /><figcaption>Nagarkot Himalayan panorama</figcaption></figure>
+          <figure><img src="/images/destinations/nagarkot-ridge.jpg" alt="Terraced hillside and Kathmandu Valley landscape from Nagarkot ridge" loading="lazy" /><figcaption>Nagarkot ridge and valley view</figcaption></figure>
+          <figure><img src="/images/wiki/destinations/nagarkot.jpg" alt="Sunrise above the Himalayan ranges near Nagarkot, Nepal" loading="lazy" /><figcaption>Sunrise near Nagarkot</figcaption></figure>
         </div>
       </section>
     </main>
