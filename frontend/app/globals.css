@@ -2122,3 +2122,135 @@ html, body {
     box-sizing: border-box;
   }
 }
+
+.trip-estimator-controls {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) minmax(180px, 1fr) minmax(180px, 1fr);
+  gap: 12px;
+}
+
+.trip-destination-suggestions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+}
+
+.trip-destination-suggestions button {
+  min-width: 180px;
+  border: 1px solid #d7e1ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #1f2a44;
+  cursor: pointer;
+  padding: 9px 10px;
+  text-align: left;
+}
+
+.trip-destination-suggestions strong,
+.trip-destination-suggestions small {
+  display: block;
+}
+
+.trip-destination-suggestions small {
+  margin-top: 3px;
+  color: #64748b;
+}
+
+.trip-estimator-cost-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.trip-estimator-cost-card {
+  border: 1px solid #d7e1ec;
+  border-radius: 12px;
+  background: #fcfdff;
+  padding: 14px;
+  color: #1f2a44;
+}
+
+.trip-estimator-cost-card p {
+  margin: 0 0 6px;
+  color: #0d366e;
+  font-weight: 900;
+}
+
+.trip-estimator-cost-card h3 {
+  margin: 6px 0 4px;
+  color: #14532d;
+  font-size: 26px;
+}
+
+.trip-estimator-cost-card small {
+  color: #64748b;
+}
+
+.trip-estimator-cost-card ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+.trip-estimator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trip-estimator-whatsapp,
+.trip-estimator-quote,
+.trip-estimator-explore {
+  min-height: 48px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 11px 18px;
+  font-weight: 900;
+  text-decoration: none;
+  text-align: center;
+}
+
+.trip-estimator-whatsapp {
+  background: #16a34a;
+  color: #fff;
+}
+
+.trip-estimator-quote {
+  border: 1px solid #0d47a1;
+  background: #fff;
+  color: #0d47a1;
+  cursor: pointer;
+}
+
+.trip-estimator-explore {
+  border: 1px solid #d7e1ec;
+  background: #fff;
+  color: #17324f;
+}
+
+@media (max-width: 900px) {
+  .trip-estimator-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .trip-estimator-cost-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-estimator-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .trip-estimator-whatsapp,
+  .trip-estimator-quote,
+  .trip-estimator-explore {
+    width: 100%;
+  }
+}

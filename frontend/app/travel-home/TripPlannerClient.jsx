@@ -1,54 +1,91 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ALL_DESTINATIONS } from "../destinations/destinationData";
 
-const CIRCUITS = {
-  Lucknow: ["Lucknow arrival and heritage orientation", "Old Lucknow, bazaars and family-friendly food", "Residency/parks and relaxed departure"],
-  "Varanasi–Ayodhya": ["Lucknow or Varanasi arrival", "Ayodhya temple circuit and stay", "Varanasi ghats, temples and departure"],
-  "Agra–Jaipur": ["Agra arrival and Taj Mahal planning", "Agra Fort and local heritage", "Jaipur transfer, forts and markets"],
-  Uttarakhand: ["Nainital/Dehradun arrival orientation", "Hill or pilgrimage circuit", "Rest, hidden-gem stop and return"],
-  "Nepal/Kathmandu": ["Border or Kathmandu arrival", "Kathmandu heritage and Pashupatinath", "Bhaktapur/Patan or Pokhara extension"],
-  Custom: ["Arrival city orientation", "Custom local circuit", "Relaxed family route and departure"],
-};
-
+const COMPANION_FEE_PER_DAY_INR = 4000;
 const GROUP_TYPES = ["Family with Kids", "Senior Citizens", "Couple", "Solo", "International Guest"];
 
-function buildDayOutline(circuit, days) {
-  const base = CIRCUITS[circuit] || CIRCUITS.Custom;
+function buildDayOutline(destination, days) {
   const safeDays = Math.max(1, Math.min(15, Number(days) || 1));
+  const name = String(destination?.name || destination || "Custom destination");
 
   return Array.from({ length: safeDays }, (_, index) => {
     const day = index + 1;
-    if (index < base.length) return `Day ${day}: ${base[index]}`;
-    if (day === safeDays) return `Day ${day}: Flexible buffer, shopping or family rest, and departure`;
+    if (index === 0) return `Day ${day}: Arrival, orientation and first ${name} experience`;
+    if (index === 1) return `Day ${day}: ${name} heritage, culture or nature circuit`;
+    if (index === safeDays - 1) return `Day ${day}: Flexible buffer, shopping or family rest, and departure`;
     const options = ["Additional local heritage and hidden-gem circuit", "Family-friendly slow travel and market visit", "Spiritual yatra or cultural activity", "Local nature and scenic excursion"];
     return `Day ${day}: ${options[index % options.length]}`;
   });
 }
 
 export default function TripPlannerClient() {
-  const [circuit, setCircuit] = useState("Lucknow");
+  const [destinationQuery, setDestinationQuery] = useState("Lucknow");
+  const [selectedDestination, setSelectedDestination] = useState(() => ALL_DESTINATIONS.find((item) => item.slug === "lucknow") || null);
   const [days, setDays] = useState(5);
   const [group, setGroup] = useState("Family with Kids");
 
-  const outline = useMemo(() => buildDayOutline(circuit, days), [circuit, days]);
+  const companionFee = days * COMPANION_FEE_PER_DAY_INR;
+  const destinationName = selectedDestination?.name || (destinationQuery.trim() ? destinationQuery.trim() : "Custom destination");
+  const outline = useMemo(() => buildDayOutline({ name: destinationName }, days), [destinationName, days]);
+
+  const destinationSuggestions = useMemo(() => {
+    const query = destinationQuery.trim().toLowerCase();
+    if (!query) return ALL_DESTINATIONS.slice(0, 12);
+    return ALL_DESTINATIONS
+      .filter((item) => [item.name, item.stateOrProvince, item.region, item.countryName, item.category]
+        .some((value) => String(value || "").toLowerCase().includes(query)))
+      .slice(0, 12);
+  }, [destinationQuery]);
+
+  const chooseDestination = (item) => {
+    setSelectedDestination(item);
+    setDestinationQuery(item.name);
+  };
+
+  const onDestinationChange = (event) => {
+    const value = event.target.value;
+    setDestinationQuery(value);
+    const exact = ALL_DESTINATIONS.find((item) => item.name.toLowerCase() === value.trim().toLowerCase());
+    setSelectedDestination(exact || null);
+  };
 
   const whatsappHref = `https://wa.me/919336254564?text=${encodeURIComponent([
-    "Hello Himanshu, I want to plan and confirm a trip.",
-    `Destination: ${circuit}`,
+    "Hello Himanshu, I want a custom trip quote.",
+    `Destination: ${destinationName}`,
     `Duration: ${days} day${days === 1 ? "" : "s"}`,
     `Group: ${group}`,
-    "Please share a personalized route, inclusions, actual transport/hotel costs and a free 10-minute intro call slot.",
+    `Indicative companion fee: ₹${companionFee.toLocaleString("en-IN")}`,
+    "Please share a personalized route, itinerary, separate cab/hotel costs and a clear final cost breakdown.",
   ].join("\n"))}`;
+
+  const scrollToEnquiry = () => {
+    if (typeof document === "undefined") return;
+    document.getElementById("travel-home-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div id="ai-trip-planner" style={{ display: "grid", gap: 16 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12 }}>
-        <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Destination / Circuit</span>
-          <select value={circuit} onChange={(event) => setCircuit(event.target.value)} style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid #b7c7d8", background: "#fff" }}>
-            {Object.keys(CIRCUITS).map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+      <div className="trip-estimator-controls">
+        <label style={{ display: "grid", gap: 6, position: "relative" }}>
+          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Destination, state or circuit</span>
+          <input
+            type="search"
+            value={destinationQuery}
+            onChange={onDestinationChange}
+            list="trip-destination-options"
+            placeholder="Search 237 India & Nepal destinations"
+            style={{ width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 10, border: "1px solid #b7c7d8", background: "#fff" }}
+          />
+          <datalist id="trip-destination-options">
+            {ALL_DESTINATIONS.map((item) => <option key={`${item.country}:${item.slug}`} value={item.name}>{item.countryName} · {item.stateOrProvince}</option>)}
+            <option value="Custom">Custom destination</option>
+          </datalist>
+          {destinationQuery && !selectedDestination && destinationQuery.toLowerCase() !== "custom" ? (
+            <small style={{ color: "#64748b", fontSize: 11 }}>Select a suggestion or continue with this custom destination.</small>
+          ) : null}
         </label>
 
         <label style={{ display: "grid", gap: 6 }}>
@@ -58,10 +95,40 @@ export default function TripPlannerClient() {
 
         <label style={{ display: "grid", gap: 6 }}>
           <span style={{ fontWeight: 800, color: "#1f2a44" }}>Group Type</span>
-          <select value={group} onChange={(event) => setGroup(event.target.value)} style={{ padding: "11px 12px", borderRadius: 10, border: "1px solid #b7c7d8", background: "#fff" }}>
+          <select value={group} onChange={(event) => setGroup(event.target.value)} style={{ width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 10, border: "1px solid #b7c7d8", background: "#fff" }}>
             {GROUP_TYPES.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
+      </div>
+
+      {destinationQuery && destinationSuggestions.length ? (
+        <div className="trip-destination-suggestions" aria-label="Destination suggestions">
+          {destinationSuggestions.map((item) => (
+            <button key={`${item.country}:${item.slug}`} type="button" onClick={() => chooseDestination(item)}>
+              <strong>{item.name}</strong>
+              <small>{item.countryName} · {item.stateOrProvince}</small>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="trip-estimator-cost-grid">
+        <div className="trip-estimator-cost-card">
+          <p>Indicative companion fee</p>
+          <strong>₹{COMPANION_FEE_PER_DAY_INR.toLocaleString("en-IN")} × {days} {days === 1 ? "day" : "days"}</strong>
+          <h3>₹{companionFee.toLocaleString("en-IN")}</h3>
+          <small>Companion fee only · Indicative, subject to written confirmation</small>
+        </div>
+        <div className="trip-estimator-cost-card">
+          <p>Other trip costs</p>
+          <ul>
+            <li><strong>Cab/SUV:</strong> Custom quote required</li>
+            <li><strong>Hotels:</strong> Custom quote required</li>
+            <li><strong>Meals:</strong> Directly payable / actual bill</li>
+            <li><strong>Entry tickets:</strong> Directly payable / actual bill</li>
+            <li><strong>Personal expenses:</strong> Not included</li>
+          </ul>
+        </div>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
@@ -80,13 +147,21 @@ export default function TripPlannerClient() {
             <li>Actual bills for hotels, transport, tickets and meals</li>
             <li>Written route, inclusions and cost breakdown before booking confirmation</li>
           </ul>
-          <p style={{ margin: "10px 0 0", color: "#5c6b75", fontSize: 12, lineHeight: 1.55 }}>No invented package prices or fixed advance claims. Final costs and inclusions are confirmed in writing before booking.</p>
+          <p style={{ margin: "10px 0 0", color: "#5c6b75", fontSize: 12, lineHeight: 1.55 }}>No invented package prices. Final costs and inclusions are confirmed in writing before booking.</p>
         </div>
       </div>
 
-      <a href={whatsappHref} target="_blank" rel="noopener noreferrer" style={{ width: "fit-content", maxWidth: "100%", display: "inline-block", padding: "13px 18px", borderRadius: 999, background: "#16a34a", color: "#fff", fontWeight: 900, textDecoration: "none", textAlign: "center", boxSizing: "border-box" }}>
-        Request Your Personalized Route and Cost Breakdown on WhatsApp
-      </a>
+      <div className="trip-estimator-actions">
+        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="trip-estimator-whatsapp">
+          Request My Personalized Quote on WhatsApp
+        </a>
+        <button type="button" onClick={scrollToEnquiry} className="trip-estimator-quote">
+          Get My Custom Quote
+        </button>
+        <Link href="/destinations" className="trip-estimator-explore">
+          Explore All Destinations
+        </Link>
+      </div>
     </div>
   );
 }
