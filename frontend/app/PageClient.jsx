@@ -770,9 +770,12 @@ export default function PageClient(props) {
       </li>
       <li>
         <strong>
-          <Link href="/how-to-order" style={{ color: "#0d47a1", textDecoration: "underline" }}>
+          <a
+            href="https://astro.aheadterra.com/how-to-order"
+            style={{ color: "#0d47a1", textDecoration: "underline" }}
+          >
             📝 Guided Reading Requests
-          </Link>
+          </a>
         </strong>
         {" "}
         — In progress beta; start here to follow step-by-step ordering with timelines, sample questions, and contact details.
@@ -1572,9 +1575,12 @@ Believe in yourself - success is within your reach!
   }}
 >
   <h2>
-    <Link href="/how-to-order" style={{ color: "#1976d2", textDecoration: "underline" }}>
+    <a
+      href="https://astro.aheadterra.com/how-to-order"
+      style={{ color: "#1976d2", textDecoration: "underline" }}
+    >
       How to order Jyotishavidya Readings
-    </Link>
+    </a>
   </h2>
   <p>
     Click above to learn how to request your personalized Jyotishavidya reading from Himanshu Tiwari, including required information and contact details.

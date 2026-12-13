@@ -41,7 +41,7 @@ export default function NavBar() {
         { label: "Himanshu Fiverr Seller Astrologer", href: "/himanshu-fiverr-seller-astrologer" },
         { label: "Pick a Card Tarot", href: "/tarot" },
         { label: "Your 2026 Focus", href: "/planetpulse" },
-        { label: "How to Order", href: "/how-to-order" },
+        { label: "How to Order", href: "https://astro.aheadterra.com/how-to-order" },
         { label: "Live Chat Services", href: "/chat" },
         { label: "Marketplace Services", href: "/services", guarded: true },
       ],

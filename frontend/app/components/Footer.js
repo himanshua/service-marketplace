@@ -40,9 +40,12 @@ export default function Footer() {
         <div style={{ fontSize: "0.9rem", lineHeight: 1.6 }}>
           © 2007-2026 AheadTerra. Operated solely by Himanshu Tiwari —
           {" "}
-          <Link href="/how-to-order" style={{ color: "#fde68a", textDecoration: "underline" }}>
+          <a
+            href="https://astro.aheadterra.com/how-to-order"
+            style={{ color: "#fde68a", textDecoration: "underline" }}
+          >
             How to Request a Jyotishavidya Reading
-          </Link>
+          </a>
           {" "}
           <a href="mailto:himanshu@aheadterra.com" style={{ color: "#fde68a" }}>[Contact]</a>
         </div>
