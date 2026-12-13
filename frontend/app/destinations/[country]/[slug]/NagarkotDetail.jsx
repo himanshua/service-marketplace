@@ -54,7 +54,25 @@ export default function NagarkotDetail({ item, whatsappUrl }) {
       </nav>
 
       <section className="lucknow-hero">
-        <img src="/images/wiki/destinations/nagarkot.jpg" alt="Himalayan sunrise panorama and ridge views at Nagarkot, Bagmati Province" width={1600} height={900} fetchPriority="high" />
+        <img
+          src="/images/wiki/destinations/nagarkot.jpg"
+          alt="Himalayan sunrise panorama and ridge views at Nagarkot, Bagmati Province"
+          width={1600}
+          height={900}
+          fetchPriority="high"
+          style={{
+            left: "50%",
+            right: "auto",
+            top: 0,
+            bottom: "auto",
+            width: "100%",
+            height: "100%",
+            marginInline: "auto",
+            objectFit: "cover",
+            objectPosition: "50% 50%",
+            transform: "translateX(-50%)",
+          }}
+        />
         <div className="lucknow-hero-overlay" />
         <div className="lucknow-hero-copy">
           <p>Bagmati Province · Nepal · Approx. 2,175 m</p>
