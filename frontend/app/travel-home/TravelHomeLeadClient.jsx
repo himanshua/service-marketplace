@@ -75,11 +75,9 @@ export default function TravelHomeLeadClient() {
     const timer = setTimeout(async () => {
       setCityLoading(true);
       try {
-        const response = await fetch(`/api/location-suggest?q=${encodeURIComponent(query)}`, { cache: "no-store" });
-        const data = response.ok ? await response.json() : {};
-        let suggestions = Array.isArray(data?.suggestions) ? data.suggestions.slice(0, 6) : [];
+        let suggestions = [];
 
-        if (!suggestions.length) {
+        try {
           const photonResponse = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=8&lang=en`, {
             headers: { "Accept-Language": "en" },
             cache: "no-store",
@@ -96,9 +94,18 @@ export default function TravelHomeLeadClient() {
                   return label ? { label, source: "photon" } : null;
                 })
                 .filter(Boolean)
+                .filter((item, index, items) => items.findIndex((other) => other.label.toLowerCase() === item.label.toLowerCase()) === index)
                 .slice(0, 6)
               : [];
           }
+        } catch (_photonError) {
+          suggestions = [];
+        }
+
+        if (!suggestions.length) {
+          const response = await fetch(`/api/location-suggest?q=${encodeURIComponent(query)}`, { cache: "no-store" });
+          const data = response.ok ? await response.json() : {};
+          suggestions = Array.isArray(data?.suggestions) ? data.suggestions.slice(0, 6) : [];
         }
 
         if (!cancelled) setCitySuggestions(suggestions);
