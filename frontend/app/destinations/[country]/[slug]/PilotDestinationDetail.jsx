@@ -119,6 +119,15 @@ export default function PilotDestinationDetail({ item, whatsappUrl, related }) {
       }))
     : [];
 
+  const faqs = [
+    { question: `How many days are enough for ${item.name}?`, answer: config.planning?.duration ? `Plan around ${config.planning.duration} for the principal sights and a realistic transfer buffer.` : `Plan 2–3 days for ${item.name} and its principal sights.` },
+    { question: `What is the usual best time to visit ${item.name}?`, answer: config.planning?.bestTime || "October to March is generally practical for comfortable sightseeing; confirm local weather and seasonal access before booking." },
+    { question: `How can I reach ${item.name}?`, answer: config.planning?.howToReach || `Use the nearest airport or rail connection, then confirm road or local transfer arrangements for ${item.name}.` },
+    { question: `What transport is practical in ${item.name}?`, answer: config.planning?.transport || "Use licensed local transport or a pre-arranged commercial vehicle and confirm fares and access before travel." },
+    { question: `What should I prioritize in ${item.name}?`, answer: `Start with ${config.attractions.map((entry) => entry.name).join(", ")}, then add a local experience only if time and conditions allow.` },
+    { question: `Are there seasonal access issues in ${item.name}?`, answer: "Opening hours, traffic, weather and seasonal route access can vary. Confirm current details and permitted entry arrangements before departure." },
+  ];
+
   return (
     <DestinationTemplate
       item={{ ...item, overview: config.overview }}
@@ -130,6 +139,7 @@ export default function PilotDestinationDetail({ item, whatsappUrl, related }) {
       nearby={nearby}
       planning={config.planning}
       itinerary={config.itinerary}
+      faqs={faqs}
     />
   );
 }

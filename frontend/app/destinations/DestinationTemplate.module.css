@@ -257,6 +257,27 @@
   justify-content: center;
 }
 
+.faqItem {
+  border: 1px solid #dbe4ef;
+  border-radius: 16px;
+  background: #fff;
+  padding: 0 18px;
+}
+
+.faqItem summary {
+  cursor: pointer;
+  list-style-position: inside;
+  padding: 18px 0;
+  color: #17324f;
+  font-weight: 900;
+}
+
+.faqItem p {
+  margin: -4px 0 18px;
+  color: #4a6071;
+  line-height: 1.65;
+}
+
 @media (max-width: 760px) {
   .hero {
     min-height: 520px;

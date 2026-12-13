@@ -119,6 +119,31 @@ export default function LucknowDetail({ whatsappUrl, related }) {
           <figure><img src="/images/wiki/destinations/hazratganj.jpg" alt="Hazratganj shopping district in Lucknow" loading="lazy" /><figcaption>Hazratganj</figcaption></figure>
         </div>
       </section>
+
+      <section className="lucknow-section">
+        <p className="lucknow-kicker">Frequently asked questions</p>
+        <h2>Planning Lucknow</h2>
+        <div className="lucknow-plan-grid">
+          <details><summary>How many days are enough for Lucknow?</summary><p>Plan 2 days for the major monuments and Awadhi food, or 3 days for a relaxed old-city and surrounding excursion.</p></details>
+          <details><summary>What is the best time to visit Lucknow?</summary><p>October to March usually offers cooler and more comfortable weather for walking and outdoor sightseeing.</p></details>
+          <details><summary>How can I reach Lucknow?</summary><p>Chaudhary Charan Singh International Airport and Lucknow Junction connect the city by air and rail, with road routes from major Uttar Pradesh and nearby cities.</p></details>
+          <details><summary>What transport is practical in Lucknow?</summary><p>Use prepaid or app-based cabs, autos or a reserved commercial vehicle. Confirm fares and route timing, especially for old-city lanes and monument visits.</p></details>
+          <details><summary>What should I prioritize in Lucknow?</summary><p>Prioritize Bara Imambara, Rumi Darwaza, the Residency area and an Awadhi food walk, then add Chota Imambara or Hazratganj based on time.</p></details>
+          <details><summary>Are monuments open every day?</summary><p>Opening hours and security procedures can vary by monument and public holiday. Confirm current timings directly before travel.</p></details>
+        </div>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            { "@type": "Question", name: "How many days are enough for Lucknow?", acceptedAnswer: { "@type": "Answer", text: "Plan 2 days for the major monuments and Awadhi food, or 3 days for a relaxed old-city and surrounding excursion." } },
+            { "@type": "Question", name: "What is the best time to visit Lucknow?", acceptedAnswer: { "@type": "Answer", text: "October to March usually offers cooler and more comfortable weather for walking and outdoor sightseeing." } },
+            { "@type": "Question", name: "How can I reach Lucknow?", acceptedAnswer: { "@type": "Answer", text: "Chaudhary Charan Singh International Airport and Lucknow Junction connect the city by air and rail, with road routes from major Uttar Pradesh and nearby cities." } },
+            { "@type": "Question", name: "What transport is practical in Lucknow?", acceptedAnswer: { "@type": "Answer", text: "Use prepaid or app-based cabs, autos or a reserved commercial vehicle. Confirm fares and route timing, especially for old-city lanes and monument visits." } },
+            { "@type": "Question", name: "What should I prioritize in Lucknow?", acceptedAnswer: { "@type": "Answer", text: "Prioritize Bara Imambara, Rumi Darwaza, the Residency area and an Awadhi food walk, then add Chota Imambara or Hazratganj based on time." } },
+            { "@type": "Question", name: "Are monuments open every day?", acceptedAnswer: { "@type": "Answer", text: "Opening hours and security procedures can vary by monument and public holiday. Confirm current timings directly before travel." } },
+          ]
+        }) }} />
+      </section>
     </main>
   );
 }

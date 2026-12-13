@@ -225,10 +225,10 @@ export default function DestinationTemplate({
           <h2>Planning {destinationName}</h2>
           <div className={styles.planGrid}>
             {safeFaqs.map((faq, index) => (
-              <article key={`faq-${index}-${faq.question.slice(0, 36)}`}>
-                <h3>{faq.question.trim()}</h3>
+              <details key={`faq-${index}-${faq.question.slice(0, 36)}`} className={styles.faqItem}>
+                <summary>{faq.question.trim()}</summary>
                 <p>{faq.answer.trim()}</p>
-              </article>
+              </details>
             ))}
           </div>
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
@@ -254,7 +254,15 @@ export default function DestinationTemplate({
               const name = typeof candidate.name === "string" && candidate.name.trim() ? candidate.name.trim() : "Nearby destination";
               const nearbyState = typeof candidate.stateOrProvince === "string" && candidate.stateOrProvince.trim() ? candidate.stateOrProvince.trim() : "Region";
               const nearbyCountry = typeof candidate.countryName === "string" && candidate.countryName.trim() ? candidate.countryName.trim() : (country === "india" ? "India" : "Nepal");
-              const image = isValidImageSrc(candidate?.image) ? candidate.image.trim() : null;
+              const fallbackBySlug = {
+                "deva-ka-smruti": "/images/wiki/destinations/vaishali.jpg",
+                tamdil: "/images/wiki/destinations/mawlai.jpg",
+                "tinjure-milke": "/images/wiki/destinations/kathmandu-koshi.jpg",
+                sinja: "/images/wiki/destinations/dolpo.jpg",
+              };
+              const image = isValidImageSrc(candidate?.image)
+                ? candidate.image.trim()
+                : (isValidImageSrc(fallbackBySlug[slug]) ? fallbackBySlug[slug] : (slug ? `/images/wiki/destinations/${slug}.jpg` : null));
               return (
                 <Link key={validNearbyKeys[index]} href={`/destinations/${country}/${slug}`} className={styles.nearbyCard}>
                   {image ? <img src={image} alt={`${name}, ${nearbyState}`} loading="lazy" /> : <div className={styles.nearbyImagePlaceholder} aria-label={`${name} image unavailable`} />}

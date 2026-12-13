@@ -143,7 +143,11 @@ export default function DestinationDetailPage({ params }) {
   const related = ALL_DESTINATIONS
     .filter((candidate) => candidate.country === item.country && candidate.slug !== item.slug)
     .filter((candidate) => candidate.stateOrProvince === item.stateOrProvince || candidate.category === item.category)
-    .slice(0, 3);
+    .slice(0, 3)
+    .map((candidate) => ({
+      ...candidate,
+      image: candidate.image || `/images/wiki/destinations/${candidate.slug}.jpg`,
+    }));
 
   const whatsappUrl = `https://wa.me/919336254564?text=${encodeURIComponent(`Hello Himanshu, I am interested in planning a trip to ${item.name}, ${item.stateOrProvince}. Please share available options and an estimate.`)}`;
 

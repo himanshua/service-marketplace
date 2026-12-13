@@ -278,6 +278,7 @@ const EXACT_IMAGE_MAP = {
   "neil-island": "/images/wiki/destinations/neil-island.jpg",
   baratang: "/images/wiki/destinations/baratang.jpg",
   udaipur: "/images/wiki/destinations/udaipur.jpg",
+  lucknow: "/images/wiki/destinations/lucknow.jpg",
 };
 
 function buildIndiaDestinations() {

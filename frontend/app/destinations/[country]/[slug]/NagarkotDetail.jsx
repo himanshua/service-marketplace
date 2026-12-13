@@ -132,7 +132,10 @@ export default function NagarkotDetail({ item, whatsappUrl }) {
         <h2>Planning Nagarkot</h2>
         <div className="lucknow-plan-grid">
           {faqs.map((faq) => (
-            <article key={faq.question}><h3>{faq.question}</h3><p>{faq.answer}</p></article>
+            <details key={faq.question}>
+              <summary>{faq.question}</summary>
+              <p>{faq.answer}</p>
+            </details>
           ))}
         </div>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({

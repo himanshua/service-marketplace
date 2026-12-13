@@ -2030,3 +2030,7 @@ html, body {
 @media (max-width:900px) {
   .lucknow-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+.lucknow-plan-grid details { border:1px solid #dbe4ef; border-radius:12px; background:#fff; padding:0 16px; }
+.lucknow-plan-grid details summary { cursor:pointer; padding:16px 0; color:#17324f; font-weight:900; }
+.lucknow-plan-grid details p { margin:-4px 0 16px; color:#4a6071; line-height:1.65; }
