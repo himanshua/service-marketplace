@@ -183,6 +183,7 @@ export default function TravelHomePage() {
         </p>
         <div className="astro-home-banner-actions">
           <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Plan My Trip on WhatsApp</a>
+          <a href="#travel-home-form" className="at-cta-btn at-cta-secondary">Send Trip Enquiry</a>
         </div>
         <div className="travel-hero-secondary-links">
           <a href="#ai-trip-planner">Check Trip Plan &amp; Companion Fee</a>
@@ -264,6 +265,26 @@ export default function TravelHomePage() {
         </HomeRow>
 
         <HomeRow
+          id="travel-booking-process"
+          imgSrc="/images/travel11.jpeg"
+          imgAlt="A clear process for planning and confirming a private India or Nepal trip"
+          imgStyle={{ objectFit: "cover" }}
+          leftColWidth={320}
+        >
+          <p style={{ margin: "0 0 6px", color: "#0d47a1", fontWeight: 900 }}>How booking works</p>
+          <h2 style={{ marginTop: 0 }}>From enquiry to confirmed booking</h2>
+          <div className="travel-booking-process-grid">
+            <div className="travel-booking-process-step"><span>1</span><strong>Send your enquiry</strong><p>Share starting city, destinations, dates, group size and travel style.</p></div>
+            <div className="travel-booking-process-step"><span>2</span><strong>Discuss your requirements</strong><p>Review route, pace, stays, transport and any family or senior-citizen needs.</p></div>
+            <div className="travel-booking-process-step"><span>3</span><strong>Receive a written plan</strong><p>Get a practical route and clear cost breakdown for the agreed services.</p></div>
+            <div className="travel-booking-process-step"><span>4</span><strong>Confirm before booking</strong><p>Confirm inclusions and payment terms in writing before your trip is booked.</p></div>
+          </div>
+          <p style={{ margin: "10px 0 0", color: "#4a6071", lineHeight: 1.55, fontSize: 13 }}>
+            An optional free 10-minute introductory call may be arranged on WhatsApp. No booking payment or commitment is required for an enquiry.
+          </p>
+        </HomeRow>
+
+        <HomeRow
           id="travel-home-form"
           imgSrc="/images/travel12.jpeg"
           imgAlt="Share your destination and request a custom India or Nepal plan"
@@ -274,6 +295,14 @@ export default function TravelHomePage() {
           <p style={{ color: "#4a6071", lineHeight: 1.65, marginTop: 0 }}>
             Send a custom India or Nepal trip enquiry. I will follow up with a practical route, advance dates and transparent cost structure.
           </p>
+          <a
+            href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20send%20a%20trip%20enquiry.%20Please%20guide%20me%20with%20availability%2C%20route%20options%20and%20the%20next%20step."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="travel-enquiry-whatsapp"
+          >
+            Send Enquiry on WhatsApp
+          </a>
           <TravelHomeErrorBoundary>
             <TravelHomeLeadClient />
           </TravelHomeErrorBoundary>

@@ -2031,6 +2031,94 @@ html, body {
   .lucknow-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
-.lucknow-plan-grid details { border:1px solid #dbe4ef; border-radius:12px; background:#fff; padding:0 16px; }
+.lucknow-plan-grid details { border:1px solid #dbe4f0; border-radius:12px; background:#fff; padding:0 16px; }
 .lucknow-plan-grid details summary { cursor:pointer; padding:16px 0; color:#17324f; font-weight:900; }
 .lucknow-plan-grid details p { margin:-4px 0 16px; color:#4a6071; line-height:1.65; }
+
+.travel-booking-process-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.travel-booking-process-step {
+  min-height: 150px;
+  border: 1px solid #d7e1ec;
+  border-radius: 12px;
+  background: #fcfdff;
+  padding: 14px;
+}
+
+.travel-booking-process-step span {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #0d47a1;
+  color: #fff;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.travel-booking-process-step strong {
+  display: block;
+  color: #0d366e;
+  line-height: 1.35;
+}
+
+.travel-booking-process-step p {
+  margin: 7px 0 0;
+  color: #4a6071;
+  line-height: 1.55;
+  font-size: 13px;
+}
+
+.travel-enquiry-whatsapp {
+  width: fit-content;
+  max-width: 100%;
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  padding: 11px 18px;
+  font-weight: 900;
+  text-decoration: none;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .travel-booking-process-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .travel-booking-process-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .travel-booking-process-step {
+    min-height: 0;
+  }
+
+  .travel-enquiry-whatsapp {
+    width: 100%;
+  }
+
+  .astro-home-banner-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .astro-home-banner-actions .at-cta-btn {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

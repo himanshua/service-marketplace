@@ -78,13 +78,14 @@ export default function TripPlannerClient() {
             <li>Hotel and room preferences</li>
             <li>Commercial AC cab/SUV and licensed-driver availability</li>
             <li>Actual bills for hotels, transport, tickets and meals</li>
+            <li>Written route, inclusions and cost breakdown before booking confirmation</li>
           </ul>
-          <p style={{ margin: "10px 0 0", color: "#5c6b75", fontSize: 12, lineHeight: 1.55 }}>No invented package prices. Final costs and inclusions are confirmed personally before booking.</p>
+          <p style={{ margin: "10px 0 0", color: "#5c6b75", fontSize: 12, lineHeight: 1.55 }}>No invented package prices or fixed advance claims. Final costs and inclusions are confirmed in writing before booking.</p>
         </div>
       </div>
 
       <a href={whatsappHref} target="_blank" rel="noopener noreferrer" style={{ width: "fit-content", maxWidth: "100%", display: "inline-block", padding: "13px 18px", borderRadius: 999, background: "#16a34a", color: "#fff", fontWeight: 900, textDecoration: "none", textAlign: "center", boxSizing: "border-box" }}>
-        Request Your Personalized Route on WhatsApp
+        Request Your Personalized Route and Cost Breakdown on WhatsApp
       </a>
     </div>
   );

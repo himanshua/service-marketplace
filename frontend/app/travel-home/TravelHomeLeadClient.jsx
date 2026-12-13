@@ -110,9 +110,12 @@ export default function TravelHomeLeadClient() {
     <form onSubmit={submit} style={{ marginTop: 14, display: "grid", gap: 12 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
         <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name</span>
+          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Your name <small aria-label="required">*</small></span>
           <input
             type="text"
+            required
+            autoComplete="name"
+            aria-required="true"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
@@ -124,6 +127,7 @@ export default function TravelHomeLeadClient() {
           <span style={{ fontWeight: 800, color: "#1f2a44" }}>Email (optional)</span>
           <input
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
@@ -132,9 +136,12 @@ export default function TravelHomeLeadClient() {
         </label>
 
         <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Phone / WhatsApp</span>
+          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Phone / WhatsApp <small aria-label="required">*</small></span>
           <input
             type="tel"
+            required
+            autoComplete="tel"
+            aria-required="true"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91..."
@@ -156,9 +163,11 @@ export default function TravelHomeLeadClient() {
         </label>
 
         <label style={{ display: "grid", gap: 6 }}>
-          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Drop location (required)</span>
+          <span style={{ fontWeight: 800, color: "#1f2a44" }}>Drop location <small aria-label="required">*</small></span>
           <input
             type="text"
+            required
+            aria-required="true"
             value={dropLocation}
             onChange={(e) => setDropLocation(e.target.value)}
             placeholder="Ayodhya, Agra, Nainital, Varanasi..."
@@ -180,8 +189,10 @@ export default function TravelHomeLeadClient() {
       </div>
 
       <label style={{ display: "grid", gap: 6 }}>
-        <span style={{ fontWeight: 900, color: "#1f2a44", fontSize: 20 }}>Where in India do you want to go?</span>
+        <span style={{ fontWeight: 900, color: "#1f2a44", fontSize: 20 }}>Where in India do you want to go? <small aria-label="required" style={{ fontSize: 13 }}>*</small></span>
         <textarea
+          required
+          aria-required="true"
           value={whereToIndia}
           onChange={(e) => setWhereToIndia(e.target.value)}
           rows={7}
@@ -199,12 +210,12 @@ export default function TravelHomeLeadClient() {
       </label>
 
       {error ? (
-        <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #ffb4b4", background: "#fff5f5", color: "#8a1f1f" }}>
+        <div role="alert" style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #ffb4b4", background: "#fff5f5", color: "#8a1f1f" }}>
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #b7e4c7", background: "#e7f7ef", color: "#1b4332" }}>
+        <div role="status" aria-live="polite" style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid #b7e4c7", background: "#e7f7ef", color: "#1b4332" }}>
           {notice}
         </div>
       ) : null}
@@ -223,11 +234,11 @@ export default function TravelHomeLeadClient() {
           cursor: submitting ? "not-allowed" : "pointer",
         }}
       >
-        {submitting ? "Sending to travel desk..." : "Get travel plan on WhatsApp"}
+        {submitting ? "Sending to travel desk..." : "Send trip enquiry"}
       </button>
 
       <div style={{ color: "#4a6071", fontSize: 13, lineHeight: 1.55 }}>
-        Typical response time: within 10-30 minutes on WhatsApp. No spam, no sharing of your details.
+        Typical response time: within 10-30 minutes on WhatsApp. Required fields are marked with *. No spam, no sharing of your details.
       </div>
     </form>
   );
