@@ -47,7 +47,7 @@ const PILOT_CONFIG = {
     attractions: [
       { name: "Dashashwamedh Ghat", image: "https://images.pexels.com/photos/12112985/pexels-photo-12112985.jpeg?auto=compress&cs=tinysrgb&w=1600", description: "Begin with the central ghats and understand the riverfront through a guided walk or boat segment.", category: "Ghat & riverfront" },
       { name: "Kashi Vishwanath Corridor", image: "/images/wiki/destinations/varanasi.jpg", description: "Visit the major temple area after checking current entry rules, security procedures and permitted belongings.", category: "Temple & pilgrimage" },
-      { name: "Sarnath", image: "/images/wiki/destinations/varanasi.jpg", description: "Add Sarnath to a second-day excursion for Buddhist museums, monuments and the established archaeological area.", category: "Buddhist heritage" },
+      { name: "Sarnath", image: "/images/destinations/sarnath-buddhist-temple.jpg", description: "Add Sarnath to a second-day excursion for Buddhist museums, monuments and the established archaeological area.", category: "Buddhist heritage" },
     ],
     experiences: [
       { name: "Ganga Aarti", image: "https://images.pexels.com/photos/35868472/pexels-photo-35868472.jpeg?auto=compress&cs=tinysrgb&w=1600", description: "Arrange a respectful evening ghat visit and confirm viewing points, crowd conditions and transport access.", category: "Evening cultural experience" },
