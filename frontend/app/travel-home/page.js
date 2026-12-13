@@ -9,9 +9,9 @@ import TravelHeroSearchClient from "./TravelHeroSearchClient";
 
 const SITE_URL = "https://travel.aheadterra.com";
 const PAGE_URL = `${SITE_URL}/`;
-const PAGE_TITLE = "Private India & Nepal Tours | Himanshu Tiwari Personal Travel Guide";
+const PAGE_TITLE = "India & Nepal Private Tours | Personal Travel Companion";
 const PAGE_DESCRIPTION =
-  "Plan custom private India and Nepal tours with Himanshu Tiwari. Family trips, spiritual yatras, heritage circuits and overland travel with transparent planning and local hosting.";
+  "Plan a practical India or Nepal trip with a personal travel companion. Compare routes, confirm hotels and transport costs directly, and book through WhatsApp.";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -49,9 +49,9 @@ export const metadata = {
   category: "Travel and Tourism",
   alternates: { canonical: PAGE_URL },
   openGraph: {
-    title: "Private India & Nepal Tours with Himanshu Tiwari",
+    title: "India & Nepal Private Trips with a Personal Travel Companion",
     description:
-      "Custom family tours, spiritual yatras, heritage circuits and private overland travel with a personal local travel companion.",
+      "Custom routes, practical hotel and transport planning, and WhatsApp booking support across India and Nepal.",
     url: PAGE_URL,
     siteName: "AheadTerra Travel",
     locale: "en_IN",
@@ -95,7 +95,7 @@ const travelStructuredData = {
       description: PAGE_DESCRIPTION,
       inLanguage: "en-IN",
       primaryImageOfPage: { "@type": "ImageObject", url: `${SITE_URL}/images/wiki/destinations/leh.jpg` },
-      isPartOf: { "@type": "WebSite", url: "https://aheadterra.com", name: "AheadTerra" },
+      isPartOf: { "@type": "WebSite", url: "https://travel.aheadterra.com", name: "AheadTerra Travel" },
     },
     {
       "@type": "Person",
@@ -133,6 +133,14 @@ const travelStructuredData = {
       },
     },
     {
+      "@type": "Organization",
+      "@id": "https://travel.aheadterra.com/#organization",
+      name: "Terra Enterprises",
+      url: "https://travel.aheadterra.com/",
+      telephone: "+91-9336254564",
+      address: { "@type": "PostalAddress", addressLocality: "Lucknow", addressRegion: "Uttar Pradesh", addressCountry: "IN" },
+    },
+    {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "AheadTerra", item: "https://aheadterra.com/" },
@@ -168,20 +176,20 @@ export default function TravelHomePage() {
         />
         <p className="astro-home-banner-kicker">Personal India & Nepal Travel Host</p>
         <h1 className="astro-home-banner-title">
-          Plan a Private Trip with Your Local Travel Companion
+          Plan Your India or Nepal Trip with a Personal Travel Companion
         </h1>
         <p className="astro-home-banner-text">
-          Discover India and Nepal with personalized travel guidance, private tours and flexible trip planning.
+          Get a practical route, clear hotel and transport options, and WhatsApp support for a custom India or Nepal journey.
         </p>
         <div className="astro-home-banner-actions">
-          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Start by Messaging Your Guide</a>
+          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Plan My Trip on WhatsApp</a>
         </div>
         <div className="travel-hero-secondary-links">
           <a href="#ai-trip-planner">Check Trip Plan &amp; Companion Fee</a>
           <Link href="/destinations?src=travel_home_banner">Explore India &amp; Nepal Destinations</Link>
         </div>
         <div style={{ marginTop: 8, padding: "7px 10px", borderRadius: 8, border: "1px solid #bbf7d0", background: "rgba(240,253,244,.94)", color: "#14532d", fontSize: 12, lineHeight: 1.45, fontWeight: 800 }}>
-          100% Refund Guarantee if cancelled 7+ days before the trip, or free date rescheduling.
+          Cancellation and date-rescheduling terms are confirmed in writing before any advance payment.
         </div>
         <div style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 10, borderRadius: 999, background: "rgba(255,255,255,.94)", color: "#17324f", padding: "5px 10px 5px 5px", boxShadow: "0 8px 20px rgba(15,23,42,.18)" }}>
           <img src="/images/Himanshuprofessional.jpeg" alt="Himanshu T., verified local tour guide" width={38} height={38} style={{ width: 38, height: 38, borderRadius: 999, objectFit: "cover", objectPosition: "center 18%" }} />
@@ -286,7 +294,7 @@ export default function TravelHomePage() {
               <p style={{ margin: "8px 0 0", color: "#4a6071", lineHeight: 1.65 }}>Discuss dates, family or senior-citizen needs, route, budget and preferences before paying anything.</p>
             </div>
             <div style={{ border: "1px solid #d7e1ec", borderRadius: 12, padding: 14, background: "#fcfdff" }}>
-              <strong style={{ color: "#0d366e" }}>Step 2 · Lock Dates with 25% Token Advance</strong>
+              <strong style={{ color: "#0d366e" }}>Step 2 · Confirm Your Advance Payment Terms</strong>
               <p style={{ margin: "8px 0 0", color: "#4a6071", lineHeight: 1.65 }}>UPI/Razorpay for India and PayPal/Card for international travelers.</p>
             </div>
             <div style={{ border: "1px solid #bfe0ca", borderRadius: 12, padding: 14, background: "#effaf4" }}>
