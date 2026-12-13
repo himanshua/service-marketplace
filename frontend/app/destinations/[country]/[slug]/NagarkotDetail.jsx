@@ -20,15 +20,27 @@ export default function NagarkotDetail({ item, whatsappUrl }) {
     "Kathmandu Valley excursion": "Combine Nagarkot with Changu Narayan, Bhaktapur or Kathmandu when road time and opening arrangements allow a complete valley circuit.",
   };
 
-  const attractions = attractionNames.slice(0, 3).map((name, index) => ({
+  const attractionImages = {
+    "Nagarkot View Tower": "/images/wiki/destinations/nagarkot.jpg",
+    "Nagarkot Panoramic Hiking Trail": "/images/destinations/nagarkot-ridge.jpg",
+    "Changu Narayan Temple": "/images/destinations/changu-narayan-nagarkot.jpg",
+  };
+
+  const attractions = attractionNames.slice(0, 3).map((name) => ({
     name,
-    image: "/images/wiki/destinations/nagarkot.jpg",
+    image: attractionImages[name] || "/images/destinations/nagarkot-morning-view.jpg",
     text: attractionDescriptions[name] || `Explore ${name} as part of a practical Nagarkot itinerary. Confirm access, opening times and local conditions before travel.`,
   }));
 
+  const experienceImages = {
+    "Sunrise Himalayan viewing": "/images/destinations/nagarkot-himalayas.jpg",
+    "Nagarkot nature walk": "/images/destinations/nagarkot-morning-view.jpg",
+    "Kathmandu Valley excursion": "/images/wiki/destinations/kathmandu.jpg",
+  };
+
   const experiences = activityNames.slice(0, 3).map((name) => ({
     name,
-    image: "/images/wiki/destinations/nagarkot.jpg",
+    image: experienceImages[name] || "/images/destinations/nagarkot-ridge.jpg",
     text: experienceDescriptions[name] || `Add ${name.toLowerCase()} to your Nagarkot plan and arrange the route, guide and weather check in advance.`,
   }));
 
@@ -61,16 +73,14 @@ export default function NagarkotDetail({ item, whatsappUrl }) {
           height={900}
           fetchPriority="high"
           style={{
-            left: "50%",
-            right: "auto",
-            top: 0,
-            bottom: "auto",
+            position: "absolute",
+            inset: 0,
             width: "100%",
             height: "100%",
             marginInline: "auto",
             objectFit: "cover",
             objectPosition: "50% 50%",
-            transform: "translateX(-50%)",
+            transform: "none",
           }}
         />
         <div className="lucknow-hero-overlay" />
