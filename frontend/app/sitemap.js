@@ -223,6 +223,10 @@ function getRouteLastModified(pathname, fallbackIso) {
 }
 
 function resolveUrl(pathname, baseOrigin) {
+  if (pathname === "/cab") {
+    return "https://travel.aheadterra.com/cab";
+  }
+
   if (pathname === "/destinations" || pathname.startsWith("/destinations/")) {
     return `https://travel.aheadterra.com${pathname}`;
   }

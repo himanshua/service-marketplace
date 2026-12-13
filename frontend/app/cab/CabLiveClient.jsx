@@ -3,12 +3,13 @@
 import "../globals.css";
 import "leaflet/dist/leaflet.css";
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { HomeRow } from "../components/HomeRow";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com";
 
 const WHATSAPP_NUMBER = "919336254564";
-const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`;
+const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hello Himanshu, I need a Lucknow cab for local or outstation travel. Please share availability, route options and the actual cost before booking.")}`;
 
 function formatAge(ageMs) {
   if (!Number.isFinite(ageMs)) return "";
@@ -457,11 +458,37 @@ export default function CabLiveClient() {
 
   return (
     <main style={{ minHeight: "100vh", background: "#f6f7f9" }}>
+      <section className="home-container" style={{ paddingTop: 18, paddingBottom: 18 }}>
+        <div style={{ width: "100%", borderRadius: 16, background: "linear-gradient(135deg, #0d47a1, #087f8c)", color: "#fff", padding: 24, boxShadow: "0 14px 30px rgba(15,23,42,.14)" }}>
+          <p style={{ margin: "0 0 6px", color: "#bae6fd", fontWeight: 900, textTransform: "uppercase", letterSpacing: ".08em" }}>Lucknow local and outstation travel</p>
+          <h1 style={{ margin: 0, fontSize: "clamp(30px,5vw,48px)", lineHeight: 1.05 }}>Lucknow Cab &amp; Outstation Travel</h1>
+          <p style={{ maxWidth: 760, margin: "12px 0 16px", lineHeight: 1.7, color: "#f8fafc" }}>Request local rides, airport pickup or drop, and commercial outstation cab support for Kanpur, Ayodhya, Varanasi, Agra and Prayagraj. Confirm availability, route and actual cost directly on WhatsApp.</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" style={{ minHeight: 48, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 999, background: "#16a34a", color: "#fff", padding: "11px 18px", fontWeight: 900, textDecoration: "none" }}>Request Cab on WhatsApp</a>
+            <Link href="/travel-home" style={{ minHeight: 48, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: "1px solid rgba(255,255,255,.8)", background: "rgba(255,255,255,.96)", color: "#0d47a1", padding: "11px 18px", fontWeight: 900, textDecoration: "none" }}>Plan a Complete Trip</Link>
+          </div>
+        </div>
+
+        <div style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, marginTop: 12 }}>
+          {["Lucknow airport pickup and drop", "Local rides in Lucknow", "Kanpur, Ayodhya and Prayagraj routes", "Varanasi and Agra outstation travel"].map((service) => (
+            <div key={service} style={{ border: "1px solid #dbe4ef", borderRadius: 12, background: "#fff", padding: 14, color: "#17324f", fontWeight: 900 }}>{service}</div>
+          ))}
+        </div>
+
+        <nav aria-label="Travel links" style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
+          <Link href="/destinations" style={{ color: "#0d47a1", fontWeight: 900 }}>Explore Destinations</Link>
+          <Link href="/destinations/india/lucknow" style={{ color: "#0d47a1", fontWeight: 900 }}>Lucknow Guide</Link>
+          <Link href="/destinations/india/ayodhya" style={{ color: "#0d47a1", fontWeight: 900 }}>Ayodhya</Link>
+          <Link href="/destinations/india/varanasi" style={{ color: "#0d47a1", fontWeight: 900 }}>Varanasi</Link>
+          <Link href="/destinations/india/agra" style={{ color: "#0d47a1", fontWeight: 900 }}>Agra</Link>
+        </nav>
+      </section>
+
       <section className="home-container" style={{ paddingTop: 14, paddingBottom: 24 }}>
         <HomeRow
-          title="Live Cab Location"
-          image="/images/travel13.jpeg"
-          imageAlt="Cab and map"
+          label="Live Cab Location"
+          imgSrc="/images/travel13.jpeg"
+          imgAlt="Lucknow cab and live location map"
           leftColWidth={320}
         >
           <div style={{ padding: 12, borderRadius: 12, border: "1px solid #d1d9de", background: "#fff" }}>
