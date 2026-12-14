@@ -121,7 +121,9 @@ router.post("/login", async (req, res) => {
 // GET /api/auth/admin/users - List all users (admin only)
 router.get("/admin/users", requireAuth, requireRole("useradmin"), async (req, res) => {
   try {
-    const users = await User.find().select("_id name email role");
+    const users = await User.find()
+      .select("_id name email role createdAt updatedAt")
+      .lean();
     // Always return an array, even if empty
     res.json({ users });
   } catch (err) {
@@ -154,7 +156,7 @@ router.patch("/admin/users/:id/role", requireAuth, requireRole("useradmin"), asy
       req.params.id,
       { role },
       { new: true }
-    ).select("_id name email role");
+    ).select("_id name email role createdAt updatedAt");
     if (!user) return res.status(404).json({ message: "User not found" });
     res.json({ user });
   } catch (err) {
@@ -171,7 +173,7 @@ router.patch("/admin/users/:id", requireAuth, requireRole("useradmin"), async (r
       req.params.id,
       { name, email },
       { new: true }
-    ).select("_id name email role");
+    ).select("_id name email role createdAt updatedAt");
     if (!user) return res.status(404).json({ message: "User not found" });
     res.json({ user });
   } catch (err) {
@@ -193,7 +195,16 @@ router.post("/admin/users", requireAuth, requireRole("useradmin"), async (req, r
     }
     const user = new User({ name, email, password, role });
     await user.save();
-    res.status(201).json({ user });
+    res.status(201).json({
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+    });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }
@@ -202,7 +213,7 @@ router.post("/admin/users", requireAuth, requireRole("useradmin"), async (req, r
 // GET /api/auth/admin/users/:id - Get a single user by ID (admin only)
 router.get("/admin/users/:id", requireAuth, requireRole("useradmin"), async (req, res) => {
   try {
-    const user = await User.findById(req.params.id, "name email role _id");
+    const user = await User.findById(req.params.id, "name email role createdAt updatedAt _id");
     if (!user) return res.status(404).json({ message: "User not found" });
     res.json({ user });
   } catch (err) {
