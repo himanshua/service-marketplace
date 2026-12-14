@@ -10,6 +10,11 @@ import {
   canUpdateDraft,
   canReadCms,
 } from './lib/aheadterraAuth.js'
+import { s3Storage } from '@payloadcms/storage-s3'
+import { PublicMedia } from './collections/PublicMedia'
+import { PrivateMedia } from './collections/PrivateMedia'
+import { MediaUploadReceipts } from './collections/MediaUploadReceipts'
+import { MediaReconciliationLocks } from './collections/MediaReconciliationLocks'
 
 const isAdministrator = ({ req }: any): boolean =>
   (req.user as { role?: string } | undefined)?.role === 'useradmin'
@@ -90,9 +95,54 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),
   sharp,
+  upload: {
+    requestSizeLimit: 75 * 1024 * 1024,
+    safeFileNames: true,
+    preserveExtension: true,
+    limits: {
+      fileSize: 25 * 1024 * 1024,
+      files: 5,
+      fields: 40,
+      fieldSize: 1024 * 1024,
+    },
+  },
+  plugins: [
+    s3Storage({
+      enabled: Boolean(process.env.R2_BUCKET),
+      bucket: process.env.R2_BUCKET || 'aheadterra-media',
+      clientUploads: false,
+      useCompositePrefixes: true,
+      config: {
+        region: process.env.R2_REGION || 'auto',
+        endpoint: process.env.R2_ENDPOINT,
+        forcePathStyle: true,
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+        },
+      },
+      collections: {
+        'public-media': {
+          prefix: 'aheadterra/media/public',
+          disablePayloadAccessControl: true,
+          generateFileURL: ({ filename, prefix }: any) => {
+            const publicUrl = process.env.R2_PUBLIC_URL
+            if (!publicUrl) return undefined
+            const key = prefix ? `${prefix}/${filename}` : filename
+            return `${publicUrl.replace(/\/$/, '')}/${key}`
+          },
+        },
+        'private-media': {
+          prefix: 'aheadterra/media/private',
+          disablePayloadAccessControl: false,
+          signedDownloads: { expiresIn: 300 },
+        },
+      },
+    }),
+  ],
 })
