@@ -125,7 +125,7 @@ router.get("/admin/users", requireAuth, requireRole("useradmin"), async (req, re
       .select("_id name email role createdAt updatedAt")
       .lean();
     // Always return an array, even if empty
-    res.json({ users });
+    res.json({ users: users.map(serializeAdminUser) });
   } catch (err) {
     console.error("Admin get users error:", err);
     res.status(500).json({ message: "Internal server error" });
@@ -158,7 +158,7 @@ router.patch("/admin/users/:id/role", requireAuth, requireRole("useradmin"), asy
       { new: true }
     ).select("_id name email role createdAt updatedAt");
     if (!user) return res.status(404).json({ message: "User not found" });
-    res.json({ user });
+    res.json({ user: serializeAdminUser(user) });
   } catch (err) {
     console.error("Admin change user role error:", err);
     res.status(500).json({ message: "Internal server error" });
@@ -175,7 +175,7 @@ router.patch("/admin/users/:id", requireAuth, requireRole("useradmin"), async (r
       { new: true }
     ).select("_id name email role createdAt updatedAt");
     if (!user) return res.status(404).json({ message: "User not found" });
-    res.json({ user });
+    res.json({ user: serializeAdminUser(user) });
   } catch (err) {
     console.error("Admin update user error:", err);
     res.status(500).json({ message: "Internal server error" });
@@ -195,16 +195,7 @@ router.post("/admin/users", requireAuth, requireRole("useradmin"), async (req, r
     }
     const user = new User({ name, email, password, role });
     await user.save();
-    res.status(201).json({
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
-    });
+    res.status(201).json({ user: serializeAdminUser(user) });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }
@@ -215,7 +206,7 @@ router.get("/admin/users/:id", requireAuth, requireRole("useradmin"), async (req
   try {
     const user = await User.findById(req.params.id, "name email role createdAt updatedAt _id");
     if (!user) return res.status(404).json({ message: "User not found" });
-    res.json({ user });
+    res.json({ user: serializeAdminUser(user) });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }
@@ -332,5 +323,23 @@ router.post("/google-login", async (req, res) => {
  *       401:      401:
  *         description: Unauthorized *         description: Unauthorized
  */
+
+function toIsoTimestamp(value) {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function serializeAdminUser(user) {
+  if (!user) return null;
+  return {
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    createdAt: toIsoTimestamp(user.createdAt),
+    updatedAt: toIsoTimestamp(user.updatedAt),
+  };
+}
 
 export default router;

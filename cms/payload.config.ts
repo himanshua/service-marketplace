@@ -40,6 +40,7 @@ const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'email',
+    hidden: true,
   },
   fields: [
     {
@@ -71,6 +72,23 @@ export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || '',
   admin: {
     user: 'users',
+    components: {
+      beforeLogin: [{ path: './app/components/AheadTerraLogin.tsx' }],
+      afterNavLinks: [{ path: './app/components/AheadTerraUsersNav.tsx' }],
+      graphics: {
+        Logo: { path: './app/components/AheadTerraLogo.tsx' },
+      },
+      logout: {
+        Button: { path: './app/components/AheadTerraLogout.tsx' },
+      },
+      views: {
+        'aheadterra-users': {
+          path: '/aheadterra-users',
+          exact: true,
+          Component: { path: './app/components/AheadTerraUsers.tsx' },
+        },
+      },
+    },
   },
   collections: [Users],
   db: mongooseAdapter({

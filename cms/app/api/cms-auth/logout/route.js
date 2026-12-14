@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextResponse } from 'next/server.js'
 import { CMS_AUTH_COOKIE } from '../../../../lib/aheadterraAuth.js'
 
 export async function POST() {
