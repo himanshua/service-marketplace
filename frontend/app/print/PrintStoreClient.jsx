@@ -27,7 +27,7 @@ function formatInrRange(range) {
   return `~₹${Math.round(range[0] * shippingUsdToInrRate)} - ₹${Math.round(range[1] * shippingUsdToInrRate)}`;
 }
 
-export default function PrintStoreClient() {
+export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
@@ -63,7 +63,11 @@ export default function PrintStoreClient() {
   const isCustomUpload = selectedProductSlug === "custom";
   const isDigitalMode = fulfillmentMode === "digital_download";
   const selectedTheme = isCustomUpload ? "custom" : selectedProduct.theme;
-  const previewImageSrc = isCustomUpload ? previewUrl : selectedProduct.image;
+  const previewImageSrc = isCustomUpload
+    ? previewUrl
+    : selectedProduct.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl
+      ? ganeshaCmsImageUrl
+      : selectedProduct.image;
   const isAmazonProduct = selectedProduct.isAmazonProduct || false;
   const hasAmazonOffer = Boolean(selectedProduct.amazonUrl);
 
@@ -341,7 +345,9 @@ export default function PrintStoreClient() {
                   className="catalog-photo-wrap"
                   role="img"
                   aria-label={product.imageAlt}
-                  style={{ backgroundImage: `url(${product.image})` }}
+                  style={{
+                    backgroundImage: `url(${product.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl ? ganeshaCmsImageUrl : product.image})`,
+                  }}
                 >
                   <div className="catalog-watermark" aria-hidden="true">
                     <strong>AHEADTERRA</strong>

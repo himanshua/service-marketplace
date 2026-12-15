@@ -1,5 +1,6 @@
 import PrintStoreClient from "./PrintStoreClient";
 import { products } from "./printData";
+import { getCmsPublicImage } from "../../lib/cmsMedia";
 
 const siteUrl = "https://aheadterra.com";
 const pageTitle = "Terra Print Studio Lucknow | Custom Photo Prints, Posters & Vehicle Banners";
@@ -73,7 +74,13 @@ export const metadata = {
   },
 };
 
-export default function PrintPage() {
+export default async function PrintPage() {
+  const ganeshaCmsImageUrl = await getCmsPublicImage({
+    siteKey: "aheadterra",
+    filename: "GaneshaandLakshmiTempleBlessings1.png",
+    fallbackSrc: "/images/Ganesha1.JPG",
+  });
+
   const catalogJsonLd = {
     "@context": "https://schema.org",
     "@type": "Store",
@@ -105,7 +112,7 @@ export default function PrintPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }}
       />
-      <PrintStoreClient />
+      <PrintStoreClient ganeshaCmsImageUrl={ganeshaCmsImageUrl} />
     </>
   );
 }

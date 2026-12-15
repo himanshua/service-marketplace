@@ -84,7 +84,7 @@ export function buildPublicMediaQuery({ siteKey, page = 1, limit = 100 }) {
   params.set("pagination", "true");
 
   if (typeof siteKey === "string" && siteKey.trim()) {
-    params.set("where[siteKey][equals]", siteKey.trim());
+    params.set("where[siteKey][in]", siteKey.trim());
   }
 
   return `${CMS_PUBLIC_MEDIA_API}?${params.toString()}`;

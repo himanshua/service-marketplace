@@ -47,7 +47,7 @@ test('builds Payload siteKey filtering and pagination query', () => {
   assert.match(query, /page=3/)
   assert.match(query, /limit=50/)
   assert.match(query, /pagination=true/)
-  assert.match(query, /where%5BsiteKey%5D%5Bequals%5D=aheadterra/)
+  assert.match(query, /where%5BsiteKey%5D%5Bin%5D=aheadterra/)
 })
 
 test('paginates through all public-media pages', async () => {
@@ -94,4 +94,18 @@ test('rejects browser CMS execution and normalizes local fallbacks', async () =>
   assert.equal(normalizeLocalFallbackSrc('/images/fallback.jpg'), '/images/fallback.jpg')
   assert.equal(normalizeLocalFallbackSrc('https://evil.example/fallback.jpg'), null)
   assert.equal(normalizeLocalFallbackSrc('/images/../fallback.jpg'), null)
+})
+
+test('resolves the Ganesha and Lakshmi print filename with its AheadTerra site key', () => {
+  const ganeshaDocument = {
+    filename: 'GaneshaandLakshmiTempleBlessings1.png',
+    mimeType: 'image/png',
+    siteKey: 'aheadterra',
+    url: 'https://cms.aheadterra.com/api/public-media/file/GaneshaandLakshmiTempleBlessings1.png',
+  }
+  assert.equal(resolveCmsPublicImage({
+    documents: [ganeshaDocument],
+    filename: 'GaneshaandLakshmiTempleBlessings1.png',
+    fallbackSrc: '/images/Ganesha1.JPG',
+  }), ganeshaDocument.url)
 })
