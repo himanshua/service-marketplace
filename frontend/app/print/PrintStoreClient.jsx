@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
+import { getWebsiteContentImage } from "../../lib/websiteContent";
 import { paperTypes, products, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes, zodiacRoseMap } from "./printData";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -27,7 +28,7 @@ function formatInrRange(range) {
   return `~₹${Math.round(range[0] * shippingUsdToInrRate)} - ₹${Math.round(range[1] * shippingUsdToInrRate)}`;
 }
 
-export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
+export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteContent = {} }) {
   const [selectedSize, setSelectedSize] = useState(sizes[0].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
   const [selectedPaper, setSelectedPaper] = useState("photo");
@@ -286,6 +287,16 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
     }
   };
 
+  const heroContent = websiteContent?.hero || null;
+  const featuredContent = websiteContent?.featuredPrint || null;
+  const catalogContent = websiteContent?.productCatalog || null;
+  const pricingContent = websiteContent?.pricing || null;
+  const orderProcessContent = websiteContent?.orderProcess || null;
+  const zodiacContent = websiteContent?.zodiacRoseMapping || null;
+  const featuredCmsImageUrl = featuredContent
+    ? getWebsiteContentImage(featuredContent, "")
+    : "";
+
   return (
     <main className="print-store-page">
       <section className="hero">
@@ -299,10 +310,9 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
             />
           </div>
           <p className="eyebrow">Terra Print Studio by Terra Enterprises</p>
-          <h1>Browse photo frames, wall prints, gift posters, and vehicle windshield banners.</h1>
+          <h1>{heroContent?.title || "Browse photo frames, wall prints, gift posters, and vehicle windshield banners."}</h1>
           <p className="lead">
-            Browse ready-made catalog designs or upload your own image. Choose frame / no frame, photo paper or PP vinyl,
-            and order custom wall prints, gift posters, or car and truck windshield banners for pickup or delivery.
+            {heroContent?.subtitle || "Browse ready-made catalog designs or upload your own image. Choose frame / no frame, photo paper or PP vinyl, and order custom wall prints, gift posters, or car and truck windshield banners for pickup or delivery."}
           </p>
           <div className="hero-chips">
             <span>Photo frames</span>
@@ -311,15 +321,22 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
             <span>Floral collections</span>
           </div>
           <div className="hero-actions">
-            <a href="#catalog">Browse catalog</a>
+            <a href={heroContent?.ctaHref || "#catalog"} target={heroContent?.ctaExternal ? "_blank" : undefined} rel={heroContent?.ctaExternal ? "noreferrer" : undefined}>{heroContent?.ctaLabel || "Browse catalog"}</a>
             <a href={whatsappUrl} target="_blank" rel="noreferrer">Order on WhatsApp</a>
           </div>
         </div>
         <div className="hero-panel">
           <div className="hero-card hero-card-primary">
+            {featuredCmsImageUrl ? (
+              <img
+                src={featuredCmsImageUrl}
+                alt={featuredContent?.imageAltOverride || featuredContent?.image?.altText || featuredContent?.title || "Featured print"}
+                style={{ width: "100%", maxHeight: 150, objectFit: featuredContent?.objectFit || "cover", borderRadius: 12, marginBottom: 10 }}
+              />
+            ) : null}
             <p>Featured print</p>
-            <h2>Aapki Yaad Photo Frame Studio</h2>
-            <span>Family, baby, wedding, pet, and gift photo prints with premium frame options.</span>
+            <h2>{featuredContent?.title || "Aapki Yaad Photo Frame Studio"}</h2>
+            <span>{featuredContent?.subtitle || "Family, baby, wedding, pet, and gift photo prints with premium frame options."}</span>
           </div>
           <div className="hero-card hero-card-secondary">
             <p>Theme</p>
@@ -333,9 +350,9 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
         <div className="builder-head">
           <div>
             <p className="section-kicker">Catalog</p>
-            <h2>Ready-made print products</h2>
+            <h2>{catalogContent?.title || "Ready-made print products"}</h2>
           </div>
-          <p>Browse the starter catalog before customizing size, frame, and paper.</p>
+          <p>{catalogContent?.subtitle || "Browse the starter catalog before customizing size, frame, and paper."}</p>
         </div>
         <div className="catalog-grid">
           {products.map((product) => (
@@ -541,10 +558,10 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
             ) : (
               <>
                 <div className="price-box">
-                  <p>Print copy estimate</p>
+                  <p>{pricingContent?.title || "Print copy estimate"}</p>
                   <h3>${totalUsdPrice}</h3>
                   <span>
-                    Physical prints start at $6 • ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
+                    {pricingContent?.subtitle ? `${pricingContent.subtitle} • ` : ""}Physical prints start at $6 • ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
                     standard shipping or pickup charges are confirmed separately before dispatch
                   </span>
                 </div>
@@ -569,8 +586,9 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
             ) : null}
 
             <div className="order-guide">
-              <strong>How print orders work</strong>
+              <strong>{orderProcessContent?.title || "How print orders work"}</strong>
               <ol>
+                {orderProcessContent?.subtitle ? <li>{orderProcessContent.subtitle}</li> : null}
                 <li>Choose digital download or print copy, then select a catalog print or upload your image.</li>
                 <li>{isDigitalMode ? "Provide name, phone, and email for digital delivery." : "Provide delivery country/region, city, postal code, phone number, and preferred shipping method."}</li>
                 <li>We confirm artwork, final size, print price, and shipping or pickup charges before production.</li>
@@ -625,12 +643,12 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "" }) {
         <div className="builder-head">
           <div>
             <p className="section-kicker">Rose zodiac theme</p>
-            <h2>Rose color mapping for all zodiac signs</h2>
+            <h2>{zodiacContent?.title || "Rose color mapping for all zodiac signs"}</h2>
           </div>
-          <p>Use this as a ready-made catalog for astrology wall prints.</p>
+          <p>{zodiacContent?.subtitle || "Use this as a ready-made catalog for astrology wall prints."}</p>
         </div>
         <div className="zodiac-grid">
-          {zodiacRoseMap.map(([sign, rose]) => (
+          {(zodiacContent?.items?.length ? [...zodiacContent.items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => [item.label, item.text]) : zodiacRoseMap).map(([sign, rose]) => (
             <div key={sign} className="zodiac-card">
               <strong>{sign}</strong>
               <span>{rose}</span>

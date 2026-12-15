@@ -194,11 +194,11 @@ export default function OnlineAstrologyConsultationPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceJsonLd) }}
       />
 
-      <header style={{ margin: "4px 4px 14px" }}>
-        <h1 style={{ fontSize: 28, lineHeight: 1.2, margin: "0 0 8px", color: "#111827" }}>
+      <header data-cms-section="hero" style={{ margin: "4px 4px 14px" }}>
+        <h1 data-cms-field="title" style={{ fontSize: 28, lineHeight: 1.2, margin: "0 0 8px", color: "#111827" }}>
           Online Astrology Consultation With Practical Guidance
         </h1>
-        <p style={{ margin: 0, color: "#374151", fontSize: 15, lineHeight: 1.5 }}>
+        <p data-cms-field="subtitle" style={{ margin: 0, color: "#374151", fontSize: 15, lineHeight: 1.5 }}>
           This consultation page highlights notable figures linked with astrology and helps you explore focused guidance for career, relationships, marriage, finance, and business decisions.
         </p>
       </header>
@@ -386,9 +386,9 @@ export default function OnlineAstrologyConsultationPage() {
         </div>
       </section>
 
-      <section style={{ marginTop: 16, border: "2px solid #000", padding: "12px" }}>
+      <section data-cms-section="faq" style={{ marginTop: 16, border: "2px solid #000", padding: "12px" }}>
         <h2 style={{ margin: "0 0 8px", fontSize: 22, color: "#111827" }}>Frequently Asked Questions</h2>
-        <div style={{ display: "grid", gap: 8 }}>
+        <div data-cms-repeatable="faq" style={{ display: "grid", gap: 8 }}>
           {faqItems.map((item) => (
             <details key={item.question} style={{ border: "1px solid #d1d5db", borderRadius: 6, padding: "8px 10px" }}>
               <summary style={{ cursor: "pointer", fontWeight: 700, color: "#111827" }}>{item.question}</summary>
@@ -398,7 +398,7 @@ export default function OnlineAstrologyConsultationPage() {
         </div>
       </section>
 
-      <section style={{ marginTop: 16, padding: "8px 2px", textAlign: "center" }}>
+      <section data-cms-section="cta" style={{ marginTop: 16, padding: "8px 2px", textAlign: "center" }}>
         <a
           href="https://astro.aheadterra.com/"
           style={{

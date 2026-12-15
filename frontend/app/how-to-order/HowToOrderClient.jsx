@@ -696,7 +696,7 @@ export default function HowToOrderClient() {
   );
 
   return (
-    <main className="profile-main home-main" style={{ color: "#111827" }}>
+    <main data-cms-section="hero" className="profile-main home-main" style={{ color: "#111827" }}>
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           imgSrc="/images/Himanshu-Tiwari1.jpg"
@@ -730,7 +730,7 @@ export default function HowToOrderClient() {
               }}
             />
           </div>
-          <h1 style={{ marginBottom: 8 }}>Request your Jyotishavidya Reading</h1>
+          <h1 data-cms-field="title" style={{ marginBottom: 8 }}>Request your Jyotishavidya Reading</h1>
           <section style={{ marginTop: 12, border: "1px solid #d9e8ff", borderRadius: 12, padding: 14, background: "#f4f8ff" }}>
             <div style={{ fontWeight: 900, color: "#0d366e", marginBottom: 6 }}>Nebula clients</div>
             <div style={{ color: "#111827", lineHeight: 1.65 }}>

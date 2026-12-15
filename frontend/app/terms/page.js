@@ -24,7 +24,7 @@ export default function TermsPage() {
   });
 
   return (
-    <main className="profile-main home-main">
+    <main data-cms-section="hero" className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           id="terms-main"
@@ -34,14 +34,15 @@ export default function TermsPage() {
           imgStyle={{ objectFit: "cover", height: 320, maxHeight: 320 }}
         >
       <div style={{ color: "#1f2a44", lineHeight: 1.65, maxWidth: 900 }}>
-      <h1 style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Terms & Conditions</h1>
-      <p style={{ marginBottom: 18 }}>
+      <h1 data-cms-field="title" style={{ fontSize: "2rem", marginBottom: 16 }}>AheadTerra Terms & Conditions</h1>
+      <p data-cms-field="subtitle" style={{ marginBottom: 18 }}>
         These terms govern access to AheadTerra websites, applications, and consultation services. I, Himanshu
         Tiwari, operate AheadTerra solely, so I use first-person language for clarity. I update these
         conditions as my offerings grow. Continuing to use AheadTerra indicates your acceptance of the
         principles outlined below.
       </p>
 
+      <div data-cms-section="content-cards" data-cms-repeatable="content-cards">
       <section style={{ marginBottom: 28 }}>
         <h2 style={{ fontSize: "1.4rem", marginBottom: 10 }}>Service Overview</h2>
         <p>
@@ -116,6 +117,7 @@ export default function TermsPage() {
           .
         </p>
       </section>
+      </div>
 
       <p style={{ fontStyle: "italic", color: "#4a6071", marginBottom: 8 }}>
         Last updated: {lastUpdated} GMT.

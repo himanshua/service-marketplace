@@ -1,0 +1,75 @@
+export const WEBSITE_CONTENT_API = 'https://cms.aheadterra.com/api/website-content'
+
+export function buildWebsiteContentQuery({ siteKey, pageKey, sectionKey, limit = 100, page = 1 }) {
+  const params = new URLSearchParams()
+  params.set('depth', '2')
+  params.set('limit', String(limit > 0 && limit <= 100 ? limit : 100))
+  params.set('page', String(page > 0 ? page : 1))
+  params.set('pagination', 'true')
+  params.set('sort', 'sortOrder')
+  params.set('where[visible][equals]', 'true')
+  params.set('where[status][equals]', 'published')
+
+  if (siteKey) params.set('where[siteKey][in]', String(siteKey))
+  if (pageKey) params.set('where[pageKey][equals]', String(pageKey))
+  if (sectionKey) params.set('where[sectionKey][equals]', String(sectionKey))
+
+  return `${WEBSITE_CONTENT_API}?${params.toString()}`
+}
+
+export async function fetchWebsiteContent({ siteKey, pageKey, sectionKey, fetchImpl, revalidate = 300 }) {
+  if (!siteKey || !pageKey) return []
+
+  if (typeof window !== 'undefined' && !fetchImpl) {
+    throw new Error('WebsiteContent must be fetched on the server.')
+  }
+
+  const fetchFunction = fetchImpl || globalThis.fetch
+  if (typeof fetchFunction !== 'function') return []
+
+  const response = await fetchFunction(buildWebsiteContentQuery({ siteKey, pageKey, sectionKey }), {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    next: { revalidate },
+  }).catch(() => null)
+
+  if (!response?.ok) return []
+
+  const payload = await response.json().catch(() => null)
+  if (!Array.isArray(payload?.docs)) return []
+
+  return payload.docs.filter((entry) =>
+    entry?.visible !== false
+    && entry?.status !== 'draft'
+    && (!entry?.scheduledAt || new Date(entry.scheduledAt).getTime() <= Date.now())
+    && entry?.siteKey === siteKey
+    && entry?.pageKey === pageKey
+    && (!sectionKey || entry?.sectionKey === sectionKey)
+  )
+}
+
+export async function fetchWebsiteSection({ siteKey, pageKey, sectionKey, fetchImpl, revalidate = 300 }) {
+  const entries = await fetchWebsiteContent({ siteKey, pageKey, sectionKey, fetchImpl, revalidate })
+  return entries.sort((a, b) => Number(a?.sortOrder || 0) - Number(b?.sortOrder || 0))[0] || null
+}
+
+export function getWebsiteContentImage(entry, fallbackSrc = '') {
+  const image = entry?.image
+  const candidate = typeof image === 'object' && image?.url ? image : null
+
+  if (!candidate?.url || !candidate?.mimeType) return fallbackSrc
+  if (!/^image\/(jpeg|png|webp|avif)$/.test(String(candidate.mimeType).toLowerCase())) return fallbackSrc
+
+  try {
+    const url = candidate.url.startsWith('/')
+      ? new URL(candidate.url, 'https://cms.aheadterra.com')
+      : new URL(candidate.url)
+    if (url.origin !== 'https://cms.aheadterra.com') return fallbackSrc
+    if (url.search || url.hash) return fallbackSrc
+    if (!url.pathname.startsWith('/api/public-media/file/')) return fallbackSrc
+    if (url.pathname.includes('//') || /%(?:2f|5c)/i.test(url.pathname)) return fallbackSrc
+    return url.toString()
+  } catch (_error) {
+    return fallbackSrc
+  }
+}

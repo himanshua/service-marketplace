@@ -15,6 +15,9 @@ import { PublicMedia } from './collections/PublicMedia'
 import { PrivateMedia } from './collections/PrivateMedia'
 import { MediaUploadReceipts } from './collections/MediaUploadReceipts'
 import { MediaReconciliationLocks } from './collections/MediaReconciliationLocks'
+import { WebsiteContent } from './collections/WebsiteContent'
+import { WebsiteContentRevisions } from './collections/WebsiteContentRevisions'
+import { WebsiteContentAudit } from './collections/WebsiteContentAudit'
 
 const isAdministrator = ({ req }: any): boolean =>
   (req.user as { role?: string } | undefined)?.role === 'useradmin'
@@ -95,7 +98,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentRevisions, WebsiteContentAudit],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),

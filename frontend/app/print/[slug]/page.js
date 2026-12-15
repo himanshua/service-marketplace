@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPrintProductBySlug, products } from "../printData";
 import PrintProductDetailClient from "../PrintProductDetailClient";
+import { fetchWebsiteSection } from "../../../lib/websiteContent";
 
 const siteUrl = "https://aheadterra.com";
 
@@ -87,7 +88,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function PrintProductPage({ params }) {
+export default async function PrintProductPage({ params }) {
   const product = getPrintProductBySlug(params.slug);
 
   if (!product) {
@@ -182,13 +183,26 @@ export default function PrintProductPage({ params }) {
     });
   }
 
+  const pageKey = `print-detail-${String(params.slug).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
+  const [hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo] = await Promise.all([
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'hero' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'product-catalog' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'gallery' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'pricing' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'order-process' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'faq' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'cta' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'seo' }),
+  ]);
+  const websiteContent = { hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo };
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
-      <PrintProductDetailClient product={product} />
+      <PrintProductDetailClient product={product} websiteContent={websiteContent} />
     </>
   );
 }

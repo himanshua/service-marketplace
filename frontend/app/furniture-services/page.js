@@ -228,11 +228,11 @@ const FAQ_ITEMS = [
 
 export default function FurnitureServicesPage() {
   return (
-    <main className="home-main at-landing-shell" style={{ margin: "16px auto", padding: "0 8px" }}>
+    <main data-cms-section="hero" className="home-main at-landing-shell" style={{ margin: "16px auto", padding: "0 8px" }}>
       <section className="at-landing-banner" style={{ marginBottom: 14 }}>
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
-        <h1 className="at-landing-banner-title">Furniture, Wood Work and Carpentry Services</h1>
-        <p className="at-landing-banner-text">
+        <h1 data-cms-field="title" className="at-landing-banner-title">Furniture, Wood Work and Carpentry Services</h1>
+        <p data-cms-field="subtitle" className="at-landing-banner-text">
           Terra Enterprises provides custom furniture making, plywood work, counters, tables, wardrobes, and carpentry support for Lucknow, Delhi, UP and NCR.
         </p>
         <div className="at-landing-banner-actions">

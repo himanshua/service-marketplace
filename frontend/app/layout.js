@@ -10,6 +10,8 @@ import Header from "../components/Header";
 import Script from "next/script";
 import ImageFallbackGuard from "./components/ImageFallbackGuard";
 import RouteBackgroundLayer from "./components/RouteBackgroundLayer";
+import UniversalInlineEditor from "./components/UniversalInlineEditor";
+import CmsPageBindings from "./components/CmsPageBindings";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ORIGIN = (() => {
@@ -191,6 +193,8 @@ export default function RootLayout({ children }) {
           <NavBar />
           <SessionSyncProvider>{children}</SessionSyncProvider>
           <Footer />
+          <UniversalInlineEditor />
+          <CmsPageBindings />
         </ClientProvider>
         <ClientVisitLogger />
         <ImageFallbackGuard />

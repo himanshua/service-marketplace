@@ -99,6 +99,7 @@ export async function generateMetadata({ searchParams }) {
 export default function BrihatParasharaHoraShastraPage() {
 	return (
 			<main
+				data-cms-section="hero"
 				style={{
 					width: "100%",
 					minHeight: "100vh",
@@ -144,7 +145,7 @@ export default function BrihatParasharaHoraShastraPage() {
 						</div>
 					}
 				>
-					<h1 style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 30, lineHeight: 1.2 }}>
+					<h1 data-cms-field="title" style={{ margin: "0 0 10px", color: "#0f172a", fontSize: 30, lineHeight: 1.2 }}>
 						Bṛhat Parāśara Horā Śāstra (BPHS)
 					</h1>
 					<p style={{ margin: "0 0 6px", color: "#334155", fontSize: 15, lineHeight: 1.7 }}>

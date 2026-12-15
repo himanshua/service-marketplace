@@ -116,7 +116,7 @@ export default function CctvInstallationClient() {
 
   return (
     <main className="at-landing-shell cctv-service-page">
-      <section className="at-landing-banner cctv-service-hero" style={{ position: "relative" }}>
+      <section data-cms-section="hero" className="at-landing-banner cctv-service-hero" style={{ position: "relative" }}>
         <RowShareMenu
           url="https://aheadterra.com/cctv-camera-installation"
           title="CCTV Camera Installation with Six-Month Recording"
@@ -124,8 +124,8 @@ export default function CctvInstallationClient() {
           image="/images/Ramdarbar7.jpg"
         />
         <p className="at-landing-banner-kicker">CCTV Camera Installation</p>
-        <h1 className="at-landing-banner-title">CCTV installation with six-month recording</h1>
-        <p className="at-landing-banner-text">Request a full camera installation package for <strong>$30</strong>. Share your installation address and camera needs; we’ll confirm site coverage, compatible equipment, and six-month recording setup.</p>
+        <h1 data-cms-field="title" className="at-landing-banner-title">CCTV installation with six-month recording</h1>
+        <p data-cms-field="subtitle" className="at-landing-banner-text">Request a full camera installation package for <strong>$30</strong>. Share your installation address and camera needs; we’ll confirm site coverage, compatible equipment, and six-month recording setup.</p>
         <div className="at-landing-banner-actions">
           <a className="at-cta-btn at-cta-primary" href="#cctv-order">Request installation · $30</a>
           <a className="at-cta-btn at-cta-whatsapp" href="https://wa.me/919336254564?text=Hi%2C%20I%27m%20interested%20in%20CCTV%20camera%20installation%20with%20six-month%20recording." target="_blank" rel="noopener noreferrer">WhatsApp us about CCTV installation</a>

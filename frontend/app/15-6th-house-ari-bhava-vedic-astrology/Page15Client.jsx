@@ -115,7 +115,7 @@ export default function Page15Client() {
   // --- END INSERT ---
 
   return (
-    <main className="profile-main home-main">
+    <main data-cms-section="hero" className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           id="house6-section-1"
@@ -135,8 +135,8 @@ export default function Page15Client() {
             Enemies, illness, service, debts, daily work, litigation, and overcoming obstacles.
           </p>
 
-          <h1>Ari Bhava Meaning (6th House) in Vedic Astrology</h1>
-          <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
+          <h1 data-cms-field="title">Ari Bhava Meaning (6th House) in Vedic Astrology</h1>
+          <p data-cms-field="subtitle" style={{ color: "#4a6071", lineHeight: 1.7 }}>
             Ari / अरि = enemy, opponent; also service, daily work, health challenges, and service-oriented duties.
           </p>
           <p style={{ color: "#274153", lineHeight: 1.6 }}>
@@ -313,7 +313,7 @@ In contrast, strong benefic planets like Jupiter or the Moon may struggle here, 
           <h3>Career & Work Significance</h3>
           <p>
             👉 The 6th house is very good for jobs and service, because it is 9th from the 10th Bhāva (fortune of career).<br />
-            👉 इसलिए यह भाव नौकरी, सेवा, और मेहनत से सफलता देता है।
+            👉 इसलिए यह भाव नौकरी, सेवा, और मेहनत से सफलता देता है。
           </p>
 
           <h2>🌟 Example of Strong Sixth House</h2>

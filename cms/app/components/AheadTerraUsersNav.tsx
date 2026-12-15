@@ -28,6 +28,21 @@ export default function AheadTerraUsersNav({ user }: { user?: { role?: string } 
           </a>
         </>
       ) : null}
+
+      {activeUser === 'useradmin' || activeUser === 'userexpert' ? (
+        <>
+          <div style={{ padding: '16px 12px 6px', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.62 }}>
+            Website Content
+          </div>
+          <a
+            className="nav__link"
+            href="/admin/collections/website-content"
+            style={{ textDecoration: 'none' }}
+          >
+            <span className="nav__link-label">Manage Website Content</span>
+          </a>
+        </>
+      ) : null}
     </div>
   )
 }

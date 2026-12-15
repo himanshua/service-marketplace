@@ -156,8 +156,9 @@ export default function TravelHomePage() {
     <main className="profile-main home-main astro-home-shell">
       <link rel="preload" as="image" href="/images/wiki/destinations/leh.jpg" fetchPriority="high" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(travelStructuredData) }} />
-      <section className="astro-home-banner travel-home-hero-banner" style={{ position: "relative", isolation: "isolate", overflow: "hidden", minHeight: 360 }}>
+      <section data-cms-section="hero" className="astro-home-banner travel-home-hero-banner" style={{ position: "relative", isolation: "isolate", overflow: "hidden", minHeight: 360 }}>
         <img
+          data-cms-field="image"
           src="/images/wiki/destinations/leh.jpg"
           alt="Panoramic Himalayan mountain landscape in Ladakh, India"
           width={1800}
@@ -175,14 +176,14 @@ export default function TravelHomePage() {
           image="/images/wiki/destinations/leh.jpg"
         />
         <p className="astro-home-banner-kicker">Personal India & Nepal Travel Host</p>
-        <h1 className="astro-home-banner-title">
+        <h1 data-cms-field="title" className="astro-home-banner-title">
           Plan Your India or Nepal Trip with a Personal Travel Companion
         </h1>
-        <p className="astro-home-banner-text">
+        <p data-cms-field="subtitle" className="astro-home-banner-text">
           Get a practical route, clear hotel and transport options, and WhatsApp support for a custom India or Nepal journey.
         </p>
         <div className="astro-home-banner-actions">
-          <a href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer">Plan My Trip on WhatsApp</a>
+          <a data-cms-field="cta-href" href="https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip." className="at-cta-btn at-cta-primary" target="_blank" rel="noopener noreferrer"><span data-cms-field="cta-label">Plan My Trip on WhatsApp</span></a>
           <a href="#travel-home-form" className="at-cta-btn at-cta-secondary">Send Trip Enquiry</a>
         </div>
         <div className="travel-hero-secondary-links">

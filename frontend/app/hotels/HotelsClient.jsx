@@ -114,7 +114,7 @@ export default function HotelsClient() {
 
   return (
     <main className="min-h-screen">
-      <section className="home-container" style={{ paddingTop: 14, paddingBottom: 28 }}>
+      <section data-cms-section="hero" className="home-container" style={{ paddingTop: 14, paddingBottom: 28 }}>
         <HomeRow
           title="Hotel Booking"
           image="/images/travel14.jpeg"
@@ -122,10 +122,10 @@ export default function HotelsClient() {
           leftColWidth={320}
         >
           <div className="mx-auto w-full max-w-3xl">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 data-cms-field="title" className="text-3xl font-semibold tracking-tight">
           Hotel Booking Request
         </h1>
-        <p className="mt-2 text-sm opacity-80">
+        <p data-cms-field="subtitle" className="mt-2 text-sm opacity-80">
           Send your requirement — we’ll confirm availability and best price on
           WhatsApp/call.
         </p>
@@ -289,6 +289,9 @@ export default function HotelsClient() {
         </form>
           </div>
         </HomeRow>
+      </section>
+      <section data-cms-section="services" className="home-container" style={{ paddingTop: 14, paddingBottom: 28 }}>
+        {/* Services section content */}
       </section>
     </main>
   );

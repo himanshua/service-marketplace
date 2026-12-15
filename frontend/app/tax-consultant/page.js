@@ -74,10 +74,10 @@ export const metadata = {
 export default function TaxConsultantPage() {
   return (
     <main className="home-main tax-page-fix at-landing-shell" style={{ margin: "18px auto", padding: "0 6px" }}>
-      <section className="at-landing-banner">
+      <section data-cms-section="hero" className="at-landing-banner">
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
-        <h1 className="at-landing-banner-title">AheadTerra Tax Consultant Services</h1>
-        <p className="at-landing-banner-text">
+        <h1 data-cms-field="title" className="at-landing-banner-title">AheadTerra Tax Consultant Services</h1>
+        <p data-cms-field="subtitle" className="at-landing-banner-text">
           Get a modern tax service website for ITR, GST, accounting, and direct WhatsApp lead capture.
         </p>
         <div className="at-landing-banner-actions">

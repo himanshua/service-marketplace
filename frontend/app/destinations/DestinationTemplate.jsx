@@ -99,7 +99,7 @@ export default function DestinationTemplate({
 
   return (
     <main className={styles.page}>
-      <nav className={styles.breadcrumb} aria-label="Breadcrumb">
+      <nav data-cms-section="navigation" className={styles.breadcrumb} aria-label="Breadcrumb">
         <Link href="/">Travel Home</Link>
         <span>/</span>
         <Link href="/destinations">Destinations</Link>
@@ -107,29 +107,29 @@ export default function DestinationTemplate({
         <span>{destinationName}</span>
       </nav>
 
-      <section className={styles.hero}>
+      <section data-cms-section="hero" className={styles.hero}>
         {heroImage ? (
-          <img src={heroImage} alt={heroAlt} width={1600} height={900} fetchPriority="high" />
+          <img data-cms-field="image" src={heroImage} alt={heroAlt} width={1600} height={900} fetchPriority="high" />
         ) : (
           <div className={styles.heroPlaceholder} aria-hidden="true" />
         )}
         <div className={styles.heroOverlay} />
         <div className={styles.heroCopy}>
           <p>{stateName} · {countryName}</p>
-          <h1>{heroTitle}</h1>
-          <p>{heroDescription}</p>
+          <h1 data-cms-field="title">{heroTitle}</h1>
+          <p data-cms-field="subtitle">{heroDescription}</p>
           <div className={styles.actions}>
-            <a href={safeWhatsappUrl} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnPrimary}`}>Plan This Trip</a>
+            <a data-cms-field="cta-href" href={safeWhatsappUrl} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnPrimary}`}><span data-cms-field="cta-label">Plan This Trip</span></a>
             <Link href="/travel-home#travel-home-form" className={`${styles.btn} ${styles.btnSecondary}`}>Send Trip Enquiry</Link>
           </div>
         </div>
       </section>
 
       {safeAttractions.length > 0 && (
-        <section className={styles.section}>
+        <section data-cms-section="attractions" className={styles.section}>
           <p className={styles.kicker}>Places to visit</p>
           <h2>Popular Attractions</h2>
-          <div className={`${styles.cardGrid} ${safeAttractions.length === 1 ? styles.singleCardGrid : ""}`}>
+          <div data-cms-repeatable="attractions" className={`${styles.cardGrid} ${safeAttractions.length === 1 ? styles.singleCardGrid : ""}`}>
             {safeAttractions.map((attraction, index) => {
               const name = typeof attraction?.name === "string" && attraction.name.trim() ? attraction.name.trim() : "Local attraction";
               const description = typeof attraction?.description === "string" && attraction.description.trim() ? attraction.description.trim() : "Details available on request from your local travel companion.";
@@ -154,10 +154,10 @@ export default function DestinationTemplate({
       )}
 
       {safeExperiences.length > 0 && (
-        <section className={styles.section}>
+        <section data-cms-section="experiences" className={styles.section}>
           <p className={styles.kicker}>Local culture</p>
           <h2>Things to Experience</h2>
-          <div className={`${styles.cardGrid} ${safeExperiences.length === 1 ? styles.singleCardGrid : ""}`}>
+          <div data-cms-repeatable="experiences" className={`${styles.cardGrid} ${safeExperiences.length === 1 ? styles.singleCardGrid : ""}`}>
             {safeExperiences.map((experience, index) => {
               const name = typeof experience?.name === "string" && experience.name.trim() ? experience.name.trim() : "Local experience";
               const description = typeof experience?.description === "string" && experience.description.trim() ? experience.description.trim() : "Details available on request from your local travel companion.";
@@ -182,10 +182,10 @@ export default function DestinationTemplate({
       )}
 
       {safeGallery.length > 0 ? (
-        <section className={styles.section}>
+        <section data-cms-section="gallery" className={styles.section}>
           <p className={styles.kicker}>Photo gallery</p>
           <h2>See {destinationName}</h2>
-          <div className={styles.galleryGrid}>
+          <div data-cms-repeatable="gallery" className={styles.galleryGrid}>
             {safeGallery.map((photo, index) => (
               <figure key={galleryKeys[index]}>
                 <img src={photo.src.trim()} alt={typeof photo.alt === "string" && photo.alt.trim() ? photo.alt.trim() : `${destinationName} travel photograph`} loading="lazy" />
@@ -195,14 +195,14 @@ export default function DestinationTemplate({
           </div>
         </section>
       ) : (
-        <section className={styles.section}>
+        <section data-cms-section="gallery" className={styles.section}>
           <p className={styles.kicker}>Photo gallery</p>
           <h2>See {destinationName}</h2>
           <p className={styles.galleryFallback}>Travel photographs for {destinationName} are being updated. Ask your travel companion for current destination photos.</p>
         </section>
       )}
 
-      <section className={styles.section}>
+      <section data-cms-section="itinerary" className={styles.section}>
         <p className={styles.kicker}>Before you travel</p>
         <h2>{destinationName} Travel Planning Guide</h2>
         <div className={styles.planGrid}>
@@ -214,16 +214,16 @@ export default function DestinationTemplate({
         {safeItinerary.length > 0 && (
           <div className={styles.itinerary}>
             <h3>Suggested Itinerary</h3>
-            <ol>{safeItinerary.map((line, index) => <li key={itineraryKeys[index]}>{line.trim()}</li>)}</ol>
+            <ol data-cms-repeatable="itinerary">{safeItinerary.map((line, index) => <li key={itineraryKeys[index]}>{line.trim()}</li>)}</ol>
           </div>
         )}
       </section>
 
       {safeFaqs.length > 0 && (
-        <section className={styles.section}>
+        <section data-cms-section="faq" className={styles.section}>
           <p className={styles.kicker}>Frequently asked questions</p>
           <h2>Planning {destinationName}</h2>
-          <div className={styles.planGrid}>
+          <div data-cms-repeatable="faq" className={styles.planGrid}>
             {safeFaqs.map((faq, index) => (
               <details key={`faq-${index}-${faq.question.slice(0, 36)}`} className={styles.faqItem}>
                 <summary>{faq.question.trim()}</summary>
@@ -244,10 +244,10 @@ export default function DestinationTemplate({
       )}
 
       {safeValidNearby.length > 0 && (
-        <section className={styles.section}>
+        <section data-cms-section="related-destinations" className={styles.section}>
           <p className={styles.kicker}>Continue your journey</p>
           <h2>Explore Nearby Destinations</h2>
-          <div className={`${styles.nearbyGrid} ${safeValidNearby.length === 1 ? styles.singleNearbyGrid : ""}`}>
+          <div data-cms-repeatable="related-destinations" className={`${styles.nearbyGrid} ${safeValidNearby.length === 1 ? styles.singleNearbyGrid : ""}`}>
             {safeValidNearby.map((candidate, index) => {
               const country = typeof candidate.country === "string" ? candidate.country.trim().toLowerCase() : "";
               const slug = normalizeSlug(candidate.slug);
@@ -274,7 +274,7 @@ export default function DestinationTemplate({
         </section>
       )}
 
-      <section className={styles.cta}>
+      <section data-cms-section="cta" className={styles.cta}>
         <p>Personal Local Travel Companion</p>
         <h2>Explore {destinationName} with Your Local Travel Companion</h2>
         <div className={styles.actions}>

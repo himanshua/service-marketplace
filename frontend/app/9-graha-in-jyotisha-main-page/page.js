@@ -145,7 +145,7 @@ export default function NineGrahaMainPage() {
     <main style={{ width: "min(1080px, 96vw)", margin: "16px auto 28px", padding: "12px", background: "#ffffff" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <section style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
+      <section data-cms-section="hero" style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
         <HomeRow
           leftColWidth={240}
           minHeight={180}
@@ -170,8 +170,8 @@ export default function NineGrahaMainPage() {
           imgStyle={{ height: 160, maxHeight: 160, objectFit: "contain" }}
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Jyotishavidya Core Topic</strong>}
         >
-          <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>9-graha-in-jyotisha Main Page</h1>
-          <p style={{ margin: 0, color: "#111827", fontSize: 15, lineHeight: 1.65 }}>
+          <h1 data-cms-field="title" style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>9-graha-in-jyotisha Main Page</h1>
+          <p data-cms-field="subtitle" style={{ margin: 0, color: "#111827", fontSize: 15, lineHeight: 1.65 }}>
             Navagraha means 7 classical planets plus Rahu and Ketu. In practical Jyotisha consultation, graha strength and timing are interpreted with bhava,
             rashi, dasha, and transit context.
           </p>

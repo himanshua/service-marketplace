@@ -174,7 +174,7 @@ export default function Page16Client() {
   // --- end helpers ---
 
   return (
-    <main className="profile-main home-main">
+    <main data-cms-section="hero" className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow
           id="house7-section-1"
@@ -189,7 +189,7 @@ export default function Page16Client() {
             shareBaseUrl={shareBaseUrl}
           />
 
-          <h1>7th House Marriage Timing (Vedic Astrology): Saptam Bhava, Partnerships, and Contracts</h1>
+          <h1 data-cms-field="title">7th House Marriage Timing (Vedic Astrology): Saptam Bhava, Partnerships, and Contracts</h1>
           <p style={{ color: "#4a6071", lineHeight: 1.7 }}>
             <strong>Seventh House / सप्तम भाव</strong>
           </p>

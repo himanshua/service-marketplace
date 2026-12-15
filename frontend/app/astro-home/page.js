@@ -102,15 +102,15 @@ export default function AstroHomePage() {
         />
       ) : null}
 
-      <section className="astro-home-banner">
+      <section data-cms-section="hero" className="astro-home-banner">
         <p className="astro-home-banner-kicker">AheadTerra Landing</p>
-        <h1 className="astro-home-banner-title">AheadTerra Astrology Services</h1>
-        <p className="astro-home-banner-text">
+        <h1 data-cms-field="title" className="astro-home-banner-title">AheadTerra Astrology Services</h1>
+        <p data-cms-field="subtitle" className="astro-home-banner-text">
           Explore gochara transit, 9 graha, marriage timing, and consultation paths with a modern experience.
         </p>
         <div className="astro-home-banner-actions">
-          <a href="/online-astrology-consultation" className="at-cta-btn at-cta-primary">
-            Start Now
+          <a data-cms-field="cta-href" href="/online-astrology-consultation" className="at-cta-btn at-cta-primary">
+            <span data-cms-field="cta-label">Start Now</span>
           </a>
           <a href="/gochara-transit-main-page" className="at-cta-btn at-cta-secondary">
             Explore More

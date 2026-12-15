@@ -1,0 +1,218 @@
+"use client"
+
+import { useEffect } from "react"
+import { resolveEditingIdentity } from "../../lib/pageEditingRegistry"
+
+function setMeta(nameOrProperty, content) {
+  if (!content) return
+  let meta = document.querySelector(`meta[name="${nameOrProperty}"], meta[property="${nameOrProperty}"]`)
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.setAttribute(nameOrProperty.startsWith('og:') ? 'property' : 'name', nameOrProperty)
+    document.head.appendChild(meta)
+  }
+  meta.setAttribute('content', content)
+}
+
+export default function CmsPageBindings() {
+  useEffect(() => {
+    if (typeof window === "undefined") return
+
+    let cancelled = false
+    const identity = resolveEditingIdentity(window.location.hostname, window.location.pathname)
+    const excludedPrefixes = ['/admin', '/pay', '/login', '/signup', '/profile', '/chat', '/services/create', '/share']
+    const excludedExact = ['/image-preview']
+    if (excludedPrefixes.some((prefix) => identity.pathname.startsWith(prefix)) || excludedExact.includes(identity.pathname)) return
+
+    const apply = async () => {
+      const query = `?where[siteKey][in]=${encodeURIComponent(identity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(identity.pageKey)}&where[visible][equals]=true&limit=100`
+      const response = await fetch(`/api/website-content${query}`, { cache: 'no-store' }).catch(() => null)
+      if (cancelled || !response?.ok) return
+
+      const payload = await response.json().catch(() => null)
+      const docs = Array.isArray(payload?.docs) ? payload.docs.filter((doc) => doc.status === 'published' && doc.visible !== false) : []
+
+      const sectionHeadingIndexes = { hero: 0, about: 1, services: 2, 'product-catalog': 1, pricing: 2, 'order-process': 3, 'zodiac-rose-mapping': 4, 'featured-print': 1, cta: 5 }
+
+      for (const record of docs) {
+        const sectionKey = String(record.sectionKey || '')
+        if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
+        if (document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"]`)) continue
+
+        const headings = Array.from(document.querySelectorAll('main h1, main h2, main h3'))
+        const index = Object.prototype.hasOwnProperty.call(sectionHeadingIndexes, sectionKey) ? sectionHeadingIndexes[sectionKey] : 1
+        const heading = headings[index]
+        if (heading && record.title) heading.textContent = record.title
+        if (heading && record.subtitle) {
+          const sibling = heading.nextElementSibling
+          if (sibling && ['P','SPAN'].includes(sibling.tagName)) sibling.textContent = record.subtitle
+        }
+        if (record.ctaLabel || record.ctaHref) {
+          const links = Array.from(document.querySelectorAll('main a'))
+          const link = links[Math.min(Math.max(sectionKey === 'cta' ? 0 : index, 0), links.length - 1)]
+          if (link) {
+            if (record.ctaLabel) link.textContent = record.ctaLabel
+            if (record.ctaHref) link.setAttribute('href', record.ctaHref)
+            if (record.ctaExternal) link.setAttribute('target', '_blank')
+          }
+        }
+      }
+
+      const hero = docs.find((record) => record.sectionKey === 'hero')
+      if (hero) {
+        if (!document.querySelector('[data-cms-section="hero"][data-cms-field="title"]') && hero.title) {
+          const heading = document.querySelector('main h1')
+          if (heading) heading.textContent = hero.title
+        }
+        if (!document.querySelector('[data-cms-section="hero"][data-cms-field="subtitle"]') && hero.subtitle) {
+          const mainHeading = document.querySelector('main h1')
+          if (mainHeading) {
+            const next = mainHeading.nextElementSibling
+            if (next && next.tagName === 'P') next.textContent = hero.subtitle
+          }
+        }
+        if (hero.image && typeof hero.image === 'object' && hero.image.url) {
+          const image = document.querySelector('main [data-cms-section="hero"] [data-cms-field="image"]') || document.querySelector('main img')
+          if (image) {
+            image.setAttribute('src', hero.image.url)
+            if (hero.imageAltOverride) image.setAttribute('alt', hero.imageAltOverride)
+          }
+        }
+        if (hero.ctaLabel || hero.ctaHref) {
+          const actions = document.querySelector('[data-cms-section="hero"] [data-cms-field="cta-href"]')
+          if (actions && hero.ctaHref) {
+            actions.setAttribute('href', hero.ctaHref)
+            if (hero.ctaExternal) actions.setAttribute('target', '_blank')
+          }
+        }
+      }
+
+      const faq = docs.find((record) => record.sectionKey === 'faq')
+      if (faq?.items?.length) {
+        const container = document.querySelector('[data-cms-section="faq"] [data-cms-repeatable="faq"]')
+        if (container) {
+          container.replaceChildren(...faq.items
+            .slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
+            .filter((item) => item.label || item.text)
+            .map((item) => {
+              const details = document.createElement('details')
+              const summary = document.createElement('summary')
+              summary.textContent = item.label || ''
+              const paragraph = document.createElement('p')
+              paragraph.textContent = item.text || ''
+              details.append(summary, paragraph)
+              return details
+            }))
+        }
+      }
+
+      const gallery = docs.find((record) => record.sectionKey === 'gallery')
+      if (gallery?.items?.length) {
+        const container = document.querySelector('[data-cms-section="gallery"] [data-cms-repeatable="gallery"]')
+        if (container) {
+          container.replaceChildren(...gallery.items.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).filter((item) => item.label || item.text).map((item) => {
+            const figure = document.createElement('figure')
+            if (item.image?.url) { const img = document.createElement('img'); img.src = item.image.url; img.alt = item.imageAltOverride || item.label || 'CMS gallery image'; img.loading = 'lazy'; figure.append(img) }
+            const caption = document.createElement('figcaption')
+            caption.textContent = item.label || item.text || ''
+            figure.append(caption)
+            return figure
+          }))
+        }
+      }
+
+      const navigation = docs.find((record) => record.sectionKey === 'navigation')
+      if (navigation?.items?.length) {
+        const container = document.querySelector('[data-cms-section="navigation"] [data-cms-repeatable="navigation"]')
+        if (container) {
+          container.replaceChildren(...navigation.items.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).filter((item) => item.label || item.text).map((item) => {
+            const link = document.createElement('a')
+            link.textContent = item.linkLabel || item.label || 'Link'
+            link.setAttribute('href', item.linkHref || item.text || '#')
+            return link
+          }))
+        }
+      }
+
+      const attractions = docs.find((record) => record.sectionKey === 'attractions')
+      if (attractions?.items?.length) {
+        const container = document.querySelector('[data-cms-section="attractions"] [data-cms-repeatable="attractions"]')
+        if (container) container.replaceChildren(...attractions.items.slice().sort((a,b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => { const article=document.createElement('article'); const heading=document.createElement('h3'); const paragraph=document.createElement('p'); heading.textContent=item.label||''; paragraph.textContent=item.text||''; article.append(heading,paragraph); if(item.image?.url){const img=document.createElement('img');img.src=item.image.url;img.alt=item.imageAltOverride||item.label||'Destination image';article.prepend(img)} return article }))
+      }
+
+      const experiences = docs.find((record) => record.sectionKey === 'experiences')
+      if (experiences?.items?.length) {
+        const container = document.querySelector('[data-cms-section="experiences"] [data-cms-repeatable="experiences"]')
+        if (container) container.replaceChildren(...experiences.items.slice().sort((a,b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => { const article=document.createElement('article'); const heading=document.createElement('h3'); const paragraph=document.createElement('p'); heading.textContent=item.label||''; paragraph.textContent=item.text||''; article.append(heading,paragraph); if(item.image?.url){const img=document.createElement('img');img.src=item.image.url;img.alt=item.imageAltOverride||item.label||'Experience image';article.prepend(img)} return article }))
+      }
+
+      const itinerary = docs.find((record) => record.sectionKey === 'itinerary')
+      if (itinerary?.items?.length) {
+        const container = document.querySelector('[data-cms-section="itinerary"] [data-cms-repeatable="itinerary"]')
+        if (container) container.replaceChildren(...itinerary.items.slice().sort((a,b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => { const li=document.createElement('li'); li.textContent=item.text||item.label||''; return li }))
+      }
+
+      const related = docs.find((record) => record.sectionKey === 'related-destinations')
+      if (related?.items?.length) {
+        const container = document.querySelector('[data-cms-section="related-destinations"] [data-cms-repeatable="related-destinations"]')
+        if (container) container.replaceChildren(...related.items.slice().sort((a,b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => { const link=document.createElement('a'); link.textContent=item.label||item.text||'Nearby destination'; link.setAttribute('href',item.linkHref||item.text||'#'); if(item.image?.url){const img=document.createElement('img');img.src=item.image.url;img.alt=item.imageAltOverride||item.label||'Destination';link.prepend(img)} return link }))
+      }
+
+      const cards = docs.find((record) => record.sectionKey === 'content-cards')
+      if (cards?.items?.length) {
+        const container = document.querySelector('[data-cms-section="content-cards"] [data-cms-repeatable="content-cards"]')
+        if (container) {
+          container.replaceChildren(...cards.items
+            .slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
+            .filter((item) => item.label || item.text)
+            .map((item) => {
+              const article = document.createElement('article')
+              const heading = document.createElement('h3')
+              heading.textContent = item.label || ''
+              const paragraph = document.createElement('p')
+              paragraph.textContent = item.text || ''
+              article.append(heading, paragraph)
+              return article
+            }))
+        }
+      }
+
+      const orderProcess = docs.find((record) => record.sectionKey === 'order-process')
+      if (orderProcess?.items?.length) {
+        const container = document.querySelector('[data-cms-section="order-process"]')
+        if (container) {
+          container.replaceChildren(...orderProcess.items.slice().sort((a,b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => {
+            const article = document.createElement('article')
+            const heading = document.createElement('h2')
+            const paragraph = document.createElement('p')
+            heading.textContent = item.label || ''
+            paragraph.textContent = item.text || ''
+            article.append(heading, paragraph)
+            return article
+          }))
+        }
+      }
+
+      const services = docs.find((record) => record.sectionKey === 'services')
+      if (services?.items?.length) {
+        const container = document.querySelector('[data-cms-section="services"] [data-cms-repeatable="services"]') || document.querySelector('[data-cms-section="services"]')
+        if (container) {
+          container.replaceChildren(...services.items.slice().sort((a,b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => {
+            const article = document.createElement('article')
+            const heading = document.createElement('h2')
+            const paragraph = document.createElement('p')
+            heading.textContent = item.label || ''
+            paragraph.textContent = item.text || ''
+            article.append(heading, paragraph)
+            return article
+          }))
+        }
+      }
+    }
+
+    apply()
+    return () => { cancelled = true }
+  }, [])
+
+  return null
+}

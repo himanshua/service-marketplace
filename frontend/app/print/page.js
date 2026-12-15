@@ -1,6 +1,7 @@
 import PrintStoreClient from "./PrintStoreClient";
 import { products } from "./printData";
 import { getCmsPublicImage } from "../../lib/cmsMedia";
+import { fetchWebsiteSection, getWebsiteContentImage } from "../../lib/websiteContent";
 
 const siteUrl = "https://aheadterra.com";
 const pageTitle = "Terra Print Studio Lucknow | Custom Photo Prints, Posters & Vehicle Banners";
@@ -81,6 +82,24 @@ export default async function PrintPage() {
     fallbackSrc: "/images/Ganesha1.JPG",
   });
 
+  const [hero, featuredPrint, productCatalog, pricing, orderProcess, zodiacRoseMapping] = await Promise.all([
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "hero" }),
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "featured-print" }),
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "product-catalog" }),
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "pricing" }),
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "order-process" }),
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "zodiac-rose-mapping" }),
+  ]);
+
+  const websiteContent = {
+    hero,
+    featuredPrint,
+    productCatalog,
+    pricing,
+    orderProcess,
+    zodiacRoseMapping,
+  };
+
   const catalogJsonLd = {
     "@context": "https://schema.org",
     "@type": "Store",
@@ -112,7 +131,7 @@ export default async function PrintPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }}
       />
-      <PrintStoreClient ganeshaCmsImageUrl={ganeshaCmsImageUrl} />
+      <PrintStoreClient ganeshaCmsImageUrl={ganeshaCmsImageUrl} websiteContent={websiteContent} />
     </>
   );
 }

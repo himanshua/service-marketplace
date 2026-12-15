@@ -293,10 +293,12 @@ export default async function WebDevelopmentPage() {
 
   return (
     <main className="at-landing-shell">
-      <section className="at-landing-banner">
+      <section data-cms-section="hero" className="at-landing-banner">
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
-        <h1 className="at-landing-banner-title">AheadTerra Web Development Services</h1>
-        <p className="at-landing-banner-text">
+        <h1 data-cms-field="title" className="at-landing-banner-title">
+          AheadTerra Web Development Services
+        </h1>
+        <p data-cms-field="subtitle" className="at-landing-banner-text">
           MERN and Next.js development for dashboards, portals, marketplaces, and long-term growth.
         </p>
         <div className="at-landing-banner-actions">

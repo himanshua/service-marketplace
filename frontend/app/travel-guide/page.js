@@ -86,11 +86,11 @@ export const metadata = {
 
 export default function TravelGuidePage() {
   return (
-    <main className="profile-main home-main">
+    <main data-cms-section="hero" className="profile-main home-main">
       <div className="home-container" style={{ flexDirection: "column", padding: 0 }}>
         <HomeRow id="travel-guide-hero" imgSrc="/images/bmw5.jpeg" imgAlt="Travel support and itinerary planning in Lucknow" imgStyle={{ objectFit: "cover" }} leftColWidth={320}>
-          <h1 style={{ marginBottom: 8 }}>Complete Travel Guide from Any Place</h1>
-          <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
+          <h1 data-cms-field="title" style={{ marginBottom: 8 }}>Complete Travel Guide from Any Place</h1>
+          <p data-cms-field="subtitle" style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
             I am <strong>Himanshu Tiwari</strong>. I help Indian and international visitors plan practical and comfortable
             trips across Lucknow, Kanpur, Ayodhya, Varanasi, Agra, Nainital, and Kathmandu including Taj Mahal visits.
             You can ask city-wise guidance from any origin city and get custom support by email and WhatsApp.

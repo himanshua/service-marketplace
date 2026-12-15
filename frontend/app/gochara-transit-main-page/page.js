@@ -165,7 +165,7 @@ export default function GocharaTransitMainPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <section style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
+      <section data-cms-section="hero" style={{ border: "1px solid #dbe4f0", borderRadius: 12, overflow: "hidden", background: "#ffffff" }}>
         <HomeRow
           leftColWidth={240}
           minHeight={170}
@@ -174,8 +174,8 @@ export default function GocharaTransitMainPage() {
           imgStyle={{ height: 145, maxHeight: 145, objectFit: "contain" }}
           leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>Gochara Transit</strong>}
         >
-          <h1 style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>Gochara Transit Main Page</h1>
-          <p style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.65 }}>
+          <h1 data-cms-field="title" style={{ margin: "0 0 8px", color: "#111827", fontSize: 30, lineHeight: 1.2 }}>Gochara Transit Main Page</h1>
+          <p data-cms-field="subtitle" style={{ margin: 0, color: "#334155", fontSize: 15, lineHeight: 1.65 }}>
             Gochara means the movement of graha through rashi and bhava over time. In practical Jyotisha reading, transit results become strongest when they align with dasha timing and natal chart promise.
           </p>
         </HomeRow>
