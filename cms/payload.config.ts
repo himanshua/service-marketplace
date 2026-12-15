@@ -129,13 +129,7 @@ export default buildConfig({
       collections: {
         'public-media': {
           prefix: 'aheadterra/media/public',
-          disablePayloadAccessControl: true,
-          generateFileURL: ({ filename, prefix }: any) => {
-            const publicUrl = process.env.R2_PUBLIC_URL
-            if (!publicUrl) return undefined
-            const key = prefix ? `${prefix}/${filename}` : filename
-            return `${publicUrl.replace(/\/$/, '')}/${key}`
-          },
+          disablePayloadAccessControl: false,
         },
         'private-media': {
           prefix: 'aheadterra/media/private',

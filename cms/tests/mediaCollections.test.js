@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { PublicMedia } from '../collections/PublicMedia.ts'
 import { PrivateMedia } from '../collections/PrivateMedia.ts'
 import { MediaUploadReceipts } from '../collections/MediaUploadReceipts.ts'
+import { s3Storage } from '@payloadcms/storage-s3'
 
 test('storage-s3 is pinned exactly to Payload 3.96.0', () => {
   const packageJson = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'))
@@ -112,4 +113,36 @@ test('hidden receipt collection and media lifecycle hooks are registered', () =>
     assert.ok(collection.hooks.afterOperation?.length)
     assert.ok(collection.hooks.afterError?.length)
   }
+})
+
+test('public-media registers the S3 static handler with server-mediated uploads', () => {
+  const configText = fs.readFileSync(path.resolve('payload.config.ts'), 'utf8')
+  assert.match(configText, /'public-media':\s*\{\s*prefix:\s*'aheadterra\/media\/public',\s*disablePayloadAccessControl:\s*false\s*,?\s*\}/)
+  assert.doesNotMatch(configText, /generateFileURL|R2_PUBLIC_URL/)
+
+  const incomingConfig = {
+    admin: {},
+    collections: [PublicMedia],
+    endpoints: [],
+  }
+  const pluginConfig = s3Storage({
+    enabled: true,
+    bucket: 'aheadterra-media-test',
+    clientUploads: false,
+    useCompositePrefixes: true,
+    config: { region: 'auto' },
+    collections: {
+      'public-media': {
+        prefix: 'aheadterra/media/public',
+        disablePayloadAccessControl: false,
+      },
+    },
+  })(incomingConfig)
+
+  const publicMedia = pluginConfig.collections.find((collection) => collection.slug === 'public-media')
+  assert.ok(publicMedia.upload.handlers?.length)
+  assert.equal(publicMedia.upload.disableLocalStorage, true)
+  assert.equal(PublicMedia.access.read({}, {}), true)
+  assert.equal(PrivateMedia.access.read({ req: { user: { role: 'usernormal', id: '1' } } }, {}), false)
+  assert.equal(configText.includes("signedDownloads: { expiresIn: 300 }"), true)
 })
