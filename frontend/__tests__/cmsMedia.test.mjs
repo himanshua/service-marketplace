@@ -1,0 +1,97 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const helperSource = await readFile(new URL('../lib/cmsMedia.js', import.meta.url), 'utf8')
+const {
+  buildPublicMediaQuery,
+  fetchCmsPublicMedia,
+  getCmsPublicImage,
+  isAllowedCmsImageMimeType,
+  isSafePayloadPublicMediaUrl,
+  resolveCmsPublicImage,
+  normalizeLocalFallbackSrc,
+} = await import(`data:text/javascript;base64,${Buffer.from(helperSource).toString('base64')}`)
+
+const validDocument = {
+  filename: 'Ganesha.png',
+  mimeType: 'image/png',
+  url: 'https://cms.aheadterra.com/api/public-media/file/Ganesha.png',
+  siteKey: 'aheadterra',
+}
+
+test('accepts supported Payload public file URLs', () => {
+  assert.equal(isSafePayloadPublicMediaUrl(validDocument.url), true)
+  assert.equal(isSafePayloadPublicMediaUrl('/api/public-media/file/travel/Ganesha.png'), true)
+})
+
+test('rejects private external traversal and manipulated URLs', () => {
+  assert.equal(isSafePayloadPublicMediaUrl('https://evil.example/file.png'), false)
+  assert.equal(isSafePayloadPublicMediaUrl('https://cms.aheadterra.com/api/public-media/file/aheadterra/media/private/test.png'), false)
+  assert.equal(isSafePayloadPublicMediaUrl('https://cms.aheadterra.com/api/public-media/file/../test.png'), false)
+  assert.equal(isSafePayloadPublicMediaUrl('https://cms.aheadterra.com/api/public-media/file/travel%2F..%2Ftest.png'), false)
+  assert.equal(isSafePayloadPublicMediaUrl('https://cms.aheadterra.com/api/public-media/file/test.png?prefix=aheadterra/media/private'), false)
+})
+
+test('accepts only supported image MIME types', () => {
+  assert.equal(isAllowedCmsImageMimeType('image/jpeg'), true)
+  assert.equal(isAllowedCmsImageMimeType('image/png'), true)
+  assert.equal(isAllowedCmsImageMimeType('image/webp'), true)
+  assert.equal(isAllowedCmsImageMimeType('image/avif'), true)
+  assert.equal(isAllowedCmsImageMimeType('image/svg+xml'), false)
+  assert.equal(isAllowedCmsImageMimeType('application/pdf'), false)
+})
+
+test('builds Payload siteKey filtering and pagination query', () => {
+  const query = buildPublicMediaQuery({ siteKey: 'aheadterra', page: 3, limit: 50 })
+  assert.match(query, /page=3/)
+  assert.match(query, /limit=50/)
+  assert.match(query, /pagination=true/)
+  assert.match(query, /where%5BsiteKey%5D%5Bequals%5D=aheadterra/)
+})
+
+test('paginates through all public-media pages', async () => {
+  const calls = []
+  const fetchImpl = async (url) => {
+    calls.push(url)
+    if (url.includes('page=1')) {
+      return { ok: true, json: async () => ({ docs: [validDocument], hasNextPage: true, nextPage: 2 }) }
+    }
+    return { ok: true, json: async () => ({ docs: [{ ...validDocument, filename: 'Second.png', url: 'https://cms.aheadterra.com/api/public-media/file/Second.png' }], hasNextPage: false, nextPage: null }) }
+  }
+
+  const documents = await fetchCmsPublicMedia({ siteKey: 'aheadterra', fetchImpl })
+  assert.equal(documents.length, 2)
+  assert.equal(calls.length, 2)
+})
+
+test('uses fallback for missing invalid unavailable media', async () => {
+  assert.equal(resolveCmsPublicImage({ documents: [], fallbackSrc: '/images/fallback.jpg' }), '/images/fallback.jpg')
+  assert.equal(resolveCmsPublicImage({ documents: [{ ...validDocument, mimeType: 'image/svg+xml' }], fallbackSrc: '/images/fallback.jpg' }), '/images/fallback.jpg')
+
+  const unavailable = await getCmsPublicImage({ fallbackSrc: '/images/fallback.jpg', fetchImpl: async () => ({ ok: false }) })
+  assert.equal(unavailable, '/images/fallback.jpg')
+})
+
+test('handles malformed CMS responses and network failures', async () => {
+  const malformed = await fetchCmsPublicMedia({ fetchImpl: async () => ({ ok: true, json: async () => ({ docs: null }) }) })
+  assert.deepEqual(malformed, [])
+
+  const networkFailure = await fetchCmsPublicMedia({ fetchImpl: async () => { throw new Error('network unavailable') } })
+  assert.deepEqual(networkFailure, [])
+})
+
+test('rejects browser CMS execution and normalizes local fallbacks', async () => {
+  const originalWindow = globalThis.window
+  globalThis.window = {}
+  try {
+    await assert.rejects(() => fetchCmsPublicMedia({}), /server/)
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window
+    else globalThis.window = originalWindow
+  }
+
+  assert.equal(normalizeLocalFallbackSrc('/images/fallback.jpg'), '/images/fallback.jpg')
+  assert.equal(normalizeLocalFallbackSrc('https://evil.example/fallback.jpg'), null)
+  assert.equal(normalizeLocalFallbackSrc('/images/../fallback.jpg'), null)
+})
