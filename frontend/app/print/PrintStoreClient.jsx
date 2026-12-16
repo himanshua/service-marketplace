@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
-import { getWebsiteContentImage } from "../../lib/websiteContent";
+import { getWebsiteContentImage, resolveCmsPrintCatalog } from "../../lib/websiteContent";
 import { paperTypes, products, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes, zodiacRoseMap } from "./printData";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -297,6 +297,21 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
     ? getWebsiteContentImage(featuredContent, "")
     : "";
 
+  const printCatalogProducts = resolveCmsPrintCatalog(products, catalogContent);
+  const heroChips = heroContent?.items?.length
+    ? [...heroContent.items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => item.label).filter(Boolean)
+    : ["Photo frames", "Vehicle windshield banners", "Devotional prints", "Floral collections"];
+  const orderSteps = orderProcessContent?.items?.length
+    ? [...orderProcessContent.items].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item) => item.text || item.label).filter(Boolean)
+    : [
+        "Choose digital download or print copy, then select a catalog print or upload your image.",
+        isDigitalMode ? "Provide name, phone, and email for digital delivery." : "Provide delivery country/region, city, postal code, phone number, and preferred shipping method.",
+        "We confirm artwork, final size, print price, and shipping or pickup charges before production.",
+        "After payment by PayPal/Razorpay or WhatsApp confirmation, printing starts.",
+        "Standard shipping is charged extra as per address, package size, and courier rate; local pickup can be arranged where available.",
+        "Dispatch details and tracking are shared after packing. Custom prints are made to order.",
+      ];
+
   return (
     <main className="print-store-page">
       <section className="hero">
@@ -315,10 +330,7 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
             {heroContent?.subtitle || "Browse ready-made catalog designs or upload your own image. Choose frame / no frame, photo paper or PP vinyl, and order custom wall prints, gift posters, or car and truck windshield banners for pickup or delivery."}
           </p>
           <div className="hero-chips">
-            <span>Photo frames</span>
-            <span>Vehicle windshield banners</span>
-            <span>Devotional prints</span>
-            <span>Floral collections</span>
+            {heroChips.map((chip) => <span key={chip}>{chip}</span>)}
           </div>
           <div className="hero-actions">
             <a href={heroContent?.ctaHref || "#catalog"} target={heroContent?.ctaExternal ? "_blank" : undefined} rel={heroContent?.ctaExternal ? "noreferrer" : undefined}>{heroContent?.ctaLabel || "Browse catalog"}</a>
@@ -355,7 +367,7 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
           <p>{catalogContent?.subtitle || "Browse the starter catalog before customizing size, frame, and paper."}</p>
         </div>
         <div className="catalog-grid">
-          {products.map((product) => (
+          {printCatalogProducts.map((product) => (
             <article key={product.slug} className="catalog-card">
               <div>
                 <div
@@ -363,7 +375,7 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
                   role="img"
                   aria-label={product.imageAlt}
                   style={{
-                    backgroundImage: `url(${product.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl ? ganeshaCmsImageUrl : product.image})`,
+                    backgroundImage: `url(${product.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl ? ganeshaCmsImageUrl : product.cmsImageUrl || product.image})`,
                   }}
                 >
                   <div className="catalog-watermark" aria-hidden="true">
@@ -371,10 +383,10 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
                   </div>
                 </div>
                 <p>{product.theme}</p>
-                <h3>{product.name}</h3>
-                <span>{product.description}</span>
+                <h3>{product.cmsName || product.name}</h3>
+                <span>{product.cmsDescription || product.description}</span>
                 <div className="catalog-card-actions">
-                  <Link href={`/print/${product.slug}`} className="catalog-preview-link" aria-label={`Open ${product.name} preview`}>
+                  <Link href={product.cmsPreviewHref || `/print/${product.slug}`} className="catalog-preview-link" aria-label={`Open ${product.cmsName || product.name} preview`}>
                     View protected preview
                   </Link>
                   {product.amazonUrl ? (
@@ -588,13 +600,9 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
             <div className="order-guide">
               <strong>{orderProcessContent?.title || "How print orders work"}</strong>
               <ol>
-                {orderProcessContent?.subtitle ? <li>{orderProcessContent.subtitle}</li> : null}
-                <li>Choose digital download or print copy, then select a catalog print or upload your image.</li>
-                <li>{isDigitalMode ? "Provide name, phone, and email for digital delivery." : "Provide delivery country/region, city, postal code, phone number, and preferred shipping method."}</li>
-                <li>We confirm artwork, final size, print price, and shipping or pickup charges before production.</li>
-                <li>After payment by PayPal/Razorpay or WhatsApp confirmation, printing starts.</li>
-                <li>Standard shipping is charged extra as per address, package size, and courier rate; local pickup can be arranged where available.</li>
-                <li>Dispatch details and tracking are shared after packing. Custom prints are made to order.</li>
+                {orderSteps.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
               </ol>
             </div>
 

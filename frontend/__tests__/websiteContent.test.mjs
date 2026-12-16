@@ -82,3 +82,13 @@ test('uses one implemented website-content API contract', () => {
   assert.match(routeSource, /CMS_API = 'https:\/\/cms\.aheadterra\.com\/api\/website-content'/)
   assert.doesNotMatch(routeSource, /website-client/)
 })
+
+test('draft records are excluded by published-only public fetch', async () => {
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ docs: [
+    { siteKey: 'print', pageKey: 'print-store', sectionKey: 'hero', status: 'draft', title: 'Draft title' },
+    { siteKey: 'print', pageKey: 'print-store', sectionKey: 'hero', status: 'published', title: 'Published title' },
+  ] }) })
+  const records = await fetchWebsiteContent({ siteKey: 'print', pageKey: 'print-store', sectionKey: 'hero', fetchImpl })
+  assert.equal(records.length, 1)
+  assert.equal(records[0].title, 'Published title')
+})

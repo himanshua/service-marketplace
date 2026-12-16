@@ -73,3 +73,29 @@ export function getWebsiteContentImage(entry, fallbackSrc = '') {
     return fallbackSrc
   }
 }
+
+export function resolveCmsPrintCatalog(products, catalogEntry) {
+  if (!Array.isArray(products)) return []
+  const items = Array.isArray(catalogEntry?.items) ? catalogEntry.items : []
+
+  const byLink = new Map()
+  const byLabel = new Map()
+  for (const item of items) {
+    if (typeof item?.linkHref === 'string' && item.linkHref.trim()) byLink.set(item.linkHref.trim(), item)
+    if (typeof item?.label === 'string' && item.label.trim()) byLabel.set(item.label.trim().toLowerCase(), item)
+  }
+
+  return products.map((product) => {
+    const expectedLink = `/print/${product.slug}`
+    const cmsItem = byLink.get(expectedLink) || byLabel.get(String(product.name || '').trim().toLowerCase())
+    return {
+      ...product,
+      cmsName: typeof cmsItem?.label === 'string' && cmsItem.label.trim() ? cmsItem.label : product.name,
+      cmsDescription: typeof cmsItem?.text === 'string' && cmsItem.text.trim() ? cmsItem.text : product.description,
+      cmsPreviewHref: typeof cmsItem?.linkHref === 'string' && cmsItem.linkHref.trim() ? cmsItem.linkHref : expectedLink,
+      cmsImageUrl: cmsItem?.image
+        ? getWebsiteContentImage({ image: cmsItem.image }, product.image)
+        : product.image,
+    }
+  })
+}
