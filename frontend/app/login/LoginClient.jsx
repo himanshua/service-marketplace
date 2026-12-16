@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import "./login.css";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/";
+const API = (process.env.NEXT_PUBLIC_API_URL || "https://service-marketplace-backend.onrender.com").replace(/\/+$/, "");
 
 export default function LoginClient() {
   const router = useRouter();

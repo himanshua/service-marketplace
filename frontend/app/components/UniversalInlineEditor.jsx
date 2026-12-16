@@ -21,6 +21,8 @@ export default function UniversalInlineEditor() {
   const [revisions, setRevisions] = useState([])
   const [uploading, setUploading] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
 
   const token = () => typeof window !== "undefined" ? window.localStorage.getItem("token") || "" : ""
@@ -200,6 +202,30 @@ export default function UniversalInlineEditor() {
     }
   }
 
+  const closeEditor = () => {
+    if (dirty && !window.confirm("Discard unsaved changes and close the editor?")) return
+    setPreviewOpen(false)
+    setEditing(false)
+  }
+
+  const openDraftPreview = () => {
+    setPreviewOpen(true)
+  }
+
+  useEffect(() => {
+    if (!previewOpen || !previewIframeRef.current || !activeRecord) return
+
+    const sendDraftPreview = () => {
+      previewIframeRef.current?.contentWindow?.postMessage({
+        type: "aheadterra-cms-preview",
+        record: { ...activeRecord, status: "draft" },
+      }, window.location.origin)
+    }
+
+    const timers = [100, 400, 900, 1500].map((delay) => window.setTimeout(sendDraftPreview, delay))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [previewOpen, activeRecord])
+
   const restoreRevision = async (revision) => {
     if (!activeRecord?.id) return
     const restored = { ...clone(revision.snapshot), id: activeRecord.id, status: "draft", contentVersion: activeRecord.contentVersion }
@@ -230,9 +256,10 @@ export default function UniversalInlineEditor() {
           <div className="universal-cms-head">
             <div><strong>Edit {identity?.siteKey || "AheadTerra"}</strong><span>{identity?.pathname || "/"} · {identity?.pageKey}</span></div>
             <div className="universal-cms-history">
+              <button type="button" className="universal-cms-preview-button" onClick={openDraftPreview}>Preview</button>
               <button type="button" onClick={undo} disabled={historyIndex <= 0}>Undo</button>
               <button type="button" onClick={redo} disabled={historyIndex >= history.length - 1}>Redo</button>
-              <button type="button" onClick={() => { if (!dirty || window.confirm("Exit without saving?")) setEditing(false) }}>Exit</button>
+              <button type="button" className="universal-cms-close" onClick={closeEditor} aria-label="Close editor">Close (X)</button>
             </div>
           </div>
 
@@ -309,10 +336,27 @@ export default function UniversalInlineEditor() {
         </aside>
       )}
 
+      {previewOpen ? (
+        <div className="universal-cms-preview-overlay" role="dialog" aria-modal="true" aria-label="Draft preview">
+          <div className="universal-cms-preview-shell">
+            <div className="universal-cms-preview-head">
+              <div><strong>Draft Preview</strong><span>Unsaved changes only; nothing is published</span></div>
+              <button type="button" onClick={() => setPreviewOpen(false)} aria-label="Close preview">Close Preview (X)</button>
+            </div>
+            <iframe
+              ref={previewIframeRef}
+              title="AheadTerra draft preview"
+              src={identity?.pathname || "/"}
+              onLoad={() => previewIframeRef.current?.contentWindow?.postMessage({ type: "aheadterra-cms-preview", record: { ...activeRecord, status: "draft" } }, window.location.origin)}
+            />
+          </div>
+        </div>
+      ) : null}
+
       <style jsx global>{`
         .universal-cms-edit{position:fixed;right:16px;bottom:16px;z-index:10050;border:0;border-radius:999px;background:#0f172a;color:white;padding:12px 18px;font-weight:800;box-shadow:0 10px 30px rgba(15,23,42,.25);cursor:pointer}
         .universal-cms-panel{position:fixed;right:12px;top:12px;bottom:12px;z-index:10050;width:min(560px,calc(100vw - 24px));overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:16px}
-        .universal-cms-panel input,.universal-cms-panel textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;margin-top:5px}.universal-cms-panel label{display:block;font-weight:700;margin:10px 0}.universal-cms-head,.universal-cms-actions,.universal-cms-preview-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}.universal-cms-head span{display:block;color:#64748b;font-size:12px}.universal-cms-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-cms-panel button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;cursor:pointer}.universal-cms-tabs button.active{background:#0f172a;color:white}.universal-cms-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.universal-cms-check{display:flex!important;align-items:center;gap:8px}.universal-cms-check input{width:auto;margin:0}.universal-cms-success{background:#dcfce7;color:#166534;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-error{background:#fee2e2;color:#991b1b;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:220px;overflow-y:auto}.universal-cms-media-grid button{padding:5px;min-width:0}.universal-cms-media-grid button.selected{border:3px solid #2563eb}.universal-cms-media-grid img{width:100%;height:70px;object-fit:cover;border-radius:5px}.universal-cms-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.universal-cms-item{display:grid;grid-template-columns:minmax(90px,.7fr) 1fr auto auto auto auto;gap:5px;margin:8px 0}.universal-cms-preview{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0}.universal-cms-preview .preview-mobile{max-width:375px}.universal-cms-preview .preview-tablet{max-width:768px}.universal-cms-preview .preview-desktop{max-width:100%}.universal-cms-preview img{max-width:100%;max-height:180px;object-fit:contain}.universal-cms-preview-tools button{margin-left:4px}.universal-cms-revisions{display:flex;flex-direction:column;gap:6px;margin:12px 0}.universal-cms-actions{position:sticky;bottom:-16px;background:white;padding:12px 0 4px}.universal-cms-actions button.publish{background:#16a34a;color:white;border-color:#16a34a}@media(max-width:700px){.universal-cms-grid{grid-template-columns:1fr}.universal-cms-media-grid{grid-template-columns:repeat(2,1fr)}.universal-cms-item{grid-template-columns:1fr 1fr}}
+        .universal-cms-panel input,.universal-cms-panel textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;margin-top:5px}.universal-cms-panel label{display:block;font-weight:700;margin:10px 0}.universal-cms-head,.universal-cms-actions,.universal-cms-preview-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}.universal-cms-head span{display:block;color:#64748b;font-size:12px}.universal-cms-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-cms-panel button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;cursor:pointer}.universal-cms-tabs button.active{background:#0f172a;color:white}.universal-cms-history{align-items:center}.universal-cms-preview-button{background:#2563eb!important;color:white!important;border-color:#2563eb!important;font-weight:800}.universal-cms-close{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-preview-overlay{position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-preview-shell{width:min(1280px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));background:white;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 90px rgba(0,0,0,.35)}.universal-cms-preview-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #e2e8f0}.universal-cms-preview-head span{display:block;color:#64748b;font-size:12px;margin-top:2px}.universal-cms-preview-shell iframe{border:0;width:100%;flex:1;background:white}@media(max-width:700px){.universal-cms-history{flex-wrap:wrap;justify-content:flex-end}.universal-cms-preview-overlay{padding:8px}.universal-cms-preview-shell{width:calc(100vw - 16px);height:calc(100vh - 16px)}}.universal-cms-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.universal-cms-check{display:flex!important;align-items:center;gap:8px}.universal-cms-check input{width:auto;margin:0}.universal-cms-success{background:#dcfce7;color:#166534;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-error{background:#fee2e2;color:#991b1b;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:220px;overflow-y:auto}.universal-cms-media-grid button{padding:5px;min-width:0}.universal-cms-media-grid button.selected{border:3px solid #2563eb}.universal-cms-media-grid img{width:100%;height:70px;object-fit:cover;border-radius:5px}.universal-cms-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.universal-cms-item{display:grid;grid-template-columns:minmax(90px,.7fr) 1fr auto auto auto auto;gap:5px;margin:8px 0}.universal-cms-preview{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0}.universal-cms-preview .preview-mobile{max-width:375px}.universal-cms-preview .preview-tablet{max-width:768px}.universal-cms-preview .preview-desktop{max-width:100%}.universal-cms-preview img{max-width:100%;max-height:180px;object-fit:contain}.universal-cms-preview-tools button{margin-left:4px}.universal-cms-revisions{display:flex;flex-direction:column;gap:6px;margin:12px 0}.universal-cms-actions{position:sticky;bottom:-16px;background:white;padding:12px 0 4px}.universal-cms-actions button.publish{background:#16a34a;color:white;border-color:#16a34a}@media(max-width:700px){.universal-cms-grid{grid-template-columns:1fr}.universal-cms-media-grid{grid-template-columns:repeat(2,1fr)}.universal-cms-item{grid-template-columns:1fr 1fr}}
       `}</style>
     </>
   )

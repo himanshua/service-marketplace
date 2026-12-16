@@ -24,6 +24,83 @@ export default function CmsPageBindings() {
     const excludedExact = ['/image-preview']
     if (excludedPrefixes.some((prefix) => identity.pathname.startsWith(prefix)) || excludedExact.includes(identity.pathname)) return
 
+    const applyPreviewRecord = (record) => {
+      if (!record || record.status !== 'draft') return
+      if (String(record.siteKey || '') !== identity.siteKey) return
+      if (String(record.pageKey || '') !== identity.pageKey) return
+
+      const sectionKey = String(record.sectionKey || '')
+      if (record.title) {
+        const scopedHeading = sectionKey
+          ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="title"]`)
+          : null
+        const heading = scopedHeading || (sectionKey === 'hero' ? document.querySelector('main h1') : document.querySelector('main h1, main h2, main h3'))
+        if (heading) heading.textContent = record.title
+      }
+      if (record.subtitle) {
+        const scopedSubtitle = sectionKey
+          ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="subtitle"]`)
+          : null
+        const subtitle = scopedSubtitle || (sectionKey === 'hero'
+          ? document.querySelector('main h1')?.nextElementSibling
+          : document.querySelector('main h1, main h2, main h3')?.nextElementSibling)
+        if (subtitle) subtitle.textContent = record.subtitle
+      }
+      if (record.ctaLabel || record.ctaHref) {
+        const scopedLink = sectionKey
+          ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="cta-href"]`)
+          : null
+        const link = scopedLink || document.querySelector('main a')
+        if (link) {
+          if (record.ctaLabel) link.textContent = record.ctaLabel
+          if (record.ctaHref) link.setAttribute('href', record.ctaHref)
+          if (record.ctaExternal) link.setAttribute('target', '_blank')
+        }
+      }
+      const previewImageUrl = typeof record.image === 'object' && record.image?.url
+        ? record.image.url
+        : record.fallbackImageSrc || ''
+      if (previewImageUrl) {
+        const image = sectionKey
+          ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="image"]`)
+            || document.querySelector('main [data-cms-section="hero"] img')
+          : document.querySelector('main img')
+        if (image) {
+          image.setAttribute('src', previewImageUrl)
+          if (record.imageAltOverride) image.setAttribute('alt', record.imageAltOverride)
+        }
+      }
+      if (Array.isArray(record.items) && record.items.length) {
+        const container = sectionKey
+          ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-repeatable="${CSS.escape(sectionKey)}"]`)
+            || document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"]`)
+          : null
+        if (container) {
+          container.replaceChildren(...record.items
+            .slice()
+            .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
+            .map((item) => {
+              const article = document.createElement('article')
+              const heading = document.createElement('h3')
+              const paragraph = document.createElement('p')
+              heading.textContent = item.label || ''
+              paragraph.textContent = item.text || ''
+              article.append(heading, paragraph)
+              return article
+            }))
+        }
+      }
+    }
+
+    const onPreviewMessage = (event) => {
+      const allowedOrigins = ['https://cms.aheadterra.com', 'http://localhost:3001', 'http://localhost:3002', window.location.origin]
+      if (!allowedOrigins.includes(event.origin)) return
+      if (event.data?.type !== 'aheadterra-cms-preview') return
+      applyPreviewRecord(event.data.record)
+    }
+
+    window.addEventListener('message', onPreviewMessage)
+
     const apply = async () => {
       const query = `?where[siteKey][in]=${encodeURIComponent(identity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(identity.pageKey)}&where[visible][equals]=true&limit=100`
       const response = await fetch(`/api/website-content${query}`, { cache: 'no-store' }).catch(() => null)
@@ -211,7 +288,10 @@ export default function CmsPageBindings() {
     }
 
     apply()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      window.removeEventListener('message', onPreviewMessage)
+    }
   }, [])
 
   return null
