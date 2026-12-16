@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
+import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
+import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
+import { products as printProducts } from "../print/printData"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -22,6 +25,7 @@ export default function UniversalInlineEditor() {
   const [uploading, setUploading] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [itemMediaPickerIndex, setItemMediaPickerIndex] = useState(null)
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
 
@@ -37,14 +41,37 @@ export default function UniversalInlineEditor() {
 
     const check = async () => {
       const currentToken = token()
-      if (!currentToken) return
+      if (!currentToken) {
+        console.info("[AheadTerra CMS] session check", { tokenPresent: false, status: 401, reason: "missing_bearer" })
+        setAuthorized(false)
+        return
+      }
       const response = await fetch("/api/website-content/session", { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null)
       if (response?.ok) {
         const payload = await response.json().catch(() => null)
-        setAuthorized(payload?.ok === true)
+        console.info("[AheadTerra CMS] session check", { tokenPresent: true, status: response.status, authenticated: payload?.authenticated === true, role: payload?.role || null })
+        setAuthorized(payload?.authenticated === true && payload?.role === "useradmin")
+      } else {
+        const payload = await response?.json().catch(() => null)
+        console.info("[AheadTerra CMS] session check", { tokenPresent: true, status: response?.status || 0, authenticated: false, reason: payload?.reason || "request_failed" })
+        setAuthorized(false)
       }
     }
+
     check()
+    const onStorage = (event) => {
+      if (event.key === "token") check()
+    }
+    const onFocus = () => check()
+    const onAuthChanged = () => check()
+    window.addEventListener("storage", onStorage)
+    window.addEventListener("focus", onFocus)
+    window.addEventListener("aheadterra:auth-changed", onAuthChanged)
+    return () => {
+      window.removeEventListener("storage", onStorage)
+      window.removeEventListener("focus", onFocus)
+      window.removeEventListener("aheadterra:auth-changed", onAuthChanged)
+    }
   }, [])
 
   useEffect(() => {
@@ -103,7 +130,7 @@ export default function UniversalInlineEditor() {
 
     const [contentResponse, mediaResponse] = await Promise.all([
       fetch(`/api/website-content${query}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
-      fetch("/api/website-content/media", { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
+      fetch(`/api/website-content/media?_=${encodeURIComponent(Date.now())}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
     ])
 
     const next = {}
@@ -142,6 +169,7 @@ export default function UniversalInlineEditor() {
     if (!activeRecord) return
     setMessage(""); setError("")
     const body = clone(activeRecord)
+    body.items = serializeRepeatableItemImages(body.items)
     body.status = status
     if (status === "published") body.publishedAt = new Date().toISOString()
 
@@ -154,13 +182,13 @@ export default function UniversalInlineEditor() {
 
     if (!response?.ok) {
       const payload = await response?.json().catch(() => null)
-      setError(payload?.error || "Unable to save.")
+      setError(normalizeEditorError(payload, "Unable to save."))
       return
     }
 
     const payload = await response.json().catch(() => null)
     const saved = payload?.doc || payload
-    const savedRecord = { ...body, ...saved }
+    const savedRecord = { ...body, ...saved, items: mergeSavedRepeatableItems(saved?.items, body.items) }
     const nextRecords = { ...records, [activeKey]: savedRecord }
     setRecords(nextRecords)
     initialSnapshot.current = JSON.stringify(nextRecords)
@@ -178,25 +206,76 @@ export default function UniversalInlineEditor() {
     setMessage(status === "draft" ? "Draft saved." : "Published successfully.")
   }
 
+  const uploadItemMedia = async (event, itemIndex) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const sizeError = validatePublicMediaImageSize(file)
+    if (sizeError) { setError(normalizeEditorError(sizeError, "Upload failed.")); event.target.value = ""; return }
+    setUploading(true); setError("")
+    const altText = buildMediaAltText({ itemLabel: activeRecord.items?.[itemIndex]?.label, filename: file.name })
+    const upload = await uploadPublicMedia({ file, altText, siteKey: identity?.siteKey || "aheadterra", token: token() })
+    setUploading(false)
+    if (!upload.ok) {
+      setError(normalizeEditorError(upload.error, "Upload failed."))
+      return
+    }
+    const doc = upload.doc
+    if (doc?.id) {
+      const cacheKey = `${doc.updatedAt || doc.id}-${Date.now()}`
+      const uploadedMedia = {
+        ...doc,
+        url: addMediaCacheBust(doc.url, cacheKey),
+        thumbnailURL: addMediaCacheBust(doc.thumbnailURL, cacheKey),
+        sizes: Object.fromEntries(Object.entries(doc.sizes || {}).map(([name, size]) => [name, { ...size, url: addMediaCacheBust(size?.url, cacheKey) }])),
+      }
+      setMedia((current) => [uploadedMedia, ...current.filter((item) => String(item.id) !== String(doc.id))])
+      fetch(`/api/website-content/media?_=${encodeURIComponent(Date.now())}`, { headers: { Authorization: `Bearer ${token()}` }, cache: "no-store" })
+        .then((response) => response.ok ? response.json() : null)
+        .then((payload) => {
+          const refreshed = Array.isArray(payload?.docs) ? payload.docs : null
+          if (refreshed) setMedia([uploadedMedia, ...refreshed.filter((item) => String(item.id) !== String(doc.id))])
+        })
+        .catch(() => null)
+      const items = [...(activeRecord.items || [])]
+      items[itemIndex] = { ...items[itemIndex], image: doc.id }
+      updateActive({ items })
+      setItemMediaPickerIndex(null)
+      setMessage("Item image uploaded and selected.")
+    }
+  }
+
+  const removeItemImage = (itemIndex) => {
+    if (!window.confirm("Remove the image relationship from this repeatable item?")) return
+    const items = [...(activeRecord.items || [])]
+    items[itemIndex] = { ...items[itemIndex], image: null }
+    updateActive({ items })
+    setItemMediaPickerIndex(null)
+    setMessage("Item image removed.")
+  }
+
   const uploadMedia = async (event) => {
     const file = event.target.files?.[0]
     if (!file) return
+    const sizeError = validatePublicMediaImageSize(file)
+    if (sizeError) { setError(normalizeEditorError(sizeError, "Upload failed.")); event.target.value = ""; return }
     setUploading(true); setError("")
-    const form = new FormData()
-    form.append("file", file)
-    form.append("altText", file.name)
-    form.append("siteKey", identity?.siteKey || "aheadterra")
-    const response = await fetch("/api/website-content/media", { method: "POST", headers: { Authorization: `Bearer ${token()}` }, body: form }).catch(() => null)
+    const altText = buildMediaAltText({ filename: file.name })
+    const upload = await uploadPublicMedia({ file, altText, siteKey: identity?.siteKey || "aheadterra", token: token() })
     setUploading(false)
-    if (!response?.ok) {
-      const payload = await response?.json().catch(() => null)
-      setError(payload?.error || "Upload failed.")
+    if (!upload.ok) {
+      setError(normalizeEditorError(upload.error, "Upload failed."))
       return
     }
-    const payload = await response.json().catch(() => null)
-    const doc = payload?.doc || payload
+    const doc = upload.doc
     if (doc?.id) {
-      setMedia((current) => [doc, ...current])
+      const cacheKey = `${doc.updatedAt || doc.id}-${Date.now()}`
+      const uploadedMedia = {
+        ...doc,
+        url: addMediaCacheBust(doc.url, cacheKey),
+        thumbnailURL: addMediaCacheBust(doc.thumbnailURL, cacheKey),
+        sizes: Object.fromEntries(Object.entries(doc.sizes || {}).map(([name, size]) => [name, { ...size, url: addMediaCacheBust(size?.url, cacheKey) }])),
+      }
+      setMedia((current) => [uploadedMedia, ...current.filter((item) => String(item.id) !== String(doc.id))])
       updateActive({ image: doc.id, imageAltOverride: activeRecord.imageAltOverride || doc.altText || doc.filename || "" })
       setMessage("Image selected.")
     }
@@ -218,7 +297,7 @@ export default function UniversalInlineEditor() {
     const sendDraftPreview = () => {
       previewIframeRef.current?.contentWindow?.postMessage({
         type: "aheadterra-cms-preview",
-        record: { ...activeRecord, status: "draft" },
+        record: { ...activeRecord, status: "draft", _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) },
       }, window.location.origin)
     }
 
@@ -250,11 +329,11 @@ export default function UniversalInlineEditor() {
   return (
     <>
       {!editing ? (
-        <button type="button" className="universal-cms-edit" onClick={openEditor}>Edit Page</button>
+        <button type="button" className="universal-cms-edit" onClick={openEditor}>{identity?.siteKey === "print" ? "Edit print" : "Edit Page"}</button>
       ) : (
         <aside className="universal-cms-panel" aria-label="Universal AheadTerra page editor">
           <div className="universal-cms-head">
-            <div><strong>Edit {identity?.siteKey || "AheadTerra"}</strong><span>{identity?.pathname || "/"} · {identity?.pageKey}</span></div>
+            <div><strong>{identity?.siteKey === "print" ? "Edit print" : `Edit ${identity?.siteKey || "AheadTerra"}`}</strong><span>{identity?.pathname || "/"} · {identity?.pageKey}</span></div>
             <div className="universal-cms-history">
               <button type="button" className="universal-cms-preview-button" onClick={openDraftPreview}>Preview</button>
               <button type="button" onClick={undo} disabled={historyIndex <= 0}>Undo</button>
@@ -270,6 +349,7 @@ export default function UniversalInlineEditor() {
           {message ? <div className="universal-cms-success">{message}</div> : null}
           {error ? <div className="universal-cms-error">{error}</div> : null}
 
+          <div className="universal-cms-body">
           {activeRecord ? (
             <>
               <label>Title<input value={activeRecord.title || ""} onChange={(event) => updateActive({ title: event.target.value })} /></label>
@@ -294,7 +374,7 @@ export default function UniversalInlineEditor() {
                 <div className="universal-cms-media-grid">
                   {media.map((item) => (
                     <button type="button" key={item.id} className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" })}>
-                      <img src={item.url} alt={item.altText || item.filename || "Media"} /><span>{item.filename || item.altText || "Image"}</span>
+                      <img src={addMediaCacheBust(item.url, item.updatedAt || item.id)} alt={item.altText || item.filename || "Media"} /><span>{item.filename || item.altText || "Image"}</span>
                     </button>
                   ))}
                 </div>
@@ -311,7 +391,32 @@ export default function UniversalInlineEditor() {
                     <textarea rows={2} value={item.text || ""} placeholder="Text" onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) }} />
                     <input value={item.linkLabel || ""} placeholder="Link label" onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], linkLabel: event.target.value }; updateActive({ items }) }} />
                     <input value={item.linkHref || ""} placeholder="Link URL" onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], linkHref: event.target.value }; updateActive({ items }) }} />
-                    <select value={String(item.image?.id || item.image || "")} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], image: event.target.value || null }; updateActive({ items }) }}><option value="">No item image</option>{media.map((mediaItem) => <option key={mediaItem.id} value={mediaItem.id}>{mediaItem.filename || mediaItem.altText || mediaItem.id}</option>)}</select>
+                    {(() => {
+                      const selectedMedia = findRepeatableItemMedia(item.image, media)
+                      const printProduct = identity?.siteKey === 'print'
+                        ? printProducts.find((product) => item.linkHref === `/print/${product.slug}`)
+                          || printProducts.find((product) => String(item.label || '').trim().toLowerCase() === String(product.name || '').trim().toLowerCase())
+                        : null
+                      const resolvedLegacyUrl = resolveRepeatableItemImageUrl(item, media, printProduct?.image || '')
+                      const selectedImageId = selectedMedia?.id || resolveRepeatableItemImageId(item.image)
+                      return (
+                        <div className="universal-cms-item-image">
+                          {selectedMedia || resolvedLegacyUrl ? (
+                            <div className="universal-cms-item-image-preview">
+                              <img src={selectedMedia ? addMediaCacheBust(selectedMedia.thumbnailURL || selectedMedia.sizes?.thumbnail?.url || selectedMedia.url, selectedMedia.updatedAt || selectedMedia.id) : addMediaCacheBust(resolvedLegacyUrl, "legacy")} alt={selectedMedia?.altText || selectedMedia?.filename || selectedImageId || item.label || "Repeatable item image"} />
+                              <div><strong>Selected image</strong><span>{selectedMedia?.filename || selectedMedia?.altText || selectedImageId || 'Existing item image'}</span></div>
+                            </div>
+                          ) : (
+                            <div className="universal-cms-item-image-preview"><div className="universal-cms-item-image-placeholder" aria-label="No item image">No image</div><div><strong>No item image</strong><span>No media relationship selected</span></div></div>
+                          )}
+                          <div className="universal-cms-item-image-actions">
+                            <button type="button" onClick={() => setItemMediaPickerIndex(index)}>Choose from Media Library</button>
+                            <label>{uploading ? "Uploading..." : "Upload Image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading} onChange={(event) => uploadItemMedia(event, index)} /></label>
+                            {selectedMedia ? <button type="button" className="universal-cms-remove-image" onClick={() => removeItemImage(index)}>Remove Image</button> : null}
+                          </div>
+                        </div>
+                      )
+                    })()}
                     <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0}>↑</button>
                     <button type="button" onClick={() => moveItem(index, 1)} disabled={index === activeRecord.items.length - 1}>↓</button>
                     <button type="button" onClick={() => updateActive({ items: activeRecord.items.filter((_entry, itemIndex) => itemIndex !== index) })}>Remove</button>
@@ -323,18 +428,51 @@ export default function UniversalInlineEditor() {
 
               <div className="universal-cms-preview">
                 <div className="universal-cms-preview-tools"><strong>Preview</strong><div><button type="button" onClick={() => setPreviewWidth("mobile")}>Mobile</button><button type="button" onClick={() => setPreviewWidth("tablet")}>Tablet</button><button type="button" onClick={() => setPreviewWidth("desktop")}>Desktop</button></div></div>
-                <div className={previewWidthClass}><h3>{activeRecord.title || "Untitled section"}</h3>{activeRecord.subtitle ? <p>{activeRecord.subtitle}</p> : null}{activeRecord.image ? <img src={typeof activeRecord.image === "object" ? activeRecord.image.url : media.find((item) => item.id === activeRecord.image)?.url} alt={activeRecord.imageAltOverride || "Preview"} /> : null}</div>
+                <div className={previewWidthClass}><h3>{activeRecord.title || "Untitled section"}</h3>{activeRecord.subtitle ? <p>{activeRecord.subtitle}</p> : null}{activeRecord.image ? <img src={typeof activeRecord.image === "object" ? activeRecord.image.url : media.find((item) => item.id === activeRecord.image)?.url} alt={activeRecord.imageAltOverride || "Preview"} /> : null}{(activeRecord.items || []).map((item, itemIndex) => { const itemMedia = findRepeatableItemMedia(item.image, media); const printProduct = identity?.siteKey === 'print' ? printProducts.find((product) => item.linkHref === `/print/${product.slug}`) || printProducts.find((product) => String(item.label || '').trim().toLowerCase() === String(product.name || '').trim().toLowerCase()) : null; const itemUrl = itemMedia?.url || resolveRepeatableItemImageUrl(item, media, printProduct?.image || ''); return itemUrl ? <div className="universal-cms-repeatable-preview" key={`${item.id || itemIndex}`}><img src={addMediaCacheBust(itemUrl, itemMedia?.updatedAt || itemMedia?.id || resolveRepeatableItemImageId(item.image) || itemIndex)} alt={itemMedia?.altText || itemMedia?.filename || item.label || "Repeatable item image"} /><span>{item.label || itemMedia?.filename}</span></div> : null })}</div>
               </div>
 
               {revisions.length ? (
                 <div className="universal-cms-revisions"><strong>Revision History</strong>{revisions.map((revision) => <button type="button" key={revision.id} onClick={() => restoreRevision(revision)}>Restore v{revision.version} · {revision.status} · {revision.createdAt || "Saved revision"}</button>)}</div>
               ) : null}
 
-              <div className="universal-cms-actions"><button type="button" onClick={() => save("draft")}>Save Draft</button><button type="button" className="publish" onClick={() => save("published")}>Publish</button></div>
             </>
           ) : null}
+          </div>
+          <div className="universal-cms-actions"><button type="button" onClick={() => save("draft")}>Save Draft</button><button type="button" className="publish" onClick={() => save("published")}>Publish</button></div>
         </aside>
       )}
+
+      {itemMediaPickerIndex !== null ? (
+        <div className="universal-cms-item-media-overlay" role="dialog" aria-modal="true" aria-label="Choose repeatable item image">
+          <div className="universal-cms-item-media-shell">
+            <div className="universal-cms-item-media-head">
+              <div><strong>Choose from Media Library</strong><span>Shared PublicMedia collection</span></div>
+              <button type="button" onClick={() => setItemMediaPickerIndex(null)} aria-label="Close media library">Close (X)</button>
+            </div>
+            <div className="universal-cms-item-media-grid">
+              {media.map((mediaItem) => {
+                const currentImage = activeRecord.items?.[itemMediaPickerIndex]?.image
+                const resolvedMedia = findRepeatableItemMedia(currentImage, media)
+                const selected = resolvedMedia?.id
+                  ? String(resolvedMedia.id) === String(mediaItem.id)
+                  : String(resolveRepeatableItemImageId(currentImage)) === String(mediaItem.id)
+                return (
+                  <button type="button" key={mediaItem.id} className={selected ? "selected" : ""} onClick={() => {
+                    const items = [...(activeRecord.items || [])]
+                    items[itemMediaPickerIndex] = { ...items[itemMediaPickerIndex], image: mediaItem.id }
+                    updateActive({ items })
+                    setItemMediaPickerIndex(null)
+                    setMessage("Item image selected.")
+                  }}>
+                    <img src={addMediaCacheBust(mediaItem.thumbnailURL || mediaItem.sizes?.thumbnail?.url || mediaItem.url, mediaItem.updatedAt || mediaItem.id)} alt={mediaItem.altText || mediaItem.filename || "Media"} />
+                    <span>{mediaItem.filename || mediaItem.altText || mediaItem.id}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {previewOpen ? (
         <div className="universal-cms-preview-overlay" role="dialog" aria-modal="true" aria-label="Draft preview">
@@ -347,7 +485,7 @@ export default function UniversalInlineEditor() {
               ref={previewIframeRef}
               title="AheadTerra draft preview"
               src={identity?.pathname || "/"}
-              onLoad={() => previewIframeRef.current?.contentWindow?.postMessage({ type: "aheadterra-cms-preview", record: { ...activeRecord, status: "draft" } }, window.location.origin)}
+              onLoad={() => previewIframeRef.current?.contentWindow?.postMessage({ type: "aheadterra-cms-preview", record: { ...activeRecord, status: "draft", _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) } }, window.location.origin)}
             />
           </div>
         </div>
@@ -356,7 +494,11 @@ export default function UniversalInlineEditor() {
       <style jsx global>{`
         .universal-cms-edit{position:fixed;right:16px;bottom:16px;z-index:10050;border:0;border-radius:999px;background:#0f172a;color:white;padding:12px 18px;font-weight:800;box-shadow:0 10px 30px rgba(15,23,42,.25);cursor:pointer}
         .universal-cms-panel{position:fixed;right:12px;top:12px;bottom:12px;z-index:10050;width:min(560px,calc(100vw - 24px));overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:16px}
-        .universal-cms-panel input,.universal-cms-panel textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;margin-top:5px}.universal-cms-panel label{display:block;font-weight:700;margin:10px 0}.universal-cms-head,.universal-cms-actions,.universal-cms-preview-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}.universal-cms-head span{display:block;color:#64748b;font-size:12px}.universal-cms-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-cms-panel button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;cursor:pointer}.universal-cms-tabs button.active{background:#0f172a;color:white}.universal-cms-history{align-items:center}.universal-cms-preview-button{background:#2563eb!important;color:white!important;border-color:#2563eb!important;font-weight:800}.universal-cms-close{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-preview-overlay{position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-preview-shell{width:min(1280px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));background:white;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 90px rgba(0,0,0,.35)}.universal-cms-preview-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #e2e8f0}.universal-cms-preview-head span{display:block;color:#64748b;font-size:12px;margin-top:2px}.universal-cms-preview-shell iframe{border:0;width:100%;flex:1;background:white}@media(max-width:700px){.universal-cms-history{flex-wrap:wrap;justify-content:flex-end}.universal-cms-preview-overlay{padding:8px}.universal-cms-preview-shell{width:calc(100vw - 16px);height:calc(100vh - 16px)}}.universal-cms-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.universal-cms-check{display:flex!important;align-items:center;gap:8px}.universal-cms-check input{width:auto;margin:0}.universal-cms-success{background:#dcfce7;color:#166534;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-error{background:#fee2e2;color:#991b1b;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:220px;overflow-y:auto}.universal-cms-media-grid button{padding:5px;min-width:0}.universal-cms-media-grid button.selected{border:3px solid #2563eb}.universal-cms-media-grid img{width:100%;height:70px;object-fit:cover;border-radius:5px}.universal-cms-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.universal-cms-item{display:grid;grid-template-columns:minmax(90px,.7fr) 1fr auto auto auto auto;gap:5px;margin:8px 0}.universal-cms-preview{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0}.universal-cms-preview .preview-mobile{max-width:375px}.universal-cms-preview .preview-tablet{max-width:768px}.universal-cms-preview .preview-desktop{max-width:100%}.universal-cms-preview img{max-width:100%;max-height:180px;object-fit:contain}.universal-cms-preview-tools button{margin-left:4px}.universal-cms-revisions{display:flex;flex-direction:column;gap:6px;margin:12px 0}.universal-cms-actions{position:sticky;bottom:-16px;background:white;padding:12px 0 4px}.universal-cms-actions button.publish{background:#16a34a;color:white;border-color:#16a34a}@media(max-width:700px){.universal-cms-grid{grid-template-columns:1fr}.universal-cms-media-grid{grid-template-columns:repeat(2,1fr)}.universal-cms-item{grid-template-columns:1fr 1fr}}
+        .universal-cms-panel input,.universal-cms-panel textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;margin-top:5px}.universal-cms-panel label{display:block;font-weight:700;margin:10px 0}.universal-cms-head,.universal-cms-actions,.universal-cms-preview-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}.universal-cms-head span{display:block;color:#64748b;font-size:12px}.universal-cms-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-cms-panel button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;cursor:pointer}.universal-cms-tabs button.active{background:#0f172a;color:white}.universal-cms-history{align-items:center}.universal-cms-preview-button{background:#2563eb!important;color:white!important;border-color:#2563eb!important;font-weight:800}.universal-cms-close{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-preview-overlay{position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-preview-shell{width:min(1280px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));background:white;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 90px rgba(0,0,0,.35)}.universal-cms-preview-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #e2e8f0}.universal-cms-preview-head span{display:block;color:#64748b;font-size:12px;margin-top:2px}.universal-cms-preview-shell iframe{border:0;width:100%;flex:1;background:white}@media(max-width:700px){.universal-cms-history{flex-wrap:wrap;justify-content:flex-end}.universal-cms-preview-overlay{padding:8px}.universal-cms-preview-shell{width:calc(100vw - 16px);height:calc(100vh - 16px)}}.universal-cms-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.universal-cms-check{display:flex!important;align-items:center;gap:8px}.universal-cms-check input{width:auto;margin:0}.universal-cms-success{background:#dcfce7;color:#166534;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-error{background:#fee2e2;color:#991b1b;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:220px;overflow-y:auto}.universal-cms-media-grid button{padding:5px;min-width:0}.universal-cms-media-grid button.selected{border:3px solid #2563eb}.universal-cms-media-grid img{width:100%;height:70px;object-fit:cover;border-radius:5px}.universal-cms-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.universal-cms-item{display:grid;grid-template-columns:minmax(90px,.7fr) 1fr auto auto auto auto;gap:5px;margin:8px 0}.universal-cms-item-image{display:flex;flex-direction:column;gap:6px;min-width:180px}.universal-cms-item-image-preview{display:flex;align-items:center;gap:8px}.universal-cms-item-image-preview img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}.universal-cms-item-image-preview div{min-width:0}.universal-cms-item-image-preview strong,.universal-cms-item-image-preview span{display:block}.universal-cms-item-image-preview span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.universal-cms-item-image-actions{display:flex;flex-wrap:wrap;gap:5px}.universal-cms-item-image-actions label{margin:0!important;display:inline-flex!important;align-items:center;cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;font-size:13px}.universal-cms-item-image-actions label input{display:none}.universal-cms-remove-image{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-item-media-overlay{position:fixed;inset:0;z-index:10070;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-item-media-shell{width:min(760px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 32px));overflow:hidden;background:white;border-radius:12px;display:flex;flex-direction:column}.universal-cms-item-media-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e2e8f0}.universal-cms-item-media-head span{display:block;color:#64748b;font-size:12px}.universal-cms-item-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;overflow-y:auto}.universal-cms-item-media-grid button{min-width:0!important;padding:6px!important}.universal-cms-item-media-grid button.selected{border:3px solid #2563eb!important}.universal-cms-item-media-grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:5px}.universal-cms-item-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:6px}@media(max-width:700px){.universal-cms-item-image-actions{flex-direction:column}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.universal-cms-preview{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0}.universal-cms-preview .preview-mobile{max-width:375px}.universal-cms-preview .preview-tablet{max-width:768px}.universal-cms-preview .preview-desktop{max-width:100%}.universal-cms-preview img{max-width:100%;max-height:180px;object-fit:contain}.universal-cms-preview-tools button{margin-left:4px}.universal-cms-revisions{display:flex;flex-direction:column;gap:6px;margin:12px 0}.universal-cms-actions{position:sticky;bottom:-16px;background:white;padding:12px 0 4px}.universal-cms-actions button.publish{background:#16a34a;color:white;border-color:#16a34a}@media(max-width:700px){.universal-cms-grid{grid-template-columns:1fr}.universal-cms-media-grid{grid-template-columns:repeat(2,1fr)}.universal-cms-item{grid-template-columns:1fr 1fr}}
+        .universal-cms-panel{position:fixed;left:50%;right:auto;top:50%;bottom:auto;z-index:10050;transform:translate(-50%,-50%);width:90vw;max-width:1400px;height:90vh;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28)}
+        .universal-cms-head{flex:none;min-height:64px;padding:12px 16px;border-bottom:1px solid #e2e8f0}.universal-cms-tabs{flex:none;padding:0 16px}.universal-cms-success,.universal-cms-error{flex:none;margin-left:16px;margin-right:16px}.universal-cms-body{flex:1;min-height:0;overflow-y:auto;padding:16px}.universal-cms-actions{flex:none;position:static;bottom:auto;z-index:2;padding:12px 16px;border-top:1px solid #e2e8f0;margin:0;background:#fff}
+        .universal-cms-item{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;padding:12px;border:1px solid #e2e8f0;border-radius:10px}.universal-cms-item-image{grid-column:1/-1}.universal-cms-item-image-preview{align-items:flex-start}.universal-cms-item-image-preview img{width:96px;height:96px;object-fit:contain;background:#f8fafc}.universal-cms-item-image-placeholder{width:96px;height:96px;display:grid;place-items:center;object-fit:contain;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:8px;color:#64748b;font-size:12px;font-weight:800}.universal-cms-item-image-preview span{max-width:none}.universal-cms-item-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.universal-cms-item-media-shell{width:min(90vw,1400px);height:min(82vh,900px);max-height:82vh}.universal-cms-item-media-grid img{height:140px;object-fit:contain;background:#f8fafc}.universal-cms-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.universal-cms-media-grid img{height:96px;object-fit:contain;background:#f8fafc}
+        @media(max-width:700px){.universal-cms-panel{inset:0;transform:none;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;border:0}.universal-cms-head{padding:10px}.universal-cms-history{max-width:70%;justify-content:flex-end}.universal-cms-body{padding:12px}.universal-cms-actions{padding:10px 12px}.universal-cms-item{grid-template-columns:1fr}.universal-cms-item-image{grid-column:auto}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.universal-cms-item-media-shell{width:100vw;height:100vh;max-height:100vh;border-radius:0}.universal-cms-item-media-grid img{height:110px}.universal-cms-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       `}</style>
     </>
   )

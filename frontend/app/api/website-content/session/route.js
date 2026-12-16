@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
+import { getCmsEndpoints } from '../../../../lib/cmsEndpoints'
 
-const CMS_AUTH_ME = 'https://cms.aheadterra.com/api/cms-auth/me'
+const CMS_AUTH_ME = getCmsEndpoints().cmsAuthMe
 
 export async function GET(request) {
   const authorization = request.headers.get('authorization') || ''
   if (!/^Bearer\s+.+/i.test(authorization)) {
-    return NextResponse.json({ ok: false, role: null }, { status: 401 })
+    return NextResponse.json({ authenticated: false, ok: false, role: null, reason: 'missing_bearer' }, { status: 401 })
   }
 
   const response = await fetch(CMS_AUTH_ME, {
@@ -14,14 +15,22 @@ export async function GET(request) {
   }).catch(() => null)
 
   if (!response?.ok) {
-    return NextResponse.json({ ok: false, role: null }, { status: 401 })
+    const cmsPayload = await response?.json().catch(() => null)
+    return NextResponse.json({
+      authenticated: false,
+      ok: false,
+      role: null,
+      reason: 'cms_auth_failed',
+      cmsStatus: response?.status || 0,
+      cmsReason: typeof cmsPayload?.reason === 'string' ? cmsPayload.reason : null,
+    }, { status: 401 })
   }
 
   const payload = await response.json().catch(() => null)
   const role = payload?.user?.role || null
   if (!payload?.ok || role !== 'useradmin') {
-    return NextResponse.json({ ok: false, role }, { status: 403 })
+    return NextResponse.json({ authenticated: false, ok: false, role, reason: 'role_not_admin' }, { status: 403 })
   }
 
-  return NextResponse.json({ ok: true, role, user: { id: payload.user.id, email: payload.user.email } })
+  return NextResponse.json({ authenticated: true, ok: true, role, user: { id: payload.user.id, email: payload.user.email } })
 }

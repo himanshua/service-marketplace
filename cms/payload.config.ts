@@ -77,6 +77,30 @@ const Users: CollectionConfig = {
 
 export default buildConfig({
   serverURL: process.env.NEXT_PUBLIC_CMS_URL,
+  cors: [
+    'https://aheadterra.com',
+    'https://www.aheadterra.com',
+    'https://astro.aheadterra.com',
+    'https://travel.aheadterra.com',
+    'https://dev.aheadterra.com',
+    'https://realty.aheadterra.com',
+    'https://tax.aheadterra.com',
+    'https://security.aheadterra.com',
+    'http://localhost:3000',
+    'http://localhost:3001',
+  ],
+  csrf: [
+    'https://aheadterra.com',
+    'https://www.aheadterra.com',
+    'https://astro.aheadterra.com',
+    'https://travel.aheadterra.com',
+    'https://dev.aheadterra.com',
+    'https://realty.aheadterra.com',
+    'https://tax.aheadterra.com',
+    'https://security.aheadterra.com',
+    'http://localhost:3000',
+    'http://localhost:3001',
+  ],
   secret: process.env.PAYLOAD_SECRET || '',
   admin: {
     user: 'users',
@@ -132,11 +156,11 @@ export default buildConfig({
       collections: {
         'public-media': {
           prefix: 'aheadterra/media/public',
-          disablePayloadAccessControl: false,
+          disablePayloadAccessControl: true,
         },
         'private-media': {
           prefix: 'aheadterra/media/private',
-          disablePayloadAccessControl: false,
+          disablePayloadAccessControl: true,
           signedDownloads: { expiresIn: 300 },
         },
       },

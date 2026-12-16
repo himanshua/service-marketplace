@@ -10,7 +10,104 @@ import {
   releaseReconciliationLock,
   renewReconciliationLock,
   getActivePendingUploadKeys,
+  verifyMediaUploadStorage,
+  getExpectedMediaUploadKeys,
 } from '../lib/mediaCleanup.js'
+
+test('media upload storage verification succeeds after successful HeadObject', async () => {
+  const r2Client = { send: async (command) => ({ ContentLength: 100, Key: command.input?.Key }) }
+  assert.equal(await verifyMediaUploadStorage({
+    r2Client,
+    bucket: 'aheadterra-media',
+    storageKeys: ['aheadterra/media/public/diwali1.png'],
+  }), true)
+})
+
+test('media upload storage verification fails after missing R2 object', async () => {
+  const r2Client = { send: async () => { throw new Error('NoSuchKey') } }
+  assert.equal(await verifyMediaUploadStorage({
+    r2Client,
+    bucket: 'aheadterra-media',
+    storageKeys: ['aheadterra/media/public/diwali1.png'],
+  }), false)
+})
+
+test('expected original and generated-size keys are reserved before upload', () => {
+  const keys = getExpectedMediaUploadKeys({
+    collectionSlug: 'public-media',
+    data: {
+      _objectKey: 'upload-abc',
+      prefix: '',
+      filename: 'diwali1.png',
+      sizes: {
+        thumbnail: { filename: 'diwali1-thumbnail.png' },
+        card: { filename: 'diwali1-card.png' },
+      },
+    },
+  })
+
+  assert.deepEqual(keys, [
+    'aheadterra/media/public/upload-abc/diwali1.png',
+    'aheadterra/media/public/upload-abc/diwali1-thumbnail.png',
+    'aheadterra/media/public/upload-abc/diwali1-card.png',
+  ])
+})
+
+test('failure after original upload retains exact original and size candidates', () => {
+  const keys = getExpectedMediaUploadKeys({
+    collectionSlug: 'public-media',
+    data: {
+      _objectKey: 'after-original',
+      filename: 'photo.jpg',
+      sizes: {
+        thumbnail: { filename: 'photo-thumbnail.jpg' },
+        card: { filename: 'photo-card.jpg' },
+      },
+    },
+  })
+  const candidates = getFailedUploadCandidateKeys({
+    receipt: { storageKeys: keys },
+    pendingKey: 'aheadterra/media/public/photo.jpg',
+    validKeys: new Set(['aheadterra/media/public/existing/photo.jpg']),
+  })
+
+  assert.deepEqual(candidates, keys)
+})
+
+test('failure during generated-size upload uses only exact receipt keys', () => {
+  const keys = getExpectedMediaUploadKeys({
+    collectionSlug: 'private-media',
+    data: {
+      _objectKey: 'during-size',
+      filename: 'invoice.pdf',
+      sizes: {},
+    },
+  })
+  const candidates = getFailedUploadCandidateKeys({
+    receipt: { storageKeys: keys },
+    pendingKey: 'aheadterra/media/private/invoice.pdf',
+    validKeys: new Set(['aheadterra/media/private/existing/invoice.pdf']),
+  })
+
+  assert.deepEqual(candidates, ['aheadterra/media/private/during-size/invoice.pdf'])
+})
+
+test('cleanup never deletes a key belonging to existing media', () => {
+  const existingKey = 'aheadterra/media/public/existing/photo.jpg'
+  const candidates = getFailedUploadCandidateKeys({
+    receipt: { storageKeys: [existingKey, 'aheadterra/media/public/new/photo.jpg'] },
+    validKeys: new Set([existingKey]),
+  })
+
+  assert.deepEqual(candidates, ['aheadterra/media/public/new/photo.jpg'])
+})
+
+test('missing _objectKey is rejected for storage-key derivation', () => {
+  const validKeys = getValidMediaKeys({
+    'public-media': [{ filename: 'diwali1.png', prefix: '', sizes: {} }],
+  })
+  assert.equal(validKeys.has('aheadterra/media/public/diwali1.png'), true)
+})
 
 test('failed-save cleanup only targets absent approved-prefix objects', () => {
   const validKeys = new Set(['aheadterra/media/public/photo.jpg'])

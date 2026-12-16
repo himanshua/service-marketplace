@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { validatePayloadUploadFile } from '../lib/mediaValidation.js'
-import { beginMediaUploadReceipt, confirmMediaUploadReceipt, failMediaUploadReceipt, recordMediaUploadKeys } from '../lib/mediaCleanup.js'
+import { randomUUID } from 'node:crypto'
+import { beginMediaUploadReceipt, confirmMediaUploadReceipt, failMediaUploadReceipt, recordExpectedMediaUploadKeys, recordMediaUploadKeys } from '../lib/mediaCleanup.js'
 
 export const PublicMedia: CollectionConfig = {
   slug: 'public-media',
@@ -42,6 +43,7 @@ export const PublicMedia: CollectionConfig = {
       required: false,
       options: [
         { label: 'AheadTerra', value: 'aheadterra' },
+        { label: 'Print', value: 'print' },
         { label: 'Travel', value: 'travel' },
         { label: 'Astro', value: 'astro' },
         { label: 'Development', value: 'dev' },
@@ -71,7 +73,13 @@ export const PublicMedia: CollectionConfig = {
     afterError: [async ({ req }: any) => {
       await failMediaUploadReceipt({ payload: req?.payload, req })
     }],
-    beforeChange: [async ({ data, req }: any) => {
+    beforeChange: [async ({ data, req, operation }: any) => {
+      if (operation === 'create' && req.file && typeof data._objectKey !== 'string') {
+        data._objectKey = randomUUID()
+      }
+      if (req.file) {
+        await recordExpectedMediaUploadKeys({ payload: req.payload, req, collectionSlug: 'public-media', data })
+      }
       if (req.user?.role === 'useradmin' || req.user?.role === 'userexpert') {
         data.uploadedById = data.uploadedById || String(req.user.id || '')
         data.uploadedByEmail = data.uploadedByEmail || String(req.user.email || '')

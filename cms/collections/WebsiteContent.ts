@@ -10,6 +10,11 @@ export const WebsiteContent: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['siteKey', 'pageKey', 'sectionKey', 'title', 'visible', 'sortOrder', 'updatedAt'],
+    components: {
+      edit: {
+        beforeDocumentControls: [{ path: './app/components/WebsiteContentControls.tsx' }],
+      },
+    },
   },
   fields: [
     {

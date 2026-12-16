@@ -1,4 +1,6 @@
-export const WEBSITE_CONTENT_API = 'https://cms.aheadterra.com/api/website-content'
+import { getCmsEndpoints } from './cmsEndpoints.js'
+
+export const WEBSITE_CONTENT_API = getCmsEndpoints().websiteContent
 
 export function buildWebsiteContentQuery({ siteKey, pageKey, sectionKey, limit = 100, page = 1 }) {
   const params = new URLSearchParams()
@@ -64,7 +66,7 @@ export function getWebsiteContentImage(entry, fallbackSrc = '') {
     const url = candidate.url.startsWith('/')
       ? new URL(candidate.url, 'https://cms.aheadterra.com')
       : new URL(candidate.url)
-    if (url.origin !== 'https://cms.aheadterra.com') return fallbackSrc
+    if (url.origin !== 'https://cms.aheadterra.com' && url.origin !== 'http://localhost:3100') return fallbackSrc
     if (url.search || url.hash) return fallbackSrc
     if (!url.pathname.startsWith('/api/public-media/file/')) return fallbackSrc
     if (url.pathname.includes('//') || /%(?:2f|5c)/i.test(url.pathname)) return fallbackSrc

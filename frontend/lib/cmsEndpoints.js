@@ -1,0 +1,16 @@
+export const PRODUCTION_CMS_ORIGIN = 'https://cms.aheadterra.com'
+export const LOCAL_CMS_ORIGIN = 'http://localhost:3100'
+
+export function getCmsOrigin(nodeEnv = (typeof process !== 'undefined' ? process.env.NODE_ENV : undefined)) {
+  return nodeEnv === 'production' ? PRODUCTION_CMS_ORIGIN : LOCAL_CMS_ORIGIN
+}
+
+export function getCmsEndpoints(nodeEnv = (typeof process !== 'undefined' ? process.env.NODE_ENV : undefined)) {
+  const origin = getCmsOrigin(nodeEnv)
+  return {
+    origin,
+    publicMedia: `${origin}/api/public-media`,
+    websiteContent: `${origin}/api/website-content`,
+    cmsAuthMe: `${origin}/api/cms-auth/me`,
+  }
+}

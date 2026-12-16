@@ -20,7 +20,8 @@ const validDocument = {
   siteKey: 'aheadterra',
 }
 
-test('accepts supported Payload public file URLs', () => {
+test('accepts local and production Payload public file URLs', () => {
+  assert.equal(isSafePayloadPublicMediaUrl('http://localhost:3100/api/public-media/file/diwali1-7.png'), true)
   assert.equal(isSafePayloadPublicMediaUrl(validDocument.url), true)
   assert.equal(isSafePayloadPublicMediaUrl('/api/public-media/file/travel/Ganesha.png'), true)
 })
@@ -63,6 +64,18 @@ test('paginates through all public-media pages', async () => {
   const documents = await fetchCmsPublicMedia({ siteKey: 'aheadterra', fetchImpl })
   assert.equal(documents.length, 2)
   assert.equal(calls.length, 2)
+})
+
+test('CMS endpoints stay local in development and production in production', async () => {
+  const source = await readFile(new URL('../lib/cmsEndpoints.js', import.meta.url), 'utf8')
+  const helper = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
+  assert.deepEqual(helper.getCmsEndpoints('development'), {
+    origin: 'http://localhost:3100',
+    publicMedia: 'http://localhost:3100/api/public-media',
+    websiteContent: 'http://localhost:3100/api/website-content',
+    cmsAuthMe: 'http://localhost:3100/api/cms-auth/me',
+  })
+  assert.equal(helper.getCmsEndpoints('production').publicMedia, 'https://cms.aheadterra.com/api/public-media')
 })
 
 test('uses fallback for missing invalid unavailable media', async () => {

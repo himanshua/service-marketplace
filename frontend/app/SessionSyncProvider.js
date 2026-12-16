@@ -33,7 +33,10 @@ export default function SessionSyncProvider({ children }) {
             try {
               if (data.token && typeof localStorage !== "undefined") {
                 localStorage.setItem("token", data.token);
-                if (typeof window !== "undefined") window.location.reload();
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new Event("aheadterra:auth-changed"));
+                  window.location.reload();
+                }
               } else {
                 setSyncing(false);
               }

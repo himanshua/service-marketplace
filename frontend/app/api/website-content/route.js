@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
+import { getCmsEndpoints } from '../../../lib/cmsEndpoints'
 
-const CMS_API = 'https://cms.aheadterra.com/api/website-content'
-const CMS_AUTH_ME = 'https://cms.aheadterra.com/api/cms-auth/me'
+const cmsEndpoints = getCmsEndpoints()
+const CMS_API = cmsEndpoints.websiteContent
+const CMS_AUTH_ME = cmsEndpoints.cmsAuthMe
 
 function isAllowedOrigin(request) {
   const origin = request.headers.get('origin')
@@ -141,6 +143,9 @@ export async function PATCH(request) {
   }
 
   revalidatePath('/admin/cms/website-content')
+  if (body.status === 'published' && body.pageKey === 'print-store') {
+    revalidatePath('/print')
+  }
   return NextResponse.json(await response.json())
 }
 

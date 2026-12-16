@@ -64,11 +64,19 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
   const isCustomUpload = selectedProductSlug === "custom";
   const isDigitalMode = fulfillmentMode === "digital_download";
   const selectedTheme = isCustomUpload ? "custom" : selectedProduct.theme;
+  const catalogContentForPreview = websiteContent?.productCatalog || null;
+  const selectedCatalogItem = Array.isArray(catalogContentForPreview?.items)
+    ? catalogContentForPreview.items.find((item) => item?.linkHref === `/print/${selectedProduct.slug}`)
+      || catalogContentForPreview.items.find((item) => item?.label?.toLowerCase() === String(selectedProduct.name || '').toLowerCase())
+    : null;
+  const selectedCatalogImage = selectedCatalogItem?.image
+    ? getWebsiteContentImage({ image: selectedCatalogItem.image }, "")
+    : "";
   const previewImageSrc = isCustomUpload
     ? previewUrl
-    : selectedProduct.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl
-      ? ganeshaCmsImageUrl
-      : selectedProduct.image;
+    : selectedCatalogImage
+      || (selectedProduct.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl ? ganeshaCmsImageUrl : "")
+      || selectedProduct.image;
   const isAmazonProduct = selectedProduct.isAmazonProduct || false;
   const hasAmazonOffer = Boolean(selectedProduct.amazonUrl);
 
@@ -375,7 +383,7 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
                   role="img"
                   aria-label={product.imageAlt}
                   style={{
-                    backgroundImage: `url(${product.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl ? ganeshaCmsImageUrl : product.cmsImageUrl || product.image})`,
+                    backgroundImage: `url(${product.cmsImageUrl || (product.slug === "ganesha-blessing-print" && ganeshaCmsImageUrl ? ganeshaCmsImageUrl : product.image)})`,
                   }}
                 >
                   <div className="catalog-watermark" aria-hidden="true">
@@ -845,10 +853,8 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
           color: #0f172a;
         }
         .control-panel select,
-        .control-panel input[type="text"],
-        .control-panel input[type="email"],
-        .control-panel textarea,
-        .control-panel input[type="file"] {
+        .control-panel input,
+        .control-panel textarea {
           width: 100%;
           padding: 12px;
           border-radius: 12px;
@@ -895,11 +901,11 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
           border: 1px solid #c7d2fe;
           background: #eef2ff;
         }
-        .shipping-details-form > strong,
+        .shipping-details-form strong,
         .shipping-details-form .full-row {
           grid-column: 1 / -1;
         }
-        .shipping-details-form > strong {
+        .shipping-details-form strong {
           color: #3730a3;
           font-size: 14px;
         }

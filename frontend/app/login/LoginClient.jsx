@@ -33,6 +33,13 @@ export default function LoginClient() {
       const data = await res.json();
       if (res.ok && data.token) {
         localStorage.setItem("token", data.token);
+        const tokenStored = localStorage.getItem("token") === data.token;
+        console.info("[AheadTerra Auth] login response", { ok: res.ok, tokenStored, role: data?.user?.role || null });
+        if (!tokenStored) {
+          setMessage("Login succeeded, but the browser could not retain the session. Enable local storage and try again.");
+          return;
+        }
+        window.dispatchEvent(new Event("aheadterra:auth-changed"));
         window.location.href = "/";
       } else {
         setMessage(data.message || "Login failed");

@@ -1,4 +1,8 @@
-export const CMS_PUBLIC_MEDIA_API = "https://cms.aheadterra.com/api/public-media";
+const cmsRuntimeEnv = typeof process !== "undefined" ? process.env.NODE_ENV : "production";
+
+export const CMS_PUBLIC_MEDIA_API = cmsRuntimeEnv === "production"
+  ? "https://cms.aheadterra.com/api/public-media"
+  : "http://localhost:3100/api/public-media";
 
 export const ALLOWED_CMS_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -38,7 +42,7 @@ export function isSafePayloadPublicMediaUrl(value) {
   const trimmed = value.trim();
   if (!trimmed || trimmed !== value) return false;
   if (/\u0000|[\u0001-\u001f\u007f]/.test(trimmed)) return false;
-  if (trimmed.includes("\\") || trimmed.includes("//") && !trimmed.startsWith("https://")) return false;
+  if (trimmed.includes("\\") || (trimmed.includes("//") && !trimmed.startsWith("https://") && !trimmed.startsWith("http://localhost:3100/"))) return false;
 
   let url;
   try {
@@ -49,7 +53,7 @@ export function isSafePayloadPublicMediaUrl(value) {
     return false;
   }
 
-  if (url.origin !== "https://cms.aheadterra.com") return false;
+  if (url.origin !== "https://cms.aheadterra.com" && url.origin !== "http://localhost:3100") return false;
   if (url.username || url.password || url.search || url.hash) return false;
 
   const rawPath = trimmed.startsWith("/")

@@ -77,10 +77,17 @@ test('covers destination and private-route identity boundaries', () => {
   assert.equal(identities[2].pageKey, 'print-store')
 })
 
-test('uses one implemented website-content API contract', () => {
+test('uses one local-aware website-content API contract', () => {
   const routeSource = fs.readFileSync(new URL('../app/api/website-content/route.js', import.meta.url), 'utf8')
-  assert.match(routeSource, /CMS_API = 'https:\/\/cms\.aheadterra\.com\/api\/website-content'/)
+  assert.match(routeSource, /getCmsEndpoints\(\)/)
+  assert.match(routeSource, /cmsEndpoints\.websiteContent/)
   assert.doesNotMatch(routeSource, /website-client/)
+})
+
+test('PATCH publishing Print revalidates public /print route', () => {
+  const routeSource = fs.readFileSync(new URL('../app/api/website-content/route.js', import.meta.url), 'utf8')
+  assert.match(routeSource, /body\.status === 'published' && body\.pageKey === 'print-store'/)
+  assert.match(routeSource, /revalidatePath\('\/print'\)/)
 })
 
 test('draft records are excluded by published-only public fetch', async () => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { DeleteObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3'
 
 export const APPROVED_MEDIA_PREFIXES = ['aheadterra/media/public/', 'aheadterra/media/private/']
 
@@ -47,6 +47,53 @@ export async function beginMediaUploadReceipt({ payload, req, collectionSlug }) 
   return uploadId
 }
 
+export function getExpectedMediaUploadKeys({ collectionSlug, data }) {
+  if (!data || typeof data.filename !== 'string') return []
+
+  const collectionPrefix = collectionSlug === 'public-media'
+    ? 'aheadterra/media/public'
+    : 'aheadterra/media/private'
+  const objectKey = typeof data._objectKey === 'string' && data._objectKey
+    ? data._objectKey
+    : null
+  const semanticPrefix = typeof data.prefix === 'string' && data.prefix
+    ? (data.prefix.startsWith('aheadterra/media/') ? data.prefix : joinStorageKey(collectionPrefix, data.prefix))
+    : collectionPrefix
+  const folder = objectKey ? joinStorageKey(semanticPrefix, objectKey) : semanticPrefix
+
+  const storageKeys = new Set([joinStorageKey(folder, data.filename)])
+  for (const size of Object.values(data.sizes || {})) {
+    if (typeof size?.filename === 'string') storageKeys.add(joinStorageKey(folder, size.filename))
+  }
+  return [...storageKeys].filter((key) => isApprovedMediaKey(key))
+}
+
+export async function recordExpectedMediaUploadKeys({ payload, req, collectionSlug, data }) {
+  const uploadId = req?.context?.mediaUploadId
+  if (!uploadId || !payload) return
+
+  const storageKeys = getExpectedMediaUploadKeys({ collectionSlug, data })
+  if (storageKeys.length === 0) return
+
+  const receipt = await payload.find({
+    collection: 'media-upload-receipts',
+    where: { uploadId: { equals: uploadId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (!receipt.docs[0]) return
+
+  await payload.update({
+    collection: 'media-upload-receipts',
+    id: receipt.docs[0].id,
+    data: { storageKeys },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+}
+
 export async function recordMediaUploadKeys({ payload, req, collectionSlug, doc }) {
   const uploadId = req?.context?.mediaUploadId
   if (!uploadId || !payload || !doc?.filename) return
@@ -85,6 +132,19 @@ export async function recordMediaUploadKeys({ payload, req, collectionSlug, doc 
   }
 }
 
+export async function verifyMediaUploadStorage({ r2Client, bucket, storageKeys }) {
+  if (!r2Client || !bucket || !Array.isArray(storageKeys) || storageKeys.length === 0) return false
+  for (const key of storageKeys) {
+    if (!isApprovedMediaKey(key)) continue
+    try {
+      await r2Client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))
+    } catch (_error) {
+      return false
+    }
+  }
+  return true
+}
+
 export async function confirmMediaUploadReceipt({ payload, req, doc }) {
   const uploadId = req?.context?.mediaUploadId
   if (!uploadId || !payload) return
@@ -97,6 +157,35 @@ export async function confirmMediaUploadReceipt({ payload, req, doc }) {
     overrideAccess: true,
   })
   if (!receipt.docs[0]) return
+
+  const bucket = process.env.R2_BUCKET
+  const endpoint = process.env.R2_ENDPOINT
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY
+  if (bucket && endpoint && accessKeyId && secretAccessKey) {
+    const r2Client = new S3Client({
+      region: process.env.R2_REGION || 'auto',
+      endpoint,
+      forcePathStyle: true,
+      credentials: { accessKeyId, secretAccessKey },
+    })
+    const verified = await verifyMediaUploadStorage({
+      r2Client,
+      bucket,
+      storageKeys: receipt.docs[0].storageKeys,
+    })
+    if (!verified) {
+      await payload.update({
+        collection: 'media-upload-receipts',
+        id: receipt.docs[0].id,
+        data: { status: 'failed' },
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+      throw new Error('Uploaded media could not be verified in R2.')
+    }
+  }
 
   await payload.update({
     collection: 'media-upload-receipts',
@@ -234,10 +323,10 @@ export async function reconcileOrphanMedia({ payload, r2Client, bucket, dryRun =
 }
 
 export function getFailedUploadCandidateKeys({ receipt, pendingKey, validKeys }) {
-  const candidates = new Set([
-    ...(Array.isArray(receipt?.storageKeys) ? receipt.storageKeys : []),
-    ...(typeof pendingKey === 'string' ? [pendingKey] : []),
-  ])
+  // Cleanup must remain bound to the exact keys recorded for this upload.
+  // The pending key is only a pre-upload sentinel and is never a verified upload key.
+  const candidates = new Set(Array.isArray(receipt?.storageKeys) ? receipt.storageKeys : [])
+  if (candidates.size === 0 && typeof pendingKey === 'string') candidates.add(pendingKey)
   return [...candidates].filter((storageKey) => canDeleteMediaObject({ storageKey, validKeys }))
 }
 

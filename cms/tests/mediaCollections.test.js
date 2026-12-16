@@ -79,7 +79,7 @@ test('public and private upload lifecycle hooks reject invalid server-mediated f
 
       await assert.rejects(() => hook({
         operation: 'create',
-        req: { file: { name: 'oversized.jpg', mimetype: 'image/jpeg', data: Buffer.alloc(10 * 1024 * 1024 + 1), size: 10 * 1024 * 1024 + 1 } },
+        req: { file: { name: 'oversized.jpg', mimetype: 'image/jpeg', data: Buffer.alloc(25 * 1024 * 1024 + 1), size: 25 * 1024 * 1024 + 1 } },
       }), /size limit/i)
 
       await assert.rejects(() => hook({
@@ -115,9 +115,22 @@ test('hidden receipt collection and media lifecycle hooks are registered', () =>
   }
 })
 
+test('PublicMedia generates _objectKey only for new file uploads', () => {
+  const publicMedia = PublicMedia
+  const beforeChange = publicMedia.hooks.beforeChange[0]
+  const created = { filename: 'diwali1.png', prefix: '' }
+  beforeChange({ data: created, req: { file: { name: 'diwali1.png' } }, operation: 'create' })
+  assert.equal(typeof created._objectKey, 'string')
+  assert.ok(created._objectKey.length > 0)
+
+  const existing = { filename: 'diwali1.png', prefix: '', _objectKey: 'existing-key' }
+  beforeChange({ data: existing, req: { file: null }, operation: 'update' })
+  assert.equal(existing._objectKey, 'existing-key')
+})
+
 test('public-media registers the S3 static handler with server-mediated uploads', () => {
   const configText = fs.readFileSync(path.resolve('payload.config.ts'), 'utf8')
-  assert.match(configText, /'public-media':\s*\{\s*prefix:\s*'aheadterra\/media\/public',\s*disablePayloadAccessControl:\s*false\s*,?\s*\}/)
+  assert.match(configText, /'public-media':\s*\{\s*prefix:\s*'aheadterra\/media\/public',\s*disablePayloadAccessControl:\s*true\s*,?\s*\}/)
   assert.doesNotMatch(configText, /generateFileURL|R2_PUBLIC_URL/)
 
   const incomingConfig = {

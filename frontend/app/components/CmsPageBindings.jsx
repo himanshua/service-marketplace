@@ -71,6 +71,21 @@ export default function CmsPageBindings() {
         }
       }
       if (Array.isArray(record.items) && record.items.length) {
+        if (sectionKey === 'product-catalog') {
+          for (const item of record.items) {
+            if (!item?.linkHref) continue
+            const href = String(item.linkHref)
+            const card = Array.from(document.querySelectorAll('.catalog-card')).find((entry) => entry.querySelector(`a[href="${CSS.escape(href)}"]`))
+            if (!card) continue
+            const imageUrl = typeof item.image === 'object' && item.image?.url
+              ? item.image.url
+              : record._previewMediaLookup?.[String(item.image)] || ''
+            if (imageUrl) {
+              const photo = card.querySelector('.catalog-photo-wrap')
+              if (photo) photo.style.backgroundImage = `url(${imageUrl})`
+            }
+          }
+        }
         const container = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-repeatable="${CSS.escape(sectionKey)}"]`)
             || document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"]`)

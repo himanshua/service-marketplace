@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { readFile } from 'node:fs/promises'
 
-export const IMAGE_MAX_BYTES = Number(process.env.MEDIA_MAX_IMAGE_SIZE_MB || 10) * 1024 * 1024
+export const IMAGE_MAX_BYTES = Number(process.env.MEDIA_MAX_IMAGE_SIZE_MB || 25) * 1024 * 1024
 export const PDF_MAX_BYTES = Number(process.env.MEDIA_MAX_PDF_SIZE_MB || 25) * 1024 * 1024
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
