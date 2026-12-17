@@ -177,9 +177,15 @@ export async function deleteDirectMediaKeys({ r2, keys }) {
   }
 }
 
-export function getDirectMediaPublicUrl({ filename }) {
-  const origin = String(process.env.NEXT_PUBLIC_CMS_URL || 'https://cms.aheadterra.com').replace(/\/$/, '')
-  return `${origin}/api/public-media/file/${encodeURIComponent(sanitizeDirectMediaFilename(filename))}`
+export function getDirectMediaPublicUrl({ filename, objectKey = '' }) {
+  const publicPrefix = 'aheadterra/media/public'
+  const safeObjectKey = String(objectKey || '').trim().replace(/^\/+|\/+$/g, '')
+  const keyWithoutPrefix = safeObjectKey.replace(/^(?:aheadterra\/media\/public\/)+/i, '')
+  const safeFilename = sanitizeDirectMediaFilename(filename)
+  const relativePath = keyWithoutPrefix
+    ? `${encodeURIComponent(keyWithoutPrefix)}/${encodeURIComponent(safeFilename)}`
+    : encodeURIComponent(safeFilename)
+  return `https://media.aheadterra.com/${publicPrefix}/${relativePath}`
 }
 
 export function createDirectUploadIdentifiers() {

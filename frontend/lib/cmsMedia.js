@@ -32,6 +32,49 @@ function safelyDecodeRepeated(value) {
   return decoded;
 }
 
+export function normalizePublicMediaUrl(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed || trimmed !== value) return "";
+
+  try {
+    const url = trimmed.startsWith("/") ? new URL(trimmed, "https://cms.aheadterra.com") : new URL(trimmed);
+
+    if (/^https:\/\/[^/]+\.r2\.cloudflarestorage\.com\/aheadterra-media\/aheadterra\/media\/public(?:\/|$)/i.test(trimmed)) {
+      const marker = "/aheadterra/media/public/";
+      const markerIndex = url.pathname.indexOf(marker);
+      if (markerIndex < 0) return "";
+      const relativePath = url.pathname.slice(markerIndex + marker.length);
+      if (!relativePath || relativePath.includes("//") || /%(?:2f|5c|252f|255c)/i.test(relativePath)) return "";
+      const publicPath = relativePath.split("/").map((segment) => encodeURIComponent(decodeURIComponent(segment))).join("/");
+      return `https://media.aheadterra.com/aheadterra/media/public/${publicPath}`;
+    }
+
+    if (url.origin === "https://media.aheadterra.com") {
+      if (url.search || url.hash) return "";
+      const publicPrefix = "aheadterra/media/public/";
+      let publicPath = decodeURIComponent(url.pathname).replace(/^\/+/, "").replace(/^(?:aheadterra\/media\/public\/)+/i, "");
+      if (!publicPath || publicPath.includes("//") || /%(?:2f|5c|252f|255c)/i.test(publicPath)) return "";
+      publicPath = publicPath.split("/").map((segment) => encodeURIComponent(decodeURIComponent(segment))).join("/");
+      return `https://media.aheadterra.com/${publicPrefix}${publicPath}`;
+    }
+
+    if (url.origin === "https://cms.aheadterra.com" || url.origin === "http://localhost:3100") {
+      if (url.search || url.hash) return "";
+      if (!url.pathname.startsWith("/api/public-media/file/")) return "";
+      const filename = decodeURIComponent(url.pathname.slice("/api/public-media/file/".length));
+      if (!filename || filename.includes("/") || filename.includes("\\") || /^(?:\.\.?)/.test(filename)) return "";
+      return url.origin === "http://localhost:3100"
+        ? url.toString()
+        : `https://media.aheadterra.com/aheadterra/media/public/${encodeURIComponent(filename)}`;
+    }
+  } catch (_error) {
+    return "";
+  }
+
+  return "";
+}
+
 export function isAllowedCmsImageMimeType(mimeType) {
   return typeof mimeType === "string" && ALLOWED_CMS_IMAGE_MIME_TYPES.has(mimeType.toLowerCase());
 }
@@ -53,7 +96,7 @@ export function isSafePayloadPublicMediaUrl(value) {
     return false;
   }
 
-  if (url.origin !== "https://cms.aheadterra.com" && url.origin !== "http://localhost:3100") return false;
+  if (url.origin !== "https://cms.aheadterra.com" && url.origin !== "http://localhost:3100" && url.origin !== "https://media.aheadterra.com") return false;
   if (url.username || url.password || url.search || url.hash) return false;
 
   const rawPath = trimmed.startsWith("/")
@@ -65,6 +108,14 @@ export function isSafePayloadPublicMediaUrl(value) {
   const decodedPath = safelyDecodeRepeated(url.pathname);
   if (!decodedPath) return false;
   if (/[\u0000-\u001f\u007f]/.test(decodedPath) || decodedPath.includes("\\")) return false;
+  if (url.origin === "https://media.aheadterra.com") {
+    if (url.search || url.hash) return false;
+    const publicPath = decodeURIComponent(url.pathname).replace(/^\/+/, "");
+    if (!publicPath.startsWith("aheadterra/media/public/")) return false;
+    const objectPath = publicPath.slice("aheadterra/media/public/".length);
+    return Boolean(objectPath && !objectPath.includes("//") && !objectPath.includes("\\"));
+  }
+
   if (!decodedPath.startsWith("/api/public-media/file/")) return false;
 
   const filePath = decodedPath.slice("/api/public-media/file/".length);
@@ -103,14 +154,16 @@ export function resolveCmsPublicImage({ documents, filename, fallbackSrc }) {
     ? documents.find((document) => document?.filename === filename.trim())
     : documents.find((document) =>
         isAllowedCmsImageMimeType(document?.mimeType)
-        && isSafePayloadPublicMediaUrl(document?.url)
+        && normalizePublicMediaUrl(document?.url)
       );
 
   if (!candidate) return safeFallback;
   if (!isAllowedCmsImageMimeType(candidate.mimeType)) return safeFallback;
-  if (!isSafePayloadPublicMediaUrl(candidate.url)) return safeFallback;
 
-  return candidate.url;
+  const publicUrl = normalizePublicMediaUrl(candidate.url);
+  if (!publicUrl || !isSafePayloadPublicMediaUrl(publicUrl)) return safeFallback;
+
+  return publicUrl;
 }
 
 export async function fetchCmsPublicMedia({
@@ -155,10 +208,11 @@ export async function fetchCmsPublicMedia({
 
     for (const document of payload.docs) {
       if (!isAllowedCmsImageMimeType(document?.mimeType)) continue;
-      if (!isSafePayloadPublicMediaUrl(document?.url)) continue;
+      const publicUrl = normalizePublicMediaUrl(document?.url);
+      if (!publicUrl || !isSafePayloadPublicMediaUrl(publicUrl)) continue;
       if (typeof siteKey === "string" && siteKey.trim() && document?.siteKey !== siteKey.trim()) continue;
       if (typeof filename === "string" && filename.trim() && document?.filename !== filename.trim()) continue;
-      documents.push(document);
+      documents.push({ ...document, url: publicUrl });
     }
 
     if (payload?.pagination?.hasNextPage === false) break;

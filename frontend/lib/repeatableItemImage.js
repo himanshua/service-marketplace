@@ -33,6 +33,45 @@ export function resolveRepeatableItemImageId(imageValue) {
   return ''
 }
 
+export function normalizePublicMediaUrl(value) {
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  if (!trimmed || trimmed !== value) return ''
+
+  try {
+    const url = trimmed.startsWith('/') ? new URL(trimmed, 'https://cms.aheadterra.com') : new URL(trimmed)
+
+    if (/^https:\/\/[^/]+\.r2\.cloudflarestorage\.com\/aheadterra-media\/aheadterra\/media\/public(?:\/|$)/i.test(trimmed)) {
+      const marker = '/aheadterra/media/public/'
+      const markerIndex = url.pathname.indexOf(marker)
+      if (markerIndex < 0) return ''
+      const relativePath = url.pathname.slice(markerIndex + marker.length)
+      if (!relativePath || relativePath.includes('//')) return ''
+      const publicPath = relativePath.split('/').map((segment) => encodeURIComponent(decodeURIComponent(segment))).join('/')
+      return `https://media.aheadterra.com/aheadterra/media/public/${publicPath}`
+    }
+
+    if (url.origin === 'https://media.aheadterra.com') {
+      if (url.search || url.hash) return ''
+      const publicPrefix = 'aheadterra/media/public/'
+      let publicPath = decodeURIComponent(url.pathname).replace(/^\/+/, '').replace(/^(?:aheadterra\/media\/public\/)+/i, '')
+      if (!publicPath || publicPath.includes('//') || /%(?:2f|5c|252f|255c)/i.test(publicPath)) return ''
+      publicPath = publicPath.split('/').map((segment) => encodeURIComponent(decodeURIComponent(segment))).join('/')
+      return `https://media.aheadterra.com/${publicPrefix}${publicPath}`
+    }
+    if (url.origin === 'http://localhost:3100') return url.toString()
+    if (url.origin === 'https://cms.aheadterra.com' && url.pathname.startsWith('/api/public-media/file/')) {
+      const filename = decodeURIComponent(url.pathname.slice('/api/public-media/file/'.length))
+      if (!filename || filename.includes('/') || filename.includes('\\')) return ''
+      return `https://media.aheadterra.com/aheadterra/media/public/${encodeURIComponent(filename)}`
+    }
+  } catch (_error) {
+    return ''
+  }
+
+  return ''
+}
+
 export function addMediaCacheBust(url, cacheKey = '') {
   if (typeof url !== 'string' || !url.trim()) return ''
   const trimKey = String(cacheKey || '').trim()
@@ -97,7 +136,8 @@ export function resolveRepeatableItemImageUrl(item, mediaItems = [], legacyImage
 
   const matched = findRepeatableItemMedia(item.image, mediaItems)
   if (matched) {
-    return matched.url || matched.sizes?.tablet?.url || matched.sizes?.card?.url || matched.thumbnailURL || matched.sizes?.thumbnail?.url || ''
+    const matchedUrl = matched.url || matched.sizes?.tablet?.url || matched.sizes?.card?.url || matched.thumbnailURL || matched.sizes?.thumbnail?.url || ''
+    return normalizePublicMediaUrl(matchedUrl) || matchedUrl
   }
 
   const legacy = getLegacyRepeatableItemImage(item) || String(legacyImageUrl || '').trim()
@@ -105,10 +145,11 @@ export function resolveRepeatableItemImageUrl(item, mediaItems = [], legacyImage
 
   const byFilenameOrUrl = findRepeatableItemMedia(legacy, mediaItems)
   if (byFilenameOrUrl) {
-    return byFilenameOrUrl.url || byFilenameOrUrl.sizes?.tablet?.url || byFilenameOrUrl.sizes?.card?.url || byFilenameOrUrl.thumbnailURL || byFilenameOrUrl.sizes?.thumbnail?.url || ''
+    const matchedUrl = byFilenameOrUrl.url || byFilenameOrUrl.sizes?.tablet?.url || byFilenameOrUrl.sizes?.card?.url || byFilenameOrUrl.thumbnailURL || byFilenameOrUrl.sizes?.thumbnail?.url || ''
+    return normalizePublicMediaUrl(matchedUrl) || matchedUrl
   }
 
-  if (/^https:\/\/cms\.aheadterra\.com\/api\/public-media\/file\//i.test(legacy)) return legacy
+  if (/^https:\/\/cms\.aheadterra\.com\/api\/public-media\/file\//i.test(legacy)) return normalizePublicMediaUrl(legacy) || ''
   if (/^\/api\/public-media\/file\//i.test(legacy)) return `https://cms.aheadterra.com${legacy}`
   if (/^\/images\//i.test(legacy)) return legacy
   return ''

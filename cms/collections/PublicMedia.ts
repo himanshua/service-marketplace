@@ -13,6 +13,7 @@ export const PublicMedia: CollectionConfig = {
     useAsTitle: 'altText',
   },
   upload: {
+    filesRequiredOnCreate: false,
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'application/pdf'],
     adminThumbnail: 'thumbnail',
     imageSizes: [

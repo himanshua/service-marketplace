@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
-import { buildWebsiteContentQuery, fetchWebsiteContent, fetchWebsiteSection, getWebsiteContentImage } from '../lib/websiteContent.js'
+import { buildWebsiteContentQuery, fetchWebsiteContent, fetchWebsiteSection, getWebsiteContentImage, resolveCmsPrintCatalog } from '../lib/websiteContent.js'
 import { resolveEditingIdentity, getPageSectionDefinitions } from '../lib/pageEditingRegistry.js'
 
 test('builds exact print section query', () => {
@@ -37,6 +37,35 @@ test('network failure retains empty fallback', async () => {
   const fetchImpl = async () => null
   const records = await fetchWebsiteContent({ siteKey: 'print', pageKey: 'print-store', fetchImpl })
   assert.deepEqual(records, [])
+})
+
+test('Print catalog maps Ganesha item by linkHref to Ganesha Media ID', () => {
+  const catalogEntry = { items: [{ label: 'Ganesha Blessing Print', linkHref: '/print/ganesha-blessing-print', image: { id: '6b23008df9ab20bd7fc3c9ed', filename: 'OrnateLordGaneshaTemplePoster-1.png', url: 'https://example.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png', mimeType: 'image/png' } }] }
+  const products = [{ slug: 'ganesha-blessing-print', name: 'Ganesha Blessing Print', image: '/images/Ganesha1.JPG' }]
+  const resolved = resolveCmsPrintCatalog(products, catalogEntry)
+  assert.equal(resolved[0].cmsImageUrl, 'https://media.aheadterra.com/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png')
+})
+
+test('Ganesha catalog relationship resolves its own R2 URL instead of falling back', () => {
+  const ganeshaUrl = 'https://example.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png'
+  assert.equal(getWebsiteContentImage({
+    image: {
+      id: '6b23008df9ab20bd7fc3c9ed',
+      filename: 'OrnateLordGaneshaTemplePoster-1.png',
+      url: ganeshaUrl,
+      thumbnailURL: 'https://cms.aheadterra.com/api/public-media/file/OrnateLordGaneshaTemplePoster-1-400x300.png',
+      mimeType: 'image/png',
+    },
+  }, '/images/Ganesha1.JPG'), 'https://media.aheadterra.com/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png')
+
+  assert.equal(getWebsiteContentImage({
+    image: {
+      id: 'himanshu-media-id',
+      filename: 'Himanshu-Tiwari.png',
+      url: 'https://example.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/Himanshu-Tiwari.png',
+      mimeType: 'image/png',
+    },
+  }, '/images/Ganesha1.JPG'), 'https://media.aheadterra.com/aheadterra/media/public/Himanshu-Tiwari.png')
 })
 
 test('public-media relationship resolves valid CMS image and retains fallback', () => {

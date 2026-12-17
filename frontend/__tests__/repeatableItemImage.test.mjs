@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addMediaCacheBust, mergeSavedRepeatableItems, resolveRepeatableItemImageId, findRepeatableItemMedia, serializeRepeatableItemImages, getLegacyRepeatableItemImage, resolveRepeatableItemImageUrl } from '../lib/repeatableItemImage.js'
+import { addMediaCacheBust, mergeSavedRepeatableItems, normalizePublicMediaUrl, resolveRepeatableItemImageId, findRepeatableItemMedia, serializeRepeatableItemImages, getLegacyRepeatableItemImage, resolveRepeatableItemImageUrl } from '../lib/repeatableItemImage.js'
 import { buildMediaAltText, getMediaUploadError, normalizeMediaSiteKey, normalizeEditorError, validatePublicMediaImageSize, PUBLIC_MEDIA_MAX_IMAGE_BYTES, DIRECT_UPLOAD_THRESHOLD_BYTES, shouldUseDirectPublicMediaUpload, buildDirectPublicMediaFormData, getCmsPublicMediaUrl, uploadPublicMediaDirect } from '../lib/mediaUpload.js'
 
 const media = [
@@ -25,10 +25,21 @@ test('resolves serialized relationship objects and values', () => {
   assert.equal(resolveRepeatableItemImageId('["6b20706b5bf10193f554335d"]'), '6b20706b5bf10193f554335d')
 })
 
+test('normalizes each media record URL and preserves its own filename', () => {
+  const distinct = [
+    { id: 'one', filename: 'diwali1-11.png', altText: 'Ganesha Blessing Print', url: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/diwali1-11.png' },
+    { id: 'two', filename: 'RamandShivDarbarDevotionalPoster.png', altText: 'Ganesha Blessing Print', url: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/RamandShivDarbarDevotionalPoster.png' },
+  ]
+  assert.equal(distinct[0].filename, 'diwali1-11.png')
+  assert.equal(distinct[1].filename, 'RamandShivDarbarDevotionalPoster.png')
+  assert.equal(normalizePublicMediaUrl(distinct[0].url), 'https://media.aheadterra.com/aheadterra/media/public/diwali1-11.png')
+  assert.equal(normalizePublicMediaUrl(distinct[1].url), 'https://media.aheadterra.com/aheadterra/media/public/RamandShivDarbarDevotionalPoster.png')
+})
+
 test('resolves existing legacy Ganesha image fields dynamically', () => {
   const item = { label: 'Ganesha Blessing Print', linkHref: '/print/ganesha-blessing-print', imageUrl: 'GaneshaandLakshmiTempleBlessings1.png' }
   assert.equal(getLegacyRepeatableItemImage(item), 'GaneshaandLakshmiTempleBlessings1.png')
-  assert.equal(resolveRepeatableItemImageUrl(item, media), 'https://cms.aheadterra.com/api/public-media/file/GaneshaandLakshmiTempleBlessings1.png')
+  assert.equal(resolveRepeatableItemImageUrl(item, media), 'https://media.aheadterra.com/aheadterra/media/public/GaneshaandLakshmiTempleBlessings1.png')
 })
 
 test('failed uploads preserve the existing item relationship', () => {

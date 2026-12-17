@@ -5,6 +5,7 @@ import sharp from 'sharp'
 import {
   DIRECT_MEDIA_MAX_BYTES,
   getDirectMediaObjectKey,
+  getDirectMediaPublicUrl,
   getDirectMediaSizeFilename,
   sanitizeDirectMediaFilename,
   validateDirectMediaMetadata,
@@ -80,6 +81,24 @@ test('presigned PUT includes exact size and MIME signing', () => {
   assert.match(source, /signableHeaders: new Set\(\['content-type', 'content-length'\]\)/)
 })
 
+test('PublicMedia metadata-only confirmation skips cloud re-upload', () => {
+  const collectionSource = readFileSync(new URL('../collections/PublicMedia.ts', import.meta.url), 'utf8')
+  const confirmSource = readFileSync(new URL('../app/api/cms-auth/public-media-upload/confirm/route.js', import.meta.url), 'utf8')
+  assert.match(collectionSource, /filesRequiredOnCreate:\s*false/)
+  assert.match(confirmSource, /context:\s*\{ skipCloudStorage:\s*true \}/)
+})
+
+test('confirmation logs safe payload create stage diagnostics', () => {
+  const source = readFileSync(new URL('../app/api/cms-auth/public-media-upload/confirm/route.js', import.meta.url), 'utf8')
+  assert.match(source, /stage:\s*'payload_create'/)
+  assert.match(source, /exceptionName:/)
+  assert.match(source, /exceptionMessage:/)
+  assert.match(source, /uploadId,/)
+  assert.match(source, /receiptId:/)
+  assert.match(source, /collection:\s*'public-media'/)
+  assert.doesNotMatch(source, /console\.error\([^\n]*(?:authorization|token|signed|secret|credential)/i)
+})
+
 test('confirmation uses Payload create hooks instead of raw database creation', () => {
   const source = readFileSync(new URL('../app/api/cms-auth/public-media-upload/confirm/route.js', import.meta.url), 'utf8')
   assert.match(source, /payload\.create\(/)
@@ -94,6 +113,21 @@ test('PublicMedia direct upload ID uniqueness prevents duplicate confirmation re
 test('unsupported direct upload types are rejected', () => {
   assert.equal(validateDirectMediaMetadata({ filename: 'file.pdf', mimeType: 'application/pdf', filesize: 100 }).ok, false)
   assert.equal(validateDirectMediaMetadata({ filename: 'photo.jpg', mimeType: 'image/jpeg', filesize: 100 }).ok, true)
+})
+
+test('public URLs use the R2 custom domain with the existing object-key prefix', () => {
+  assert.equal(
+    getDirectMediaPublicUrl({ objectKey: 'object-123', filename: 'photo 1.png' }),
+    'https://media.aheadterra.com/aheadterra/media/public/object-123/photo_1.png',
+  )
+  assert.equal(
+    getDirectMediaPublicUrl({ objectKey: 'object-123', filename: 'photo_1-400x300.png' }),
+    'https://media.aheadterra.com/aheadterra/media/public/object-123/photo_1-400x300.png',
+  )
+  assert.equal(
+    getDirectMediaPublicUrl({ filename: 'legacy.png' }),
+    'https://media.aheadterra.com/aheadterra/media/public/legacy.png',
+  )
 })
 
 test('generated size filenames remain exact and deterministic', () => {

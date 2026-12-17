@@ -145,6 +145,7 @@ export async function POST(request) {
     try {
       doc = await payload.create({
         collection: 'public-media',
+        context: { skipCloudStorage: true },
         data: {
           altText,
           siteKey: String(receipt.siteKey || 'aheadterra'),
@@ -164,6 +165,14 @@ export async function POST(request) {
         overrideAccess: true,
       })
     } catch (_error) {
+      console.error('[public-media-confirm] payload_create_failed', {
+        stage: 'payload_create',
+        exceptionName: _error?.constructor?.name || typeof _error,
+        exceptionMessage: typeof _error?.message === 'string' ? _error.message.slice(0, 500) : 'Unknown payload create error',
+        uploadId,
+        receiptId: String(receipt.id),
+        collection: 'public-media',
+      })
       const racedMedia = await payload.find({
         collection: 'public-media',
         where: { directUploadId: { equals: uploadId } },
@@ -193,9 +202,17 @@ export async function POST(request) {
       overrideAccess: true,
     })
 
-    const publicUrl = getDirectMediaPublicUrl({ filename })
-    return NextResponse.json({ ok: true, idempotent: false, doc: { ...doc, url: publicUrl, thumbnailURL: Object.values(processed.sizes)[0]?.filename ? getDirectMediaPublicUrl({ filename: processed.sizes.thumbnail?.filename || filename }) : publicUrl } }, { headers: cors })
+    const publicUrl = getDirectMediaPublicUrl({ objectKey, filename })
+    const thumbnailUrl = getDirectMediaPublicUrl({ objectKey, filename: processed.sizes.thumbnail?.filename || filename })
+    return NextResponse.json({ ok: true, idempotent: false, doc: { ...doc, url: publicUrl, thumbnailURL: thumbnailUrl } }, { headers: cors })
   } catch (_error) {
+    console.error('[public-media-confirm] confirmation_failed', {
+      stage: 'confirm_handler',
+      exceptionName: _error?.constructor?.name || typeof _error,
+      exceptionMessage: typeof _error?.message === 'string' ? _error.message.slice(0, 500) : 'Unknown confirmation error',
+      uploadId: String(uploadId || ''),
+      collection: 'public-media',
+    })
     return NextResponse.json({ ok: false, reason: 'confirmation_failed' }, { status: 500, headers: cors })
   }
 }

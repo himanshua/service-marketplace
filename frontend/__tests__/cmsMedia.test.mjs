@@ -11,6 +11,7 @@ const {
   isSafePayloadPublicMediaUrl,
   resolveCmsPublicImage,
   normalizeLocalFallbackSrc,
+  normalizePublicMediaUrl,
 } = await import(`data:text/javascript;base64,${Buffer.from(helperSource).toString('base64')}`)
 
 const validDocument = {
@@ -20,10 +21,18 @@ const validDocument = {
   siteKey: 'aheadterra',
 }
 
+test('normalizes private R2 S3 URLs to the public media domain', () => {
+  assert.equal(normalizePublicMediaUrl('https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png'), 'https://media.aheadterra.com/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png')
+  assert.equal(normalizePublicMediaUrl('https://cms.aheadterra.com/api/public-media/file/diwali1-7.png'), 'https://media.aheadterra.com/aheadterra/media/public/diwali1-7.png')
+  assert.equal(normalizePublicMediaUrl('https://cms.aheadterra.com/api/public-media/file/diwali1-7-400x300.png'), 'https://media.aheadterra.com/aheadterra/media/public/diwali1-7-400x300.png')
+})
+
 test('accepts local and production Payload public file URLs', () => {
   assert.equal(isSafePayloadPublicMediaUrl('http://localhost:3100/api/public-media/file/diwali1-7.png'), true)
   assert.equal(isSafePayloadPublicMediaUrl(validDocument.url), true)
   assert.equal(isSafePayloadPublicMediaUrl('/api/public-media/file/travel/Ganesha.png'), true)
+  assert.equal(isSafePayloadPublicMediaUrl('https://media.aheadterra.com/aheadterra/media/public/diwali1-7.png'), true)
+  assert.equal(isSafePayloadPublicMediaUrl('https://media.aheadterra.com/aheadterra/media/public/object-123/diwali1-7-400x300.png'), true)
 })
 
 test('rejects private external traversal and manipulated URLs', () => {
@@ -149,5 +158,5 @@ test('resolves the Ganesha and Lakshmi print filename with its AheadTerra site k
     documents: [ganeshaDocument],
     filename: 'GaneshaandLakshmiTempleBlessings1.png',
     fallbackSrc: '/images/Ganesha1.JPG',
-  }), ganeshaDocument.url)
+  }), 'https://media.aheadterra.com/aheadterra/media/public/GaneshaandLakshmiTempleBlessings1.png')
 })
