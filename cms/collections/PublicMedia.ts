@@ -22,6 +22,7 @@ export const PublicMedia: CollectionConfig = {
     ],
   },
   fields: [
+    { name: 'directUploadId', type: 'text', unique: true, required: false, admin: { hidden: true } },
     {
       name: 'altText',
       type: 'text',
