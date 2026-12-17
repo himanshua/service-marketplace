@@ -2,18 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
 import { watchEditorAuth } from "../../lib/editorAuth"
+import { getPrintDetailEditorDefaults } from "../../lib/printDetailEditor"
 import { products as printProducts } from "../print/printData"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
 export default function UniversalInlineEditor() {
   const pathname = usePathname()
+  const router = useRouter()
   const [authorized, setAuthorized] = useState(false)
   const [identity, setIdentity] = useState(null)
   const [sections, setSections] = useState([])
@@ -24,6 +26,7 @@ export default function UniversalInlineEditor() {
   const [media, setMedia] = useState([])
   const [mediaCardErrors, setMediaCardErrors] = useState({})
   const [editing, setEditing] = useState(false)
+  const [editorReady, setEditorReady] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [previewWidth, setPreviewWidth] = useState("desktop")
@@ -32,6 +35,8 @@ export default function UniversalInlineEditor() {
   const [dirty, setDirty] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [itemMediaPickerIndex, setItemMediaPickerIndex] = useState(null)
+  const [detailImageFallback, setDetailImageFallback] = useState("")
+  const [detailImageError, setDetailImageError] = useState(false)
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
   const editorLoad = useRef(0)
@@ -107,32 +112,66 @@ export default function UniversalInlineEditor() {
     setActiveKey(currentKey)
     setEditing(true)
     setMessage(""); setError("")
+    setDetailImageFallback("")
+    setDetailImageError(false)
     const currentToken = token()
     const query = `?where[siteKey][in]=${encodeURIComponent(currentIdentity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(currentIdentity.pageKey)}&limit=100`
+    const detailProduct = currentIdentity.siteKey === "print" && currentIdentity.pathname.startsWith("/print/")
+      ? printProducts.find((product) => currentIdentity.pathname === `/print/${product.slug}`)
+      : null
+    setEditorReady(!detailProduct)
 
-    const [contentResponse, mediaResponse] = await Promise.all([
+    const [contentResponse, mediaResponse, catalogResponse] = await Promise.all([
       fetch(`/api/website-content${query}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
       fetch(`/api/website-content/media?_=${encodeURIComponent(Date.now())}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
+      detailProduct ? fetch("/api/website-content?where[siteKey][in]=print&where[pageKey][equals]=print-store&where[sectionKey][equals]=product-catalog&where[status][equals]=published&where[visible][equals]=true&limit=100", { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null) : null,
     ])
     if (request !== editorLoad.current) return
 
     const next = {}
     for (const [sectionKey] of currentSections) next[sectionKey] = emptyEditingRecord({ siteKey: currentIdentity.siteKey, pageKey: currentIdentity.pageKey, sectionKey })
 
-    if (contentResponse?.ok) {
-      const payload = await contentResponse.json().catch(() => null)
-      if (request !== editorLoad.current) return
-      for (const record of payload?.docs || []) {
+    const contentPayload = contentResponse?.ok ? await contentResponse.json().catch(() => null) : null
+    if (request !== editorLoad.current) return
+    if (!Array.isArray(contentPayload?.docs)) {
+      setError("Could not load CMS records.")
+      if (detailProduct) return
+    } else {
+      for (const record of contentPayload.docs) {
         if (record.pageKey === currentIdentity.pageKey && record.sectionKey) next[record.sectionKey] = { ...emptyEditingRecord({ siteKey: currentIdentity.siteKey, pageKey: currentIdentity.pageKey, sectionKey: record.sectionKey }), ...record }
       }
-    } else {
-      setError("Could not load CMS records.")
     }
 
-    if (mediaResponse?.ok) {
-      const payload = await mediaResponse.json().catch(() => null)
+    if (detailProduct) {
+      if (!catalogResponse?.ok) {
+        setError("Could not load the product catalog. Close the editor and try again.")
+        return
+      }
+      const payload = await catalogResponse.json().catch(() => null)
       if (request !== editorLoad.current) return
-      setMedia(payload?.docs || [])
+      if (!Array.isArray(payload?.docs)) {
+        setError("Could not load the product catalog. Close the editor and try again.")
+        return
+      }
+      const catalog = payload.docs.find((record) => record.pageKey === "print-store" && record.sectionKey === "product-catalog")
+      if (!catalog) {
+        setError("Could not load the product catalog. Close the editor and try again.")
+        return
+      }
+      const defaults = getPrintDetailEditorDefaults(detailProduct, catalog, next.hero, next.gallery)
+      next.hero = { ...next.hero, title: defaults.title, subtitle: defaults.subtitle }
+      setDetailImageFallback(defaults.imageUrl)
+    }
+
+    const mediaPayload = mediaResponse?.ok ? await mediaResponse.json().catch(() => null) : null
+    if (request !== editorLoad.current) return
+    if (!Array.isArray(mediaPayload?.docs)) {
+      if (detailProduct) {
+        setError("Could not load the media library. Close the editor and try again.")
+        return
+      }
+    } else {
+      setMedia(mediaPayload.docs)
     }
 
     setRecords(next)
@@ -140,6 +179,7 @@ export default function UniversalInlineEditor() {
     setHistory([JSON.stringify(next)])
     setHistoryIndex(0)
     setDirty(false)
+    setEditorReady(true)
 
     const activeRecordId = next[currentKey]?.id
     if (activeRecordId) loadRevisions(activeRecordId)
@@ -151,13 +191,21 @@ export default function UniversalInlineEditor() {
   }
 
   const save = async (status) => {
-    if (!activeRecord) return
+    if (!activeRecord || !editorReady) return
     if (resolveEditingIdentity(window.location.hostname, pathname).pathname !== identity?.pathname) {
       setError("Return to the page being edited before saving, or close the editor to edit this page.")
       return
     }
     setMessage(""); setError("")
     const body = clone(activeRecord)
+    if (identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/") && activeKey === "hero" && body.image && typeof body.image === "object") {
+      const imageId = body.image.id || body.image._id
+      if (!imageId) {
+        setError("The selected product image has no media ID. Select an image from the library before saving.")
+        return
+      }
+      body.image = String(imageId)
+    }
     body.items = serializeRepeatableItemImages(body.items)
     body.status = status
     if (status === "published") body.publishedAt = new Date().toISOString()
@@ -193,6 +241,7 @@ export default function UniversalInlineEditor() {
     }
 
     setMessage(status === "draft" ? "Draft saved." : "Published successfully.")
+    if (status === "published" && identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/")) router.refresh()
   }
 
   const uploadItemMedia = async (event, itemIndex) => {
@@ -265,6 +314,7 @@ export default function UniversalInlineEditor() {
         sizes: Object.fromEntries(Object.entries(doc.sizes || {}).map(([name, size]) => [name, { ...size, url: addMediaCacheBust(size?.url, cacheKey) }])),
       }
       setMedia((current) => [uploadedMedia, ...current.filter((item) => String(item.id) !== String(doc.id))])
+      setDetailImageError(false)
       updateActive({ image: doc.id, imageAltOverride: activeRecord.imageAltOverride || doc.altText || doc.filename || "" })
       setMessage("Image selected.")
     }
@@ -315,6 +365,10 @@ export default function UniversalInlineEditor() {
   if (!authorized) return null
 
   const previewWidthClass = previewWidth === "mobile" ? "preview-mobile" : previewWidth === "tablet" ? "preview-tablet" : "preview-desktop"
+  const isPrintDetailHero = identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/") && activeKey === "hero"
+  const detailHeroImage = isPrintDetailHero && activeRecord?.image
+    ? resolveRepeatableItemImageUrl({ image: activeRecord.image }, media)
+    : detailImageFallback
 
   return createPortal(
     <>
@@ -341,7 +395,8 @@ export default function UniversalInlineEditor() {
           {error ? <div className="universal-cms-error">{error}</div> : null}
 
           <div className="universal-cms-body">
-          {activeRecord ? (
+          {!editorReady && !error ? <div role="status">Loading editor content...</div> : null}
+          {editorReady && activeRecord ? (
             <>
               <label>Title<input value={activeRecord.title || ""} onChange={(event) => updateActive({ title: event.target.value })} /></label>
               <label>Subtitle<textarea rows={4} value={activeRecord.subtitle || ""} onChange={(event) => updateActive({ subtitle: event.target.value })} /></label>
@@ -350,6 +405,15 @@ export default function UniversalInlineEditor() {
                 <label>CTA href<input value={activeRecord.ctaHref || ""} onChange={(event) => updateActive({ ctaHref: event.target.value })} /></label>
               </div>
               <label className="universal-cms-check"><input type="checkbox" checked={Boolean(activeRecord.ctaExternal)} onChange={(event) => updateActive({ ctaExternal: event.target.checked })} /> Open CTA externally</label>
+
+              {isPrintDetailHero ? (
+                <div className="universal-cms-item-image-preview">
+                  {detailHeroImage && !detailImageError
+                    ? <img data-cms-image="1" src={detailHeroImage} alt={activeRecord.imageAltOverride || activeRecord.title || "Product image"} onError={() => setDetailImageError(true)} />
+                    : <div className="universal-cms-item-image-placeholder" role="status">Image unavailable</div>}
+                  <div><strong>Product image</strong><span>Choose an image below to change this detail page.</span></div>
+                </div>
+              ) : null}
 
               {activeKey === "seo" ? (
                 <div className="universal-cms-seo">
@@ -366,7 +430,7 @@ export default function UniversalInlineEditor() {
                   {media.map((item) => {
                     const cardUrl = normalizePublicMediaUrl(item.url) || normalizePublicMediaUrl(item.sizes?.thumbnail?.url) || ""
                     return (
-                      <button type="button" key={item.id} className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" })}>
+                      <button type="button" key={item.id} className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""} onClick={() => { setDetailImageError(false); updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" }) }}>
                         {mediaCardErrors[item.id] || !cardUrl
                           ? <span className="universal-cms-media-error">Image unavailable</span>
                           : <img data-cms-image="1" src={addMediaCacheBust(cardUrl, item.updatedAt || item.id)} alt={item.altText || item.filename || "Media"} onError={() => setMediaCardErrors((current) => ({ ...current, [item.id]: true }))} />}
@@ -435,7 +499,7 @@ export default function UniversalInlineEditor() {
             </>
           ) : null}
           </div>
-          <div className="universal-cms-actions"><button type="button" onClick={() => save("draft")}>Save Draft</button><button type="button" className="publish" onClick={() => save("published")}>Publish</button></div>
+          <div className="universal-cms-actions"><button type="button" disabled={!editorReady} onClick={() => save("draft")}>Save Draft</button><button type="button" className="publish" disabled={!editorReady} onClick={() => save("published")}>Publish</button></div>
         </aside>
       )}
 

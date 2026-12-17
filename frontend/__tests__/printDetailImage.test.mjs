@@ -26,7 +26,7 @@ test('custom uploads and detail images remain available when appropriate', () =>
   const gallery = { image: { url: '/api/public-media/file/gallery.png', mimeType: 'image/png' } }
   const hero = { image: { url: '/api/public-media/file/hero.png', mimeType: 'image/png' } }
   assert.equal(catalogImageUrl, '')
-  assert.equal(resolvePrintDetailImage({ catalogImageUrl, gallery, hero, fallbackImage: product.image }), 'https://cms.aheadterra.com/api/public-media/file/gallery.png')
+  assert.equal(resolvePrintDetailImage({ catalogImageUrl, gallery, hero, fallbackImage: product.image }), 'https://cms.aheadterra.com/api/public-media/file/hero.png')
   assert.equal(resolvePrintDetailImage({ catalogImageUrl, hero, fallbackImage: product.image }), 'https://cms.aheadterra.com/api/public-media/file/hero.png')
   assert.equal(resolvePrintDetailImage({ customImageUrl: 'blob:custom', catalogImageUrl: 'https://media.aheadterra.com/saved.png', gallery, fallbackImage: product.image }), 'blob:custom')
   assert.equal(resolvePrintDetailImage({ catalogImageUrl, fallbackImage: product.image }), product.image)

@@ -371,7 +371,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
         <div className="detail-grid">
           <div data-cms-section="gallery" className="preview-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={imageRef} crossOrigin="anonymous" src={activeImageUrl} alt={activeImageAlt} data-cms-image="1" className="hidden-loader" />
+            <img ref={imageRef} crossOrigin="anonymous" src={activeImageUrl} alt={activeImageAlt} data-cms-image="1" data-cms-field="image" className="hidden-loader" />
             <div className="preview-frame">
               <div className="preview-photo-wrap">
                 {previewImageUrl ? (

@@ -162,8 +162,8 @@ export function resolveCmsPrintCatalog(products, catalogEntry) {
 
 export function resolvePrintDetailImage({ customImageUrl, catalogImageUrl, gallery, hero, fallbackImage }) {
   return customImageUrl
+    || getWebsiteContentImage(hero, '')
     || catalogImageUrl
     || getWebsiteContentImage(gallery, '')
-    || getWebsiteContentImage(hero, '')
     || fallbackImage
 }

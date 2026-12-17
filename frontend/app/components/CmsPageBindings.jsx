@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import { resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
+import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -60,9 +61,12 @@ export default function CmsPageBindings() {
           if (record.ctaExternal) link.setAttribute('target', '_blank')
         }
       }
-      const previewImageUrl = typeof record.image === 'object' && record.image?.url
+      const previewImageSource = typeof record.image === 'object' && record.image?.url
         ? record.image.url
         : record._previewMediaLookup?.[String(record.image)] || record.fallbackImageSrc || ''
+      const previewImageUrl = identity.siteKey === 'print' && identity.pathname.startsWith('/print/')
+        ? normalizePublicMediaUrl(previewImageSource)
+        : previewImageSource
       if (previewImageUrl) {
         const image = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="image"]`)
@@ -154,7 +158,7 @@ export default function CmsPageBindings() {
             if (next && next.tagName === 'P') next.textContent = hero.subtitle
           }
         }
-        if (hero.image && typeof hero.image === 'object' && hero.image.url) {
+        if (!(identity.siteKey === 'print' && identity.pathname.startsWith('/print/')) && hero.image && typeof hero.image === 'object' && hero.image.url) {
           const image = document.querySelector('main [data-cms-section="hero"] [data-cms-field="image"]') || document.querySelector('main img')
           if (image) {
             image.setAttribute('src', hero.image.url)
