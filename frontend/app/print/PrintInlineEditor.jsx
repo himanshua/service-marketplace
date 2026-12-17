@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 
 const SECTIONS = [
   ["hero", "Hero"],
@@ -48,14 +49,43 @@ export default function PrintInlineEditor() {
   useEffect(() => {
     const check = async () => {
       const currentToken = token()
-      if (!currentToken) return
+      if (!currentToken) {
+        setAuthorized(false)
+        return
+      }
+
+      try {
+        const parts = currentToken.split('.')
+        if (parts.length === 3) {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')))
+          if (Number(payload?.exp) && Number(payload.exp) * 1000 <= Date.now()) {
+            localStorage.removeItem('token')
+            setAuthorized(false)
+            window.dispatchEvent(new Event('aheadterra:auth-changed'))
+            return
+          }
+        }
+      } catch (_error) {
+        localStorage.removeItem('token')
+        setAuthorized(false)
+        window.dispatchEvent(new Event('aheadterra:auth-changed'))
+        return
+      }
+
       const response = await fetch("/api/website-content/session", {
         headers: { Authorization: `Bearer ${currentToken}` },
         cache: "no-store",
       }).catch(() => null)
       if (response?.ok) {
         const payload = await response.json().catch(() => null)
-        setAuthorized(payload?.ok === true)
+        setAuthorized(payload?.authenticated === true && payload?.role === 'useradmin')
+      } else {
+        const payload = await response?.json().catch(() => null)
+        if (response?.status === 401) {
+          localStorage.removeItem('token')
+          window.dispatchEvent(new Event('aheadterra:auth-changed'))
+        }
+        setAuthorized(false)
       }
     }
     check()
@@ -222,8 +252,11 @@ export default function PrintInlineEditor() {
                   className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""}
                   onClick={() => updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" })}
                 >
-                  <img src={item.url} alt={item.altText || item.filename || "CMS media"} />
-                  <span>{item.filename || item.altText || "Image"}</span>
+                  {(() => {
+                    const cardUrl = normalizePublicMediaUrl(item.url) || normalizePublicMediaUrl(item.sizes?.thumbnail?.url) || ""
+                    return cardUrl ? <img src={cardUrl} alt={item.altText || item.filename || "CMS media"} onError={(event) => { event.currentTarget.style.display = "none" }} /> : <span>Image unavailable</span>
+                  })()}
+                  <span>{item.filename || "Untitled media"}</span>
                 </button>
               ))}
             </div>

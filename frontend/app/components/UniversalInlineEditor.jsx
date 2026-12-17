@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
-import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
+import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
 import { products as printProducts } from "../print/printData"
@@ -18,6 +18,7 @@ export default function UniversalInlineEditor() {
   const [history, setHistory] = useState([])
   const [historyIndex, setHistoryIndex] = useState(-1)
   const [media, setMedia] = useState([])
+  const [mediaCardErrors, setMediaCardErrors] = useState({})
   const [editing, setEditing] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
@@ -373,11 +374,17 @@ export default function UniversalInlineEditor() {
               <div className="universal-cms-media">
                 <strong>Shared Public Media Library</strong>
                 <div className="universal-cms-media-grid">
-                  {media.map((item) => (
-                    <button type="button" key={item.id} className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" })}>
-                      <img src={addMediaCacheBust(item.url, item.updatedAt || item.id)} alt={item.altText || item.filename || "Media"} /><span>{item.filename || item.altText || "Image"}</span>
-                    </button>
-                  ))}
+                  {media.map((item) => {
+                    const cardUrl = normalizePublicMediaUrl(item.url) || normalizePublicMediaUrl(item.sizes?.thumbnail?.url) || ""
+                    return (
+                      <button type="button" key={item.id} className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" })}>
+                        {mediaCardErrors[item.id] || !cardUrl
+                          ? <span className="universal-cms-media-error">Image unavailable</span>
+                          : <img src={addMediaCacheBust(cardUrl, item.updatedAt || item.id)} alt={item.altText || item.filename || "Media"} onError={() => setMediaCardErrors((current) => ({ ...current, [item.id]: true }))} />}
+                        <span>{item.filename || "Untitled media"}</span>
+                      </button>
+                    )
+                  })}
                 </div>
                 <label>{uploading ? "Uploading..." : "Upload or replace public image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading} onChange={uploadMedia} /></label>
               </div>

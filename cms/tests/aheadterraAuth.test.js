@@ -88,6 +88,23 @@ test('missing, invalid and unauthorized tokens fail', async () => {
   assert.equal(forbidden.reason, 'invalid_or_expired')
 })
 
+test('configured API target failure falls back to production auth validation', async () => {
+  const calls = []
+  const result = await authenticateAheadTerraJwt({
+    token: 'valid',
+    apiUrl: 'https://wrong.example/api',
+    fetchImpl: async (url) => {
+      calls.push(url)
+      if (url.startsWith('https://wrong.example')) return mockResponse(503, {})
+      return mockResponse(200, { user: { id: '1', email: 'admin@example.com', name: 'Admin', role: 'useradmin' } })
+    },
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.user.role, AHEADTERRA_ROLES.ADMIN)
+  assert.equal(calls[0], 'https://wrong.example/api/auth/me')
+  assert.equal(calls[1], 'https://service-marketplace-backend.onrender.com/api/auth/me')
+})
+
 test('experts cannot update or delete published content', () => {
   assert.equal(canUpdateContent(AHEADTERRA_ROLES.EXPERT, 'draft'), true)
   assert.equal(canUpdateContent(AHEADTERRA_ROLES.EXPERT, 'published'), false)

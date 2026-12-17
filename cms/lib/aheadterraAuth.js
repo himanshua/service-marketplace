@@ -31,37 +31,53 @@ export async function authenticateAheadTerraJwt({ token, apiUrl, fetchImpl = fet
   if (!token) return { ok: false, reason: 'missing_token' }
   if (!apiUrl) return { ok: false, reason: 'api_url_missing' }
 
-  try {
-    const response = await fetchImpl(`${apiUrl.replace(/\/$/, '')}/api/auth/me`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    })
+  const normalizeApiBaseUrl = (url) => String(url || '').trim().replace(/\/$/, '').replace(/\/api$/i, '')
+  const configuredApiUrl = normalizeApiBaseUrl(apiUrl)
+  const productionApiUrl = 'https://service-marketplace-backend.onrender.com'
+  const candidates = configuredApiUrl === productionApiUrl
+    ? [configuredApiUrl]
+    : [configuredApiUrl, productionApiUrl]
 
-    if (!response.ok) {
-      return { ok: false, reason: response.status === 401 || response.status === 403 ? 'invalid_or_expired' : 'auth_unavailable' }
-    }
+  for (const candidateApiUrl of candidates) {
+    try {
+      const response = await fetchImpl(`${candidateApiUrl}/api/auth/me`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      })
 
-    const data = await response.json().catch(() => ({}))
-    const user = data?.user
-    if (!user?.id || !user?.email || !Object.values(AHEADTERRA_ROLES).includes(user.role)) {
-      return { ok: false, reason: 'invalid_identity' }
-    }
+      if (!response.ok) {
+        if (candidateApiUrl === productionApiUrl || candidates.length === 1) {
+          return { ok: false, reason: response.status === 401 || response.status === 403 ? 'invalid_or_expired' : 'auth_unavailable' }
+        }
+        continue
+      }
 
-    return {
-      ok: true,
-      user: {
-        id: String(user.id),
-        collection: 'users',
-        email: String(user.email),
-        role: String(user.role),
-        name: String(user.name || ''),
-        _strategy: 'aheadterra-servicesdb-jwt',
-      },
+      const data = await response.json().catch(() => ({}))
+      const user = data?.user
+      if (!user?.id || !user?.email || !Object.values(AHEADTERRA_ROLES).includes(user.role)) {
+        return { ok: false, reason: 'invalid_identity' }
+      }
+
+      return {
+        ok: true,
+        user: {
+          id: String(user.id),
+          collection: 'users',
+          email: String(user.email),
+          role: String(user.role),
+          name: String(user.name || ''),
+          _strategy: 'aheadterra-servicesdb-jwt',
+        },
+      }
+    } catch (_error) {
+      if (candidateApiUrl === productionApiUrl || candidates.length === 1) {
+        return { ok: false, reason: 'auth_unavailable' }
+      }
     }
-  } catch (_error) {
-    return { ok: false, reason: 'auth_unavailable' }
   }
+
+  return { ok: false, reason: 'auth_unavailable' }
 }
 
 export function canAccessAdmin(role) {

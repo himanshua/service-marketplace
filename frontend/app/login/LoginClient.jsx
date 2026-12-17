@@ -40,7 +40,7 @@ export default function LoginClient() {
           return;
         }
         window.dispatchEvent(new Event("aheadterra:auth-changed"));
-        window.location.href = "/";
+        window.location.href = data?.user?.role === "useradmin" ? "/print" : "/";
       } else {
         setMessage(data.message || "Login failed");
       }

@@ -25,3 +25,17 @@ test('inline editor rechecks session on same-tab auth changes', () => {
   assert.match(source, /payload\?\.authenticated === true && payload\?\.role === "useradmin"/)
   assert.match(source, /tokenPresent: false/)
 })
+
+test('Print Store mounts the PrintInlineEditor beside PrintStoreClient', () => {
+  const source = read('../app/print/page.js')
+  assert.match(source, /import PrintInlineEditor from "\.\/PrintInlineEditor"/)
+  assert.match(source, /<PrintStoreClient[^>]*\/?>/) 
+  assert.match(source, /<PrintInlineEditor \/>/)
+})
+
+test('PrintInlineEditor only exposes Edit Page to authenticated useradmin users', () => {
+  const source = read('../app/print/PrintInlineEditor.jsx')
+  assert.match(source, /payload\?\.authenticated === true && payload\?\.role === 'useradmin'/)
+  assert.match(source, />Edit Page<\/button>/)
+  assert.match(source, /if \(!authorized\) return null/)
+})
