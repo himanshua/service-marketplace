@@ -1,8 +1,6 @@
-const cmsRuntimeEnv = typeof process !== "undefined" ? process.env.NODE_ENV : "production";
+import { getCmsEndpoints, getCmsServerEndpoints } from "./cmsEndpoints.js";
 
-export const CMS_PUBLIC_MEDIA_API = cmsRuntimeEnv === "production"
-  ? "https://cms.aheadterra.com/api/public-media"
-  : "http://localhost:3100/api/public-media";
+export const CMS_PUBLIC_MEDIA_API = getCmsServerEndpoints().publicMedia;
 
 export const ALLOWED_CMS_IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
@@ -90,7 +88,7 @@ export function isSafePayloadPublicMediaUrl(value) {
   let url;
   try {
     url = trimmed.startsWith("/")
-      ? new URL(trimmed, CMS_PUBLIC_MEDIA_API)
+      ? new URL(trimmed, getCmsEndpoints().publicMedia)
       : new URL(trimmed);
   } catch (_error) {
     return false;

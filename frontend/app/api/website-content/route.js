@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { getCmsEndpoints } from '../../../lib/cmsEndpoints'
+import { getCmsServerEndpoints } from '../../../lib/cmsEndpoints'
 
-const cmsEndpoints = getCmsEndpoints()
+const cmsEndpoints = getCmsServerEndpoints()
 const CMS_API = cmsEndpoints.websiteContent
 const CMS_AUTH_ME = cmsEndpoints.cmsAuthMe
 

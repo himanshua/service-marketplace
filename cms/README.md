@@ -34,6 +34,8 @@ Puck is intentionally not enabled in this phase.
 
 Preserve the existing media record and its relationships when restoring a missing image. Verify the backup against the record's filename, dimensions, sizes and upload receipt, then restore only missing objects at the keys used by the record's public URLs. Verify each object and its public response after restoration; receipt keys alone may not match the record's current storage path.
 
+The frontend's server-to-server CMS calls use the existing Vercel production alias because Cloudflare blocks those calls to the public CMS domain. These calls do not pass through Cloudflare's firewall; CMS and backend JWT authorization still apply. Browser-facing CMS calls continue to use the public domain.
+
 ## Vercel
 
 Create a separate Vercel project with the `cms` directory as the root directory. Configure:

@@ -1,4 +1,5 @@
 export const PRODUCTION_CMS_ORIGIN = 'https://cms.aheadterra.com'
+export const PRODUCTION_CMS_SERVICE_ORIGIN = 'https://service-marketplace-vz1w.vercel.app'
 export const LOCAL_CMS_ORIGIN = 'http://localhost:3100'
 
 export function getBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window) {
@@ -20,7 +21,15 @@ export function getCmsOrigin(nodeEnv = (typeof process !== 'undefined' ? process
 }
 
 export function getCmsEndpoints(nodeEnv = (typeof process !== 'undefined' ? process.env.NODE_ENV : undefined)) {
-  const origin = getCmsOrigin(nodeEnv)
+  return endpointsForOrigin(getCmsOrigin(nodeEnv))
+}
+
+export function getCmsServerEndpoints(nodeEnv = (typeof process !== 'undefined' ? process.env.NODE_ENV : undefined)) {
+  const origin = nodeEnv === 'production' ? PRODUCTION_CMS_SERVICE_ORIGIN : LOCAL_CMS_ORIGIN
+  return endpointsForOrigin(origin)
+}
+
+function endpointsForOrigin(origin) {
   return {
     origin,
     publicMedia: `${origin}/api/public-media`,

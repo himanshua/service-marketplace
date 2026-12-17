@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
+import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
 
-const CMS_AUTH_ME = 'https://cms.aheadterra.com/api/cms-auth/me'
-const CMS_REVISIONS = 'https://cms.aheadterra.com/api/website-content-revisions'
-const CMS_AUDIT = 'https://cms.aheadterra.com/api/website-content-audit'
+const cmsEndpoints = getCmsServerEndpoints()
+const CMS_AUTH_ME = cmsEndpoints.cmsAuthMe
+const CMS_REVISIONS = `${cmsEndpoints.origin}/api/website-content-revisions`
+const CMS_AUDIT = `${cmsEndpoints.origin}/api/website-content-audit`
 
 async function authenticate(request) {
   const authorization = request.headers.get('authorization') || ''

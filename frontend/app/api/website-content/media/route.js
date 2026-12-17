@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
 import { buildMediaAltText, getMediaUploadError, normalizeMediaSiteKey, validatePublicMediaImageSize } from '../../../../lib/mediaUpload'
-import { getCmsEndpoints } from '../../../../lib/cmsEndpoints'
+import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const cmsEndpoints = getCmsEndpoints()
+const cmsEndpoints = getCmsServerEndpoints()
 const CMS_PUBLIC_MEDIA = cmsEndpoints.publicMedia
 const CMS_AUTH_ME = cmsEndpoints.cmsAuthMe
 

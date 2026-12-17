@@ -108,7 +108,7 @@ test('covers destination and private-route identity boundaries', () => {
 
 test('uses one local-aware website-content API contract', () => {
   const routeSource = fs.readFileSync(new URL('../app/api/website-content/route.js', import.meta.url), 'utf8')
-  assert.match(routeSource, /getCmsEndpoints\(\)/)
+  assert.match(routeSource, /getCmsServerEndpoints\(\)/)
   assert.match(routeSource, /cmsEndpoints\.websiteContent/)
   assert.doesNotMatch(routeSource, /website-client/)
 })

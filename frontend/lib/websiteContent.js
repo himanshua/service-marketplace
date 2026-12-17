@@ -1,6 +1,6 @@
-import { getCmsEndpoints } from './cmsEndpoints.js'
+import { getCmsServerEndpoints } from './cmsEndpoints.js'
 
-export const WEBSITE_CONTENT_API = getCmsEndpoints().websiteContent
+export const WEBSITE_CONTENT_API = getCmsServerEndpoints().websiteContent
 
 export function buildWebsiteContentQuery({ siteKey, pageKey, sectionKey, limit = 100, page = 1 }) {
   const params = new URLSearchParams()

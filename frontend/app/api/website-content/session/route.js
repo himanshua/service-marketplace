@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
-import { getCmsEndpoints } from '../../../../lib/cmsEndpoints'
+import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
 
-const CMS_AUTH_ME = getCmsEndpoints().cmsAuthMe
+const CMS_AUTH_ME = getCmsServerEndpoints().cmsAuthMe
 
 export async function GET(request) {
   const authorization = request.headers.get('authorization') || ''

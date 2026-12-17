@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const helperSource = await readFile(new URL('../lib/cmsMedia.js', import.meta.url), 'utf8')
 const {
   buildPublicMediaQuery,
   fetchCmsPublicMedia,
@@ -12,7 +11,7 @@ const {
   resolveCmsPublicImage,
   normalizeLocalFallbackSrc,
   normalizePublicMediaUrl,
-} = await import(`data:text/javascript;base64,${Buffer.from(helperSource).toString('base64')}`)
+} = await import('../lib/cmsMedia.js')
 
 const validDocument = {
   filename: 'Ganesha.png',
@@ -87,6 +86,8 @@ test('CMS endpoints stay local in development and production in production', asy
     publicMediaUploadConfirm: 'http://localhost:3100/api/cms-auth/public-media-upload/confirm',
   })
   assert.equal(helper.getCmsEndpoints('production').publicMedia, 'https://cms.aheadterra.com/api/public-media')
+  assert.equal(helper.getCmsServerEndpoints('production').cmsAuthMe, 'https://service-marketplace-vz1w.vercel.app/api/cms-auth/me')
+  assert.deepEqual(helper.getCmsServerEndpoints('development'), helper.getCmsEndpoints('development'))
 })
 
 test('browser JWT helper reads only localStorage token and never exposes it server-side', async () => {

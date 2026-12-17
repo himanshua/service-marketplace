@@ -24,7 +24,7 @@ test('session route forwards incoming Bearer authorization to CMS', () => {
 
 test('website-content session uses environment-aware local CMS auth endpoint', () => {
   const source = read('../app/api/website-content/session/route.js')
-  assert.match(source, /getCmsEndpoints\(\)/)
+  assert.match(source, /getCmsServerEndpoints\(\)/)
   assert.match(source, /cmsEndpoints\.cmsAuthMe|cmsAuthMe/)
   assert.match(source, /missing_bearer/)
   assert.match(source, /cms_auth_failed/)
