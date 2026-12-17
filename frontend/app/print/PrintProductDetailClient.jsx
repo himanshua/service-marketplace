@@ -32,7 +32,7 @@ function formatInrRange(range) {
   return `~₹${Math.round(range[0] * shippingUsdToInrRate)} - ₹${Math.round(range[1] * shippingUsdToInrRate)}`;
 }
 
-export default function PrintProductDetailClient({ product, websiteContent = {} }) {
+export default function PrintProductDetailClient({ product, websiteContent = {}, catalogImageUrl = "" }) {
   const [fulfillmentMode, setFulfillmentMode] = useState("physical_print");
   const [selectedSize, setSelectedSize] = useState(sizes[1].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
@@ -65,6 +65,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {} 
   const activeImageUrl = customImageUrl
     || getWebsiteContentImage(detailGalleryMedia, "")
     || getWebsiteContentImage(detailHeroMedia, "")
+    || catalogImageUrl
     || product.image;
 
   const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
@@ -335,7 +336,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {} 
         <div className="detail-grid">
           <div data-cms-section="gallery" className="preview-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={imageRef} src={activeImageUrl} alt={customImageUrl ? "Uploaded custom photo frame preview" : product.imageAlt} className="hidden-loader" />
+            <img ref={imageRef} crossOrigin="anonymous" src={activeImageUrl} alt={customImageUrl ? "Uploaded custom photo frame preview" : product.imageAlt} className="hidden-loader" />
             <div className="preview-frame">
               <div className="preview-photo-wrap">
                 {previewImageUrl ? (

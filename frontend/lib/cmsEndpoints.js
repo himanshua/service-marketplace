@@ -1,10 +1,10 @@
 export const PRODUCTION_CMS_ORIGIN = 'https://cms.aheadterra.com'
 export const LOCAL_CMS_ORIGIN = 'http://localhost:3100'
 
-export function getBrowserAheadTerraJwt() {
-  if (typeof window === 'undefined') return ''
+export function getBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window) {
+  if (!browser) return ''
   try {
-    return String(window.localStorage.getItem('token') || '').trim()
+    return String(browser.localStorage.getItem('token') || '').trim()
   } catch (_error) {
     return ''
   }

@@ -67,6 +67,7 @@ export default function LoginClient() {
         .then((data) => {
           if (data.token) {
             localStorage.setItem("token", data.token);
+            window.dispatchEvent(new Event("aheadterra:auth-changed"));
             window.location.href = "/";
           }
         });

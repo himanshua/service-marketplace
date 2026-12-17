@@ -383,7 +383,10 @@ export default function NavBar() {
                     setMenuOpen(false);
                     setOpenDropdown(null);
                     try {
-                      if (typeof localStorage !== "undefined") localStorage.clear();
+                      if (typeof localStorage !== "undefined") {
+                        localStorage.clear();
+                        window.dispatchEvent(new Event("aheadterra:auth-changed"));
+                      }
                     } catch (_storageError) {}
                     try {
                       await signOut({ redirect: false });
@@ -424,7 +427,10 @@ export default function NavBar() {
                   setMenuOpen(false);
                   setOpenDropdown(null);
                   try {
-                    if (typeof localStorage !== "undefined") localStorage.clear();
+                    if (typeof localStorage !== "undefined") {
+                      localStorage.clear();
+                      window.dispatchEvent(new Event("aheadterra:auth-changed"));
+                    }
                   } catch (_storageError) {}
                   try {
                     await signOut({ redirect: false });

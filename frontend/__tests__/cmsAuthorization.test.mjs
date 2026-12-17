@@ -9,10 +9,11 @@ function read(relativePath) {
 test('inline editor uses browser JWT helper and forwards Bearer authorization', () => {
   const source = read('../app/components/UniversalInlineEditor.jsx')
   const helper = read('../lib/cmsEndpoints.js')
+  const watcher = read('../lib/editorAuth.js')
   assert.match(source, /getBrowserAheadTerraJwt/)
-  assert.match(helper, /window\.localStorage\.getItem\('token'\)/)
-  assert.match(source, /Authorization:\s*`Bearer \$\{currentToken\}`/)
-  assert.match(source, /\/api\/website-content\/session/)
+  assert.match(helper, /browser\.localStorage\.getItem\('token'\)/)
+  assert.match(watcher, /Authorization:\s*`Bearer \$\{token\}`/)
+  assert.match(watcher, /\/api\/website-content\/session/)
 })
 
 test('session route forwards incoming Bearer authorization to CMS', () => {

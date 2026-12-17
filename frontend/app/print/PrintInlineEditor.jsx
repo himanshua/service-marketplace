@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
+import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
+import { watchEditorAuth } from "../../lib/editorAuth"
 
 const SECTIONS = [
   ["hero", "Hero"],
@@ -44,51 +46,10 @@ export default function PrintInlineEditor() {
   const [error, setError] = useState("")
   const [uploading, setUploading] = useState(false)
 
-  const token = () => (typeof window !== "undefined" ? window.localStorage.getItem("token") || "" : "")
+  const token = () => getBrowserAheadTerraJwt()
 
   useEffect(() => {
-    const check = async () => {
-      const currentToken = token()
-      if (!currentToken) {
-        setAuthorized(false)
-        return
-      }
-
-      try {
-        const parts = currentToken.split('.')
-        if (parts.length === 3) {
-          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')))
-          if (Number(payload?.exp) && Number(payload.exp) * 1000 <= Date.now()) {
-            localStorage.removeItem('token')
-            setAuthorized(false)
-            window.dispatchEvent(new Event('aheadterra:auth-changed'))
-            return
-          }
-        }
-      } catch (_error) {
-        localStorage.removeItem('token')
-        setAuthorized(false)
-        window.dispatchEvent(new Event('aheadterra:auth-changed'))
-        return
-      }
-
-      const response = await fetch("/api/website-content/session", {
-        headers: { Authorization: `Bearer ${currentToken}` },
-        cache: "no-store",
-      }).catch(() => null)
-      if (response?.ok) {
-        const payload = await response.json().catch(() => null)
-        setAuthorized(payload?.authenticated === true && payload?.role === 'useradmin')
-      } else {
-        const payload = await response?.json().catch(() => null)
-        if (response?.status === 401) {
-          localStorage.removeItem('token')
-          window.dispatchEvent(new Event('aheadterra:auth-changed'))
-        }
-        setAuthorized(false)
-      }
-    }
-    check()
+    return watchEditorAuth(window, setAuthorized)
   }, [])
 
   const activeRecord = useMemo(() => records[activeKey] || emptySection(activeKey), [records, activeKey])
@@ -306,7 +267,7 @@ export default function PrintInlineEditor() {
         </aside>
       )}
       <style jsx global>{`
-        .cms-inline-edit-button { position: fixed; right: 16px; bottom: 16px; z-index: 10050; border: 0; border-radius: 999px; background: #0f172a; color: white; padding: 12px 18px; font-weight: 800; box-shadow: 0 10px 30px rgba(15,23,42,.25); cursor: pointer; }
+        .cms-inline-edit-button { position: fixed; left: 16px; bottom: 16px; z-index: 10050; border: 0; border-radius: 999px; background: #0f172a; color: white; padding: 12px 18px; font-weight: 800; box-shadow: 0 10px 30px rgba(15,23,42,.25); cursor: pointer; }
         .cms-inline-editor { position: fixed; right: 12px; top: 12px; bottom: 12px; z-index: 10050; width: min(520px, calc(100vw - 24px)); overflow-y: auto; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 16px; box-shadow: 0 24px 70px rgba(15,23,42,.28); padding: 16px; }
         .cms-inline-editor input, .cms-inline-editor textarea { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 10px; margin-top: 5px; }
         .cms-inline-editor label { display: block; font-weight: 700; margin: 10px 0; }

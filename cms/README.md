@@ -30,6 +30,10 @@ The initial users collection accepts `useradmin` and `userexpert` roles. Collect
 
 Puck is intentionally not enabled in this phase.
 
+## Public media recovery
+
+Preserve the existing media record and its relationships when restoring a missing image. Verify the backup against the record's filename, dimensions, sizes and upload receipt, then restore only missing objects at the keys used by the record's public URLs. Verify each object and its public response after restoration; receipt keys alone may not match the record's current storage path.
+
 ## Vercel
 
 Create a separate Vercel project with the `cms` directory as the root directory. Configure:

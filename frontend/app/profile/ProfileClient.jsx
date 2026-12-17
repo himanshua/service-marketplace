@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import "./profile.css";
 import "../globals.css";
 
@@ -29,13 +30,20 @@ export default function ProfileClient() {
       } catch (e) {
         setErr(e.message);
         localStorage.clear();
+        window.dispatchEvent(new Event("aheadterra:auth-changed"));
         router.replace("/login");
       }
     })();
   }, [router]);
 
-  const logout = () => {
+  const logout = async () => {
     localStorage.clear();
+    window.dispatchEvent(new Event("aheadterra:auth-changed"));
+    try {
+      await signOut({ redirect: false });
+    } catch (error) {
+      console.error("Sign out failed:", error);
+    }
     router.replace("/login");
   };
 

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getPrintProductBySlug, products } from "../printData";
 import PrintProductDetailClient from "../PrintProductDetailClient";
-import { fetchWebsiteSection } from "../../../lib/websiteContent";
+import { fetchWebsiteSection, resolveCmsPrintCatalog } from "../../../lib/websiteContent";
 
 const siteUrl = "https://aheadterra.com";
 
@@ -184,7 +184,7 @@ export default async function PrintProductPage({ params }) {
   }
 
   const pageKey = `print-detail-${String(params.slug).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
-  const [hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo] = await Promise.all([
+  const [hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo, storeCatalog] = await Promise.all([
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'hero' }),
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'product-catalog' }),
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'gallery' }),
@@ -193,8 +193,10 @@ export default async function PrintProductPage({ params }) {
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'faq' }),
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'cta' }),
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'seo' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey: 'print-store', sectionKey: 'product-catalog' }),
   ]);
   const websiteContent = { hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo };
+  const catalogImageUrl = resolveCmsPrintCatalog([product], storeCatalog)[0].cmsImageUrl;
 
   return (
     <>
@@ -202,7 +204,7 @@ export default async function PrintProductPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
-      <PrintProductDetailClient product={product} websiteContent={websiteContent} />
+      <PrintProductDetailClient product={product} websiteContent={websiteContent} catalogImageUrl={catalogImageUrl} />
     </>
   );
 }

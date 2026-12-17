@@ -297,6 +297,7 @@ export default function PageClient(props) {
           localStorage.removeItem("token");
           localStorage.removeItem("role");
           localStorage.removeItem("user");
+          window.dispatchEvent(new Event("aheadterra:auth-changed"));
         }
       })
       .catch((err) => {
@@ -1175,6 +1176,7 @@ Believe in yourself - success is within your reach!
           className="profile-btn"
           onClick={() => {
             localStorage.clear();
+            window.dispatchEvent(new Event("aheadterra:auth-changed"));
             signOut({ callbackUrl: "/" });
           }}
         >

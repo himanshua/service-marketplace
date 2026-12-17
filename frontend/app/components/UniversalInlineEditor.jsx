@@ -5,6 +5,7 @@ import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity }
 import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
+import { watchEditorAuth } from "../../lib/editorAuth"
 import { products as printProducts } from "../print/printData"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
@@ -41,39 +42,7 @@ export default function UniversalInlineEditor() {
     setSections(pageSections)
     setActiveKey(pageSections[0]?.[0] || "hero")
 
-    const check = async () => {
-      const currentToken = token()
-      if (!currentToken) {
-        console.info("[AheadTerra CMS] session check", { tokenPresent: false, status: 401, reason: "missing_bearer" })
-        setAuthorized(false)
-        return
-      }
-      const response = await fetch("/api/website-content/session", { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null)
-      if (response?.ok) {
-        const payload = await response.json().catch(() => null)
-        console.info("[AheadTerra CMS] session check", { tokenPresent: true, status: response.status, authenticated: payload?.authenticated === true, role: payload?.role || null })
-        setAuthorized(payload?.authenticated === true && payload?.role === "useradmin")
-      } else {
-        const payload = await response?.json().catch(() => null)
-        console.info("[AheadTerra CMS] session check", { tokenPresent: true, status: response?.status || 0, authenticated: false, reason: payload?.reason || "request_failed" })
-        setAuthorized(false)
-      }
-    }
-
-    check()
-    const onStorage = (event) => {
-      if (event.key === "token") check()
-    }
-    const onFocus = () => check()
-    const onAuthChanged = () => check()
-    window.addEventListener("storage", onStorage)
-    window.addEventListener("focus", onFocus)
-    window.addEventListener("aheadterra:auth-changed", onAuthChanged)
-    return () => {
-      window.removeEventListener("storage", onStorage)
-      window.removeEventListener("focus", onFocus)
-      window.removeEventListener("aheadterra:auth-changed", onAuthChanged)
-    }
+    return watchEditorAuth(window, setAuthorized)
   }, [])
 
   useEffect(() => {
@@ -331,7 +300,7 @@ export default function UniversalInlineEditor() {
   return (
     <>
       {!editing ? (
-        <button type="button" className="universal-cms-edit" onClick={openEditor}>{identity?.siteKey === "print" ? "Edit print" : "Edit Page"}</button>
+        <button type="button" className="universal-cms-edit" onClick={openEditor}>{identity?.siteKey === "print" ? "Edit Print" : "Edit Page"}</button>
       ) : (
         <aside className="universal-cms-panel" aria-label="Universal AheadTerra page editor">
           <div className="universal-cms-head">
