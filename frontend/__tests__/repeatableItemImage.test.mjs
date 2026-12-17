@@ -36,6 +36,21 @@ test('normalizes each media record URL and preserves its own filename', () => {
   assert.equal(normalizePublicMediaUrl(distinct[1].url), 'https://media.aheadterra.com/aheadterra/media/public/RamandShivDarbarDevotionalPoster.png')
 })
 
+test('the saved Ganesha relationship resolves to the original R2 URL rather than the failing CMS thumbnail', () => {
+  const ganesha = {
+    id: '6b23008df9ab20bd7fc3c9ed',
+    filename: 'OrnateLordGaneshaTemplePoster-1.png',
+    url: 'https://example.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png',
+    thumbnailURL: 'https://cms.aheadterra.com/api/public-media/file/OrnateLordGaneshaTemplePoster-1-400x300.png',
+    updatedAt: '2026-12-16T21:20:13.164Z',
+  }
+  const item = { image: ganesha.id }
+  const url = resolveRepeatableItemImageUrl(item, [ganesha], '/images/Himanshu-Tiwari.png')
+  assert.equal(addMediaCacheBust(url, ganesha.updatedAt), 'https://media.aheadterra.com/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png?_cms=2026-12-16T21%3A20%3A13.164Z')
+  assert.equal(normalizePublicMediaUrl(addMediaCacheBust(url, ganesha.updatedAt)), url)
+  assert.equal(normalizePublicMediaUrl(`${url}?token=unexpected`), '')
+})
+
 test('resolves existing legacy Ganesha image fields dynamically', () => {
   const item = { label: 'Ganesha Blessing Print', linkHref: '/print/ganesha-blessing-print', imageUrl: 'GaneshaandLakshmiTempleBlessings1.png' }
   assert.equal(getLegacyRepeatableItemImage(item), 'GaneshaandLakshmiTempleBlessings1.png')
@@ -123,6 +138,8 @@ test('saved response matching uses item identity instead of array position', () 
 test('never selects the first image when a specific unresolved relationship is present', () => {
   const item = { label: 'Selected', image: 'specific-image-id' }
   assert.equal(findRepeatableItemMedia(item.image, media), null)
+  assert.equal(resolveRepeatableItemImageUrl(item, media, '/images/unrelated.png'), '')
+  assert.equal(resolveRepeatableItemImageUrl({ image: media[0] }, []), 'https://media.aheadterra.com/aheadterra/media/public/GaneshaandLakshmiTempleBlessings1.png')
 })
 
 test('serializes populated and serialized images to relationship IDs for Save Draft', () => {

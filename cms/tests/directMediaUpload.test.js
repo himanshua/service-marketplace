@@ -8,6 +8,7 @@ import {
   getDirectMediaPublicUrl,
   getDirectMediaSizeFilename,
   sanitizeDirectMediaFilename,
+  createDirectMediaFilename,
   validateDirectMediaMetadata,
   canConfirmDirectMediaReceipt,
   isExactDirectMediaMimeType,
@@ -21,6 +22,18 @@ test('direct upload keys are server-owned and composite-prefix safe', () => {
     'aheadterra/media/public/object-123/photo_1.png',
   )
   assert.equal(sanitizeDirectMediaFilename('../photo.png'), 'photo.png')
+})
+
+test('consecutive uploads of the same filename have distinct Payload filenames and intact size keys', () => {
+  const first = createDirectMediaFilename('diwali1.png', '11111111-1111-4111-8111-111111111111')
+  const second = createDirectMediaFilename('diwali1.png', '22222222-2222-4222-8222-222222222222')
+  assert.notEqual(first, second)
+  assert.match(first, /diwali1\.png$/)
+  const longName = createDirectMediaFilename(`${'a'.repeat(170)}.png`, '11111111-1111-4111-8111-111111111111')
+  const sizeFilename = getDirectMediaSizeFilename(longName, 12000, 12000)
+  assert.ok(sizeFilename.length <= 180)
+  assert.equal(sanitizeDirectMediaFilename(sizeFilename), sizeFilename)
+  assert.ok(sizeFilename.endsWith('.png'))
 })
 
 test('direct upload supports the 25 MB limit and rejects oversized files', () => {

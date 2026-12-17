@@ -4,7 +4,7 @@ import config from '../../../../../payload.config.ts'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from '../../../../../lib/aheadterraAuth.js'
-import { createDirectUploadIdentifiers, getDirectMediaObjectKey, getR2Client, validateDirectMediaMetadata } from '../../../../../lib/directMediaUpload.js'
+import { createDirectMediaFilename, createDirectUploadIdentifiers, getDirectMediaObjectKey, getR2Client, validateDirectMediaMetadata } from '../../../../../lib/directMediaUpload.js'
 
 export const runtime = 'nodejs'
 
@@ -49,7 +49,8 @@ export async function POST(request) {
   if (!r2) return NextResponse.json({ ok: false, reason: 'r2_not_configured' }, { status: 503, headers: cors })
 
   const { uploadId, objectKey } = createDirectUploadIdentifiers()
-  const key = getDirectMediaObjectKey({ objectKey, filename: validated.filename })
+  const filename = createDirectMediaFilename(validated.filename, uploadId)
+  const key = getDirectMediaObjectKey({ objectKey, filename })
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
   const payload = await getPayload({ config })
@@ -62,7 +63,7 @@ export async function POST(request) {
       storageKeys: [key],
       expiresAt,
       _objectKey: objectKey,
-      filename: validated.filename,
+      filename,
       mimeType: body.mimeType,
       filesize: body.filesize,
       altText: String(body.altText || '').trim(),
@@ -90,7 +91,7 @@ export async function POST(request) {
     uploadId,
     objectKey,
     key,
-    filename: validated.filename,
+    filename,
     uploadUrl,
     expiresAt,
   }, { headers: cors })

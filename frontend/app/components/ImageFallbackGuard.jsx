@@ -11,6 +11,7 @@ export default function ImageFallbackGuard() {
     function handleImageError(event) {
       const target = event.target;
       if (!target || target.tagName !== "IMG") return;
+      if (target.dataset.cmsImage === "1") return;
       if (target.dataset.fallbackApplied === "1") return;
 
       target.dataset.fallbackApplied = "1";

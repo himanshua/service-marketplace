@@ -42,6 +42,17 @@ export async function OPTIONS(request) {
   return new NextResponse(null, { status: 204, headers: corsHeaders(request) })
 }
 
+function publicMediaResponse(doc, receipt) {
+  const objectKey = String(receipt._objectKey || '')
+  const filename = String(receipt.filename || '')
+  const thumbnailFilename = doc.sizes?.thumbnail?.filename || filename
+  return {
+    ...doc,
+    url: getDirectMediaPublicUrl({ objectKey, filename }),
+    thumbnailURL: getDirectMediaPublicUrl({ objectKey, filename: thumbnailFilename }),
+  }
+}
+
 export async function POST(request) {
   const cors = corsHeaders(request)
   const token = getAheadTerraToken(request.headers)
@@ -75,15 +86,8 @@ export async function POST(request) {
     }
 
     if (receipt.status === 'confirmed' && receipt.publicMediaId) {
-      const existing = await payload.findByID({ collection: 'public-media', id: receipt.publicMediaId, depth: 1, overrideAccess: true }).catch(() => null)
-      if (existing) return NextResponse.json({ ok: true, idempotent: true, doc: existing }, { headers: cors })
-    }
-
-    const expiresAt = receipt.expiresAt ? new Date(receipt.expiresAt).getTime() : 0
-    if (expiresAt && expiresAt < Date.now()) {
-      await releaseFailedDirectMediaReceipt({ payload, receiptId: receipt.id })
-      await deleteDirectMediaKeys({ r2, keys: receipt.storageKeys })
-      return NextResponse.json({ ok: false, reason: 'upload_expired' }, { status: 410, headers: cors })
+      const existing = await payload.findByID({ collection: 'public-media', id: receipt.publicMediaId, depth: 1, overrideAccess: true })
+      if (existing) return NextResponse.json({ ok: true, idempotent: true, doc: publicMediaResponse(existing, receipt) }, { headers: cors })
     }
 
     const processingOwnerId = randomUUID()
@@ -101,17 +105,9 @@ export async function POST(request) {
       return NextResponse.json({ ok: false, reason: 'invalid_receipt' }, { status: 400, headers: cors })
     }
 
-    const originalKey = getDirectMediaObjectKey({ objectKey, filename })
-    const head = await headDirectMediaObject({ r2, key: originalKey, expectedLength: filesize, mimeType })
-    if (!head.ok) {
-      await releaseFailedDirectMediaReceipt({ payload, receiptId: receipt.id })
-      await deleteDirectMediaKeys({ r2, keys: receipt.storageKeys })
-      return NextResponse.json({ ok: false, reason: head.reason }, { status: 409, headers: cors })
-    }
-
     const existingMedia = await payload.find({
       collection: 'public-media',
-      where: { _objectKey: { equals: objectKey } },
+      where: { directUploadId: { equals: uploadId } },
       limit: 1,
       depth: 1,
       overrideAccess: true,
@@ -122,8 +118,23 @@ export async function POST(request) {
         id: receipt.id,
         data: { status: 'confirmed', publicMediaId: String(existingMedia.docs[0].id), confirmedAt: new Date().toISOString(), documentId: String(existingMedia.docs[0].id) },
         overrideAccess: true,
-      }).catch(() => null)
-      return NextResponse.json({ ok: true, idempotent: true, doc: existingMedia.docs[0] }, { headers: cors })
+      })
+      return NextResponse.json({ ok: true, idempotent: true, doc: publicMediaResponse(existingMedia.docs[0], receipt) }, { headers: cors })
+    }
+
+    const expiresAt = receipt.expiresAt ? new Date(receipt.expiresAt).getTime() : 0
+    if (expiresAt && expiresAt < Date.now()) {
+      await releaseFailedDirectMediaReceipt({ payload, receiptId: receipt.id })
+      await deleteDirectMediaKeys({ r2, keys: receipt.storageKeys })
+      return NextResponse.json({ ok: false, reason: 'upload_expired' }, { status: 410, headers: cors })
+    }
+
+    const originalKey = getDirectMediaObjectKey({ objectKey, filename })
+    const head = await headDirectMediaObject({ r2, key: originalKey, expectedLength: filesize, mimeType })
+    if (!head.ok) {
+      await releaseFailedDirectMediaReceipt({ payload, receiptId: receipt.id })
+      await deleteDirectMediaKeys({ r2, keys: receipt.storageKeys })
+      return NextResponse.json({ ok: false, reason: head.reason }, { status: 409, headers: cors })
     }
 
     let processed
@@ -179,7 +190,7 @@ export async function POST(request) {
         limit: 1,
         depth: 1,
         overrideAccess: true,
-      }).catch(() => ({ docs: [] }))
+      })
       if (racedMedia.docs[0]) {
         doc = racedMedia.docs[0]
       } else {
@@ -202,9 +213,7 @@ export async function POST(request) {
       overrideAccess: true,
     })
 
-    const publicUrl = getDirectMediaPublicUrl({ objectKey, filename })
-    const thumbnailUrl = getDirectMediaPublicUrl({ objectKey, filename: processed.sizes.thumbnail?.filename || filename })
-    return NextResponse.json({ ok: true, idempotent: false, doc: { ...doc, url: publicUrl, thumbnailURL: thumbnailUrl } }, { headers: cors })
+    return NextResponse.json({ ok: true, idempotent: false, doc: publicMediaResponse(doc, receipt) }, { headers: cors })
   } catch (_error) {
     console.error('[public-media-confirm] confirmation_failed', {
       stage: 'confirm_handler',

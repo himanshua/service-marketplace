@@ -52,7 +52,7 @@ export function normalizePublicMediaUrl(value) {
     }
 
     if (url.origin === 'https://media.aheadterra.com') {
-      if (url.search || url.hash) return ''
+      if (url.hash || [...url.searchParams.keys()].some((key) => key !== '_cms')) return ''
       const publicPrefix = 'aheadterra/media/public/'
       let publicPath = decodeURIComponent(url.pathname).replace(/^\/+/, '').replace(/^(?:aheadterra\/media\/public\/)+/i, '')
       if (!publicPath || publicPath.includes('//') || /%(?:2f|5c|252f|255c)/i.test(publicPath)) return ''
@@ -135,10 +135,13 @@ export function resolveRepeatableItemImageUrl(item, mediaItems = [], legacyImage
   if (!item || typeof item !== 'object') return ''
 
   const matched = findRepeatableItemMedia(item.image, mediaItems)
+    || (item.image && typeof item.image === 'object' && typeof item.image.url === 'string' ? item.image : null)
   if (matched) {
     const matchedUrl = matched.url || matched.sizes?.tablet?.url || matched.sizes?.card?.url || matched.thumbnailURL || matched.sizes?.thumbnail?.url || ''
     return normalizePublicMediaUrl(matchedUrl) || matchedUrl
   }
+
+  if (resolveRepeatableItemImageId(item.image)) return ''
 
   const legacy = getLegacyRepeatableItemImage(item) || String(legacyImageUrl || '').trim()
   if (!legacy) return ''

@@ -349,7 +349,7 @@ export default function UniversalInlineEditor() {
                       <button type="button" key={item.id} className={String(activeRecord.image?.id || activeRecord.image) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ image: item.id, imageAltOverride: activeRecord.imageAltOverride || item.altText || item.filename || "" })}>
                         {mediaCardErrors[item.id] || !cardUrl
                           ? <span className="universal-cms-media-error">Image unavailable</span>
-                          : <img src={addMediaCacheBust(cardUrl, item.updatedAt || item.id)} alt={item.altText || item.filename || "Media"} onError={() => setMediaCardErrors((current) => ({ ...current, [item.id]: true }))} />}
+                          : <img data-cms-image="1" src={addMediaCacheBust(cardUrl, item.updatedAt || item.id)} alt={item.altText || item.filename || "Media"} onError={() => setMediaCardErrors((current) => ({ ...current, [item.id]: true }))} />}
                         <span>{item.filename || "Untitled media"}</span>
                       </button>
                     )
@@ -374,17 +374,17 @@ export default function UniversalInlineEditor() {
                         ? printProducts.find((product) => item.linkHref === `/print/${product.slug}`)
                           || printProducts.find((product) => String(item.label || '').trim().toLowerCase() === String(product.name || '').trim().toLowerCase())
                         : null
-                      const resolvedLegacyUrl = resolveRepeatableItemImageUrl(item, media, printProduct?.image || '')
+                      const resolvedImageUrl = resolveRepeatableItemImageUrl(item, media, printProduct?.image || '')
                       const selectedImageId = selectedMedia?.id || resolveRepeatableItemImageId(item.image)
                       return (
                         <div className="universal-cms-item-image">
-                          {selectedMedia || resolvedLegacyUrl ? (
+                          {resolvedImageUrl ? (
                             <div className="universal-cms-item-image-preview">
-                              <img src={selectedMedia ? addMediaCacheBust(selectedMedia.thumbnailURL || selectedMedia.sizes?.thumbnail?.url || selectedMedia.url, selectedMedia.updatedAt || selectedMedia.id) : addMediaCacheBust(resolvedLegacyUrl, "legacy")} alt={selectedMedia?.altText || selectedMedia?.filename || selectedImageId || item.label || "Repeatable item image"} />
+                              <img data-cms-image="1" src={addMediaCacheBust(resolvedImageUrl, selectedMedia?.updatedAt || selectedMedia?.id || "legacy")} alt={selectedMedia?.altText || selectedMedia?.filename || selectedImageId || item.label || "Repeatable item image"} />
                               <div><strong>Selected image</strong><span>{selectedMedia?.filename || selectedMedia?.altText || selectedImageId || 'Existing item image'}</span></div>
                             </div>
                           ) : (
-                            <div className="universal-cms-item-image-preview"><div className="universal-cms-item-image-placeholder" aria-label="No item image">No image</div><div><strong>No item image</strong><span>No media relationship selected</span></div></div>
+                            <div className="universal-cms-item-image-preview"><div className="universal-cms-item-image-placeholder" aria-label={selectedImageId ? "Image unavailable" : "No item image"}>{selectedImageId ? "Unavailable" : "No image"}</div><div><strong>{selectedImageId ? "Image unavailable" : "No item image"}</strong><span>{selectedImageId || "No media relationship selected"}</span></div></div>
                           )}
                           <div className="universal-cms-item-image-actions">
                             <button type="button" onClick={() => setItemMediaPickerIndex(index)}>Choose from Media Library</button>
@@ -405,7 +405,7 @@ export default function UniversalInlineEditor() {
 
               <div className="universal-cms-preview">
                 <div className="universal-cms-preview-tools"><strong>Preview</strong><div><button type="button" onClick={() => setPreviewWidth("mobile")}>Mobile</button><button type="button" onClick={() => setPreviewWidth("tablet")}>Tablet</button><button type="button" onClick={() => setPreviewWidth("desktop")}>Desktop</button></div></div>
-                <div className={previewWidthClass}><h3>{activeRecord.title || "Untitled section"}</h3>{activeRecord.subtitle ? <p>{activeRecord.subtitle}</p> : null}{activeRecord.image ? <img src={typeof activeRecord.image === "object" ? activeRecord.image.url : media.find((item) => item.id === activeRecord.image)?.url} alt={activeRecord.imageAltOverride || "Preview"} /> : null}{(activeRecord.items || []).map((item, itemIndex) => { const itemMedia = findRepeatableItemMedia(item.image, media); const printProduct = identity?.siteKey === 'print' ? printProducts.find((product) => item.linkHref === `/print/${product.slug}`) || printProducts.find((product) => String(item.label || '').trim().toLowerCase() === String(product.name || '').trim().toLowerCase()) : null; const itemUrl = itemMedia?.url || resolveRepeatableItemImageUrl(item, media, printProduct?.image || ''); return itemUrl ? <div className="universal-cms-repeatable-preview" key={`${item.id || itemIndex}`}><img src={addMediaCacheBust(itemUrl, itemMedia?.updatedAt || itemMedia?.id || resolveRepeatableItemImageId(item.image) || itemIndex)} alt={itemMedia?.altText || itemMedia?.filename || item.label || "Repeatable item image"} /><span>{item.label || itemMedia?.filename}</span></div> : null })}</div>
+                <div className={previewWidthClass}><h3>{activeRecord.title || "Untitled section"}</h3>{activeRecord.subtitle ? <p>{activeRecord.subtitle}</p> : null}{activeRecord.image ? <img src={typeof activeRecord.image === "object" ? activeRecord.image.url : media.find((item) => item.id === activeRecord.image)?.url} alt={activeRecord.imageAltOverride || "Preview"} /> : null}{(activeRecord.items || []).map((item, itemIndex) => { const itemMedia = findRepeatableItemMedia(item.image, media); const printProduct = identity?.siteKey === 'print' ? printProducts.find((product) => item.linkHref === `/print/${product.slug}`) || printProducts.find((product) => String(item.label || '').trim().toLowerCase() === String(product.name || '').trim().toLowerCase()) : null; const itemUrl = resolveRepeatableItemImageUrl(item, media, printProduct?.image || ''); return itemUrl ? <div className="universal-cms-repeatable-preview" key={`${item.id || itemIndex}`}><img data-cms-image="1" src={addMediaCacheBust(itemUrl, itemMedia?.updatedAt || itemMedia?.id || resolveRepeatableItemImageId(item.image) || itemIndex)} alt={itemMedia?.altText || itemMedia?.filename || item.label || "Repeatable item image"} /><span>{item.label || itemMedia?.filename}</span></div> : null })}</div>
               </div>
 
               {revisions.length ? (
@@ -441,7 +441,7 @@ export default function UniversalInlineEditor() {
                     setItemMediaPickerIndex(null)
                     setMessage("Item image selected.")
                   }}>
-                    <img src={addMediaCacheBust(mediaItem.thumbnailURL || mediaItem.sizes?.thumbnail?.url || mediaItem.url, mediaItem.updatedAt || mediaItem.id)} alt={mediaItem.altText || mediaItem.filename || "Media"} />
+                    <img data-cms-image="1" src={addMediaCacheBust(resolveRepeatableItemImageUrl({ image: mediaItem.id }, [mediaItem]), mediaItem.updatedAt || mediaItem.id)} alt={mediaItem.altText || mediaItem.filename || "Media"} />
                     <span>{mediaItem.filename || mediaItem.altText || mediaItem.id}</span>
                   </button>
                 )

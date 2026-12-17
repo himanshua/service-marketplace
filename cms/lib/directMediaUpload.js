@@ -21,6 +21,15 @@ export function sanitizeDirectMediaFilename(filename) {
   return baseName.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '').replace(/\.{2,}/g, '.').slice(0, 180) || 'upload'
 }
 
+export function createDirectMediaFilename(filename, uploadId) {
+  const safeFilename = sanitizeDirectMediaFilename(filename)
+  const dot = safeFilename.lastIndexOf('.')
+  const extension = dot > 0 && safeFilename.length - dot <= 20 ? safeFilename.slice(dot) : ''
+  const stem = extension ? safeFilename.slice(0, dot) : safeFilename
+  const maxStemLength = 180 - uploadId.length - 1 - extension.length - 16
+  return `${uploadId}-${stem.slice(0, maxStemLength)}${extension}`
+}
+
 export function validateDirectMediaMetadata({ filename, mimeType, filesize }) {
   const safeFilename = sanitizeDirectMediaFilename(filename)
   if (!DIRECT_MEDIA_MIME_TYPES.has(mimeType)) return { ok: false, error: 'Unsupported image type.' }
