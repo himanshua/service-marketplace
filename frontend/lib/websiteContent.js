@@ -1,4 +1,5 @@
 import { getCmsServerEndpoints } from './cmsEndpoints.js'
+import { addMediaCacheBust, normalizePublicMediaUrl as normalizeEditorMediaUrl } from './repeatableItemImage.js'
 
 export const WEBSITE_CONTENT_API = getCmsServerEndpoints().websiteContent
 
@@ -118,6 +119,9 @@ export function getWebsiteContentImage(entry, fallbackSrc = '') {
     if (/^https:\/\/[^/]+\.r2\.cloudflarestorage\.com\/aheadterra-media\/aheadterra\/media\/public\//i.test(candidate.url)) {
       return normalizePublicMediaUrl(candidate.url) || fallbackSrc
     }
+    if (url.origin === 'https://media.aheadterra.com') {
+      return normalizeEditorMediaUrl(candidate.url) || fallbackSrc
+    }
     if (url.search || url.hash) return fallbackSrc
     if (!url.pathname.startsWith('/api/public-media/file/')) return fallbackSrc
     if (url.pathname.includes('//') || /%(?:2f|5c)/i.test(url.pathname)) return fallbackSrc
@@ -141,14 +145,25 @@ export function resolveCmsPrintCatalog(products, catalogEntry) {
   return products.map((product) => {
     const expectedLink = `/print/${product.slug}`
     const cmsItem = byLink.get(expectedLink) || byLabel.get(String(product.name || '').trim().toLowerCase())
+    const imageUrl = getWebsiteContentImage({ image: cmsItem?.image }, '')
+    const canonicalImageUrl = normalizeEditorMediaUrl(imageUrl) || imageUrl
     return {
       ...product,
       cmsName: typeof cmsItem?.label === 'string' && cmsItem.label.trim() ? cmsItem.label : product.name,
       cmsDescription: typeof cmsItem?.text === 'string' && cmsItem.text.trim() ? cmsItem.text : product.description,
       cmsPreviewHref: typeof cmsItem?.linkHref === 'string' && cmsItem.linkHref.trim() ? cmsItem.linkHref : expectedLink,
-      cmsImageUrl: cmsItem?.image
-        ? getWebsiteContentImage({ image: cmsItem.image }, product.image)
-        : product.image,
+      cmsImageUrl: imageUrl || product.image,
+      cmsMediaImageUrl: canonicalImageUrl
+        ? addMediaCacheBust(canonicalImageUrl, cmsItem?.image?.updatedAt || cmsItem?.image?.id)
+        : '',
     }
   })
+}
+
+export function resolvePrintDetailImage({ customImageUrl, catalogImageUrl, gallery, hero, fallbackImage }) {
+  return customImageUrl
+    || catalogImageUrl
+    || getWebsiteContentImage(gallery, '')
+    || getWebsiteContentImage(hero, '')
+    || fallbackImage
 }

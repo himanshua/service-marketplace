@@ -85,7 +85,7 @@ export default async function PrintPage() {
   const [hero, featuredPrint, productCatalog, pricing, orderProcess, zodiacRoseMapping] = await Promise.all([
     fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "hero" }),
     fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "featured-print" }),
-    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "product-catalog" }),
+    fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "product-catalog", revalidate: 0 }),
     fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "pricing" }),
     fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "order-process" }),
     fetchWebsiteSection({ siteKey: "print", pageKey: "print-store", sectionKey: "zodiac-rose-mapping" }),

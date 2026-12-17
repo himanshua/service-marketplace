@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes } from "./printData";
-import { getWebsiteContentImage } from "../../lib/websiteContent";
+import { getWebsiteContentImage, resolvePrintDetailImage } from "../../lib/websiteContent";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
@@ -62,11 +62,13 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
 
   const detailHeroMedia = websiteContent?.hero || null;
   const detailGalleryMedia = websiteContent?.gallery || null;
-  const activeImageUrl = customImageUrl
-    || getWebsiteContentImage(detailGalleryMedia, "")
-    || getWebsiteContentImage(detailHeroMedia, "")
-    || catalogImageUrl
-    || product.image;
+  const activeImageUrl = resolvePrintDetailImage({
+    customImageUrl,
+    catalogImageUrl,
+    gallery: detailGalleryMedia,
+    hero: detailHeroMedia,
+    fallbackImage: product.image,
+  });
 
   const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);

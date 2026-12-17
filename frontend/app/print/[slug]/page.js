@@ -5,6 +5,8 @@ import { fetchWebsiteSection, resolveCmsPrintCatalog } from "../../../lib/websit
 
 const siteUrl = "https://aheadterra.com";
 
+export const dynamic = "force-dynamic";
+
 function getImageType(imagePath) {
   if (imagePath.endsWith(".png")) return "image/png";
   if (imagePath.endsWith(".webp")) return "image/webp";
@@ -193,10 +195,10 @@ export default async function PrintProductPage({ params }) {
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'faq' }),
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'cta' }),
     fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'seo' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey: 'print-store', sectionKey: 'product-catalog' }),
+    fetchWebsiteSection({ siteKey: 'print', pageKey: 'print-store', sectionKey: 'product-catalog', revalidate: 0 }),
   ]);
   const websiteContent = { hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo };
-  const catalogImageUrl = resolveCmsPrintCatalog([product], storeCatalog)[0].cmsImageUrl;
+  const catalogImageUrl = resolveCmsPrintCatalog([product], storeCatalog)[0].cmsMediaImageUrl;
 
   return (
     <>
