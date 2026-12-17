@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
+import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
 import { products as printProducts } from "../print/printData"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
@@ -29,7 +30,7 @@ export default function UniversalInlineEditor() {
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
 
-  const token = () => typeof window !== "undefined" ? window.localStorage.getItem("token") || "" : ""
+  const token = () => getBrowserAheadTerraJwt()
 
   useEffect(() => {
     if (typeof window === "undefined") return

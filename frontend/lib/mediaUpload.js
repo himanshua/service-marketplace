@@ -1,3 +1,5 @@
+import { getBrowserAheadTerraJwt } from './cmsEndpoints.js'
+
 export const PUBLIC_MEDIA_MAX_IMAGE_BYTES = 25 * 1024 * 1024
 export const DIRECT_UPLOAD_THRESHOLD_BYTES = 4 * 1024 * 1024
 export const CMS_PUBLIC_MEDIA_URL = 'https://cms.aheadterra.com/api/public-media'
@@ -58,14 +60,15 @@ export async function uploadPublicMedia({ file, altText, siteKey, token }) {
 export async function uploadPublicMediaDirect({ file, altText, siteKey, token }) {
   const sizeError = validatePublicMediaImageSize(file)
   if (sizeError) return { ok: false, error: sizeError, status: 413 }
-  if (!token) return { ok: false, error: 'Administrator authentication required.', status: 401 }
+  const resolvedToken = String(token || getBrowserAheadTerraJwt() || '').trim()
+  if (!resolvedToken) return { ok: false, error: 'Administrator authentication required.', status: 401 }
 
   try {
     const cmsPublicMediaUrl = getCmsPublicMediaUrl()
     const response = await fetch(cmsPublicMediaUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${resolvedToken}`,
         Accept: 'application/json',
       },
       credentials: 'omit',

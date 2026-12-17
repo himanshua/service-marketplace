@@ -78,6 +78,33 @@ test('CMS endpoints stay local in development and production in production', asy
   assert.equal(helper.getCmsEndpoints('production').publicMedia, 'https://cms.aheadterra.com/api/public-media')
 })
 
+test('browser JWT helper reads only localStorage token and never exposes it server-side', async () => {
+  const source = await readFile(new URL('../lib/cmsEndpoints.js', import.meta.url), 'utf8')
+  const helper = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
+  const originalWindow = globalThis.window
+  globalThis.window = { localStorage: { getItem: (key) => key === 'token' ? 'test-jwt-not-a-secret' : null } }
+  try {
+    assert.equal(helper.getBrowserAheadTerraJwt(), 'test-jwt-not-a-secret')
+    assert.equal(helper.getBrowserBearerAuthorization(), 'Bearer test-jwt-not-a-secret')
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window
+    else globalThis.window = originalWindow
+  }
+})
+
+test('direct upload rejects missing browser JWT', async () => {
+  const originalWindow = globalThis.window
+  delete globalThis.window
+  try {
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })
+    blob.name = 'missing-token.png'
+    const result = await import('../lib/mediaUpload.js').then((m) => m.uploadPublicMediaDirect({ file: blob, altText: 'Auth test', siteKey: 'aheadterra', token: '' }))
+    assert.equal(result.status, 401)
+  } finally {
+    if (originalWindow !== undefined) globalThis.window = originalWindow
+  }
+})
+
 test('uses fallback for missing invalid unavailable media', async () => {
   assert.equal(resolveCmsPublicImage({ documents: [], fallbackSrc: '/images/fallback.jpg' }), '/images/fallback.jpg')
   assert.equal(resolveCmsPublicImage({ documents: [{ ...validDocument, mimeType: 'image/svg+xml' }], fallbackSrc: '/images/fallback.jpg' }), '/images/fallback.jpg')

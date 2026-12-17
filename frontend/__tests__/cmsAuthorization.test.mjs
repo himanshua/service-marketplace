@@ -6,11 +6,19 @@ function read(relativePath) {
   return fs.readFileSync(new URL(relativePath, import.meta.url), 'utf8')
 }
 
-test('inline editor uses localStorage token key and forwards Bearer authorization', () => {
+test('inline editor uses browser JWT helper and forwards Bearer authorization', () => {
   const source = read('../app/components/UniversalInlineEditor.jsx')
-  assert.match(source, /localStorage\.getItem\("token"\)/)
-  assert.match(source, /Authorization:\s*`Bearer \$\{token\(\)\}`/)
+  const helper = read('../lib/cmsEndpoints.js')
+  assert.match(source, /getBrowserAheadTerraJwt/)
+  assert.match(helper, /window\.localStorage\.getItem\('token'\)/)
+  assert.match(source, /Authorization:\s*`Bearer \$\{currentToken\}`/)
   assert.match(source, /\/api\/website-content\/session/)
+})
+
+test('session route forwards incoming Bearer authorization to CMS', () => {
+  const source = read('../app/api/website-content/session/route.js')
+  assert.match(source, /headers:\s*\{ Authorization: authorization \}/)
+  assert.doesNotMatch(source, /localStorage/)
 })
 
 test('website-content session uses environment-aware local CMS auth endpoint', () => {
