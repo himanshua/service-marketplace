@@ -26,5 +26,7 @@ export function getCmsEndpoints(nodeEnv = (typeof process !== 'undefined' ? proc
     publicMedia: `${origin}/api/public-media`,
     websiteContent: `${origin}/api/website-content`,
     cmsAuthMe: `${origin}/api/cms-auth/me`,
+    publicMediaUploadAuthorize: `${origin}/api/cms-auth/public-media-upload/authorize`,
+    publicMediaUploadConfirm: `${origin}/api/cms-auth/public-media-upload/confirm`,
   }
 }

@@ -28,33 +28,7 @@ export function buildDirectPublicMediaFormData({ file, altText, siteKey }) {
 }
 
 export async function uploadPublicMedia({ file, altText, siteKey, token }) {
-  if (shouldUseDirectPublicMediaUpload(file)) {
-    return uploadPublicMediaDirect({ file, altText, siteKey, token })
-  }
-
-  const sizeError = validatePublicMediaImageSize(file)
-  if (sizeError) return { ok: false, error: sizeError, status: 413 }
-
-  try {
-    const form = new FormData()
-    form.append('file', file)
-    form.append('altText', buildMediaAltText({ itemLabel: altText, filename: file.name }))
-    form.append('siteKey', siteKey || 'aheadterra')
-
-    const response = await fetch('/api/website-content/media', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token || ''}` },
-      body: form,
-    })
-    const payload = await response.json().catch(() => null)
-    if (!response.ok) return { ok: false, error: getMediaUploadError(payload), status: response.status, payload }
-
-    const doc = payload?.doc || payload
-    if (!doc?.id) return { ok: false, error: 'Upload succeeded but no public-media record was returned.', status: 502, payload }
-    return { ok: true, doc, status: response.status, payload }
-  } catch (error) {
-    return { ok: false, error: normalizeEditorError(error, 'Media upload failed.'), status: 0 }
-  }
+  return uploadPublicMediaDirect({ file, altText, siteKey, token })
 }
 
 export async function uploadPublicMediaDirect({ file, altText, siteKey, token }) {
@@ -64,30 +38,55 @@ export async function uploadPublicMediaDirect({ file, altText, siteKey, token })
   if (!resolvedToken) return { ok: false, error: 'Administrator authentication required.', status: 401 }
 
   try {
-    const cmsPublicMediaUrl = getCmsPublicMediaUrl()
-    const response = await fetch(cmsPublicMediaUrl, {
+    const { getCmsEndpoints } = await import('./cmsEndpoints.js')
+    const endpoints = getCmsEndpoints()
+    const authorizeResponse = await fetch(endpoints.publicMediaUploadAuthorize, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${resolvedToken}`,
         Accept: 'application/json',
+        'Content-Type': 'application/json',
       },
       credentials: 'omit',
-      body: buildDirectPublicMediaFormData({ file, altText, siteKey }),
+      body: JSON.stringify({
+        filename: file.name,
+        mimeType: file.type,
+        filesize: file.size,
+        altText: buildMediaAltText({ itemLabel: altText, filename: file.name }),
+        siteKey: normalizeMediaSiteKey(siteKey),
+      }),
     })
-
-    const payload = await response.json().catch(() => null)
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: getMediaUploadError(payload),
-        status: response.status,
-        payload,
-      }
+    const authorization = await authorizeResponse.json().catch(() => null)
+    if (!authorizeResponse.ok || !authorization?.uploadUrl || !authorization?.uploadId) {
+      return { ok: false, error: getMediaUploadError(authorization), status: authorizeResponse.status, payload: authorization }
     }
 
-    const doc = payload?.doc || payload
-    if (!doc?.id) return { ok: false, error: 'Upload succeeded but no public-media record was returned.', status: 502, payload }
-    return { ok: true, doc, status: response.status, payload }
+    const uploadResponse = await fetch(authorization.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    })
+    if (!uploadResponse.ok) {
+      return { ok: false, error: 'The image upload to R2 failed.', status: uploadResponse.status, payload: null }
+    }
+
+    const confirmResponse = await fetch(endpoints.publicMediaUploadConfirm, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resolvedToken}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      credentials: 'omit',
+      body: JSON.stringify({ uploadId: authorization.uploadId }),
+    })
+    const payload = await confirmResponse.json().catch(() => null)
+    if (!confirmResponse.ok || !payload?.ok || !payload?.doc?.id) {
+      return { ok: false, error: getMediaUploadError(payload), status: confirmResponse.status, payload }
+    }
+
+    const doc = payload.doc
+    return { ok: true, doc, status: confirmResponse.status, payload }
   } catch (error) {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'unknown origin'
     return {

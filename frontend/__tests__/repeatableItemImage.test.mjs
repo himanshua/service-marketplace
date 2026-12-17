@@ -139,6 +139,40 @@ test('selects local CMS for localhost frontend origins and production CMS for Ah
   assert.equal(getCmsPublicMediaUrl('https://travel.aheadterra.com'), 'https://cms.aheadterra.com/api/public-media')
 })
 
+test('direct media upload authorizes, PUTs R2 bytes, and confirms without Vercel multipart', async () => {
+  const originalFetch = globalThis.fetch
+  const calls = []
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), method: options.method || 'GET', headers: options.headers, body: options.body })
+    if (String(url).endsWith('/authorize')) {
+      return { ok: true, status: 200, json: async () => ({ ok: true, uploadId: 'upload-1', uploadUrl: 'https://r2.example/upload', filename: 'photo.png' }) }
+    }
+    if (String(url) === 'https://r2.example/upload') {
+      return { ok: true, status: 200, json: async () => ({}) }
+    }
+    if (String(url).endsWith('/confirm')) {
+      return { ok: true, status: 200, json: async () => ({ ok: true, doc: { id: 'media-1', filename: 'photo.png', url: 'https://cms.aheadterra.com/api/public-media/file/photo.png' } }) }
+    }
+    return { ok: false, status: 500, json: async () => ({ message: 'Unexpected request' }) }
+  }
+
+  const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })
+  blob.name = 'photo.png'
+  try {
+    const result = await uploadPublicMediaDirect({ file: blob, altText: 'Photo', siteKey: 'print', token: 'test-bearer' })
+    assert.equal(result.ok, true)
+    assert.equal(result.doc.id, 'media-1')
+    assert.equal(calls.length, 3)
+    assert.equal(calls[0].method, 'POST')
+    assert.equal(calls[1].method, 'PUT')
+    assert.equal(calls[1].body, blob)
+    assert.equal(calls[2].method, 'POST')
+    assert.equal(calls.some((call) => call.url.includes('/api/website-content/media')), false)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
 test('requires an existing bearer token for direct CMS upload', async () => {
   const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' })
   blob.name = 'auth-test.png'

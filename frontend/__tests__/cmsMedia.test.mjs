@@ -74,6 +74,8 @@ test('CMS endpoints stay local in development and production in production', asy
     publicMedia: 'http://localhost:3100/api/public-media',
     websiteContent: 'http://localhost:3100/api/website-content',
     cmsAuthMe: 'http://localhost:3100/api/cms-auth/me',
+    publicMediaUploadAuthorize: 'http://localhost:3100/api/cms-auth/public-media-upload/authorize',
+    publicMediaUploadConfirm: 'http://localhost:3100/api/cms-auth/public-media-upload/confirm',
   })
   assert.equal(helper.getCmsEndpoints('production').publicMedia, 'https://cms.aheadterra.com/api/public-media')
 })
