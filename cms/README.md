@@ -36,6 +36,8 @@ Preserve the existing media record and its relationships when restoring a missin
 
 The frontend's server-to-server CMS calls use the existing Vercel production alias because Cloudflare blocks those calls to the public CMS domain. These calls do not pass through Cloudflare's firewall; CMS and backend JWT authorization still apply. Browser-facing CMS calls continue to use the public domain.
 
+The Print Store exposes the universal editor as its single edit entry point for authenticated useradmin users.
+
 ## Vercel
 
 Create a separate Vercel project with the `cms` directory as the root directory. Configure:

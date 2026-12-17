@@ -92,11 +92,11 @@ test('a failed CMS session check does not delete the login token', async () => {
   stop()
 })
 
-test('Print Store mounts the PrintInlineEditor beside PrintStoreClient', () => {
+test('Print Store uses the universal editor without a duplicate Print launcher', () => {
   const source = read('../app/print/page.js')
-  assert.match(source, /import PrintInlineEditor from "\.\/PrintInlineEditor"/)
   assert.match(source, /<PrintStoreClient[^>]*\/?>/) 
-  assert.match(source, /<PrintInlineEditor \/>/)
+  assert.doesNotMatch(source, /<PrintInlineEditor\b/)
+  assert.match(read('../app/layout.js'), /<UniversalInlineEditor \/>/)
 })
 
 test('PrintInlineEditor only exposes Edit Page to authenticated useradmin users', () => {

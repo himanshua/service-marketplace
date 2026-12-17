@@ -1,5 +1,4 @@
 import PrintStoreClient from "./PrintStoreClient";
-import PrintInlineEditor from "./PrintInlineEditor";
 import { products } from "./printData";
 import { getCmsPublicImage } from "../../lib/cmsMedia";
 import { fetchWebsiteSection, getWebsiteContentImage } from "../../lib/websiteContent";
@@ -133,7 +132,6 @@ export default async function PrintPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }}
       />
       <PrintStoreClient ganeshaCmsImageUrl={ganeshaCmsImageUrl} websiteContent={websiteContent} />
-      <PrintInlineEditor />
     </>
   );
 }
