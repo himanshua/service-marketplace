@@ -186,19 +186,21 @@ export default async function PrintProductPage({ params }) {
   }
 
   const pageKey = `print-detail-${String(params.slug).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()}`;
+  const fetchDetailSection = (sectionKey) => fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey, revalidate: 0 });
   const [hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo, storeCatalog] = await Promise.all([
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'hero' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'product-catalog' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'gallery' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'pricing' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'order-process' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'faq' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'cta' }),
-    fetchWebsiteSection({ siteKey: 'print', pageKey, sectionKey: 'seo' }),
+    fetchDetailSection('hero'),
+    fetchDetailSection('product-catalog'),
+    fetchDetailSection('gallery'),
+    fetchDetailSection('pricing'),
+    fetchDetailSection('order-process'),
+    fetchDetailSection('faq'),
+    fetchDetailSection('cta'),
+    fetchDetailSection('seo'),
     fetchWebsiteSection({ siteKey: 'print', pageKey: 'print-store', sectionKey: 'product-catalog', revalidate: 0 }),
   ]);
   const websiteContent = { hero, productCatalog, gallery, pricing, orderProcess, faq, cta, seo };
-  const catalogImageUrl = resolveCmsPrintCatalog([product], storeCatalog)[0].cmsMediaImageUrl;
+  const catalogProduct = resolveCmsPrintCatalog([product], storeCatalog)[0];
+  const detailProduct = { ...product, name: catalogProduct.cmsName, description: catalogProduct.cmsDescription };
 
   return (
     <>
@@ -206,7 +208,7 @@ export default async function PrintProductPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
       />
-      <PrintProductDetailClient product={product} websiteContent={websiteContent} catalogImageUrl={catalogImageUrl} />
+      <PrintProductDetailClient key={product.slug} product={detailProduct} websiteContent={websiteContent} catalogImageUrl={catalogProduct.cmsMediaImageUrl} />
     </>
   );
 }

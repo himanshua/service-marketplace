@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RowShareMenu } from "../components/RowShareMenu";
 import { paperTypes, shippingMethods, shippingRegions, shippingUsdToInrRate, sizes } from "./printData";
 import { getWebsiteContentImage, resolvePrintDetailImage } from "../../lib/websiteContent";
+import { addMediaCacheBust, normalizePublicMediaUrl } from "../../lib/repeatableItemImage";
+import { watchPrintPreviewImage } from "../../lib/printPreviewImage";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
 const DIGITAL_DOWNLOAD_USD = 5;
 const MIN_PRINT_USD = 6;
+const RowShareMenu = dynamic(() => import("../components/RowShareMenu").then((module) => module.RowShareMenu), { ssr: false });
 
 function getSizeMeta(sizeId) {
   return sizes.find((item) => item.id === sizeId) || sizes[0];
@@ -40,7 +43,9 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
   const [selectedShippingRegion, setSelectedShippingRegion] = useState(shippingRegions[0].id);
   const [selectedShippingMethod, setSelectedShippingMethod] = useState(shippingMethods[0].id);
   const [previewImageUrl, setPreviewImageUrl] = useState("");
+  const [previewError, setPreviewError] = useState("");
   const [customImageUrl, setCustomImageUrl] = useState("");
+  const [selectedGalleryImage, setSelectedGalleryImage] = useState("");
   const [customFileName, setCustomFileName] = useState("No file selected");
   const [customerDetails, setCustomerDetails] = useState({
     name: "",
@@ -62,13 +67,28 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
 
   const detailHeroMedia = websiteContent?.hero || null;
   const detailGalleryMedia = websiteContent?.gallery || null;
-  const activeImageUrl = resolvePrintDetailImage({
+  const detailCatalogMedia = websiteContent?.productCatalog || null;
+  const primaryImageUrl = resolvePrintDetailImage({
     customImageUrl,
     catalogImageUrl,
     gallery: detailGalleryMedia,
     hero: detailHeroMedia,
     fallbackImage: product.image,
   });
+  const galleryEntries = [
+    ...(detailGalleryMedia?.image ? [{ image: detailGalleryMedia.image, label: detailGalleryMedia.imageAltOverride }] : []),
+    ...(Array.isArray(detailGalleryMedia?.items) ? detailGalleryMedia.items : []),
+    ...(Array.isArray(detailCatalogMedia?.items) ? detailCatalogMedia.items : []),
+  ];
+  const galleryImages = galleryEntries
+    .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
+    .map((item) => {
+      const url = getWebsiteContentImage(item, "");
+      return { url: url ? addMediaCacheBust(normalizePublicMediaUrl(url) || url, item.image?.updatedAt || item.image?.id) : "", label: item.label || item.imageAltOverride || "Additional image" };
+    })
+    .filter((item) => item.url && item.url.split("?")[0] !== primaryImageUrl.split("?")[0]);
+  const activeImageUrl = customImageUrl || selectedGalleryImage || primaryImageUrl;
+  const activeImageAlt = customImageUrl ? "Uploaded custom photo frame preview" : galleryImages.find((item) => item.url === selectedGalleryImage)?.label || product.imageAlt;
 
   const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
   const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
@@ -196,19 +216,24 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
   };
 
   const handleDownloadSample = async () => {
-    await drawPreview({ lowRes: true });
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    try {
+      await drawPreview({ lowRes: true });
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
-    if (!blob) return;
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
+      if (!blob) throw new Error("Could not create sample preview");
 
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${product.slug}-sample-preview.jpg`;
-    link.click();
-    URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${product.slug}-sample-preview.jpg`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Could not download print preview", error);
+      setPreviewError("The sample preview could not be downloaded. Please try again.");
+    }
   };
 
   const handleCustomImageUpload = (event) => {
@@ -284,13 +309,18 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
     if (!image) return;
 
     setPreviewImageUrl("");
-    const onLoad = () => drawPreview({ lowRes: false, updatePreview: true });
-    image.addEventListener("load", onLoad);
-    if (image.complete) {
-      drawPreview({ lowRes: false, updatePreview: true });
-    }
-
-    return () => image.removeEventListener("load", onLoad);
+    setPreviewError("");
+    const onError = () => {
+      setPreviewImageUrl("");
+      setPreviewError("The product image could not be loaded. Please try refreshing this page.");
+    };
+    const onLoad = () => {
+      drawPreview({ lowRes: false, updatePreview: true }).catch((error) => {
+        console.error("Could not prepare print preview", error);
+        setPreviewError("The product preview could not be prepared. Please try refreshing this page.");
+      });
+    };
+    return watchPrintPreviewImage(image, onLoad, onError);
   }, [activeImageUrl]);
 
   useEffect(() => {
@@ -307,10 +337,9 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
 
   const detailHero = websiteContent?.hero || null;
   const detailPricing = websiteContent?.pricing || null;
-  const detailGallery = websiteContent?.gallery || null;
   const detailCta = websiteContent?.cta || null;
-  const detailHeroImageUrl = detailHero ? getWebsiteContentImage(detailHero, "") : "";
-  const detailGalleryImageUrl = detailGallery ? getWebsiteContentImage(detailGallery, "") : "";
+  const detailOrderProcess = websiteContent?.orderProcess || null;
+  const detailFaq = websiteContent?.faq || null;
 
   return (
     <main className="print-detail-page">
@@ -319,7 +348,11 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
           <div>
             <p className="detail-kicker">AheadTerra</p>
             <h1 data-cms-field="title">{detailHero?.title || product.name}</h1>
-            <p data-cms-field="subtitle" className="detail-copy">{detailHero?.subtitle || "Download a low-resolution sample preview. Full-resolution digital delivery is shared after payment verification."}</p>
+            <p data-cms-field="subtitle" className="detail-copy">{detailHero?.subtitle || product.description}</p>
+            {product.theme ? <p className="detail-copy">{product.theme}</p> : null}
+            <p className="detail-copy">Download a low-resolution sample preview. Full-resolution digital delivery is shared after payment verification.</p>
+            {detailCatalogMedia?.title ? <h2>{detailCatalogMedia.title}</h2> : null}
+            {detailCatalogMedia?.subtitle ? <p className="detail-copy">{detailCatalogMedia.subtitle}</p> : null}
           </div>
           <div className="detail-top-actions">
             <div className="print-share-slot">
@@ -338,21 +371,29 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
         <div className="detail-grid">
           <div data-cms-section="gallery" className="preview-card">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={imageRef} crossOrigin="anonymous" src={activeImageUrl} alt={customImageUrl ? "Uploaded custom photo frame preview" : product.imageAlt} className="hidden-loader" />
+            <img ref={imageRef} crossOrigin="anonymous" src={activeImageUrl} alt={activeImageAlt} data-cms-image="1" className="hidden-loader" />
             <div className="preview-frame">
               <div className="preview-photo-wrap">
                 {previewImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={previewImageUrl} alt={product.imageAlt} className="preview-photo" />
+                  <img src={previewImageUrl} alt={activeImageAlt} className="preview-photo" />
                 ) : (
-                  <div className="preview-loading">Preparing {activeImageUrl.split('/').pop()}</div>
+                  <div className="preview-loading" role={previewError ? "alert" : "status"}>{previewError || "Preparing preview..."}</div>
                 )}
               </div>
             </div>
             <canvas ref={canvasRef} className="hidden-canvas" />
+            {galleryImages.length > 0 && !customImageUrl ? (
+              <div className="gallery-options" aria-label="Product images">
+                <button type="button" aria-pressed={!selectedGalleryImage} onClick={() => setSelectedGalleryImage("")}>Primary image</button>
+                {galleryImages.map((item, index) => (
+                  <button type="button" key={`${item.url}-${index}`} aria-pressed={selectedGalleryImage === item.url} onClick={() => setSelectedGalleryImage(item.url)}>{item.label}</button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
-          <div className="detail-panel">
+          <div data-cms-section="pricing" className="detail-panel">
             <div className="detail-price">
               {detailPricing?.title ? <strong style={{ fontSize: 16 }}>{detailPricing.title}</strong> : null}
               {detailPricing?.subtitle ? <span>{detailPricing.subtitle}</span> : null}
@@ -476,7 +517,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
             </div>
 
             <div className="detail-actions">
-              <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
+              <button type="button" onClick={handleDownloadSample} disabled={!previewImageUrl || Boolean(previewError)}>Download sample preview</button>
               <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: selectedFrame, inrAmount: price, fulfillmentType: fulfillmentMode })} disabled={orderSubmitStatus === "submitting"}>
                 {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
               </button>
@@ -500,13 +541,20 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
             ) : null}
 
             <div className="print-process">
-              <strong>After you order</strong>
+              <strong>{detailOrderProcess?.title || "After you order"}</strong>
+              {detailOrderProcess?.subtitle ? <p>{detailOrderProcess.subtitle}</p> : null}
               <ol>
-                <li>{isDigitalMode ? "Confirm your email and WhatsApp number for full-resolution digital delivery." : "Share or upload the final image and confirm size, frame, paper, delivery country, city, postal code, and phone number."}</li>
-                <li>Approve the watermarked preview or requested correction before print.</li>
-                <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
-                <li>{isDigitalMode ? "The full-resolution file is shared after payment verification." : "Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins."}</li>
-                <li>{isDigitalMode ? "No shipping address is needed for digital download orders." : "Courier or pickup details are confirmed before dispatch, and tracking is shared when available."}</li>
+                {detailOrderProcess?.items?.length ? detailOrderProcess.items.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item, index) => (
+                  <li key={item.id || index}>{[item.label, item.text].filter(Boolean).join(": ")}</li>
+                )) : (
+                  <>
+                    <li>{isDigitalMode ? "Confirm your email and WhatsApp number for full-resolution digital delivery." : "Share or upload the final image and confirm size, frame, paper, delivery country, city, postal code, and phone number."}</li>
+                    <li>Approve the watermarked preview or requested correction before print.</li>
+                    <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
+                    <li>{isDigitalMode ? "The full-resolution file is shared after payment verification." : "Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins."}</li>
+                    <li>{isDigitalMode ? "No shipping address is needed for digital download orders." : "Courier or pickup details are confirmed before dispatch, and tracking is shared when available."}</li>
+                  </>
+                )}
               </ol>
             </div>
 
@@ -531,186 +579,17 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
             )}
           </div>
         </div>
+        {detailFaq?.items?.length ? (
+          <section className="detail-faq" data-cms-section="faq">
+            <h2>{detailFaq.title || "Frequently asked questions"}</h2>
+            {detailFaq.items.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item, index) => (
+              <details key={item.id || index}><summary>{item.label}</summary><p>{item.text}</p></details>
+            ))}
+          </section>
+        ) : null}
       </section>
 
-      <div data-cms-section="pricing" className="detail-panel">
-        <div className="detail-price">
-          <strong>${isDigitalMode ? DIGITAL_DOWNLOAD_USD : usdPrice}</strong>
-          <span>{isDigitalMode ? `Digital file delivery • ~₹${digitalLocalEquivalent} local equivalent` : `Physical prints start at $6 • ~₹${localEquivalent} local equivalent`}</span>
-          <em>{isDigitalMode ? "Full-resolution file is shared after payment verification." : `Digital download only: $${DIGITAL_DOWNLOAD_USD} (~₹${digitalLocalEquivalent})`}</em>
-        </div>
-
-        {hasAmazonOffer ? (
-          <div className="amazon-notice">
-            <strong>Available on Amazon.in</strong>
-            <p>This sticker is sold on Amazon with fast delivery, easy returns, and secure payments.</p>
-            <a href={product.amazonUrl} target="_blank" rel="noreferrer" className="amazon-button">
-              Buy on Amazon
-            </a>
-          </div>
-        ) : null}
-
-        <div className="mode-switch" role="radiogroup" aria-label="Choose digital download or print copy">
-          <button type="button" role="radio" aria-checked={isDigitalMode} className={isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("digital_download")}>
-            <strong>Digital download</strong>
-            <span>$5</span>
-          </button>
-          <button type="button" role="radio" aria-checked={!isDigitalMode} className={!isDigitalMode ? "active" : ""} onClick={() => setFulfillmentMode("physical_print")}>
-            <strong>Print copy</strong>
-            <span>from $6</span>
-          </button>
-        </div>
-        <p className="detail-sub">{isDigitalMode ? "Enter email and contact details for digital delivery." : "Select size, paper, and frame option."}</p>
-
-        {!isDigitalMode ? (
-          <>
-            <label>
-              Size
-              <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
-                {sizes.map((size) => (
-                  <option key={size.id} value={size.id}>{size.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Frame
-              <select value={selectedFrame} onChange={(event) => setSelectedFrame(event.target.value)}>
-                <option value="no-frame">Without frame</option>
-                <option value="frame">With frame</option>
-              </select>
-            </label>
-
-            <label>
-              Paper
-              <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
-                {paperTypes.map((paper) => (
-                  <option key={paper.id} value={paper.id}>{paper.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Shipping destination
-              <select value={selectedShippingRegion} onChange={(event) => setSelectedShippingRegion(event.target.value)}>
-                {shippingRegions.map((region) => (
-                  <option key={region.id} value={region.id}>{region.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Shipping method
-              <select value={selectedShippingMethod} onChange={(event) => setSelectedShippingMethod(event.target.value)}>
-                {shippingMethods.map((method) => (
-                  <option key={method.id} value={method.id}>{method.label}</option>
-                ))}
-              </select>
-            </label>
-          </>
-        ) : null}
-
-        {isCustomPhotoProduct ? (
-          <label>
-            Choose your photo
-            <input type="file" accept="image/*" onChange={handleCustomImageUpload} />
-            <span className="upload-note">{customFileName}</span>
-          </label>
-        ) : null}
-
-        <div className="shipping-details-form">
-          <strong>{isDigitalMode ? "Digital delivery and contact details" : "Shipping and contact details"}</strong>
-          <label>
-            Full name
-            <input type="text" value={customerDetails.name} onChange={handleCustomerDetailChange("name")} placeholder="Name for invoice and delivery" />
-          </label>
-          <label>
-            WhatsApp / phone
-            <input type="text" value={customerDetails.phone} onChange={handleCustomerDetailChange("phone")} placeholder="Include country code" />
-          </label>
-          <label>
-            Email
-            <input type="email" value={customerDetails.email} onChange={handleCustomerDetailChange("email")} placeholder={isDigitalMode ? "Required for digital download" : "Optional, for receipt"} />
-          </label>
-          {!isDigitalMode ? (
-            <>
-              <label>
-                Country / region
-                <input type="text" value={customerDetails.country} onChange={handleCustomerDetailChange("country")} placeholder="India, USA, UAE, etc." />
-              </label>
-              <label>
-                City
-                <input type="text" value={customerDetails.city} onChange={handleCustomerDetailChange("city")} placeholder="Delivery city" />
-              </label>
-              <label>
-                Postal code
-                <input type="text" value={customerDetails.postalCode} onChange={handleCustomerDetailChange("postalCode")} placeholder="PIN / ZIP / postal code" />
-              </label>
-              <label className="full-row">
-                Full shipping address
-                <textarea value={customerDetails.address} onChange={handleCustomerDetailChange("address")} placeholder="House/flat, street, area, landmark" rows={3} />
-              </label>
-            </>
-          ) : null}
-        </div>
-
-        <div className="detail-actions">
-          <button type="button" onClick={handleDownloadSample}>Download sample preview</button>
-          <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: selectedFrame, inrAmount: price, fulfillmentType: fulfillmentMode })} disabled={orderSubmitStatus === "submitting"}>
-            {orderSubmitStatus === "submitting" ? "Saving details..." : isDigitalMode ? "Pay $5 for digital download" : "Pay for print copy"}
-          </button>
-        </div>
-        {orderSubmitError ? <div className="order-error">{orderSubmitError}</div> : null}
-
-        <div className="payment-note">
-          <strong>Order process:</strong> We confirm artwork, final size, print price, and standard shipping or pickup charges before production. Shipping is extra and depends on delivery address, package size, and courier rate.
-        </div>
-
-        {!isDigitalMode ? (
-          <div className="shipping-estimate">
-            <strong>Estimated shipping extra</strong>
-            <span>{shippingRegion.label} • {shippingMethod.label}</span>
-            <b>{formatUsdRange(selectedShippingRange)} ({formatInrRange(selectedShippingRange)})</b>
-            <small>Delivery estimate: {shippingEstimate.delivery}</small>
-            <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
-            <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>
-            {shippingRegion.note ? <small>{shippingRegion.note}</small> : null}
-          </div>
-        ) : null}
-
-        <div className="print-process">
-          <strong>After you order</strong>
-          <ol>
-            <li>{isDigitalMode ? "Confirm your email and WhatsApp number for full-resolution digital delivery." : "Share or upload the final image and confirm size, frame, paper, delivery country, city, postal code, and phone number."}</li>
-            <li>Approve the watermarked preview or requested correction before print.</li>
-            <li>Pay securely by PayPal/Razorpay, then share proof if requested.</li>
-            <li>{isDigitalMode ? "The full-resolution file is shared after payment verification." : "Printing starts after confirmation; made-to-order prints cannot be cancelled once production begins."}</li>
-            <li>{isDigitalMode ? "No shipping address is needed for digital download orders." : "Courier or pickup details are confirmed before dispatch, and tracking is shared when available."}</li>
-          </ol>
-        </div>
-
-        {!isDigitalMode ? (
-          <div className="detail-order-links">
-            <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "no-frame", inrAmount: noFramePrice })} disabled={orderSubmitStatus === "submitting"}>
-              Order without frame
-            </button>
-            <button type="button" onClick={(event) => handleCheckoutClick(event, { frameMode: "frame", inrAmount: withFramePrice })} disabled={orderSubmitStatus === "submitting"}>
-              Order with frame
-            </button>
-            <a href={paymentProofUrl} target="_blank" rel="noreferrer">
-              I have paid - confirm print order
-            </a>
-          </div>
-        ) : (
-          <div className="detail-order-links">
-            <a href={paymentProofUrl} target="_blank" rel="noreferrer">
-              I have paid - send digital file
-            </a>
-          </div>
-        )}
-      </div>
-
-      <style>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         .print-detail-page {
           min-height: 100vh;
           padding: 24px;
@@ -816,6 +695,31 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
           letter-spacing: 0.12em;
           text-align: center;
           padding: 24px;
+        }
+        .gallery-options {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 12px;
+        }
+        .gallery-options button {
+          padding: 8px 12px;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          background: #fff;
+          color: #0f172a;
+          cursor: pointer;
+        }
+        .gallery-options button[aria-pressed="true"] {
+          border-color: #0f766e;
+          background: #f0fdfa;
+        }
+        .detail-faq {
+          margin-top: 24px;
+        }
+        .detail-faq details {
+          padding: 12px 0;
+          border-bottom: 1px solid #e2e8f0;
         }
         .detail-panel {
           display: grid;
@@ -1069,7 +973,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
             height: 420px;
           }
         }
-      `}</style>
+      ` }} />
     </main>
   );
 }

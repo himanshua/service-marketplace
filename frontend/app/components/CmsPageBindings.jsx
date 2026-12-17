@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect } from "react"
+import { usePathname } from "next/navigation"
 import { resolveEditingIdentity } from "../../lib/pageEditingRegistry"
+import { applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -15,11 +17,12 @@ function setMeta(nameOrProperty, content) {
 }
 
 export default function CmsPageBindings() {
+  const pathname = usePathname()
   useEffect(() => {
     if (typeof window === "undefined") return
 
     let cancelled = false
-    const identity = resolveEditingIdentity(window.location.hostname, window.location.pathname)
+    const identity = resolveEditingIdentity(window.location.hostname, pathname)
     const excludedPrefixes = ['/admin', '/pay', '/login', '/signup', '/profile', '/chat', '/services/create', '/share']
     const excludedExact = ['/image-preview']
     if (excludedPrefixes.some((prefix) => identity.pathname.startsWith(prefix)) || excludedExact.includes(identity.pathname)) return
@@ -34,14 +37,14 @@ export default function CmsPageBindings() {
         const scopedHeading = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="title"]`)
           : null
-        const heading = scopedHeading || (sectionKey === 'hero' ? document.querySelector('main h1') : document.querySelector('main h1, main h2, main h3'))
+        const heading = scopedHeading || (identity.siteKey === 'print' ? null : (sectionKey === 'hero' ? document.querySelector('main h1') : document.querySelector('main h1, main h2, main h3')))
         if (heading) heading.textContent = record.title
       }
       if (record.subtitle) {
         const scopedSubtitle = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="subtitle"]`)
           : null
-        const subtitle = scopedSubtitle || (sectionKey === 'hero'
+        const subtitle = scopedSubtitle || (identity.siteKey === 'print' ? null : sectionKey === 'hero'
           ? document.querySelector('main h1')?.nextElementSibling
           : document.querySelector('main h1, main h2, main h3')?.nextElementSibling)
         if (subtitle) subtitle.textContent = record.subtitle
@@ -50,7 +53,7 @@ export default function CmsPageBindings() {
         const scopedLink = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="cta-href"]`)
           : null
-        const link = scopedLink || document.querySelector('main a')
+        const link = scopedLink || (identity.siteKey === 'print' ? null : document.querySelector('main a'))
         if (link) {
           if (record.ctaLabel) link.textContent = record.ctaLabel
           if (record.ctaHref) link.setAttribute('href', record.ctaHref)
@@ -59,11 +62,11 @@ export default function CmsPageBindings() {
       }
       const previewImageUrl = typeof record.image === 'object' && record.image?.url
         ? record.image.url
-        : record.fallbackImageSrc || ''
+        : record._previewMediaLookup?.[String(record.image)] || record.fallbackImageSrc || ''
       if (previewImageUrl) {
         const image = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="image"]`)
-            || document.querySelector('main [data-cms-section="hero"] img')
+            || (identity.siteKey === 'print' ? null : document.querySelector('main [data-cms-section="hero"] img'))
           : document.querySelector('main img')
         if (image) {
           image.setAttribute('src', previewImageUrl)
@@ -77,6 +80,10 @@ export default function CmsPageBindings() {
             const href = String(item.linkHref)
             const card = Array.from(document.querySelectorAll('.catalog-card')).find((entry) => entry.querySelector(`a[href="${CSS.escape(href)}"]`))
             if (!card) continue
+            const title = card.querySelector('h3')
+            const description = card.querySelector('span')
+            if (title && item.label) title.textContent = item.label
+            if (description && item.text) description.textContent = item.text
             const imageUrl = typeof item.image === 'object' && item.image?.url
               ? item.image.url
               : record._previewMediaLookup?.[String(item.image)] || ''
@@ -86,24 +93,7 @@ export default function CmsPageBindings() {
             }
           }
         }
-        const container = sectionKey
-          ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-repeatable="${CSS.escape(sectionKey)}"]`)
-            || document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"]`)
-          : null
-        if (container) {
-          container.replaceChildren(...record.items
-            .slice()
-            .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
-            .map((item) => {
-              const article = document.createElement('article')
-              const heading = document.createElement('h3')
-              const paragraph = document.createElement('p')
-              heading.textContent = item.label || ''
-              paragraph.textContent = item.text || ''
-              article.append(heading, paragraph)
-              return article
-            }))
-        }
+        applyRepeatablePreview(document, sectionKey, identity.siteKey, record.items, CSS.escape)
       }
     }
 
@@ -122,6 +112,7 @@ export default function CmsPageBindings() {
       if (cancelled || !response?.ok) return
 
       const payload = await response.json().catch(() => null)
+      if (cancelled) return
       const docs = Array.isArray(payload?.docs) ? payload.docs.filter((doc) => doc.status === 'published' && doc.visible !== false) : []
 
       const sectionHeadingIndexes = { hero: 0, about: 1, services: 2, 'product-catalog': 1, pricing: 2, 'order-process': 3, 'zodiac-rose-mapping': 4, 'featured-print': 1, cta: 5 }
@@ -302,12 +293,12 @@ export default function CmsPageBindings() {
       }
     }
 
-    apply()
+    if (identity.siteKey !== 'print') apply()
     return () => {
       cancelled = true
       window.removeEventListener('message', onPreviewMessage)
     }
-  }, [])
+  }, [pathname])
 
   return null
 }

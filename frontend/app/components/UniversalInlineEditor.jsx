@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { usePathname } from "next/navigation"
 import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
@@ -11,6 +13,7 @@ import { products as printProducts } from "../print/printData"
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
 export default function UniversalInlineEditor() {
+  const pathname = usePathname()
   const [authorized, setAuthorized] = useState(false)
   const [identity, setIdentity] = useState(null)
   const [sections, setSections] = useState([])
@@ -31,19 +34,21 @@ export default function UniversalInlineEditor() {
   const [itemMediaPickerIndex, setItemMediaPickerIndex] = useState(null)
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
+  const editorLoad = useRef(0)
 
   const token = () => getBrowserAheadTerraJwt()
 
   useEffect(() => {
-    if (typeof window === "undefined") return
-    const resolved = resolveEditingIdentity(window.location.hostname, window.location.pathname)
+    if (typeof window === "undefined" || editing) return
+    const resolved = resolveEditingIdentity(window.location.hostname, pathname)
     setIdentity(resolved)
     const pageSections = getPageSectionDefinitions(resolved)
     setSections(pageSections)
     setActiveKey(pageSections[0]?.[0] || "hero")
 
-    return watchEditorAuth(window, setAuthorized)
-  }, [])
+  }, [pathname, editing])
+
+  useEffect(() => watchEditorAuth(window, setAuthorized), [])
 
   useEffect(() => {
     if (!editing) return
@@ -93,24 +98,32 @@ export default function UniversalInlineEditor() {
   }
 
   const openEditor = async () => {
-    if (!identity) return
+    const request = ++editorLoad.current
+    const currentIdentity = resolveEditingIdentity(window.location.hostname, window.location.pathname)
+    const currentSections = getPageSectionDefinitions(currentIdentity)
+    const currentKey = currentSections[0]?.[0] || "hero"
+    setIdentity(currentIdentity)
+    setSections(currentSections)
+    setActiveKey(currentKey)
     setEditing(true)
     setMessage(""); setError("")
     const currentToken = token()
-    const query = `?where[siteKey][in]=${encodeURIComponent(identity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(identity.pageKey)}&limit=100`
+    const query = `?where[siteKey][in]=${encodeURIComponent(currentIdentity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(currentIdentity.pageKey)}&limit=100`
 
     const [contentResponse, mediaResponse] = await Promise.all([
       fetch(`/api/website-content${query}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
       fetch(`/api/website-content/media?_=${encodeURIComponent(Date.now())}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
     ])
+    if (request !== editorLoad.current) return
 
     const next = {}
-    for (const [sectionKey] of sections) next[sectionKey] = emptyEditingRecord({ siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey })
+    for (const [sectionKey] of currentSections) next[sectionKey] = emptyEditingRecord({ siteKey: currentIdentity.siteKey, pageKey: currentIdentity.pageKey, sectionKey })
 
     if (contentResponse?.ok) {
       const payload = await contentResponse.json().catch(() => null)
+      if (request !== editorLoad.current) return
       for (const record of payload?.docs || []) {
-        if (record.pageKey === identity.pageKey && record.sectionKey) next[record.sectionKey] = { ...emptyEditingRecord({ siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: record.sectionKey }), ...record }
+        if (record.pageKey === currentIdentity.pageKey && record.sectionKey) next[record.sectionKey] = { ...emptyEditingRecord({ siteKey: currentIdentity.siteKey, pageKey: currentIdentity.pageKey, sectionKey: record.sectionKey }), ...record }
       }
     } else {
       setError("Could not load CMS records.")
@@ -118,6 +131,7 @@ export default function UniversalInlineEditor() {
 
     if (mediaResponse?.ok) {
       const payload = await mediaResponse.json().catch(() => null)
+      if (request !== editorLoad.current) return
       setMedia(payload?.docs || [])
     }
 
@@ -127,7 +141,7 @@ export default function UniversalInlineEditor() {
     setHistoryIndex(0)
     setDirty(false)
 
-    const activeRecordId = next[activeKey]?.id
+    const activeRecordId = next[currentKey]?.id
     if (activeRecordId) loadRevisions(activeRecordId)
   }
 
@@ -138,6 +152,10 @@ export default function UniversalInlineEditor() {
 
   const save = async (status) => {
     if (!activeRecord) return
+    if (resolveEditingIdentity(window.location.hostname, pathname).pathname !== identity?.pathname) {
+      setError("Return to the page being edited before saving, or close the editor to edit this page.")
+      return
+    }
     setMessage(""); setError("")
     const body = clone(activeRecord)
     body.items = serializeRepeatableItemImages(body.items)
@@ -254,6 +272,7 @@ export default function UniversalInlineEditor() {
 
   const closeEditor = () => {
     if (dirty && !window.confirm("Discard unsaved changes and close the editor?")) return
+    editorLoad.current += 1
     setPreviewOpen(false)
     setEditing(false)
   }
@@ -297,7 +316,7 @@ export default function UniversalInlineEditor() {
 
   const previewWidthClass = previewWidth === "mobile" ? "preview-mobile" : previewWidth === "tablet" ? "preview-tablet" : "preview-desktop"
 
-  return (
+  return createPortal(
     <>
       {!editing ? (
         <button type="button" className="universal-cms-edit" onClick={openEditor}>{identity?.siteKey === "print" ? "Edit Print" : "Edit Page"}</button>
@@ -318,6 +337,7 @@ export default function UniversalInlineEditor() {
           </div>
 
           {message ? <div className="universal-cms-success">{message}</div> : null}
+          {identity?.pathname !== resolveEditingIdentity(typeof window === "undefined" ? "" : window.location.hostname, pathname).pathname ? <div className="universal-cms-error">Return to the page being edited before saving, or close the editor to edit this page.</div> : null}
           {error ? <div className="universal-cms-error">{error}</div> : null}
 
           <div className="universal-cms-body">
@@ -477,6 +497,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-item{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;padding:12px;border:1px solid #e2e8f0;border-radius:10px}.universal-cms-item-image{grid-column:1/-1}.universal-cms-item-image-preview{align-items:flex-start}.universal-cms-item-image-preview img{width:96px;height:96px;object-fit:contain;background:#f8fafc}.universal-cms-item-image-placeholder{width:96px;height:96px;display:grid;place-items:center;object-fit:contain;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:8px;color:#64748b;font-size:12px;font-weight:800}.universal-cms-item-image-preview span{max-width:none}.universal-cms-item-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.universal-cms-item-media-shell{width:min(90vw,1400px);height:min(82vh,900px);max-height:82vh}.universal-cms-item-media-grid img{height:140px;object-fit:contain;background:#f8fafc}.universal-cms-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.universal-cms-media-grid img{height:96px;object-fit:contain;background:#f8fafc}
         @media(max-width:700px){.universal-cms-panel{inset:0;transform:none;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;border:0}.universal-cms-head{padding:10px}.universal-cms-history{max-width:70%;justify-content:flex-end}.universal-cms-body{padding:12px}.universal-cms-actions{padding:10px 12px}.universal-cms-item{grid-template-columns:1fr}.universal-cms-item-image{grid-column:auto}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.universal-cms-item-media-shell{width:100vw;height:100vh;max-height:100vh;border-radius:0}.universal-cms-item-media-grid img{height:110px}.universal-cms-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       `}</style>
-    </>
+    </>,
+    document.body
   )
 }
