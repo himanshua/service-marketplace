@@ -131,6 +131,7 @@ export const WebsiteContent: CollectionConfig = {
     { name: 'canonicalUrl', type: 'text', admin: { description: 'Optional canonical URL override.' } },
     { name: 'visualContractVersion', type: 'number', min: 0, admin: { description: 'Optional rendered visual-contract version. Existing records default to version 0.' } },
     { name: 'visualContract', type: 'json', admin: { description: 'Optional code-to-editor reconciliation metadata for supported visual bindings.' } },
+    { name: 'sourceOverlay', type: 'json', admin: { description: 'Optional canonical, allowlisted visual source overlay. Only admin-only validated AST and scoped CSS are accepted.' } },
     { name: 'contentVersion', type: 'number', defaultValue: 1, min: 1, index: true, admin: { readOnly: true } },
     {
       name: '_printArchivedAt',

@@ -18,6 +18,18 @@ test('only the current same-origin preview for the edited route can request a dr
   assert.equal(accepts(event, null), false)
 })
 
+test('sandboxed source preview accepts only the exact opaque-origin nonce', () => {
+  const frame = {}
+  const event = {
+    origin: 'null',
+    source: frame,
+    data: { type: 'aheadterra-cms-preview-ready', pathname: '/services', nonce: 'source-nonce' },
+  }
+  assert.equal(isPreviewReadyMessage(event, frame, 'https://aheadterra.com', '/services', 'source-nonce'), true)
+  assert.equal(isPreviewReadyMessage(event, frame, 'https://aheadterra.com', '/services', 'wrong'), false)
+  assert.equal(isPreviewReadyMessage({ ...event, origin: 'https://evil.example' }, frame, 'https://aheadterra.com', '/services', 'source-nonce'), false)
+})
+
 test('coverage card previews use slot bindings instead of rebuilding the card layout', () => {
   const source = readFileSync(new URL('../app/components/CmsPageBindings.jsx', import.meta.url), 'utf8')
   const preview = source.slice(source.indexOf('const applyPreviewRecord'), source.indexOf('const onPreviewMessage'))

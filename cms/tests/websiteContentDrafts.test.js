@@ -14,6 +14,7 @@ import {
   normalizeWebsiteContentSnapshot,
   publishWebsiteContentDraft,
   readWebsiteContentDraftPage,
+  rollbackWebsiteContentVersion,
   saveWebsiteContentDraft,
 } from '../lib/websiteContentDrafts.js'
 
@@ -240,6 +241,77 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(state.docs[0].drafts[0].snapshot.items[0].text, 'Private draft text')
       assert.equal((await payload.db.collections['website-content'].countDocuments(visualIdentity)), 0)
       await discardWebsiteContentDraft(payload, expert, visualIdentity, saved.revision)
+    })
+
+    await t.test('source overlays are admin-only and preserve existing visual snapshots', async () => {
+      const sourceIdentity = { siteKey: 'aheadterra', pageKey: 'services', sectionKey: 'page-visual-1' }
+      const source = {
+        ...sourceIdentity,
+        status: 'published',
+        visible: true,
+        visualContractVersion: 1,
+        visualContract: {
+          version: 1,
+          nodes: [{
+            bindingKey: 'hero-title',
+            explicitKey: '',
+            kind: 'text',
+            tag: 'h2',
+            shapeFingerprint: 'text:h2',
+            values: { text: 'Code heading', linkHref: '', imageSrc: '' },
+          }],
+        },
+        items: [{ label: 'hero-title', text: 'CMS heading', sortOrder: 0 }],
+        sourceOverlay: {
+          version: 1,
+          scope: 'page-visual-1',
+          ast: [{
+            bindingKey: 'hero-title',
+            tag: 'h2',
+            text: 'Source heading',
+            href: '',
+            mediaId: '',
+            alt: '',
+            css: { color: '#0f172a' },
+          }],
+        },
+      }
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, expert, sourceIdentity, source, null, null),
+        /Only a useradmin can change source overlays/,
+      )
+      const draft = await saveWebsiteContentDraft(payload, admin, sourceIdentity, source, null, null)
+      const reopened = await readWebsiteContentDraftPage(payload, admin, sourceIdentity.siteKey, sourceIdentity.pageKey)
+      assert.equal(reopened.docs[0].drafts[0].snapshot.sourceOverlay.ast[0].text, 'Source heading')
+      assert.equal(reopened.docs[0].drafts[0].snapshot.items[0].text, 'CMS heading')
+      const published = await publishWebsiteContentDraft(payload, admin, sourceIdentity, draft.revision)
+      const version = await payload.db.collections['website-content-revisions'].findOne({
+        contentKey: 'aheadterra:services:page-visual-1',
+        snapshotKind: 'complete-v1',
+        version: 1,
+      }).lean()
+      assert.equal(version.snapshot.sourceOverlay.ast[0].text, 'Source heading')
+      const restored = await rollbackWebsiteContentVersion(payload, admin, sourceIdentity, version.version, published)
+      assert.equal(restored.sourceOverlay.ast[0].text, 'Source heading')
+    })
+
+    await t.test('source validation is admin-only and does not persist a draft', async () => {
+      const sourceIdentity = { siteKey: 'aheadterra', pageKey: 'services', sectionKey: 'page-visual-1' }
+      const sourceOverlay = {
+        version: 1,
+        scope: 'page-visual-1',
+        ast: [{ bindingKey: 'hero-title', tag: 'h2', text: 'Validated', href: '', mediaId: '', alt: '', css: {} }],
+      }
+      const visualContract = {
+        version: 1,
+        nodes: [{ bindingKey: 'hero-title', tag: 'h2', kind: 'text', shapeFingerprint: 'text:h2', values: { text: 'Heading', linkHref: '', imageSrc: '' } }],
+      }
+      const body = { action: 'validate-source', identity: sourceIdentity, sourceOverlay, visualContract }
+      assert.equal((await api('POST', 'expert-token', body)).status, 403)
+      const response = await api('POST', 'admin-token', body)
+      assert.equal(response.status, 200)
+      assert.equal((await response.json()).result.sourceOverlay.ast[0].text, 'Validated')
+      assert.equal(await payload.db.collections['website-content-drafts'].countDocuments(sourceIdentity), 0)
     })
 
     await t.test('unsafe item, CTA and visual-contract links are rejected server-side', async () => {

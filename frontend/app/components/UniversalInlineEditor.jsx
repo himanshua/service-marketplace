@@ -11,10 +11,19 @@ import { watchEditorSession } from "../../lib/editorAuth"
 import { captureEditablePageValues, capturePageInventory, genericVisualReady, inventoryClassification, inventoryExplanation, inventoryFieldSources, printingCoverageCardsReady, printingServicePointsReady, rememberCodePageValues, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES, seedLegacyPageValues } from "../../lib/pageVisualContent"
 import { isPreviewReadyMessage } from "../../lib/cmsPreviewHandshake"
 import { VISUAL_CONTRACT_VERSION, visualContractRecord } from "../../lib/pageVisualContract"
+import { overlayToVisualRecord, parseSourceOverlay, serializeSourceOverlay, sourceOverlayFromVisualRecord, sourceOverlayPreviewDocument, validateSourceOverlayAgainstVisual } from "../../lib/sourceOverlay"
 import { products as printProducts } from "../print/printData"
 import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
+
+function highlightedSource(source) {
+  return String(source || '').split(/(<[^>]+>)/g).map((part, index) => (
+    part.startsWith('<')
+      ? <span className="universal-cms-code-tag" key={index}>{part}</span>
+      : <span key={index}>{part}</span>
+  ))
+}
 
 function buildEditorState(docs, identity, sections, ownerId, pageValues) {
   const records = {}
@@ -76,6 +85,11 @@ export default function UniversalInlineEditor() {
   const [pageAvailable, setPageAvailable] = useState(false)
   const [pageInventory, setPageInventory] = useState([])
   const [inventoryOpen, setInventoryOpen] = useState(false)
+  const [editorMode, setEditorMode] = useState("visual")
+  const [sourceText, setSourceText] = useState("")
+  const [sourceError, setSourceError] = useState("")
+  const [sourceValid, setSourceValid] = useState(false)
+  const [previewNonce, setPreviewNonce] = useState("")
   const pageValues = useRef({})
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
@@ -140,6 +154,12 @@ export default function UniversalInlineEditor() {
   const updateActive = (patch, withHistory = true) => {
     if (!activeRecord) return
     const nextRecords = { ...records, [activeKey]: { ...activeRecord, ...patch } }
+    if (identity?.pathname === "/services" && activeRecord.sourceOverlay && patch.items && !patch.sourceOverlay) {
+      const nextSource = sourceOverlayFromVisualRecord(nextRecords[activeKey], pageValues.current[activeKey])
+      const previousCss = new Map(activeRecord.sourceOverlay.ast.map((node) => [node.bindingKey, node.css || {}]))
+      nextSource.ast = nextSource.ast.map((node) => ({ ...node, css: previousCss.get(node.bindingKey) || node.css }))
+      nextRecords[activeKey] = { ...nextRecords[activeKey], sourceOverlay: nextSource }
+    }
     setRecords(nextRecords)
     setDirty(JSON.stringify(nextRecords) !== initialSnapshot.current)
     if (withHistory) pushHistory(nextRecords)
@@ -173,6 +193,12 @@ export default function UniversalInlineEditor() {
     setError("")
     setRichContentText(JSON.stringify(records[sectionKey]?.richContent ?? null, null, 2))
     setPricingText(JSON.stringify(records[sectionKey]?.printPricing ?? null, null, 2))
+    if (identity?.pathname === "/services" && isGenericVisualSection(sectionKey)) {
+      const sourceBase = sourceOverlayFromVisualRecord(records[sectionKey], pageValues.current[sectionKey])
+      setSourceText(serializeSourceOverlay(records[sectionKey]?.sourceOverlay || sourceBase))
+      setSourceError("")
+      setSourceValid(Boolean(records[sectionKey]?.sourceOverlay))
+    }
   }
 
   const openEditor = async () => {
@@ -195,6 +221,7 @@ export default function UniversalInlineEditor() {
     setSections(currentSections)
     setActiveKey(currentKey)
     setEditing(true)
+    setEditorMode("visual")
     setMessage(""); setError("")
     setDetailImageFallback("")
     setDetailImageError(false)
@@ -234,6 +261,10 @@ export default function UniversalInlineEditor() {
     setEditorReady(true)
     setRichContentText(JSON.stringify(nextState.records[currentKey]?.richContent ?? null, null, 2))
     setPricingText(JSON.stringify(nextState.records[currentKey]?.printPricing ?? null, null, 2))
+    if (currentIdentity.pathname === "/services" && isGenericVisualSection(currentKey)) {
+      const sourceBase = sourceOverlayFromVisualRecord(nextState.records[currentKey], pageValues.current[currentKey])
+      setSourceText(serializeSourceOverlay(nextState.records[currentKey]?.sourceOverlay || sourceBase))
+    }
   }
 
   const reloadWorkflow = async ({ resetSection = activeKey } = {}) => {
@@ -278,8 +309,67 @@ export default function UniversalInlineEditor() {
     return payload.result === null ? true : payload.result
   }
 
+  const enterSourceMode = () => {
+    if (editorSession?.role !== "useradmin" || identity?.pathname !== "/services" || !isGenericVisualSection(activeKey)) return
+    const sourceBase = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey])
+    setSourceText(serializeSourceOverlay(activeRecord.sourceOverlay || sourceBase))
+    setSourceError("")
+    setSourceValid(Boolean(activeRecord.sourceOverlay))
+    setEditorMode("source")
+  }
+
+  const applySourceText = (value, validate = false) => {
+    setSourceText(value)
+    setSourceValid(false)
+    const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey])
+    const parsed = parseSourceOverlay(value, activeRecord.sectionKey || "page-visual-1")
+    const errors = [...parsed.errors]
+    if (parsed.overlay) errors.push(...validateSourceOverlayAgainstVisual(parsed.overlay, expected))
+    if (errors.length) {
+      setSourceError(errors.join(' '))
+      return null
+    }
+    const next = overlayToVisualRecord(activeRecord, parsed.overlay)
+    updateActive({
+      items: next.items,
+      sourceOverlay: next.sourceOverlay,
+    })
+    setSourceError("")
+    setSourceValid(validate)
+    return parsed.overlay
+  }
+
+  const validateSource = async () => {
+    const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1")
+    const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey])
+    const localErrors = [...parsed.errors, ...(parsed.overlay ? validateSourceOverlayAgainstVisual(parsed.overlay, expected) : [])]
+    if (localErrors.length) {
+      setSourceError(localErrors.join(' '))
+      setSourceValid(false)
+      return
+    }
+    const validation = await postWorkflow({
+      action: "validate-source",
+      identity: { siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey },
+      sourceOverlay: parsed.overlay,
+      visualContract: activeRecord.visualContract,
+    })
+    if (!validation?.sourceOverlay) return
+    const next = overlayToVisualRecord(activeRecord, validation.sourceOverlay)
+    updateActive({ items: next.items, sourceOverlay: next.sourceOverlay })
+    setSourceText(serializeSourceOverlay(validation.sourceOverlay))
+    setSourceError("")
+    setSourceValid(true)
+    setError("")
+    setMessage("Source validated. Preview is available; nothing has been published.")
+  }
+
   const save = async (status) => {
     if (!activeRecord || !editorReady) return
+    if (editorMode === "source" && !sourceValid) {
+      setError("Validate the source overlay before saving it.")
+      return
+    }
     if (identity?.pathname === "/printing-services" && activeKey === PRINTING_COVERAGE_CARDS
       && !printingCoverageCardsReady(activeRecord.items, pageValues.current[activeKey]?.items)) {
       setError("The saved coverage cards do not match the page. Resolve the card slots before saving.")
@@ -476,21 +566,27 @@ export default function UniversalInlineEditor() {
   }
 
   const openDraftPreview = () => {
+    if (editorMode === "source" && !sourceValid) {
+      setError("Validate the source overlay before previewing it.")
+      return
+    }
+    setPreviewNonce(crypto.randomUUID())
     setPreviewOpen(true)
   }
 
   useEffect(() => {
-    if (!previewOpen || !previewIframeRef.current || !activeRecord) return
+    if (!previewOpen || !previewIframeRef.current || !activeRecord || editorMode === "source") return
 
     const sendDraftPreview = () => {
       previewIframeRef.current?.contentWindow?.postMessage({
         type: "aheadterra-cms-preview",
+        nonce: previewNonce,
         record: { ...activeRecord, status: "draft", _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) },
-      }, window.location.origin)
+      }, "*")
     }
 
     const onPreviewReady = (event) => {
-      if (!isPreviewReadyMessage(event, previewIframeRef.current?.contentWindow, window.location.origin, identity?.pathname)) return
+      if (!isPreviewReadyMessage(event, previewIframeRef.current?.contentWindow, window.location.origin, identity?.pathname, previewNonce)) return
       sendDraftPreview()
     }
     window.addEventListener("message", onPreviewReady)
@@ -499,7 +595,7 @@ export default function UniversalInlineEditor() {
       window.removeEventListener("message", onPreviewReady)
       timers.forEach((timer) => window.clearTimeout(timer))
     }
-  }, [previewOpen, activeRecord, media, identity?.pathname])
+  }, [previewOpen, activeRecord, media, identity?.pathname, previewNonce])
 
   const discardOwnDraft = async () => {
     if (!ownDraft || !window.confirm("Discard this private draft? Published content will remain unchanged.")) return
@@ -630,15 +726,44 @@ export default function UniversalInlineEditor() {
           <div className="universal-cms-tabs">
             {sections.map(([key, label]) => <button type="button" key={key} className={activeKey === key ? "active" : ""} onClick={() => selectSection(key)}>{label}</button>)}
           </div>
+          {editorSession?.role === "useradmin" && identity?.pathname === "/services" && isGenericVisualCollection ? (
+            <div className="universal-cms-mode-switch" role="group" aria-label="Editor mode">
+              <button type="button" className={editorMode === "visual" ? "active" : ""} onClick={() => setEditorMode("visual")}>Visual Mode</button>
+              <button type="button" className={editorMode === "source" ? "active" : ""} onClick={enterSourceMode}>Source Code Mode</button>
+            </div>
+          ) : null}
 
           {message ? <div className="universal-cms-success">{message}</div> : null}
           {identity?.pathname !== resolveEditingIdentity(typeof window === "undefined" ? "" : window.location.hostname, pathname).pathname ? <div className="universal-cms-error">Return to the page being edited before saving, or close the editor to edit this page.</div> : null}
           {error ? <div className="universal-cms-error">{error}</div> : null}
 
-          <div className="universal-cms-body">
+          <div className={`universal-cms-body ${editorMode === "source" ? "source-mode" : ""}`}>
           {!editorReady && !error ? <div role="status">Loading editor content...</div> : null}
           {editorReady && activeRecord ? (
             <>
+              {editorMode === "source" ? (
+                <div className="universal-cms-source-editor source-panel">
+                  <div className="universal-cms-source-head">
+                    <div>
+                      <strong>HTML-like source</strong>
+                      <span>Admin-only CMS overlay for the selected `/services` section. Add/remove elements and JavaScript are disabled.</span>
+                    </div>
+                    <button type="button" onClick={validateSource}>Validate source</button>
+                  </div>
+                  <div className="universal-cms-code-editor">
+                    <pre aria-hidden="true">{highlightedSource(sourceText)}</pre>
+                    <textarea
+                      aria-label="Source code for selected section"
+                      spellCheck={false}
+                      value={sourceText}
+                      onChange={(event) => applySourceText(event.target.value)}
+                    />
+                  </div>
+                  {sourceError ? <p className="universal-cms-error">{sourceError}</p> : null}
+                  {!sourceError && sourceValid ? <p className="universal-cms-success">Source is canonical, validated, and ready for preview.</p> : null}
+                  <p className="universal-cms-source-help">Allowed elements: div, section, article, p, span, headings, strong, em, lists, br, a and img. Images require existing PublicMedia IDs.</p>
+                </div>
+              ) : null}
               {pageInventory.length ? (
                 <details className="universal-cms-page-inventory" onToggle={(event) => setInventoryOpen(event.currentTarget.open)}>
                   <summary>Existing page content ({pageInventory.length} elements)</summary>
@@ -995,14 +1120,30 @@ export default function UniversalInlineEditor() {
             <iframe
               ref={previewIframeRef}
               title="AheadTerra draft preview"
-              src={identity?.pathname || "/"}
-              onLoad={() => previewIframeRef.current?.contentWindow?.postMessage({ type: "aheadterra-cms-preview", record: { ...activeRecord, status: "draft", _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) } }, window.location.origin)}
+              sandbox={editorMode === "source" ? "allow-scripts" : undefined}
+              src={editorMode === "source" ? undefined : `${identity?.pathname || "/"}?aheadterraPreviewNonce=${encodeURIComponent(previewNonce)}`}
+              srcDoc={editorMode === "source"
+                ? sourceOverlayPreviewDocument({ ...activeRecord, _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) }, previewNonce)
+                : undefined}
+              onLoad={editorMode === "source" ? undefined : () => previewIframeRef.current?.contentWindow?.postMessage({ type: "aheadterra-cms-preview", nonce: previewNonce, record: { ...activeRecord, status: "draft", _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) } }, "*")}
             />
           </div>
         </div>
       ) : null}
 
       <style jsx global>{`
+        .universal-cms-mode-switch{display:flex;gap:6px;margin:0 0 10px}
+        .universal-cms-mode-switch button.active{background:#0f172a;color:#fff}
+        .universal-cms-source-editor{border:1px solid #334155;border-radius:12px;overflow:hidden;background:#0f172a;color:#e2e8f0;margin-bottom:12px}
+        .universal-cms-source-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid #334155}
+        .universal-cms-source-head span{display:block;color:#94a3b8;font-size:11px;margin-top:3px}
+        .universal-cms-code-editor{position:relative;min-height:420px;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+        .universal-cms-code-editor pre,.universal-cms-code-editor textarea{position:absolute;inset:0;margin:0;padding:14px;border:0;white-space:pre;overflow:auto;box-sizing:border-box;font:inherit}
+        .universal-cms-code-editor pre{color:#e2e8f0;background:#0f172a;pointer-events:none}
+        .universal-cms-code-editor textarea{resize:none;color:transparent;background:transparent;caret-color:#fff;outline:none;-webkit-text-fill-color:transparent}
+        .universal-cms-code-tag{color:#7dd3fc}
+        .universal-cms-body.source-mode>:not(.source-panel){display:none!important}
+        .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}
         .universal-cms-page-inventory{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:12px}
         .universal-cms-page-inventory summary{cursor:pointer;font-weight:700}
         .universal-cms-page-inventory p,.universal-cms-source{font-size:12px;color:#475569}

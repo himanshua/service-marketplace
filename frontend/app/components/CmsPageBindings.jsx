@@ -6,7 +6,7 @@ import { getPageEditingCapability, isGenericVisualSection, printingServicesRowId
 import { applyPrintStoreRepeatablePreview, applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
-import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, rememberCodePageValues, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, applyServicesSourceOverlay, captureEditablePageValues, rememberCodePageValues, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -75,6 +75,7 @@ export default function CmsPageBindings() {
       const sectionKey = String(record.sectionKey || '')
       if (isGenericVisualSection(sectionKey)) {
         applyGenericPageItems(document, record, record._previewMediaLookup)
+        if (identity.pathname === '/services') applyServicesSourceOverlay(document, record, record._previewMediaLookup)
         return
       }
       if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
@@ -172,12 +173,15 @@ export default function CmsPageBindings() {
       const allowedOrigins = ['https://cms.aheadterra.com', 'http://localhost:3001', 'http://localhost:3002', window.location.origin]
       if (!allowedOrigins.includes(event.origin)) return
       if (event.data?.type !== 'aheadterra-cms-preview') return
+      const previewNonce = new URLSearchParams(window.location.search).get('aheadterraPreviewNonce')
+      if (previewNonce && String(event.data.nonce || '') !== previewNonce) return
       applyPreviewRecord(event.data.record)
     }
 
     const notifyPreviewReady = () => {
       if (!cancelled && window.parent !== window) {
-        window.parent.postMessage({ type: 'aheadterra-cms-preview-ready', pathname: identity.pathname }, window.location.origin)
+        const nonce = new URLSearchParams(window.location.search).get('aheadterraPreviewNonce')
+        window.parent.postMessage({ type: 'aheadterra-cms-preview-ready', pathname: identity.pathname, nonce }, '*')
       }
     }
     window.addEventListener('message', onPreviewMessage)
@@ -199,6 +203,7 @@ export default function CmsPageBindings() {
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
         if (isGenericVisualSection(sectionKey)) {
           applyGenericPageItems(document, record)
+          if (identity.pathname === '/services') applyServicesSourceOverlay(document, record)
           continue
         }
         if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {

@@ -4,12 +4,13 @@ import {
   printSlugFromCatalogItem,
   readPrintProductSnapshot,
 } from './printProductSnapshot.js'
+import { canonicalizeSourceOverlay } from './sourceOverlay.js'
 
 const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
   'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing',
-  'seoKeywords', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract',
+  'seoKeywords', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
 ]
 const identityFields = ['siteKey', 'pageKey', 'sectionKey']
 const protectedFields = ['id', '_id', '__v', 'createdAt', 'updatedAt', 'status', 'publishedAt', 'contentVersion']
@@ -206,6 +207,12 @@ function validateSnapshot(snapshot) {
       bindingKeys.add(node.bindingKey)
     }
   }
+  if (snapshot.sourceOverlay != null) {
+    const expected = Array.isArray(snapshot.visualContract?.nodes)
+      ? snapshot.visualContract.nodes.map((node) => ({ bindingKey: node.bindingKey, tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p') }))
+      : []
+    snapshot.sourceOverlay = canonicalizeSourceOverlay(snapshot.sourceOverlay, expected)
+  }
   if (snapshot.seoKeywords != null) {
     if (!Array.isArray(snapshot.seoKeywords) || snapshot.seoKeywords.length > 30
       || snapshot.seoKeywords.some((entry) => !entry || typeof entry.keyword !== 'string' || entry.keyword.length > 200)) {
@@ -256,6 +263,7 @@ async function validateSnapshotMedia(payload, snapshot, session) {
   const ids = new Set()
   if (snapshot.image) ids.add(String(snapshot.image))
   for (const item of snapshot.items || []) if (item.image) ids.add(String(item.image))
+  for (const node of snapshot.sourceOverlay?.ast || []) if (node.mediaId) ids.add(String(node.mediaId))
   if (!ids.size) return
   const query = payload.db.collections['public-media'].find({ _id: { $in: [...ids] } })
   if (session) query.session(session)
@@ -423,6 +431,20 @@ export async function readWebsiteContentDraftPage(payload, user, siteKey, pageKe
   }
 }
 
+export async function validateWebsiteContentSourceOverlay(payload, user, identity, sourceOverlay, visualContract) {
+  requireRole(user, ['useradmin'])
+  validateIdentity(identity)
+  if (identity.siteKey !== 'aheadterra' || identity.pageKey !== 'services') {
+    fail('invalid_source', 'Source Code Mode is currently limited to /services.')
+  }
+  const expected = Array.isArray(visualContract?.nodes)
+    ? visualContract.nodes.map((node) => ({ bindingKey: node.bindingKey, tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p') }))
+    : []
+  const canonical = canonicalizeSourceOverlay(sourceOverlay, expected)
+  await validateSnapshotMedia(payload, { items: [], sourceOverlay: canonical })
+  return { sourceOverlay: canonical }
+}
+
 export async function saveWebsiteContentDraft(payload, user, identity, candidate, expectedRevision, expectedPublished) {
   requireRole(user, ['useradmin', 'userexpert'])
   validateIdentity(identity)
@@ -440,6 +462,10 @@ export async function saveWebsiteContentDraft(payload, user, identity, candidate
 
   const base = existing ? normalizeSnapshot(existing.baseSnapshot, identity) : current
   assertExpectedBase(current, base)
+  if (user.role !== 'useradmin' && candidate?.sourceOverlay != null
+    && !printProductSnapshotEqual(candidate.sourceOverlay, base?.sourceOverlay || null)) {
+    fail('forbidden', 'Only a useradmin can change source overlays.')
+  }
   const snapshot = normalizeCandidate(candidate, base, identity)
   validateSnapshot(snapshot)
   validatePrintCatalogPreserved(base, snapshot)

@@ -268,5 +268,6 @@ export function emptyEditingRecord({ siteKey, pageKey, sectionKey }) {
     scheduledAt: null,
     visualContractVersion: 0,
     visualContract: null,
+    sourceOverlay: null,
   }
 }

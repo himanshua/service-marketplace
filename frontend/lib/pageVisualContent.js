@@ -83,6 +83,8 @@ function genericVisibleTargets(document) {
         imageSrc: src,
         explicitKey: element.getAttribute('data-cms-key') || '',
         shapeFingerprint: `image:${genericShapePath(element, main)}`,
+        tagName: element.tagName.toLowerCase(),
+        css: capturedVisualCss(element),
         sortOrder: entries.length,
       })
       continue
@@ -105,11 +107,21 @@ function genericVisibleTargets(document) {
         linkHref: href,
         explicitKey: control?.getAttribute?.('data-cms-key') || element.getAttribute('data-cms-key') || '',
         shapeFingerprint: `${href ? 'link' : 'text'}:${genericShapePath(element, main)}:${textIndex}`,
+        tagName: element.tagName.toLowerCase(),
+        css: capturedVisualCss(element),
         sortOrder: entries.length,
       })
     }
   }
   return entries
+}
+
+function capturedVisualCss(element) {
+  const style = element.ownerDocument?.defaultView?.getComputedStyle?.(element)
+    || element.ownerDocument?.defaultView?.getComputedStyle?.(element.parentElement)
+  if (!style) return {}
+  const properties = ['font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing', 'text-align', 'color', 'background-color', 'margin', 'padding', 'border-radius', 'border-width', 'border-style', 'border-color', 'max-width', 'width']
+  return Object.fromEntries(properties.map((property) => [property, style.getPropertyValue(property)]).filter(([, value]) => value && value !== '0px' && value !== 'none' && value !== 'normal'))
 }
 
 function serviceContractTargets(document) {
@@ -176,6 +188,7 @@ export function applyGenericPageItems(document, record, mediaLookup = {}) {
     }))
     return applyVisualContract(nodes, record).applied > 0
   }
+
   if (!isGenericVisualSection(record?.sectionKey) || !genericVisualReady(record.items, captureGenericPageValues(document)[record.sectionKey]?.items)) return false
   const targets = genericVisibleTargets(document)
   const expected = captureGenericPageValues(document)[record.sectionKey]
@@ -203,6 +216,39 @@ export function applyGenericPageItems(document, record, mediaLookup = {}) {
     }
   }
   return true
+}
+
+export function applyServicesSourceOverlay(document, record, mediaLookup = {}) {
+  if (record?.sourceOverlay?.version !== 1 || !record?.visualContract?.nodes?.length) return 0
+  const targets = serviceContractTargets(document)
+  const reconciled = visualContractRecord(record, { visualNodes: targets })
+  const visual = reconciled.record.visualContract
+  const byKey = new Map()
+  for (const [index, node] of visual.nodes.entries()) {
+    if (targets[index]) byKey.set(node.bindingKey, targets[index])
+  }
+  let applied = 0
+  for (const node of record.sourceOverlay.ast || []) {
+    const target = byKey.get(node.bindingKey)
+    if (!target || target.kind !== (node.tag === 'img' ? 'image' : node.tag === 'a' ? 'link' : 'text')) continue
+    if (node.tag === 'img') {
+      if (node.mediaId) {
+        const imageUrl = normalizePublicMediaUrl(mediaLookup[String(node.mediaId)])
+        if (imageUrl) target.target?.setAttribute?.('src', imageUrl)
+      }
+      if (node.alt) target.target?.setAttribute?.('alt', node.alt)
+    } else if (node.text) {
+      const current = target.target?.nodeValue
+      if (current) target.target.nodeValue = `${current.match(/^\s*/)?.[0] || ''}${node.text}${current.match(/\s*$/)?.[0] || ''}`
+      if (node.tag === 'a' && safePrintingLinkHref(node.href)) target.element?.closest?.('a')?.setAttribute('href', node.href)
+    }
+    for (const [property, value] of Object.entries(node.css || {})) {
+      target.element?.style?.setProperty(property, value)
+      target.target?.parentElement?.style?.setProperty(property, value)
+    }
+    applied += 1
+  }
+  return applied
 }
 
 export function mergePrintingFaq(items, record) {

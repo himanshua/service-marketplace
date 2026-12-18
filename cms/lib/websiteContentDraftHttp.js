@@ -5,10 +5,11 @@ import {
   readWebsiteContentDraftPage,
   rollbackWebsiteContentVersion,
   saveWebsiteContentDraft,
+  validateWebsiteContentSourceOverlay,
 } from './websiteContentDrafts.js'
 
 const clientErrors = new Map([
-  ['forbidden', 403], ['invalid_identity', 400], ['invalid_changes', 400],
+  ['forbidden', 403], ['invalid_identity', 400], ['invalid_changes', 400], ['invalid_source', 400],
   ['invalid_media', 400], ['invalid_version', 400], ['scheduled_publish_unsupported', 409],
   ['print_catalog_baseline_missing', 409], ['print_catalog_products_locked', 409],
   ['draft_not_found', 404], ['version_not_found', 404],
@@ -70,6 +71,10 @@ export async function handleWebsiteContentDraftRequest(
       } else if (body?.action === 'rollback') {
         result = await rollbackWebsiteContentVersion(
           payload, auth.user, identity, body.version, body.expectedPublished,
+        )
+      } else if (body?.action === 'validate-source') {
+        result = await validateWebsiteContentSourceOverlay(
+          payload, auth.user, identity, body.sourceOverlay, body.visualContract,
         )
       } else {
         return Response.json({ ok: false, reason: 'invalid_action' }, { status: 400 })

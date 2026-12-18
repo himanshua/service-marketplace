@@ -427,6 +427,18 @@ export interface WebsiteContent {
     | number
     | boolean
     | null;
+  /**
+   * Optional canonical, allowlisted visual source overlay. Only admin-only validated AST and scoped CSS are accepted.
+   */
+  sourceOverlay?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   contentVersion?: number | null;
   _printArchivedAt?: string | null;
   updatedAt: string;
@@ -941,6 +953,7 @@ export interface WebsiteContentSelect<T extends boolean = true> {
   canonicalUrl?: T;
   visualContractVersion?: T;
   visualContract?: T;
+  sourceOverlay?: T;
   contentVersion?: T;
   _printArchivedAt?: T;
   updatedAt?: T;

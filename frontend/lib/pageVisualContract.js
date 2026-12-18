@@ -183,6 +183,8 @@ export function reconcileVisualContract(current, savedRecord) {
       bindingKey,
       explicitKey: explicit,
       kind: node.kind,
+      tag: node.tagName || '',
+      css: node.css || {},
       shapeFingerprint: node.shapeFingerprint,
       values: currentValues,
     }
