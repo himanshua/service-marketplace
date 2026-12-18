@@ -41,7 +41,7 @@ function buildPreviewUrl({ title, description, image, key, slug, targetUrl }) {
   return `${SHARE_ORIGIN}/share/preview/${token}`;
 }
 
-export default function HomeRowShareMenu({ rowId, title, targets = [], shareLabel = "Share" }) {
+export default function HomeRowShareMenu({ rowId, title, targets = [], shareLabel = "Share", cmsInventory = false }) {
   const [copyStatus, setCopyStatus] = useState("idle");
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -105,6 +105,7 @@ export default function HomeRowShareMenu({ rowId, title, targets = [], shareLabe
 
   return (
     <details
+      data-cms-inventory-control={cmsInventory ? "row-share" : undefined}
       style={{
         alignSelf: "flex-end",
         marginBottom: 6,

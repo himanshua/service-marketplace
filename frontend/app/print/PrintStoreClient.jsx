@@ -574,14 +574,14 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
             {isDigitalMode ? (
               <div className="download-box">
                 <p>Digital download</p>
-                <h3>${DIGITAL_DOWNLOAD_USD}</h3>
+                <h3 data-cms-text-source="dynamic">${DIGITAL_DOWNLOAD_USD}</h3>
                 <span>~₹{digitalLocalEquivalent} local equivalent • No shipping • Final file delivered after approval and payment confirmation</span>
               </div>
             ) : (
               <>
                 <div className="price-box" data-cms-section="pricing">
                   <p data-cms-field="title">{pricingContent?.title || "Print copy estimate"}</p>
-                  <h3>${totalUsdPrice}</h3>
+                  <h3 data-cms-text-source="dynamic">${totalUsdPrice}</h3>
                   <span>
                     {pricingContent?.subtitle ? `${pricingContent.subtitle} • ` : ""}Physical prints start at $6 • ~₹{totalLocalEquivalent} local equivalent • {selectedFrame === "frame" ? "With frame" : "No frame"} • {paperMeta.label} • Print price only,
                     standard shipping or pickup charges are confirmed separately before dispatch
@@ -590,7 +590,7 @@ export default function PrintStoreClient({ ganeshaCmsImageUrl = "", websiteConte
 
                 <div className="shipping-box">
                   <p>Estimated shipping extra</p>
-                  <h3>{formatUsdRange(selectedShippingRange)}</h3>
+                  <h3 data-cms-text-source="dynamic">{formatUsdRange(selectedShippingRange)}</h3>
                   <span>{formatInrRange(selectedShippingRange)} local equivalent • {shippingMethod.label} • {shippingEstimate.delivery}</span>
                   <small>Conversion used for shipping estimate: $1 = ₹{shippingUsdToInrRate.toFixed(2)}</small>
                   <small>No frame: {formatUsdRange(shippingEstimate.noFrame)} ({formatInrRange(shippingEstimate.noFrame)}) • Light frame: {formatUsdRange(shippingEstimate.frame)} ({formatInrRange(shippingEstimate.frame)})</small>

@@ -1,5 +1,7 @@
 import { HomeRow } from "../components/HomeRow";
 import PrintingAdvanceSelector from "./PrintingAdvanceSelector";
+import { fetchWebsiteSection, serializeCmsJsonLd } from "../../lib/websiteContent";
+import { mergePrintingFaq, PRINTING_DETAIL_TEXT } from "../../lib/pageVisualContent";
 
 const SITE_URL = "https://aheadterra.com/printing-services";
 const WHATSAPP_URL = "https://wa.me/919336254564";
@@ -340,101 +342,123 @@ const EXTERNAL_MACHINE_ROWS = [
 
 const LOCAL_SEO_BLOCKS = [
   {
+    cmsSlot: 1,
     title: "Printing Services in Lucknow for Shops and Startups",
     text: "If you are searching for dependable printing services in Lucknow, Terra Enterprises supports small shops, startup founders, coaching centers, cafes, clinics, and local brands with practical production timelines and consistent print quality.",
   },
   {
+    cmsSlot: 2,
     title: "Flex Printing in Kanpur with Custom Size Support",
     text: "For businesses that need flex printing in Kanpur, we produce promotional flex banners in custom sizes for shop launches, political campaigns, festive offers, and retail discount communication with durable finishing options.",
   },
   {
+    cmsSlot: 3,
     title: "Eco Solvent Printing for Long-Term Outdoor Usage",
     text: "Eco solvent printing is ideal when you need stronger outdoor durability. We provide eco solvent print outputs for signboards, storefront branding, event backdrops, and wall displays where weather resistance matters.",
   },
   {
+    cmsSlot: 4,
     title: "Vinyl Printing and Installation-Ready Branding",
     text: "Our vinyl printing workflows are designed for practical brand execution. From glass branding stickers to indoor display graphics, we support print-ready production that works for offices, salons, and showrooms.",
   },
   {
+    cmsSlot: 5,
     title: "Radium Signage for Night Visibility",
     text: "Radium and reflective signage is useful for hospitals, schools, factories, and transport hubs. We prepare reflective solutions for directional signage, warning symbols, and night-visibility safety boards.",
   },
   {
+    cmsSlot: 6,
     title: "CAD Plotting in Lucknow for Architects and Engineers",
     text: "Architects, civil engineers, and students can order CAD plotting in Lucknow with clear line quality and practical turnaround. We support A0, A1, A2, and custom sheet formats based on technical requirement.",
   },
   {
+    cmsSlot: 7,
     title: "Sunboard Branding Panels for Retail Stores",
     text: "Sunboard print and mounting support is available for product promotions, menu boards, temporary exhibition stalls, and retail in-store communication where lightweight branding is required.",
   },
   {
+    cmsSlot: 8,
     title: "Custom Print Packages for New Business Launches",
     text: "If you are opening a new store in Lucknow or Kanpur, we can combine banners, stickers, display boards, and launch promotion materials into one custom print package tailored to your budget.",
   },
   {
+    cmsSlot: 9,
     title: "Fast Print Coordination over WhatsApp",
     text: "To reduce delays, we accept requirements directly on WhatsApp. You can share size, quantity, city, artwork, and deadline. Our team responds with quotation and production timeline for faster approval.",
   },
   {
+    cmsSlot: 10,
     title: "Nearby Area Support Beyond Lucknow and Kanpur",
     text: "We also support nearby areas including Unnao, Barabanki, Sitapur, and adjoining zones where businesses need reliable print partners for regular banner, sticker, and signage requirements.",
   },
   {
+    cmsSlot: 11,
     title: "Affordable Branding for Local Market Campaigns",
     text: "Street-level campaigns and local market visibility need practical print execution. We help with offer banners, directional boards, standee graphics, and campaign panels that are cost-aware and useful.",
   },
   {
+    cmsSlot: 12,
     title: "Print Quality Checks before Dispatch",
     text: "Every production run includes basic output checks for alignment, color consistency, and readability so your final material is usable in real business environments and not just acceptable in preview.",
   },
   {
+    cmsSlot: 13,
     title: "Signboard and Frontage Branding for Shops",
     text: "Shop owners looking for clean frontage branding can order flex, vinyl, and board applications for storefront visibility, lane signage, and entry area branding that improves local discoverability.",
   },
   {
+    cmsSlot: 14,
     title: "Event Printing for Exhibitions and Seminars",
     text: "Events need coordinated print assets such as gate banners, backdrop panels, entry directions, and sponsor branding. We support event managers and institutions with planned batch printing.",
   },
   {
+    cmsSlot: 15,
     title: "Institutional Printing for Schools and Coaching Centers",
     text: "Schools and coaching institutes often require notice graphics, directional signage, and promotional display print materials. We provide repeatable workflows for routine institutional print usage.",
   },
   {
+    cmsSlot: 16,
     title: "Corporate Office Branding in Uttar Pradesh",
     text: "Corporate and branch offices can use our service for reception branding, corridor signage, display communication, and campaign rollouts where timely execution and quality consistency are important.",
   },
   {
+    cmsSlot: 17,
     title: "Retail Festival Campaign Print Production",
     text: "During festive seasons and sales windows, we help retailers scale campaign outputs quickly with counter cards, hanging prints, storefront graphics, and local promotion banners.",
   },
   {
+    cmsSlot: 18,
     title: "Print and Plot Partner for Agencies",
     text: "Design and marketing agencies can use Terra Enterprises as a print execution partner for local campaign delivery in Lucknow and Kanpur, with support for custom materials and variable quantities.",
   },
   {
+    cmsSlot: 19,
     title: "Transparent Quotations and Practical Timelines",
     text: "Before confirming an order, we share practical estimates based on size, media type, finishing, and quantity. This helps businesses plan budgets and avoid last-minute confusion.",
   },
   {
+    cmsSlot: 20,
     title: "Bulk Printing for Multi-Location Requirements",
     text: "When your campaign spans multiple branches, we can organize bulk outputs with grouped specifications for each location so your teams get synchronized materials without repeated follow-up.",
   },
 ];
 
-export default function PrintingServicesPage() {
+export default async function PrintingServicesPage() {
+  const faqRecord = await fetchWebsiteSection({ siteKey: "aheadterra", pageKey: "printing-services", sectionKey: PRINTING_DETAIL_TEXT });
+  const faqItems = mergePrintingFaq(FAQ_ITEMS, faqRecord);
   return (
-    <main data-cms-section="hero" className="home-main at-landing-shell" style={{ margin: "16px auto", padding: "0 8px" }}>
-      <section className="at-landing-banner" style={{ marginBottom: 14 }}>
-        <p className="at-landing-banner-kicker">AheadTerra Landing</p>
+    <main className="home-main at-landing-shell" style={{ margin: "16px auto", padding: "0 8px" }}>
+      <section data-cms-section="hero" className="at-landing-banner" style={{ marginBottom: 14 }}>
+        <p data-cms-point-id="hero-kicker" className="at-landing-banner-kicker">AheadTerra Landing</p>
         <h1 data-cms-field="title" className="at-landing-banner-title">Printing and Plotting Services!</h1>
         <p data-cms-field="subtitle" className="at-landing-banner-text">
           Complete design, print, and plot support for Lucknow, Delhi, UP and NCR: flex, eco solvent, vinyl, radium, sunboard and custom branding jobs under Terra Enterprises.
         </p>
         <div className="at-landing-banner-actions">
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-primary">
+          <a data-cms-field="cta-href" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-primary">
             Start Now
           </a>
-          <a href="/services" className="at-cta-btn at-cta-secondary">
+          <a data-cms-link-id="hero-explore" href="/services" className="at-cta-btn at-cta-secondary">
             Explore More
           </a>
         </div>
@@ -443,31 +467,34 @@ export default function PrintingServicesPage() {
       <div className="home-container" style={{ flexDirection: "column", padding: 0, maxWidth: "100%" }}>
         <HomeRow
           id="printing-services-menu"
+          cmsInventory
+          cmsSection="about"
           label="Services Menu"
           imgSrc="/images/Terra2.png"
           imgAlt="Terra Enterprises services overview"
           imgStyle={{ objectFit: "cover" }}
           leftColWidth={320}
         >
-          <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>Printing Services Navigation</h2>
-          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
+          <h2 data-cms-field="title" style={{ margin: "0 0 8px", color: "#0f172a" }}>Printing Services Navigation</h2>
+          <p data-cms-field="subtitle" style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
             Jump directly to any section: services list, custom workflow, contact details, and FAQ.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <a href="#fast-quote-printing" className="at-chip-link">Get Quote Fast</a>
-            <a href="#printing-services-list" className="at-chip-link">Printing Services</a>
-            <a href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
-            <a href="#local-seo-coverage" className="at-chip-link">Lucknow and Kanpur SEO Content</a>
-            <a href="#machine-image-seo" className="at-chip-link">Machine Images and SEO</a>
-            <a href="#external-machine-gallery" className="at-chip-link">External Machine Gallery</a>
-            <a href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
-            <a href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
-            <a href="#printing-faq" className="at-chip-link">FAQ</a>
+            <a data-cms-link-id="menu-quote" href="#fast-quote-printing" className="at-chip-link">Get Quote Fast</a>
+            <a data-cms-link-id="menu-services" href="#printing-services-list" className="at-chip-link">Printing Services</a>
+            <a data-cms-link-id="menu-shop" href="#local-print-shop" className="at-chip-link">Local Shop and Coverage</a>
+            <a data-cms-link-id="menu-coverage" href="#local-seo-coverage" className="at-chip-link">Lucknow and Kanpur SEO Content</a>
+            <a data-cms-link-id="menu-machines" href="#machine-image-seo" className="at-chip-link">Machine Images and SEO</a>
+            <a data-cms-link-id="menu-gallery" href="#external-machine-gallery" className="at-chip-link">External Machine Gallery</a>
+            <a data-cms-link-id="menu-workflow" href="#custom-branding-flow" className="at-chip-link">Custom Branding Flow</a>
+            <a data-cms-link-id="menu-contact" href="#contact-terra-print" className="at-chip-link">Contact and Address</a>
+            <a data-cms-link-id="menu-faq" href="#printing-faq" className="at-chip-link">FAQ</a>
           </div>
         </HomeRow>
 
         <HomeRow
           id="fast-quote-printing"
+          cmsInventory
           label="Get Quote Fast"
           imgSrc="/images/printing/print-shop-setup.jpg"
           imgAlt="Quick printing quote support by Terra Enterprises"
@@ -480,17 +507,18 @@ export default function PrintingServicesPage() {
           </p>
           <ul style={{ margin: "0 0 10px", paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
             {FAST_QUOTE_CHECKLIST.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item} data-cms-point-id={`quote:${item}`}>{item}</li>
             ))}
           </ul>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">Call: +91 9336254564</a>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">WhatsApp Quote</a>
+            <a data-cms-link-id="quote-call" href="tel:+919336254564" className="at-cta-btn at-cta-primary">Call: +91 9336254564</a>
+            <a data-cms-link-id="quote-whatsapp" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">WhatsApp Quote</a>
           </div>
         </HomeRow>
 
         <HomeRow
           id="why-terra-print"
+          cmsInventory
           label="Why Businesses Call Terra"
           imgSrc="/images/printing/banner-print-production.jpg"
           imgAlt="Why local businesses choose Terra Enterprises for printing"
@@ -504,17 +532,18 @@ export default function PrintingServicesPage() {
           </p>
           <ul style={{ margin: "0 0 10px", paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
             {WHY_CALL_US_POINTS.map((point) => (
-              <li key={point}>{point}</li>
+              <li key={point} data-cms-point-id={`why:${point}`}>{point}</li>
             ))}
           </ul>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">Talk to Us Now</a>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">Send Requirement on WhatsApp</a>
+            <a data-cms-link-id="why-call" href="tel:+919336254564" className="at-cta-btn at-cta-primary">Talk to Us Now</a>
+            <a data-cms-link-id="why-whatsapp" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">Send Requirement on WhatsApp</a>
           </div>
         </HomeRow>
 
         <HomeRow
           id="local-print-shop"
+          cmsInventory
           label="Local Print Shop"
           imgSrc="/images/shop.jpeg"
           imgAlt="Terra Enterprises printing shop setup for local printing and plotting orders"
@@ -526,13 +555,14 @@ export default function PrintingServicesPage() {
             We have an active on-ground print shop setup for regular print and plot production. Businesses, contractors, architects, and local stores can place
             orders for daily printing, urgent branding material, and scheduled bulk jobs with practical turnaround.
           </p>
-          <p style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
+          <p data-cms-point-id="shop-reference-description" style={{ margin: "0 0 12px", color: "#1f2a44", lineHeight: 1.6 }}>
             Along with your real shop image, we have added one outside print-industry reference image so visitors can see the style and scale of work at a glance.
             It helps them understand what to expect before they contact you.
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 10, marginBottom: 12 }}>
-            <figure style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
+            <figure data-cms-section="ps-shop-primary-image" style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
               <img
+                data-cms-field="image"
                 src="/images/shop.jpeg"
                 alt="Terra Enterprises local print shop in Lucknow"
                 loading="lazy"
@@ -543,8 +573,9 @@ export default function PrintingServicesPage() {
                 Your real shop setup for local customer orders.
               </figcaption>
             </figure>
-            <figure style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
+            <figure data-cms-section="ps-shop-reference-image" style={{ margin: 0, border: "1px solid #d9e2ec", borderRadius: 12, overflow: "hidden", background: "#f8fbff" }}>
               <img
+                data-cms-field="image"
                 src="/images/printing/external-large-format-printer.jpg"
                 alt="External large-format printing reference image"
                 loading="lazy"
@@ -558,20 +589,20 @@ export default function PrintingServicesPage() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
             <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
-              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Primary service areas</h3>
-              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
+              <h3 data-cms-point-id="shop-areas-title" style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Primary service areas</h3>
+              <p data-cms-point-id="shop-areas-text" style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
                 Lucknow, Kanpur, Unnao, Barabanki, Sitapur, Palika Bazar Kapoorthala (Lucknow), Delhi, Noida, Ghaziabad, Gurugram and nearby NCR belts.
               </p>
             </article>
             <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
-              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Best for</h3>
-              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
+              <h3 data-cms-point-id="shop-best-title" style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Best for</h3>
+              <p data-cms-point-id="shop-best-text" style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
                 Shop boards, flex banners, eco vinyl on sunboard, event branding, CAD plotting, and fast replacement prints.
               </p>
             </article>
             <article style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 10, background: "#f8fbff" }}>
-              <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Order process</h3>
-              <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
+              <h3 data-cms-point-id="shop-order-title" style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>Order process</h3>
+              <p data-cms-point-id="shop-order-text" style={{ margin: 0, color: "#1f2a44", lineHeight: 1.55 }}>
                 Share size, quantity, file, and city on WhatsApp to get quote, timeline, and dispatch details.
               </p>
             </article>
@@ -580,6 +611,7 @@ export default function PrintingServicesPage() {
 
         <HomeRow
           id="printing-services-list"
+          cmsInventory
           label="Printing and Plotting"
           imgSrc="/images/sunboard.jpeg"
           imgAlt="Eco vinyl print on sun board sample for signage and branding"
@@ -602,10 +634,10 @@ export default function PrintingServicesPage() {
                   background: "#f8fbff",
                 }}
               >
-                <h3 style={{ margin: "0 0 8px", color: "#0d366e", fontSize: 18 }}>{service.title}</h3>
+                <h3 data-cms-point-id={`service-title:${service.title}`} style={{ margin: "0 0 8px", color: "#0d366e", fontSize: 18 }}>{service.title}</h3>
                 <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.6 }}>
                   {service.points.map((point) => (
-                    <li key={point}>{point}</li>
+                    <li key={point} data-cms-point-id={`service:${service.title}:${point}`}>{point}</li>
                   ))}
                 </ul>
               </article>
@@ -615,6 +647,7 @@ export default function PrintingServicesPage() {
 
         <HomeRow
           id="local-seo-coverage"
+          cmsInventory
           label="Local SEO Coverage"
           imgSrc="/images/Terra2.jpeg"
           imgAlt="Local printing and plotting SEO coverage for Lucknow and Kanpur"
@@ -626,11 +659,11 @@ export default function PrintingServicesPage() {
             We have shared detailed service information so you can quickly check what we print, where we deliver, and how soon we can start.
             If you need print or plotting work in Lucknow, Kanpur, or nearby Uttar Pradesh areas, this section will help you decide quickly.
           </p>
-          <div style={{ display: "grid", gap: 10 }}>
+          <div data-cms-section="ps-local-coverage-cards" style={{ display: "grid", gap: 10 }}>
             {LOCAL_SEO_BLOCKS.map((block) => (
-              <article key={block.title} style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 12, background: "#f8fbff" }}>
-                <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 17 }}>{block.title}</h3>
-                <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.62 }}>{block.text}</p>
+              <article key={block.cmsSlot} data-cms-item-slot={block.cmsSlot} style={{ border: "1px solid #d9e2ec", borderRadius: 12, padding: 12, background: "#f8fbff" }}>
+                <h3 data-cms-field="card-title" style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 17 }}>{block.title}</h3>
+                <p data-cms-field="card-text" style={{ margin: 0, color: "#1f2a44", lineHeight: 1.62 }}>{block.text}</p>
               </article>
             ))}
           </div>
@@ -638,6 +671,7 @@ export default function PrintingServicesPage() {
 
         <HomeRow
           id="machine-image-seo"
+          cmsInventory
           label="Machine Images and SEO"
           imgSrc="/images/printing/eco-solvent-print.jpg"
           imgAlt="Printing machine and media showcase for SEO"
@@ -650,17 +684,18 @@ export default function PrintingServicesPage() {
             This makes it easier to understand our process before placing an order.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <a href="#eco-solvent-machine" className="at-chip-link">Eco Solvent</a>
-            <a href="#uv-printing-machine" className="at-chip-link">UV Printing</a>
-            <a href="#print-shop-floor" className="at-chip-link">Print Shop Setup</a>
-            <a href="#banner-production" className="at-chip-link">Banner Production</a>
-            <a href="#prepress-workstation" className="at-chip-link">Prepress Workflow</a>
-            <a href="#external-machine-gallery" className="at-chip-link">External Gallery</a>
+            <a data-cms-link-id="machines-eco" href="#eco-solvent-machine" className="at-chip-link">Eco Solvent</a>
+            <a data-cms-link-id="machines-uv" href="#uv-printing-machine" className="at-chip-link">UV Printing</a>
+            <a data-cms-link-id="machines-shop" href="#print-shop-floor" className="at-chip-link">Print Shop Setup</a>
+            <a data-cms-link-id="machines-banner" href="#banner-production" className="at-chip-link">Banner Production</a>
+            <a data-cms-link-id="machines-prepress" href="#prepress-workstation" className="at-chip-link">Prepress Workflow</a>
+            <a data-cms-link-id="machines-gallery" href="#external-machine-gallery" className="at-chip-link">External Gallery</a>
           </div>
         </HomeRow>
 
         <HomeRow
           id="external-machine-gallery"
+          cmsInventory
           label="External Machine Gallery"
           imgSrc="/images/printing/external-large-format-printer.jpg"
           imgAlt="Externally sourced machine gallery for printing references"
@@ -672,8 +707,8 @@ export default function PrintingServicesPage() {
             This gallery includes outside reference images for large-format printing, plotter work, vinyl cutting, and printing press setups.
             It gives visitors a clearer visual idea of the type of print work we handle.
           </p>
-          <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.65 }}>
-            Attribution details are stored in <strong>/images/printing/external-image-credits.json</strong>.
+          <p data-cms-mixed-id="credits" data-cms-mixed-shape="text,strong,text" style={{ margin: 0, color: "#1f2a44", lineHeight: 1.65 }}>
+            Attribution details are stored in <strong data-cms-detail-id="credits-path">/images/printing/external-image-credits.json</strong>.
           </p>
         </HomeRow>
 
@@ -681,6 +716,7 @@ export default function PrintingServicesPage() {
           <HomeRow
             key={row.id}
             id={row.id}
+            cmsInventory
             label={row.label}
             imgSrc={row.imgSrc}
             imgAlt={row.imgAlt}
@@ -691,7 +727,7 @@ export default function PrintingServicesPage() {
             <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>{row.text}</p>
             <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.62 }}>
               {row.points.map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point} data-cms-point-id={`machine:${row.id}:${point}`}>{point}</li>
               ))}
             </ul>
           </HomeRow>
@@ -701,6 +737,7 @@ export default function PrintingServicesPage() {
           <HomeRow
             key={row.id}
             id={row.id}
+            cmsInventory
             label={row.label}
             imgSrc={row.imgSrc}
             imgAlt={row.imgAlt}
@@ -711,7 +748,7 @@ export default function PrintingServicesPage() {
             <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.62 }}>{row.text}</p>
             <ul style={{ margin: 0, paddingLeft: 18, color: "#1f2a44", lineHeight: 1.62 }}>
               {row.points.map((point) => (
-                <li key={point}>{point}</li>
+                <li key={point} data-cms-point-id={`machine:${row.id}:${point}`}>{point}</li>
               ))}
             </ul>
           </HomeRow>
@@ -719,6 +756,7 @@ export default function PrintingServicesPage() {
 
         <HomeRow
           id="custom-branding-flow"
+          cmsInventory
           label="Custom Workflow"
           imgSrc="/images/Himanshu-Tiwari1.jpg"
           imgAlt="Custom printing order workflow"
@@ -733,8 +771,8 @@ export default function PrintingServicesPage() {
               "Approve artwork and print-ready file setup.",
               "Production starts with quality checks before dispatch.",
             ].map((step, index) => (
-              <p key={step} style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>
-                <strong>{index + 1}.</strong> {step}
+              <p key={step} data-cms-mixed-id={`workflow-${index + 1}`} data-cms-mixed-shape="strong,text" style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>
+                <strong data-cms-inventory-control="workflow-step-number">{index + 1}.</strong> {step}
               </p>
             ))}
           </div>
@@ -742,6 +780,7 @@ export default function PrintingServicesPage() {
 
         <HomeRow
           id="contact-terra-print"
+          cmsInventory
           label="Contact Terra Enterprises"
           imgSrc="/images/Terra2.png"
           imgAlt="Terra Enterprises contact and address"
@@ -749,20 +788,20 @@ export default function PrintingServicesPage() {
           leftColWidth={320}
         >
           <h2 style={{ margin: "0 0 8px", color: "#7c2d12" }}>Contact and Address</h2>
-          <p style={{ margin: "0 0 8px", color: "#1f2a44", lineHeight: 1.6 }}>
-            Business Name: <strong>Terra Enterprises</strong>
+          <p data-cms-mixed-id="contact-details" data-cms-mixed-shape="text,strong,br,text,strong,br,text,a,br,text,a,br,text,strong,br,text,strong" style={{ margin: "0 0 8px", color: "#1f2a44", lineHeight: 1.6 }}>
+            Business Name: <strong data-cms-detail-id="contact-business">Terra Enterprises</strong>
             <br />
-            Contact Person: <strong>Himanshu Tiwari</strong>
+            Contact Person: <strong data-cms-detail-id="contact-person">Himanshu Tiwari</strong>
             <br />
-            Phone: <a href="tel:+919336254564">+91 9336254564</a>
+            Phone: <a data-cms-link-id="contact-phone" href="tel:+919336254564">+91 9336254564</a>
             <br />
-            Email: <a href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
+            Email: <a data-cms-link-id="contact-email" href="mailto:himanshu@aheadterra.com">himanshu@aheadterra.com</a>
             <br />
-            Address: <strong>Lucknow, Uttar Pradesh, India</strong>
+            Address: <strong data-cms-detail-id="contact-address">Lucknow, Uttar Pradesh, India</strong>
             <br />
-            GSTIN: <strong>09AIIPT4568L2ZC</strong>
+            GSTIN: <strong data-cms-detail-id="contact-gstin">09AIIPT4568L2ZC</strong>
           </p>
-          <p style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
+          <p data-cms-point-id="contact-description" style={{ margin: "0 0 10px", color: "#1f2a44", lineHeight: 1.6 }}>
             Need design, print, or plotting work in Lucknow, Delhi, UP, or NCR? Call or WhatsApp us directly and share your size, quantity, and location.
             We reply with a practical quote and timeline in plain language.
           </p>
@@ -777,32 +816,32 @@ export default function PrintingServicesPage() {
               lineHeight: 1.65,
             }}
           >
-            <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 18 }}>Terra Enterprises</h3>
-            <p style={{ margin: "0 0 8px" }}><strong>100% कंप्यूटराइज्ड स्टिकर कटिंग और पेस्टिंग</strong></p>
-            <p style={{ margin: "0 0 6px" }}><strong>हमारी सर्विसेज़:</strong></p>
+            <h3 data-cms-point-id="contact-card-title" style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 18 }}>Terra Enterprises</h3>
+            <p style={{ margin: "0 0 8px" }}><strong data-cms-detail-id="contact-hindi-heading">100% कंप्यूटराइज्ड स्टिकर कटिंग और पेस्टिंग</strong></p>
+            <p style={{ margin: "0 0 6px" }}><strong data-cms-detail-id="contact-hindi-services">हमारी सर्विसेज़:</strong></p>
             <ul style={{ margin: "0 0 8px", paddingLeft: 18 }}>
-              <li>ट्रक, बस, कार, बाइक और स्कूटी की रेडियम डिज़ाइनिंग</li>
-              <li>साइनबोर्ड, कांच और अन्य दरवाज़ों (Doors) की ब्रांडिंग</li>
-              <li>लैपटॉप, हेलमेट और कस्टमाइज़्ड स्टिकर्स</li>
-              <li>वॉल आर्ट और नेमप्लेट</li>
+              <li data-cms-point-id="contact-service-vehicles">ट्रक, बस, कार, बाइक और स्कूटी की रेडियम डिज़ाइनिंग</li>
+              <li data-cms-point-id="contact-service-signage">साइनबोर्ड, कांच और अन्य दरवाज़ों (Doors) की ब्रांडिंग</li>
+              <li data-cms-point-id="contact-service-stickers">लैपटॉप, हेलमेट और कस्टमाइज़्ड स्टिकर्स</li>
+              <li data-cms-point-id="contact-service-wall-art">वॉल आर्ट और नेमप्लेट</li>
             </ul>
-            <p style={{ margin: "0 0 4px" }}><strong>पता:</strong> बंशीधर फ्यूल्स के पास, सीतापुर रोड, चांदपुर खानीपुर, लखनऊ - 226203</p>
-            <p style={{ margin: "0 0 4px" }}>
-              <strong>संपर्क करें:</strong> <a href="tel:+919336254564">9336254564</a>
+            <p data-cms-mixed-id="contact-hindi-address" data-cms-mixed-shape="strong,text" style={{ margin: "0 0 4px" }}><strong data-cms-detail-id="contact-hindi-address-label">पता:</strong> बंशीधर फ्यूल्स के पास, सीतापुर रोड, चांदपुर खानीपुर, लखनऊ - 226203</p>
+            <p data-cms-mixed-id="contact-hindi-phone" data-cms-mixed-shape="strong,a" style={{ margin: "0 0 4px" }}>
+              <strong data-cms-detail-id="contact-hindi-phone-label">संपर्क करें:</strong> <a data-cms-link-id="contact-hindi-phone" href="tel:+919336254564">9336254564</a>
             </p>
-            <p style={{ margin: "0 0 4px" }}>
-              <strong>विजिट करें:</strong> <a href="https://www.aheadterra.com" target="_blank" rel="noopener noreferrer">www.aheadterra.com</a>
+            <p data-cms-mixed-id="contact-hindi-site" data-cms-mixed-shape="strong,a" style={{ margin: "0 0 4px" }}>
+              <strong data-cms-detail-id="contact-hindi-site-label">विजिट करें:</strong> <a data-cms-link-id="contact-hindi-site" href="https://www.aheadterra.com" target="_blank" rel="noopener noreferrer">www.aheadterra.com</a>
             </p>
-            <p style={{ margin: 0 }}><strong>Like &amp; Follow us:</strong> Facebook | Instagram (@aheadterra)</p>
+            <p data-cms-mixed-id="contact-social" data-cms-mixed-shape="strong,text" style={{ margin: 0 }}><strong data-cms-detail-id="contact-social-label">Like &amp; Follow us:</strong> Facebook | Instagram (@aheadterra)</p>
           </article>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <a href="tel:+919336254564" className="at-cta-btn at-cta-primary">
+            <a data-cms-link-id="contact-call" href="tel:+919336254564" className="at-cta-btn at-cta-primary">
               Call Now
             </a>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
+            <a data-cms-link-id="contact-whatsapp" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-whatsapp">
               Chat on WhatsApp
             </a>
-            <a href="https://www.aheadterra.com" target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-secondary">
+            <a data-cms-link-id="contact-site" href="https://www.aheadterra.com" target="_blank" rel="noopener noreferrer" className="at-cta-btn at-cta-secondary">
               Visit Website
             </a>
           </div>
@@ -813,6 +852,7 @@ export default function PrintingServicesPage() {
 
         <HomeRow
           id="printing-faq"
+          cmsInventory
           label="FAQ"
           imgSrc="/images/wiki/career-office-workspace-flickr.jpg"
           imgAlt="Printing services frequently asked questions"
@@ -821,10 +861,10 @@ export default function PrintingServicesPage() {
         >
           <h2 style={{ margin: "0 0 10px", color: "#0f172a" }}>Printing Services FAQ</h2>
           <div style={{ display: "grid", gap: 10 }}>
-            {FAQ_ITEMS.map((item) => (
+            {faqItems.map((item) => (
               <article key={item.q} style={{ border: "1px solid #e3ebf7", borderRadius: 10, padding: 10, background: "#f8fbff" }}>
-                <h3 style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>{item.q}</h3>
-                <p style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>{item.a}</p>
+                <h3 data-cms-detail-id={`faq-question:${item.sourceQuestion || item.q}`} style={{ margin: "0 0 6px", color: "#0d366e", fontSize: 16 }}>{item.q}</h3>
+                <p data-cms-detail-id={`faq-answer:${item.sourceQuestion || item.q}`} style={{ margin: 0, color: "#1f2a44", lineHeight: 1.6 }}>{item.a}</p>
               </article>
             ))}
           </div>
@@ -834,7 +874,7 @@ export default function PrintingServicesPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: serializeCmsJsonLd({
             "@context": "https://schema.org",
             "@graph": [
               {
@@ -930,7 +970,7 @@ export default function PrintingServicesPage() {
               },
               {
                 "@type": "FAQPage",
-                mainEntity: FAQ_ITEMS.map((item) => ({
+                mainEntity: faqItems.map((item) => ({
                   "@type": "Question",
                   name: item.q,
                   acceptedAnswer: {

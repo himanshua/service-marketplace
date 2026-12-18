@@ -3,17 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
-import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
+import { emptyEditingRecord, getPageSectionDefinitions, printingServicesRowId, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { addMediaCacheBust, findRepeatableItemMedia, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
 import { watchEditorSession } from "../../lib/editorAuth"
+import { captureEditablePageValues, capturePageInventory, inventoryClassification, inventoryExplanation, inventoryFieldSources, printingCoverageCardsReady, printingServicePointsReady, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES, seedLegacyPageValues } from "../../lib/pageVisualContent"
+import { isPreviewReadyMessage } from "../../lib/cmsPreviewHandshake"
 import { products as printProducts } from "../print/printData"
 import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
-function buildEditorState(docs, identity, sections, ownerId) {
+function buildEditorState(docs, identity, sections, ownerId, pageValues) {
   const records = {}
   const workflow = {}
   for (const [sectionKey] of sections) {
@@ -21,10 +23,10 @@ function buildEditorState(docs, identity, sections, ownerId) {
     const drafts = entry?.drafts || []
     const ownDraft = drafts.find((draft) => String(draft.ownerId) === String(ownerId))
     const published = entry?.published || null
-    records[sectionKey] = {
+    records[sectionKey] = seedLegacyPageValues({
       ...emptyEditingRecord({ siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey }),
       ...(ownDraft?.snapshot || published || {}),
-    }
+    }, published, ownDraft, pageValues?.[sectionKey])
     workflow[sectionKey] = {
       published,
       drafts,
@@ -63,6 +65,9 @@ export default function UniversalInlineEditor() {
   const [itemMediaPickerIndex, setItemMediaPickerIndex] = useState(null)
   const [detailImageFallback, setDetailImageFallback] = useState("")
   const [detailImageError, setDetailImageError] = useState(false)
+  const [pageInventory, setPageInventory] = useState([])
+  const [inventoryOpen, setInventoryOpen] = useState(false)
+  const pageValues = useRef({})
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
   const editorLoad = useRef(0)
@@ -162,6 +167,11 @@ export default function UniversalInlineEditor() {
     const currentIdentity = resolveEditingIdentity(window.location.hostname, window.location.pathname)
     const currentSections = getPageSectionDefinitions(currentIdentity)
     const currentKey = currentSections[0]?.[0] || "hero"
+    const visualPage = (currentIdentity.siteKey === "print" && currentIdentity.pathname === "/print")
+      || (currentIdentity.siteKey === "aheadterra" && currentIdentity.pathname === "/printing-services")
+    pageValues.current = visualPage ? captureEditablePageValues(document, currentIdentity.pathname) : {}
+    setPageInventory(visualPage ? capturePageInventory(document, currentIdentity.pathname) : [])
+    setInventoryOpen(false)
     setIdentity(currentIdentity)
     setSections(currentSections)
     setActiveKey(currentKey)
@@ -195,7 +205,7 @@ export default function UniversalInlineEditor() {
       setMedia(mediaPayload.docs)
     }
 
-    const nextState = buildEditorState(draftPayload.result.docs, currentIdentity, currentSections, editorSession?.user?.id)
+    const nextState = buildEditorState(draftPayload.result.docs, currentIdentity, currentSections, editorSession?.user?.id, pageValues.current)
     setWorkflow(nextState.workflow)
     setRecords(nextState.records)
     initialSnapshot.current = JSON.stringify(nextState.records)
@@ -217,7 +227,7 @@ export default function UniversalInlineEditor() {
       setError(normalizeEditorError(payload, "Could not refresh the private CMS draft state."))
       return false
     }
-    const nextState = buildEditorState(payload.result.docs, identity, sections, editorSession?.user?.id)
+    const nextState = buildEditorState(payload.result.docs, identity, sections, editorSession?.user?.id, pageValues.current)
     const previousBaseline = JSON.parse(initialSnapshot.current || "{}")
     const nextBaseline = { ...nextState.records }
     const nextRecords = { ...nextState.records }
@@ -251,6 +261,22 @@ export default function UniversalInlineEditor() {
 
   const save = async (status) => {
     if (!activeRecord || !editorReady) return
+    if (identity?.pathname === "/printing-services" && activeKey === PRINTING_COVERAGE_CARDS
+      && !printingCoverageCardsReady(activeRecord.items, pageValues.current[activeKey]?.items)) {
+      setError("The saved coverage cards do not match the page. Resolve the card slots before saving.")
+      return
+    }
+    if (identity?.pathname === "/printing-services" && [PRINTING_SERVICE_POINTS, PRINTING_DETAIL_TEXT].includes(activeKey)
+      && !printingServicePointsReady(activeRecord.items, pageValues.current[activeKey]?.items)) {
+      setError("The saved service points do not match the page. Resolve the point identities before saving.")
+      return
+    }
+    if (identity?.pathname === "/printing-services" && activeKey === PRINTING_PAGE_LINKS
+      && (!printingServicePointsReady(activeRecord.items, pageValues.current[activeKey]?.items)
+        || activeRecord.items.some((item) => item.linkHref?.trim() && !safePrintingLinkHref(item.linkHref)))) {
+      setError("The page links do not match the page or contain an invalid URL. Use a relative, HTTP, HTTPS, email, or telephone link.")
+      return
+    }
     if (resolveEditingIdentity(window.location.hostname, pathname).pathname !== identity?.pathname) {
       setError("Return to the page being edited before saving, or close the editor to edit this page.")
       return
@@ -427,9 +453,17 @@ export default function UniversalInlineEditor() {
       }, window.location.origin)
     }
 
+    const onPreviewReady = (event) => {
+      if (!isPreviewReadyMessage(event, previewIframeRef.current?.contentWindow, window.location.origin, identity?.pathname)) return
+      sendDraftPreview()
+    }
+    window.addEventListener("message", onPreviewReady)
     const timers = [100, 400, 900, 1500].map((delay) => window.setTimeout(sendDraftPreview, delay))
-    return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [previewOpen, activeRecord, media])
+    return () => {
+      window.removeEventListener("message", onPreviewReady)
+      timers.forEach((timer) => window.clearTimeout(timer))
+    }
+  }, [previewOpen, activeRecord, media, identity?.pathname])
 
   const discardOwnDraft = async () => {
     if (!ownDraft || !window.confirm("Discard this private draft? Published content will remain unchanged.")) return
@@ -513,9 +547,21 @@ export default function UniversalInlineEditor() {
 
   const previewWidthClass = previewWidth === "mobile" ? "preview-mobile" : previewWidth === "tablet" ? "preview-tablet" : "preview-desktop"
   const isPrintDetailHero = identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/") && activeKey === "hero"
+  const isPrintingServicesRow = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && (Boolean(printingServicesRowId(activeKey)) || PRINTING_SHOP_IMAGES.includes(activeKey))
+  const isPrintingCoverageCards = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && activeKey === PRINTING_COVERAGE_CARDS
+  const isPrintingServicePoints = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && [PRINTING_SERVICE_POINTS, PRINTING_DETAIL_TEXT].includes(activeKey)
+  const isPrintingPageLinks = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && activeKey === PRINTING_PAGE_LINKS
+  const isFixedPrintingCollection = isPrintingCoverageCards || isPrintingServicePoints || isPrintingPageLinks
+  const capturedRow = pageValues.current[activeKey] || {}
+  const rowHasField = (field) => Object.prototype.hasOwnProperty.call(capturedRow, field)
+  const canEditRowImage = !isFixedPrintingCollection && (!isPrintingServicesRow || rowHasField("fallbackImageSrc"))
   const detailHeroImage = isPrintDetailHero && activeRecord?.image
     ? resolveRepeatableItemImageUrl({ image: activeRecord.image }, media)
     : detailImageFallback
+  const currentSectionImage = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && (activeKey === "about" || isPrintingServicesRow)
+    ? (activeRecord?.image ? resolveRepeatableItemImageUrl({ image: activeRecord.image }, media) : activeRecord?.fallbackImageSrc)
+    : ""
+  const fieldSource = (field) => ownDraft ? "Private draft" : activeWorkflow.published?.[field] ? "Published CMS" : pageValues.current[activeKey]?.[field] ? "Legacy page" : "Not connected"
 
   return createPortal(
     <>
@@ -545,8 +591,30 @@ export default function UniversalInlineEditor() {
           {!editorReady && !error ? <div role="status">Loading editor content...</div> : null}
           {editorReady && activeRecord ? (
             <>
-              <label>Title<input value={activeRecord.title || ""} onChange={(event) => updateActive({ title: event.target.value })} /></label>
-              <label>Subtitle<textarea rows={4} value={activeRecord.subtitle || ""} onChange={(event) => updateActive({ subtitle: event.target.value })} /></label>
+              {pageInventory.length ? (
+                <details className="universal-cms-page-inventory" onToggle={(event) => setInventoryOpen(event.currentTarget.open)}>
+                  <summary>Existing page content ({pageInventory.length} elements)</summary>
+                  <p>These are rendered page values. Mapped fields show their source; other sources are not yet individually mapped. Only connected fields below are editable here.</p>
+                  {inventoryOpen ? (
+                  <div className="universal-cms-page-inventory-list">
+                    {pageInventory.map((entry, index) => entry.kind === 'image' ? (
+                      <div key={index}><img src={entry.src} alt={entry.text} loading="lazy" /><span>{entry.text}</span><small>{entry.src}</small><small>{inventoryFieldSources(entry, identity.pathname, workflow, media)}</small><small>{inventoryClassification(entry, identity.pathname, workflow, media)}</small><small>{inventoryExplanation(entry, identity.pathname, workflow, media)}</small>{entry.field === "image" && sections.some(([key]) => key === entry.sectionKey) ? <button type="button" onClick={() => selectSection(entry.sectionKey)}>Edit section</button> : null}</div>
+                    ) : (
+                      <div key={index}><strong>{entry.kind.toUpperCase()}</strong><span style={entry.appearance}>{entry.text}</span>{entry.href ? <small>{entry.href}</small> : null}<small>{inventoryFieldSources(entry, identity.pathname, workflow, media)}</small><small>{inventoryClassification(entry, identity.pathname, workflow, media)}</small><small>{inventoryExplanation(entry, identity.pathname, workflow, media)}</small>{["title", "subtitle", "cta-href", "card-title", "card-text", "service-point", "page-link"].includes(entry.field) && sections.some(([key]) => key === entry.sectionKey) ? <button type="button" onClick={() => selectSection(entry.sectionKey)}>Edit section</button> : null}</div>
+                    ))}
+                  </div>
+                  ) : null}
+                </details>
+              ) : null}
+              {pageValues.current[activeKey] ? (
+                <p className="universal-cms-source">
+                  {ownDraft ? "Inputs: your private draft." : activeWorkflow.published ? "Inputs: published CMS content, with current legacy page values where CMS fields are empty." : "Inputs: current legacy page values. Saving connects these fields to a private CMS draft."}
+                </p>
+              ) : null}
+              {isPrintingServicesRow && !pageValues.current[activeKey] ? <p>This section was not found on the rendered page; no page fields can be edited.</p> : null}
+              {(!isPrintingServicesRow && !isFixedPrintingCollection) || (isPrintingServicesRow && rowHasField("title")) ? <label>Title {pageValues.current[activeKey] ? <small>({fieldSource("title")})</small> : null}<input value={activeRecord.title || ""} onChange={(event) => updateActive({ title: event.target.value })} /></label> : null}
+              {(!isPrintingServicesRow && !isFixedPrintingCollection) || (isPrintingServicesRow && rowHasField("subtitle")) ? <label>Subtitle {pageValues.current[activeKey] ? <small>({fieldSource("subtitle")})</small> : null}<textarea rows={4} value={activeRecord.subtitle || ""} onChange={(event) => updateActive({ subtitle: event.target.value })} /></label> : null}
+              {!isPrintingServicesRow && !isFixedPrintingCollection ? <>
               <label>Rich content (Lexical JSON)
                 <textarea
                   rows={8}
@@ -567,8 +635,8 @@ export default function UniversalInlineEditor() {
                 />
               </label>
               <div className="universal-cms-grid">
-                <label>CTA label<input value={activeRecord.ctaLabel || ""} onChange={(event) => updateActive({ ctaLabel: event.target.value })} /></label>
-                <label>CTA href<input value={activeRecord.ctaHref || ""} onChange={(event) => updateActive({ ctaHref: event.target.value })} /></label>
+                <label>CTA label {pageValues.current[activeKey] ? <small>({fieldSource("ctaLabel")})</small> : null}<input value={activeRecord.ctaLabel || ""} onChange={(event) => updateActive({ ctaLabel: event.target.value })} /></label>
+                <label>CTA href {pageValues.current[activeKey] ? <small>({fieldSource("ctaHref")})</small> : null}<input value={activeRecord.ctaHref || ""} onChange={(event) => updateActive({ ctaHref: event.target.value })} /></label>
               </div>
               <label className="universal-cms-check"><input type="checkbox" checked={Boolean(activeRecord.ctaExternal)} onChange={(event) => updateActive({ ctaExternal: event.target.checked })} /> Open CTA externally</label>
               <div className="universal-cms-grid">
@@ -582,6 +650,52 @@ export default function UniversalInlineEditor() {
                 <label>Section order<input type="number" value={activeRecord.sortOrder ?? 0} onChange={(event) => updateActive({ sortOrder: Number(event.target.value) })} /></label>
               </div>
               <label className="universal-cms-check"><input type="checkbox" checked={activeRecord.visible !== false} onChange={(event) => updateActive({ visible: event.target.checked })} /> Visible when published</label>
+              </> : isPrintingServicesRow && canEditRowImage ? <label>Image URL<input value={activeRecord.fallbackImageSrc || ""} onChange={(event) => updateActive({ fallbackImageSrc: event.target.value, image: null })} /></label> : null}
+
+              {isPrintingCoverageCards ? (
+                printingCoverageCardsReady(activeRecord.items, capturedRow.items) ? (
+                  <div className="universal-cms-repeatable">
+                    <strong>Local coverage cards</strong>
+                    {capturedRow.items.map((original) => {
+                      const index = activeRecord.items.findIndex((item) => item.sortOrder === original.sortOrder)
+                      const item = activeRecord.items[index]
+                      return <div className="universal-cms-item" key={original.sortOrder}>
+                        <label>Card {original.sortOrder} title<input value={item.label || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], label: event.target.value }; updateActive({ items }) }} /></label>
+                        <label>Card {original.sortOrder} description<textarea rows={3} value={item.text || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) }} /></label>
+                      </div>
+                    })}
+                  </div>
+                ) : <p className="universal-cms-error">The saved coverage cards do not match the page. Resolve the card slots before editing.</p>
+              ) : null}
+              {isPrintingServicePoints ? (
+                printingServicePointsReady(activeRecord.items, capturedRow.items) ? (
+                  <div className="universal-cms-repeatable">
+                    <strong>{activeKey === PRINTING_DETAIL_TEXT ? "Additional text" : "Service list points"}</strong>
+                    {capturedRow.items.map((original, position) => {
+                      const index = activeRecord.items.findIndex((item) => item.label === original.label)
+                      const item = activeRecord.items[index]
+                      return <div className="universal-cms-item" key={original.label}>
+                        <label>Point {position + 1}<textarea rows={3} value={item.text || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) }} /></label>
+                      </div>
+                    })}
+                  </div>
+                ) : <p className="universal-cms-error">The saved service points do not match the page. Resolve the point identities before editing.</p>
+              ) : null}
+              {isPrintingPageLinks ? (
+                printingServicePointsReady(activeRecord.items, capturedRow.items) ? (
+                  <div className="universal-cms-repeatable">
+                    <strong>Page links</strong>
+                    {capturedRow.items.map((original, position) => {
+                      const index = activeRecord.items.findIndex((item) => item.label === original.label)
+                      const item = activeRecord.items[index]
+                      return <div className="universal-cms-item" key={original.label}>
+                        <label>Link {position + 1} label<input value={item.text || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) }} /></label>
+                        <label>Link {position + 1} URL<input value={item.linkHref || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], linkHref: event.target.value }; updateActive({ items }) }} /></label>
+                      </div>
+                    })}
+                  </div>
+                ) : <p className="universal-cms-error">The saved page links do not match the page. Resolve the link identities before editing.</p>
+              ) : null}
 
               {isPrintDetailHero ? (
                 <div className="universal-cms-item-image-preview">
@@ -589,6 +703,12 @@ export default function UniversalInlineEditor() {
                     ? <img data-cms-image="1" src={detailHeroImage} alt={activeRecord.imageAltOverride || activeRecord.title || "Product image"} onError={() => setDetailImageError(true)} />
                     : <div className="universal-cms-item-image-placeholder" role="status">Image unavailable</div>}
                   <div><strong>Product image</strong><span>Choose an image below to change this detail page.</span></div>
+                </div>
+              ) : null}
+              {currentSectionImage ? (
+                <div className="universal-cms-item-image-preview">
+                  <img data-cms-image="1" src={currentSectionImage} alt={activeRecord.imageAltOverride || "Current page image"} />
+                  <div><strong>Current page image</strong><span>Select or upload a replacement below; the published page remains unchanged until publication.</span></div>
                 </div>
               ) : null}
 
@@ -618,7 +738,7 @@ export default function UniversalInlineEditor() {
                 </label>
               ) : null}
 
-              <div className="universal-cms-media">
+              {canEditRowImage ? <><div className="universal-cms-media">
                 <strong>Shared Public Media Library</strong>
                 <div className="universal-cms-media-grid">
                   {media.map((item) => {
@@ -637,8 +757,9 @@ export default function UniversalInlineEditor() {
               </div>
 
               <label>Image alt override<input value={activeRecord.imageAltOverride || ""} onChange={(event) => updateActive({ imageAltOverride: event.target.value })} /></label>
+              </> : null}
 
-              <div className="universal-cms-repeatable">
+              {!isPrintingServicesRow && !isFixedPrintingCollection ? <div className="universal-cms-repeatable">
                 <strong>Repeatable Items</strong>
                 {(activeRecord.items || []).map((item, index) => (
                   <div className="universal-cms-item" key={`${item.id || index}`}>
@@ -679,7 +800,7 @@ export default function UniversalInlineEditor() {
                   </div>
                 ))}
                 <button type="button" onClick={() => updateActive({ items: [...(activeRecord.items || []), { label: "", text: "", sortOrder: (activeRecord.items || []).length }] })}>Add item</button>
-              </div>
+              </div> : null}
 
               <div className="universal-cms-preview">
                 <div className="universal-cms-preview-tools"><strong>Preview</strong><div><button type="button" onClick={() => setPreviewWidth("mobile")}>Mobile</button><button type="button" onClick={() => setPreviewWidth("tablet")}>Tablet</button><button type="button" onClick={() => setPreviewWidth("desktop")}>Desktop</button></div></div>
@@ -782,6 +903,12 @@ export default function UniversalInlineEditor() {
       ) : null}
 
       <style jsx global>{`
+        .universal-cms-page-inventory{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:12px}
+        .universal-cms-page-inventory summary{cursor:pointer;font-weight:700}
+        .universal-cms-page-inventory p,.universal-cms-source{font-size:12px;color:#475569}
+        .universal-cms-page-inventory-list{display:grid;gap:8px;max-height:360px;overflow:auto}
+        .universal-cms-page-inventory-list>div{display:grid;gap:3px;border-bottom:1px solid #e2e8f0;padding:5px;font-size:12px;overflow-wrap:anywhere}
+        .universal-cms-page-inventory-list img{width:96px;height:72px;object-fit:contain}
         .universal-cms-edit{position:fixed;right:16px;bottom:16px;z-index:10050;border:0;border-radius:999px;background:#0f172a;color:white;padding:12px 18px;font-weight:800;box-shadow:0 10px 30px rgba(15,23,42,.25);cursor:pointer}
         .universal-cms-panel{position:fixed;right:12px;top:12px;bottom:12px;z-index:10050;width:min(560px,calc(100vw - 24px));overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:16px}
         .universal-cms-panel input,.universal-cms-panel textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;margin-top:5px}.universal-cms-panel label{display:block;font-weight:700;margin:10px 0}.universal-cms-head,.universal-cms-actions,.universal-cms-preview-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}.universal-cms-head span{display:block;color:#64748b;font-size:12px}.universal-cms-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-cms-panel button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;cursor:pointer}.universal-cms-tabs button.active{background:#0f172a;color:white}.universal-cms-history{align-items:center}.universal-cms-preview-button{background:#2563eb!important;color:white!important;border-color:#2563eb!important;font-weight:800}.universal-cms-close{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-preview-overlay{position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-preview-shell{width:min(1280px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));background:white;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 90px rgba(0,0,0,.35)}.universal-cms-preview-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #e2e8f0}.universal-cms-preview-head span{display:block;color:#64748b;font-size:12px;margin-top:2px}.universal-cms-preview-shell iframe{border:0;width:100%;flex:1;background:white}@media(max-width:700px){.universal-cms-history{flex-wrap:wrap;justify-content:flex-end}.universal-cms-preview-overlay{padding:8px}.universal-cms-preview-shell{width:calc(100vw - 16px);height:calc(100vh - 16px)}}.universal-cms-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.universal-cms-check{display:flex!important;align-items:center;gap:8px}.universal-cms-check input{width:auto;margin:0}.universal-cms-success{background:#dcfce7;color:#166534;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-error{background:#fee2e2;color:#991b1b;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:220px;overflow-y:auto}.universal-cms-media-grid button{padding:5px;min-width:0}.universal-cms-media-grid button.selected{border:3px solid #2563eb}.universal-cms-media-grid img{width:100%;height:70px;object-fit:cover;border-radius:5px}.universal-cms-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.universal-cms-item{display:grid;grid-template-columns:minmax(90px,.7fr) 1fr auto auto auto auto;gap:5px;margin:8px 0}.universal-cms-item-image{display:flex;flex-direction:column;gap:6px;min-width:180px}.universal-cms-item-image-preview{display:flex;align-items:center;gap:8px}.universal-cms-item-image-preview img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}.universal-cms-item-image-preview div{min-width:0}.universal-cms-item-image-preview strong,.universal-cms-item-image-preview span{display:block}.universal-cms-item-image-preview span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.universal-cms-item-image-actions{display:flex;flex-wrap:wrap;gap:5px}.universal-cms-item-image-actions label{margin:0!important;display:inline-flex!important;align-items:center;cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;font-size:13px}.universal-cms-item-image-actions label input{display:none}.universal-cms-remove-image{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-item-media-overlay{position:fixed;inset:0;z-index:10070;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-item-media-shell{width:min(760px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 32px));overflow:hidden;background:white;border-radius:12px;display:flex;flex-direction:column}.universal-cms-item-media-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e2e8f0}.universal-cms-item-media-head span{display:block;color:#64748b;font-size:12px}.universal-cms-item-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;overflow-y:auto}.universal-cms-item-media-grid button{min-width:0!important;padding:6px!important}.universal-cms-item-media-grid button.selected{border:3px solid #2563eb!important}.universal-cms-item-media-grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:5px}.universal-cms-item-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:6px}@media(max-width:700px){.universal-cms-item-image-actions{flex-direction:column}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.universal-cms-preview{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0}.universal-cms-preview .preview-mobile{max-width:375px}.universal-cms-preview .preview-tablet{max-width:768px}.universal-cms-preview .preview-desktop{max-width:100%}.universal-cms-preview img{max-width:100%;max-height:180px;object-fit:contain}.universal-cms-preview-tools button{margin-left:4px}.universal-cms-revisions{display:flex;flex-direction:column;gap:6px;margin:12px 0}.universal-cms-actions{position:sticky;bottom:-16px;background:white;padding:12px 0 4px}.universal-cms-actions button.publish{background:#16a34a;color:white;border-color:#16a34a}@media(max-width:700px){.universal-cms-grid{grid-template-columns:1fr}.universal-cms-media-grid{grid-template-columns:repeat(2,1fr)}.universal-cms-item{grid-template-columns:1fr 1fr}}

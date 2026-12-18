@@ -2,10 +2,11 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
-import { resolveEditingIdentity } from "../../lib/pageEditingRegistry"
-import { applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
+import { printingServicesRowId, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
+import { applyPrintStoreRepeatablePreview, applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
+import { applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -63,7 +64,27 @@ export default function CmsPageBindings() {
       if (String(record.pageKey || '') !== identity.pageKey) return
 
       const sectionKey = String(record.sectionKey || '')
+      if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
+        applyPrintingPageLinks(document, record)
+        return
+      }
+      if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && [PRINTING_SERVICE_POINTS, PRINTING_DETAIL_TEXT].includes(sectionKey)) {
+        applyPrintingServicePoints(document, record)
+        return
+      }
+      if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_COVERAGE_CARDS) {
+        applyPrintingCoverageCards(document, record)
+        return
+      }
+      if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && printingServicesRowId(sectionKey)) {
+        applyPrintingServicesSection(document, record, record._previewMediaLookup)
+        return
+      }
       applyRichContent(record, identity)
+      if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && ['hero', 'about', ...PRINTING_SHOP_IMAGES].includes(sectionKey)) {
+        applyPrintingServicesSection(document, record, record._previewMediaLookup)
+        return
+      }
       if (record.title) {
         const scopedHeading = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="title"]`)
@@ -108,6 +129,9 @@ export default function CmsPageBindings() {
         }
       }
       if (Array.isArray(record.items) && record.items.length) {
+        if (identity.siteKey === 'print' && identity.pathname === '/print') {
+          applyPrintStoreRepeatablePreview(document, sectionKey, record.items)
+        }
         if (sectionKey === 'product-catalog') {
           for (const item of record.items) {
             if (!item?.linkHref) continue
@@ -138,7 +162,13 @@ export default function CmsPageBindings() {
       applyPreviewRecord(event.data.record)
     }
 
+    const notifyPreviewReady = () => {
+      if (!cancelled && window.parent !== window) {
+        window.parent.postMessage({ type: 'aheadterra-cms-preview-ready', pathname: identity.pathname }, window.location.origin)
+      }
+    }
     window.addEventListener('message', onPreviewMessage)
+    notifyPreviewReady()
 
     const apply = async () => {
       const query = `?where[siteKey][in]=${encodeURIComponent(identity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(identity.pageKey)}&where[visible][equals]=true&limit=100`
@@ -154,7 +184,27 @@ export default function CmsPageBindings() {
       for (const record of docs) {
         const sectionKey = String(record.sectionKey || '')
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
+        if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
+          applyPrintingPageLinks(document, record)
+          continue
+        }
+        if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && [PRINTING_SERVICE_POINTS, PRINTING_DETAIL_TEXT].includes(sectionKey)) {
+          applyPrintingServicePoints(document, record)
+          continue
+        }
+        if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_COVERAGE_CARDS) {
+          applyPrintingCoverageCards(document, record)
+          continue
+        }
+        if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && printingServicesRowId(sectionKey)) {
+          applyPrintingServicesSection(document, record)
+          continue
+        }
         applyRichContent(record, identity)
+        if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && ['hero', 'about', ...PRINTING_SHOP_IMAGES].includes(sectionKey)) {
+          applyPrintingServicesSection(document, record)
+          continue
+        }
         if (document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"]`)) continue
 
         const headings = Array.from(document.querySelectorAll('main h1, main h2, main h3'))
@@ -177,7 +227,7 @@ export default function CmsPageBindings() {
       }
 
       const hero = docs.find((record) => record.sectionKey === 'hero')
-      if (hero) {
+      if (hero && !(identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services')) {
         if (!document.querySelector('[data-cms-section="hero"][data-cms-field="title"]') && hero.title) {
           const heading = document.querySelector('main h1')
           if (heading) heading.textContent = hero.title
@@ -198,8 +248,8 @@ export default function CmsPageBindings() {
         }
         if (hero.ctaLabel || hero.ctaHref) {
           const actions = document.querySelector('[data-cms-section="hero"] [data-cms-field="cta-href"]')
-          if (actions && hero.ctaHref) {
-            actions.setAttribute('href', hero.ctaHref)
+          if (actions) {
+            if (hero.ctaHref) actions.setAttribute('href', hero.ctaHref)
             if (hero.ctaExternal) actions.setAttribute('target', '_blank')
           }
         }
@@ -328,7 +378,7 @@ export default function CmsPageBindings() {
       }
     }
 
-    if (identity.siteKey !== 'print') apply()
+    if (identity.siteKey !== 'print') apply().then(notifyPreviewReady)
     return () => {
       cancelled = true
       window.removeEventListener('message', onPreviewMessage)

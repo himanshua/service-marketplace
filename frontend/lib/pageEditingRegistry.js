@@ -9,6 +9,33 @@ export const HOST_SITE_MAP = {
   'print.aheadterra.com': 'print',
 }
 
+export const PRINTING_SERVICES_ROWS = [
+  ['fast-quote-printing', 'Quick quote'],
+  ['why-terra-print', 'Why Terra'],
+  ['local-print-shop', 'Local print shop'],
+  ['printing-services-list', 'Printing services'],
+  ['local-seo-coverage', 'Local coverage'],
+  ['machine-image-seo', 'Machine images'],
+  ['external-machine-gallery', 'External gallery'],
+  ['external-large-format-printer', 'Large-format reference'],
+  ['external-plotter-printer', 'Plotter reference'],
+  ['external-vinyl-cutter', 'Vinyl cutter reference'],
+  ['external-printing-press', 'Printing press reference'],
+  ['eco-solvent-machine', 'Eco solvent printing'],
+  ['uv-printing-machine', 'UV printing'],
+  ['print-shop-floor', 'Print shop setup'],
+  ['banner-production', 'Banner production'],
+  ['prepress-workstation', 'Prepress workflow'],
+  ['custom-branding-flow', 'Custom workflow'],
+  ['contact-terra-print', 'Contact'],
+  ['printing-faq', 'FAQ section'],
+]
+
+export function printingServicesRowId(sectionKey) {
+  const row = PRINTING_SERVICES_ROWS.find(([id]) => sectionKey === `ps-${id}`)
+  return row?.[0] || ''
+}
+
 export function resolveEditingIdentity(hostname = '', pathname = '/') {
   const host = String(hostname || '').toLowerCase().split(':')[0]
   const siteKey = HOST_SITE_MAP[host] || (host.endsWith('.aheadterra.com') ? host.split('.')[0] : 'aheadterra')
@@ -96,6 +123,28 @@ export function getPageSectionDefinitions({ siteKey, pageKey, pathname }) {
       ['hero', 'Hero'],
       ['services', 'Services'],
       ['content-cards', 'Content Cards'],
+      ['gallery', 'Gallery'],
+      ['faq', 'FAQ'],
+      ['cta', 'Call to Action'],
+      ['seo', 'SEO Metadata'],
+      ['navigation', 'Navigation'],
+    ]
+  }
+
+  if (siteKey === 'aheadterra' && pathname === '/printing-services') {
+    return [
+      ['hero', 'Hero'],
+      ['about', 'Overview'],
+      ...PRINTING_SERVICES_ROWS.map(([id, label]) => [`ps-${id}`, label]),
+      ['ps-local-coverage-cards', 'Local coverage cards'],
+      ['ps-service-points', 'Service list points'],
+      ['ps-page-links', 'Page links'],
+      ['ps-detail-text', 'Additional text'],
+      ['ps-shop-primary-image', 'Shop image'],
+      ['ps-shop-reference-image', 'Reference image'],
+      ['services', 'Services'],
+      ['pricing', 'Pricing'],
+      ['content-cards', 'Cards'],
       ['gallery', 'Gallery'],
       ['faq', 'FAQ'],
       ['cta', 'Call to Action'],

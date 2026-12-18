@@ -117,7 +117,7 @@ export default function PrintingAdvanceSelector() {
         gap: 8,
       }}
     >
-      <p style={{ margin: 0, fontWeight: 700, color: "#0f172a", fontSize: 13 }}>Choose advance amount</p>
+      <p data-cms-detail-id="payment-amount-heading" style={{ margin: 0, fontWeight: 700, color: "#0f172a", fontSize: 13 }}>Choose advance amount</p>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 8 }}>
         <input
           type="number"
@@ -156,11 +156,11 @@ export default function PrintingAdvanceSelector() {
         </select>
       </div>
 
-      <p style={{ margin: 0, color: "#1f2a44", fontSize: 13 }}>
-        Equivalent: <strong>{formatMoney(localAmount, currency)}</strong>
+      <p data-cms-text-source="dynamic" style={{ margin: 0, color: "#1f2a44", fontSize: 13 }}>
+        Equivalent: <strong data-cms-text-source="dynamic">{formatMoney(localAmount, currency)}</strong>
       </p>
 
-      <a href={checkoutHref} className="at-cta-btn at-cta-secondary" style={{ justifySelf: "start" }}>
+      <a data-cms-point-id="payment-button-label" data-cms-text-source="legacy" data-cms-href-source="dynamic" href={checkoutHref} className="at-cta-btn at-cta-secondary" style={{ justifySelf: "start" }}>
         Pay Advance by Card
       </a>
     </div>

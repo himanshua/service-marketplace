@@ -1,6 +1,6 @@
 import HomeRowShareMenu from "./HomeRowShareMenu";
 
-export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320, minHeight = 250, equalColumns = false, shareTargets = null }) {
+export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, children, id, leftColWidth = 320, minHeight = 250, equalColumns = false, shareTargets = null, cmsSection, cmsInventory = false }) {
   const parsedWidth = Number(leftColWidth);
   const colWidth = Number.isFinite(parsedWidth) && parsedWidth > 0 ? parsedWidth : 320;
   const parsedMinHeight = Number(minHeight);
@@ -11,7 +11,7 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
     ? [{ key: `${id || label || "home-row"}-image`, label: "Image", image: imgSrc, title: label || imgAlt || "AheadTerra" }]
     : [];
   return (
-    <div id={id} className="home-row at-home-row" style={{ display: "flex", borderBottom: "1px solid rgba(186, 230, 253, 0.7)", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
+    <div id={id} data-cms-section={cmsSection} className="home-row at-home-row" style={{ display: "flex", borderBottom: "1px solid rgba(186, 230, 253, 0.7)", alignItems: "stretch", minHeight: rowMinHeight, width: "100%" }}>
       <div
         className="home-image-col at-home-image-col"
         style={
@@ -31,11 +31,12 @@ export function HomeRow({ label, imgSrc, imgAlt, imgStyle = {}, leftContent, chi
             width: "100%",
           }}
         >
-          {resolvedShareTargets.length ? <HomeRowShareMenu rowId={id} title={label || imgAlt || "AheadTerra"} targets={resolvedShareTargets} /> : null}
-          {label && <span className="at-home-row-label" style={{ marginBottom: 8, fontWeight: 700 }}>{label}</span>}
+          {resolvedShareTargets.length ? <HomeRowShareMenu rowId={id} title={label || imgAlt || "AheadTerra"} targets={resolvedShareTargets} cmsInventory={cmsInventory} /> : null}
+          {label && <span data-cms-point-id={cmsInventory && id ? `row-label:${id}` : undefined} className="at-home-row-label" style={{ marginBottom: 8, fontWeight: 700 }}>{label}</span>}
           {leftContent}
           {imgSrc && (
             <img
+              data-cms-field={cmsSection ? "image" : undefined}
               src={imgSrc}
               alt={imgAlt}
               className="home-hero-image"
