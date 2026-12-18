@@ -5,6 +5,7 @@ import {
   readPrintProductSnapshot,
 } from './printProductSnapshot.js'
 import { canonicalizeSourceOverlay } from './sourceOverlay.js'
+import { resolveSourceModeContract } from './sourceModeContracts.js'
 
 const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
@@ -208,10 +209,13 @@ function validateSnapshot(snapshot) {
     }
   }
   if (snapshot.sourceOverlay != null) {
+    const contract = resolveSourceModeContract(snapshot)
+    if (!contract) fail('invalid_source', 'Source Code Mode is not enabled for this page section.')
     const expected = Array.isArray(snapshot.visualContract?.nodes)
       ? snapshot.visualContract.nodes.map((node) => ({ bindingKey: node.bindingKey, tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p') }))
       : []
-    snapshot.sourceOverlay = canonicalizeSourceOverlay(snapshot.sourceOverlay, expected)
+    snapshot.sourceOverlay = canonicalizeSourceOverlay(snapshot.sourceOverlay, expected, contract)
+    if (snapshot.sourceOverlay.scope !== snapshot.sectionKey) fail('invalid_source', 'Source scope does not match the page section.')
   }
   if (snapshot.seoKeywords != null) {
     if (!Array.isArray(snapshot.seoKeywords) || snapshot.seoKeywords.length > 30
@@ -434,13 +438,13 @@ export async function readWebsiteContentDraftPage(payload, user, siteKey, pageKe
 export async function validateWebsiteContentSourceOverlay(payload, user, identity, sourceOverlay, visualContract) {
   requireRole(user, ['useradmin'])
   validateIdentity(identity)
-  if (identity.siteKey !== 'aheadterra' || identity.pageKey !== 'services') {
-    fail('invalid_source', 'Source Code Mode is currently limited to /services.')
-  }
+  const contract = resolveSourceModeContract(identity)
+  if (!contract) fail('invalid_source', 'Source Code Mode is not enabled for this page section.')
   const expected = Array.isArray(visualContract?.nodes)
     ? visualContract.nodes.map((node) => ({ bindingKey: node.bindingKey, tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p') }))
     : []
-  const canonical = canonicalizeSourceOverlay(sourceOverlay, expected)
+  const canonical = canonicalizeSourceOverlay(sourceOverlay, expected, contract)
+  if (canonical.scope !== identity.sectionKey) fail('invalid_source', 'Source scope does not match the page section.')
   await validateSnapshotMedia(payload, { items: [], sourceOverlay: canonical })
   return { sourceOverlay: canonical }
 }
@@ -617,6 +621,10 @@ async function publishDraft(payload, user, draftId, revision, session) {
   assertExpectedBase(current, base)
   const candidate = normalizeCandidate(draft.snapshot, base, identity)
   validateSnapshot(candidate)
+  const sourceContract = resolveSourceModeContract(identity)
+  if (candidate.sourceOverlay && sourceContract?.requiresReview && candidate.sourceOverlay.reviewAcknowledged !== true) {
+    fail('invalid_source', 'Policy source changes require review acknowledgement before publication.')
+  }
   validatePrintCatalogPreserved(base, candidate)
   if (candidate.scheduledAt && new Date(candidate.scheduledAt).getTime() > Date.now()) {
     fail('scheduled_publish_unsupported', 'This draft has a future scheduled time. Publish it manually after that time; scheduled publishing is not yet automated.')

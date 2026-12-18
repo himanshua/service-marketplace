@@ -6,7 +6,8 @@ import { getPageEditingCapability, isGenericVisualSection, printingServicesRowId
 import { applyPrintStoreRepeatablePreview, applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
-import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, applyServicesSourceOverlay, captureEditablePageValues, rememberCodePageValues, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, applySourceOverlay, captureEditablePageValues, rememberCodePageValues, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
+import { getSourceModeContract } from "../../lib/sourceModeContracts"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -55,12 +56,13 @@ export default function CmsPageBindings() {
     let cancelled = false
     const identity = resolveEditingIdentity(window.location.hostname, pathname)
     if (getPageEditingCapability(identity) === 'hidden') return
-    if (identity.pathname === '/services') {
-      rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname))
+    const sourceContract = getSourceModeContract({ ...identity, sectionKey: 'page-visual-1' })
+    if (sourceContract) {
+      rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname, sourceContract))
     }
-    const codeObserver = identity.pathname === '/services' && document.querySelector('main') && typeof MutationObserver !== 'undefined'
+    const codeObserver = sourceContract && document.querySelector('main') && typeof MutationObserver !== 'undefined'
       ? new MutationObserver(() => {
-          rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname))
+          rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname, sourceContract))
         })
       : null
     if (codeObserver) {
@@ -75,7 +77,7 @@ export default function CmsPageBindings() {
       const sectionKey = String(record.sectionKey || '')
       if (isGenericVisualSection(sectionKey)) {
         applyGenericPageItems(document, record, record._previewMediaLookup)
-        if (identity.pathname === '/services') applyServicesSourceOverlay(document, record, record._previewMediaLookup)
+        if (getSourceModeContract({ ...identity, sectionKey })) applySourceOverlay(document, record, record._previewMediaLookup)
         return
       }
       if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
@@ -203,7 +205,7 @@ export default function CmsPageBindings() {
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
         if (isGenericVisualSection(sectionKey)) {
           applyGenericPageItems(document, record)
-          if (identity.pathname === '/services') applyServicesSourceOverlay(document, record)
+          if (getSourceModeContract({ ...identity, sectionKey })) applySourceOverlay(document, record)
           continue
         }
         if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {

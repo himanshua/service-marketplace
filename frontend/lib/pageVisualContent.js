@@ -127,18 +127,23 @@ function capturedVisualCss(element) {
 function serviceContractTargets(document) {
   return genericVisibleTargets(document)
     .filter((entry) => !entry.element?.closest?.('[data-cms-contract-source="dynamic"]')
-      && !entry.target?.closest?.('[data-cms-contract-source="dynamic"]'))
+      && !entry.target?.closest?.('[data-cms-contract-source="dynamic"]')
+      && ['div', 'section', 'article', 'p', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'ul', 'ol', 'li', 'br', 'a', 'img'].includes(entry.tagName))
 }
 
 function serviceContractValues(document) {
-  const visualNodes = serviceContractTargets(document)
-  const initial = visualContractRecord({ items: [] }, { visualNodes })
-  return {
-    'page-visual-1': {
+  const targets = serviceContractTargets(document)
+  const result = {}
+  for (let index = 0; index < targets.length; index += 100) {
+    const visualNodes = targets.slice(index, index + 100)
+    const sectionKey = `${GENERIC_VISUAL_SECTION}-${Math.floor(index / 100) + 1}`
+    const initial = visualContractRecord({ sectionKey, items: [] }, { visualNodes })
+    result[sectionKey] = {
       ...initial.record,
       visualNodes,
-    },
+    }
   }
+  return result
 }
 
 export function captureGenericPageValues(document) {
@@ -218,15 +223,10 @@ export function applyGenericPageItems(document, record, mediaLookup = {}) {
   return true
 }
 
-export function applyServicesSourceOverlay(document, record, mediaLookup = {}) {
+export function applySourceOverlay(document, record, mediaLookup = {}) {
   if (record?.sourceOverlay?.version !== 1 || !record?.visualContract?.nodes?.length) return 0
   const targets = serviceContractTargets(document)
-  const reconciled = visualContractRecord(record, { visualNodes: targets })
-  const visual = reconciled.record.visualContract
-  const byKey = new Map()
-  for (const [index, node] of visual.nodes.entries()) {
-    if (targets[index]) byKey.set(node.bindingKey, targets[index])
-  }
+  const byKey = new Map(targets.map((target) => [target.label, target]))
   let applied = 0
   for (const node of record.sourceOverlay.ast || []) {
     const target = byKey.get(node.bindingKey)
@@ -250,6 +250,8 @@ export function applyServicesSourceOverlay(document, record, mediaLookup = {}) {
   }
   return applied
 }
+
+export const applyServicesSourceOverlay = applySourceOverlay
 
 export function mergePrintingFaq(items, record) {
   const saved = record?.items
@@ -387,7 +389,7 @@ function printingServicesRowTargets(document, sectionKey) {
   return { section, title, subtitle, image: section.querySelector('img.home-hero-image') }
 }
 
-export function captureEditablePageValues(document, pathname) {
+export function captureEditablePageValues(document, pathname, sourceContract = null) {
   const sections = editableFields[pathname] || {}
   const result = {}
   for (const [sectionKey, fields] of Object.entries(sections)) {
@@ -469,7 +471,7 @@ export function captureEditablePageValues(document, pathname) {
       result[PRINTING_PAGE_LINKS] = { items: links }
     }
   }
-  if (pathname === '/services') {
+  if (sourceContract || pathname === '/services') {
     Object.assign(result, serviceContractValues(document))
   } else if (!editableFields[pathname]) {
     Object.assign(result, captureGenericPageValues(document))
@@ -766,9 +768,9 @@ export function inventoryClassification(entry, pathname, workflow, media) {
   return 'Editable and mapped'
 }
 
-export function capturePageInventory(document, pathname) {
+export function capturePageInventory(document, pathname, sourceContract = null) {
   if (!editableFields[pathname]) {
-    const values = captureGenericPageValues(document)
+    const values = sourceContract || pathname === '/services' ? serviceContractValues(document) : captureGenericPageValues(document)
     const targets = genericVisibleTargets(document)
     let offset = 0
     const entries = Object.entries(values).flatMap(([sectionKey, group]) => {

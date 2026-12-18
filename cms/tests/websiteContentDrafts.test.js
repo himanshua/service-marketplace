@@ -314,6 +314,56 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(await payload.db.collections['website-content-drafts'].countDocuments(sourceIdentity), 0)
     })
 
+    await t.test('policy source publication requires an explicit admin review acknowledgement', async () => {
+      const policyIdentity = { siteKey: 'security', pageKey: 'privacy', sectionKey: 'page-visual-1' }
+      const policy = {
+        ...policyIdentity,
+        status: 'published',
+        visible: true,
+        visualContractVersion: 1,
+        visualContract: {
+          version: 1,
+          nodes: [{
+            bindingKey: 'policy-title',
+            explicitKey: '',
+            kind: 'text',
+            tag: 'h1',
+            shapeFingerprint: 'text:h1',
+            values: { text: 'Privacy', linkHref: '', imageSrc: '' },
+          }],
+        },
+        items: [{ label: 'policy-title', text: 'Privacy', sortOrder: 0 }],
+        sourceOverlay: {
+          version: 1,
+          contractKey: 'privacy-policy-v1',
+          scope: 'page-visual-1',
+          reviewAcknowledged: false,
+          ast: [{
+            bindingKey: 'policy-title',
+            tag: 'h1',
+            text: 'Reviewed privacy policy',
+            href: '',
+            mediaId: '',
+            alt: '',
+            css: {},
+          }],
+        },
+      }
+      const draft = await saveWebsiteContentDraft(payload, admin, policyIdentity, policy, null, null)
+      await assert.rejects(
+        () => publishWebsiteContentDraft(payload, admin, policyIdentity, draft.revision),
+        /review acknowledgement/,
+      )
+      const reviewed = structuredClone(policy)
+      reviewed.sourceOverlay.reviewAcknowledged = true
+      const remaining = await payload.db.collections['website-content-drafts'].findOne({
+        draftKey: `${admin.id}:security:privacy:page-visual-1`,
+      }).lean()
+      const saved = await saveWebsiteContentDraft(payload, admin, policyIdentity, reviewed, remaining.revision, null)
+      const published = await publishWebsiteContentDraft(payload, admin, policyIdentity, saved.revision)
+      assert.equal(published.sourceOverlay.reviewAcknowledged, true)
+    })
+
     await t.test('unsafe item, CTA and visual-contract links are rejected server-side', async () => {
       const unsafeLinks = [
         'javascript:alert(1)',

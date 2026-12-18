@@ -14,6 +14,7 @@ import { VISUAL_CONTRACT_VERSION, visualContractRecord } from "../../lib/pageVis
 import { overlayToVisualRecord, parseSourceOverlay, serializeSourceOverlay, sourceOverlayFromVisualRecord, sourceOverlayPreviewDocument, validateSourceOverlayAgainstVisual } from "../../lib/sourceOverlay"
 import { products as printProducts } from "../print/printData"
 import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
+import { getSourceModeContract } from "../../lib/sourceModeContracts"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -105,8 +106,9 @@ export default function UniversalInlineEditor() {
     setSections(pageSections)
     setActiveKey(pageSections[0]?.[0] || "hero")
     setPageAvailable(Boolean(document.querySelector("main")))
-    if (resolved.pathname === "/services") {
-      rememberCodePageValues(document, resolved, captureEditablePageValues(document, resolved.pathname))
+    const resolvedSourceContract = getSourceModeContract({ ...resolved, sectionKey: "page-visual-1" })
+    if (resolvedSourceContract) {
+      rememberCodePageValues(document, resolved, captureEditablePageValues(document, resolved.pathname, resolvedSourceContract))
     }
 
   }, [pathname, editing])
@@ -141,6 +143,7 @@ export default function UniversalInlineEditor() {
   }, [records, identity, activeKey])
   const activeWorkflow = workflow[activeKey] || { published: null, drafts: [], versions: [], legacyRevisions: [] }
   const ownDraft = activeWorkflow.drafts.find((draft) => String(draft.ownerId) === String(editorSession?.user?.id))
+  const sourceContract = getSourceModeContract({ ...identity, sectionKey: activeKey })
 
   const pushHistory = (nextRecords) => {
     const snapshot = JSON.stringify(nextRecords)
@@ -154,8 +157,8 @@ export default function UniversalInlineEditor() {
   const updateActive = (patch, withHistory = true) => {
     if (!activeRecord) return
     const nextRecords = { ...records, [activeKey]: { ...activeRecord, ...patch } }
-    if (identity?.pathname === "/services" && activeRecord.sourceOverlay && patch.items && !patch.sourceOverlay) {
-      const nextSource = sourceOverlayFromVisualRecord(nextRecords[activeKey], pageValues.current[activeKey])
+    if (sourceContract && activeRecord.sourceOverlay && patch.items && !patch.sourceOverlay) {
+      const nextSource = sourceOverlayFromVisualRecord(nextRecords[activeKey], pageValues.current[activeKey], sourceContract)
       const previousCss = new Map(activeRecord.sourceOverlay.ast.map((node) => [node.bindingKey, node.css || {}]))
       nextSource.ast = nextSource.ast.map((node) => ({ ...node, css: previousCss.get(node.bindingKey) || node.css }))
       nextRecords[activeKey] = { ...nextRecords[activeKey], sourceOverlay: nextSource }
@@ -193,8 +196,9 @@ export default function UniversalInlineEditor() {
     setError("")
     setRichContentText(JSON.stringify(records[sectionKey]?.richContent ?? null, null, 2))
     setPricingText(JSON.stringify(records[sectionKey]?.printPricing ?? null, null, 2))
-    if (identity?.pathname === "/services" && isGenericVisualSection(sectionKey)) {
-      const sourceBase = sourceOverlayFromVisualRecord(records[sectionKey], pageValues.current[sectionKey])
+    const sectionContract = getSourceModeContract({ ...identity, sectionKey })
+    if (sectionContract) {
+      const sourceBase = sourceOverlayFromVisualRecord(records[sectionKey], pageValues.current[sectionKey], sectionContract)
       setSourceText(serializeSourceOverlay(records[sectionKey]?.sourceOverlay || sourceBase))
       setSourceError("")
       setSourceValid(Boolean(records[sectionKey]?.sourceOverlay))
@@ -209,13 +213,12 @@ export default function UniversalInlineEditor() {
       setError("This page uses a dedicated editor or is not connected to visual page editing.")
       return
     }
-    const liveValues = captureEditablePageValues(document, currentIdentity.pathname)
-    pageValues.current = currentIdentity.pathname === "/services"
-      ? rememberCodePageValues(document, currentIdentity, liveValues)
-      : liveValues
+    const initialSourceContract = getSourceModeContract({ ...currentIdentity, sectionKey: "page-visual-1" })
+    const liveValues = captureEditablePageValues(document, currentIdentity.pathname, initialSourceContract)
+    pageValues.current = initialSourceContract ? rememberCodePageValues(document, currentIdentity, liveValues) : liveValues
     const currentSections = withGenericVisualSections(getPageSectionDefinitions(currentIdentity), pageValues.current)
     const currentKey = currentSections[0]?.[0] || "hero"
-    setPageInventory(capturePageInventory(document, currentIdentity.pathname))
+    setPageInventory(capturePageInventory(document, currentIdentity.pathname, initialSourceContract))
     setInventoryOpen(false)
     setIdentity(currentIdentity)
     setSections(currentSections)
@@ -261,8 +264,9 @@ export default function UniversalInlineEditor() {
     setEditorReady(true)
     setRichContentText(JSON.stringify(nextState.records[currentKey]?.richContent ?? null, null, 2))
     setPricingText(JSON.stringify(nextState.records[currentKey]?.printPricing ?? null, null, 2))
-    if (currentIdentity.pathname === "/services" && isGenericVisualSection(currentKey)) {
-      const sourceBase = sourceOverlayFromVisualRecord(nextState.records[currentKey], pageValues.current[currentKey])
+    const currentSourceContract = getSourceModeContract({ ...currentIdentity, sectionKey: currentKey })
+    if (currentSourceContract) {
+      const sourceBase = sourceOverlayFromVisualRecord(nextState.records[currentKey], pageValues.current[currentKey], currentSourceContract)
       setSourceText(serializeSourceOverlay(nextState.records[currentKey]?.sourceOverlay || sourceBase))
     }
   }
@@ -293,8 +297,9 @@ export default function UniversalInlineEditor() {
     initialSnapshot.current = JSON.stringify(nextBaseline)
     setDirty(JSON.stringify(nextRecords) !== initialSnapshot.current)
     const reloadedSection = nextRecords[resetSection]
-    if (identity?.pathname === "/services" && reloadedSection && isGenericVisualSection(resetSection)) {
-      const sourceBase = sourceOverlayFromVisualRecord(reloadedSection, pageValues.current[resetSection])
+    const reloadedContract = getSourceModeContract({ ...identity, sectionKey: resetSection })
+    if (reloadedContract && reloadedSection) {
+      const sourceBase = sourceOverlayFromVisualRecord(reloadedSection, pageValues.current[resetSection], reloadedContract)
       setSourceText(serializeSourceOverlay(reloadedSection.sourceOverlay || sourceBase))
       setSourceValid(Boolean(reloadedSection.sourceOverlay))
       setSourceError("")
@@ -317,8 +322,8 @@ export default function UniversalInlineEditor() {
   }
 
   const enterSourceMode = () => {
-    if (editorSession?.role !== "useradmin" || identity?.pathname !== "/services" || !isGenericVisualSection(activeKey)) return
-    const sourceBase = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey])
+    if (editorSession?.role !== "useradmin" || !sourceContract) return
+    const sourceBase = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
     setSourceText(serializeSourceOverlay(activeRecord.sourceOverlay || sourceBase))
     setSourceError("")
     setSourceValid(Boolean(activeRecord.sourceOverlay))
@@ -328,8 +333,8 @@ export default function UniversalInlineEditor() {
   const applySourceText = (value, validate = false) => {
     setSourceText(value)
     setSourceValid(false)
-    const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey])
-    const parsed = parseSourceOverlay(value, activeRecord.sectionKey || "page-visual-1")
+    const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
+    const parsed = parseSourceOverlay(value, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
     const errors = [...parsed.errors]
     if (parsed.overlay) errors.push(...validateSourceOverlayAgainstVisual(parsed.overlay, expected))
     if (errors.length) {
@@ -347,8 +352,8 @@ export default function UniversalInlineEditor() {
   }
 
   const validateSource = async () => {
-    const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1")
-    const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey])
+    const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
+    const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
     const localErrors = [...parsed.errors, ...(parsed.overlay ? validateSourceOverlayAgainstVisual(parsed.overlay, expected) : [])]
     if (localErrors.length) {
       setSourceError(localErrors.join(' '))
@@ -369,6 +374,15 @@ export default function UniversalInlineEditor() {
     setSourceValid(true)
     setError("")
     setMessage("Source validated. Preview is available; nothing has been published.")
+  }
+
+  const updateSourceReview = (reviewAcknowledged) => {
+    const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
+    const source = parsed.overlay || sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
+    const next = { ...source, reviewAcknowledged }
+    updateActive({ sourceOverlay: next })
+    setSourceText(serializeSourceOverlay(next))
+    setSourceError("")
   }
 
   const save = async (status) => {
@@ -394,13 +408,13 @@ export default function UniversalInlineEditor() {
       return
     }
     if (isGenericVisualSection(activeKey)
-      && identity?.pathname !== "/services"
+      && !sourceContract
       && (!genericVisualReady(activeRecord.items, pageValues.current[activeKey]?.items)
         || activeRecord.items.some((item) => item.label.includes(':link:') && item.linkHref?.trim() && !safePrintingLinkHref(item.linkHref)))) {
       setError("The rendered page structure changed or a link is invalid. Reopen the editor before saving.")
       return
     }
-    if (identity?.pathname === "/services" && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION) {
+    if (sourceContract && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION) {
       const invalidLink = activeRecord.items.some((item) => item.label.includes(':link:') && item.linkHref?.trim() && !safePrintingLinkHref(item.linkHref))
       if (invalidLink) {
         setError("A visual link is invalid. Use a relative, HTTP, HTTPS, email, or telephone link.")
@@ -413,7 +427,7 @@ export default function UniversalInlineEditor() {
     }
     setMessage(""); setError("")
     const body = clone(activeRecord)
-    if (identity?.pathname === "/services" && pageValues.current[activeKey]?.visualNodes) {
+    if (sourceContract && pageValues.current[activeKey]?.visualNodes) {
       Object.assign(body, visualContractRecord(body, pageValues.current[activeKey]).record)
     }
     try {
@@ -733,7 +747,7 @@ export default function UniversalInlineEditor() {
           <div className="universal-cms-tabs">
             {sections.map(([key, label]) => <button type="button" key={key} className={activeKey === key ? "active" : ""} onClick={() => selectSection(key)}>{label}</button>)}
           </div>
-          {editorSession?.role === "useradmin" && identity?.pathname === "/services" && isGenericVisualCollection ? (
+          {editorSession?.role === "useradmin" && sourceContract && isGenericVisualCollection ? (
             <div className="universal-cms-mode-switch" role="group" aria-label="Editor mode">
               <button type="button" className={editorMode === "visual" ? "active" : ""} onClick={() => setEditorMode("visual")}>Visual Mode</button>
               <button type="button" className={editorMode === "source" ? "active" : ""} onClick={enterSourceMode}>Source Code Mode</button>
@@ -753,7 +767,7 @@ export default function UniversalInlineEditor() {
                   <div className="universal-cms-source-head">
                     <div>
                       <strong>HTML-like source</strong>
-                      <span>Admin-only CMS overlay for the selected `/services` section. Add/remove elements and JavaScript are disabled.</span>
+                      <span>Admin-only CMS overlay for the selected page section. Add/remove elements and JavaScript are disabled.</span>
                     </div>
                     <button type="button" onClick={validateSource}>Validate source</button>
                   </div>
@@ -768,6 +782,16 @@ export default function UniversalInlineEditor() {
                   </div>
                   {sourceError ? <p className="universal-cms-error">{sourceError}</p> : null}
                   {!sourceError && sourceValid ? <p className="universal-cms-success">Source is canonical, validated, and ready for preview.</p> : null}
+                  {sourceContract?.requiresReview ? (
+                    <label className="universal-cms-source-review">
+                      <input
+                        type="checkbox"
+                        checked={activeRecord.sourceOverlay?.reviewAcknowledged === true}
+                        onChange={(event) => updateSourceReview(event.target.checked)}
+                      />
+                      I reviewed this policy/legal source change and confirm it is approved for publication.
+                    </label>
+                  ) : null}
                   <p className="universal-cms-source-help">Allowed elements: div, section, article, p, span, headings, strong, em, lists, br, a and img. Images require existing PublicMedia IDs.</p>
                 </div>
               ) : null}
@@ -890,7 +914,7 @@ export default function UniversalInlineEditor() {
                 ) : <p className="universal-cms-error">The saved page links do not match the page. Resolve the link identities before editing.</p>
               ) : null}
               {isGenericVisualCollection ? (
-                (identity?.pathname === "/services" && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION || genericVisualReady(activeRecord.items, capturedRow.items)) ? (
+                (sourceContract && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION || genericVisualReady(activeRecord.items, capturedRow.items)) ? (
                   <div className="universal-cms-repeatable">
                     <strong>Rendered page content</strong>
                     {capturedRow.items.map((original, position) => {
@@ -1081,7 +1105,7 @@ export default function UniversalInlineEditor() {
             </>
           ) : null}
           </div>
-          <div className="universal-cms-actions"><button type="button" disabled={!editorReady || uploading} onClick={() => save("draft")}>Save Private Draft</button><button type="button" className="publish" disabled={!editorReady || uploading || editorSession?.role !== "useradmin"} onClick={() => save("published")}>Publish</button></div>
+          <div className="universal-cms-actions"><button type="button" disabled={!editorReady || uploading} onClick={() => save("draft")}>Save Private Draft</button><button type="button" className="publish" disabled={!editorReady || uploading || editorSession?.role !== "useradmin" || Boolean(sourceContract?.requiresReview && activeRecord.sourceOverlay && activeRecord.sourceOverlay.reviewAcknowledged !== true)} onClick={() => save("published")}>Publish</button></div>
         </aside>
       )}
 
@@ -1152,6 +1176,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-body.source-mode>:not(.source-panel){display:none!important}
         .universal-cms-body.source-mode>.universal-cms-revisions{display:flex!important}
         .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}
+        .universal-cms-source-review{display:flex;gap:8px;align-items:flex-start;padding:0 12px 12px;color:#fde68a;font-size:12px}
         .universal-cms-page-inventory{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:12px}
         .universal-cms-page-inventory summary{cursor:pointer;font-weight:700}
         .universal-cms-page-inventory p,.universal-cms-source{font-size:12px;color:#475569}

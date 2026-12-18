@@ -72,9 +72,14 @@ function canonicalCss(value) {
   return result
 }
 
-export function canonicalizeSourceOverlay(value, expected) {
+export function canonicalizeSourceOverlay(value, expected, contract = null) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid_source', 'Source overlay must be an object.')
   if (Number(value.version) !== 1) fail('invalid_source', 'Unsupported source overlay version.')
+  const contractKey = String(value.contractKey || '')
+  if (contract) {
+    if (contractKey && contractKey !== contract.contractKey) fail('invalid_source', 'Source contract key changed.')
+    if (!contractKey && !contract.legacyContractKeyOptional) fail('invalid_source', 'Source contract key is required.')
+  }
   if (typeof value.scope !== 'string' || !/^[a-z0-9-]{1,120}$/.test(value.scope)) fail('invalid_source', 'Source scope is invalid.')
   if (!Array.isArray(value.ast) || value.ast.length > 100) fail('invalid_source', 'Source AST must contain at most 100 nodes.')
   const expectedNodes = new Map((expected || []).map((node) => [node.bindingKey, node]))
@@ -109,5 +114,13 @@ export function canonicalizeSourceOverlay(value, expected) {
     }
   })
   if (ast.length !== expectedNodes.size) fail('invalid_source', 'Source elements cannot be added or removed in this prototype.')
-  return { version: 1, scope: value.scope, ast }
+  return {
+    version: 1,
+    scope: value.scope,
+    ...(contractKey || contract ? { contractKey: contractKey || contract.contractKey } : {}),
+    ...(Object.hasOwn(value, 'reviewAcknowledged') || contract?.requiresReview
+      ? { reviewAcknowledged: value.reviewAcknowledged === true }
+      : {}),
+    ast,
+  }
 }

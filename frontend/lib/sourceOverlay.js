@@ -110,14 +110,16 @@ export function serializeCss(declarations) {
     .join('; ')
 }
 
-export function sourceOverlayFromVisualRecord(record, pageValues) {
+export function sourceOverlayFromVisualRecord(record, pageValues, contract = null) {
   const values = pageValues || {}
   const nodeMeta = values.visualNodes || []
   const items = record?.items || []
   const contractNodes = record?.visualContract?.nodes || []
   return {
     version: SOURCE_OVERLAY_VERSION,
+    contractKey: contract?.contractKey || record?.sourceOverlay?.contractKey || '',
     scope: record?.sectionKey || 'page-visual-1',
+    reviewAcknowledged: Boolean(record?.sourceOverlay?.reviewAcknowledged),
     ast: contractNodes.map((contractNode, sortOrder) => {
       const item = items.find((entry) => entry.label === contractNode.bindingKey) || { label: contractNode.bindingKey, text: contractNode.values?.text || '' }
       const visual = nodeMeta[sortOrder] || nodeMeta.find((node) => node.bindingKey === item.label) || {}
@@ -153,7 +155,12 @@ export function overlayToVisualRecord(record, overlay) {
 }
 
 export function serializeSourceOverlay(overlay) {
-  const lines = [`<section data-cms-scope="${escapeHtml(overlay?.scope || 'page-visual-1')}">`]
+  const rootAttrs = [`data-cms-scope="${escapeHtml(overlay?.scope || 'page-visual-1')}"`]
+  if (overlay?.contractKey) rootAttrs.push(`data-cms-contract="${escapeHtml(overlay.contractKey)}"`)
+  if (Object.hasOwn(overlay || {}, 'reviewAcknowledged')) {
+    rootAttrs.push(`data-cms-reviewed="${overlay.reviewAcknowledged ? 'true' : 'false'}"`)
+  }
+  const lines = [`<section ${rootAttrs.join(' ')}>`]
   for (const node of overlay?.ast || []) {
     const attrs = [`data-cms-key="${escapeHtml(node.bindingKey)}"`]
     if (node.href) attrs.push(`href="${escapeHtml(node.href)}"`)
@@ -185,7 +192,7 @@ function parseAttributes(source) {
   return { attrs: result, errors }
 }
 
-export function parseSourceOverlay(source, expectedScope = 'page-visual-1') {
+export function parseSourceOverlay(source, expectedScope = 'page-visual-1', expectedContractKey = '') {
   const lines = String(source || '').replace(/\r/g, '').split('\n')
   const cleaned = lines.map((line) => line.trim()).filter(Boolean)
   const root = cleaned.shift() || ''
@@ -194,8 +201,19 @@ export function parseSourceOverlay(source, expectedScope = 'page-visual-1') {
     return { overlay: null, errors: ['Source must be wrapped in one section element.'] }
   }
   const rootAttributes = parseAttributes(rootMatch[1])
-  if (rootAttributes.errors.length || rootAttributes.attrs['data-cms-scope'] !== expectedScope) {
-    return { overlay: null, errors: [...rootAttributes.errors, `Section scope must remain "${expectedScope}".`] }
+  const contractKey = rootAttributes.attrs['data-cms-contract'] || ''
+  if (rootAttributes.errors.length || rootAttributes.attrs['data-cms-scope'] !== expectedScope
+    || (expectedContractKey && contractKey && contractKey !== expectedContractKey)) {
+    return {
+      overlay: null,
+      errors: [
+        ...rootAttributes.errors,
+        `Section scope must remain "${expectedScope}".`,
+        ...(expectedContractKey && contractKey && contractKey !== expectedContractKey
+          ? [`Source contract must remain "${expectedContractKey}".`]
+          : []),
+      ],
+    }
   }
   const ast = []
   const errors = []
@@ -243,7 +261,15 @@ export function parseSourceOverlay(source, expectedScope = 'page-visual-1') {
     keys.add(node.bindingKey)
   }
   return {
-    overlay: errors.length ? null : { version: SOURCE_OVERLAY_VERSION, scope: expectedScope, ast },
+    overlay: errors.length ? null : {
+      version: SOURCE_OVERLAY_VERSION,
+      scope: expectedScope,
+      ...(contractKey || expectedContractKey ? { contractKey: contractKey || expectedContractKey } : {}),
+      ...(Object.hasOwn(rootAttributes.attrs, 'data-cms-reviewed')
+        ? { reviewAcknowledged: rootAttributes.attrs['data-cms-reviewed'] === 'true' }
+        : {}),
+      ast,
+    },
     errors,
   }
 }

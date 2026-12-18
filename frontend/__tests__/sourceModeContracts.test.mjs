@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { getSourceModeContract, SOURCE_MODE_CONTRACTS } from '../lib/sourceModeContracts.js'
+
+test('source contracts enable only explicitly approved Wave 0 and Wave 1 identities', () => {
+  assert.equal(getSourceModeContract({
+    siteKey: 'aheadterra',
+    pageKey: 'services',
+    pathname: '/services',
+    sectionKey: 'page-visual-1',
+  })?.contractKey, 'services-generic-v1')
+  assert.equal(getSourceModeContract({
+    siteKey: 'security',
+    pageKey: 'privacy',
+    pathname: '/privacy',
+    sectionKey: 'page-visual-2',
+  })?.requiresReview, true)
+  assert.equal(getSourceModeContract({
+    siteKey: 'aheadterra',
+    pageKey: 'furniture-services',
+    pathname: '/furniture-services',
+    sectionKey: 'hero',
+  }), null)
+  assert.equal(getSourceModeContract({
+    siteKey: 'travel',
+    pageKey: 'destinations-india-varanasi',
+    pathname: '/destinations/india/varanasi',
+    sectionKey: 'page-visual-1',
+  }), null)
+  assert.equal(getSourceModeContract({
+    siteKey: 'print',
+    pageKey: 'print-store',
+    pathname: '/print',
+    sectionKey: 'page-visual-1',
+  }), null)
+})
+
+test('Wave 1 contracts contain exactly the approved ten routes', () => {
+  const waveOne = SOURCE_MODE_CONTRACTS.filter((contract) => contract.contractKey !== 'services-generic-v1')
+  assert.equal(waveOne.length, 10)
+  assert.deepEqual(
+    waveOne.map((contract) => contract.pathname).sort(),
+    [
+      '/',
+      '/business-compliance',
+      '/cancellation-policy',
+      '/diwali-backlit-acrylic',
+      '/furniture-services',
+      '/privacy',
+      '/refund-policy',
+      '/service-disclaimer',
+      '/standards',
+      '/terms',
+    ].sort(),
+  )
+})
