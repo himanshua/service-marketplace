@@ -1143,6 +1143,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-code-editor textarea{resize:none;color:transparent;background:transparent;caret-color:#fff;outline:none;-webkit-text-fill-color:transparent}
         .universal-cms-code-tag{color:#7dd3fc}
         .universal-cms-body.source-mode>:not(.source-panel){display:none!important}
+        .universal-cms-body.source-mode>.universal-cms-revisions{display:flex!important}
         .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}
         .universal-cms-page-inventory{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:12px}
         .universal-cms-page-inventory summary{cursor:pointer;font-weight:700}
