@@ -131,7 +131,7 @@ export const SOURCE_MODE_CONTRACTS = [
     pathname: '/',
     sectionKey: 'hero',
     sourceKind: 'named-hero',
-    enabled: false,
+    enabled: contract.contractKey === 'realty-home-hero-foundation-v1',
     requiresReview: false,
     requiresMetadataReview: true,
   })),

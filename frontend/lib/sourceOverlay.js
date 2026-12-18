@@ -312,9 +312,10 @@ function decodedAttribute(value) {
   return String(value || '')
 }
 
-export function validateSourceOverlayAgainstVisual(overlay, visualOverlay) {
+export function validateSourceOverlayAgainstVisual(overlay, visualOverlay, contract = null) {
   const errors = []
   const expected = new Map((visualOverlay?.ast || []).map((node) => [node.bindingKey, node]))
+  const permissions = new Map((contract?.nodes || []).map((node) => [node.bindingKey, node]))
   if (overlay.scope !== visualOverlay.scope) errors.push('The source scope changed.')
   if (overlay.ast.length !== expected.size) errors.push('Source elements cannot be added or removed in this prototype.')
   for (const node of overlay.ast) {
@@ -324,6 +325,22 @@ export function validateSourceOverlayAgainstVisual(overlay, visualOverlay) {
       continue
     }
     if (original.tag !== node.tag) errors.push(`The element type for "${node.bindingKey}" cannot change.`)
+    const permission = permissions.get(node.bindingKey)
+    if (permission?.editableHref === false
+      && node.href !== String(permission.lockedHref || original.href || '')) {
+      errors.push(`The destination for "${node.bindingKey}" is locked.`)
+    }
+    if (permission?.mediaMode === 'local-readonly' && node.mediaId) {
+      errors.push(`The local image for "${node.bindingKey}" is read-only.`)
+    }
+    if (permission?.editableText === false && node.text !== original.text) {
+      errors.push(`The text for "${node.bindingKey}" is locked.`)
+    }
+    if (permission?.cssAllow) {
+      for (const property of Object.keys(node.css || {})) {
+        if (!permission.cssAllow.includes(property)) errors.push(`CSS property "${property}" is locked for "${node.bindingKey}".`)
+      }
+    }
     if (original.tag === 'img' && node.mediaId && !/^[a-f0-9]{24}$/i.test(node.mediaId)) {
       errors.push(`Image "${node.bindingKey}" requires a PublicMedia relationship ID.`)
     }

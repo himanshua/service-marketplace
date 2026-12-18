@@ -124,3 +124,29 @@ test('isolated preview permits only trusted local or PublicMedia lookup image so
   assert.match(preview, /media.*aheadterra/)
   assert.doesNotMatch(preview, /innerHTML/)
 })
+
+test('frontend validation rejects locked named hero CTA and CSS mutations', () => {
+  const contract = {
+    nodes: [{
+      bindingKey: 'named-hero:secondary-link',
+      editableHref: false,
+      lockedHref: '/pay/checkout',
+      cssAllow: ['color'],
+    }],
+  }
+  const expected = {
+    scope: 'hero',
+    ast: [{
+      bindingKey: 'named-hero:secondary-link',
+      tag: 'a',
+      text: 'Explore More',
+      href: '/pay/checkout',
+      css: { color: '#111827' },
+    }],
+  }
+  const changed = structuredClone(expected)
+  changed.ast[0].href = 'https://evil.example/pay'
+  assert.match(validateSourceOverlayAgainstVisual(changed, expected, contract).join(' '), /destination.*locked/i)
+  changed.ast[0] = { ...expected.ast[0], css: { width: '100%' } }
+  assert.match(validateSourceOverlayAgainstVisual(changed, expected, contract).join(' '), /CSS property "width" is locked/i)
+})

@@ -71,7 +71,7 @@ export const SOURCE_MODE_CONTRACTS = [
     pageKey,
     sectionKey: 'hero',
     sourceKind: 'named-hero',
-    enabled: false,
+    enabled: contractKey === 'realty-home-hero-foundation-v1',
     requiresReview: false,
     requiresMetadataReview: true,
     nodes: [

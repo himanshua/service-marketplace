@@ -68,7 +68,7 @@ test('services contract preserves legacy version-one overlays without a contract
   assert.equal(canonical.contractKey, 'services-generic-v1')
 })
 
-test('Wave 2 named hero definitions are authorized but not enabled', () => {
+test('only the approved Realty named hero contract is authorized and enabled', () => {
   for (const [siteKey, pageKey] of [
     ['aheadterra', 'homepage'],
     ['travel', 'travel-home'],
@@ -80,9 +80,19 @@ test('Wave 2 named hero definitions are authorized but not enabled', () => {
     const identity = { siteKey, pageKey, sectionKey: 'hero' }
     const definition = resolveSourceModeContractDefinition(identity)
     assert.equal(definition.sourceKind, 'named-hero')
-    assert.equal(definition.enabled, false)
-    assert.equal(resolveSourceModeContract(identity), null)
+    assert.equal(definition.enabled, siteKey === 'realty')
+    assert.equal(Boolean(resolveSourceModeContract(identity)), siteKey === 'realty')
   }
+  assert.equal(resolveSourceModeContract({
+    siteKey: 'tax',
+    pageKey: 'realty-home',
+    sectionKey: 'hero',
+  }), null)
+  assert.equal(resolveSourceModeContract({
+    siteKey: 'realty',
+    pageKey: 'real-estate',
+    sectionKey: 'hero',
+  }), null)
 })
 
 test('named hero permissions lock CTA destinations and responsive CSS', () => {

@@ -372,6 +372,76 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(published.sourceOverlay.reviewAcknowledged, true)
     })
 
+    await t.test('Realty named hero supports private drafts, locked destinations and rollback', async () => {
+      const identity = { siteKey: 'realty', pageKey: 'realty-home', sectionKey: 'hero' }
+      const expectedNodes = [
+        { bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', values: { text: 'AheadTerra Real Estate Services', linkHref: '', imageSrc: '' } },
+        { bindingKey: 'named-hero:subtitle', tag: 'p', kind: 'text', values: { text: 'Property website support.', linkHref: '', imageSrc: '' } },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', kind: 'link', values: { text: 'Start Now', linkHref: 'https://wa.me/919336254564', imageSrc: '' } },
+        { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', values: { text: 'Explore More', linkHref: '/pay/checkout', imageSrc: '' } },
+      ]
+      const candidate = {
+        ...identity,
+        status: 'published',
+        visible: true,
+        title: 'Real Estate Website Services',
+        subtitle: 'Property website support.',
+        ctaLabel: 'Start Now',
+        ctaHref: 'https://wa.me/919336254564',
+        visualContractVersion: 1,
+        visualContract: { version: 1, nodes: expectedNodes.map((node) => ({ ...node, shapeFingerprint: `named:${node.bindingKey}` })) },
+        items: expectedNodes.map((node, sortOrder) => ({
+          label: node.bindingKey,
+          text: node.values.text,
+          ...(node.tag === 'a' ? { linkHref: node.values.linkHref } : {}),
+          sortOrder,
+        })),
+        sourceOverlay: {
+          version: 1,
+          contractKey: 'realty-home-hero-foundation-v1',
+          scope: 'hero',
+          metadataReviewAcknowledged: true,
+          ast: expectedNodes.map((node) => ({
+            bindingKey: node.bindingKey,
+            tag: node.tag,
+            text: node.bindingKey === 'named-hero:title' ? 'Real Estate Website Services' : node.values.text,
+            href: node.values.linkHref,
+            mediaId: '',
+            alt: '',
+            css: {},
+          })),
+        },
+      }
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, expert, identity, candidate, null, null),
+        /Only a useradmin can change source overlays/,
+      )
+      const draft = await saveWebsiteContentDraft(payload, admin, identity, candidate, null, null)
+      const reopened = await readWebsiteContentDraftPage(payload, admin, identity.siteKey, identity.pageKey)
+      assert.equal(reopened.docs.find((doc) => doc.sectionKey === 'hero').drafts[0].snapshot.title, 'Real Estate Website Services')
+      const unsafe = structuredClone(candidate)
+      unsafe.sourceOverlay.ast.find((node) => node.bindingKey === 'named-hero:secondary-link').href = '/pay/alternative'
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, admin, identity, unsafe, draft.revision, null),
+        /destination is locked/,
+      )
+      await discardWebsiteContentDraft(payload, admin, identity, draft.revision)
+      const reopenedDraft = await saveWebsiteContentDraft(payload, admin, identity, candidate, null, null)
+      const published = await publishWebsiteContentDraft(payload, admin, identity, reopenedDraft.revision)
+      assert.equal(published.ctaHref, 'https://wa.me/919336254564')
+      const version = await payload.db.collections['website-content-revisions'].findOne({
+        contentKey: 'realty:realty-home:hero',
+        snapshotKind: 'complete-v1',
+        version: 1,
+      }).lean()
+      const restored = await rollbackWebsiteContentVersion(payload, admin, identity, version.version, published)
+      assert.equal(restored.sourceOverlay.contractKey, 'realty-home-hero-foundation-v1')
+      await discardWebsiteContentDraft(payload, admin, identity, 1).then(
+        () => assert.fail('Expected no remaining draft'),
+        (error) => assert.equal(error.code, 'draft_not_found'),
+      )
+    })
+
     await t.test('unsafe item, CTA and visual-contract links are rejected server-side', async () => {
       const unsafeLinks = [
         'javascript:alert(1)',

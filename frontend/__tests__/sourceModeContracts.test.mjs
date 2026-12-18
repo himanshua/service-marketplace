@@ -36,7 +36,11 @@ test('source contracts enable only explicitly approved Wave 0 and Wave 1 identit
 })
 
 test('Wave 1 contracts contain exactly the approved ten routes', () => {
-  const waveOne = SOURCE_MODE_CONTRACTS.filter((contract) => contract.enabled !== false && contract.contractKey !== 'services-generic-v1')
+  const waveOne = SOURCE_MODE_CONTRACTS.filter((contract) =>
+    contract.enabled !== false
+    && contract.sourceKind !== 'named-hero'
+    && contract.contractKey !== 'services-generic-v1'
+  )
   assert.equal(waveOne.length, 10)
   assert.deepEqual(
     waveOne.map((contract) => contract.pathname).sort(),
@@ -55,7 +59,7 @@ test('Wave 1 contracts contain exactly the approved ten routes', () => {
   )
 })
 
-test('Wave 2 named hero contracts exist but remain disabled', () => {
+test('only the approved Realty named hero contract is enabled in Wave 2', () => {
   for (const [siteKey, pageKey] of [
     ['aheadterra', 'homepage'],
     ['travel', 'travel-home'],
@@ -68,9 +72,9 @@ test('Wave 2 named hero contracts exist but remain disabled', () => {
     const definition = SOURCE_MODE_CONTRACTS.find((contract) =>
       contract.siteKey === siteKey && contract.pageKey === pageKey && contract.sectionKey === 'hero'
     )
-    assert.equal(definition.enabled, false)
+    assert.equal(definition.enabled, siteKey === 'realty')
     assert.equal(definition.sourceKind, 'named-hero')
-    assert.equal(getSourceModeContract(identity), null)
+    assert.equal(Boolean(getSourceModeContract(identity)), siteKey === 'realty')
   }
 })
 

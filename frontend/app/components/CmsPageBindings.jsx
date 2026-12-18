@@ -56,7 +56,8 @@ export default function CmsPageBindings() {
     let cancelled = false
     const identity = resolveEditingIdentity(window.location.hostname, pathname)
     if (getPageEditingCapability(identity) === 'hidden') return
-    const sourceContract = getSourceModeContract({ ...identity, sectionKey: 'page-visual-1' })
+    const sourceContract = getSourceModeContract({ ...identity, sectionKey: 'hero' })
+      || getSourceModeContract({ ...identity, sectionKey: 'page-visual-1' })
     if (sourceContract) {
       rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname, sourceContract))
     }

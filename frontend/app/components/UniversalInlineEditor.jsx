@@ -106,7 +106,8 @@ export default function UniversalInlineEditor() {
     setSections(pageSections)
     setActiveKey(pageSections[0]?.[0] || "hero")
     setPageAvailable(Boolean(document.querySelector("main")))
-    const resolvedSourceContract = getSourceModeContract({ ...resolved, sectionKey: "page-visual-1" })
+    const resolvedSourceContract = getSourceModeContract({ ...resolved, sectionKey: "hero" })
+      || getSourceModeContract({ ...resolved, sectionKey: "page-visual-1" })
     if (resolvedSourceContract) {
       rememberCodePageValues(document, resolved, captureEditablePageValues(document, resolved.pathname, resolvedSourceContract))
     }
@@ -213,7 +214,8 @@ export default function UniversalInlineEditor() {
       setError("This page uses a dedicated editor or is not connected to visual page editing.")
       return
     }
-    const initialSourceContract = getSourceModeContract({ ...currentIdentity, sectionKey: "page-visual-1" })
+    const initialSourceContract = getSourceModeContract({ ...currentIdentity, sectionKey: "hero" })
+      || getSourceModeContract({ ...currentIdentity, sectionKey: "page-visual-1" })
     const liveValues = captureEditablePageValues(document, currentIdentity.pathname, initialSourceContract)
     pageValues.current = initialSourceContract ? rememberCodePageValues(document, currentIdentity, liveValues) : liveValues
     const currentSections = withGenericVisualSections(getPageSectionDefinitions(currentIdentity), pageValues.current)
@@ -336,13 +338,17 @@ export default function UniversalInlineEditor() {
     const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
     const parsed = parseSourceOverlay(value, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
     const errors = [...parsed.errors]
-    if (parsed.overlay) errors.push(...validateSourceOverlayAgainstVisual(parsed.overlay, expected))
+    if (parsed.overlay) errors.push(...validateSourceOverlayAgainstVisual(parsed.overlay, expected, sourceContract))
     if (errors.length) {
       setSourceError(errors.join(' '))
       return null
     }
     const next = overlayToVisualRecord(activeRecord, parsed.overlay, sourceContract)
     updateActive({
+      title: next.title,
+      subtitle: next.subtitle,
+      ctaLabel: next.ctaLabel,
+      ctaHref: next.ctaHref,
       items: next.items,
       sourceOverlay: next.sourceOverlay,
     })
@@ -354,7 +360,7 @@ export default function UniversalInlineEditor() {
   const validateSource = async () => {
     const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
     const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
-    const localErrors = [...parsed.errors, ...(parsed.overlay ? validateSourceOverlayAgainstVisual(parsed.overlay, expected) : [])]
+    const localErrors = [...parsed.errors, ...(parsed.overlay ? validateSourceOverlayAgainstVisual(parsed.overlay, expected, sourceContract) : [])]
     if (localErrors.length) {
       setSourceError(localErrors.join(' '))
       setSourceValid(false)
@@ -368,7 +374,14 @@ export default function UniversalInlineEditor() {
     })
     if (!validation?.sourceOverlay) return
     const next = overlayToVisualRecord(activeRecord, validation.sourceOverlay, sourceContract)
-    updateActive({ items: next.items, sourceOverlay: next.sourceOverlay })
+    updateActive({
+      title: next.title,
+      subtitle: next.subtitle,
+      ctaLabel: next.ctaLabel,
+      ctaHref: next.ctaHref,
+      items: next.items,
+      sourceOverlay: next.sourceOverlay,
+    })
     setSourceText(serializeSourceOverlay(validation.sourceOverlay))
     setSourceError("")
     setSourceValid(true)
