@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, capturePageInventory, genericVisualReady, inventoryClassification, inventoryExplanation, inventoryFieldSources, mergePrintingFaq, printingCoverageCardsReady, printingServicePointsReady, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, seedLegacyPageValues } from '../lib/pageVisualContent.js'
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, capturePageInventory, genericVisualReady, getCodePageValues, inventoryClassification, inventoryExplanation, inventoryFieldSources, mergePrintingFaq, printingCoverageCardsReady, printingServicePointsReady, rememberCodePageValues, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, seedLegacyPageValues } from '../lib/pageVisualContent.js'
 import { getPageSectionDefinitions, printingServicesRowId } from '../lib/pageEditingRegistry.js'
 
 function node(text = '', attributes = {}) {
@@ -36,14 +36,52 @@ test('generic page snapshots preserve rendered text, links, and exact page struc
   assert.equal(group.items.length, 2)
   assert.equal(group.items[0].text, 'Existing heading')
   assert.equal(group.items[1].linkHref, '/services')
-  const edited = { sectionKey: 'page-visual-1', items: group.items.map((item, index) => index ? { ...item, text: 'All services', linkHref: '/print' } : { ...item, text: 'Updated heading' }) }
-  assert.equal(genericVisualReady(edited.items, group.items), true)
+  const edited = { ...group, sectionKey: 'page-visual-1', items: group.items.map((item, index) => index ? { ...item, text: 'All services', linkHref: '/print' } : { ...item, text: 'Updated heading' }) }
+  assert.equal(edited.visualContractVersion, 1)
   assert.equal(applyGenericPageItems(document, edited, {}), true)
   assert.equal(headingText.nodeValue, ' Updated heading ')
   assert.equal(linkText.nodeValue, ' All services ')
   assert.equal(anchor.href, '/print')
   anchor.parentNode = null
-  assert.equal(applyGenericPageItems(document, edited, {}), false)
+  main.querySelectorAll = () => [heading]
+  assert.equal(applyGenericPageItems(document, edited, {}), true)
+})
+
+test('the first code render is retained as the contract baseline before CMS bindings apply', () => {
+  const oldWindow = globalThis.window
+  globalThis.window = {}
+  try {
+    const identity = { siteKey: 'aheadterra', pageKey: 'services', pathname: '/services' }
+    const codeValues = { title: 'Code fallback' }
+    assert.equal(rememberCodePageValues({}, identity, codeValues), codeValues)
+    assert.equal(rememberCodePageValues({}, identity, { title: 'Applied CMS override' }), codeValues)
+    assert.equal(getCodePageValues(identity).title, 'Code fallback')
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window
+    else globalThis.window = oldWindow
+  }
+})
+
+test('a later /services component scope is added from its first render', () => {
+  const oldWindow = globalThis.window
+  globalThis.window = {}
+  try {
+    const identity = { siteKey: 'aheadterra', pageKey: 'services', pathname: '/services' }
+    const hero = {
+      kind: 'text', text: 'Hero', linkHref: '', imageSrc: '', explicitKey: '',
+      shapeFingerprint: 'text:main@services-hero>h1', sortOrder: 0,
+    }
+    const list = {
+      kind: 'text', text: 'Services heading', linkHref: '', imageSrc: '', explicitKey: '',
+      shapeFingerprint: 'text:main@services-list>h1', sortOrder: 1,
+    }
+    rememberCodePageValues({}, identity, { 'page-visual-1': { items: [{ label: 'hero', text: 'Hero' }], visualNodes: [hero] } })
+    const merged = rememberCodePageValues({}, identity, { 'page-visual-1': { items: [{ label: 'hero', text: 'CMS-applied hero' }, { label: 'list', text: 'Services heading' }], visualNodes: [{ ...hero, text: 'CMS-applied hero' }, list] } })
+    assert.deepEqual(merged['page-visual-1'].visualNodes.map((node) => node.text), ['Hero', 'Services heading'])
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window
+    else globalThis.window = oldWindow
+  }
 })
 
 test('captures actual legacy hero and image values without overriding saved drafts', () => {

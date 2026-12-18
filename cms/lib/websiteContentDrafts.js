@@ -9,7 +9,7 @@ const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
   'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing',
-  'seoKeywords', 'canonicalUrl', 'scheduledAt',
+  'seoKeywords', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract',
 ]
 const identityFields = ['siteKey', 'pageKey', 'sectionKey']
 const protectedFields = ['id', '_id', '__v', 'createdAt', 'updatedAt', 'status', 'publishedAt', 'contentVersion']
@@ -154,6 +154,31 @@ function validateSnapshot(snapshot) {
   }
   if (snapshot.richContent != null && (typeof snapshot.richContent !== 'object' || Array.isArray(snapshot.richContent))) reject('Rich content must be a Lexical JSON object.')
   if (snapshot.scheduledAt != null && !isoDate(snapshot.scheduledAt)) reject('Scheduled publication date is invalid.')
+  if (snapshot.visualContractVersion != null && (!Number.isInteger(Number(snapshot.visualContractVersion)) || Number(snapshot.visualContractVersion) < 0)) {
+    reject('Visual contract version must be a non-negative integer.')
+  }
+  if (snapshot.visualContract != null) {
+    if (typeof snapshot.visualContract !== 'object' || Array.isArray(snapshot.visualContract)) reject('Visual contract must be a JSON object.')
+    if (!Array.isArray(snapshot.visualContract.nodes)) reject('Visual contract nodes must be an array.')
+    if (snapshot.visualContract.nodes.length > 1000) reject('Visual contract nodes cannot exceed 1,000 entries.')
+    const bindingKeys = new Set()
+    for (const node of snapshot.visualContract.nodes) {
+      if (!node || typeof node !== 'object' || Array.isArray(node)
+        || typeof node.bindingKey !== 'string' || !node.bindingKey.trim() || node.bindingKey.length > 500
+        || !['text', 'link', 'image'].includes(node.kind)
+        || typeof node.shapeFingerprint !== 'string' || node.shapeFingerprint.length > 2000
+        || !node.values || typeof node.values !== 'object' || Array.isArray(node.values)) {
+        reject('Visual contract node is invalid.')
+      }
+      for (const field of ['text', 'linkHref', 'imageSrc']) {
+        if (node.values[field] != null && (typeof node.values[field] !== 'string' || node.values[field].length > 10000)) {
+          reject(`Visual contract node ${field} is invalid.`)
+        }
+      }
+      if (bindingKeys.has(node.bindingKey)) reject('Visual contract binding keys must be unique.')
+      bindingKeys.add(node.bindingKey)
+    }
+  }
   if (snapshot.seoKeywords != null) {
     if (!Array.isArray(snapshot.seoKeywords) || snapshot.seoKeywords.length > 30
       || snapshot.seoKeywords.some((entry) => !entry || typeof entry.keyword !== 'string' || entry.keyword.length > 200)) {

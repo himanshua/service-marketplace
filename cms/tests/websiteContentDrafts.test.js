@@ -73,6 +73,17 @@ function changedRecord(snapshot, imageId, title = 'Draft title') {
     seoKeywords: [{ keyword: 'draft' }],
     canonicalUrl: 'https://aheadterra.com/draft',
     scheduledAt: null,
+    visualContractVersion: 1,
+    visualContract: {
+      version: 1,
+      nodes: [{
+        bindingKey: 'Draft card',
+        explicitKey: '',
+        kind: 'text',
+        shapeFingerprint: 'text:card',
+        values: { text: 'Draft card copy', linkHref: '/draft-card', imageSrc: '' },
+      }],
+    },
   }
 }
 
@@ -203,6 +214,34 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal((await payload.findByID({ collection: 'website-content', id: originalDoc.id, depth: 0 })).status, 'published')
     })
 
+    await t.test('visual contracts persist as optional complete metadata and remain private', async () => {
+      const visualIdentity = { siteKey: 'aheadterra', pageKey: 'services', sectionKey: 'page-visual-1' }
+      const visual = {
+        ...visualIdentity,
+        status: 'published',
+        visible: true,
+        visualContractVersion: 1,
+        visualContract: {
+          version: 1,
+          nodes: [{
+            bindingKey: 'page-visual:text:abc:0',
+            explicitKey: '',
+            kind: 'text',
+            shapeFingerprint: 'text:section.p>0',
+            values: { text: 'Code fallback', linkHref: '', imageSrc: '' },
+          }],
+        },
+        items: [{ label: 'page-visual:text:abc:0', text: 'Private draft text', sortOrder: 0 }],
+      }
+      const saved = await saveWebsiteContentDraft(payload, expert, visualIdentity, visual, null, null)
+      const state = await readWebsiteContentDraftPage(payload, expert, visualIdentity.siteKey, visualIdentity.pageKey)
+      assert.equal(state.docs[0].drafts[0].snapshot.visualContractVersion, 1)
+      assert.deepEqual(state.docs[0].drafts[0].snapshot.visualContract, visual.visualContract)
+      assert.equal(state.docs[0].drafts[0].snapshot.items[0].text, 'Private draft text')
+      assert.equal((await payload.db.collections['website-content'].countDocuments(visualIdentity)), 0)
+      await discardWebsiteContentDraft(payload, expert, visualIdentity, saved.revision)
+    })
+
     await t.test('admin publication stores complete immutable versions and rollback restores every field', async () => {
       const firstDraft = await saveWebsiteContentDraft(payload, admin, identity, changedRecord(original, String(imageB.id), 'Version one'), null, original)
       const firstPublished = await (await api('POST', 'admin-token', {
@@ -219,6 +258,8 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(versionOne.snapshot.items[0].image, String(imageB.id))
       assert.equal(versionOne.snapshot.height, 600)
       assert.equal(versionOne.snapshot.seoKeywords[0].keyword, 'draft')
+      assert.equal(versionOne.snapshot.visualContractVersion, 1)
+      assert.equal(versionOne.snapshot.visualContract.nodes[0].bindingKey, 'Draft card')
 
       const stateAfterFirst = await readWebsiteContentDraftPage(payload, admin, identity.siteKey, identity.pageKey)
       const publishedOne = stateAfterFirst.docs.find((doc) => doc.sectionKey === identity.sectionKey).published
@@ -256,6 +297,8 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(restored.seoDescription, versionOne.snapshot.seoDescription)
       assert.deepEqual(restored.seoKeywords, versionOne.snapshot.seoKeywords)
       assert.equal(restored.canonicalUrl, versionOne.snapshot.canonicalUrl)
+      assert.equal(restored.visualContractVersion, versionOne.snapshot.visualContractVersion)
+      assert.deepEqual(restored.visualContract, versionOne.snapshot.visualContract)
       const versions = await payload.db.collections['website-content-revisions'].find({ contentKey: 'aheadterra:homepage:hero', snapshotKind: 'complete-v1' }).sort({ version: 1 }).lean()
       assert.deepEqual(versions.map((entry) => entry.version), [1, 2, 3, 4])
       assert.equal(versions[3].source, 'rollback')

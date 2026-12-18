@@ -91,7 +91,7 @@ export default function ServicesClient() {
   if (err) return <main style={{ padding: 20, color: "crimson" }}>{err}</main>;
 
   return (
-    <main style={{ padding: 20, maxWidth: 800, margin: "40px auto" }}>
+    <main data-cms-contract-scope="services-list" style={{ padding: 20, maxWidth: 800, margin: "40px auto" }}>
       <h1>Services</h1>
       <div style={{ margin: "12px 0 18px" }}>
         <label htmlFor="services-search" style={{ display: "block", fontWeight: 600, marginBottom: 8 }}>
@@ -117,7 +117,7 @@ export default function ServicesClient() {
           }}
         />
       </div>
-      {userRole === "useradmin" && <p><Link href="/services/create">+ Create New Service</Link></p>}
+      {userRole === "useradmin" && <p data-cms-contract-source="dynamic"><Link href="/services/create">+ Create New Service</Link></p>}
 
       {visibleServices.length === 0 ? (
         <p>
@@ -127,6 +127,7 @@ export default function ServicesClient() {
         </p>
       ) : (
         <ul
+          data-cms-contract-source="dynamic"
           style={{
             listStyle: "none",
             padding: 0,

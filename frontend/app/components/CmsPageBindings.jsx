@@ -6,7 +6,7 @@ import { getPageEditingCapability, isGenericVisualSection, printingServicesRowId
 import { applyPrintStoreRepeatablePreview, applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
-import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, rememberCodePageValues, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -55,6 +55,17 @@ export default function CmsPageBindings() {
     let cancelled = false
     const identity = resolveEditingIdentity(window.location.hostname, pathname)
     if (getPageEditingCapability(identity) === 'hidden') return
+    if (identity.pathname === '/services') {
+      rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname))
+    }
+    const codeObserver = identity.pathname === '/services' && document.querySelector('main') && typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          rememberCodePageValues(document, identity, captureEditablePageValues(document, identity.pathname))
+        })
+      : null
+    if (codeObserver) {
+      codeObserver.observe(document.querySelector('main'), { childList: true, subtree: true })
+    }
 
     const applyPreviewRecord = (record) => {
       if (!record || record.status !== 'draft') return
@@ -387,6 +398,7 @@ export default function CmsPageBindings() {
     if (identity.siteKey !== 'print') apply().then(notifyPreviewReady)
     return () => {
       cancelled = true
+      codeObserver?.disconnect()
       window.removeEventListener('message', onPreviewMessage)
     }
   }, [pathname])

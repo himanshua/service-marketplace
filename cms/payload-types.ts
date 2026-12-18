@@ -411,6 +411,22 @@ export interface WebsiteContent {
    * Optional canonical URL override.
    */
   canonicalUrl?: string | null;
+  /**
+   * Optional rendered visual-contract version. Existing records default to version 0.
+   */
+  visualContractVersion?: number | null;
+  /**
+   * Optional code-to-editor reconciliation metadata for supported visual bindings.
+   */
+  visualContract?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   contentVersion?: number | null;
   _printArchivedAt?: string | null;
   updatedAt: string;
@@ -923,6 +939,8 @@ export interface WebsiteContentSelect<T extends boolean = true> {
         id?: T;
       };
   canonicalUrl?: T;
+  visualContractVersion?: T;
+  visualContract?: T;
   contentVersion?: T;
   _printArchivedAt?: T;
   updatedAt?: T;

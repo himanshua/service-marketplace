@@ -129,6 +129,8 @@ export const WebsiteContent: CollectionConfig = {
       fields: [{ name: 'keyword', type: 'text', required: true }],
     },
     { name: 'canonicalUrl', type: 'text', admin: { description: 'Optional canonical URL override.' } },
+    { name: 'visualContractVersion', type: 'number', min: 0, admin: { description: 'Optional rendered visual-contract version. Existing records default to version 0.' } },
+    { name: 'visualContract', type: 'json', admin: { description: 'Optional code-to-editor reconciliation metadata for supported visual bindings.' } },
     { name: 'contentVersion', type: 'number', defaultValue: 1, min: 1, index: true, admin: { readOnly: true } },
     {
       name: '_printArchivedAt',

@@ -266,5 +266,7 @@ export function emptyEditingRecord({ siteKey, pageKey, sectionKey }) {
     seoKeywords: [],
     canonicalUrl: '',
     scheduledAt: null,
+    visualContractVersion: 0,
+    visualContract: null,
   }
 }

@@ -35,7 +35,7 @@ export const metadata = {
 export default function ServicesPage() {
   return (
     <main className="at-landing-shell">
-      <section className="at-landing-banner">
+      <section className="at-landing-banner" data-cms-contract-scope="services-hero">
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
         <h1 className="at-landing-banner-title">AheadTerra Consultation Services</h1>
         <p className="at-landing-banner-text">

@@ -1,5 +1,6 @@
 import { normalizePublicMediaUrl, resolveRepeatableItemImageUrl } from './repeatableItemImage.js'
 import { GENERIC_VISUAL_SECTION, PRINTING_SERVICES_ROWS, isGenericVisualSection, printingServicesRowId } from './pageEditingRegistry.js'
+import { applyVisualContract, VISUAL_CONTRACT_VERSION, visualContractRecord } from './pageVisualContract.js'
 
 export const PRINTING_COVERAGE_CARDS = 'ps-local-coverage-cards'
 export const PRINTING_SERVICE_POINTS = 'ps-service-points'
@@ -42,6 +43,21 @@ function genericNodePath(node, main) {
   return parts.join('/')
 }
 
+function genericShapePath(node, main) {
+  const parts = []
+  let current = node?.nodeType === 3 ? node.parentNode : node
+  while (current && current !== main) {
+    const classes = Array.from(current.classList || [])
+      .filter((name) => !/(active|selected|loading|open|hover|focus)/i.test(name))
+      .sort()
+      .join('.')
+    const scope = current.getAttribute?.('data-cms-contract-scope') || ''
+    parts.unshift(`${String(current.tagName || current.nodeName).toLowerCase()}${scope ? `@${scope}` : ''}${classes ? `.${classes}` : ''}`)
+    current = current.parentNode
+  }
+  return parts.join('>')
+}
+
 function genericVisibleTargets(document) {
   const main = document.querySelector?.('main')
   if (!main) return []
@@ -64,6 +80,10 @@ function genericVisibleTargets(document) {
         target: element,
         text: element.getAttribute('alt') || 'Page image',
         linkHref: src,
+        imageSrc: src,
+        explicitKey: element.getAttribute('data-cms-key') || '',
+        shapeFingerprint: `image:${genericShapePath(element, main)}`,
+        sortOrder: entries.length,
       })
       continue
     }
@@ -83,10 +103,30 @@ function genericVisibleTargets(document) {
         element,
         text,
         linkHref: href,
+        explicitKey: control?.getAttribute?.('data-cms-key') || element.getAttribute('data-cms-key') || '',
+        shapeFingerprint: `${href ? 'link' : 'text'}:${genericShapePath(element, main)}:${textIndex}`,
+        sortOrder: entries.length,
       })
     }
   }
   return entries
+}
+
+function serviceContractTargets(document) {
+  return genericVisibleTargets(document)
+    .filter((entry) => !entry.element?.closest?.('[data-cms-contract-source="dynamic"]')
+      && !entry.target?.closest?.('[data-cms-contract-source="dynamic"]'))
+}
+
+function serviceContractValues(document) {
+  const visualNodes = serviceContractTargets(document)
+  const initial = visualContractRecord({ items: [] }, { visualNodes })
+  return {
+    'page-visual-1': {
+      ...initial.record,
+      visualNodes,
+    },
+  }
 }
 
 export function captureGenericPageValues(document) {
@@ -117,6 +157,25 @@ export function genericVisualReady(items, legacyItems) {
 }
 
 export function applyGenericPageItems(document, record, mediaLookup = {}) {
+  if (record?.visualContractVersion === VISUAL_CONTRACT_VERSION) {
+    const nodes = serviceContractTargets(document).map((node) => ({
+      ...node,
+      applyText(value) {
+        if (!node.target?.nodeValue) return
+        const current = node.target.nodeValue
+        node.target.nodeValue = `${current.match(/^\s*/)?.[0] || ''}${value}${current.match(/\s*$/)?.[0] || ''}`
+      },
+      applyHref(value) {
+        node.element?.closest?.('a')?.setAttribute('href', value)
+      },
+      applyImage(image) {
+        const imageUrl = typeof image === 'object' ? image?.url : mediaLookup[String(image)]
+        const normalized = normalizePublicMediaUrl(imageUrl)
+        if (normalized) node.target?.setAttribute?.('src', normalized)
+      },
+    }))
+    return applyVisualContract(nodes, record).applied > 0
+  }
   if (!isGenericVisualSection(record?.sectionKey) || !genericVisualReady(record.items, captureGenericPageValues(document)[record.sectionKey]?.items)) return false
   const targets = genericVisibleTargets(document)
   const expected = captureGenericPageValues(document)[record.sectionKey]
@@ -232,6 +291,44 @@ const editableFields = {
   },
 }
 
+const codePageValueCache = typeof WeakMap === 'function' ? new WeakMap() : null
+
+export function rememberCodePageValues(document, identity, values) {
+  if (!codePageValueCache || !document || !identity || typeof window === 'undefined') return values
+  const key = `${identity.siteKey}:${identity.pageKey}:${identity.pathname}`
+  const cached = codePageValueCache.get(window) || {}
+  const previous = cached[key]
+  if (!previous) {
+    cached[key] = values
+    codePageValueCache.set(window, cached)
+  } else if (identity.pathname === '/services' && previous?.['page-visual-1']?.visualNodes && values?.['page-visual-1']?.visualNodes) {
+    const previousSection = previous['page-visual-1']
+    const liveSection = values['page-visual-1']
+    const previousScopes = new Set(previousSection.visualNodes.map((node) => node.shapeFingerprint.match(/@([^>.]+)/)?.[1]).filter(Boolean))
+    const newScopeNodes = liveSection.visualNodes.filter((node) => {
+      const scope = node.shapeFingerprint.match(/@([^>.]+)/)?.[1]
+      return scope && !previousScopes.has(scope)
+    })
+    if (newScopeNodes.length) {
+      const mergedNodes = [...previousSection.visualNodes, ...newScopeNodes]
+      const merged = visualContractRecord(previousSection, {
+        visualNodes: mergedNodes,
+      })
+      cached[key] = {
+        ...previous,
+        'page-visual-1': { ...merged.record, visualNodes: mergedNodes },
+      }
+    }
+  }
+  return cached[key]
+}
+
+export function getCodePageValues(identity) {
+  if (!codePageValueCache || typeof window === 'undefined' || !identity) return null
+  const key = `${identity.siteKey}:${identity.pageKey}:${identity.pathname}`
+  return codePageValueCache.get(window)?.[key] || null
+}
+
 function printingServicesRowTargets(document, sectionKey) {
   const id = printingServicesRowId(sectionKey)
   const section = id ? document.getElementById?.(id) : null
@@ -326,13 +423,25 @@ export function captureEditablePageValues(document, pathname) {
       result[PRINTING_PAGE_LINKS] = { items: links }
     }
   }
-  if (!editableFields[pathname]) {
+  if (pathname === '/services') {
+    Object.assign(result, serviceContractValues(document))
+  } else if (!editableFields[pathname]) {
     Object.assign(result, captureGenericPageValues(document))
   }
   return result
 }
 
 export function seedLegacyPageValues(record, published, draft, values) {
+  if (record.visualContractVersion === VISUAL_CONTRACT_VERSION
+    || values?.visualNodes) {
+    const reconciled = visualContractRecord(record, values)
+    Object.defineProperty(reconciled.record, '_visualContractConflicts', {
+      value: reconciled.conflicts,
+      enumerable: false,
+      configurable: true,
+    })
+    return reconciled.record
+  }
   if (isGenericVisualSection(record.sectionKey) && values?.items) {
     if (!published && !draft) return { ...record, items: values.items }
     if (!genericVisualReady(record.items, values.items)) return record
