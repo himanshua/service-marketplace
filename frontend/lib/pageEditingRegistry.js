@@ -1,5 +1,7 @@
 export const HOST_SITE_MAP = {
   'aheadterra.com': 'aheadterra',
+  'www.aheadterra.com': 'aheadterra',
+  'others.aheadterra.com': 'aheadterra',
   'astro.aheadterra.com': 'astro',
   'travel.aheadterra.com': 'travel',
   'dev.aheadterra.com': 'dev',

@@ -8,6 +8,14 @@ test('public AheadTerra pages use universal visual editing', () => {
   }
 })
 
+test('canonical main-domain aliases use the aheadterra CMS site identity', () => {
+  for (const hostname of ['aheadterra.com', 'www.aheadterra.com', 'others.aheadterra.com']) {
+    const identity = resolveEditingIdentity(hostname, '/services')
+    assert.equal(identity.siteKey, 'aheadterra')
+    assert.equal(identity.pageKey, 'services')
+  }
+})
+
 test('Print details retain the dedicated product draft editor', () => {
   const identity = resolveEditingIdentity('aheadterra.com', '/print/ganesha-blessing-print')
   assert.equal(identity.siteKey, 'print')
