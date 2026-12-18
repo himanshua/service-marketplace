@@ -396,6 +396,7 @@ export default function UniversalInlineEditor() {
     updateActive({ sourceOverlay: next })
     setSourceText(serializeSourceOverlay(next))
     setSourceError("")
+    setSourceValid(Boolean(parsed.overlay || sourceValid))
   }
 
   const updateSourceMetadataReview = (metadataReviewAcknowledged) => {
@@ -405,6 +406,7 @@ export default function UniversalInlineEditor() {
     updateActive({ sourceOverlay: next })
     setSourceText(serializeSourceOverlay(next))
     setSourceError("")
+    setSourceValid(Boolean(parsed.overlay || sourceValid))
   }
 
   const save = async (status) => {
