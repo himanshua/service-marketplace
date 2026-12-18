@@ -121,7 +121,7 @@ function capturedVisualCss(element) {
     || element.ownerDocument?.defaultView?.getComputedStyle?.(element.parentElement)
   if (!style) return {}
   const properties = ['font-size', 'font-style', 'font-weight', 'line-height', 'letter-spacing', 'text-align', 'color', 'background-color', 'margin', 'padding', 'border-radius', 'border-width', 'border-style', 'border-color', 'max-width', 'width']
-  return Object.fromEntries(properties.map((property) => [property, style.getPropertyValue(property)]).filter(([, value]) => value && value !== '0px' && value !== 'none' && value !== 'normal'))
+  return Object.fromEntries(properties.map((property) => [property, style.getPropertyValue?.(property) || '']).filter(([, value]) => value && value !== '0px' && value !== 'none' && value !== 'normal'))
 }
 
 function serviceContractTargets(document) {
@@ -144,6 +144,50 @@ function serviceContractValues(document) {
     }
   }
   return result
+}
+
+export function captureNamedHeroPageValues(document, contract) {
+  if (!contract || contract.sourceKind !== 'named-hero') return null
+  const visualNodes = (contract.nodes || []).flatMap((node, index) => {
+    const element = (node.selectors || []).map((selector) => document.querySelector?.(selector)).find(Boolean)
+    if (!element) return []
+    const textTarget = node.kind === 'link'
+      ? element.querySelector?.('[data-cms-field="cta-label"]') || element
+      : element
+    const text = node.kind === 'image'
+      ? element.getAttribute?.('alt') || ''
+      : textTarget.textContent?.trim() || ''
+    const href = node.kind === 'link' ? element.getAttribute?.('href') || '' : ''
+    const imageSrc = node.kind === 'image' ? element.currentSrc || element.getAttribute?.('src') || '' : ''
+    return [{
+      label: node.bindingKey,
+      bindingKey: node.bindingKey,
+      explicitKey: node.bindingKey,
+      kind: node.kind,
+      target: element,
+      textTarget,
+      element,
+      text,
+      linkHref: href,
+      imageSrc,
+      tagName: node.tag,
+      css: capturedVisualCss(element),
+      shapeFingerprint: `named-hero:${node.bindingKey}`,
+      sortOrder: index,
+    }]
+  })
+  if (visualNodes.length !== contract.nodes.length) return null
+  const record = visualContractRecord({
+    sectionKey: contract.sectionKey || 'hero',
+    items: visualNodes.map((node, sortOrder) => ({
+      label: node.bindingKey,
+      text: node.text,
+      ...(node.kind === 'link' ? { linkHref: node.linkHref } : {}),
+      ...(node.kind === 'image' ? { linkHref: node.imageSrc } : {}),
+      sortOrder,
+    })),
+  }, { visualNodes }).record
+  return { ...record, visualNodes }
 }
 
 export function captureGenericPageValues(document) {
@@ -223,10 +267,13 @@ export function applyGenericPageItems(document, record, mediaLookup = {}) {
   return true
 }
 
-export function applySourceOverlay(document, record, mediaLookup = {}) {
+export function applySourceOverlay(document, record, mediaLookup = {}, contract = null) {
   if (record?.sourceOverlay?.version !== 1 || !record?.visualContract?.nodes?.length) return 0
-  const targets = serviceContractTargets(document)
-  const byKey = new Map(targets.map((target) => [target.label, target]))
+  const namedTargets = contract?.sourceKind === 'named-hero'
+    ? captureNamedHeroPageValues(document, contract)?.visualNodes || []
+    : []
+  const targets = namedTargets.length ? namedTargets : serviceContractTargets(document)
+  const byKey = new Map(targets.map((target) => [target.bindingKey || target.explicitKey || target.label, target]))
   let applied = 0
   for (const node of record.sourceOverlay.ast || []) {
     const target = byKey.get(node.bindingKey)
@@ -238,9 +285,15 @@ export function applySourceOverlay(document, record, mediaLookup = {}) {
       }
       if (node.alt) target.target?.setAttribute?.('alt', node.alt)
     } else if (node.text) {
+      if (contract?.sourceKind === 'named-hero' && target.textTarget) {
+        target.textTarget.textContent = node.text
+      }
       const current = target.target?.nodeValue
       if (current) target.target.nodeValue = `${current.match(/^\s*/)?.[0] || ''}${node.text}${current.match(/\s*$/)?.[0] || ''}`
-      if (node.tag === 'a' && safePrintingLinkHref(node.href)) target.element?.closest?.('a')?.setAttribute('href', node.href)
+      const permissions = contract?.nodes?.find((entry) => entry.bindingKey === node.bindingKey)
+      if (node.tag === 'a' && permissions?.editableHref !== false && safePrintingLinkHref(node.href)) {
+        target.element?.closest?.('a')?.setAttribute('href', node.href)
+      }
     }
     for (const [property, value] of Object.entries(node.css || {})) {
       target.element?.style?.setProperty(property, value)
@@ -471,7 +524,13 @@ export function captureEditablePageValues(document, pathname, sourceContract = n
       result[PRINTING_PAGE_LINKS] = { items: links }
     }
   }
-  if (sourceContract || pathname === '/services') {
+  if (sourceContract?.sourceKind === 'named-hero') {
+    const namedHero = captureNamedHeroPageValues(document, sourceContract)
+    if (namedHero) {
+      const sectionKey = sourceContract.sectionKey || 'hero'
+      result[sectionKey] = namedHero
+    }
+  } else if (sourceContract || pathname === '/services') {
     Object.assign(result, serviceContractValues(document))
   } else if (!editableFields[pathname]) {
     Object.assign(result, captureGenericPageValues(document))

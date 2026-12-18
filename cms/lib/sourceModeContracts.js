@@ -43,12 +43,92 @@ export const SOURCE_MODE_CONTRACTS = [
     sectionPattern: /^page-visual-\d+$/,
     requiresReview: false,
   },
+  ...[
+    ['aheadterra-home-hero-foundation-v1', 'aheadterra', 'homepage', []],
+    ['travel-home-hero-foundation-v1', 'travel', 'travel-home', [
+      ['primary', 'https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip.'],
+      ['secondary', '#travel-home-form'],
+    ]],
+    ['astro-home-hero-foundation-v1', 'astro', 'astro-home', [
+      ['primary', '/online-astrology-consultation'],
+      ['secondary', '/gochara-transit-main-page'],
+    ]],
+    ['dev-home-hero-foundation-v1', 'dev', 'dev-home', [
+      ['primary', 'https://dev.aheadterra.com/'],
+      ['secondary', 'https://others.aheadterra.com/services'],
+    ]],
+    ['realty-home-hero-foundation-v1', 'realty', 'realty-home', [
+      ['primary', 'https://wa.me/919336254564'],
+      ['secondary', '/pay/checkout'],
+    ]],
+    ['tax-home-hero-foundation-v1', 'tax', 'tax-home', [
+      ['primary', 'https://wa.me/919336254564'],
+      ['secondary', '/pay/checkout'],
+    ]],
+  ].map(([contractKey, siteKey, pageKey, links]) => ({
+    contractKey,
+    siteKey,
+    pageKey,
+    sectionKey: 'hero',
+    sourceKind: 'named-hero',
+    enabled: false,
+    requiresReview: false,
+    requiresMetadataReview: true,
+    nodes: [
+      {
+        bindingKey: 'named-hero:title',
+        tag: 'h1',
+        field: 'title',
+        kind: 'text',
+        editableText: true,
+        metadataSensitive: true,
+        cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'],
+      },
+      {
+        bindingKey: 'named-hero:subtitle',
+        tag: 'p',
+        field: 'subtitle',
+        kind: 'text',
+        editableText: true,
+        metadataSensitive: true,
+        cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'],
+      },
+      ...(siteKey === 'travel' ? [{
+        bindingKey: 'named-hero:image',
+        tag: 'img',
+        field: 'image',
+        kind: 'image',
+        mediaMode: 'local-readonly',
+        editableText: false,
+        cssAllow: [],
+      }] : []),
+      ...links.map(([name, lockedHref]) => ({
+        bindingKey: `named-hero:${name}-link`,
+        tag: 'a',
+        ...(name === 'primary' ? { field: 'ctaLabel', hrefField: 'ctaHref' } : {}),
+        kind: 'link',
+        editableText: true,
+        editableHref: false,
+        lockedHref,
+        cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'],
+      })),
+    ],
+  })),
 ]
 
 export function resolveSourceModeContract(identity) {
   return SOURCE_MODE_CONTRACTS.find((contract) =>
-    contract.siteKey === identity?.siteKey
+    contract.enabled !== false
+    && (contract.sectionKey ? contract.sectionKey === identity?.sectionKey : contract.sectionPattern.test(String(identity?.sectionKey || '')))
+    && contract.siteKey === identity?.siteKey
     && contract.pageKey === identity?.pageKey
-    && contract.sectionPattern.test(String(identity?.sectionKey || ''))
+  ) || null
+}
+
+export function resolveSourceModeContractDefinition(identity) {
+  return SOURCE_MODE_CONTRACTS.find((contract) =>
+    (contract.sectionKey ? contract.sectionKey === identity?.sectionKey : contract.sectionPattern.test(String(identity?.sectionKey || '')))
+    && contract.siteKey === identity?.siteKey
+    && contract.pageKey === identity?.pageKey
   ) || null
 }

@@ -42,12 +42,117 @@ export const SOURCE_MODE_CONTRACTS = [
     pathname: '/furniture-services',
     requiresReview: false,
   },
+  ...[
+    {
+      contractKey: 'aheadterra-home-hero-foundation-v1',
+      siteKey: 'aheadterra',
+      pageKey: 'homepage',
+      nodes: [
+        {
+          bindingKey: 'named-hero:title',
+          tag: 'h1',
+          field: 'title',
+          kind: 'text',
+          selectors: ['[data-cms-section="hero"] [data-cms-field="title"]', 'main h1'],
+          editableText: true,
+          metadataSensitive: true,
+          cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align', 'text-decoration', 'text-transform', 'white-space'],
+        },
+        {
+          bindingKey: 'named-hero:subtitle',
+          tag: 'p',
+          field: 'subtitle',
+          kind: 'text',
+          selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]', 'main h1 + p'],
+          editableText: true,
+          metadataSensitive: true,
+          cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align', 'text-decoration', 'text-transform', 'white-space'],
+        },
+      ],
+    },
+    {
+      contractKey: 'travel-home-hero-foundation-v1',
+      siteKey: 'travel',
+      pageKey: 'travel-home',
+      nodes: [
+        { bindingKey: 'named-hero:image', tag: 'img', field: 'image', kind: 'image', selectors: ['[data-cms-section="hero"] [data-cms-field="image"]'], mediaMode: 'local-readonly', editableText: false, cssAllow: [] },
+        { bindingKey: 'named-hero:title', tag: 'h1', field: 'title', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:subtitle', tag: 'p', field: 'subtitle', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: 'https://wa.me/919336254564?text=Hello%20Himanshu%2C%20I%20want%20to%20plan%20a%20private%20India%20or%20Nepal%20trip.', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+        { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: '#travel-home-form', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+      ],
+    },
+    {
+      contractKey: 'astro-home-hero-foundation-v1',
+      siteKey: 'astro',
+      pageKey: 'astro-home',
+      nodes: [
+        { bindingKey: 'named-hero:title', tag: 'h1', field: 'title', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:subtitle', tag: 'p', field: 'subtitle', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: '/online-astrology-consultation', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+        { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: '/gochara-transit-main-page', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+      ],
+    },
+    {
+      contractKey: 'dev-home-hero-foundation-v1',
+      siteKey: 'dev',
+      pageKey: 'dev-home',
+      nodes: [
+        { bindingKey: 'named-hero:title', tag: 'h1', field: 'title', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:subtitle', tag: 'p', field: 'subtitle', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: 'https://dev.aheadterra.com/', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+        { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: 'https://others.aheadterra.com/services', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+      ],
+    },
+    {
+      contractKey: 'realty-home-hero-foundation-v1',
+      siteKey: 'realty',
+      pageKey: 'realty-home',
+      nodes: [
+        { bindingKey: 'named-hero:title', tag: 'h1', field: 'title', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:subtitle', tag: 'p', field: 'subtitle', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: 'https://wa.me/919336254564', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+        { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: '/pay/checkout', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+      ],
+    },
+    {
+      contractKey: 'tax-home-hero-foundation-v1',
+      siteKey: 'tax',
+      pageKey: 'tax-home',
+      nodes: [
+        { bindingKey: 'named-hero:title', tag: 'h1', field: 'title', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:subtitle', tag: 'p', field: 'subtitle', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'] },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: 'https://wa.me/919336254564', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+        { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: '/pay/checkout', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+      ],
+    },
+  ].map((contract) => ({
+    ...contract,
+    pathname: '/',
+    sectionKey: 'hero',
+    sourceKind: 'named-hero',
+    enabled: false,
+    requiresReview: false,
+    requiresMetadataReview: true,
+  })),
 ]
 
 export function getSourceModeContract({ siteKey, pageKey, pathname, sectionKey } = {}) {
-  if (typeof sectionKey !== 'string' || !/^page-visual-\d+$/.test(sectionKey)) return null
+  if (typeof sectionKey !== 'string') return null
   return SOURCE_MODE_CONTRACTS.find((contract) =>
-    contract.siteKey === siteKey
+    contract.enabled !== false
+    && (contract.sectionKey ? contract.sectionKey === sectionKey : /^page-visual-\d+$/.test(sectionKey))
+    && contract.siteKey === siteKey
+    && contract.pageKey === pageKey
+    && contract.pathname === pathname
+  ) || null
+}
+
+export function getSourceModeContractDefinition({ siteKey, pageKey, pathname, sectionKey } = {}) {
+  if (typeof sectionKey !== 'string') return null
+  return SOURCE_MODE_CONTRACTS.find((contract) =>
+    (contract.sectionKey ? contract.sectionKey === sectionKey : /^page-visual-\d+$/.test(sectionKey))
+    && contract.siteKey === siteKey
     && contract.pageKey === pageKey
     && contract.pathname === pathname
   ) || null

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, capturePageInventory, genericVisualReady, getCodePageValues, inventoryClassification, inventoryExplanation, inventoryFieldSources, mergePrintingFaq, printingCoverageCardsReady, printingServicePointsReady, rememberCodePageValues, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, seedLegacyPageValues } from '../lib/pageVisualContent.js'
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, captureNamedHeroPageValues, capturePageInventory, genericVisualReady, getCodePageValues, inventoryClassification, inventoryExplanation, inventoryFieldSources, mergePrintingFaq, printingCoverageCardsReady, printingServicePointsReady, rememberCodePageValues, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, seedLegacyPageValues } from '../lib/pageVisualContent.js'
 import { getPageSectionDefinitions, printingServicesRowId } from '../lib/pageEditingRegistry.js'
 
 function node(text = '', attributes = {}) {
@@ -60,6 +60,72 @@ test('the first code render is retained as the contract baseline before CMS bind
     if (oldWindow === undefined) delete globalThis.window
     else globalThis.window = oldWindow
   }
+})
+
+test('named hero capture uses stable contract keys and exact selectors', () => {
+  const title = {
+    tagName: 'H1',
+    textContent: 'Stable heading',
+    getAttribute: () => null,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({}) } },
+  }
+  const subtitle = {
+    tagName: 'P',
+    textContent: 'Stable subtitle',
+    getAttribute: () => null,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({}) } },
+  }
+  const document = {
+    querySelector(selector) {
+      return selector.includes('title') ? title : selector.includes('subtitle') ? subtitle : null
+    },
+  }
+  const contract = {
+    sourceKind: 'named-hero',
+    sectionKey: 'hero',
+    nodes: [
+      { bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', selectors: ['[data-cms-field="title"]'] },
+      { bindingKey: 'named-hero:subtitle', tag: 'p', kind: 'text', selectors: ['[data-cms-field="subtitle"]'] },
+    ],
+  }
+  const captured = captureNamedHeroPageValues(document, contract)
+  assert.deepEqual(captured.visualContract.nodes.map((node) => node.bindingKey), ['named-hero:title', 'named-hero:subtitle'])
+  assert.deepEqual(captured.items.map((item) => item.label), ['named-hero:title', 'named-hero:subtitle'])
+})
+
+test('homepage named hero selectors tolerate deployed and locally marked shapes', () => {
+  const title = {
+    tagName: 'H1',
+    textContent: 'Deployed title',
+    getAttribute: () => null,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ getPropertyValue: () => '' }) } },
+  }
+  const subtitle = {
+    tagName: 'P',
+    textContent: 'Deployed subtitle',
+    getAttribute: () => null,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ getPropertyValue: () => '' }) } },
+  }
+  const document = {
+    querySelector(selector) {
+      if (selector.startsWith('[data-cms-section')) return null
+      if (selector === 'main h1') return title
+      if (selector === 'main h1 + p') return subtitle
+      return null
+    },
+  }
+  const contract = {
+    sourceKind: 'named-hero',
+    sectionKey: 'hero',
+    nodes: [
+      { bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]', 'main h1'] },
+      { bindingKey: 'named-hero:subtitle', tag: 'p', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]', 'main h1 + p'] },
+    ],
+  }
+  assert.deepEqual(
+    captureNamedHeroPageValues(document, contract).items.map((item) => item.text),
+    ['Deployed title', 'Deployed subtitle'],
+  )
 })
 
 test('a later /services component scope is added from its first render', () => {

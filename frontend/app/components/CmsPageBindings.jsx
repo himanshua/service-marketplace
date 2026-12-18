@@ -77,7 +77,13 @@ export default function CmsPageBindings() {
       const sectionKey = String(record.sectionKey || '')
       if (isGenericVisualSection(sectionKey)) {
         applyGenericPageItems(document, record, record._previewMediaLookup)
-        if (getSourceModeContract({ ...identity, sectionKey })) applySourceOverlay(document, record, record._previewMediaLookup)
+        const contract = getSourceModeContract({ ...identity, sectionKey })
+        if (contract) applySourceOverlay(document, record, record._previewMediaLookup, contract)
+        return
+      }
+      const sourceContract = getSourceModeContract({ ...identity, sectionKey })
+      if (sourceContract?.sourceKind === 'named-hero') {
+        applySourceOverlay(document, record, record._previewMediaLookup, sourceContract)
         return
       }
       if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
@@ -205,7 +211,13 @@ export default function CmsPageBindings() {
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
         if (isGenericVisualSection(sectionKey)) {
           applyGenericPageItems(document, record)
-          if (getSourceModeContract({ ...identity, sectionKey })) applySourceOverlay(document, record)
+          const contract = getSourceModeContract({ ...identity, sectionKey })
+          if (contract) applySourceOverlay(document, record, undefined, contract)
+          continue
+        }
+        const sourceContract = getSourceModeContract({ ...identity, sectionKey })
+        if (sourceContract?.sourceKind === 'named-hero') {
+          applySourceOverlay(document, record, undefined, sourceContract)
           continue
         }
         if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {

@@ -120,11 +120,30 @@ export function sourceOverlayFromVisualRecord(record, pageValues, contract = nul
     contractKey: contract?.contractKey || record?.sourceOverlay?.contractKey || '',
     scope: record?.sectionKey || 'page-visual-1',
     reviewAcknowledged: Boolean(record?.sourceOverlay?.reviewAcknowledged),
+    ...(contract?.requiresMetadataReview
+      ? { metadataReviewAcknowledged: Boolean(record?.sourceOverlay?.metadataReviewAcknowledged) }
+      : {}),
     ast: contractNodes.map((contractNode, sortOrder) => {
-      const item = items.find((entry) => entry.label === contractNode.bindingKey) || { label: contractNode.bindingKey, text: contractNode.values?.text || '' }
+      const sourceNode = contract?.nodes?.find((node) => node.bindingKey === contractNode.bindingKey)
+      const savedItem = items.find((entry) => entry.label === contractNode.bindingKey)
+      const sourceFieldValue = sourceNode?.field ? record?.[sourceNode.field] : undefined
+      const sourceHrefValue = sourceNode?.hrefField ? record?.[sourceNode.hrefField] : undefined
+      const item = {
+        label: contractNode.bindingKey,
+        text: sourceNode?.field
+          ? String(sourceFieldValue !== '' && sourceFieldValue != null ? sourceFieldValue : savedItem?.text ?? contractNode.values?.text ?? '')
+          : savedItem?.text ?? contractNode.values?.text ?? '',
+        linkHref: sourceNode?.hrefField
+          ? String(sourceHrefValue !== '' && sourceHrefValue != null ? sourceHrefValue : savedItem?.linkHref ?? contractNode.values?.linkHref ?? '')
+          : savedItem?.linkHref ?? contractNode.values?.linkHref ?? '',
+        image: sourceNode?.field === 'image' ? record?.image ?? savedItem?.image : savedItem?.image,
+      }
       const visual = nodeMeta[sortOrder] || nodeMeta.find((node) => node.bindingKey === item.label) || {}
       const sourceTag = String(visual.tagName || (item.label.includes(':image:') ? 'img' : item.label.includes(':link:') ? 'a' : 'p')).toLowerCase()
       const tag = SOURCE_TAGS.has(sourceTag) ? sourceTag : 'p'
+      const css = sourceNode?.cssAllow
+        ? Object.fromEntries(Object.entries(visual.css || {}).filter(([property]) => sourceNode.cssAllow.includes(property)))
+        : { ...(visual.css || {}) }
       return {
         bindingKey: String(item.label || ''),
         tag,
@@ -132,13 +151,13 @@ export function sourceOverlayFromVisualRecord(record, pageValues, contract = nul
         href: tag === 'a' ? String(item.linkHref || '') : '',
         mediaId: tag === 'img' ? String(typeof item.image === 'object' ? item.image?.id || '' : item.image || '') : '',
         alt: tag === 'img' ? String(item.text || '') : '',
-        css: { ...(visual.css || {}) },
+        css,
       }
     }).filter((node) => node.bindingKey),
   }
 }
 
-export function overlayToVisualRecord(record, overlay) {
+export function overlayToVisualRecord(record, overlay, contract = null) {
   const byKey = new Map((record?.items || []).map((item) => [item.label, item]))
   const items = overlay.ast.map((node, sortOrder) => {
     const previous = byKey.get(node.bindingKey)
@@ -151,7 +170,16 @@ export function overlayToVisualRecord(record, overlay) {
       sortOrder,
     }
   })
-  return { ...record, items, sourceOverlay: overlay }
+  const fields = {}
+  for (const node of overlay.ast || []) {
+    const sourceNode = contract?.nodes?.find((entry) => entry.bindingKey === node.bindingKey)
+    if (!sourceNode) continue
+    if (sourceNode.field && ['title', 'subtitle', 'ctaLabel', 'image'].includes(sourceNode.field)) {
+      fields[sourceNode.field] = node.tag === 'img' ? node.mediaId || null : node.text
+    }
+    if (sourceNode.hrefField) fields[sourceNode.hrefField] = node.href
+  }
+  return { ...record, ...fields, items, sourceOverlay: overlay }
 }
 
 export function serializeSourceOverlay(overlay) {
@@ -159,6 +187,9 @@ export function serializeSourceOverlay(overlay) {
   if (overlay?.contractKey) rootAttrs.push(`data-cms-contract="${escapeHtml(overlay.contractKey)}"`)
   if (Object.hasOwn(overlay || {}, 'reviewAcknowledged')) {
     rootAttrs.push(`data-cms-reviewed="${overlay.reviewAcknowledged ? 'true' : 'false'}"`)
+  }
+  if (Object.hasOwn(overlay || {}, 'metadataReviewAcknowledged')) {
+    rootAttrs.push(`data-cms-metadata-reviewed="${overlay.metadataReviewAcknowledged ? 'true' : 'false'}"`)
   }
   const lines = [`<section ${rootAttrs.join(' ')}>`]
   for (const node of overlay?.ast || []) {
@@ -268,6 +299,9 @@ export function parseSourceOverlay(source, expectedScope = 'page-visual-1', expe
       ...(Object.hasOwn(rootAttributes.attrs, 'data-cms-reviewed')
         ? { reviewAcknowledged: rootAttributes.attrs['data-cms-reviewed'] === 'true' }
         : {}),
+      ...(Object.hasOwn(rootAttributes.attrs, 'data-cms-metadata-reviewed')
+        ? { metadataReviewAcknowledged: rootAttributes.attrs['data-cms-metadata-reviewed'] === 'true' }
+        : {}),
       ast,
     },
     errors,
@@ -305,6 +339,7 @@ export function sourceOverlayPreviewDocument(record, nonce = '') {
     nonce,
     overlay: record?.sourceOverlay || null,
     mediaLookup: record?._previewMediaLookup || {},
+    localImageLookup: record?._previewLocalImageLookup || {},
   }
   const encoded = encodeURIComponent(JSON.stringify(payload))
   return `<!doctype html>
@@ -330,8 +365,9 @@ for(const node of payload.overlay?.ast||[]){
   try{if(href.startsWith("#")||(href.startsWith("/")&&!href.startsWith("//"))||["https:","http:","mailto:","tel:"].includes(new URL(href).protocol))element.href=href}catch{}
  }
  if(node.tag==="img"){
-  const src=payload.mediaLookup[String(node.mediaId||"")]||"";
-  if(src)element.src=src;element.alt=String(node.alt||"");element.loading="lazy";
+  const src=payload.mediaLookup[String(node.mediaId||"")]||payload.localImageLookup[String(node.bindingKey||"")]||"";
+  if(typeof src==="string"&&(src.startsWith("/")&&!src.startsWith("//")||/^https:\\/\\/media\\.aheadterra\\.com\\//.test(src)))element.src=src;
+  element.alt=String(node.alt||"");element.loading="lazy";
  } else {
   element.textContent=String(node.text||"");
  }

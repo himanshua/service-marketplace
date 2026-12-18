@@ -157,7 +157,7 @@ export default function UniversalInlineEditor() {
   const updateActive = (patch, withHistory = true) => {
     if (!activeRecord) return
     const nextRecords = { ...records, [activeKey]: { ...activeRecord, ...patch } }
-    if (sourceContract && activeRecord.sourceOverlay && patch.items && !patch.sourceOverlay) {
+    if (sourceContract && activeRecord.sourceOverlay && !patch.sourceOverlay) {
       const nextSource = sourceOverlayFromVisualRecord(nextRecords[activeKey], pageValues.current[activeKey], sourceContract)
       const previousCss = new Map(activeRecord.sourceOverlay.ast.map((node) => [node.bindingKey, node.css || {}]))
       nextSource.ast = nextSource.ast.map((node) => ({ ...node, css: previousCss.get(node.bindingKey) || node.css }))
@@ -341,7 +341,7 @@ export default function UniversalInlineEditor() {
       setSourceError(errors.join(' '))
       return null
     }
-    const next = overlayToVisualRecord(activeRecord, parsed.overlay)
+    const next = overlayToVisualRecord(activeRecord, parsed.overlay, sourceContract)
     updateActive({
       items: next.items,
       sourceOverlay: next.sourceOverlay,
@@ -367,7 +367,7 @@ export default function UniversalInlineEditor() {
       visualContract: activeRecord.visualContract,
     })
     if (!validation?.sourceOverlay) return
-    const next = overlayToVisualRecord(activeRecord, validation.sourceOverlay)
+    const next = overlayToVisualRecord(activeRecord, validation.sourceOverlay, sourceContract)
     updateActive({ items: next.items, sourceOverlay: next.sourceOverlay })
     setSourceText(serializeSourceOverlay(validation.sourceOverlay))
     setSourceError("")
@@ -380,6 +380,15 @@ export default function UniversalInlineEditor() {
     const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
     const source = parsed.overlay || sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
     const next = { ...source, reviewAcknowledged }
+    updateActive({ sourceOverlay: next })
+    setSourceText(serializeSourceOverlay(next))
+    setSourceError("")
+  }
+
+  const updateSourceMetadataReview = (metadataReviewAcknowledged) => {
+    const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "hero", sourceContract?.contractKey)
+    const source = parsed.overlay || sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
+    const next = { ...source, metadataReviewAcknowledged }
     updateActive({ sourceOverlay: next })
     setSourceText(serializeSourceOverlay(next))
     setSourceError("")
@@ -747,7 +756,7 @@ export default function UniversalInlineEditor() {
           <div className="universal-cms-tabs">
             {sections.map(([key, label]) => <button type="button" key={key} className={activeKey === key ? "active" : ""} onClick={() => selectSection(key)}>{label}</button>)}
           </div>
-          {editorSession?.role === "useradmin" && sourceContract && isGenericVisualCollection ? (
+          {editorSession?.role === "useradmin" && sourceContract ? (
             <div className="universal-cms-mode-switch" role="group" aria-label="Editor mode">
               <button type="button" className={editorMode === "visual" ? "active" : ""} onClick={() => setEditorMode("visual")}>Visual Mode</button>
               <button type="button" className={editorMode === "source" ? "active" : ""} onClick={enterSourceMode}>Source Code Mode</button>
@@ -790,6 +799,16 @@ export default function UniversalInlineEditor() {
                         onChange={(event) => updateSourceReview(event.target.checked)}
                       />
                       I reviewed this policy/legal source change and confirm it is approved for publication.
+                    </label>
+                  ) : null}
+                  {sourceContract?.requiresMetadataReview ? (
+                    <label className="universal-cms-source-review">
+                      <input
+                        type="checkbox"
+                        checked={activeRecord.sourceOverlay?.metadataReviewAcknowledged === true}
+                        onChange={(event) => updateSourceMetadataReview(event.target.checked)}
+                      />
+                      I reviewed that page metadata and JSON-LD remain unchanged while only visible hero source is edited.
                     </label>
                   ) : null}
                   <p className="universal-cms-source-help">Allowed elements: div, section, article, p, span, headings, strong, em, lists, br, a and img. Images require existing PublicMedia IDs.</p>
@@ -914,7 +933,7 @@ export default function UniversalInlineEditor() {
                 ) : <p className="universal-cms-error">The saved page links do not match the page. Resolve the link identities before editing.</p>
               ) : null}
               {isGenericVisualCollection ? (
-                (sourceContract && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION || genericVisualReady(activeRecord.items, capturedRow.items)) ? (
+                ((sourceContract && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION) || genericVisualReady(activeRecord.items, capturedRow.items)) ? (
                   <div className="universal-cms-repeatable">
                     <strong>Rendered page content</strong>
                     {capturedRow.items.map((original, position) => {
@@ -1105,7 +1124,7 @@ export default function UniversalInlineEditor() {
             </>
           ) : null}
           </div>
-          <div className="universal-cms-actions"><button type="button" disabled={!editorReady || uploading} onClick={() => save("draft")}>Save Private Draft</button><button type="button" className="publish" disabled={!editorReady || uploading || editorSession?.role !== "useradmin" || Boolean(sourceContract?.requiresReview && activeRecord.sourceOverlay && activeRecord.sourceOverlay.reviewAcknowledged !== true)} onClick={() => save("published")}>Publish</button></div>
+          <div className="universal-cms-actions"><button type="button" disabled={!editorReady || uploading} onClick={() => save("draft")}>Save Private Draft</button><button type="button" className="publish" disabled={!editorReady || uploading || editorSession?.role !== "useradmin" || Boolean(sourceContract?.requiresReview && activeRecord.sourceOverlay && activeRecord.sourceOverlay.reviewAcknowledged !== true) || Boolean(sourceContract?.requiresMetadataReview && activeRecord.sourceOverlay && activeRecord.sourceOverlay.metadataReviewAcknowledged !== true)} onClick={() => save("published")}>Publish</button></div>
         </aside>
       )}
 
@@ -1143,10 +1162,15 @@ export default function UniversalInlineEditor() {
 
       {previewOpen ? (
         <div className="universal-cms-preview-overlay" role="dialog" aria-modal="true" aria-label="Draft preview">
-          <div className="universal-cms-preview-shell">
+          <div className={`universal-cms-preview-shell ${previewWidthClass}`}>
             <div className="universal-cms-preview-head">
               <div><strong>Draft Preview</strong><span>Unsaved changes only; nothing is published</span></div>
-              <button type="button" onClick={() => setPreviewOpen(false)} aria-label="Close preview">Close Preview (X)</button>
+              <div className="universal-cms-preview-modal-tools">
+                <button type="button" onClick={() => setPreviewWidth("mobile")}>390px</button>
+                <button type="button" onClick={() => setPreviewWidth("tablet")}>768px</button>
+                <button type="button" onClick={() => setPreviewWidth("desktop")}>Desktop</button>
+                <button type="button" onClick={() => setPreviewOpen(false)} aria-label="Close preview">Close Preview (X)</button>
+              </div>
             </div>
             <iframe
               ref={previewIframeRef}
@@ -1154,7 +1178,11 @@ export default function UniversalInlineEditor() {
               sandbox={editorMode === "source" ? "allow-scripts" : undefined}
               src={editorMode === "source" ? undefined : `${identity?.pathname || "/"}?aheadterraPreviewNonce=${encodeURIComponent(previewNonce)}`}
               srcDoc={editorMode === "source"
-                ? sourceOverlayPreviewDocument({ ...activeRecord, _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) }, previewNonce)
+                ? sourceOverlayPreviewDocument({
+                    ...activeRecord,
+                    _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])),
+                    _previewLocalImageLookup: Object.fromEntries((pageValues.current[activeKey]?.visualNodes || []).filter((node) => node.kind === "image" && node.imageSrc).map((node) => [node.bindingKey, node.imageSrc])),
+                  }, previewNonce)
                 : undefined}
               onLoad={editorMode === "source" ? undefined : () => previewIframeRef.current?.contentWindow?.postMessage({ type: "aheadterra-cms-preview", nonce: previewNonce, record: { ...activeRecord, status: "draft", _previewMediaLookup: Object.fromEntries(media.map((mediaItem) => [String(mediaItem.id), mediaItem.url || mediaItem.sizes?.thumbnail?.url || ""])) } }, "*")}
             />
@@ -1176,6 +1204,9 @@ export default function UniversalInlineEditor() {
         .universal-cms-body.source-mode>:not(.source-panel){display:none!important}
         .universal-cms-body.source-mode>.universal-cms-revisions{display:flex!important}
         .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}
+        .universal-cms-preview-modal-tools{display:flex;gap:6px}
+        .universal-cms-preview-shell.preview-mobile iframe{width:390px;max-width:100%;align-self:center}
+        .universal-cms-preview-shell.preview-tablet iframe{width:768px;max-width:100%;align-self:center}
         .universal-cms-source-review{display:flex;gap:8px;align-items:flex-start;padding:0 12px 12px;color:#fde68a;font-size:12px}
         .universal-cms-page-inventory{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:12px}
         .universal-cms-page-inventory summary{cursor:pointer;font-weight:700}

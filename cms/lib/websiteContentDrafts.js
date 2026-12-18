@@ -212,10 +212,30 @@ function validateSnapshot(snapshot) {
     const contract = resolveSourceModeContract(snapshot)
     if (!contract) fail('invalid_source', 'Source Code Mode is not enabled for this page section.')
     const expected = Array.isArray(snapshot.visualContract?.nodes)
-      ? snapshot.visualContract.nodes.map((node) => ({ bindingKey: node.bindingKey, tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p') }))
+      ? snapshot.visualContract.nodes.map((node) => ({
+          ...node,
+          tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p'),
+        }))
       : []
     snapshot.sourceOverlay = canonicalizeSourceOverlay(snapshot.sourceOverlay, expected, contract)
     if (snapshot.sourceOverlay.scope !== snapshot.sectionKey) fail('invalid_source', 'Source scope does not match the page section.')
+    if (contract.sourceKind === 'named-hero') {
+      for (const contractNode of contract.nodes || []) {
+        const overlayNode = snapshot.sourceOverlay.ast.find((node) => node.bindingKey === contractNode.bindingKey)
+        if (!overlayNode) fail('invalid_source', 'Named hero source binding is missing.')
+        if (contractNode.field && ['title', 'subtitle', 'ctaLabel', 'image'].includes(contractNode.field)) {
+          const expectedValue = overlayNode.tag === 'img'
+            ? overlayNode.mediaId || null
+            : overlayNode.text
+          if (String(snapshot[contractNode.field] ?? '') !== String(expectedValue ?? '')) {
+            fail('invalid_source', `Named hero ${contractNode.field} does not match its source binding.`)
+          }
+        }
+        if (contractNode.hrefField && String(snapshot[contractNode.hrefField] ?? '') !== String(overlayNode.href || '')) {
+          fail('invalid_source', `Named hero ${contractNode.hrefField} does not match its locked source binding.`)
+        }
+      }
+    }
   }
   if (snapshot.seoKeywords != null) {
     if (!Array.isArray(snapshot.seoKeywords) || snapshot.seoKeywords.length > 30
@@ -441,7 +461,10 @@ export async function validateWebsiteContentSourceOverlay(payload, user, identit
   const contract = resolveSourceModeContract(identity)
   if (!contract) fail('invalid_source', 'Source Code Mode is not enabled for this page section.')
   const expected = Array.isArray(visualContract?.nodes)
-    ? visualContract.nodes.map((node) => ({ bindingKey: node.bindingKey, tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p') }))
+    ? visualContract.nodes.map((node) => ({
+        ...node,
+        tag: node.tag || (node.kind === 'link' ? 'a' : node.kind === 'image' ? 'img' : 'p'),
+      }))
     : []
   const canonical = canonicalizeSourceOverlay(sourceOverlay, expected, contract)
   if (canonical.scope !== identity.sectionKey) fail('invalid_source', 'Source scope does not match the page section.')
@@ -624,6 +647,10 @@ async function publishDraft(payload, user, draftId, revision, session) {
   const sourceContract = resolveSourceModeContract(identity)
   if (candidate.sourceOverlay && sourceContract?.requiresReview && candidate.sourceOverlay.reviewAcknowledged !== true) {
     fail('invalid_source', 'Policy source changes require review acknowledgement before publication.')
+  }
+  if (candidate.sourceOverlay && sourceContract?.requiresMetadataReview
+    && candidate.sourceOverlay.metadataReviewAcknowledged !== true) {
+    fail('invalid_source', 'Named hero source changes require metadata review acknowledgement before publication.')
   }
   validatePrintCatalogPreserved(base, candidate)
   if (candidate.scheduledAt && new Date(candidate.scheduledAt).getTime() > Date.now()) {

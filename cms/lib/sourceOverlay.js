@@ -37,7 +37,7 @@ function isSafeLinkHref(value) {
   }
 }
 
-function canonicalCss(value) {
+function canonicalCss(value, allowedProperties = null) {
   if (value == null) return {}
   if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid_source', 'Scoped CSS must be an object.')
   const result = {}
@@ -45,6 +45,9 @@ function canonicalCss(value) {
     const name = String(property || '').toLowerCase()
     const cssValue = String(rawValue || '').trim()
     if (!ALLOWED_CSS.has(name)) fail('invalid_source', `CSS property "${name}" is not allowed.`)
+    if (allowedProperties && !allowedProperties.has(name)) {
+      fail('invalid_source', `CSS property "${name}" is locked for this source binding.`)
+    }
     if (!cssValue || cssValue.length > 200 || /[;{}<>\\]/.test(cssValue) || UNSAFE_CSS.test(cssValue)) {
       fail('invalid_source', `CSS value for "${name}" is unsafe.`)
     }
@@ -83,23 +86,39 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
   if (typeof value.scope !== 'string' || !/^[a-z0-9-]{1,120}$/.test(value.scope)) fail('invalid_source', 'Source scope is invalid.')
   if (!Array.isArray(value.ast) || value.ast.length > 100) fail('invalid_source', 'Source AST must contain at most 100 nodes.')
   const expectedNodes = new Map((expected || []).map((node) => [node.bindingKey, node]))
+  const contractNodes = new Map((contract?.nodes || []).map((node) => [node.bindingKey, node]))
   const seen = new Set()
   const ast = value.ast.map((node) => {
     if (!node || typeof node !== 'object' || Array.isArray(node)) fail('invalid_source', 'Source AST node is invalid.')
     if (!expectedNodes.has(node.bindingKey)) fail('invalid_source', 'Source AST contains an unknown or newly added binding.')
     if (seen.has(node.bindingKey)) fail('invalid_source', 'Source AST contains a duplicate binding.')
     seen.add(node.bindingKey)
-    const expectedNode = expectedNodes.get(node.bindingKey)
+    const visualNode = expectedNodes.get(node.bindingKey)
+    const permissions = contractNodes.get(node.bindingKey) || {}
+    const expectedNode = { ...visualNode, ...permissions }
     if (!ALLOWED_TAGS.has(node.tag) || node.tag !== expectedNode.tag) fail('invalid_source', 'Source element type changed.')
     if (node.text != null && (typeof node.text !== 'string' || node.text.length > 10000)) fail('invalid_source', 'Source text is invalid.')
+    if (expectedNode.editableText === false && node.tag !== 'img'
+      && String(node.text || '') !== String(expectedNode.values?.text || '')) {
+      fail('invalid_source', 'Source text is locked for this binding.')
+    }
     if (node.tag === 'a') {
       if (!isSafeLinkHref(node.href || '')) fail('invalid_source', 'Source link is not safe.')
+      if (expectedNode.editableHref === false && String(node.href || '') !== String(expectedNode.lockedHref || expectedNode.values?.linkHref || '')) {
+        fail('invalid_source', 'Source link destination is locked for this binding.')
+      }
     } else if (node.href) {
       fail('invalid_source', 'Only link elements may contain href values.')
     }
     if (node.tag === 'img') {
+      if (expectedNode.mediaMode === 'local-readonly' && node.mediaId) {
+        fail('invalid_source', 'Local image sources are read-only in this contract.')
+      }
       if (node.mediaId && !/^[a-f0-9]{24}$/i.test(String(node.mediaId))) fail('invalid_media', 'Source image must use a PublicMedia relationship ID.')
       if (node.alt != null && (typeof node.alt !== 'string' || node.alt.length > 500)) fail('invalid_source', 'Source image alt text is invalid.')
+      if (expectedNode.editableText === false && String(node.alt || '') !== String(expectedNode.values?.text || '')) {
+        fail('invalid_source', 'Source image alt text is locked for this binding.')
+      }
     } else if (node.mediaId || node.alt) {
       fail('invalid_source', 'Only image elements may contain media values.')
     }
@@ -110,16 +129,22 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
       href: node.tag === 'a' ? String(node.href || '') : '',
       mediaId: node.tag === 'img' ? String(node.mediaId || '') : '',
       alt: node.tag === 'img' ? String(node.alt || '') : '',
-      css: canonicalCss(node.css),
+      css: canonicalCss(node.css, expectedNode.cssAllow ? new Set(expectedNode.cssAllow) : null),
     }
   })
   if (ast.length !== expectedNodes.size) fail('invalid_source', 'Source elements cannot be added or removed in this prototype.')
+  if (contractNodes.size && contractNodes.size !== expectedNodes.size) {
+    fail('invalid_source', 'Named source contract and visual contract bindings do not match.')
+  }
   return {
     version: 1,
     scope: value.scope,
     ...(contractKey || contract ? { contractKey: contractKey || contract.contractKey } : {}),
     ...(Object.hasOwn(value, 'reviewAcknowledged') || contract?.requiresReview
       ? { reviewAcknowledged: value.reviewAcknowledged === true }
+      : {}),
+    ...(Object.hasOwn(value, 'metadataReviewAcknowledged') || contract?.requiresMetadataReview
+      ? { metadataReviewAcknowledged: value.metadataReviewAcknowledged === true }
       : {}),
     ast,
   }

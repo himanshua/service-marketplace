@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { shouldRedirectSubdomainRootToMain } from "./lib/canonicalRootRouting";
 
 const SUBDOMAIN_ROOT_MAP = {
   astro: "/astro-home",
@@ -240,15 +241,15 @@ export function middleware(request) {
     return NextResponse.redirect(target, 308);
   }
 
-  // Keep astro root stable on refresh; redirect-to-main is only for other subdomains.
-  if (
-    subdomain &&
-    subdomain !== "astro" &&
-    subdomain !== "travel" &&
-    SUBDOMAIN_ROOT_MAP[subdomain] &&
-    pathname === "/" &&
-    (refererHost === host || hasInternalNavCookie)
-  ) {
+  // Canonical property roots remain stable; legacy subdomain roots may still return to main.
+  if (shouldRedirectSubdomainRootToMain({
+    subdomain,
+    pathname,
+    host,
+    refererHost,
+    hasInternalNavCookie,
+    knownSubdomain: Boolean(SUBDOMAIN_ROOT_MAP[subdomain]),
+  })) {
     const target = new URL(request.url);
     target.protocol = "https:";
     target.host = "aheadterra.com";

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseSourceOverlay, serializeSourceOverlay, sourceOverlayFromVisualRecord, sourceOverlayPreviewDocument, validateSourceOverlayAgainstVisual } from '../lib/sourceOverlay.js'
+import { overlayToVisualRecord, parseSourceOverlay, serializeSourceOverlay, sourceOverlayFromVisualRecord, sourceOverlayPreviewDocument, validateSourceOverlayAgainstVisual } from '../lib/sourceOverlay.js'
 
 function overlay() {
   return {
@@ -73,4 +73,54 @@ test('isolated preview serializes data and constructs elements without innerHTML
   assert.match(preview, /textContent/)
   assert.doesNotMatch(preview, /innerHTML/)
   assert.match(preview, /nonce-123/)
+})
+
+test('named hero overlay synchronizes top-level fields without allowing structure ownership changes', () => {
+  const contract = {
+    contractKey: 'tax-home-hero-foundation-v1',
+    sourceKind: 'named-hero',
+    nodes: [
+      { bindingKey: 'named-hero:title', field: 'title' },
+      { bindingKey: 'named-hero:primary-link', field: 'ctaLabel', hrefField: 'ctaHref' },
+    ],
+  }
+  const record = {
+    sectionKey: 'hero',
+    title: 'Old heading',
+    ctaLabel: 'Old action',
+    ctaHref: '/old',
+    visualContract: {
+      nodes: [
+        { bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', values: { text: 'Old heading' } },
+        { bindingKey: 'named-hero:primary-link', tag: 'a', kind: 'link', values: { text: 'Old action', linkHref: '/old' } },
+      ],
+    },
+    items: [],
+  }
+  const changed = overlayToVisualRecord(record, {
+    version: 1,
+    scope: 'hero',
+    ast: [
+      { bindingKey: 'named-hero:title', tag: 'h1', text: 'Visible heading', href: '', mediaId: '', alt: '', css: {} },
+      { bindingKey: 'named-hero:primary-link', tag: 'a', text: 'Visible action', href: '/locked', mediaId: '', alt: '', css: {} },
+    ],
+  }, contract)
+  assert.equal(changed.title, 'Visible heading')
+  assert.equal(changed.ctaLabel, 'Visible action')
+  assert.equal(changed.ctaHref, '/locked')
+  assert.equal(changed.sectionKey, 'hero')
+})
+
+test('isolated preview permits only trusted local or PublicMedia lookup image sources', () => {
+  const preview = sourceOverlayPreviewDocument({
+    sourceOverlay: {
+      version: 1,
+      scope: 'hero',
+      ast: [{ bindingKey: 'named-hero:image', tag: 'img', text: '', href: '', mediaId: '', alt: 'Hero', css: {} }],
+    },
+    _previewLocalImageLookup: { 'named-hero:image': '/images/hero.jpg' },
+  }, 'nonce-local')
+  assert.match(preview, /localImageLookup/)
+  assert.match(preview, /media.*aheadterra/)
+  assert.doesNotMatch(preview, /innerHTML/)
 })

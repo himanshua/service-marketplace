@@ -312,6 +312,14 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(response.status, 200)
       assert.equal((await response.json()).result.sourceOverlay.ast[0].text, 'Validated')
       assert.equal(await payload.db.collections['website-content-drafts'].countDocuments(sourceIdentity), 0)
+
+      const disabledNamedHero = await api('POST', 'admin-token', {
+        ...body,
+        identity: { siteKey: 'tax', pageKey: 'tax-home', sectionKey: 'hero' },
+        sourceOverlay: { ...sourceOverlay, scope: 'hero', contractKey: 'tax-home-hero-foundation-v1' },
+      })
+      assert.equal(disabledNamedHero.status, 400)
+      assert.equal((await disabledNamedHero.json()).reason, 'invalid_source')
     })
 
     await t.test('policy source publication requires an explicit admin review acknowledgement', async () => {

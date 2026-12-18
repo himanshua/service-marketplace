@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveSourceModeContract } from '../lib/sourceModeContracts.js'
+import { resolveSourceModeContract, resolveSourceModeContractDefinition } from '../lib/sourceModeContracts.js'
 import { canonicalizeSourceOverlay } from '../lib/sourceOverlay.js'
 
 const expected = [
@@ -66,4 +66,91 @@ test('services contract preserves legacy version-one overlays without a contract
     ast: [{ bindingKey: 'policy-title', tag: 'h1', text: 'Services', href: '', mediaId: '', alt: '', css: {} }],
   }, expected, contract)
   assert.equal(canonical.contractKey, 'services-generic-v1')
+})
+
+test('Wave 2 named hero definitions are authorized but not enabled', () => {
+  for (const [siteKey, pageKey] of [
+    ['aheadterra', 'homepage'],
+    ['travel', 'travel-home'],
+    ['astro', 'astro-home'],
+    ['dev', 'dev-home'],
+    ['realty', 'realty-home'],
+    ['tax', 'tax-home'],
+  ]) {
+    const identity = { siteKey, pageKey, sectionKey: 'hero' }
+    const definition = resolveSourceModeContractDefinition(identity)
+    assert.equal(definition.sourceKind, 'named-hero')
+    assert.equal(definition.enabled, false)
+    assert.equal(resolveSourceModeContract(identity), null)
+  }
+})
+
+test('named hero permissions lock CTA destinations and responsive CSS', () => {
+  const contract = resolveSourceModeContractDefinition({
+    siteKey: 'tax',
+    pageKey: 'tax-home',
+    sectionKey: 'hero',
+  })
+  const expected = contract.nodes.map((node) => ({
+    bindingKey: node.bindingKey,
+    tag: node.tag,
+    values: {
+      text: node.kind === 'link' ? 'Locked action' : 'Tax heading',
+      linkHref: node.lockedHref || '',
+      imageSrc: '',
+    },
+  }))
+  const overlay = {
+    version: 1,
+    contractKey: contract.contractKey,
+    scope: 'hero',
+    metadataReviewAcknowledged: true,
+    ast: contract.nodes.map((node) => ({
+      bindingKey: node.bindingKey,
+      tag: node.tag,
+      text: node.kind === 'link' ? 'Locked action' : 'Tax heading',
+      href: node.lockedHref || '',
+      mediaId: '',
+      alt: '',
+      css: {},
+    })),
+  }
+  assert.equal(canonicalizeSourceOverlay(overlay, expected, contract).contractKey, contract.contractKey)
+  const unsafeHref = structuredClone(overlay)
+  unsafeHref.ast.find((node) => node.bindingKey.endsWith('secondary-link')).href = '/pay/alternative'
+  assert.throws(() => canonicalizeSourceOverlay(unsafeHref, expected, contract), /destination is locked/)
+  const unsafeCss = structuredClone(overlay)
+  unsafeCss.ast[0].css = { width: '100%' }
+  assert.throws(() => canonicalizeSourceOverlay(unsafeCss, expected, contract), /locked/)
+})
+
+test('local image permission remains read-only', () => {
+  const contract = resolveSourceModeContractDefinition({
+    siteKey: 'travel',
+    pageKey: 'travel-home',
+    sectionKey: 'hero',
+  })
+  const expected = contract.nodes.map((node) => ({
+    bindingKey: node.bindingKey,
+    tag: node.tag,
+    values: { text: node.kind === 'image' ? 'Travel hero' : node.kind === 'link' ? 'Open' : 'Travel', linkHref: node.lockedHref || '', imageSrc: '/images/wiki/destinations/leh.jpg' },
+  }))
+  const overlay = {
+    version: 1,
+    contractKey: contract.contractKey,
+    scope: 'hero',
+    metadataReviewAcknowledged: true,
+    ast: contract.nodes.map((node) => ({
+      bindingKey: node.bindingKey,
+      tag: node.tag,
+      text: node.kind === 'link' ? 'Open' : 'Travel',
+      href: node.lockedHref || '',
+      mediaId: '',
+      alt: node.kind === 'image' ? 'Travel hero' : '',
+      css: {},
+    })),
+  }
+  const changed = structuredClone(overlay)
+  changed.ast.find((node) => node.tag === 'img').mediaId = '507f1f77bcf86cd799439011'
+  assert.throws(() => canonicalizeSourceOverlay(changed, expected, contract), /Local image sources are read-only/)
 })

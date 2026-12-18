@@ -36,7 +36,7 @@ test('source contracts enable only explicitly approved Wave 0 and Wave 1 identit
 })
 
 test('Wave 1 contracts contain exactly the approved ten routes', () => {
-  const waveOne = SOURCE_MODE_CONTRACTS.filter((contract) => contract.contractKey !== 'services-generic-v1')
+  const waveOne = SOURCE_MODE_CONTRACTS.filter((contract) => contract.enabled !== false && contract.contractKey !== 'services-generic-v1')
   assert.equal(waveOne.length, 10)
   assert.deepEqual(
     waveOne.map((contract) => contract.pathname).sort(),
@@ -53,4 +53,31 @@ test('Wave 1 contracts contain exactly the approved ten routes', () => {
       '/terms',
     ].sort(),
   )
+})
+
+test('Wave 2 named hero contracts exist but remain disabled', () => {
+  for (const [siteKey, pageKey] of [
+    ['aheadterra', 'homepage'],
+    ['travel', 'travel-home'],
+    ['astro', 'astro-home'],
+    ['dev', 'dev-home'],
+    ['realty', 'realty-home'],
+    ['tax', 'tax-home'],
+  ]) {
+    const identity = { siteKey, pageKey, pathname: '/', sectionKey: 'hero' }
+    const definition = SOURCE_MODE_CONTRACTS.find((contract) =>
+      contract.siteKey === siteKey && contract.pageKey === pageKey && contract.sectionKey === 'hero'
+    )
+    assert.equal(definition.enabled, false)
+    assert.equal(definition.sourceKind, 'named-hero')
+    assert.equal(getSourceModeContract(identity), null)
+  }
+})
+
+test('named hero stable binding keys are unique within each contract', () => {
+  for (const contract of SOURCE_MODE_CONTRACTS.filter((entry) => entry.sourceKind === 'named-hero')) {
+    const keys = contract.nodes.map((node) => node.bindingKey)
+    assert.equal(new Set(keys).size, keys.length, contract.contractKey)
+    assert.equal(keys.every((key) => key.startsWith('named-hero:')), true, contract.contractKey)
+  }
 })
