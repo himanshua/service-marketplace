@@ -9,20 +9,26 @@ function read(relativePath) {
 
 test('login dispatches same-tab auth change after storing the JWT', () => {
   const source = read('../app/login/LoginClient.jsx')
-  assert.match(source, /localStorage\.setItem\("token", data\.token\)/)
-  assert.match(source, /dispatchEvent\(new Event\("aheadterra:auth-changed"\)\)/)
+  assert.match(source, /storeBrowserAheadTerraJwt\(window, data\.token\)/)
 })
 
 test('Google session sync dispatches auth change after storing the JWT', () => {
   const source = read('../app/SessionSyncProvider.js')
-  assert.match(source, /localStorage\.setItem\("token", data\.token\)/)
-  assert.match(source, /dispatchEvent\(new Event\("aheadterra:auth-changed"\)\)/)
+  assert.match(source, /storeBrowserAheadTerraJwt\(window, data\.token\)/)
 })
 
 test('logout paths notify the editors after clearing the session', () => {
   for (const file of ['../app/components/NavBar.js', '../app/profile/ProfileClient.jsx', '../app/PageClient.jsx']) {
-    assert.match(read(file), /localStorage\.clear\(\);[\s\S]*?dispatchEvent\(new Event\("aheadterra:auth-changed"\)\)/)
+    assert.match(read(file), /clearBrowserAheadTerraAuth\(window\)/)
   }
+})
+
+test('transient auth failures preserve the JWT and definitive failures invalidate it', () => {
+  for (const file of ['../app/PageClient.jsx', '../app/profile/ProfileClient.jsx']) {
+    const source = read(file)
+    assert.match(source, /isDefinitiveAuthFailure/)
+  }
+  assert.doesNotMatch(read('../app/PageClient.jsx'), /localStorage\.removeItem\("token"\)/)
 })
 
 test('generic and Print editors subscribe to auth changes with their existing role boundaries', () => {

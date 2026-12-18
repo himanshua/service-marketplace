@@ -9,7 +9,7 @@ import "./globals.css";
 import UniversalShareBar from "./components/UniversalShareBar";
 import { shareItems } from "./share/data";
 import FAQAccordion from "./components/FAQAccordion";
-import { clearBrowserAheadTerraJwt } from "../lib/cmsEndpoints";
+import { clearBrowserAheadTerraAuth, isDefinitiveAuthFailure, storeBrowserAheadTerraJwt } from "../lib/cmsEndpoints";
 import Testimonial from "./components/Testimonial";
 import { HomeRow } from "./components/HomeRow";
 import { FaWhatsapp, FaPaypal, FaPhoneAlt, FaSms } from "react-icons/fa";
@@ -288,22 +288,17 @@ export default function PageClient(props) {
     fetch(`${API}/api/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-    fetch(`${API}/api/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.user) setUser(data.user);
-        else {
-          localStorage.removeItem("token");
-          localStorage.removeItem("role");
-          localStorage.removeItem("user");
-          clearBrowserAheadTerraJwt(window);
-          window.dispatchEvent(new Event("aheadterra:auth-changed"));
+      .then(async (res) => ({ res, data: await res.json().catch(() => ({})) }))
+      .then(({ res, data }) => {
+        if (res.ok && data.user) {
+          setUser(data.user);
+          return;
         }
+        if (isDefinitiveAuthFailure(res.status)) clearBrowserAheadTerraAuth(window);
+        else console.warn("[AheadTerra Auth] session check unavailable; preserving token", { status: res.status });
       })
       .catch((err) => {
-        console.error("Auth check failed:", err);
+        console.warn("[AheadTerra Auth] session check failed; preserving token", err);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -322,7 +317,7 @@ export default function PageClient(props) {
         .then((res) => res.json())
         .then((data) => {
           if (data.token) {
-            localStorage.setItem("token", data.token);
+            storeBrowserAheadTerraJwt(window, data.token);
             window.location.href = "https://aheadterra.com/how-to-order";
           }
         });
@@ -1177,9 +1172,7 @@ Believe in yourself - success is within your reach!
         <button
           className="profile-btn"
           onClick={() => {
-            localStorage.clear();
-            clearBrowserAheadTerraJwt(window);
-            window.dispatchEvent(new Event("aheadterra:auth-changed"));
+            clearBrowserAheadTerraAuth(window);
             signOut({ callbackUrl: "/" });
           }}
         >

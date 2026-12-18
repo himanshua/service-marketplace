@@ -65,13 +65,18 @@ export const SOURCE_MODE_CONTRACTS = [
       ['primary', 'https://wa.me/919336254564'],
       ['secondary', '/pay/checkout'],
     ]],
+    ['realty-page-hero-foundation-v1', 'realty', 'real-estate', [
+      ['primary', 'https://wa.me/919336254564'],
+      ['secondary', '/pay/checkout'],
+    ]],
   ].map(([contractKey, siteKey, pageKey, links]) => ({
     contractKey,
     siteKey,
     pageKey,
     sectionKey: 'hero',
     sourceKind: 'named-hero',
-    enabled: contractKey === 'realty-home-hero-foundation-v1',
+    enabled: contractKey === 'realty-home-hero-foundation-v1'
+      || contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
     requiresMetadataReview: true,
     nodes: [

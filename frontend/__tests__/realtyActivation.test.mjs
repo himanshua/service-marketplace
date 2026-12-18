@@ -17,6 +17,11 @@ test('Realty activation is limited to the canonical named hero identity', () => 
   assert.equal(getSourceModeContract({ ...identity, siteKey: 'tax' }), null)
   assert.equal(getSourceModeContract({ ...identity, pageKey: 'real-estate' }), null)
   assert.equal(getSourceModeContract({ ...identity, sectionKey: 'page-visual-1' }), null)
+  assert.equal(getSourceModeContract({
+    ...identity,
+    pageKey: 'real-estate',
+    pathname: '/real-estate',
+  })?.contractKey, 'realty-page-hero-foundation-v1')
 })
 
 test('Realty contract exposes only approved hero leaves with locked actions', () => {

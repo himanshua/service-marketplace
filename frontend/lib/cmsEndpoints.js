@@ -31,10 +31,33 @@ export function persistBrowserAheadTerraJwt(browser = typeof window === 'undefin
   return jwt
 }
 
+export function storeBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window, token = '') {
+  if (!browser) return ''
+  const jwt = String(token || '').trim()
+  if (!jwt) return ''
+  browser.localStorage.setItem('token', jwt)
+  persistBrowserAheadTerraJwt(browser, jwt)
+  browser.dispatchEvent(new Event('aheadterra:auth-changed'))
+  return jwt
+}
+
 export function clearBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window) {
   if (!browser) return
   const attributes = sharedCookieAttributes(browser)
   if (attributes) browser.document.cookie = `${SHARED_AHEADTERRA_JWT_COOKIE}=;${attributes}; Max-Age=0`
+}
+
+export function clearBrowserAheadTerraAuth(browser = typeof window === 'undefined' ? null : window) {
+  if (!browser) return
+  browser.localStorage.removeItem('token')
+  browser.localStorage.removeItem('role')
+  browser.localStorage.removeItem('user')
+  clearBrowserAheadTerraJwt(browser)
+  browser.dispatchEvent(new Event('aheadterra:auth-changed'))
+}
+
+export function isDefinitiveAuthFailure(status) {
+  return [401, 403, 404].includes(Number(status))
 }
 
 export function getBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window) {

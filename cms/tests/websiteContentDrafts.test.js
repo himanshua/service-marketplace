@@ -372,8 +372,8 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(published.sourceOverlay.reviewAcknowledged, true)
     })
 
-    await t.test('Realty named hero supports private drafts, locked destinations and rollback', async () => {
-      const identity = { siteKey: 'realty', pageKey: 'realty-home', sectionKey: 'hero' }
+    await t.test('Realty /real-estate named hero supports private drafts, locked destinations and rollback', async () => {
+      const identity = { siteKey: 'realty', pageKey: 'real-estate', sectionKey: 'hero' }
       const expectedNodes = [
         { bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', values: { text: 'AheadTerra Real Estate Services', linkHref: '', imageSrc: '' } },
         { bindingKey: 'named-hero:subtitle', tag: 'p', kind: 'text', values: { text: 'Property website support.', linkHref: '', imageSrc: '' } },
@@ -398,7 +398,7 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
         })),
         sourceOverlay: {
           version: 1,
-          contractKey: 'realty-home-hero-foundation-v1',
+          contractKey: 'realty-page-hero-foundation-v1',
           scope: 'hero',
           metadataReviewAcknowledged: true,
           ast: expectedNodes.map((node) => ({
@@ -430,12 +430,12 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       const published = await publishWebsiteContentDraft(payload, admin, identity, reopenedDraft.revision)
       assert.equal(published.ctaHref, 'https://wa.me/919336254564')
       const version = await payload.db.collections['website-content-revisions'].findOne({
-        contentKey: 'realty:realty-home:hero',
+        contentKey: 'realty:real-estate:hero',
         snapshotKind: 'complete-v1',
         version: 1,
       }).lean()
       const restored = await rollbackWebsiteContentVersion(payload, admin, identity, version.version, published)
-      assert.equal(restored.sourceOverlay.contractKey, 'realty-home-hero-foundation-v1')
+      assert.equal(restored.sourceOverlay.contractKey, 'realty-page-hero-foundation-v1')
       await discardWebsiteContentDraft(payload, admin, identity, 1).then(
         () => assert.fail('Expected no remaining draft'),
         (error) => assert.equal(error.code, 'draft_not_found'),

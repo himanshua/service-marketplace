@@ -92,7 +92,7 @@ test('only the approved Realty named hero contract is authorized and enabled', (
     siteKey: 'realty',
     pageKey: 'real-estate',
     sectionKey: 'hero',
-  }), null)
+  })?.contractKey, 'realty-page-hero-foundation-v1')
 })
 
 test('named hero permissions lock CTA destinations and responsive CSS', () => {

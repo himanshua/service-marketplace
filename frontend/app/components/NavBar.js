@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { signOut, signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
-import { clearBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
+import { clearBrowserAheadTerraAuth, getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
 
 const ROOT_HOME_URL = "https://aheadterra.com/";
 const CROSS_SUBDOMAIN_PATH_PREFIXES = [
@@ -122,7 +122,7 @@ export default function NavBar() {
     let token = "";
     try {
       if (typeof localStorage !== "undefined") {
-        token = localStorage.getItem("token") || "";
+        token = getBrowserAheadTerraJwt(window);
       }
     } catch (_storageError) {
       token = "";
@@ -148,7 +148,7 @@ export default function NavBar() {
     if (typeof window === "undefined") return;
     const handler = () => {
       try {
-        const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : "";
+        const token = getBrowserAheadTerraJwt(window);
         if (!token) setUser(null);
       } catch (_storageError) {
         setUser(null);
@@ -156,7 +156,11 @@ export default function NavBar() {
     };
     try {
       window.addEventListener("storage", handler);
-      return () => window.removeEventListener("storage", handler);
+      window.addEventListener("aheadterra:auth-changed", handler);
+      return () => {
+        window.removeEventListener("storage", handler);
+        window.removeEventListener("aheadterra:auth-changed", handler);
+      };
     } catch (_listenerError) {
       return;
     }
@@ -385,9 +389,7 @@ export default function NavBar() {
                     setOpenDropdown(null);
                     try {
                       if (typeof localStorage !== "undefined") {
-                        localStorage.clear();
-                        clearBrowserAheadTerraJwt(window);
-                        window.dispatchEvent(new Event("aheadterra:auth-changed"));
+                        clearBrowserAheadTerraAuth(window);
                       }
                     } catch (_storageError) {}
                     try {
@@ -430,9 +432,7 @@ export default function NavBar() {
                   setOpenDropdown(null);
                   try {
                     if (typeof localStorage !== "undefined") {
-                      localStorage.clear();
-                      clearBrowserAheadTerraJwt(window);
-                      window.dispatchEvent(new Event("aheadterra:auth-changed"));
+                      clearBrowserAheadTerraAuth(window);
                     }
                   } catch (_storageError) {}
                   try {

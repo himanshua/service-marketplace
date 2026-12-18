@@ -114,6 +114,7 @@ export const SOURCE_MODE_CONTRACTS = [
         { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: 'https://wa.me/919336254564', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
         { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: '/pay/checkout', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
       ],
+      pathname: '/',
     },
     {
       contractKey: 'tax-home-hero-foundation-v1',
@@ -128,13 +129,31 @@ export const SOURCE_MODE_CONTRACTS = [
     },
   ].map((contract) => ({
     ...contract,
-    pathname: '/',
+    pathname: contract.pathname || '/',
     sectionKey: 'hero',
     sourceKind: 'named-hero',
-    enabled: contract.contractKey === 'realty-home-hero-foundation-v1',
+    enabled: contract.contractKey === 'realty-home-hero-foundation-v1'
+      || contract.contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
     requiresMetadataReview: true,
   })),
+  {
+    contractKey: 'realty-page-hero-foundation-v1',
+    siteKey: 'realty',
+    pageKey: 'real-estate',
+    pathname: '/real-estate',
+    sectionKey: 'hero',
+    sourceKind: 'named-hero',
+    enabled: true,
+    requiresReview: false,
+    requiresMetadataReview: true,
+    nodes: [
+      { bindingKey: 'named-hero:title', tag: 'h1', field: 'title', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="title"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align'] },
+      { bindingKey: 'named-hero:subtitle', tag: 'p', field: 'subtitle', kind: 'text', selectors: ['[data-cms-section="hero"] [data-cms-field="subtitle"]'], editableText: true, metadataSensitive: true, cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'line-height', 'text-align'] },
+      { bindingKey: 'named-hero:primary-link', tag: 'a', field: 'ctaLabel', hrefField: 'ctaHref', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-primary'], editableText: true, editableHref: false, lockedHref: 'https://wa.me/919336254564', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+      { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', selectors: ['[data-cms-section="hero"] .at-cta-secondary'], editableText: true, editableHref: false, lockedHref: '/pay/checkout', cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'] },
+    ],
+  },
 ]
 
 export function getSourceModeContract({ siteKey, pageKey, pathname, sectionKey } = {}) {

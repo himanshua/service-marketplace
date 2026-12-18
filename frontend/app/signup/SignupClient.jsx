@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { storeBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
 import Link from "next/link";
 import "./signup.css";
 
@@ -59,7 +60,7 @@ export default function SignupClient() {
         .then((res) => res.json())
         .then((data) => {
           if (data.token) {
-            localStorage.setItem("token", data.token);
+            storeBrowserAheadTerraJwt(window, data.token);
             window.location.href = "/";
           }
         });

@@ -78,6 +78,20 @@ test('only the approved Realty named hero contract is enabled in Wave 2', () => 
   }
 })
 
+test('Realty submenu owns a separate enabled named hero contract', () => {
+  const identity = {
+    siteKey: 'realty',
+    pageKey: 'real-estate',
+    pathname: '/real-estate',
+    sectionKey: 'hero',
+  }
+  const contract = getSourceModeContract(identity)
+  assert.equal(contract.contractKey, 'realty-page-hero-foundation-v1')
+  assert.equal(contract.sourceKind, 'named-hero')
+  assert.equal(contract.enabled, true)
+  assert.equal(getSourceModeContract({ ...identity, pathname: '/' }), null)
+})
+
 test('named hero stable binding keys are unique within each contract', () => {
   for (const contract of SOURCE_MODE_CONTRACTS.filter((entry) => entry.sourceKind === 'named-hero')) {
     const keys = contract.nodes.map((node) => node.bindingKey)

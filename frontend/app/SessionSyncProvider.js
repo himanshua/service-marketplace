@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { storeBrowserAheadTerraJwt } from "../lib/cmsEndpoints";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -32,9 +33,8 @@ export default function SessionSyncProvider({ children }) {
           .then((data) => {
             try {
               if (data.token && typeof localStorage !== "undefined") {
-                localStorage.setItem("token", data.token);
+                storeBrowserAheadTerraJwt(window, data.token);
                 if (typeof window !== "undefined") {
-                  window.dispatchEvent(new Event("aheadterra:auth-changed"));
                   window.location.reload();
                 }
               } else {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import "./profile.css";
 import "../globals.css";
-import { clearBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
+import { clearBrowserAheadTerraAuth, isDefinitiveAuthFailure } from "../../lib/cmsEndpoints";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -26,22 +26,24 @@ export default function ProfileClient() {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || "Unauthorized");
+        if (!res.ok) {
+          const error = new Error(data.message || "Unable to verify session");
+          error.status = res.status;
+          throw error;
+        }
         setUser(data.user);
       } catch (e) {
         setErr(e.message);
-        localStorage.clear();
-        clearBrowserAheadTerraJwt(window);
-        window.dispatchEvent(new Event("aheadterra:auth-changed"));
-        router.replace("/login");
+        if (isDefinitiveAuthFailure(e.status)) {
+          clearBrowserAheadTerraAuth(window);
+          router.replace("/login");
+        }
       }
     })();
   }, [router]);
 
   const logout = async () => {
-    localStorage.clear();
-    clearBrowserAheadTerraJwt(window);
-    window.dispatchEvent(new Event("aheadterra:auth-changed"));
+    clearBrowserAheadTerraAuth(window);
     try {
       await signOut({ redirect: false });
     } catch (error) {
