@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, capturePageInventory, inventoryClassification, inventoryExplanation, inventoryFieldSources, mergePrintingFaq, printingCoverageCardsReady, printingServicePointsReady, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, seedLegacyPageValues } from '../lib/pageVisualContent.js'
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, captureEditablePageValues, capturePageInventory, genericVisualReady, inventoryClassification, inventoryExplanation, inventoryFieldSources, mergePrintingFaq, printingCoverageCardsReady, printingServicePointsReady, safePrintingLinkHref, PRINTING_COVERAGE_CARDS, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, seedLegacyPageValues } from '../lib/pageVisualContent.js'
 import { getPageSectionDefinitions, printingServicesRowId } from '../lib/pageEditingRegistry.js'
 
 function node(text = '', attributes = {}) {
@@ -16,6 +16,35 @@ function node(text = '', attributes = {}) {
 function section(fields) {
   return { querySelector(selector) { return fields[selector.match(/data-cms-field="([^"]+)"/)?.[1]] || null } }
 }
+
+test('generic page snapshots preserve rendered text, links, and exact page structure', () => {
+  const main = { tagName: 'MAIN', childNodes: [], nodeName: 'MAIN' }
+  const heading = { tagName: 'H1', nodeName: 'H1', parentNode: main, childNodes: [], getClientRects: () => [{}], getAttribute: () => null, matches: () => false, closest: () => null }
+  const anchor = { tagName: 'A', nodeName: 'A', parentNode: main, childNodes: [], getClientRects: () => [{}], getAttribute: (name) => name === 'href' ? '/services' : null, setAttribute(name, value) { if (name === 'href') this.href = value }, matches(selector) { return selector === 'a,button' || selector === 'a' }, closest(selector) { return selector === 'a,button' || selector === 'a' ? anchor : null }, href: '/services' }
+  const headingText = { nodeType: 3, nodeValue: ' Existing heading ', parentNode: heading }
+  const linkText = { nodeType: 3, nodeValue: ' Services ', parentNode: anchor }
+  heading.childNodes = [headingText]
+  anchor.childNodes = [linkText]
+  main.childNodes = [heading, anchor]
+  const document = {
+    querySelector: () => main,
+    defaultView: { getComputedStyle: () => ({ visibility: 'visible', display: 'block' }) },
+  }
+  main.querySelectorAll = () => [heading, anchor]
+  const values = captureEditablePageValues(document, '/services')
+  const group = values['page-visual-1']
+  assert.equal(group.items.length, 2)
+  assert.equal(group.items[0].text, 'Existing heading')
+  assert.equal(group.items[1].linkHref, '/services')
+  const edited = { sectionKey: 'page-visual-1', items: group.items.map((item, index) => index ? { ...item, text: 'All services', linkHref: '/print' } : { ...item, text: 'Updated heading' }) }
+  assert.equal(genericVisualReady(edited.items, group.items), true)
+  assert.equal(applyGenericPageItems(document, edited, {}), true)
+  assert.equal(headingText.nodeValue, ' Updated heading ')
+  assert.equal(linkText.nodeValue, ' All services ')
+  assert.equal(anchor.href, '/print')
+  anchor.parentNode = null
+  assert.equal(applyGenericPageItems(document, edited, {}), false)
+})
 
 test('captures actual legacy hero and image values without overriding saved drafts', () => {
   const sections = {

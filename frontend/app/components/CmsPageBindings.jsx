@@ -2,11 +2,11 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
-import { printingServicesRowId, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
+import { getPageEditingCapability, isGenericVisualSection, printingServicesRowId, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { applyPrintStoreRepeatablePreview, applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
-import { applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
+import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -54,9 +54,7 @@ export default function CmsPageBindings() {
 
     let cancelled = false
     const identity = resolveEditingIdentity(window.location.hostname, pathname)
-    const excludedPrefixes = ['/admin', '/pay', '/login', '/signup', '/profile', '/chat', '/services/create', '/share']
-    const excludedExact = ['/image-preview']
-    if (excludedPrefixes.some((prefix) => identity.pathname.startsWith(prefix)) || excludedExact.includes(identity.pathname)) return
+    if (getPageEditingCapability(identity) === 'hidden') return
 
     const applyPreviewRecord = (record) => {
       if (!record || record.status !== 'draft') return
@@ -64,6 +62,10 @@ export default function CmsPageBindings() {
       if (String(record.pageKey || '') !== identity.pageKey) return
 
       const sectionKey = String(record.sectionKey || '')
+      if (isGenericVisualSection(sectionKey)) {
+        applyGenericPageItems(document, record, record._previewMediaLookup)
+        return
+      }
       if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
         applyPrintingPageLinks(document, record)
         return
@@ -184,6 +186,10 @@ export default function CmsPageBindings() {
       for (const record of docs) {
         const sectionKey = String(record.sectionKey || '')
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
+        if (isGenericVisualSection(sectionKey)) {
+          applyGenericPageItems(document, record)
+          continue
+        }
         if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
           applyPrintingPageLinks(document, record)
           continue

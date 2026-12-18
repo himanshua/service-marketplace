@@ -9,6 +9,43 @@ export const HOST_SITE_MAP = {
   'print.aheadterra.com': 'print',
 }
 
+export const GENERIC_VISUAL_SECTION = 'page-visual'
+
+const EDITOR_EXCLUDED_PREFIXES = [
+  '/admin',
+  '/api',
+  '/chat',
+  '/createpage',
+  '/customer-outreach',
+  '/login',
+  '/pay',
+  '/personalized-success-report',
+  '/profile',
+  '/services/create',
+  '/share',
+  '/signup',
+]
+
+const EDITOR_EXCLUDED_EXACT = [
+  '/image-preview',
+]
+
+export function getPageEditingCapability({ siteKey, pathname } = {}) {
+  const route = String(pathname || '/')
+  if (EDITOR_EXCLUDED_EXACT.includes(route) || EDITOR_EXCLUDED_PREFIXES.some((prefix) => route.startsWith(prefix))) {
+    return 'hidden'
+  }
+  if (/^\/services\/[^/]+\/edit(?:\/|$)/.test(route)) return 'hidden'
+  if (siteKey === 'print' && route.startsWith('/print/') && route !== '/print') {
+    return 'print-product'
+  }
+  return 'universal'
+}
+
+export function isGenericVisualSection(sectionKey = '') {
+  return new RegExp(`^${GENERIC_VISUAL_SECTION}-\\d+$`).test(String(sectionKey))
+}
+
 export const PRINTING_SERVICES_ROWS = [
   ['fast-quote-printing', 'Quick quote'],
   ['why-terra-print', 'Why Terra'],
@@ -68,6 +105,7 @@ export function getPageSectionDefinitions({ siteKey, pageKey, pathname }) {
         ['seo', 'SEO Metadata'],
       ]
     }
+
     return [
       ['hero', 'Hero'],
       ['featured-print', 'Featured Print'],
@@ -190,6 +228,13 @@ export function getPageSectionDefinitions({ siteKey, pageKey, pathname }) {
     ['seo', 'SEO Metadata'],
     ['navigation', 'Navigation'],
   ]
+}
+
+export function withGenericVisualSections(sections, pageValues = {}) {
+  const generic = Object.keys(pageValues)
+    .filter(isGenericVisualSection)
+    .map((sectionKey) => [sectionKey, `Page content ${Number(sectionKey.slice(GENERIC_VISUAL_SECTION.length + 1))}`])
+  return [...generic, ...sections.filter(([sectionKey]) => !isGenericVisualSection(sectionKey))]
 }
 
 export function emptyEditingRecord({ siteKey, pageKey, sectionKey }) {

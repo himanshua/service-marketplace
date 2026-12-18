@@ -1,11 +1,150 @@
 import { normalizePublicMediaUrl, resolveRepeatableItemImageUrl } from './repeatableItemImage.js'
-import { PRINTING_SERVICES_ROWS, printingServicesRowId } from './pageEditingRegistry.js'
+import { GENERIC_VISUAL_SECTION, PRINTING_SERVICES_ROWS, isGenericVisualSection, printingServicesRowId } from './pageEditingRegistry.js'
 
 export const PRINTING_COVERAGE_CARDS = 'ps-local-coverage-cards'
 export const PRINTING_SERVICE_POINTS = 'ps-service-points'
 export const PRINTING_PAGE_LINKS = 'ps-page-links'
 export const PRINTING_DETAIL_TEXT = 'ps-detail-text'
 export const PRINTING_SHOP_IMAGES = ['ps-shop-primary-image', 'ps-shop-reference-image']
+
+function stableHash(value) {
+  let hash = 2166136261
+  for (const character of String(value)) {
+    hash ^= character.charCodeAt(0)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0).toString(36)
+}
+
+function elementIsVisible(element, document) {
+  if (!element?.getClientRects?.().length) return false
+  const style = document.defaultView?.getComputedStyle?.(element)
+  return style?.visibility !== 'hidden' && style?.visibility !== 'collapse' && style?.display !== 'none'
+}
+
+function isSharedInterfaceControl(element) {
+  if (element.closest?.('[data-cms-text-source="dynamic"]')) return true
+  if (element.closest?.('[data-cms-inventory-control]')) return true
+  const details = element.closest?.('details')
+  const summary = details?.querySelector?.(':scope > summary')
+  return Boolean(details && summary?.textContent?.trim().startsWith('Share') && details.querySelectorAll?.('a,button').length)
+}
+
+function genericNodePath(node, main) {
+  const parts = []
+  let current = node?.nodeType === 3 ? node.parentNode : node
+  while (current && current !== main) {
+    const parent = current.parentNode
+    const index = parent ? Array.from(parent.childNodes).indexOf(current) : 0
+    parts.unshift(`${String(current.tagName || current.nodeName).toLowerCase()}:${index}`)
+    current = parent
+  }
+  return parts.join('/')
+}
+
+function genericVisibleTargets(document) {
+  const main = document.querySelector?.('main')
+  if (!main) return []
+  const candidates = Array.from(main.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,strong,span,summary,button,a,img'))
+    .filter((element) => elementIsVisible(element, document)
+      && !isSharedInterfaceControl(element))
+  const entries = []
+  const occurrences = new Map()
+
+  for (const element of candidates) {
+    if (element.matches?.('img')) {
+      const src = element.currentSrc || element.getAttribute('src') || ''
+      if (!src) continue
+      const base = `image:${element.tagName.toLowerCase()}:${genericNodePath(element, main)}`
+      const occurrence = occurrences.get(base) || 0
+      occurrences.set(base, occurrence + 1)
+      entries.push({
+        label: `page-visual:image:${stableHash(base)}:${occurrence}`,
+        kind: 'image',
+        target: element,
+        text: element.getAttribute('alt') || 'Page image',
+        linkHref: src,
+      })
+      continue
+    }
+
+    const textNodes = Array.from(element.childNodes || []).filter((node) => node.nodeType === 3 && node.nodeValue.trim())
+    for (const [textIndex, textNode] of textNodes.entries()) {
+      const control = element.closest?.('a,button') || (element.matches?.('a,button') ? element : null)
+      const href = control?.matches?.('a') ? control.getAttribute('href') || '' : ''
+      const text = textNode.nodeValue.trim()
+      const base = `${href ? 'link' : 'text'}:${element.tagName.toLowerCase()}:${textIndex}:${genericNodePath(element, main)}`
+      const occurrence = occurrences.get(base) || 0
+      occurrences.set(base, occurrence + 1)
+      entries.push({
+        label: `page-visual:${href ? 'link' : 'text'}:${stableHash(base)}:${occurrence}`,
+        kind: href ? 'link' : 'text',
+        target: textNode,
+        element,
+        text,
+        linkHref: href,
+      })
+    }
+  }
+  return entries
+}
+
+export function captureGenericPageValues(document) {
+  const targets = genericVisibleTargets(document)
+  const result = {}
+  for (let index = 0; index < targets.length; index += 100) {
+    const sectionKey = `${GENERIC_VISUAL_SECTION}-${Math.floor(index / 100) + 1}`
+    result[sectionKey] = {
+      items: targets.slice(index, index + 100).map((entry, sortOrder) => ({
+        label: entry.label,
+        text: entry.text,
+        linkHref: entry.linkHref,
+        image: null,
+        sortOrder: index + sortOrder,
+      })),
+    }
+  }
+  return result
+}
+
+export function genericVisualReady(items, legacyItems) {
+  if (!Array.isArray(items) || !Array.isArray(legacyItems) || !legacyItems.length || items.length !== legacyItems.length) return false
+  const ids = items.map((item) => item?.label)
+  const expected = legacyItems.map((item) => item?.label)
+  return ids.every((id) => typeof id === 'string' && id.startsWith('page-visual:'))
+    && new Set(ids).size === ids.length
+    && expected.every((id) => typeof id === 'string' && ids.includes(id))
+}
+
+export function applyGenericPageItems(document, record, mediaLookup = {}) {
+  if (!isGenericVisualSection(record?.sectionKey) || !genericVisualReady(record.items, captureGenericPageValues(document)[record.sectionKey]?.items)) return false
+  const targets = genericVisibleTargets(document)
+  const expected = captureGenericPageValues(document)[record.sectionKey]
+  const byLabel = new Map(targets.map((entry) => [entry.label, entry]))
+  for (const item of record.items) {
+    const target = byLabel.get(item.label)
+    if (!target || !expected.items.some((entry) => entry.label === item.label)) continue
+    if (target.kind === 'image') {
+      const mediaUrl = typeof item.image === 'object'
+        ? item.image?.url
+        : mediaLookup[String(item.image)]
+      const imageUrl = normalizePublicMediaUrl(mediaUrl)
+      if (imageUrl) {
+        target.target.setAttribute('src', imageUrl)
+        if (item.text?.trim()) target.target.setAttribute('alt', item.text.trim())
+      }
+      continue
+    }
+    if (item.text?.trim() && target.target?.nodeValue) {
+      const current = target.target.nodeValue
+      target.target.nodeValue = `${current.match(/^\s*/)?.[0] || ''}${item.text.trim()}${current.match(/\s*$/)?.[0] || ''}`
+    }
+    if (target.kind === 'link' && item.linkHref?.trim() && safePrintingLinkHref(item.linkHref)) {
+      target.element.closest?.('a')?.setAttribute('href', item.linkHref.trim())
+    }
+  }
+  return true
+}
 
 export function mergePrintingFaq(items, record) {
   const saved = record?.items
@@ -187,10 +326,28 @@ export function captureEditablePageValues(document, pathname) {
       result[PRINTING_PAGE_LINKS] = { items: links }
     }
   }
+  if (!editableFields[pathname]) {
+    Object.assign(result, captureGenericPageValues(document))
+  }
   return result
 }
 
 export function seedLegacyPageValues(record, published, draft, values) {
+  if (isGenericVisualSection(record.sectionKey) && values?.items) {
+    if (!published && !draft) return { ...record, items: values.items }
+    if (!genericVisualReady(record.items, values.items)) return record
+    return {
+      ...record,
+      items: record.items.map((item) => {
+        const legacy = values.items.find((entry) => entry.label === item.label)
+        return {
+          ...item,
+          text: item.text?.trim() ? item.text : legacy.text,
+          linkHref: item.linkHref?.trim() ? item.linkHref : legacy.linkHref,
+        }
+      }),
+    }
+  }
   if (record.sectionKey === PRINTING_PAGE_LINKS && values?.items) {
     if (!published && !draft) return { ...record, items: values.items }
     if (!printingServicePointsReady(record.items, values.items)) return record
@@ -327,6 +484,23 @@ export function applyPrintingServicesSection(document, record, mediaLookup = {})
 }
 
 export function inventoryFieldSources(entry, pathname, workflow, media) {
+  if (isGenericVisualSection(entry.sectionKey) && entry.genericId) {
+    const published = workflow[entry.sectionKey]?.published
+    const legacy = { label: entry.genericId, text: entry.text, linkHref: entry.href || entry.src || '' }
+    if (!published) return 'Legacy hardcoded'
+    if (!genericVisualReady(published.items, entry.expectedItems)) return 'Unresolved'
+    const saved = published.items.find((item) => item.label === entry.genericId)
+    if (!saved) return 'Unresolved'
+    if (entry.kind === 'image') {
+      const imageUrl = saved.image ? resolveRepeatableItemImageUrl({ image: saved.image }, media) : ''
+      return imageUrl
+        ? (normalizePublicMediaUrl(imageUrl) === normalizePublicMediaUrl(entry.src) ? 'Payload-managed' : 'Unresolved')
+        : 'Legacy hardcoded'
+    }
+    const textMatches = String(saved.text || '').trim() === String(legacy.text || '').trim()
+    const linkMatches = entry.kind !== 'link' || (saved.linkHref || '').trim() === (legacy.linkHref || '').trim()
+    return textMatches && linkMatches ? 'Payload-managed' : 'Unresolved'
+  }
   if (entry.control === 'row-share') return 'Shared interface: legacy labels and generated share links'
   if (entry.control === 'workflow-step-number') return 'Dynamically generated from workflow order'
   if (entry.mixedParts) {
@@ -398,6 +572,10 @@ export function inventoryFieldSources(entry, pathname, workflow, media) {
 }
 
 export function inventoryExplanation(entry, pathname, workflow, media) {
+  if (isGenericVisualSection(entry.sectionKey)) {
+    const source = inventoryFieldSources(entry, pathname, workflow, media)
+    return source.includes('Unresolved') ? 'Unresolved: the rendered page value does not safely match the saved CMS snapshot.' : ''
+  }
   if (pathname !== '/printing-services') return ''
   if (entry.control === 'workflow-step-number') {
     return 'Intentionally excluded: the step number is generated from its position and must remain synchronized with the workflow order.'
@@ -423,6 +601,9 @@ export function inventoryExplanation(entry, pathname, workflow, media) {
 }
 
 export function inventoryClassification(entry, pathname, workflow, media) {
+  if (isGenericVisualSection(entry.sectionKey)) {
+    return inventoryExplanation(entry, pathname, workflow, media).startsWith('Unresolved:') ? 'Unresolved' : 'Editable and mapped'
+  }
   if (pathname !== '/printing-services') return ''
   const explanation = inventoryExplanation(entry, pathname, workflow, media)
   if (explanation.startsWith('Intentionally excluded:')) return 'Intentionally excluded'
@@ -431,7 +612,27 @@ export function inventoryClassification(entry, pathname, workflow, media) {
 }
 
 export function capturePageInventory(document, pathname) {
-  if (!editableFields[pathname]) return []
+  if (!editableFields[pathname]) {
+    const values = captureGenericPageValues(document)
+    const targets = genericVisibleTargets(document)
+    let offset = 0
+    const entries = Object.entries(values).flatMap(([sectionKey, group]) => {
+      const groupTargets = targets.slice(offset, offset + group.items.length)
+      offset += group.items.length
+      return groupTargets.map((target) => ({
+        sectionKey,
+        field: target.kind === 'image' ? 'image' : target.kind === 'link' ? 'page-link' : 'text',
+        genericId: target.label,
+        expectedItems: group.items,
+        kind: target.kind,
+        text: target.text,
+        href: target.linkHref,
+        src: target.kind === 'image' ? target.linkHref : '',
+        rawSrc: target.kind === 'image' ? target.linkHref : '',
+      }))
+    })
+    return entries
+  }
   const main = document.querySelector('main')
   if (!main) return []
   const expectedPoints = pathname === '/printing-services'
