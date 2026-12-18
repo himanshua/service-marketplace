@@ -60,3 +60,37 @@ test('source overlay rejects added or removed nodes and invalid media IDs', () =
   media.ast[2].mediaId = 'https://evil.example/image.png'
   assert.throws(() => canonicalizeSourceOverlay(media, expected), /PublicMedia relationship ID/i)
 })
+
+test('nested source hierarchy and read-only container state are authoritative', () => {
+  const contract = {
+    contractKey: 'realty-page-hero-foundation-v1',
+    nested: true,
+    nodes: [
+      { bindingKey: 'actions', tag: 'div', parentKey: '', readOnly: true, editableText: false, cssAllow: ['display', 'gap'] },
+      { bindingKey: 'cta', tag: 'a', parentKey: 'actions', readOnly: false, editableHref: false, lockedHref: '/pay/checkout', cssAllow: ['color'] },
+    ],
+  }
+  const expected = [
+    { bindingKey: 'actions', tag: 'div', values: { text: 'Open', linkHref: '', imageSrc: '' }, css: { display: 'flex', gap: '8px' } },
+    { bindingKey: 'cta', tag: 'a', values: { text: 'Open', linkHref: '/pay/checkout', imageSrc: '' }, css: {} },
+  ]
+  const overlay = {
+    version: 1,
+    contractKey: contract.contractKey,
+    scope: 'hero',
+    ast: [
+      { bindingKey: 'actions', tag: 'div', parentKey: '', readOnly: true, locked: '', text: 'Open', href: '', mediaId: '', alt: '', css: { display: 'flex', gap: '8px' } },
+      { bindingKey: 'cta', tag: 'a', parentKey: 'actions', readOnly: false, locked: 'href', text: 'Open', href: '/pay/checkout', mediaId: '', alt: '', css: {} },
+    ],
+  }
+  assert.equal(canonicalizeSourceOverlay(overlay, expected, contract).ast.length, 2)
+  const moved = structuredClone(overlay)
+  moved.ast[1].parentKey = ''
+  assert.throws(() => canonicalizeSourceOverlay(moved, expected, contract), /parent-child structure/)
+  const changedCss = structuredClone(overlay)
+  changedCss.ast[0].css.gap = '12px'
+  assert.throws(() => canonicalizeSourceOverlay(changedCss, expected, contract), /Read-only element CSS/)
+  const unlocked = structuredClone(overlay)
+  unlocked.ast[0].readOnly = false
+  assert.throws(() => canonicalizeSourceOverlay(unlocked, expected, contract), /read-only state/)
+})

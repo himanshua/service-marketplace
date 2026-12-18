@@ -159,6 +159,7 @@ export function captureNamedHeroPageValues(document, contract) {
       : textTarget.textContent?.trim() || ''
     const href = node.kind === 'link' ? element.getAttribute?.('href') || '' : ''
     const imageSrc = node.kind === 'image' ? element.currentSrc || element.getAttribute?.('src') || '' : ''
+    const fullCss = capturedVisualCss(element)
     return [{
       label: node.bindingKey,
       bindingKey: node.bindingKey,
@@ -171,7 +172,9 @@ export function captureNamedHeroPageValues(document, contract) {
       linkHref: href,
       imageSrc,
       tagName: node.tag,
-      css: capturedVisualCss(element),
+      css: node.cssAllow
+        ? Object.fromEntries(Object.entries(fullCss).filter(([property]) => node.cssAllow.includes(property)))
+        : fullCss,
       shapeFingerprint: `named-hero:${node.bindingKey}`,
       sortOrder: index,
     }]
@@ -276,6 +279,11 @@ export function applySourceOverlay(document, record, mediaLookup = {}, contract 
   const byKey = new Map(targets.map((target) => [target.bindingKey || target.explicitKey || target.label, target]))
   let applied = 0
   for (const node of record.sourceOverlay.ast || []) {
+    const permissions = contract?.nodes?.find((entry) => entry.bindingKey === node.bindingKey)
+    if (permissions?.readOnly) {
+      applied += 1
+      continue
+    }
     const target = byKey.get(node.bindingKey)
     if (!target || target.kind !== (node.tag === 'img' ? 'image' : node.tag === 'a' ? 'link' : 'text')) continue
     if (node.tag === 'img') {
@@ -290,7 +298,6 @@ export function applySourceOverlay(document, record, mediaLookup = {}, contract 
       }
       const current = target.target?.nodeValue
       if (current) target.target.nodeValue = `${current.match(/^\s*/)?.[0] || ''}${node.text}${current.match(/\s*$/)?.[0] || ''}`
-      const permissions = contract?.nodes?.find((entry) => entry.bindingKey === node.bindingKey)
       if (node.tag === 'a' && permissions?.editableHref !== false && safePrintingLinkHref(node.href)) {
         target.element?.closest?.('a')?.setAttribute('href', node.href)
       }

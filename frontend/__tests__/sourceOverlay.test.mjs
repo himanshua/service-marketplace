@@ -150,3 +150,50 @@ test('frontend validation rejects locked named hero CTA and CSS mutations', () =
   changed.ast[0] = { ...expected.ast[0], css: { width: '100%' } }
   assert.match(validateSourceOverlayAgainstVisual(changed, expected, contract).join(' '), /CSS property "width" is locked/i)
 })
+
+test('nested source serializes and reparses parent-child HTML hierarchy', () => {
+  const nested = {
+    version: 1,
+    contractKey: 'realty-page-hero-foundation-v1',
+    scope: 'hero',
+    ast: [
+      { bindingKey: 'named-hero:kicker', readOnly: true, tag: 'p', text: 'AheadTerra Landing', href: '', mediaId: '', alt: '', css: {} },
+      { bindingKey: 'named-hero:actions', readOnly: true, tag: 'div', text: '', href: '', mediaId: '', alt: '', css: {} },
+      { bindingKey: 'named-hero:primary-link', parentKey: 'named-hero:actions', locked: 'href', tag: 'a', text: 'Start Now', href: 'https://wa.me/919336254564', mediaId: '', alt: '', css: {} },
+      { bindingKey: 'named-hero:secondary-link', parentKey: 'named-hero:actions', locked: 'href', tag: 'a', text: 'Explore More', href: '/pay/checkout', mediaId: '', alt: '', css: {} },
+    ],
+  }
+  const source = serializeSourceOverlay(nested)
+  assert.match(source, /<div data-cms-key="named-hero:actions"[^>]*>\n\s+<a data-cms-key="named-hero:primary-link"/)
+  assert.match(source, /data-cms-readonly="true"/)
+  assert.match(source, /data-cms-locked="href"/)
+  const parsed = parseSourceOverlay(source, 'hero', 'realty-page-hero-foundation-v1')
+  assert.deepEqual(parsed.errors, [])
+  assert.deepEqual(parsed.overlay.ast, nested.ast)
+})
+
+test('nested source rejects moved bindings and read-only state changes', () => {
+  const base = {
+    scope: 'hero',
+    ast: [
+      { bindingKey: 'actions', tag: 'div', parentKey: '', readOnly: true, text: '', css: {} },
+      { bindingKey: 'cta', tag: 'a', parentKey: 'actions', readOnly: false, text: 'Open', href: '/locked', locked: 'href', css: {} },
+    ],
+  }
+  const moved = structuredClone(base)
+  moved.ast[1].parentKey = ''
+  assert.match(validateSourceOverlayAgainstVisual(moved, base, {
+    nodes: [
+      { bindingKey: 'actions', parentKey: '', readOnly: true },
+      { bindingKey: 'cta', parentKey: 'actions', readOnly: false, editableHref: false, lockedHref: '/locked' },
+    ],
+  }).join(' '), /parent relationship/i)
+  const unlocked = structuredClone(base)
+  unlocked.ast[0].readOnly = false
+  assert.match(validateSourceOverlayAgainstVisual(unlocked, base, {
+    nodes: [
+      { bindingKey: 'actions', parentKey: '', readOnly: true },
+      { bindingKey: 'cta', parentKey: 'actions', readOnly: false },
+    ],
+  }).join(' '), /read-only state/i)
+})

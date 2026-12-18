@@ -24,16 +24,18 @@ test('Realty activation is limited to the canonical named hero identity', () => 
   })?.contractKey, 'realty-page-hero-foundation-v1')
 })
 
-test('Realty contract exposes only approved hero leaves with locked actions', () => {
+test('Realty /real-estate contract exposes the supported nested hero structure with locked actions', () => {
   const contract = getSourceModeContractDefinition({
     siteKey: 'realty',
-    pageKey: 'realty-home',
-    pathname: '/',
+    pageKey: 'real-estate',
+    pathname: '/real-estate',
     sectionKey: 'hero',
   })
   assert.deepEqual(contract.nodes.map((node) => node.bindingKey), [
+    'named-hero:kicker',
     'named-hero:title',
     'named-hero:subtitle',
+    'named-hero:actions',
     'named-hero:primary-link',
     'named-hero:secondary-link',
   ])
@@ -43,6 +45,8 @@ test('Realty contract exposes only approved hero leaves with locked actions', ()
   ])
   assert.equal(contract.nodes.every((node) => node.kind !== 'image'), true)
   assert.equal(contract.nodes.filter((node) => node.kind === 'link').every((node) => node.editableHref === false), true)
+  assert.equal(contract.nodes.find((node) => node.bindingKey === 'named-hero:primary-link').parentKey, 'named-hero:actions')
+  assert.equal(contract.nodes.find((node) => node.bindingKey === 'named-hero:kicker').readOnly, true)
 })
 
 test('Realty metadata, canonical and payment JSON-LD remain source-authored', () => {

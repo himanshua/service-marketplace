@@ -75,11 +75,21 @@ export const SOURCE_MODE_CONTRACTS = [
     pageKey,
     sectionKey: 'hero',
     sourceKind: 'named-hero',
+    nested: contractKey === 'realty-page-hero-foundation-v1',
     enabled: contractKey === 'realty-home-hero-foundation-v1'
       || contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
     requiresMetadataReview: true,
     nodes: [
+      ...(pageKey === 'real-estate' ? [{
+        bindingKey: 'named-hero:kicker',
+        tag: 'p',
+        kind: 'text',
+        editableText: false,
+        readOnly: true,
+        cssAllow: ['color', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'line-height', 'text-align', 'text-transform'],
+        parentKey: '',
+      }] : []),
       {
         bindingKey: 'named-hero:title',
         tag: 'h1',
@@ -107,6 +117,15 @@ export const SOURCE_MODE_CONTRACTS = [
         editableText: false,
         cssAllow: [],
       }] : []),
+      ...(pageKey === 'real-estate' ? [{
+        bindingKey: 'named-hero:actions',
+        tag: 'div',
+        kind: 'text',
+        editableText: false,
+        readOnly: true,
+        cssAllow: ['display', 'gap', 'text-align'],
+        parentKey: '',
+      }] : []),
       ...links.map(([name, lockedHref]) => ({
         bindingKey: `named-hero:${name}-link`,
         tag: 'a',
@@ -116,6 +135,7 @@ export const SOURCE_MODE_CONTRACTS = [
         editableHref: false,
         lockedHref,
         cssAllow: ['color', 'background-color', 'font-size', 'font-weight', 'text-decoration'],
+        ...(pageKey === 'real-estate' ? { parentKey: 'named-hero:actions' } : {}),
       })),
     ],
   })),

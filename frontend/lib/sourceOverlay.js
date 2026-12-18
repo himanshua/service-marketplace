@@ -147,6 +147,9 @@ export function sourceOverlayFromVisualRecord(record, pageValues, contract = nul
       return {
         bindingKey: String(item.label || ''),
         tag,
+        parentKey: String(sourceNode?.parentKey || ''),
+        readOnly: Boolean(sourceNode?.readOnly),
+        locked: sourceNode?.mediaMode === 'local-readonly' ? 'image' : sourceNode?.editableHref === false ? 'href' : '',
         text: String(item.text || ''),
         href: tag === 'a' ? String(item.linkHref || '') : '',
         mediaId: tag === 'img' ? String(typeof item.image === 'object' ? item.image?.id || '' : item.image || '') : '',
@@ -191,17 +194,39 @@ export function serializeSourceOverlay(overlay) {
   if (Object.hasOwn(overlay || {}, 'metadataReviewAcknowledged')) {
     rootAttrs.push(`data-cms-metadata-reviewed="${overlay.metadataReviewAcknowledged ? 'true' : 'false'}"`)
   }
+  const nodes = overlay?.ast || []
+  const byParent = new Map()
+  for (const node of nodes) {
+    const parentKey = String(node.parentKey || '')
+    const siblings = byParent.get(parentKey) || []
+    siblings.push(node)
+    byParent.set(parentKey, siblings)
+  }
   const lines = [`<section ${rootAttrs.join(' ')}>`]
-  for (const node of overlay?.ast || []) {
+  const serializeNode = (node, depth) => {
+    const indent = '  '.repeat(depth)
     const attrs = [`data-cms-key="${escapeHtml(node.bindingKey)}"`]
+    if (node.readOnly) attrs.push('data-cms-readonly="true"')
+    if (node.locked) attrs.push(`data-cms-locked="${escapeHtml(node.locked)}"`)
     if (node.href) attrs.push(`href="${escapeHtml(node.href)}"`)
     if (node.mediaId) attrs.push(`data-media-id="${escapeHtml(node.mediaId)}"`)
     if (node.alt) attrs.push(`alt="${escapeHtml(node.alt)}"`)
     const css = serializeCss(node.css)
     if (css) attrs.push(`style="${escapeHtml(css)}"`)
-    if (node.tag === 'img') lines.push(`  <img ${attrs.join(' ')} />`)
-    else lines.push(`  <${node.tag} ${attrs.join(' ')}>${escapeHtml(node.text)}</${node.tag}>`)
+    const children = byParent.get(node.bindingKey) || []
+    if (node.tag === 'img') {
+      lines.push(`${indent}<img ${attrs.join(' ')} />`)
+    } else if (children.length) {
+      lines.push(`${indent}<${node.tag} ${attrs.join(' ')}>`)
+      for (const child of children) serializeNode(child, depth + 1)
+      lines.push(`${indent}</${node.tag}>`)
+    } else if (node.tag === 'br') {
+      lines.push(`${indent}<br ${attrs.join(' ')} />`)
+    } else {
+      lines.push(`${indent}<${node.tag} ${attrs.join(' ')}>${escapeHtml(node.text)}</${node.tag}>`)
+    }
   }
+  for (const node of byParent.get('') || []) serializeNode(node, 1)
   lines.push('</section>')
   return lines.join('\n')
 }
@@ -224,13 +249,11 @@ function parseAttributes(source) {
 }
 
 export function parseSourceOverlay(source, expectedScope = 'page-visual-1', expectedContractKey = '') {
-  const lines = String(source || '').replace(/\r/g, '').split('\n')
-  const cleaned = lines.map((line) => line.trim()).filter(Boolean)
-  const root = cleaned.shift() || ''
+  const tokens = String(source || '').match(/<[^>]+>|[^<]+/g) || []
+  if (!tokens.length) return { overlay: null, errors: ['Source is empty.'] }
+  const root = tokens.shift().trim()
   const rootMatch = root.match(/^<section\s+(.*)>$/)
-  if (!rootMatch || cleaned.pop() !== '</section>') {
-    return { overlay: null, errors: ['Source must be wrapped in one section element.'] }
-  }
+  if (!rootMatch) return { overlay: null, errors: ['Source must be wrapped in one section element.'] }
   const rootAttributes = parseAttributes(rootMatch[1])
   const contractKey = rootAttributes.attrs['data-cms-contract'] || ''
   if (rootAttributes.errors.length || rootAttributes.attrs['data-cms-scope'] !== expectedScope
@@ -248,23 +271,50 @@ export function parseSourceOverlay(source, expectedScope = 'page-visual-1', expe
   }
   const ast = []
   const errors = []
-  for (const line of cleaned) {
-    const image = line.match(/^<img\s+(.+?)\s*\/>$/)
-    const paired = line.match(/^<([a-z0-9]+)\s+(.+?)>(.*?)<\/\1>$/)
-    const match = image || paired
-    if (!match) {
-      errors.push(`Only one allowlisted element is permitted per line: "${line}"`)
+  const stack = []
+  let closedRoot = false
+  for (const rawToken of tokens) {
+    const token = rawToken.trim()
+    if (!token) continue
+    if (token === '</section>') {
+      if (stack.length) errors.push('Source structure contains an unclosed element.')
+      closedRoot = true
       continue
     }
-    const tag = image ? 'img' : paired[1].toLowerCase()
-    const attrsSource = image ? image[1] : paired[2]
+    if (closedRoot) {
+      errors.push('Source contains content after the section wrapper.')
+      continue
+    }
+    if (!token.startsWith('<')) {
+      if (!stack.length) {
+        errors.push('Text must remain inside an allowlisted source element.')
+      } else {
+        stack[stack.length - 1].node.text += decodeHtml(token)
+      }
+      continue
+    }
+    const close = token.match(/^<\/([a-z0-9]+)>$/i)
+    if (close) {
+      const current = stack.pop()
+      if (!current || current.node.tag !== close[1].toLowerCase()) {
+        errors.push(`Closing element "${close[1]}" does not match the open source structure.`)
+      }
+      continue
+    }
+    const opening = token.match(/^<([a-z0-9]+)\s+([^>]*)>$/i)
+    if (!opening) {
+      errors.push(`Unsupported source token "${token}".`)
+      continue
+    }
+    const tag = opening[1].toLowerCase()
     if (!SOURCE_TAGS.has(tag)) {
       errors.push(`Element "${tag}" is not allowed.`)
       continue
     }
-    const parsed = parseAttributes(attrsSource)
+    const selfClosing = /\s*\/>$/.test(token)
+    const parsed = parseAttributes(String(opening[2] || '').replace(/\s*\/$/, ''))
     errors.push(...parsed.errors)
-    const allowedAttrs = new Set(['data-cms-key', 'href', 'data-media-id', 'alt', 'style'])
+    const allowedAttrs = new Set(['data-cms-key', 'data-cms-readonly', 'data-cms-locked', 'href', 'data-media-id', 'alt', 'style'])
     const unknown = Object.keys(parsed.attrs).find((name) => !allowedAttrs.has(name))
     if (unknown) {
       errors.push(`Attribute "${unknown}" is not allowed.`)
@@ -276,16 +326,24 @@ export function parseSourceOverlay(source, expectedScope = 'page-visual-1', expe
     }
     const css = parseCssString(parsed.attrs.style || '')
     errors.push(...css.errors)
-    ast.push({
+    const node = {
       bindingKey: parsed.attrs['data-cms-key'],
       tag,
-      text: image ? '' : decodeHtml(paired[3]),
+      ...(stack.length ? { parentKey: stack[stack.length - 1].node.bindingKey } : {}),
+      ...(Object.hasOwn(parsed.attrs, 'data-cms-readonly')
+        ? { readOnly: parsed.attrs['data-cms-readonly'] === 'true' }
+        : {}),
+      ...(parsed.attrs['data-cms-locked'] ? { locked: parsed.attrs['data-cms-locked'] } : {}),
+      text: '',
       href: tag === 'a' ? decodedAttribute(parsed.attrs.href) : '',
       mediaId: tag === 'img' ? decodedAttribute(parsed.attrs['data-media-id']) : '',
       alt: tag === 'img' ? decodedAttribute(parsed.attrs.alt) : '',
       css: css.declarations,
-    })
+    }
+    ast.push(node)
+    if (tag !== 'img' && tag !== 'br' && !selfClosing) stack.push({ node })
   }
+  if (!closedRoot) errors.push('Source section wrapper is not closed.')
   const keys = new Set()
   for (const node of ast) {
     if (keys.has(node.bindingKey)) errors.push(`Duplicate data-cms-key "${node.bindingKey}".`)
@@ -326,6 +384,12 @@ export function validateSourceOverlayAgainstVisual(overlay, visualOverlay, contr
     }
     if (original.tag !== node.tag) errors.push(`The element type for "${node.bindingKey}" cannot change.`)
     const permission = permissions.get(node.bindingKey)
+    if (String(permission?.parentKey || '') !== String(node.parentKey || '')) {
+      errors.push(`The parent relationship for "${node.bindingKey}" is locked.`)
+    }
+    if (Boolean(permission?.readOnly) !== Boolean(node.readOnly)) {
+      errors.push(`The read-only state for "${node.bindingKey}" is locked.`)
+    }
     if (permission?.editableHref === false
       && node.href !== String(permission.lockedHref || original.href || '')) {
       errors.push(`The destination for "${node.bindingKey}" is locked.`)
@@ -335,6 +399,10 @@ export function validateSourceOverlayAgainstVisual(overlay, visualOverlay, contr
     }
     if (permission?.editableText === false && node.text !== original.text) {
       errors.push(`The text for "${node.bindingKey}" is locked.`)
+    }
+    if (permission?.readOnly
+      && JSON.stringify(Object.entries(node.css || {}).sort()) !== JSON.stringify(Object.entries(original.css || {}).sort())) {
+      errors.push(`The CSS for "${node.bindingKey}" is read-only.`)
     }
     if (permission?.cssAllow) {
       for (const property of Object.keys(node.css || {})) {
@@ -370,10 +438,14 @@ const css=new Set(["background-color","border-color","border-radius","border-sty
 const root=document.getElementById("source-preview-root");root.dataset.previewNonce=payload.nonce||"";
 const wrapper=document.createElement("section");
 wrapper.dataset.cmsScope=payload.overlay?.scope||"page-visual-1";
+const rendered=new Map();
+const byParent=new Map();
 for(const node of payload.overlay?.ast||[]){
  if(!allowed.has(node.tag))continue;
  const element=document.createElement(node.tag);
  element.dataset.sourceBinding=node.bindingKey||"";
+ if(node.readOnly)element.dataset.cmsReadonly="true";
+ if(node.locked)element.dataset.cmsLocked=node.locked;
  for(const [property,value] of Object.entries(node.css||{})){
   if(css.has(property))element.style.setProperty(property,String(value));
  }
@@ -388,7 +460,18 @@ for(const node of payload.overlay?.ast||[]){
  } else {
   element.textContent=String(node.text||"");
  }
- wrapper.append(element);
+ rendered.set(node.bindingKey,element);
+ const parentKey=String(node.parentKey||"");
+ const siblings=byParent.get(parentKey)||[];
+ siblings.push(node);byParent.set(parentKey,siblings);
+}
+for(const node of payload.overlay?.ast||[]){
+ const parent=node.parentKey?rendered.get(node.parentKey):wrapper;
+ const element=rendered.get(node.bindingKey);
+ if(parent&&element){
+  if(node.parentKey&&rendered.get(node.parentKey)?.children.length===0)rendered.get(node.parentKey).textContent="";
+  parent.append(element);
+ }
 }
 root.append(wrapper);
 })();

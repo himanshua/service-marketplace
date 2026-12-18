@@ -375,8 +375,10 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
     await t.test('Realty /real-estate named hero supports private drafts, locked destinations and rollback', async () => {
       const identity = { siteKey: 'realty', pageKey: 'real-estate', sectionKey: 'hero' }
       const expectedNodes = [
+        { bindingKey: 'named-hero:kicker', tag: 'p', kind: 'text', values: { text: 'AheadTerra Landing', linkHref: '', imageSrc: '' }, css: { display: 'block' } },
         { bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', values: { text: 'AheadTerra Real Estate Services', linkHref: '', imageSrc: '' } },
         { bindingKey: 'named-hero:subtitle', tag: 'p', kind: 'text', values: { text: 'Property website support.', linkHref: '', imageSrc: '' } },
+        { bindingKey: 'named-hero:actions', tag: 'div', kind: 'text', values: { text: 'Start NowExplore More', linkHref: '', imageSrc: '' }, css: { display: 'flex', gap: '8px' } },
         { bindingKey: 'named-hero:primary-link', tag: 'a', kind: 'link', values: { text: 'Start Now', linkHref: 'https://wa.me/919336254564', imageSrc: '' } },
         { bindingKey: 'named-hero:secondary-link', tag: 'a', kind: 'link', values: { text: 'Explore More', linkHref: '/pay/checkout', imageSrc: '' } },
       ]
@@ -404,11 +406,14 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
           ast: expectedNodes.map((node) => ({
             bindingKey: node.bindingKey,
             tag: node.tag,
+            parentKey: node.bindingKey === 'named-hero:primary-link' || node.bindingKey === 'named-hero:secondary-link' ? 'named-hero:actions' : '',
+            readOnly: ['named-hero:kicker', 'named-hero:actions'].includes(node.bindingKey),
+            locked: node.tag === 'a' ? 'href' : '',
             text: node.bindingKey === 'named-hero:title' ? 'Real Estate Website Services' : node.values.text,
             href: node.values.linkHref,
             mediaId: '',
             alt: '',
-            css: {},
+            css: node.css || {},
           })),
         },
       }

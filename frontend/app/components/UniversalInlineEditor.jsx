@@ -21,7 +21,7 @@ function clone(value) { return JSON.parse(JSON.stringify(value)) }
 function highlightedSource(source) {
   return String(source || '').split(/(<[^>]+>)/g).map((part, index) => (
     part.startsWith('<')
-      ? <span className="universal-cms-code-tag" key={index}>{part}</span>
+      ? <span className={`universal-cms-code-tag ${part.includes('data-cms-readonly="true"') ? "universal-cms-code-readonly" : ""}`} key={index}>{part}</span>
       : <span key={index}>{part}</span>
   ))
 }
@@ -825,6 +825,7 @@ export default function UniversalInlineEditor() {
                     </label>
                   ) : null}
                   <p className="universal-cms-source-help">Allowed elements: div, section, article, p, span, headings, strong, em, lists, br, a and img. Images require existing PublicMedia IDs.</p>
+                  {sourceContract?.nested ? <p className="universal-cms-source-help universal-cms-source-legend"><span>Editable</span><span>Read-only: structure, images, or locked destinations</span></p> : null}
                 </div>
               ) : null}
               {pageInventory.length ? (
@@ -1214,6 +1215,10 @@ export default function UniversalInlineEditor() {
         .universal-cms-code-editor pre{color:#e2e8f0;background:#0f172a;pointer-events:none}
         .universal-cms-code-editor textarea{resize:none;color:transparent;background:transparent;caret-color:#fff;outline:none;-webkit-text-fill-color:transparent}
         .universal-cms-code-tag{color:#7dd3fc}
+        .universal-cms-code-readonly{color:#fbbf24}
+        .universal-cms-source-legend{display:flex;gap:16px}
+        .universal-cms-source-legend span:first-child{color:#7dd3fc}
+        .universal-cms-source-legend span:last-child{color:#fbbf24}
         .universal-cms-body.source-mode>:not(.source-panel){display:none!important}
         .universal-cms-body.source-mode>.universal-cms-revisions{display:flex!important}
         .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}

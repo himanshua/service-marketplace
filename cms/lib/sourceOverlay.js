@@ -97,8 +97,14 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
     const permissions = contractNodes.get(node.bindingKey) || {}
     const expectedNode = { ...visualNode, ...permissions }
     if (!ALLOWED_TAGS.has(node.tag) || node.tag !== expectedNode.tag) fail('invalid_source', 'Source element type changed.')
+    if (String(node.parentKey || '') !== String(expectedNode.parentKey || '')) {
+      fail('invalid_source', 'Source parent-child structure changed.')
+    }
+    if (Boolean(node.readOnly) !== Boolean(expectedNode.readOnly)) {
+      fail('invalid_source', 'Source read-only state changed.')
+    }
     if (node.text != null && (typeof node.text !== 'string' || node.text.length > 10000)) fail('invalid_source', 'Source text is invalid.')
-    if (expectedNode.editableText === false && node.tag !== 'img'
+    if ((expectedNode.editableText === false || expectedNode.readOnly === true) && node.tag !== 'img'
       && String(node.text || '') !== String(expectedNode.values?.text || '')) {
       fail('invalid_source', 'Source text is locked for this binding.')
     }
@@ -122,19 +128,52 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
     } else if (node.mediaId || node.alt) {
       fail('invalid_source', 'Only image elements may contain media values.')
     }
+    const canonicalizedCss = canonicalCss(node.css, expectedNode.cssAllow && !expectedNode.readOnly ? new Set(expectedNode.cssAllow) : null)
+    if (expectedNode.readOnly) {
+      const expectedCss = JSON.stringify(Object.entries(expectedNode.css || {}).sort())
+      const proposedCss = JSON.stringify(Object.entries(canonicalizedCss).sort())
+      if (expectedCss !== proposedCss) fail('invalid_source', 'Read-only element CSS changed.')
+    }
     return {
       bindingKey: String(node.bindingKey),
       tag: node.tag,
+      ...(contract?.nested || Object.hasOwn(node, 'parentKey') || Object.hasOwn(node, 'readOnly') || Object.hasOwn(node, 'locked')
+        ? {
+            parentKey: String(node.parentKey || ''),
+            readOnly: Boolean(expectedNode.readOnly),
+            locked: expectedNode.editableHref === false ? 'href' : expectedNode.mediaMode === 'local-readonly' ? 'image' : '',
+          }
+        : {}),
       text: String(node.text || ''),
       href: node.tag === 'a' ? String(node.href || '') : '',
       mediaId: node.tag === 'img' ? String(node.mediaId || '') : '',
       alt: node.tag === 'img' ? String(node.alt || '') : '',
-      css: canonicalCss(node.css, expectedNode.cssAllow ? new Set(expectedNode.cssAllow) : null),
+      css: canonicalizedCss,
     }
   })
   if (ast.length !== expectedNodes.size) fail('invalid_source', 'Source elements cannot be added or removed in this prototype.')
   if (contractNodes.size && contractNodes.size !== expectedNodes.size) {
     fail('invalid_source', 'Named source contract and visual contract bindings do not match.')
+  }
+  if (contract?.nested && ast.some((node) => node.parentKey && !expectedNodes.has(node.parentKey))) {
+    fail('invalid_source', 'Source hierarchy contains an unknown parent.')
+  }
+  if (contract?.nested) {
+    const depths = new Map()
+    const parentDepth = (node, visiting = new Set()) => {
+      if (!node.parentKey) return 0
+      if (visiting.has(node.bindingKey)) fail('invalid_source', 'Source hierarchy contains a cycle.')
+      if (depths.has(node.bindingKey)) return depths.get(node.bindingKey)
+      const parent = ast.find((candidate) => candidate.bindingKey === node.parentKey)
+      if (!parent) fail('invalid_source', 'Source hierarchy parent is missing.')
+      visiting.add(node.bindingKey)
+      const depth = parentDepth(parent, visiting) + 1
+      visiting.delete(node.bindingKey)
+      if (depth > 8) fail('invalid_source', 'Source hierarchy is too deep.')
+      depths.set(node.bindingKey, depth)
+      return depth
+    }
+    for (const node of ast) parentDepth(node)
   }
   return {
     version: 1,
