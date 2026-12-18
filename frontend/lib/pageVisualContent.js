@@ -166,7 +166,7 @@ export function applyGenericPageItems(document, record, mediaLookup = {}) {
         node.target.nodeValue = `${current.match(/^\s*/)?.[0] || ''}${value}${current.match(/\s*$/)?.[0] || ''}`
       },
       applyHref(value) {
-        node.element?.closest?.('a')?.setAttribute('href', value)
+        if (safePrintingLinkHref(value)) node.element?.closest?.('a')?.setAttribute('href', value)
       },
       applyImage(image) {
         const imageUrl = typeof image === 'object' ? image?.url : mediaLookup[String(image)]

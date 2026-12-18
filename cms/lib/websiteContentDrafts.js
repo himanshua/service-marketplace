@@ -137,6 +137,29 @@ function normalizeCandidate(candidate, base, identity) {
   return normalizeSnapshot({ ...base, ...candidate, ...identity, status: 'published' }, identity)
 }
 
+function isSafeLinkHref(value) {
+  const href = String(value || '')
+  if (!href || href !== href.trim() || /[\u0000-\u0020\u007f\\]/.test(href)) return false
+  let decoded = href
+  try {
+    for (let index = 0; index < 3; index += 1) {
+      const next = decodeURIComponent(decoded)
+      if (next === decoded) break
+      decoded = next
+    }
+  } catch {
+    return false
+  }
+  const decodedHref = decoded.trim()
+  if (decodedHref.startsWith('//') || /[\u0000-\u0020\u007f\\]/.test(decodedHref)) return false
+  if (decodedHref.startsWith('#') || decodedHref.startsWith('/')) return true
+  try {
+    return ['https:', 'http:', 'mailto:', 'tel:'].includes(new URL(decodedHref).protocol)
+  } catch {
+    return false
+  }
+}
+
 function validateSnapshot(snapshot) {
   const reject = (message) => fail('invalid_changes', message)
   if (snapshot.title != null && (typeof snapshot.title !== 'string' || snapshot.title.length > 500)) reject('Title must be 500 characters or fewer.')
@@ -144,6 +167,7 @@ function validateSnapshot(snapshot) {
   for (const field of ['ctaLabel', 'ctaHref', 'imageAltOverride', 'fallbackImageSrc', 'seoTitle', 'seoDescription', 'canonicalUrl']) {
     if (snapshot[field] != null && typeof snapshot[field] !== 'string') reject(`${field} must be text.`)
   }
+  if (snapshot.ctaHref?.trim() && !isSafeLinkHref(snapshot.ctaHref)) reject('CTA href is not a safe link.')
   if (snapshot.ctaExternal != null && typeof snapshot.ctaExternal !== 'boolean') reject('CTA external must be a boolean.')
   if (snapshot.visible != null && typeof snapshot.visible !== 'boolean') reject('Visible must be a boolean.')
   if (snapshot.sortOrder != null && !Number.isFinite(Number(snapshot.sortOrder))) reject('Section order must be a number.')
@@ -175,6 +199,9 @@ function validateSnapshot(snapshot) {
           reject(`Visual contract node ${field} is invalid.`)
         }
       }
+      if (node.kind === 'link' && node.values.linkHref && !isSafeLinkHref(node.values.linkHref)) {
+        reject('Visual contract link href is not a safe link.')
+      }
       if (bindingKeys.has(node.bindingKey)) reject('Visual contract binding keys must be unique.')
       bindingKeys.add(node.bindingKey)
     }
@@ -193,6 +220,7 @@ function validateSnapshot(snapshot) {
       for (const field of ['text', 'linkLabel', 'linkHref']) {
         if (item[field] != null && (typeof item[field] !== 'string' || item[field].length > 10000)) reject(`Section item ${field} is invalid.`)
       }
+      if (item.linkHref?.trim() && !isSafeLinkHref(item.linkHref)) reject('Section item link href is not a safe link.')
       if (item.sortOrder != null && !Number.isFinite(Number(item.sortOrder))) reject('Section item order is invalid.')
       if (item.image != null && !/^[a-f0-9]{24}$/i.test(String(item.image))) reject('Section item image relationship is invalid.')
     }

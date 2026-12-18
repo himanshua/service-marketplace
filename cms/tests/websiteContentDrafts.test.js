@@ -242,6 +242,51 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       await discardWebsiteContentDraft(payload, expert, visualIdentity, saved.revision)
     })
 
+    await t.test('unsafe item, CTA and visual-contract links are rejected server-side', async () => {
+      const unsafeLinks = [
+        'javascript:alert(1)',
+        'data:text/html,<script>alert(1)</script>',
+        '//evil.example/path',
+        'https:\\\\evil.example',
+        'java%73cript%3Aalert(1)',
+        'javascript%253Aalert(1)',
+        '\tjavascript:alert(1)',
+      ]
+      for (const unsafe of unsafeLinks) {
+        const itemCandidate = {
+          ...changedRecord(original, String(imageB.id)),
+          items: [{ label: 'Unsafe link', text: 'Open', linkHref: unsafe, sortOrder: 0 }],
+        }
+        await assert.rejects(
+          () => saveWebsiteContentDraft(payload, secondExpert, identity, itemCandidate, null, original),
+          /not a safe link|safe link/i,
+        )
+      }
+      const ctaCandidate = { ...changedRecord(original, String(imageB.id)), ctaHref: 'javascript:alert(1)' }
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, secondExpert, identity, ctaCandidate, null, original),
+        /not a safe link|safe link/i,
+      )
+      const contractCandidate = {
+        ...changedRecord(original, String(imageB.id)),
+        visualContractVersion: 1,
+        visualContract: {
+          version: 1,
+          nodes: [{
+            bindingKey: 'unsafe-contract-link',
+            explicitKey: '',
+            kind: 'link',
+            shapeFingerprint: 'link:a',
+            values: { text: 'Unsafe', linkHref: 'javascript:alert(1)', imageSrc: '' },
+          }],
+        },
+      }
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, secondExpert, identity, contractCandidate, null, original),
+        /not a safe link|safe link/i,
+      )
+    })
+
     await t.test('admin publication stores complete immutable versions and rollback restores every field', async () => {
       const firstDraft = await saveWebsiteContentDraft(payload, admin, identity, changedRecord(original, String(imageB.id), 'Version one'), null, original)
       const firstPublished = await (await api('POST', 'admin-token', {
