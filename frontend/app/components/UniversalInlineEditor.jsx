@@ -292,6 +292,13 @@ export default function UniversalInlineEditor() {
     setRecords(nextRecords)
     initialSnapshot.current = JSON.stringify(nextBaseline)
     setDirty(JSON.stringify(nextRecords) !== initialSnapshot.current)
+    const reloadedSection = nextRecords[resetSection]
+    if (identity?.pathname === "/services" && reloadedSection && isGenericVisualSection(resetSection)) {
+      const sourceBase = sourceOverlayFromVisualRecord(reloadedSection, pageValues.current[resetSection])
+      setSourceText(serializeSourceOverlay(reloadedSection.sourceOverlay || sourceBase))
+      setSourceValid(Boolean(reloadedSection.sourceOverlay))
+      setSourceError("")
+    }
     return true
   }
 
