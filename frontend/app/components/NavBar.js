@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { signOut, signIn } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
+import { clearBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
 
 const ROOT_HOME_URL = "https://aheadterra.com/";
 const CROSS_SUBDOMAIN_PATH_PREFIXES = [
@@ -385,6 +386,7 @@ export default function NavBar() {
                     try {
                       if (typeof localStorage !== "undefined") {
                         localStorage.clear();
+                        clearBrowserAheadTerraJwt(window);
                         window.dispatchEvent(new Event("aheadterra:auth-changed"));
                       }
                     } catch (_storageError) {}
@@ -429,6 +431,7 @@ export default function NavBar() {
                   try {
                     if (typeof localStorage !== "undefined") {
                       localStorage.clear();
+                      clearBrowserAheadTerraJwt(window);
                       window.dispatchEvent(new Event("aheadterra:auth-changed"));
                     }
                   } catch (_storageError) {}

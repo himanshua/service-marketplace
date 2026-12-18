@@ -90,14 +90,28 @@ test('CMS endpoints stay local in development and production in production', asy
   assert.deepEqual(helper.getCmsServerEndpoints('development'), helper.getCmsEndpoints('development'))
 })
 
-test('browser JWT helper reads only localStorage token and never exposes it server-side', async () => {
+test('browser JWT helper reads localStorage, mirrors production tokens, and never exposes them server-side', async () => {
   const source = await readFile(new URL('../lib/cmsEndpoints.js', import.meta.url), 'utf8')
   const helper = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
   const originalWindow = globalThis.window
-  globalThis.window = { localStorage: { getItem: (key) => key === 'token' ? 'test-jwt-not-a-secret' : null } }
+  let cookie = ''
+  globalThis.window = {
+    localStorage: { getItem: (key) => key === 'token' ? 'test-jwt-not-a-secret' : null },
+    location: { protocol: 'https:', hostname: 'aheadterra.com' },
+    document: {
+      get cookie() { return cookie },
+      set cookie(value) { cookie = value.split(';')[0] },
+    },
+  }
   try {
     assert.equal(helper.getBrowserAheadTerraJwt(), 'test-jwt-not-a-secret')
     assert.equal(helper.getBrowserBearerAuthorization(), 'Bearer test-jwt-not-a-secret')
+    assert.match(cookie, /^aheadterra_editor_jwt=/)
+    globalThis.window.localStorage.getItem = () => null
+    assert.equal(helper.getBrowserAheadTerraJwt(), 'test-jwt-not-a-secret')
+    helper.clearBrowserAheadTerraJwt(globalThis.window)
+    assert.equal(cookie, 'aheadterra_editor_jwt=')
+    assert.equal(helper.getBrowserAheadTerraJwt(globalThis.window), '')
   } finally {
     if (originalWindow === undefined) delete globalThis.window
     else globalThis.window = originalWindow

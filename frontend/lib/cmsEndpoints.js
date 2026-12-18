@@ -1,13 +1,53 @@
 export const PRODUCTION_CMS_ORIGIN = 'https://cms.aheadterra.com'
 export const PRODUCTION_CMS_SERVICE_ORIGIN = 'https://service-marketplace-vz1w.vercel.app'
 export const LOCAL_CMS_ORIGIN = 'http://localhost:3100'
+const SHARED_AHEADTERRA_JWT_COOKIE = 'aheadterra_editor_jwt'
+
+function readSharedAheadTerraJwt(browser) {
+  try {
+    const prefix = `${SHARED_AHEADTERRA_JWT_COOKIE}=`
+    const match = String(browser.document?.cookie || '')
+      .split(';')
+      .map((entry) => entry.trim())
+      .find((entry) => entry.startsWith(prefix))
+    return match ? decodeURIComponent(match.slice(prefix.length)).trim() : ''
+  } catch (_error) {
+    return ''
+  }
+}
+
+function sharedCookieAttributes(browser) {
+  const hostname = String(browser.location?.hostname || '').toLowerCase()
+  if (browser.location?.protocol !== 'https:' || !(hostname === 'aheadterra.com' || hostname.endsWith('.aheadterra.com'))) return ''
+  return '; Domain=.aheadterra.com; Path=/; Secure; SameSite=Lax'
+}
+
+export function persistBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window, token = '') {
+  if (!browser) return ''
+  const jwt = String(token || '').trim()
+  if (!jwt) return ''
+  const attributes = sharedCookieAttributes(browser)
+  if (attributes) browser.document.cookie = `${SHARED_AHEADTERRA_JWT_COOKIE}=${encodeURIComponent(jwt)}${attributes}; Max-Age=604800`
+  return jwt
+}
+
+export function clearBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window) {
+  if (!browser) return
+  const attributes = sharedCookieAttributes(browser)
+  if (attributes) browser.document.cookie = `${SHARED_AHEADTERRA_JWT_COOKIE}=;${attributes}; Max-Age=0`
+}
 
 export function getBrowserAheadTerraJwt(browser = typeof window === 'undefined' ? null : window) {
   if (!browser) return ''
   try {
-    return String(browser.localStorage.getItem('token') || '').trim()
+    const localJwt = String(browser.localStorage.getItem('token') || '').trim()
+    if (localJwt) {
+      persistBrowserAheadTerraJwt(browser, localJwt)
+      return localJwt
+    }
+    return readSharedAheadTerraJwt(browser)
   } catch (_error) {
-    return ''
+    return readSharedAheadTerraJwt(browser)
   }
 }
 

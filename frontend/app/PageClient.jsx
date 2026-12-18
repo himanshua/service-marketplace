@@ -9,6 +9,7 @@ import "./globals.css";
 import UniversalShareBar from "./components/UniversalShareBar";
 import { shareItems } from "./share/data";
 import FAQAccordion from "./components/FAQAccordion";
+import { clearBrowserAheadTerraJwt } from "../lib/cmsEndpoints";
 import Testimonial from "./components/Testimonial";
 import { HomeRow } from "./components/HomeRow";
 import { FaWhatsapp, FaPaypal, FaPhoneAlt, FaSms } from "react-icons/fa";
@@ -297,6 +298,7 @@ export default function PageClient(props) {
           localStorage.removeItem("token");
           localStorage.removeItem("role");
           localStorage.removeItem("user");
+          clearBrowserAheadTerraJwt(window);
           window.dispatchEvent(new Event("aheadterra:auth-changed"));
         }
       })
@@ -1176,6 +1178,7 @@ Believe in yourself - success is within your reach!
           className="profile-btn"
           onClick={() => {
             localStorage.clear();
+            clearBrowserAheadTerraJwt(window);
             window.dispatchEvent(new Event("aheadterra:auth-changed"));
             signOut({ callbackUrl: "/" });
           }}

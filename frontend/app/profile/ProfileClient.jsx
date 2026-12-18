@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import "./profile.css";
 import "../globals.css";
+import { clearBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -30,6 +31,7 @@ export default function ProfileClient() {
       } catch (e) {
         setErr(e.message);
         localStorage.clear();
+        clearBrowserAheadTerraJwt(window);
         window.dispatchEvent(new Event("aheadterra:auth-changed"));
         router.replace("/login");
       }
@@ -38,6 +40,7 @@ export default function ProfileClient() {
 
   const logout = async () => {
     localStorage.clear();
+    clearBrowserAheadTerraJwt(window);
     window.dispatchEvent(new Event("aheadterra:auth-changed"));
     try {
       await signOut({ redirect: false });
