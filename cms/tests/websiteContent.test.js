@@ -7,10 +7,11 @@ import { WebsiteContent } from '../collections/WebsiteContent.ts'
 test('WebsiteContent collection is registered and publicly readable', () => {
   assert.equal(WebsiteContent.slug, 'website-content')
   assert.deepEqual(WebsiteContent.access.read({}, {}), { status: { equals: 'published' } })
-  assert.equal(WebsiteContent.access.create({ req: { user: { role: 'useradmin' } } }, {}), true)
+  assert.equal(WebsiteContent.access.create({ req: { user: { role: 'useradmin' } }, data: { siteKey: 'aheadterra' } }, {}), false)
+  assert.equal(WebsiteContent.access.create({ req: { user: { role: 'useradmin' } }, data: { siteKey: 'print' } }, {}), true)
   assert.equal(WebsiteContent.access.create({ req: { user: { role: 'userexpert' } } }, {}), false)
   assert.equal(WebsiteContent.access.create({ req: { user: { role: 'usernormal' } } }, {}), false)
-  assert.equal(WebsiteContent.access.delete({ req: { user: { role: 'useradmin' } } }, {}), true)
+  assert.deepEqual(WebsiteContent.access.delete({ req: { user: { role: 'useradmin' } } }, {}), { siteKey: { equals: 'print' } })
   assert.equal(WebsiteContent.access.delete({ req: { user: { role: 'userexpert' } } }, {}), false)
 
   const configText = fs.readFileSync(path.resolve('payload.config.ts'), 'utf8')
@@ -31,6 +32,9 @@ test('WebsiteContent exposes stable keys, public-media relationship and Lexical 
   assert.ok(names.items.fields.find((field) => field.name === 'linkHref'))
   assert.ok(names.richContent.editor)
   assert.ok(WebsiteContent.hooks.beforeValidate?.length)
+  assert.ok(names.contentVersion)
+  assert.equal(WebsiteContent.hooks.beforeChange?.[0] instanceof Function, true)
+  assert.equal(WebsiteContent.hooks.beforeDelete?.[0] instanceof Function, true)
 })
 
 test('WebsiteContent navigation exposes Manage Website Content to admin and expert', () => {

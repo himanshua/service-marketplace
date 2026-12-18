@@ -28,20 +28,20 @@ test('website-content session uses environment-aware local CMS auth endpoint', (
   assert.match(source, /cmsEndpoints\.cmsAuthMe|cmsAuthMe/)
   assert.match(source, /missing_bearer/)
   assert.match(source, /cms_auth_failed/)
-  assert.match(source, /role_not_admin/)
+  assert.match(source, /role_not_allowed/)
   assert.match(source, /authenticated: true/)
 })
 
-test('media and publish routes require Bearer tokens and useradmin role', () => {
-  for (const relativePath of [
-    '../app/api/website-content/media/route.js',
-    '../app/api/website-content/route.js',
-  ]) {
-    const source = read(relativePath)
-    assert.match(source, /Authorization/i)
-    assert.match(source, /Bearer/i)
-    assert.match(source, /role (?:===|!==) 'useradmin'/)
-  }
+test('media uploads remain admin-only while WebsiteContent drafts are role-scoped', () => {
+  const media = read('../app/api/website-content/media/route.js')
+  const content = read('../app/api/website-content/route.js')
+  const drafts = read('../app/api/website-content/drafts/route.js')
+  assert.match(media, /Authorization/i)
+  assert.match(media, /Bearer/i)
+  assert.match(media, /roles = \['useradmin'\]/)
+  assert.match(content, /Direct WebsiteContent writes are disabled/)
+  assert.match(drafts, /'useradmin', 'userexpert'/)
+  assert.match(drafts, /cmsAuthMe/)
 })
 
 test('authenticated Media Library includes legacy uploads and Print uploads', () => {

@@ -1,6 +1,6 @@
 import { getBrowserAheadTerraJwt } from './cmsEndpoints.js'
 
-export function watchEditorAuth(browser, onChange, fetchSession = fetch) {
+export function watchEditorSession(browser, onChange, fetchSession = fetch) {
   let generation = 0
   let active = true
 
@@ -9,7 +9,7 @@ export function watchEditorAuth(browser, onChange, fetchSession = fetch) {
     const token = getBrowserAheadTerraJwt(browser)
     if (!token) {
       console.info('[AheadTerra CMS] session check', { tokenPresent: false, reason: 'missing_bearer' })
-      onChange(false)
+      onChange(null)
       return
     }
 
@@ -20,13 +20,16 @@ export function watchEditorAuth(browser, onChange, fetchSession = fetch) {
       })
       const payload = await response.json()
       if (!active || request !== generation || token !== getBrowserAheadTerraJwt(browser)) return
-      const authorized = response.ok && payload?.authenticated === true && payload?.role === 'useradmin'
-      console.info('[AheadTerra CMS] session check', { tokenPresent: true, status: response.status, authenticated: authorized, role: payload?.role || null, reason: payload?.reason || null })
-      onChange(authorized)
+      const session = response.ok && payload?.authenticated === true
+        && ['useradmin', 'userexpert'].includes(payload?.role)
+        ? { role: payload.role, user: payload.user || null }
+        : null
+      console.info('[AheadTerra CMS] session check', { tokenPresent: true, status: response.status, authenticated: Boolean(session), role: payload?.role || null, reason: payload?.reason || null })
+      onChange(session)
     } catch (error) {
       if (!active || request !== generation || token !== getBrowserAheadTerraJwt(browser)) return
       console.error('[AheadTerra CMS] session check failed', error)
-      onChange(false)
+      onChange(null)
     }
   }
 
@@ -45,4 +48,8 @@ export function watchEditorAuth(browser, onChange, fetchSession = fetch) {
     browser.removeEventListener('focus', check)
     browser.removeEventListener('aheadterra:auth-changed', check)
   }
+}
+
+export function watchEditorAuth(browser, onChange, fetchSession = fetch) {
+  return watchEditorSession(browser, (session) => onChange(session?.role === 'useradmin'), fetchSession)
 }

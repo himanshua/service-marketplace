@@ -32,12 +32,12 @@ test('detail overrides and product fallbacks match the public detail page', () =
   assert.equal(getPrintDetailEditorDefaults(product, catalog, null, null).imageUrl, product.image)
 })
 
-test('a saved detail image overrides the catalog without changing its relationship', () => {
+test('the catalog image takes precedence without changing either relationship', () => {
   const product = products[0]
   const catalogImage = { id: 'catalog-image', mimeType: 'image/png', url: 'https://media.aheadterra.com/aheadterra/media/public/catalog.png' }
   const detailImage = { id: 'detail-image', mimeType: 'image/png', url: 'https://media.aheadterra.com/aheadterra/media/public/detail.png' }
   const catalog = { items: [{ linkHref: `/print/${product.slug}`, image: catalogImage }] }
   const defaults = getPrintDetailEditorDefaults(product, catalog, { image: detailImage }, null)
-  assert.equal(defaults.imageUrl, detailImage.url)
+  assert.equal(defaults.imageUrl, `${catalogImage.url}?_cms=catalog-image`)
   assert.equal(catalog.items[0].image, catalogImage)
 })

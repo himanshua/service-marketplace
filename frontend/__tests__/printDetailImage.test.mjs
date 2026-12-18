@@ -16,8 +16,10 @@ test('protected previews use each saved catalog relationship, with the editor ca
   assert.equal(ganesha.cmsMediaImageUrl, 'https://media.aheadterra.com/aheadterra/media/public/OrnateLordGaneshaTemplePoster-1.png?_cms=2026-12-16T21%3A20%3A13.164Z')
   assert.equal(other.cmsMediaImageUrl, 'https://media.aheadterra.com/aheadterra/media/public/other.png?_cms=other')
   const gallery = { image: { url: '/api/public-media/file/stale.png', mimeType: 'image/png' } }
+  const hero = { image: { url: '/api/public-media/file/legacy.png', mimeType: 'image/png' } }
   assert.equal(resolvePrintDetailImage({ catalogImageUrl: ganesha.cmsMediaImageUrl, gallery, fallbackImage: products[0].image }), ganesha.cmsMediaImageUrl)
-  assert.equal(resolvePrintDetailImage({ catalogImageUrl: other.cmsMediaImageUrl, gallery, fallbackImage: products[1].image }), other.cmsMediaImageUrl)
+  assert.equal(resolvePrintDetailImage({ catalogImageUrl: other.cmsMediaImageUrl, gallery, hero, fallbackImage: products[1].image }), other.cmsMediaImageUrl)
+  assert.equal(resolvePrintDetailImage({ catalogImageUrl: ganesha.cmsMediaImageUrl, hero, preserveLegacyHero: true }), 'https://cms.aheadterra.com/api/public-media/file/legacy.png')
 })
 
 test('custom uploads and detail images remain available when appropriate', () => {

@@ -4,7 +4,6 @@ import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
 const cmsEndpoints = getCmsServerEndpoints()
 const CMS_AUTH_ME = cmsEndpoints.cmsAuthMe
 const CMS_REVISIONS = `${cmsEndpoints.origin}/api/website-content-revisions`
-const CMS_AUDIT = `${cmsEndpoints.origin}/api/website-content-audit`
 
 async function authenticate(request) {
   const authorization = request.headers.get('authorization') || ''
@@ -32,40 +31,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const auth = await authenticate(request)
-  if (!auth) return NextResponse.json({ error: 'Administrator authentication required' }, { status: 403 })
-  const body = await request.json().catch(() => null)
-  if (!body?.documentId || !body?.snapshot) return NextResponse.json({ error: 'documentId and snapshot are required' }, { status: 400 })
-
-  const revisionResponse = await fetch(CMS_REVISIONS, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: auth.authorization },
-    body: JSON.stringify({
-      documentId: body.documentId,
-      version: Number(body.version || 1),
-      status: body.status === 'published' ? 'published' : 'draft',
-      snapshot: body.snapshot,
-      createdById: auth.user.id,
-      createdByEmail: auth.user.email,
-    }),
-  }).catch(() => null)
-
-  if (!revisionResponse?.ok) return NextResponse.json({ error: 'Unable to create revision' }, { status: revisionResponse?.status || 502 })
-
-  await fetch(CMS_AUDIT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: auth.authorization },
-    body: JSON.stringify({
-      action: body.action || (body.status === 'published' ? 'publish' : 'update'),
-      documentId: body.documentId,
-      siteKey: body.snapshot?.siteKey,
-      pageKey: body.snapshot?.pageKey,
-      sectionKey: body.snapshot?.sectionKey,
-      actorId: auth.user.id,
-      actorEmail: auth.user.email,
-      details: body.details || {},
-    }),
-  }).catch(() => null)
-
-  return NextResponse.json(await revisionResponse.json())
+  return NextResponse.json(
+    { error: 'Revision records are immutable. Publish or roll back through the WebsiteContent draft workflow.' },
+    { status: 405 },
+  )
 }

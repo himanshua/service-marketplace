@@ -16,8 +16,12 @@ import { PrivateMedia } from './collections/PrivateMedia'
 import { MediaUploadReceipts } from './collections/MediaUploadReceipts'
 import { MediaReconciliationLocks } from './collections/MediaReconciliationLocks'
 import { WebsiteContent } from './collections/WebsiteContent'
+import { WebsiteContentDrafts } from './collections/WebsiteContentDrafts'
 import { WebsiteContentRevisions } from './collections/WebsiteContentRevisions'
 import { WebsiteContentAudit } from './collections/WebsiteContentAudit'
+import { PrintProductDrafts } from './collections/PrintProductDrafts'
+import { PrintProductVersions } from './collections/PrintProductVersions'
+import { PrintCatalogHistory } from './collections/PrintCatalogHistory'
 
 const isAdministrator = ({ req }: any): boolean =>
   (req.user as { role?: string } | undefined)?.role === 'useradmin'
@@ -122,7 +126,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentRevisions, WebsiteContentAudit],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),

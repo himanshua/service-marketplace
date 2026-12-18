@@ -4,19 +4,43 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { emptyEditingRecord, getPageSectionDefinitions, resolveEditingIdentity } from "../../lib/pageEditingRegistry"
-import { addMediaCacheBust, findRepeatableItemMedia, mergeSavedRepeatableItems, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
+import { addMediaCacheBust, findRepeatableItemMedia, normalizePublicMediaUrl, resolveRepeatableItemImageId, resolveRepeatableItemImageUrl, serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { buildMediaAltText, normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
-import { watchEditorAuth } from "../../lib/editorAuth"
-import { getPrintDetailEditorDefaults } from "../../lib/printDetailEditor"
+import { watchEditorSession } from "../../lib/editorAuth"
 import { products as printProducts } from "../print/printData"
+import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
+
+function buildEditorState(docs, identity, sections, ownerId) {
+  const records = {}
+  const workflow = {}
+  for (const [sectionKey] of sections) {
+    const entry = docs.find((doc) => doc.sectionKey === sectionKey)
+    const drafts = entry?.drafts || []
+    const ownDraft = drafts.find((draft) => String(draft.ownerId) === String(ownerId))
+    const published = entry?.published || null
+    records[sectionKey] = {
+      ...emptyEditingRecord({ siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey }),
+      ...(ownDraft?.snapshot || published || {}),
+    }
+    workflow[sectionKey] = {
+      published,
+      drafts,
+      ownDraftId: ownDraft?.id || null,
+      versions: entry?.versions || [],
+      legacyRevisions: entry?.legacyRevisions || [],
+      legacyDraft: entry?.legacyDraft || null,
+    }
+  }
+  return { records, workflow }
+}
 
 export default function UniversalInlineEditor() {
   const pathname = usePathname()
   const router = useRouter()
-  const [authorized, setAuthorized] = useState(false)
+  const [editorSession, setEditorSession] = useState(null)
   const [identity, setIdentity] = useState(null)
   const [sections, setSections] = useState([])
   const [activeKey, setActiveKey] = useState("")
@@ -24,13 +48,15 @@ export default function UniversalInlineEditor() {
   const [history, setHistory] = useState([])
   const [historyIndex, setHistoryIndex] = useState(-1)
   const [media, setMedia] = useState([])
+  const [workflow, setWorkflow] = useState({})
   const [mediaCardErrors, setMediaCardErrors] = useState({})
   const [editing, setEditing] = useState(false)
   const [editorReady, setEditorReady] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [previewWidth, setPreviewWidth] = useState("desktop")
-  const [revisions, setRevisions] = useState([])
+  const [richContentText, setRichContentText] = useState("")
+  const [pricingText, setPricingText] = useState("")
   const [uploading, setUploading] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -53,7 +79,18 @@ export default function UniversalInlineEditor() {
 
   }, [pathname, editing])
 
-  useEffect(() => watchEditorAuth(window, setAuthorized), [])
+  useEffect(() => watchEditorSession(window, (session) => {
+    setEditorSession(session)
+    if (!session) {
+      editorLoad.current += 1
+      setEditing(false)
+      setEditorReady(false)
+      setWorkflow({})
+      setRecords({})
+      setDirty(false)
+      setPreviewOpen(false)
+    }
+  }), [])
 
   useEffect(() => {
     if (!editing) return
@@ -70,6 +107,8 @@ export default function UniversalInlineEditor() {
     if (!identity || !activeKey) return null
     return records[activeKey] || emptyEditingRecord({ siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey })
   }, [records, identity, activeKey])
+  const activeWorkflow = workflow[activeKey] || { published: null, drafts: [], versions: [], legacyRevisions: [] }
+  const ownDraft = activeWorkflow.drafts.find((draft) => String(draft.ownerId) === String(editorSession?.user?.id))
 
   const pushHistory = (nextRecords) => {
     const snapshot = JSON.stringify(nextRecords)
@@ -92,14 +131,30 @@ export default function UniversalInlineEditor() {
     if (historyIndex <= 0) return
     const nextIndex = historyIndex - 1
     setHistoryIndex(nextIndex)
-    setRecords(JSON.parse(history[nextIndex]))
+    const restored = JSON.parse(history[nextIndex])
+    setRecords(restored)
+    setDirty(JSON.stringify(restored) !== initialSnapshot.current)
+    setRichContentText(JSON.stringify(restored[activeKey]?.richContent ?? null, null, 2))
+    setPricingText(JSON.stringify(restored[activeKey]?.printPricing ?? null, null, 2))
   }
 
   const redo = () => {
     if (historyIndex >= history.length - 1) return
     const nextIndex = historyIndex + 1
     setHistoryIndex(nextIndex)
-    setRecords(JSON.parse(history[nextIndex]))
+    const restored = JSON.parse(history[nextIndex])
+    setRecords(restored)
+    setDirty(JSON.stringify(restored) !== initialSnapshot.current)
+    setRichContentText(JSON.stringify(restored[activeKey]?.richContent ?? null, null, 2))
+    setPricingText(JSON.stringify(restored[activeKey]?.printPricing ?? null, null, 2))
+  }
+
+  const selectSection = (sectionKey) => {
+    setActiveKey(sectionKey)
+    setMessage("")
+    setError("")
+    setRichContentText(JSON.stringify(records[sectionKey]?.richContent ?? null, null, 2))
+    setPricingText(JSON.stringify(records[sectionKey]?.printPricing ?? null, null, 2))
   }
 
   const openEditor = async () => {
@@ -115,79 +170,83 @@ export default function UniversalInlineEditor() {
     setDetailImageFallback("")
     setDetailImageError(false)
     const currentToken = token()
-    const query = `?where[siteKey][in]=${encodeURIComponent(currentIdentity.siteKey)}&where[pageKey][equals]=${encodeURIComponent(currentIdentity.pageKey)}&limit=100`
-    const detailProduct = currentIdentity.siteKey === "print" && currentIdentity.pathname.startsWith("/print/")
-      ? printProducts.find((product) => currentIdentity.pathname === `/print/${product.slug}`)
-      : null
-    setEditorReady(!detailProduct)
+    setEditorReady(false)
 
-    const [contentResponse, mediaResponse, catalogResponse] = await Promise.all([
-      fetch(`/api/website-content${query}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
+    const [draftResponse, mediaResponse] = await Promise.all([
+      fetch(`/api/website-content/drafts?siteKey=${encodeURIComponent(currentIdentity.siteKey)}&pageKey=${encodeURIComponent(currentIdentity.pageKey)}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
       fetch(`/api/website-content/media?_=${encodeURIComponent(Date.now())}`, { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null),
-      detailProduct ? fetch("/api/website-content?where[siteKey][in]=print&where[pageKey][equals]=print-store&where[sectionKey][equals]=product-catalog&where[status][equals]=published&where[visible][equals]=true&limit=100", { headers: { Authorization: `Bearer ${currentToken}` }, cache: "no-store" }).catch(() => null) : null,
     ])
     if (request !== editorLoad.current) return
 
-    const next = {}
-    for (const [sectionKey] of currentSections) next[sectionKey] = emptyEditingRecord({ siteKey: currentIdentity.siteKey, pageKey: currentIdentity.pageKey, sectionKey })
-
-    const contentPayload = contentResponse?.ok ? await contentResponse.json().catch(() => null) : null
+    const draftPayload = draftResponse?.ok ? await draftResponse.json().catch(() => null) : null
     if (request !== editorLoad.current) return
-    if (!Array.isArray(contentPayload?.docs)) {
-      setError("Could not load CMS records.")
-      if (detailProduct) return
-    } else {
-      for (const record of contentPayload.docs) {
-        if (record.pageKey === currentIdentity.pageKey && record.sectionKey) next[record.sectionKey] = { ...emptyEditingRecord({ siteKey: currentIdentity.siteKey, pageKey: currentIdentity.pageKey, sectionKey: record.sectionKey }), ...record }
-      }
-    }
-
-    if (detailProduct) {
-      if (!catalogResponse?.ok) {
-        setError("Could not load the product catalog. Close the editor and try again.")
-        return
-      }
-      const payload = await catalogResponse.json().catch(() => null)
-      if (request !== editorLoad.current) return
-      if (!Array.isArray(payload?.docs)) {
-        setError("Could not load the product catalog. Close the editor and try again.")
-        return
-      }
-      const catalog = payload.docs.find((record) => record.pageKey === "print-store" && record.sectionKey === "product-catalog")
-      if (!catalog) {
-        setError("Could not load the product catalog. Close the editor and try again.")
-        return
-      }
-      const defaults = getPrintDetailEditorDefaults(detailProduct, catalog, next.hero, next.gallery)
-      next.hero = { ...next.hero, title: defaults.title, subtitle: defaults.subtitle }
-      setDetailImageFallback(defaults.imageUrl)
+    if (!draftResponse?.ok || !Array.isArray(draftPayload?.result?.docs)) {
+      const payload = await draftResponse?.json?.().catch(() => null)
+      setError(normalizeEditorError(payload, "Could not load the private CMS draft state."))
+      return
     }
 
     const mediaPayload = mediaResponse?.ok ? await mediaResponse.json().catch(() => null) : null
     if (request !== editorLoad.current) return
     if (!Array.isArray(mediaPayload?.docs)) {
-      if (detailProduct) {
-        setError("Could not load the media library. Close the editor and try again.")
-        return
-      }
+      setError("Could not load the media library. Close the editor and try again.")
+      return
     } else {
       setMedia(mediaPayload.docs)
     }
 
-    setRecords(next)
-    initialSnapshot.current = JSON.stringify(next)
-    setHistory([JSON.stringify(next)])
+    const nextState = buildEditorState(draftPayload.result.docs, currentIdentity, currentSections, editorSession?.user?.id)
+    setWorkflow(nextState.workflow)
+    setRecords(nextState.records)
+    initialSnapshot.current = JSON.stringify(nextState.records)
+    setHistory([JSON.stringify(nextState.records)])
     setHistoryIndex(0)
     setDirty(false)
     setEditorReady(true)
-
-    const activeRecordId = next[currentKey]?.id
-    if (activeRecordId) loadRevisions(activeRecordId)
+    setRichContentText(JSON.stringify(nextState.records[currentKey]?.richContent ?? null, null, 2))
+    setPricingText(JSON.stringify(nextState.records[currentKey]?.printPricing ?? null, null, 2))
   }
 
-  const loadRevisions = async (documentId) => {
-    const response = await fetch(`/api/website-content/revisions?documentId=${encodeURIComponent(documentId)}`, { headers: { Authorization: `Bearer ${token()}` }, cache: "no-store" }).catch(() => null)
-    if (response?.ok) setRevisions((await response.json().catch(() => null))?.docs || [])
+  const reloadWorkflow = async ({ resetSection = activeKey } = {}) => {
+    const response = await fetch(`/api/website-content/drafts?siteKey=${encodeURIComponent(identity.siteKey)}&pageKey=${encodeURIComponent(identity.pageKey)}`, {
+      headers: { Authorization: `Bearer ${token()}` },
+      cache: "no-store",
+    }).catch(() => null)
+    const payload = response?.ok ? await response.json().catch(() => null) : null
+    if (!response?.ok || !Array.isArray(payload?.result?.docs)) {
+      setError(normalizeEditorError(payload, "Could not refresh the private CMS draft state."))
+      return false
+    }
+    const nextState = buildEditorState(payload.result.docs, identity, sections, editorSession?.user?.id)
+    const previousBaseline = JSON.parse(initialSnapshot.current || "{}")
+    const nextBaseline = { ...nextState.records }
+    const nextRecords = { ...nextState.records }
+    for (const [sectionKey] of sections) {
+      const locallyDirty = JSON.stringify(records[sectionKey]) !== JSON.stringify(previousBaseline[sectionKey])
+      if (sectionKey !== resetSection && locallyDirty) {
+        nextRecords[sectionKey] = records[sectionKey]
+        nextBaseline[sectionKey] = previousBaseline[sectionKey]
+      }
+    }
+    setWorkflow(nextState.workflow)
+    setRecords(nextRecords)
+    initialSnapshot.current = JSON.stringify(nextBaseline)
+    setDirty(JSON.stringify(nextRecords) !== initialSnapshot.current)
+    return true
+  }
+
+  const postWorkflow = async (requestBody) => {
+    const response = await fetch("/api/website-content/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+      body: JSON.stringify(requestBody),
+    }).catch(() => null)
+    const payload = await response?.json().catch(() => null)
+    if (!response?.ok || !payload?.ok) {
+      setError(normalizeEditorError(payload, "Unable to complete the draft operation."))
+      return null
+    }
+    return payload.result === null ? true : payload.result
   }
 
   const save = async (status) => {
@@ -198,50 +257,77 @@ export default function UniversalInlineEditor() {
     }
     setMessage(""); setError("")
     const body = clone(activeRecord)
-    if (identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/") && activeKey === "hero" && body.image && typeof body.image === "object") {
-      const imageId = body.image.id || body.image._id
-      if (!imageId) {
-        setError("The selected product image has no media ID. Select an image from the library before saving.")
-        return
+    try {
+      body.richContent = JSON.parse(richContentText)
+      if (body.richContent !== null && (typeof body.richContent !== "object" || Array.isArray(body.richContent))) {
+        throw new Error("Rich content must be a JSON object or null.")
       }
-      body.image = String(imageId)
-    }
-    body.items = serializeRepeatableItemImages(body.items)
-    body.status = status
-    if (status === "published") body.publishedAt = new Date().toISOString()
-
-    const id = body.id
-    const response = await fetch(`/api/website-content${id ? `?id=${encodeURIComponent(id)}` : ""}`, {
-      method: id ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}`, "If-Match": id ? String(body.updatedAt || body.contentVersion || "") : "" },
-      body: JSON.stringify({ ...body, _baseUpdatedAt: body.updatedAt }),
-    }).catch(() => null)
-
-    if (!response?.ok) {
-      const payload = await response?.json().catch(() => null)
-      setError(normalizeEditorError(payload, "Unable to save."))
+    } catch (parseError) {
+      setError(`Rich content JSON is not valid: ${parseError.message}`)
       return
     }
-
-    const payload = await response.json().catch(() => null)
-    const saved = payload?.doc || payload
-    const savedRecord = { ...body, ...saved, items: mergeSavedRepeatableItems(saved?.items, body.items) }
-    const nextRecords = { ...records, [activeKey]: savedRecord }
-    setRecords(nextRecords)
-    initialSnapshot.current = JSON.stringify(nextRecords)
-    setDirty(false)
-
-    if (savedRecord.id) {
-      await fetch("/api/website-content/revisions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
-        body: JSON.stringify({ documentId: savedRecord.id, version: savedRecord.contentVersion || 1, status, snapshot: savedRecord, action: status === "published" ? "publish" : "update", details: { pathname: identity?.pathname } }),
-      }).catch(() => null)
-      loadRevisions(savedRecord.id)
+    if (identity?.siteKey === "print" && activeKey === "pricing") {
+      try {
+        body.printPricing = JSON.parse(pricingText)
+        if (body.printPricing !== null && (typeof body.printPricing !== "object" || Array.isArray(body.printPricing))) {
+          throw new Error("Pricing must be a JSON object or null.")
+        }
+      } catch (parseError) {
+        setError(`Pricing JSON is not valid: ${parseError.message}`)
+        return
+      }
+    }
+    body.items = serializeRepeatableItemImages(body.items)
+    const sectionWorkflow = workflow[activeKey] || { published: null, drafts: [] }
+    const identityBody = { siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey }
+    let savedDraft = ownDraft
+    if (status === "draft" || dirty || !ownDraft) {
+      savedDraft = await postWorkflow({
+        action: "save",
+        identity: identityBody,
+        snapshot: body,
+        expectedPublished: sectionWorkflow.published || null,
+        revision: ownDraft?.revision ?? null,
+      })
+      if (!savedDraft) return
+      const nextWorkflow = {
+        ...sectionWorkflow,
+        drafts: [
+          ...sectionWorkflow.drafts.filter((draft) => String(draft.ownerId) !== String(editorSession?.user?.id)),
+          savedDraft,
+        ],
+        ownDraftId: savedDraft.id,
+      }
+      setWorkflow((current) => ({ ...current, [activeKey]: nextWorkflow }))
+      const nextRecords = { ...records, [activeKey]: savedDraft.snapshot }
+      setRecords(nextRecords)
+      const baseline = JSON.parse(initialSnapshot.current || "{}")
+      baseline[activeKey] = savedDraft.snapshot
+      initialSnapshot.current = JSON.stringify(baseline)
+      setDirty(JSON.stringify(nextRecords) !== initialSnapshot.current)
     }
 
-    setMessage(status === "draft" ? "Draft saved." : "Published successfully.")
-    if (status === "published" && identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/")) router.refresh()
+    if (status === "draft") {
+      setMessage("Private draft saved. Published content is unchanged.")
+      return
+    }
+    if (editorSession?.role !== "useradmin") {
+      setError("Only a useradmin can publish WebsiteContent.")
+      return
+    }
+    const published = await postWorkflow({
+      action: "publish",
+      identity: identityBody,
+      revision: savedDraft.revision,
+    })
+    if (!published) return
+    const refreshed = await reloadWorkflow({ resetSection: activeKey })
+    if (refreshed) {
+      setRichContentText(JSON.stringify(published.richContent ?? null, null, 2))
+      setPricingText(JSON.stringify(published.printPricing ?? null, null, 2))
+      setMessage("Published successfully. A complete immutable version was recorded.")
+      router.refresh()
+    }
   }
 
   const uploadItemMedia = async (event, itemIndex) => {
@@ -343,14 +429,69 @@ export default function UniversalInlineEditor() {
 
     const timers = [100, 400, 900, 1500].map((delay) => window.setTimeout(sendDraftPreview, delay))
     return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [previewOpen, activeRecord])
+  }, [previewOpen, activeRecord, media])
 
-  const restoreRevision = async (revision) => {
-    if (!activeRecord?.id) return
-    const restored = { ...clone(revision.snapshot), id: activeRecord.id, status: "draft", contentVersion: activeRecord.contentVersion }
-    setRecords((current) => ({ ...current, [activeKey]: restored }))
-    setDirty(true)
-    setMessage("Revision loaded. Save Draft or Publish to apply it.")
+  const discardOwnDraft = async () => {
+    if (!ownDraft || !window.confirm("Discard this private draft? Published content will remain unchanged.")) return
+    const result = await postWorkflow({
+      action: "discard",
+      identity: { siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey },
+      draftId: ownDraft.id,
+      revision: ownDraft.revision,
+    })
+    if (!result) return
+    if (await reloadWorkflow({ resetSection: activeKey })) {
+      setMessage("Private draft discarded. Published content is unchanged.")
+      setRichContentText(JSON.stringify(activeWorkflow.published?.richContent ?? null, null, 2))
+      setPricingText(JSON.stringify(activeWorkflow.published?.printPricing ?? null, null, 2))
+    }
+  }
+
+  const publishReviewedDraft = async (draft) => {
+    if (editorSession?.role !== "useradmin") return
+    if (!window.confirm(`Publish the private draft from ${draft.ownerEmail || "another editor"}?`)) return
+    const result = await postWorkflow({
+      action: "publish",
+      identity: { siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey },
+      draftId: draft.id,
+      revision: draft.revision,
+    })
+    if (!result) return
+    if (await reloadWorkflow({ resetSection: activeKey })) {
+      setMessage("Reviewed draft published as a complete immutable version.")
+      router.refresh()
+    }
+  }
+
+  const discardReviewedDraft = async (draft) => {
+    if (editorSession?.role !== "useradmin") return
+    if (!window.confirm(`Discard the private draft from ${draft.ownerEmail || "another editor"}?`)) return
+    const result = await postWorkflow({
+      action: "discard",
+      identity: { siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey },
+      draftId: draft.id,
+      revision: draft.revision,
+    })
+    if (!result) return
+    if (await reloadWorkflow({ resetSection: activeKey })) setMessage("Reviewed private draft discarded.")
+  }
+
+  const rollbackVersion = async (version) => {
+    if (editorSession?.role !== "useradmin") return
+    if (!window.confirm(`Roll back to complete version ${version.version}? This creates a new published version.`)) return
+    const restored = await postWorkflow({
+      action: "rollback",
+      identity: { siteKey: identity.siteKey, pageKey: identity.pageKey, sectionKey: activeKey },
+      version: Number(version.version),
+      expectedPublished: activeWorkflow.published || null,
+    })
+    if (!restored) return
+    if (await reloadWorkflow({ resetSection: activeKey })) {
+      setRichContentText(JSON.stringify(restored.richContent ?? null, null, 2))
+      setPricingText(JSON.stringify(restored.printPricing ?? null, null, 2))
+      setMessage(`Version ${version.version} restored as a new complete published version.`)
+      router.refresh()
+    }
   }
 
   const moveItem = (index, direction) => {
@@ -362,7 +503,13 @@ export default function UniversalInlineEditor() {
     updateActive({ items: items.map((entry, itemIndex) => ({ ...entry, sortOrder: itemIndex })) })
   }
 
-  if (!authorized) return null
+  if (!editorSession) return null
+
+  if (pathname?.startsWith("/print/")) {
+    if (editorSession.role !== "useradmin") return null
+    const product = printProducts.find((entry) => pathname === `/print/${entry.slug}`)
+    return product ? <PrintProductDraftEditor key={product.slug} product={product} /> : null
+  }
 
   const previewWidthClass = previewWidth === "mobile" ? "preview-mobile" : previewWidth === "tablet" ? "preview-tablet" : "preview-desktop"
   const isPrintDetailHero = identity?.siteKey === "print" && identity?.pathname?.startsWith("/print/") && activeKey === "hero"
@@ -387,7 +534,7 @@ export default function UniversalInlineEditor() {
           </div>
 
           <div className="universal-cms-tabs">
-            {sections.map(([key, label]) => <button type="button" key={key} className={activeKey === key ? "active" : ""} onClick={() => { setActiveKey(key); setMessage(""); setError(""); if (records[key]?.id) loadRevisions(records[key].id) }}>{label}</button>)}
+            {sections.map(([key, label]) => <button type="button" key={key} className={activeKey === key ? "active" : ""} onClick={() => selectSection(key)}>{label}</button>)}
           </div>
 
           {message ? <div className="universal-cms-success">{message}</div> : null}
@@ -400,11 +547,41 @@ export default function UniversalInlineEditor() {
             <>
               <label>Title<input value={activeRecord.title || ""} onChange={(event) => updateActive({ title: event.target.value })} /></label>
               <label>Subtitle<textarea rows={4} value={activeRecord.subtitle || ""} onChange={(event) => updateActive({ subtitle: event.target.value })} /></label>
+              <label>Rich content (Lexical JSON)
+                <textarea
+                  rows={8}
+                  spellCheck={false}
+                  value={richContentText}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    setRichContentText(value)
+                    try {
+                      const parsed = JSON.parse(value)
+                      if (parsed !== null && (typeof parsed !== "object" || Array.isArray(parsed))) throw new Error("Rich content must be a JSON object or null.")
+                      updateActive({ richContent: parsed })
+                      setError("")
+                    } catch (parseError) {
+                      setError(`Rich content JSON is not valid: ${parseError.message}`)
+                    }
+                  }}
+                />
+              </label>
               <div className="universal-cms-grid">
                 <label>CTA label<input value={activeRecord.ctaLabel || ""} onChange={(event) => updateActive({ ctaLabel: event.target.value })} /></label>
                 <label>CTA href<input value={activeRecord.ctaHref || ""} onChange={(event) => updateActive({ ctaHref: event.target.value })} /></label>
               </div>
               <label className="universal-cms-check"><input type="checkbox" checked={Boolean(activeRecord.ctaExternal)} onChange={(event) => updateActive({ ctaExternal: event.target.checked })} /> Open CTA externally</label>
+              <div className="universal-cms-grid">
+                <label>Fallback image URL<input value={activeRecord.fallbackImageSrc || ""} onChange={(event) => updateActive({ fallbackImageSrc: event.target.value })} /></label>
+                <label>Image fit<select value={activeRecord.objectFit || "cover"} onChange={(event) => updateActive({ objectFit: event.target.value })}><option value="cover">Cover</option><option value="contain">Contain</option><option value="fill">Fill</option></select></label>
+              </div>
+              <div className="universal-cms-grid">
+                <label>Image width<input type="number" min="1" value={activeRecord.width ?? ""} onChange={(event) => updateActive({ width: event.target.value ? Number(event.target.value) : null })} /></label>
+                <label>Image height<input type="number" min="1" value={activeRecord.height ?? ""} onChange={(event) => updateActive({ height: event.target.value ? Number(event.target.value) : null })} /></label>
+                <label>Image loading<select value={activeRecord.loading || "lazy"} onChange={(event) => updateActive({ loading: event.target.value })}><option value="lazy">Lazy</option><option value="eager">Eager</option></select></label>
+                <label>Section order<input type="number" value={activeRecord.sortOrder ?? 0} onChange={(event) => updateActive({ sortOrder: Number(event.target.value) })} /></label>
+              </div>
+              <label className="universal-cms-check"><input type="checkbox" checked={activeRecord.visible !== false} onChange={(event) => updateActive({ visible: event.target.checked })} /> Visible when published</label>
 
               {isPrintDetailHero ? (
                 <div className="universal-cms-item-image-preview">
@@ -420,8 +597,25 @@ export default function UniversalInlineEditor() {
                   <label>SEO title<input value={activeRecord.seoTitle || ""} onChange={(event) => updateActive({ seoTitle: event.target.value })} /></label>
                   <label>SEO description<textarea rows={3} value={activeRecord.seoDescription || ""} onChange={(event) => updateActive({ seoDescription: event.target.value })} /></label>
                   <label>Canonical URL<input value={activeRecord.canonicalUrl || ""} onChange={(event) => updateActive({ canonicalUrl: event.target.value })} /></label>
+                  <label>SEO keywords (one per line)<textarea rows={3} value={(activeRecord.seoKeywords || []).map((entry) => typeof entry === "string" ? entry : entry.keyword || "").join("\n")} onChange={(event) => updateActive({ seoKeywords: event.target.value.split(/\r?\n/).map((keyword) => keyword.trim()).filter(Boolean).map((keyword) => ({ keyword })) })} /></label>
                   <label>Scheduled publication<input type="datetime-local" value={activeRecord.scheduledAt ? String(activeRecord.scheduledAt).slice(0, 16) : ""} onChange={(event) => updateActive({ scheduledAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>
                 </div>
+              ) : null}
+              {identity?.siteKey === "print" && activeKey === "pricing" ? (
+                <label>Print pricing configuration (JSON)
+                  <textarea rows={8} spellCheck={false} value={pricingText} onChange={(event) => {
+                    const value = event.target.value
+                    setPricingText(value)
+                    try {
+                      const parsed = JSON.parse(value)
+                      if (parsed !== null && (typeof parsed !== "object" || Array.isArray(parsed))) throw new Error("Pricing must be a JSON object or null.")
+                      updateActive({ printPricing: parsed })
+                      setError("")
+                    } catch (parseError) {
+                      setError(`Pricing JSON is not valid: ${parseError.message}`)
+                    }
+                  }} />
+                </label>
               ) : null}
 
               <div className="universal-cms-media">
@@ -439,7 +633,7 @@ export default function UniversalInlineEditor() {
                     )
                   })}
                 </div>
-                <label>{uploading ? "Uploading..." : "Upload or replace public image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading} onChange={uploadMedia} /></label>
+                <label>{uploading ? "Uploading..." : "Upload or replace public image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading || editorSession?.role !== "useradmin"} onChange={uploadMedia} /></label>
               </div>
 
               <label>Image alt override<input value={activeRecord.imageAltOverride || ""} onChange={(event) => updateActive({ imageAltOverride: event.target.value })} /></label>
@@ -472,7 +666,7 @@ export default function UniversalInlineEditor() {
                           )}
                           <div className="universal-cms-item-image-actions">
                             <button type="button" onClick={() => setItemMediaPickerIndex(index)}>Choose from Media Library</button>
-                            <label>{uploading ? "Uploading..." : "Upload Image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading} onChange={(event) => uploadItemMedia(event, index)} /></label>
+                            <label>{uploading ? "Uploading..." : "Upload Image"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading || editorSession?.role !== "useradmin"} onChange={(event) => uploadItemMedia(event, index)} /></label>
                             {selectedMedia ? <button type="button" className="universal-cms-remove-image" onClick={() => removeItemImage(index)}>Remove Image</button> : null}
                           </div>
                         </div>
@@ -492,14 +686,49 @@ export default function UniversalInlineEditor() {
                 <div className={previewWidthClass}><h3>{activeRecord.title || "Untitled section"}</h3>{activeRecord.subtitle ? <p>{activeRecord.subtitle}</p> : null}{activeRecord.image ? <img src={typeof activeRecord.image === "object" ? activeRecord.image.url : media.find((item) => item.id === activeRecord.image)?.url} alt={activeRecord.imageAltOverride || "Preview"} /> : null}{(activeRecord.items || []).map((item, itemIndex) => { const itemMedia = findRepeatableItemMedia(item.image, media); const printProduct = identity?.siteKey === 'print' ? printProducts.find((product) => item.linkHref === `/print/${product.slug}`) || printProducts.find((product) => String(item.label || '').trim().toLowerCase() === String(product.name || '').trim().toLowerCase()) : null; const itemUrl = resolveRepeatableItemImageUrl(item, media, printProduct?.image || ''); return itemUrl ? <div className="universal-cms-repeatable-preview" key={`${item.id || itemIndex}`}><img data-cms-image="1" src={addMediaCacheBust(itemUrl, itemMedia?.updatedAt || itemMedia?.id || resolveRepeatableItemImageId(item.image) || itemIndex)} alt={itemMedia?.altText || itemMedia?.filename || item.label || "Repeatable item image"} /><span>{item.label || itemMedia?.filename}</span></div> : null })}</div>
               </div>
 
-              {revisions.length ? (
-                <div className="universal-cms-revisions"><strong>Revision History</strong>{revisions.map((revision) => <button type="button" key={revision.id} onClick={() => restoreRevision(revision)}>Restore v{revision.version} · {revision.status} · {revision.createdAt || "Saved revision"}</button>)}</div>
+              {ownDraft ? <div className="universal-cms-revisions">
+                <strong>Private draft · revision {ownDraft.revision}</strong>
+                <span>Only you and useradmins can access this unpublished snapshot.</span>
+                <button type="button" onClick={discardOwnDraft}>Discard private draft</button>
+              </div> : null}
+
+              {editorSession?.role === "useradmin" && activeWorkflow.drafts.filter((draft) => String(draft.ownerId) !== String(editorSession.user?.id)).length ? (
+                <div className="universal-cms-revisions">
+                  <strong>Drafts awaiting admin review</strong>
+                  {activeWorkflow.drafts.filter((draft) => String(draft.ownerId) !== String(editorSession.user?.id)).map((draft) => (
+                    <div key={draft.id}>
+                      <span>{draft.ownerEmail || "Expert"} · revision {draft.revision} · {draft.snapshot?.title || draft.snapshot?.sectionKey || "Untitled section"}</span>
+                      <button type="button" onClick={() => publishReviewedDraft(draft)}>Publish reviewed draft</button>
+                      <button type="button" onClick={() => discardReviewedDraft(draft)}>Discard</button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {activeWorkflow.versions.length ? (
+                <div className="universal-cms-revisions">
+                  <strong>Complete published version history</strong>
+                  {activeWorkflow.versions.slice().sort((a, b) => Number(b.version) - Number(a.version)).map((version) => (
+                    <details key={version.id}>
+                      <summary>Version {version.version} · {version.source || "published"} · {version.publishedAt || version.createdAt || "Saved"}</summary>
+                      <pre>{JSON.stringify(version.snapshot, null, 2)}</pre>
+                      {editorSession?.role === "useradmin" ? <button type="button" onClick={() => rollbackVersion(version)}>Restore as new published version</button> : null}
+                    </details>
+                  ))}
+                </div>
+              ) : null}
+
+              {activeWorkflow.legacyRevisions.length ? (
+                <div className="universal-cms-revisions">
+                  <strong>Legacy snapshots (partial; not rollback versions)</strong>
+                  <span>{activeWorkflow.legacyRevisions.length} older snapshot(s) are retained for reference. They are not represented as complete product/page versions.</span>
+                </div>
               ) : null}
 
             </>
           ) : null}
           </div>
-          <div className="universal-cms-actions"><button type="button" disabled={!editorReady} onClick={() => save("draft")}>Save Draft</button><button type="button" className="publish" disabled={!editorReady} onClick={() => save("published")}>Publish</button></div>
+          <div className="universal-cms-actions"><button type="button" disabled={!editorReady || uploading} onClick={() => save("draft")}>Save Private Draft</button><button type="button" className="publish" disabled={!editorReady || uploading || editorSession?.role !== "useradmin"} onClick={() => save("published")}>Publish</button></div>
         </aside>
       )}
 

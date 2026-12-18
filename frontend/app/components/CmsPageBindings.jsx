@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { resolveEditingIdentity } from "../../lib/pageEditingRegistry"
 import { applyRepeatablePreview } from "../../lib/cmsRepeatablePreview"
 import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
+import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -15,6 +16,34 @@ function setMeta(nameOrProperty, content) {
     document.head.appendChild(meta)
   }
   meta.setAttribute('content', content)
+}
+
+function applyRichContent(record, identity) {
+  if (!record || record.richContent == null) return
+  const sectionKey = String(record.sectionKey || '')
+  const escapedSection = CSS.escape(sectionKey)
+  let container = sectionKey
+    ? document.querySelector(`[data-cms-section="${escapedSection}"] [data-cms-field="richContent"]`)
+    : null
+  if (!container && identity.siteKey !== 'print') {
+    const section = sectionKey ? document.querySelector(`[data-cms-section="${escapedSection}"]`) : null
+    container = section?.querySelector('[data-cms-rich-content]') || null
+    if (!container) {
+      container = document.createElement('div')
+      container.dataset.cmsRichContent = sectionKey || 'page'
+      if (section) {
+        section.append(container)
+      } else {
+        const headingIndexes = { hero: 0, about: 1, services: 2, pricing: 3, cta: 5 }
+        const heading = document.querySelectorAll('main h1, main h2, main h3')[headingIndexes[sectionKey] ?? 1]
+        const sibling = heading?.nextElementSibling
+        if (sibling && ['P', 'SPAN'].includes(sibling.tagName)) sibling.after(container)
+        else heading?.after(container)
+        if (!heading) document.querySelector('main')?.append(container)
+      }
+    }
+  }
+  if (container) container.innerHTML = lexicalContentToSafeHtml(record.richContent)
 }
 
 export default function CmsPageBindings() {
@@ -34,6 +63,7 @@ export default function CmsPageBindings() {
       if (String(record.pageKey || '') !== identity.pageKey) return
 
       const sectionKey = String(record.sectionKey || '')
+      applyRichContent(record, identity)
       if (record.title) {
         const scopedHeading = sectionKey
           ? document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"] [data-cms-field="title"]`)
@@ -124,6 +154,7 @@ export default function CmsPageBindings() {
       for (const record of docs) {
         const sectionKey = String(record.sectionKey || '')
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
+        applyRichContent(record, identity)
         if (document.querySelector(`[data-cms-section="${CSS.escape(sectionKey)}"]`)) continue
 
         const headings = Array.from(document.querySelectorAll('main h1, main h2, main h3'))

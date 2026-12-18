@@ -160,10 +160,15 @@ export function resolveCmsPrintCatalog(products, catalogEntry) {
   })
 }
 
-export function resolvePrintDetailImage({ customImageUrl, catalogImageUrl, gallery, hero, fallbackImage }) {
+export function resolvePrintDetailImage({ customImageUrl, catalogImageUrl, gallery, hero, fallbackImage, preserveLegacyHero = false }) {
   return customImageUrl
-    || getWebsiteContentImage(hero, '')
+    || (preserveLegacyHero ? getWebsiteContentImage(hero, '') : '')
     || catalogImageUrl
+    || getWebsiteContentImage(hero, '')
     || getWebsiteContentImage(gallery, '')
     || fallbackImage
+}
+
+export function serializeCmsJsonLd(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003c')
 }

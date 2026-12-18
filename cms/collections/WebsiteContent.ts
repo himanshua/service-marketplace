@@ -1,5 +1,30 @@
 import type { CollectionConfig } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { capturePrintProductBeforeChange, capturePrintProductBeforeDelete, recordPrintProductChange, recordPrintProductDelete, requirePrintProductDeleteTransaction, requirePrintProductTransaction } from '../lib/printProductHistoryHooks.js'
+import { printProductSlugFromRecord } from '../lib/printProductSnapshot.js'
+
+function isPrintContent(record: any): boolean {
+  return record?.siteKey === 'print'
+}
+
+function isPrintProductContent(record: any): boolean {
+  return isPrintContent(record) && (
+    (record.pageKey === 'print-store' && record.sectionKey === 'product-catalog')
+    || Boolean(printProductSlugFromRecord(record))
+  )
+}
+
+function isAdministrator(req: any): boolean {
+  return req?.user?.role === 'useradmin'
+}
+
+function requirePrivateDraftWorkflow({ data, originalDoc, operation, req }: any) {
+  if (req?.context?.allowWebsiteContentImport === true) return data
+  if (operation === 'create' && isPrintContent(data)) return data
+  if (operation === 'update' && isPrintContent(originalDoc) && (!data?.siteKey || data.siteKey === 'print')) return data
+  if (operation === 'delete' && isPrintProductContent(originalDoc)) return data
+  throw new Error('WebsiteContent must be changed through the authenticated private-draft workflow.')
+}
 
 export const WebsiteContent: CollectionConfig = {
   slug: 'website-content',
@@ -96,6 +121,7 @@ export const WebsiteContent: CollectionConfig = {
     },
     { name: 'seoTitle', type: 'text', admin: { description: 'Optional CMS-managed page title override.' } },
     { name: 'seoDescription', type: 'textarea', admin: { description: 'Optional CMS-managed page description override.' } },
+    { name: 'printPricing', type: 'json', admin: { description: 'Optional Print Store product-specific pricing configuration. Omit to use the existing shared price table.' } },
     {
       name: 'seoKeywords',
       type: 'array',
@@ -104,6 +130,12 @@ export const WebsiteContent: CollectionConfig = {
     },
     { name: 'canonicalUrl', type: 'text', admin: { description: 'Optional canonical URL override.' } },
     { name: 'contentVersion', type: 'number', defaultValue: 1, min: 1, index: true, admin: { readOnly: true } },
+    {
+      name: '_printArchivedAt',
+      type: 'date',
+      admin: { hidden: true },
+      access: { create: () => false, update: () => false },
+    },
   ],
   access: {
     admin: ({ req }: any) => req.user?.role === 'useradmin',
@@ -113,13 +145,36 @@ export const WebsiteContent: CollectionConfig = {
       if (req?.user?.role === 'userexpert') return { status: { equals: 'published' } }
       return { status: { equals: 'published' } }
     },
-    create: ({ req }: any) => req.user?.role === 'useradmin',
-    update: ({ req }: any) => req.user?.role === 'useradmin',
-    delete: ({ req }: any) => req.user?.role === 'useradmin',
+    create: ({ req, data }: any) => isAdministrator(req) && isPrintContent(data),
+    update: ({ req, data }: any) => isAdministrator(req) && (!data?.siteKey || data.siteKey === 'print')
+      ? { siteKey: { equals: 'print' } }
+      : false,
+    delete: ({ req }: any) => isAdministrator(req) ? { siteKey: { equals: 'print' } } : false,
   },
   hooks: {
+    beforeChange: [requirePrivateDraftWorkflow, requirePrintProductTransaction, capturePrintProductBeforeChange],
+    beforeDelete: [
+      async ({ id, req }: any) => {
+        const originalDoc = await req.payload.findByID({
+          collection: 'website-content',
+          id,
+          depth: 0,
+          overrideAccess: true,
+          req,
+        })
+        return requirePrivateDraftWorkflow({ originalDoc, operation: 'delete', req })
+      },
+      requirePrintProductDeleteTransaction,
+      capturePrintProductBeforeDelete,
+    ],
+    afterChange: [recordPrintProductChange],
+    afterDelete: [recordPrintProductDelete],
     beforeValidate: [
       async ({ data, operation, originalDoc, req }: any) => {
+        const existingRecord = operation === 'update' ? originalDoc : data
+        if (!isPrintContent(existingRecord) && req?.context?.allowWebsiteContentImport !== true) {
+          throw new Error('WebsiteContent must be changed through the authenticated private-draft workflow.')
+        }
         if (!data?.status) data.status = 'published'
         if (data.status === 'published') data.publishedAt = data.publishedAt || new Date().toISOString()
         data.contentVersion = operation === 'create'

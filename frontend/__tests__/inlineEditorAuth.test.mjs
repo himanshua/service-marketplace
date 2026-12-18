@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { watchEditorAuth } from '../lib/editorAuth.js'
+import { watchEditorAuth, watchEditorSession } from '../lib/editorAuth.js'
 
 function read(relativePath) {
   return fs.readFileSync(new URL(relativePath, import.meta.url), 'utf8')
@@ -25,10 +25,9 @@ test('logout paths notify the editors after clearing the session', () => {
   }
 })
 
-test('both inline editors subscribe to auth changes', () => {
-  for (const file of ['../app/components/UniversalInlineEditor.jsx', '../app/print/PrintInlineEditor.jsx']) {
-    assert.match(read(file), /watchEditorAuth\(window, setAuthorized\)/)
-  }
+test('generic and Print editors subscribe to auth changes with their existing role boundaries', () => {
+  assert.match(read('../app/components/UniversalInlineEditor.jsx'), /watchEditorSession\(window, \(session\) =>/)
+  assert.match(read('../app/print/PrintInlineEditor.jsx'), /watchEditorAuth\(window, setAuthorized\)/)
 })
 
 test('editors recheck after login, require useradmin and respond to logout', async () => {
@@ -101,7 +100,30 @@ test('Print Store uses the universal editor without a duplicate Print launcher',
 
 test('PrintInlineEditor only exposes Edit Page to authenticated useradmin users', () => {
   const source = read('../app/print/PrintInlineEditor.jsx')
-  assert.match(read('../lib/editorAuth.js'), /payload\?\.authenticated === true && payload\?\.role === 'useradmin'/)
+  assert.match(read('../lib/editorAuth.js'), /session\?\.role === 'useradmin'/)
   assert.match(source, />Edit Page<\/button>/)
   assert.match(source, /if \(!authorized\) return null/)
+})
+
+test('generic WebsiteContent editor accepts experts for private drafts and rejects them for Print product publishing', async () => {
+  const browser = new EventTarget()
+  let token = 'expert-token'
+  browser.localStorage = { getItem: () => token }
+  const states = []
+  const stop = watchEditorSession(browser, (session) => states.push(session), async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ authenticated: true, role: 'userexpert', user: { id: 'expert-1', email: 'expert@example.test' } }),
+  }))
+  await new Promise(setImmediate)
+  assert.equal(states.at(-1).role, 'userexpert')
+  assert.equal(states.at(-1).user.id, 'expert-1')
+  token = ''
+  browser.dispatchEvent(new Event('aheadterra:auth-changed'))
+  assert.equal(states.at(-1), null)
+  stop()
+  const generic = read('../app/components/UniversalInlineEditor.jsx')
+  assert.match(generic, /\/api\/website-content\/drafts/)
+  assert.match(generic, /editorSession\?\.role !== "useradmin"/)
+  assert.doesNotMatch(generic, /method: id \? "PATCH" : "POST"/)
 })

@@ -7,6 +7,7 @@ import { paperTypes, shippingMethods, shippingRegions, shippingUsdToInrRate, siz
 import { getWebsiteContentImage, resolvePrintDetailImage } from "../../lib/websiteContent";
 import { addMediaCacheBust, normalizePublicMediaUrl } from "../../lib/repeatableItemImage";
 import { watchPrintPreviewImage } from "../../lib/printPreviewImage";
+import { resolvePrintProductPricing } from "../../lib/printProductPricing";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const USD_TO_INR_RATE = 95;
@@ -14,17 +15,17 @@ const DIGITAL_DOWNLOAD_USD = 5;
 const MIN_PRINT_USD = 6;
 const RowShareMenu = dynamic(() => import("../components/RowShareMenu").then((module) => module.RowShareMenu), { ssr: false });
 
-function getSizeMeta(sizeId) {
-  return sizes.find((item) => item.id === sizeId) || sizes[0];
+function getSizeMeta(sizeId, availableSizes) {
+  return availableSizes.find((item) => item.id === sizeId) || availableSizes[0] || sizes[0];
 }
 
-function toUsdFromInr(inrAmount) {
+function toUsdFromInr(inrAmount, minimum = MIN_PRINT_USD, rate = USD_TO_INR_RATE) {
   const safeInr = Number(inrAmount) || 0;
-  return Math.max(MIN_PRINT_USD, Math.ceil(safeInr / USD_TO_INR_RATE));
+  return Math.max(minimum, Math.ceil(safeInr / rate));
 }
 
-function toInrFromUsd(usdAmount) {
-  return Math.round((Number(usdAmount) || 0) * USD_TO_INR_RATE);
+function toInrFromUsd(usdAmount, rate = USD_TO_INR_RATE) {
+  return Math.round((Number(usdAmount) || 0) * rate);
 }
 
 function formatUsdRange(range) {
@@ -35,7 +36,22 @@ function formatInrRange(range) {
   return `~₹${Math.round(range[0] * shippingUsdToInrRate)} - ₹${Math.round(range[1] * shippingUsdToInrRate)}`;
 }
 
+function lexicalParagraphs(value) {
+  const paragraphs = []
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return ""
+    if (node.type === "text") return typeof node.text === "string" ? node.text : ""
+    const text = Array.isArray(node.children) ? node.children.map(walk).join("") : ""
+    if (node.type === "paragraph" && text.trim()) paragraphs.push(text)
+    return text
+  }
+  walk(value?.root || value)
+  return paragraphs
+}
+
 export default function PrintProductDetailClient({ product, websiteContent = {}, catalogImageUrl = "" }) {
+  const detailPricing = websiteContent?.pricing || null;
+  const { sizes: productSizes, paperTypes: productPaperTypes, usdToInrRate: pricingRate, minimumPrintUsd, digitalDownloadUsd } = resolvePrintProductPricing(detailPricing?.printPricing);
   const [fulfillmentMode, setFulfillmentMode] = useState("physical_print");
   const [selectedSize, setSelectedSize] = useState(sizes[1].id);
   const [selectedFrame, setSelectedFrame] = useState("no-frame");
@@ -74,6 +90,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
     gallery: detailGalleryMedia,
     hero: detailHeroMedia,
     fallbackImage: product.image,
+    preserveLegacyHero: product.slug === "ganesha-blessing-print",
   });
   const galleryEntries = [
     ...(detailGalleryMedia?.image ? [{ image: detailGalleryMedia.image, label: detailGalleryMedia.imageAltOverride }] : []),
@@ -88,18 +105,18 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
     })
     .filter((item) => item.url && item.url.split("?")[0] !== primaryImageUrl.split("?")[0]);
   const activeImageUrl = customImageUrl || selectedGalleryImage || primaryImageUrl;
-  const activeImageAlt = customImageUrl ? "Uploaded custom photo frame preview" : galleryImages.find((item) => item.url === selectedGalleryImage)?.label || product.imageAlt;
+  const activeImageAlt = customImageUrl ? "Uploaded custom photo frame preview" : galleryImages.find((item) => item.url === selectedGalleryImage)?.label || detailHeroMedia?.imageAltOverride || product.imageAlt;
 
-  const sizeMeta = useMemo(() => getSizeMeta(selectedSize), [selectedSize]);
-  const paperMeta = useMemo(() => paperTypes.find((item) => item.id === selectedPaper) || paperTypes[0], [selectedPaper]);
+  const sizeMeta = useMemo(() => getSizeMeta(selectedSize, productSizes), [selectedSize, productSizes]);
+  const paperMeta = useMemo(() => productPaperTypes.find((item) => item.id === selectedPaper) || productPaperTypes[0] || paperTypes[0], [selectedPaper, productPaperTypes]);
   const shippingRegion = useMemo(() => shippingRegions.find((item) => item.id === selectedShippingRegion) || shippingRegions[0], [selectedShippingRegion]);
   const shippingMethod = useMemo(() => shippingMethods.find((item) => item.id === selectedShippingMethod) || shippingMethods[0], [selectedShippingMethod]);
   const shippingEstimate = shippingRegion.estimates[selectedShippingMethod] || shippingRegion.estimates[shippingMethods[0].id];
   const selectedShippingRange = selectedFrame === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
   const price = (selectedFrame === "frame" ? sizeMeta.frame : sizeMeta.noFrame) + paperMeta.add;
-  const usdPrice = toUsdFromInr(price);
-  const localEquivalent = toInrFromUsd(usdPrice);
-  const digitalLocalEquivalent = toInrFromUsd(DIGITAL_DOWNLOAD_USD);
+  const usdPrice = toUsdFromInr(price, minimumPrintUsd, pricingRate);
+  const localEquivalent = toInrFromUsd(usdPrice, pricingRate);
+  const digitalLocalEquivalent = toInrFromUsd(digitalDownloadUsd, pricingRate);
 
   const noFramePrice = sizeMeta.noFrame + paperMeta.add;
   const withFramePrice = sizeMeta.frame + paperMeta.add;
@@ -126,8 +143,8 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
   const buildCheckoutHref = ({ frameMode, inrAmount, fulfillmentType = "physical_print" }) => {
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
     const isDigitalDownload = fulfillmentType === "digital_download";
-    const usdAmount = isDigitalDownload ? DIGITAL_DOWNLOAD_USD : toUsdFromInr(inrAmount);
-    const localEquivalentAmount = toInrFromUsd(usdAmount);
+    const usdAmount = isDigitalDownload ? digitalDownloadUsd : toUsdFromInr(inrAmount, minimumPrintUsd, pricingRate);
+    const localEquivalentAmount = toInrFromUsd(usdAmount, pricingRate);
     const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${isDigitalDownload ? "DIGITAL" : frameMode === "frame" ? "F" : "NF"}`;
     const params = new URLSearchParams({
       amount: String(usdAmount),
@@ -256,8 +273,8 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
     const isDigitalDownload = fulfillmentType === "digital_download";
     const checkoutHref = buildCheckoutHref({ frameMode, inrAmount, fulfillmentType });
     const frameLabel = frameMode === "frame" ? "With frame" : "No frame";
-    const usdAmount = isDigitalDownload ? DIGITAL_DOWNLOAD_USD : toUsdFromInr(inrAmount);
-    const localEquivalentAmount = toInrFromUsd(usdAmount);
+    const usdAmount = isDigitalDownload ? digitalDownloadUsd : toUsdFromInr(inrAmount, minimumPrintUsd, pricingRate);
+    const localEquivalentAmount = toInrFromUsd(usdAmount, pricingRate);
     const checkoutShippingRange = frameMode === "frame" ? shippingEstimate.frame : shippingEstimate.noFrame;
     const ref = `ATP-PRINT-${product.slug.slice(0, 14).toUpperCase()}-${selectedSize.toUpperCase()}-${isDigitalDownload ? "DIGITAL" : frameMode === "frame" ? "F" : "NF"}`;
 
@@ -336,10 +353,18 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
   }, [isAmazonProduct]);
 
   const detailHero = websiteContent?.hero || null;
-  const detailPricing = websiteContent?.pricing || null;
   const detailCta = websiteContent?.cta || null;
   const detailOrderProcess = websiteContent?.orderProcess || null;
   const detailFaq = websiteContent?.faq || null;
+  const heroRichParagraphs = lexicalParagraphs(detailHero?.richContent);
+
+  useEffect(() => {
+    if (!productSizes.some((size) => size.id === selectedSize)) setSelectedSize(productSizes[0]?.id || sizes[0].id);
+  }, [productSizes, selectedSize]);
+
+  useEffect(() => {
+    if (!productPaperTypes.some((paper) => paper.id === selectedPaper)) setSelectedPaper(productPaperTypes[0]?.id || paperTypes[0].id);
+  }, [productPaperTypes, selectedPaper]);
 
   return (
     <main className="print-detail-page">
@@ -349,10 +374,16 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
             <p className="detail-kicker">AheadTerra</p>
             <h1 data-cms-field="title">{detailHero?.title || product.name}</h1>
             <p data-cms-field="subtitle" className="detail-copy">{detailHero?.subtitle || product.description}</p>
+            {heroRichParagraphs.map((paragraph, index) => <p key={`hero-rich-${index}`} className="detail-copy">{paragraph}</p>)}
             {product.theme ? <p className="detail-copy">{product.theme}</p> : null}
             <p className="detail-copy">Download a low-resolution sample preview. Full-resolution digital delivery is shared after payment verification.</p>
             {detailCatalogMedia?.title ? <h2>{detailCatalogMedia.title}</h2> : null}
             {detailCatalogMedia?.subtitle ? <p className="detail-copy">{detailCatalogMedia.subtitle}</p> : null}
+            {detailCatalogMedia?.items?.length ? <ul className="detail-copy">
+              {detailCatalogMedia.items.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item, index) => (
+                <li key={item.id || index}>{item.linkHref ? <a href={item.linkHref}>{item.label}</a> : <strong>{item.label}</strong>}{item.text ? `: ${item.text}` : ""}</li>
+              ))}
+            </ul> : null}
           </div>
           <div className="detail-top-actions">
             <div className="print-share-slot">
@@ -397,10 +428,15 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
             <div className="detail-price">
               {detailPricing?.title ? <strong style={{ fontSize: 16 }}>{detailPricing.title}</strong> : null}
               {detailPricing?.subtitle ? <span>{detailPricing.subtitle}</span> : null}
-              <strong>${isDigitalMode ? DIGITAL_DOWNLOAD_USD : usdPrice}</strong>
-              <span>{isDigitalMode ? `Digital file delivery • ~₹${digitalLocalEquivalent} local equivalent` : `Physical prints start at $6 • ~₹${localEquivalent} local equivalent`}</span>
-              <em>{isDigitalMode ? "Full-resolution file is shared after payment verification." : `Digital download only: $${DIGITAL_DOWNLOAD_USD} (~₹${digitalLocalEquivalent})`}</em>
+              <strong>${isDigitalMode ? digitalDownloadUsd : usdPrice}</strong>
+              <span>{isDigitalMode ? `Digital file delivery • ~₹${digitalLocalEquivalent} local equivalent` : `Physical prints start at $${minimumPrintUsd} • ~₹${localEquivalent} local equivalent`}</span>
+              <em>{isDigitalMode ? "Full-resolution file is shared after payment verification." : `Digital download only: $${digitalDownloadUsd} (~₹${digitalLocalEquivalent})`}</em>
             </div>
+            {detailPricing?.items?.length ? <div className="print-price-details" aria-label="Product pricing details">
+              {detailPricing.items.slice().sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)).map((item, index) => (
+                <p key={item.id || index}><strong>{item.label}</strong>{item.text ? `: ${item.text}` : ""}</p>
+              ))}
+            </div> : null}
 
             {hasAmazonOffer ? (
               <div className="amazon-notice">
@@ -429,7 +465,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
                 <label>
                   Size
                   <select value={selectedSize} onChange={(event) => setSelectedSize(event.target.value)}>
-                    {sizes.map((size) => (
+                    {productSizes.map((size) => (
                       <option key={size.id} value={size.id}>{size.label}</option>
                     ))}
                   </select>
@@ -446,7 +482,7 @@ export default function PrintProductDetailClient({ product, websiteContent = {},
                 <label>
                   Paper
                   <select value={selectedPaper} onChange={(event) => setSelectedPaper(event.target.value)}>
-                    {paperTypes.map((paper) => (
+                    {productPaperTypes.map((paper) => (
                       <option key={paper.id} value={paper.id}>{paper.label}</option>
                     ))}
                   </select>

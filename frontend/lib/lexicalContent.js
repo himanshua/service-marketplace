@@ -1,0 +1,75 @@
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function safeUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const url = value.trim()
+  if (url.startsWith('/') && !url.startsWith('//')) return url
+  try {
+    const parsed = new URL(url)
+    return ['https:', 'http:', 'mailto:', 'tel:'].includes(parsed.protocol) ? url : null
+  } catch {
+    return null
+  }
+}
+
+function safeImageUrl(node) {
+  return safeUrl(node?.src || node?.url || node?.value?.url || node?.value?.sizes?.large?.url)
+}
+
+function childrenHtml(node) {
+  return Array.isArray(node?.children) ? node.children.map(renderNode).join('') : ''
+}
+
+function renderText(node) {
+  let html = escapeHtml(node.text || '')
+  const format = typeof node.format === 'number' ? node.format : 0
+  if (format & 16) html = `<code>${html}</code>`
+  if (format & 8) html = `<u>${html}</u>`
+  if (format & 4) html = `<s>${html}</s>`
+  if (format & 2) html = `<em>${html}</em>`
+  if (format & 1) html = `<strong>${html}</strong>`
+  return html
+}
+
+function renderNode(node) {
+  if (!node || typeof node !== 'object') return ''
+  if (node.type === 'text') return renderText(node)
+  if (node.type === 'linebreak') return '<br>'
+  if (node.type === 'horizontalrule') return '<hr>'
+  if (node.type === 'upload' || node.type === 'image') {
+    const src = safeImageUrl(node)
+    return src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(node.altText || node.value?.altText || '')}" loading="lazy">` : ''
+  }
+
+  const contents = childrenHtml(node)
+  switch (node.type) {
+    case 'root': return contents
+    case 'paragraph': return `<p>${contents}</p>`
+    case 'heading': {
+      const tag = /^h[1-6]$/.test(node.tag) ? node.tag : 'h2'
+      return `<${tag}>${contents}</${tag}>`
+    }
+    case 'list': return node.tag === 'ol' || node.listType === 'number' ? `<ol>${contents}</ol>` : `<ul>${contents}</ul>`
+    case 'listitem': return `<li>${contents}</li>`
+    case 'quote': return `<blockquote>${contents}</blockquote>`
+    case 'link':
+    case 'autolink': {
+      const href = safeUrl(node.fields?.url || node.url)
+      return href ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${contents}</a>` : contents
+    }
+    default: return contents
+  }
+}
+
+export function lexicalContentToSafeHtml(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
+  const root = value.root && typeof value.root === 'object' ? value.root : value
+  return renderNode(root)
+}

@@ -68,6 +68,17 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    'public-media': PublicMedia;
+    'private-media': PrivateMedia;
+    'media-upload-receipts': MediaUploadReceipt;
+    'media-reconciliation-locks': MediaReconciliationLock;
+    'website-content': WebsiteContent;
+    'website-content-drafts': WebsiteContentDraft;
+    'website-content-revisions': WebsiteContentRevision;
+    'website-content-audit': WebsiteContentAudit;
+    'print-product-drafts': PrintProductDraft;
+    'print-product-versions': PrintProductVersion;
+    'print-catalog-history': PrintCatalogHistory;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -76,6 +87,17 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    'public-media': PublicMediaSelect<false> | PublicMediaSelect<true>;
+    'private-media': PrivateMediaSelect<false> | PrivateMediaSelect<true>;
+    'media-upload-receipts': MediaUploadReceiptsSelect<false> | MediaUploadReceiptsSelect<true>;
+    'media-reconciliation-locks': MediaReconciliationLocksSelect<false> | MediaReconciliationLocksSelect<true>;
+    'website-content': WebsiteContentSelect<false> | WebsiteContentSelect<true>;
+    'website-content-drafts': WebsiteContentDraftsSelect<false> | WebsiteContentDraftsSelect<true>;
+    'website-content-revisions': WebsiteContentRevisionsSelect<false> | WebsiteContentRevisionsSelect<true>;
+    'website-content-audit': WebsiteContentAuditSelect<false> | WebsiteContentAuditSelect<true>;
+    'print-product-drafts': PrintProductDraftsSelect<false> | PrintProductDraftsSelect<true>;
+    'print-product-versions': PrintProductVersionsSelect<false> | PrintProductVersionsSelect<true>;
+    'print-catalog-history': PrintCatalogHistorySelect<false> | PrintCatalogHistorySelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -128,6 +150,459 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "public-media".
+ */
+export interface PublicMedia {
+  id: string;
+  directUploadId?: string | null;
+  /**
+   * Required for images; provide meaningful alternative text.
+   */
+  altText: string;
+  caption?: string | null;
+  description?: string | null;
+  /**
+   * Optional. Leave unset for media shared across AheadTerra websites.
+   */
+  siteKey?: ('aheadterra' | 'print' | 'travel' | 'astro' | 'dev' | 'realty' | 'tax' | 'security') | null;
+  uploadedById: string;
+  uploadedByEmail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    tablet?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-media".
+ */
+export interface PrivateMedia {
+  id: string;
+  /**
+   * Required for images; PDFs may omit alt text.
+   */
+  altText: string;
+  caption?: string | null;
+  description?: string | null;
+  /**
+   * Optional. Leave unset for media shared across AheadTerra websites.
+   */
+  siteKey?: ('aheadterra' | 'print' | 'travel' | 'astro' | 'dev' | 'realty' | 'tax' | 'security') | null;
+  uploadedById: string;
+  uploadedByEmail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    tablet?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media-upload-receipts".
+ */
+export interface MediaUploadReceipt {
+  id: string;
+  uploadId: string;
+  collectionSlug: string;
+  status: 'pending' | 'processing' | 'confirmed' | 'failed';
+  storageKeys:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  documentId?: string | null;
+  _objectKey?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  altText?: string | null;
+  siteKey?: string | null;
+  publicMediaId?: string | null;
+  uploadedById: string;
+  uploadedByEmail: string;
+  processingOwnerId?: string | null;
+  processingStartedAt?: string | null;
+  expiresAt: string;
+  confirmedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media-reconciliation-locks".
+ */
+export interface MediaReconciliationLock {
+  id: string;
+  lockKey: string;
+  ownerId: string;
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content".
+ */
+export interface WebsiteContent {
+  id: string;
+  siteKey: 'aheadterra' | 'astro' | 'travel' | 'dev' | 'realty' | 'tax' | 'security' | 'print';
+  /**
+   * Stable page identifier, for example: homepage, print-store, travel-home.
+   */
+  pageKey: string;
+  /**
+   * Stable section identifier, for example: hero, about, print-preview.
+   */
+  sectionKey: string;
+  status: 'draft' | 'published';
+  publishedAt?: string | null;
+  /**
+   * Optional future publication time.
+   */
+  scheduledAt?: string | null;
+  title?: string | null;
+  subtitle?: string | null;
+  richContent?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  ctaExternal?: boolean | null;
+  /**
+   * Select an existing public-media image. The relationship may be reused across sections.
+   */
+  image?: (string | null) | PublicMedia;
+  /**
+   * Optional; otherwise the selected public-media alt text is used.
+   */
+  imageAltOverride?: string | null;
+  /**
+   * Existing local fallback path, for example /images/Ganesha1.JPG.
+   */
+  fallbackImageSrc?: string | null;
+  objectFit?: ('cover' | 'contain' | 'fill') | null;
+  width?: number | null;
+  height?: number | null;
+  loading?: ('lazy' | 'eager') | null;
+  visible?: boolean | null;
+  sortOrder?: number | null;
+  /**
+   * Optional repeatable content for catalogs, zodiac mappings or other ordered lists.
+   */
+  items?:
+    | {
+        label: string;
+        text?: string | null;
+        image?: (string | null) | PublicMedia;
+        linkLabel?: string | null;
+        linkHref?: string | null;
+        sortOrder?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional CMS-managed page title override.
+   */
+  seoTitle?: string | null;
+  /**
+   * Optional CMS-managed page description override.
+   */
+  seoDescription?: string | null;
+  /**
+   * Optional Print Store product-specific pricing configuration. Omit to use the existing shared price table.
+   */
+  printPricing?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  seoKeywords?:
+    | {
+        keyword: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Optional canonical URL override.
+   */
+  canonicalUrl?: string | null;
+  contentVersion?: number | null;
+  _printArchivedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content-drafts".
+ */
+export interface WebsiteContentDraft {
+  id: string;
+  draftKey: string;
+  siteKey: string;
+  pageKey: string;
+  sectionKey: string;
+  ownerId: string;
+  ownerEmail: string;
+  baseSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  revision: number;
+  publishLockKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content-revisions".
+ */
+export interface WebsiteContentRevision {
+  id: string;
+  documentId: string;
+  contentKey?: string | null;
+  snapshotKind?: ('legacy' | 'complete-v1') | null;
+  source?: ('baseline' | 'published' | 'rollback') | null;
+  version: number;
+  status: 'draft' | 'published';
+  publishedAt?: string | null;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  createdById: string;
+  createdByEmail: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content-audit".
+ */
+export interface WebsiteContentAudit {
+  id: string;
+  action: 'create' | 'update' | 'publish' | 'restore' | 'delete';
+  documentId: string;
+  siteKey?: string | null;
+  pageKey?: string | null;
+  sectionKey?: string | null;
+  actorId: string;
+  actorEmail: string;
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "print-product-drafts".
+ */
+export interface PrintProductDraft {
+  id: string;
+  draftKey: string;
+  slug: string;
+  ownerId: string;
+  base:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Legacy partial drafts are retained for safe compatibility.
+   */
+  changes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  revision: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "print-product-versions".
+ */
+export interface PrintProductVersion {
+  id: string;
+  slug: string;
+  version: number;
+  source: 'observed' | 'published' | 'rollback' | 'legacy-catalog' | 'legacy-detail';
+  recordedAt: string;
+  publishedAt?: string | null;
+  actorId?: string | null;
+  publishedById?: string | null;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "print-catalog-history".
+ */
+export interface PrintCatalogHistory {
+  id: string;
+  documentId: string;
+  action: 'create' | 'update' | 'delete';
+  actorId?: string | null;
+  before?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  after?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -149,10 +624,55 @@ export interface PayloadKv {
  */
 export interface PayloadLockedDocument {
   id: string;
-  document?: {
-    relationTo: 'users';
-    value: string | User;
-  } | null;
+  document?:
+    | ({
+        relationTo: 'users';
+        value: string | User;
+      } | null)
+    | ({
+        relationTo: 'public-media';
+        value: string | PublicMedia;
+      } | null)
+    | ({
+        relationTo: 'private-media';
+        value: string | PrivateMedia;
+      } | null)
+    | ({
+        relationTo: 'media-upload-receipts';
+        value: string | MediaUploadReceipt;
+      } | null)
+    | ({
+        relationTo: 'media-reconciliation-locks';
+        value: string | MediaReconciliationLock;
+      } | null)
+    | ({
+        relationTo: 'website-content';
+        value: string | WebsiteContent;
+      } | null)
+    | ({
+        relationTo: 'website-content-drafts';
+        value: string | WebsiteContentDraft;
+      } | null)
+    | ({
+        relationTo: 'website-content-revisions';
+        value: string | WebsiteContentRevision;
+      } | null)
+    | ({
+        relationTo: 'website-content-audit';
+        value: string | WebsiteContentAudit;
+      } | null)
+    | ({
+        relationTo: 'print-product-drafts';
+        value: string | PrintProductDraft;
+      } | null)
+    | ({
+        relationTo: 'print-product-versions';
+        value: string | PrintProductVersion;
+      } | null)
+    | ({
+        relationTo: 'print-catalog-history';
+        value: string | PrintCatalogHistory;
+      } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
@@ -201,6 +721,306 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   role?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "public-media_select".
+ */
+export interface PublicMediaSelect<T extends boolean = true> {
+  directUploadId?: T;
+  altText?: T;
+  caption?: T;
+  description?: T;
+  siteKey?: T;
+  uploadedById?: T;
+  uploadedByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        tablet?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-media_select".
+ */
+export interface PrivateMediaSelect<T extends boolean = true> {
+  altText?: T;
+  caption?: T;
+  description?: T;
+  siteKey?: T;
+  uploadedById?: T;
+  uploadedByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        tablet?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media-upload-receipts_select".
+ */
+export interface MediaUploadReceiptsSelect<T extends boolean = true> {
+  uploadId?: T;
+  collectionSlug?: T;
+  status?: T;
+  storageKeys?: T;
+  documentId?: T;
+  _objectKey?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  altText?: T;
+  siteKey?: T;
+  publicMediaId?: T;
+  uploadedById?: T;
+  uploadedByEmail?: T;
+  processingOwnerId?: T;
+  processingStartedAt?: T;
+  expiresAt?: T;
+  confirmedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media-reconciliation-locks_select".
+ */
+export interface MediaReconciliationLocksSelect<T extends boolean = true> {
+  lockKey?: T;
+  ownerId?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content_select".
+ */
+export interface WebsiteContentSelect<T extends boolean = true> {
+  siteKey?: T;
+  pageKey?: T;
+  sectionKey?: T;
+  status?: T;
+  publishedAt?: T;
+  scheduledAt?: T;
+  title?: T;
+  subtitle?: T;
+  richContent?: T;
+  ctaLabel?: T;
+  ctaHref?: T;
+  ctaExternal?: T;
+  image?: T;
+  imageAltOverride?: T;
+  fallbackImageSrc?: T;
+  objectFit?: T;
+  width?: T;
+  height?: T;
+  loading?: T;
+  visible?: T;
+  sortOrder?: T;
+  items?:
+    | T
+    | {
+        label?: T;
+        text?: T;
+        image?: T;
+        linkLabel?: T;
+        linkHref?: T;
+        sortOrder?: T;
+        id?: T;
+      };
+  seoTitle?: T;
+  seoDescription?: T;
+  printPricing?: T;
+  seoKeywords?:
+    | T
+    | {
+        keyword?: T;
+        id?: T;
+      };
+  canonicalUrl?: T;
+  contentVersion?: T;
+  _printArchivedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content-drafts_select".
+ */
+export interface WebsiteContentDraftsSelect<T extends boolean = true> {
+  draftKey?: T;
+  siteKey?: T;
+  pageKey?: T;
+  sectionKey?: T;
+  ownerId?: T;
+  ownerEmail?: T;
+  baseSnapshot?: T;
+  snapshot?: T;
+  revision?: T;
+  publishLockKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content-revisions_select".
+ */
+export interface WebsiteContentRevisionsSelect<T extends boolean = true> {
+  documentId?: T;
+  contentKey?: T;
+  snapshotKind?: T;
+  source?: T;
+  version?: T;
+  status?: T;
+  publishedAt?: T;
+  snapshot?: T;
+  createdById?: T;
+  createdByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "website-content-audit_select".
+ */
+export interface WebsiteContentAuditSelect<T extends boolean = true> {
+  action?: T;
+  documentId?: T;
+  siteKey?: T;
+  pageKey?: T;
+  sectionKey?: T;
+  actorId?: T;
+  actorEmail?: T;
+  details?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "print-product-drafts_select".
+ */
+export interface PrintProductDraftsSelect<T extends boolean = true> {
+  draftKey?: T;
+  slug?: T;
+  ownerId?: T;
+  base?: T;
+  snapshot?: T;
+  changes?: T;
+  revision?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "print-product-versions_select".
+ */
+export interface PrintProductVersionsSelect<T extends boolean = true> {
+  slug?: T;
+  version?: T;
+  source?: T;
+  recordedAt?: T;
+  publishedAt?: T;
+  actorId?: T;
+  publishedById?: T;
+  snapshot?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "print-catalog-history_select".
+ */
+export interface PrintCatalogHistorySelect<T extends boolean = true> {
+  documentId?: T;
+  action?: T;
+  actorId?: T;
+  before?: T;
+  after?: T;
   updatedAt?: T;
   createdAt?: T;
 }

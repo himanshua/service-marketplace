@@ -28,8 +28,8 @@ export async function GET(request) {
 
   const payload = await response.json().catch(() => null)
   const role = payload?.user?.role || null
-  if (!payload?.ok || role !== 'useradmin') {
-    return NextResponse.json({ authenticated: false, ok: false, role, reason: 'role_not_admin' }, { status: 403 })
+  if (!payload?.ok || !['useradmin', 'userexpert'].includes(role)) {
+    return NextResponse.json({ authenticated: false, ok: false, role, reason: 'role_not_allowed' }, { status: 403 })
   }
 
   return NextResponse.json({ authenticated: true, ok: true, role, user: { id: payload.user.id, email: payload.user.email } })

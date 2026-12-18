@@ -21,19 +21,19 @@ function isAllowedOrigin(request) {
   }
 }
 
-async function adminAuthorization(request) {
+async function adminAuthorization(request, roles = ['useradmin']) {
   const authorization = request.headers.get('authorization') || ''
   if (!/^Bearer\s+.+/i.test(authorization)) return null
   const authResponse = await fetch(CMS_AUTH_ME, { headers: { Authorization: authorization }, cache: 'no-store' }).catch(() => null)
   if (!authResponse?.ok) return null
   const payload = await authResponse.json().catch(() => null)
-  return payload?.ok && payload?.user?.role === 'useradmin' ? authorization : null
+  return payload?.ok && roles.includes(payload?.user?.role) ? authorization : null
 }
 
 export async function GET(request) {
   if (!isAllowedOrigin(request)) return NextResponse.json({ error: 'Forbidden origin' }, { status: 403 })
-  const authorization = await adminAuthorization(request)
-  if (!authorization) return NextResponse.json({ error: 'Administrator authentication required' }, { status: 403 })
+  const authorization = await adminAuthorization(request, ['useradmin', 'userexpert'])
+  if (!authorization) return NextResponse.json({ error: 'CMS editor authentication required' }, { status: 403 })
 
   const upstream = new URL(CMS_PUBLIC_MEDIA)
   upstream.searchParams.set('depth', '0')

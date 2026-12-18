@@ -2,8 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
-import { buildWebsiteContentQuery, fetchWebsiteContent, fetchWebsiteSection, getWebsiteContentImage, resolveCmsPrintCatalog } from '../lib/websiteContent.js'
+import { buildWebsiteContentQuery, fetchWebsiteContent, fetchWebsiteSection, getWebsiteContentImage, resolveCmsPrintCatalog, serializeCmsJsonLd } from '../lib/websiteContent.js'
 import { resolveEditingIdentity, getPageSectionDefinitions } from '../lib/pageEditingRegistry.js'
+
+test('CMS content cannot terminate a JSON-LD script element', () => {
+  const data = { name: '</script><script>alert(1)</script>', description: 'A < B' }
+  const serialized = serializeCmsJsonLd(data)
+  assert.equal(serialized.includes('<'), false)
+  assert.deepEqual(JSON.parse(serialized), data)
+})
 
 test('builds exact print section query', () => {
   const query = buildWebsiteContentQuery({ siteKey: 'print', pageKey: 'print-store', sectionKey: 'hero' })
@@ -113,10 +120,25 @@ test('uses one local-aware website-content API contract', () => {
   assert.doesNotMatch(routeSource, /website-client/)
 })
 
-test('PATCH publishing Print revalidates public /print route', () => {
+test('only the authorized draft workflow publishes and revalidates the protected Print routes', () => {
   const routeSource = fs.readFileSync(new URL('../app/api/website-content/route.js', import.meta.url), 'utf8')
-  assert.match(routeSource, /body\.status === 'published' && body\.pageKey === 'print-store'/)
-  assert.match(routeSource, /revalidatePath\('\/print'\)/)
+  const draftRoute = fs.readFileSync(new URL('../app/api/website-content/drafts/route.js', import.meta.url), 'utf8')
+  assert.match(routeSource, /Direct WebsiteContent writes are disabled/)
+  assert.match(draftRoute, /revalidatePath\('\/print', 'page'\)/)
+  assert.match(draftRoute, /revalidatePath\('\/print\/\[slug\]', 'page'\)/)
+})
+
+test('generic preview binds the actual richContent field through the safe Lexical renderer', () => {
+  const controlSource = fs.readFileSync(new URL('../../cms/app/components/WebsiteContentControls.tsx', import.meta.url), 'utf8')
+  const bindingSource = fs.readFileSync(new URL('../app/components/CmsPageBindings.jsx', import.meta.url), 'utf8')
+  assert.match(controlSource, /richContent: getFieldValue\(fieldMap, 'richContent'\)/)
+  assert.match(bindingSource, /lexicalContentToSafeHtml\(record\.richContent\)/)
+})
+
+test('Print Store uses the universal editor without a duplicate Print launcher', () => {
+  const pageSource = fs.readFileSync(new URL('../app/print/page.js', import.meta.url), 'utf8')
+  assert.match(pageSource, /<PrintStoreClient[^>]*\/?>/)
+  assert.doesNotMatch(pageSource, /<PrintInlineEditor\b/)
 })
 
 test('draft records are excluded by published-only public fetch', async () => {

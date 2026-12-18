@@ -66,7 +66,7 @@ export default function WebsiteContentControls() {
       imageAltOverride: getFieldValue(fieldMap, 'imageAltOverride'),
       fallbackImageSrc: getFieldValue(fieldMap, 'fallbackImageSrc'),
       image: getFieldValue(fieldMap, 'image'),
-      richText: getFieldValue(fieldMap, 'richText'),
+      richContent: getFieldValue(fieldMap, 'richContent'),
       items: getFieldValue(fieldMap, 'items'),
     }
   }, [fieldMap])
