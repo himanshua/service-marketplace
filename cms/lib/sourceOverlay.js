@@ -96,6 +96,7 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
     const visualNode = expectedNodes.get(node.bindingKey)
     const permissions = contractNodes.get(node.bindingKey) || {}
     const expectedNode = { ...visualNode, ...permissions }
+    const hasChildren = [...contractNodes.values()].some((candidate) => candidate.parentKey === node.bindingKey)
     if (!ALLOWED_TAGS.has(node.tag) || node.tag !== expectedNode.tag) fail('invalid_source', 'Source element type changed.')
     if (String(node.parentKey || '') !== String(expectedNode.parentKey || '')) {
       fail('invalid_source', 'Source parent-child structure changed.')
@@ -104,7 +105,7 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
       fail('invalid_source', 'Source read-only state changed.')
     }
     if (node.text != null && (typeof node.text !== 'string' || node.text.length > 10000)) fail('invalid_source', 'Source text is invalid.')
-    if ((expectedNode.editableText === false || expectedNode.readOnly === true) && node.tag !== 'img'
+    if ((expectedNode.editableText === false || expectedNode.readOnly === true) && !hasChildren && node.tag !== 'img'
       && String(node.text || '') !== String(expectedNode.values?.text || '')) {
       fail('invalid_source', 'Source text is locked for this binding.')
     }
@@ -144,7 +145,7 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
             locked: expectedNode.editableHref === false ? 'href' : expectedNode.mediaMode === 'local-readonly' ? 'image' : '',
           }
         : {}),
-      text: String(node.text || ''),
+      text: hasChildren ? '' : String(node.text || ''),
       href: node.tag === 'a' ? String(node.href || '') : '',
       mediaId: node.tag === 'img' ? String(node.mediaId || '') : '',
       alt: node.tag === 'img' ? String(node.alt || '') : '',

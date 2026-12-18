@@ -144,13 +144,14 @@ export function sourceOverlayFromVisualRecord(record, pageValues, contract = nul
       const css = sourceNode?.cssAllow
         ? Object.fromEntries(Object.entries(visual.css || {}).filter(([property]) => sourceNode.cssAllow.includes(property)))
         : { ...(visual.css || {}) }
+      const hasChildren = (contract?.nodes || []).some((node) => node.parentKey === item.label)
       return {
         bindingKey: String(item.label || ''),
         tag,
         parentKey: String(sourceNode?.parentKey || ''),
         readOnly: Boolean(sourceNode?.readOnly),
         locked: sourceNode?.mediaMode === 'local-readonly' ? 'image' : sourceNode?.editableHref === false ? 'href' : '',
-        text: String(item.text || ''),
+        text: hasChildren ? '' : String(item.text || ''),
         href: tag === 'a' ? String(item.linkHref || '') : '',
         mediaId: tag === 'img' ? String(typeof item.image === 'object' ? item.image?.id || '' : item.image || '') : '',
         alt: tag === 'img' ? String(item.text || '') : '',
@@ -384,6 +385,7 @@ export function validateSourceOverlayAgainstVisual(overlay, visualOverlay, contr
     }
     if (original.tag !== node.tag) errors.push(`The element type for "${node.bindingKey}" cannot change.`)
     const permission = permissions.get(node.bindingKey)
+    const hasChildren = permissions ? (contract?.nodes || []).some((candidate) => candidate.parentKey === node.bindingKey) : false
     if (String(permission?.parentKey || '') !== String(node.parentKey || '')) {
       errors.push(`The parent relationship for "${node.bindingKey}" is locked.`)
     }
@@ -397,7 +399,7 @@ export function validateSourceOverlayAgainstVisual(overlay, visualOverlay, contr
     if (permission?.mediaMode === 'local-readonly' && node.mediaId) {
       errors.push(`The local image for "${node.bindingKey}" is read-only.`)
     }
-    if (permission?.editableText === false && node.text !== original.text) {
+    if (permission?.editableText === false && !hasChildren && node.text !== original.text) {
       errors.push(`The text for "${node.bindingKey}" is locked.`)
     }
     if (permission?.readOnly
