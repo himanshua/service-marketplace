@@ -365,7 +365,7 @@ export default async function sitemap() {
   const blogResult = canonicalOrigin === DEFAULT_ORIGIN
     ? await fetchBlogPosts({ limit: 100, page: 1, sort: "-publishedAt" })
     : { docs: [] };
-  const blogEntries = blogResult.docs.map((post) =>
+  const blogEntries = blogResult.docs.filter((post) => post.noIndex !== true).map((post) =>
     buildEntry(`/blog/${encodeURIComponent(post.slug)}`, canonicalOrigin, {
       priority: 0.7,
       changeFrequency: "weekly",
