@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { keywordList, mergeCmsSeoMetadata, resolvePageMetadata } from '../lib/cmsSeo.js'
+import fs from 'node:fs'
 
 const fallback = {
   title: 'Existing title',
@@ -67,4 +68,11 @@ test('unsafe OG media falls back and published-only CMS fetches are isolated fro
   }
   const metadata = await resolvePageMetadata({ siteKey: 'realty', pageKey: 'real-estate', fallback, fetchImpl, revalidate: 0 })
   assert.equal(metadata.title, 'Published CMS title')
+})
+
+test('Realty exposes the SEO editor beside its direct-edit sections', () => {
+  const source = fs.readFileSync(new URL('../app/components/UniversalInlineEditor.jsx', import.meta.url), 'utf8')
+  assert.match(source, /REALTY_DIRECT_SECTION_KEYS\.includes\(key\) \|\| key === "seo"/)
+  assert.match(source, />Meta Title</)
+  assert.match(source, />Open Graph image</)
 })

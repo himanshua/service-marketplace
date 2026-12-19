@@ -109,7 +109,7 @@ export default function UniversalInlineEditor() {
     const resolved = resolveEditingIdentity(window.location.hostname, pathname)
     setIdentity(resolved)
     const pageSections = isRealtyDirectIdentity(resolved)
-      ? getPageSectionDefinitions(resolved).filter(([key]) => REALTY_DIRECT_SECTION_KEYS.includes(key))
+      ? getPageSectionDefinitions(resolved).filter(([key]) => REALTY_DIRECT_SECTION_KEYS.includes(key) || key === "seo")
       : getPageSectionDefinitions(resolved)
     setSections(pageSections)
     setActiveKey(pageSections[0]?.[0] || "hero")
@@ -228,7 +228,7 @@ export default function UniversalInlineEditor() {
     pageValues.current = initialSourceContract ? rememberCodePageValues(document, currentIdentity, liveValues) : liveValues
     const configuredSections = withGenericVisualSections(getPageSectionDefinitions(currentIdentity), pageValues.current)
     const currentSections = isRealtyDirectIdentity(currentIdentity)
-      ? configuredSections.filter(([key]) => REALTY_DIRECT_SECTION_KEYS.includes(key))
+      ? configuredSections.filter(([key]) => REALTY_DIRECT_SECTION_KEYS.includes(key) || key === "seo")
       : configuredSections
     const currentKey = currentSections[0]?.[0] || "hero"
     setPageInventory(capturePageInventory(document, currentIdentity.pathname, initialSourceContract))
