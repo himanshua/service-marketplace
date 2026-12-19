@@ -77,10 +77,40 @@ test('late-rendered source nodes join the cached direct editing baseline', () =>
       { bindingKey: 'footer', kind: 'text' },
     ] } }
     rememberCodePageValues({}, identity, first)
-    assert.equal(rememberCodePageValues({}, identity, hydrated), hydrated)
+    assert.deepEqual(rememberCodePageValues({}, identity, hydrated)['page-visual-1'].visualNodes.map((node) => node.bindingKey), ['hero', 'footer'])
     assert.equal(rememberCodePageValues({}, identity, {
       'page-visual-1': { visualNodes: [{ bindingKey: 'cms-override', kind: 'text' }, { bindingKey: 'footer', kind: 'text' }] },
-    }), hydrated)
+    })['page-visual-1'].visualNodes[0].bindingKey, 'hero')
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window
+    else globalThis.window = oldWindow
+  }
+})
+
+test('source node reconciliation refreshes detached DOM targets without replacing baseline values', () => {
+  const oldWindow = globalThis.window
+  globalThis.window = {}
+  try {
+    const identity = { siteKey: 'aheadterra', pageKey: 'homepage-targets', pathname: '/fresh-targets' }
+    const staleTarget = { id: 'stale' }
+    const liveTarget = { id: 'live' }
+    const baseline = { 'page-visual-1': { visualNodes: [{
+      bindingKey: 'hero',
+      kind: 'text',
+      shapeFingerprint: 'text:main@hero',
+      text: 'Code baseline',
+      target: staleTarget,
+    }] } }
+    rememberCodePageValues({}, identity, baseline)
+    const refreshed = rememberCodePageValues({}, identity, { 'page-visual-1': { visualNodes: [{
+      bindingKey: 'hero',
+      kind: 'text',
+      shapeFingerprint: 'text:main@hero',
+      text: 'CMS override',
+      target: liveTarget,
+    }] } })
+    assert.equal(refreshed['page-visual-1'].visualNodes[0].target, liveTarget)
+    assert.equal(refreshed['page-visual-1'].visualNodes[0].text, 'Code baseline')
   } finally {
     if (oldWindow === undefined) delete globalThis.window
     else globalThis.window = oldWindow

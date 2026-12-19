@@ -453,6 +453,32 @@ const editableFields = {
 
 const codePageValueCache = typeof WeakMap === 'function' ? new WeakMap() : null
 
+function refreshCodeVisualTargets(previous, values) {
+  const liveNodes = Object.values(values || {}).flatMap((section) => section?.visualNodes || [])
+  if (!liveNodes.length) return previous
+  const available = new Map()
+  for (const node of liveNodes) {
+    const key = `${node.kind}:${node.shapeFingerprint}:${node.explicitKey || ''}`
+    available.set(key, [...(available.get(key) || []), node])
+  }
+  return Object.fromEntries(Object.entries(previous || {}).map(([sectionKey, section]) => {
+    if (!section?.visualNodes) return [sectionKey, section]
+    return [sectionKey, {
+      ...section,
+      visualNodes: section.visualNodes.map((node) => {
+        const key = `${node.kind}:${node.shapeFingerprint}:${node.explicitKey || ''}`
+        const live = available.get(key)?.shift()
+        return live ? {
+          ...node,
+          target: live.target,
+          textTarget: live.textTarget,
+          element: live.element,
+        } : node
+      }),
+    }]
+  }))
+}
+
 export function rememberCodePageValues(document, identity, values) {
   if (!codePageValueCache || !document || !identity || typeof window === 'undefined') return values
   const key = `${identity.siteKey}:${identity.pageKey}:${identity.pathname}`
@@ -488,6 +514,7 @@ export function rememberCodePageValues(document, identity, values) {
       }
     }
   }
+  cached[key] = refreshCodeVisualTargets(cached[key], values)
   return cached[key]
 }
 
