@@ -189,6 +189,35 @@ test('named hero contracts retain the rest of the rendered page for generic dire
   assert.equal(values['page-visual-1'].items[0].linkHref, '/safe-destination')
 })
 
+test('failed named hero capture still retains the rendered page visual contract', () => {
+  const main = { tagName: 'MAIN', childNodes: [], nodeName: 'MAIN' }
+  const paragraph = {
+    tagName: 'P',
+    nodeName: 'P',
+    parentNode: main,
+    childNodes: [{ nodeType: 3, nodeValue: 'Rendered content' }],
+    getClientRects: () => [{}],
+    getAttribute: () => null,
+    matches: () => false,
+    closest: () => null,
+  }
+  paragraph.childNodes[0].parentNode = paragraph
+  main.childNodes = [paragraph]
+  main.querySelectorAll = () => [paragraph]
+  const document = {
+    querySelector: (selector) => selector === 'main' ? main : null,
+    defaultView: { getComputedStyle: () => ({ visibility: 'visible', display: 'block' }) },
+  }
+  const values = captureEditablePageValues(document, '/', {
+    sourceKind: 'named-hero',
+    sectionKey: 'hero',
+    siteKey: 'aheadterra',
+    pageKey: 'homepage',
+    nodes: [{ bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', selectors: ['missing-title'] }],
+  })
+  assert.equal(values['page-visual-1'].items[0].text, 'Rendered content')
+})
+
 test('homepage named hero selectors tolerate deployed and locally marked shapes', () => {
   const title = {
     tagName: 'H1',

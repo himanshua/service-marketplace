@@ -626,13 +626,13 @@ export function captureEditablePageValues(document, pathname, sourceContract = n
     if (namedHero) {
       const sectionKey = sourceContract.sectionKey || 'hero'
       result[sectionKey] = namedHero
-      if (!isRealtyDirectIdentity({ siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })) {
-        Object.assign(result, captureGenericPageValues(document, namedHero.visualNodes))
-      }
     }
-    if (isRealtyDirectIdentity({ siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })) {
+    const directIdentity = isRealtyDirectIdentity({ siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })
+    if (directIdentity) {
       const directValues = captureRealtyDirectValues(document, { siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })
       result['page-visual-1'] = directValues['page-visual-1']
+    } else {
+      Object.assign(result, captureGenericPageValues(document, namedHero?.visualNodes || []))
     }
   } else if (sourceContract || pathname === '/services') {
     Object.assign(result, serviceContractValues(document, sourceContract))
