@@ -452,6 +452,7 @@ for(const node of payload.overlay?.ast||[]){
  if(!allowed.has(node.tag))continue;
  const element=document.createElement(node.tag);
  element.dataset.sourceBinding=node.bindingKey||"";
+ element.dataset.cmsKey=node.bindingKey||"";
  if(node.readOnly)element.dataset.cmsReadonly="true";
  if(node.locked)element.dataset.cmsLocked=node.locked;
  for(const [property,value] of Object.entries(node.css||{})){

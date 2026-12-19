@@ -114,6 +114,7 @@ test('isolated preview serializes data and constructs elements without innerHTML
   assert.match(preview, /nonce-123/)
   assert.match(preview, /data-cms-scope/)
   assert.match(preview, /createElement\("style"\)/)
+  assert.match(preview, /dataset\.cmsKey/)
 })
 
 test('named hero overlay synchronizes top-level fields without allowing structure ownership changes', () => {

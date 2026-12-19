@@ -312,6 +312,12 @@ export function applySourceOverlay(document, record, mediaLookup = {}, contract 
     }
     const target = byKey.get(node.bindingKey)
     if (!target || target.kind !== (node.tag === 'img' ? 'image' : node.tag === 'a' ? 'link' : 'text')) continue
+    if (target.element?.dataset) {
+      target.element.dataset.cmsKey = node.bindingKey
+      const scopeElement = target.element.closest?.(`[data-cms-section="${record.sectionKey}"]`)
+        || target.element.closest?.('[data-cms-section]')
+      if (scopeElement?.dataset) scopeElement.dataset.cmsScope = record.sectionKey
+    }
     if (node.tag === 'img') {
       if (node.mediaId) {
         const imageUrl = normalizePublicMediaUrl(mediaLookup[String(node.mediaId)])
