@@ -75,4 +75,5 @@ test('Realty exposes the SEO editor beside its direct-edit sections', () => {
   assert.match(source, /REALTY_DIRECT_SECTION_KEYS\.includes\(key\) \|\| key === "seo"/)
   assert.match(source, />Meta Title</)
   assert.match(source, />Open Graph image</)
+  assert.match(source, /activeRecord\.seo\.openGraphImage\?\.id/)
 })

@@ -1214,7 +1214,10 @@ export default function UniversalInlineEditor() {
                       {media.map((item) => {
                         const url = normalizePublicMediaUrl(item.url) || normalizePublicMediaUrl(item.sizes?.thumbnail?.url) || ""
                         if (!url) return null
-                        return <button type="button" key={item.id} className={String(activeRecord.seo?.openGraphImage) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ seo: { ...(activeRecord.seo || {}), openGraphImage: item.id } })}>
+                        const selectedSeoImageId = typeof activeRecord.seo?.openGraphImage === "object"
+                          ? activeRecord.seo.openGraphImage?.id
+                          : activeRecord.seo?.openGraphImage
+                        return <button type="button" key={item.id} className={String(selectedSeoImageId || "") === String(item.id) ? "selected" : ""} onClick={() => updateActive({ seo: { ...(activeRecord.seo || {}), openGraphImage: item.id } })}>
                           <img data-cms-image="1" src={url} alt={item.altText || item.filename || "Open Graph image"} />
                           <span>{item.filename || "Untitled media"}</span>
                         </button>
