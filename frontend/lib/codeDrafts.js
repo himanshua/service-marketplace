@@ -5,7 +5,7 @@ const UNSAFE_JAVASCRIPT = /\b(?:eval|Function|fetch|XMLHttpRequest|WebSocket|doc
 const ALLOWED_SCOPED_CSS = new Set(['background-color', 'border-color', 'border-radius', 'border-style', 'border-width', 'color', 'display', 'font-size', 'font-style', 'font-weight', 'gap', 'letter-spacing', 'line-height', 'margin', 'margin-bottom', 'margin-left', 'margin-right', 'margin-top', 'max-height', 'max-width', 'padding', 'padding-bottom', 'padding-left', 'padding-right', 'padding-top', 'text-align', 'text-decoration', 'text-transform', 'white-space', 'width'])
 
 export function emptyCodeDrafts() {
-  return { version: CODE_DRAFT_VERSION, css: '', javascript: '', react: '' }
+  return { version: CODE_DRAFT_VERSION, css: '', javascript: '', react: '', html: '' }
 }
 
 export function validateCodeDrafts(drafts, scope) {
@@ -48,6 +48,9 @@ export function validateCodeDrafts(drafts, scope) {
     if (typeof value === 'string' && UNSAFE_JAVASCRIPT.test(value)) {
       errors.push(`${format === 'react' ? 'React/JSX' : 'JavaScript'} drafts cannot access browser, network, module or DOM execution APIs.`)
     }
+    if (drafts.html != null && (typeof drafts.html !== 'string' || drafts.html.length > CODE_DRAFT_LIMIT || /<\/?script\b|on[a-z]+\s*=|javascript:|<iframe|<object|<embed|<!doctype|@import/i.test(drafts.html))) {
+      errors.push('HTML drafts cannot contain executable, embedded or imported content.')
+    }
   }
   return {
     drafts: {
@@ -55,6 +58,7 @@ export function validateCodeDrafts(drafts, scope) {
       css: String(drafts.css || ''),
       javascript: String(drafts.javascript || ''),
       react: String(drafts.react || ''),
+      html: String(drafts.html || ''),
     },
     errors,
   }

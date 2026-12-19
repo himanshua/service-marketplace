@@ -267,6 +267,51 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       await discardWebsiteContentDraft(payload, expert, visualIdentity, saved.revision)
     })
 
+    await t.test('code scope configurations are admin-only, versioned and remain inert', async () => {
+      const scopeIdentity = { siteKey: 'realty', pageKey: 'site-code', sectionKey: 'main' }
+      const scope = {
+        ...scopeIdentity,
+        status: 'published',
+        visible: false,
+        items: [],
+        blocks: [],
+        codeConfiguration: {
+          scope: 'site',
+          ...scopeIdentity,
+          override: true,
+          enabled: true,
+          drafts: {
+            version: 1,
+            css: '[data-cms-scope="code-site-main"] h2 { color: #0f172a; }',
+            html: '<h2>Inert draft</h2>',
+            javascript: '',
+            react: '',
+          },
+        },
+      }
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, expert, scopeIdentity, scope, null, null),
+        /useradmin/i,
+      )
+      const draft = await saveWebsiteContentDraft(payload, admin, scopeIdentity, scope, null, null)
+      const reopened = await readWebsiteContentDraftPage(payload, admin, scopeIdentity.siteKey, scopeIdentity.pageKey)
+      assert.equal(reopened.docs[0].drafts[0].snapshot.codeConfiguration.enabled, false)
+      const published = await publishWebsiteContentDraft(payload, admin, scopeIdentity, draft.revision)
+      assert.equal(published.codeConfiguration.override, true)
+      const versions = await payload.db.collections['website-content-revisions'].find({
+        contentKey: 'realty:site-code:main',
+        snapshotKind: 'complete-v1',
+      }).sort({ version: 1 }).lean()
+      assert.equal(versions.at(-1).snapshot.codeConfiguration.enabled, false)
+      const removed = structuredClone(scope)
+      removed.id = published.id
+      removed.codeConfiguration.override = false
+      const removeDraft = await saveWebsiteContentDraft(payload, admin, scopeIdentity, removed, null, published)
+      const removedPublished = await publishWebsiteContentDraft(payload, admin, scopeIdentity, removeDraft.revision)
+      const restored = await rollbackWebsiteContentVersion(payload, admin, scopeIdentity, versions[0].version, removedPublished)
+      assert.equal(restored.codeConfiguration.override, true)
+    })
+
     await t.test('source overlays are admin-only and preserve existing visual snapshots', async () => {
       const sourceIdentity = { siteKey: 'aheadterra', pageKey: 'services', sectionKey: 'page-visual-1' }
       const source = {

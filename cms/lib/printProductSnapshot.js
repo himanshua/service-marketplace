@@ -2,7 +2,7 @@ const detailSectionKeys = ['hero', 'product-catalog', 'gallery', 'pricing', 'ord
 const detailContentFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
-  'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing', 'seoKeywords', 'seo', 'blocks', 'canonicalUrl',
+  'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing', 'seoKeywords', 'seo', 'blocks', 'codeConfiguration', 'canonicalUrl',
 ]
 const repeatableItemFields = ['label', 'text', 'image', 'linkLabel', 'linkHref', 'sortOrder']
 const catalogItemFields = ['label', 'text', 'image', 'sortOrder']

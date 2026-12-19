@@ -13,6 +13,9 @@ export function canonicalizeCodeDrafts(value, scope) {
     if (typeof value[format] !== 'string' || value[format].length > CODE_DRAFT_LIMIT) {
       throw Object.assign(new Error(`${format} draft must be text no longer than ${CODE_DRAFT_LIMIT} characters.`), { code: 'invalid_source' })
     }
+    if (value.html != null && (typeof value.html !== 'string' || value.html.length > CODE_DRAFT_LIMIT)) {
+      throw Object.assign(new Error(`html draft must be text no longer than ${CODE_DRAFT_LIMIT} characters.`), { code: 'invalid_source' })
+    }
   }
   const css = value.css.replace(/\/\*[\s\S]*?\*\//g, '')
   if (/@|javascript:|expression\s*\(|url\s*\(|image-set\s*\(|var\s*\(|calc\s*\(|min\s*\(|max\s*\(|clamp\s*\(/i.test(css)) {
@@ -43,10 +46,14 @@ export function canonicalizeCodeDrafts(value, scope) {
       throw Object.assign(new Error(`${format === 'react' ? 'React/JSX' : 'JavaScript'} drafts cannot access browser, network, module or DOM execution APIs.`), { code: 'invalid_source' })
     }
   }
+  if (/<\/?script\b|on[a-z]+\s*=|javascript:|<iframe|<object|<embed|<!doctype|@import/i.test(value.html || '')) {
+    throw Object.assign(new Error('HTML drafts cannot contain executable, embedded or imported content.'), { code: 'invalid_source' })
+  }
   return {
     version: CODE_DRAFT_VERSION,
     css: value.css,
     javascript: value.javascript,
     react: value.react,
+    ...(value.html != null ? { html: String(value.html) } : {}),
   }
 }

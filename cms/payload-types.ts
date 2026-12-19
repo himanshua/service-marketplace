@@ -512,6 +512,18 @@ export interface WebsiteContent {
     | number
     | boolean
     | null;
+  /**
+   * Validated inert code-management scope configuration. These records never execute automatically and require an explicit reviewed pipeline before public activation.
+   */
+  codeConfiguration?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   contentVersion?: number | null;
   _printArchivedAt?: string | null;
   updatedAt: string;
@@ -1087,6 +1099,7 @@ export interface WebsiteContentSelect<T extends boolean = true> {
   visualContractVersion?: T;
   visualContract?: T;
   sourceOverlay?: T;
+  codeConfiguration?: T;
   contentVersion?: T;
   _printArchivedAt?: T;
   updatedAt?: T;

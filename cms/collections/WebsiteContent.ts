@@ -136,6 +136,7 @@ export const WebsiteContent: CollectionConfig = {
     { name: 'visualContractVersion', type: 'number', min: 0, admin: { description: 'Optional rendered visual-contract version. Existing records default to version 0.' } },
     { name: 'visualContract', type: 'json', admin: { description: 'Optional code-to-editor reconciliation metadata for supported visual bindings.' } },
     { name: 'sourceOverlay', type: 'json', admin: { description: 'Canonical visual source overlay plus inert, validated code drafts. JavaScript and React/JSX drafts are never rendered or executed publicly.' } },
+    { name: 'codeConfiguration', type: 'json', admin: { description: 'Validated inert code-management scope configuration. These records never execute automatically and require an explicit reviewed pipeline before public activation.' } },
     { name: 'contentVersion', type: 'number', defaultValue: 1, min: 1, index: true, admin: { readOnly: true } },
     {
       name: '_printArchivedAt',

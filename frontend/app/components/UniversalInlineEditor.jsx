@@ -19,6 +19,7 @@ import useRealtyInlineEditing from "./useRealtyInlineEditing"
 import { applyRealtyDirectRecord, getRealtyDirectNode, isRealtyDirectIdentity, REALTY_DIRECT_SECTION_KEYS, updateRealtyDirectSnapshot } from "../../lib/realtyDirectEditing"
 import { emptyCodeDrafts, validateCodeDrafts } from "../../lib/codeDrafts"
 import ReusableBlocksEditor from "./ReusableBlocksEditor"
+import CodeScopeManager from "./CodeScopeManager"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -952,6 +953,7 @@ export default function UniversalInlineEditor() {
                         />
                       )}
                       <p className="universal-code-drawer-warning">{codeFormat === 'css' ? 'CSS selectors must stay inside the current section scope; URLs, positioning escapes and unsupported properties are blocked.' : codeFormat === 'html' ? 'Approved tags, links, images and attributes continue to be validated server-side.' : 'Draft text is stored only with validated private overlays. Browser APIs, network APIs, imports and event handlers are denied.'}</p>
+                      <CodeScopeManager identity={identity} session={editorSession} token={token} />
                     </div>
                   ) : null}
                   {sourceError ? <p className="universal-cms-error">{sourceError}</p> : null}
@@ -1496,6 +1498,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-body.source-mode>.universal-cms-revisions{display:flex!important}
         .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}
         .universal-code-drawer{border-top:1px solid #334155;background:#111827;padding:12px}.universal-code-drawer-head strong,.universal-code-drawer-head span{display:block}.universal-code-drawer-head span{color:#94a3b8;font-size:11px;margin-top:3px}.universal-code-drawer-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-code-drawer-tabs button{white-space:nowrap;color:#cbd5e1!important;background:#1e293b!important;border-color:#475569!important}.universal-code-drawer-tabs button.active{color:#fff!important;background:#2563eb!important;border-color:#2563eb!important}.universal-code-drawer-input{display:block;width:100%;min-height:220px;resize:vertical;box-sizing:border-box;border:1px solid #475569!important;border-radius:8px;background:#020617!important;color:#e2e8f0!important;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace!important;padding:12px!important}.universal-code-drawer-note,.universal-code-drawer-warning{margin:8px 0 0;color:#cbd5e1;font-size:12px}.universal-code-drawer-warning{color:#fbbf24}@media(max-width:700px){.universal-cms-source-head{align-items:flex-start;flex-direction:column}.universal-cms-code-actions{width:100%}.universal-cms-code-actions button{flex:1}.universal-cms-code-editor{min-height:52vh}.universal-code-drawer-input{min-height:34vh}}
+        .universal-code-scope-manager{margin-top:14px;border-top:1px solid #334155;padding-top:14px}.universal-code-scope-head strong,.universal-code-scope-head span{display:block}.universal-code-scope-head span{color:#94a3b8;font-size:11px;margin-top:3px}.universal-code-scope-inheritance{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.universal-code-scope-inheritance span{border:1px solid #475569;border-radius:999px;padding:4px 8px;color:#cbd5e1;font-size:11px}.universal-code-scope-inheritance span.active{background:#1d4ed8;border-color:#3b82f6;color:#fff}.universal-code-scope-manager label{color:#e2e8f0}.universal-code-scope-manager select,.universal-code-scope-manager textarea{background:#020617;color:#e2e8f0;border-color:#475569!important}.universal-code-effective{background:#020617;border:1px solid #334155;border-radius:8px;padding:10px;margin:12px 0}.universal-code-effective strong,.universal-code-effective small{display:block}.universal-code-effective small{color:#94a3b8;margin-top:3px}.universal-code-effective pre{max-height:180px;overflow:auto;margin:8px 0 0;white-space:pre-wrap;color:#bae6fd;font:11px/1.45 ui-monospace,Consolas,monospace}
         .universal-cms-preview-modal-tools{display:flex;gap:6px}
         .universal-cms-preview-shell.preview-mobile iframe{width:390px;max-width:100%;align-self:center}
         .universal-cms-preview-shell.preview-tablet iframe{width:768px;max-width:100%;align-self:center}

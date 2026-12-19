@@ -8,12 +8,13 @@ import { canonicalizeSourceOverlay } from './sourceOverlay.js'
 import { resolveSourceModeContract } from './sourceModeContracts.js'
 import { isRealtyDirectEditingIdentity, REALTY_DIRECT_CONTRACT_KEY, REALTY_DIRECT_NODES } from './realtyDirectEditing.js'
 import { canonicalizePageBlocks } from './pageBlocks.js'
+import { canonicalizeCodeConfiguration } from './codeScopes.js'
 
 const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
   'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing',
-  'seoKeywords', 'seo', 'blocks', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
+  'seoKeywords', 'seo', 'blocks', 'codeConfiguration', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
 ]
 const identityFields = ['siteKey', 'pageKey', 'sectionKey']
 const protectedFields = ['id', '_id', '__v', 'createdAt', 'updatedAt', 'status', 'publishedAt', 'contentVersion']
@@ -105,6 +106,7 @@ function normalizeSnapshot(value, identity) {
     if (!Object.hasOwn(value, field)) continue
     if (field === 'image') snapshot.image = relationId(value.image)
     else if (field === 'items') snapshot.items = Array.isArray(value.items) ? value.items.map(normalizedItem) : value.items
+    else if (field === 'codeConfiguration') snapshot.codeConfiguration = clone(value.codeConfiguration)
     else if (field === 'seo') {
       snapshot.seo = {
         metaTitle: clone(value.seo?.metaTitle ?? ''),
@@ -189,6 +191,7 @@ function validateSnapshot(snapshot) {
     if (seo.openGraphImage != null && !/^[a-f0-9]{24}$/i.test(String(seo.openGraphImage))) reject('Open Graph image relationship is invalid.')
   }
   if (snapshot.blocks != null) snapshot.blocks = canonicalizePageBlocks(snapshot.blocks)
+  if (snapshot.codeConfiguration != null) snapshot.codeConfiguration = canonicalizeCodeConfiguration(snapshot.codeConfiguration, snapshot)
   if (snapshot.ctaHref?.trim() && !isSafeLinkHref(snapshot.ctaHref)) reject('CTA href is not a safe link.')
   if (snapshot.ctaExternal != null && typeof snapshot.ctaExternal !== 'boolean') reject('CTA external must be a boolean.')
   if (snapshot.visible != null && typeof snapshot.visible !== 'boolean') reject('Visible must be a boolean.')
@@ -565,6 +568,9 @@ export async function saveWebsiteContentDraft(payload, user, identity, candidate
   if (user.role !== 'useradmin' && candidate?.sourceOverlay != null
     && !printProductSnapshotEqual(candidate.sourceOverlay, base?.sourceOverlay || null)) {
     fail('forbidden', 'Only a useradmin can change source overlays.')
+  }
+  if (user.role !== 'useradmin' && candidate?.codeConfiguration != null) {
+    fail('forbidden', 'Only a useradmin can change code scope configurations.')
   }
   if (user.role !== 'useradmin' && candidate?.visualContract?.directEditingContractKey) {
     fail('forbidden', 'Only a useradmin can save direct page edits.')
