@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { GENERIC_VISUAL_SECTION, getPageEditingCapability, isGenericVisualSection, resolveEditingIdentity, withGenericVisualSections } from '../lib/pageEditingRegistry.js'
 
 test('public AheadTerra pages use universal visual editing', () => {
-  for (const pathname of ['/', '/printing-services', '/print', '/services', '/services/example', '/real-estate', '/tax-consultant', '/furniture-services']) {
+  for (const pathname of ['/', '/printing-services', '/print', '/services', '/services/example', '/real-estate', '/realtor-templates', '/tax-consultant', '/furniture-services']) {
     assert.equal(getPageEditingCapability(resolveEditingIdentity('aheadterra.com', pathname)), 'universal')
   }
 })

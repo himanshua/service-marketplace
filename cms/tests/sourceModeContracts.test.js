@@ -9,6 +9,11 @@ const expected = [
 
 test('CMS source contracts are authoritative and section-scoped', () => {
   assert.equal(resolveSourceModeContract({
+    siteKey: 'aheadterra',
+    pageKey: 'realtor-templates',
+    sectionKey: 'page-visual-1',
+  })?.contractKey, 'realtor-templates-generic-v1')
+  assert.equal(resolveSourceModeContract({
     siteKey: 'security',
     pageKey: 'privacy',
     sectionKey: 'page-visual-1',

@@ -42,6 +42,13 @@ export const SOURCE_MODE_CONTRACTS = [
     pathname: '/furniture-services',
     requiresReview: false,
   },
+  {
+    contractKey: 'realtor-templates-generic-v1',
+    siteKey: 'aheadterra',
+    pageKey: 'realtor-templates',
+    pathname: '/realtor-templates',
+    requiresReview: false,
+  },
   ...[
     {
       contractKey: 'aheadterra-home-hero-foundation-v1',

@@ -43,6 +43,13 @@ export const SOURCE_MODE_CONTRACTS = [
     sectionPattern: /^page-visual-\d+$/,
     requiresReview: false,
   },
+  {
+    contractKey: 'realtor-templates-generic-v1',
+    siteKey: 'aheadterra',
+    pageKey: 'realtor-templates',
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
   ...[
     ['aheadterra-home-hero-foundation-v1', 'aheadterra', 'homepage', []],
     ['travel-home-hero-foundation-v1', 'travel', 'travel-home', [

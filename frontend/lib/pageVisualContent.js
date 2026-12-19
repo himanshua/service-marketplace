@@ -132,11 +132,13 @@ function serviceContractTargets(document) {
       && ['div', 'section', 'article', 'p', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'ul', 'ol', 'li', 'br', 'a', 'img'].includes(entry.tagName))
 }
 
-function serviceContractValues(document) {
+function serviceContractValues(document, contract = null) {
   const targets = serviceContractTargets(document)
   const result = {}
   for (let index = 0; index < targets.length; index += 100) {
-    const visualNodes = targets.slice(index, index + 100)
+    const visualNodes = targets.slice(index, index + 100).map((node) => node.kind === 'link' && contract
+      ? { ...node, editableHref: false, lockedHref: node.linkHref }
+      : node)
     const sectionKey = `${GENERIC_VISUAL_SECTION}-${Math.floor(index / 100) + 1}`
     const initial = visualContractRecord({ sectionKey, items: [] }, { visualNodes })
     result[sectionKey] = {
@@ -574,7 +576,7 @@ export function captureEditablePageValues(document, pathname, sourceContract = n
       result['page-visual-1'] = directValues['page-visual-1']
     }
   } else if (sourceContract || pathname === '/services') {
-    Object.assign(result, serviceContractValues(document))
+    Object.assign(result, serviceContractValues(document, sourceContract))
   } else if (!editableFields[pathname]) {
     Object.assign(result, captureGenericPageValues(document))
   }

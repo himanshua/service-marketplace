@@ -186,6 +186,8 @@ export function reconcileVisualContract(current, savedRecord) {
       tag: node.tagName || '',
       css: node.css || {},
       shapeFingerprint: node.shapeFingerprint,
+      editableHref: node.kind === 'link' ? node.editableHref : undefined,
+      lockedHref: node.kind === 'link' ? node.lockedHref : undefined,
       values: currentValues,
     }
     reconciledNodes.push(contractNode)

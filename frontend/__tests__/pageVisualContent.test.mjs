@@ -42,6 +42,10 @@ test('generic page snapshots preserve rendered text, links, and exact page struc
   assert.equal(headingText.nodeValue, ' Updated heading ')
   assert.equal(linkText.nodeValue, ' All services ')
   assert.equal(anchor.href, '/print')
+  const contracted = captureEditablePageValues(document, '/realtor-templates', { contractKey: 'realtor-templates-generic-v1' })
+  const linkContract = contracted['page-visual-1'].visualContract.nodes.find((entry) => entry.kind === 'link')
+  assert.equal(linkContract.editableHref, false)
+  assert.equal(linkContract.lockedHref, '/services')
   anchor.parentNode = null
   main.querySelectorAll = () => [heading]
   assert.equal(applyGenericPageItems(document, edited, {}), true)

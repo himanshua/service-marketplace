@@ -5,6 +5,12 @@ import { getSourceModeContract, SOURCE_MODE_CONTRACTS } from '../lib/sourceModeC
 test('source contracts enable only explicitly approved Wave 0 and Wave 1 identities', () => {
   assert.equal(getSourceModeContract({
     siteKey: 'aheadterra',
+    pageKey: 'realtor-templates',
+    pathname: '/realtor-templates',
+    sectionKey: 'page-visual-1',
+  })?.contractKey, 'realtor-templates-generic-v1')
+  assert.equal(getSourceModeContract({
+    siteKey: 'aheadterra',
     pageKey: 'services',
     pathname: '/services',
     sectionKey: 'page-visual-1',
@@ -35,13 +41,13 @@ test('source contracts enable only explicitly approved Wave 0 and Wave 1 identit
   }), null)
 })
 
-test('Wave 1 contracts contain exactly the approved ten routes', () => {
+test('Wave 1 contracts contain the approved routes plus realtor templates', () => {
   const waveOne = SOURCE_MODE_CONTRACTS.filter((contract) =>
     contract.enabled !== false
     && contract.sourceKind !== 'named-hero'
     && contract.contractKey !== 'services-generic-v1'
   )
-  assert.equal(waveOne.length, 10)
+  assert.equal(waveOne.length, 11)
   assert.deepEqual(
     waveOne.map((contract) => contract.pathname).sort(),
     [
@@ -51,6 +57,7 @@ test('Wave 1 contracts contain exactly the approved ten routes', () => {
       '/diwali-backlit-acrylic',
       '/furniture-services',
       '/privacy',
+      '/realtor-templates',
       '/refund-policy',
       '/service-disclaimer',
       '/standards',
