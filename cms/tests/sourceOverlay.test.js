@@ -24,6 +24,23 @@ test('source overlay canonicalizes valid AST and scoped CSS', () => {
   assert.deepEqual(canonicalizeSourceOverlay(valid(), expected), valid())
 })
 
+test('advanced code drafts are canonicalized without executable APIs', () => {
+  const proposal = valid()
+  proposal.codeDrafts = {
+    version: 1,
+    css: '[data-cms-scope="page-visual-1"] [data-cms-key="hero-title"] { color: #111827; }',
+    javascript: 'const draftLabel = "Approved private note";',
+    react: 'const Draft = () => <span>Private draft</span>;',
+  }
+  assert.deepEqual(canonicalizeSourceOverlay(proposal, expected).codeDrafts, proposal.codeDrafts)
+  const unsafe = structuredClone(proposal)
+  unsafe.codeDrafts.javascript = 'window.alert("no")'
+  assert.throws(() => canonicalizeSourceOverlay(unsafe, expected), /browser|network|module|DOM/)
+  const escaped = structuredClone(proposal)
+  escaped.codeDrafts.css = 'h1 { position: fixed; }'
+  assert.throws(() => canonicalizeSourceOverlay(escaped, expected), /selectors/)
+})
+
 test('source overlay rejects executable tags, kind changes and unsafe links', () => {
   const script = valid()
   script.ast[0].tag = 'script'

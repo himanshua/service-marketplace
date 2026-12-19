@@ -17,6 +17,7 @@ import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 import { getSourceModeContract } from "../../lib/sourceModeContracts"
 import useRealtyInlineEditing from "./useRealtyInlineEditing"
 import { applyRealtyDirectRecord, getRealtyDirectNode, isRealtyDirectIdentity, REALTY_DIRECT_SECTION_KEYS, updateRealtyDirectSnapshot } from "../../lib/realtyDirectEditing"
+import { emptyCodeDrafts, validateCodeDrafts } from "../../lib/codeDrafts"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -93,6 +94,8 @@ export default function UniversalInlineEditor() {
   const [sourceText, setSourceText] = useState("")
   const [sourceError, setSourceError] = useState("")
   const [sourceValid, setSourceValid] = useState(false)
+  const [codeDrawerOpen, setCodeDrawerOpen] = useState(false)
+  const [codeFormat, setCodeFormat] = useState("html")
   const [previewNonce, setPreviewNonce] = useState("")
   const pageValues = useRef({})
   const previewIframeRef = useRef(null)
@@ -408,6 +411,19 @@ export default function UniversalInlineEditor() {
     setEditorMode("source")
   }
 
+  const sourceCodeDrafts = activeRecord?.sourceOverlay?.codeDrafts || emptyCodeDrafts()
+
+  const updateCodeDraft = (format, value) => {
+    if (editorSession?.role !== "useradmin" || !sourceContract) return
+    const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract.contractKey)
+    const base = parsed.overlay || activeRecord.sourceOverlay || sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
+    const nextDrafts = { ...sourceCodeDrafts, version: 1, [format]: value }
+    updateActive({ sourceOverlay: { ...base, codeDrafts: nextDrafts } })
+    const local = validateCodeDrafts(nextDrafts, base.scope)
+    setSourceError(local.errors.join(' '))
+    setSourceValid(false)
+  }
+
   const applySourceText = (value, validate = false) => {
     setSourceText(value)
     setSourceValid(false)
@@ -418,6 +434,9 @@ export default function UniversalInlineEditor() {
     if (errors.length) {
       setSourceError(errors.join(' '))
       return null
+    }
+    if (parsed.overlay && activeRecord.sourceOverlay?.codeDrafts) {
+      parsed.overlay.codeDrafts = { ...activeRecord.sourceOverlay.codeDrafts }
     }
     const next = overlayToVisualRecord(activeRecord, parsed.overlay, sourceContract)
     updateActive({
@@ -435,8 +454,10 @@ export default function UniversalInlineEditor() {
 
   const validateSource = async () => {
     const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
+    if (parsed.overlay && activeRecord.sourceOverlay?.codeDrafts) parsed.overlay.codeDrafts = { ...activeRecord.sourceOverlay.codeDrafts }
     const expected = sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
     const localErrors = [...parsed.errors, ...(parsed.overlay ? validateSourceOverlayAgainstVisual(parsed.overlay, expected, sourceContract) : [])]
+    if (parsed.overlay?.codeDrafts) localErrors.push(...validateCodeDrafts(parsed.overlay.codeDrafts, parsed.overlay.scope).errors)
     if (localErrors.length) {
       setSourceError(localErrors.join(' '))
       setSourceValid(false)
@@ -468,7 +489,7 @@ export default function UniversalInlineEditor() {
   const updateSourceReview = (reviewAcknowledged) => {
     const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "page-visual-1", sourceContract?.contractKey)
     const source = parsed.overlay || sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
-    const next = { ...source, reviewAcknowledged }
+    const next = { ...source, ...(activeRecord.sourceOverlay?.codeDrafts ? { codeDrafts: { ...activeRecord.sourceOverlay.codeDrafts } } : {}), reviewAcknowledged }
     updateActive({ sourceOverlay: next })
     setSourceText(serializeSourceOverlay(next))
     setSourceError("")
@@ -478,7 +499,7 @@ export default function UniversalInlineEditor() {
   const updateSourceMetadataReview = (metadataReviewAcknowledged) => {
     const parsed = parseSourceOverlay(sourceText, activeRecord.sectionKey || "hero", sourceContract?.contractKey)
     const source = parsed.overlay || sourceOverlayFromVisualRecord(activeRecord, pageValues.current[activeKey], sourceContract)
-    const next = { ...source, metadataReviewAcknowledged }
+    const next = { ...source, ...(activeRecord.sourceOverlay?.codeDrafts ? { codeDrafts: { ...activeRecord.sourceOverlay.codeDrafts } } : {}), metadataReviewAcknowledged }
     updateActive({ sourceOverlay: next })
     setSourceText(serializeSourceOverlay(next))
     setSourceError("")
@@ -885,7 +906,10 @@ export default function UniversalInlineEditor() {
                       <strong>HTML-like source</strong>
                       <span>Admin-only CMS overlay for the selected page section. Add/remove elements and JavaScript are disabled.</span>
                     </div>
-                    <button type="button" onClick={validateSource}>Validate source</button>
+                    <div className="universal-cms-code-actions">
+                      <button type="button" onClick={() => setCodeDrawerOpen((open) => !open)} aria-expanded={codeDrawerOpen}>{codeDrawerOpen ? "Close Code Drawer" : "Open Code Drawer"}</button>
+                      <button type="button" onClick={validateSource}>Validate source</button>
+                    </div>
                   </div>
                   <div className="universal-cms-code-editor">
                     <pre aria-hidden="true">{highlightedSource(sourceText)}</pre>
@@ -896,6 +920,39 @@ export default function UniversalInlineEditor() {
                       onChange={(event) => applySourceText(event.target.value)}
                     />
                   </div>
+                  {codeDrawerOpen ? (
+                    <div className="universal-code-drawer" aria-label="Advanced code drafts drawer">
+                      <div className="universal-code-drawer-head">
+                        <strong>Advanced code drawer</strong>
+                        <span>Private inert drafts only. HTML is the published source; JavaScript and React/JSX are never executed on the public page.</span>
+                      </div>
+                      <div className="universal-code-drawer-tabs" role="tablist" aria-label="Code draft format">
+                        {[
+                          ['html', 'Approved HTML'],
+                          ['css', 'Scoped CSS'],
+                          ['javascript', 'JavaScript draft'],
+                          ['react', 'React / JSX draft'],
+                        ].map(([format, label]) => (
+                          <button type="button" role="tab" aria-selected={codeFormat === format} className={codeFormat === format ? 'active' : ''} key={format} onClick={() => setCodeFormat(format)}>{label}</button>
+                        ))}
+                      </div>
+                      {codeFormat === 'html' ? (
+                        <p className="universal-code-drawer-note">The approved HTML-like AST is edited in the Structured Source Editor above. It remains identity-locked and safely rendered from elements, never injected as raw HTML.</p>
+                      ) : (
+                        <textarea
+                          className="universal-code-drawer-input"
+                          aria-label={`${codeFormat === 'css' ? 'Scoped CSS' : codeFormat === 'javascript' ? 'JavaScript draft' : 'React JSX draft'}`}
+                          spellCheck={false}
+                          value={sourceCodeDrafts[codeFormat] || ''}
+                          onChange={(event) => updateCodeDraft(codeFormat, event.target.value)}
+                          placeholder={codeFormat === 'css'
+                            ? `[data-cms-scope="${activeRecord.sectionKey}"] [data-cms-key="..."] { color: #0f172a; }`
+                            : '// Private inert draft. Not executed or published to the public page.'}
+                        />
+                      )}
+                      <p className="universal-code-drawer-warning">{codeFormat === 'css' ? 'CSS selectors must stay inside the current section scope; URLs, positioning escapes and unsupported properties are blocked.' : codeFormat === 'html' ? 'Approved tags, links, images and attributes continue to be validated server-side.' : 'Draft text is stored only with validated private overlays. Browser APIs, network APIs, imports and event handlers are denied.'}</p>
+                    </div>
+                  ) : null}
                   {sourceError ? <p className="universal-cms-error">{sourceError}</p> : null}
                   {!sourceError && sourceValid ? <p className="universal-cms-success">Source is canonical, validated, and ready for preview.</p> : null}
                   {sourceContract?.requiresReview ? (
@@ -1399,6 +1456,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-source-editor{border:1px solid #334155;border-radius:12px;overflow:hidden;background:#0f172a;color:#e2e8f0;margin-bottom:12px}
         .universal-cms-source-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid #334155}
         .universal-cms-source-head span{display:block;color:#94a3b8;font-size:11px;margin-top:3px}
+        .universal-cms-code-actions{display:flex;flex-wrap:wrap;gap:6px}.universal-cms-code-actions button{color:#e2e8f0!important;background:#1e293b!important;border-color:#475569!important}
         .universal-cms-code-editor{position:relative;min-height:420px;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
         .universal-cms-code-editor pre,.universal-cms-code-editor textarea{position:absolute;inset:0;margin:0;padding:14px;border:0;white-space:pre;overflow:auto;box-sizing:border-box;font:inherit}
         .universal-cms-code-editor pre{color:#e2e8f0;background:#0f172a;pointer-events:none}
@@ -1411,6 +1469,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-body.source-mode>:not(.source-panel){display:none!important}
         .universal-cms-body.source-mode>.universal-cms-revisions{display:flex!important}
         .universal-cms-source-help{padding:0 12px 12px;margin:0;color:#cbd5e1;font-size:12px}
+        .universal-code-drawer{border-top:1px solid #334155;background:#111827;padding:12px}.universal-code-drawer-head strong,.universal-code-drawer-head span{display:block}.universal-code-drawer-head span{color:#94a3b8;font-size:11px;margin-top:3px}.universal-code-drawer-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-code-drawer-tabs button{white-space:nowrap;color:#cbd5e1!important;background:#1e293b!important;border-color:#475569!important}.universal-code-drawer-tabs button.active{color:#fff!important;background:#2563eb!important;border-color:#2563eb!important}.universal-code-drawer-input{display:block;width:100%;min-height:220px;resize:vertical;box-sizing:border-box;border:1px solid #475569!important;border-radius:8px;background:#020617!important;color:#e2e8f0!important;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace!important;padding:12px!important}.universal-code-drawer-note,.universal-code-drawer-warning{margin:8px 0 0;color:#cbd5e1;font-size:12px}.universal-code-drawer-warning{color:#fbbf24}@media(max-width:700px){.universal-cms-source-head{align-items:flex-start;flex-direction:column}.universal-cms-code-actions{width:100%}.universal-cms-code-actions button{flex:1}.universal-cms-code-editor{min-height:52vh}.universal-code-drawer-input{min-height:34vh}}
         .universal-cms-preview-modal-tools{display:flex;gap:6px}
         .universal-cms-preview-shell.preview-mobile iframe{width:390px;max-width:100%;align-self:center}
         .universal-cms-preview-shell.preview-tablet iframe{width:768px;max-width:100%;align-self:center}

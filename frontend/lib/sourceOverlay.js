@@ -120,6 +120,7 @@ export function sourceOverlayFromVisualRecord(record, pageValues, contract = nul
     contractKey: contract?.contractKey || record?.sourceOverlay?.contractKey || '',
     scope: record?.sectionKey || 'page-visual-1',
     reviewAcknowledged: Boolean(record?.sourceOverlay?.reviewAcknowledged),
+    ...(record?.sourceOverlay?.codeDrafts ? { codeDrafts: { ...record.sourceOverlay.codeDrafts } } : {}),
     ...(contract?.requiresMetadataReview
       ? { metadataReviewAcknowledged: Boolean(record?.sourceOverlay?.metadataReviewAcknowledged) }
       : {}),
@@ -442,6 +443,11 @@ const wrapper=document.createElement("section");
 wrapper.dataset.cmsScope=payload.overlay?.scope||"page-visual-1";
 const rendered=new Map();
 const byParent=new Map();
+if(payload.overlay?.codeDrafts?.css){
+ const scopedStyle=document.createElement("style");
+ scopedStyle.textContent=String(payload.overlay.codeDrafts.css);
+ document.head.appendChild(scopedStyle);
+}
 for(const node of payload.overlay?.ast||[]){
  if(!allowed.has(node.tag))continue;
  const element=document.createElement(node.tag);

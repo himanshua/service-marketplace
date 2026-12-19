@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { overlayToVisualRecord, parseSourceOverlay, serializeSourceOverlay, sourceOverlayFromVisualRecord, sourceOverlayPreviewDocument, validateSourceOverlayAgainstVisual } from '../lib/sourceOverlay.js'
+import { emptyCodeDrafts, validateCodeDrafts } from '../lib/codeDrafts.js'
 
 function overlay() {
   return {
@@ -30,6 +32,22 @@ test('source parser rejects executable and unsupported constructs', () => {
     '<section data-cms-scope="page-visual-1">\n<p data-cms-key="x" style="background: url(https://evil.example)">Text</p>\n</section>',
   ]
   for (const source of bad) assert.ok(parseSourceOverlay(source, 'page-visual-1').errors.length)
+})
+
+test('advanced code drafts are scoped and inert', () => {
+  const valid = validateCodeDrafts({
+    ...emptyCodeDrafts(),
+    css: '[data-cms-scope="hero"] [data-cms-key="named-hero:title"] { color: #0f172a; font-weight: 700; }',
+    javascript: 'const message = "private preview note";',
+    react: 'const PreviewLabel = () => <span>Draft note</span>;',
+  }, 'hero')
+  assert.deepEqual(valid.errors, [])
+  for (const proposal of [
+    { ...valid.drafts, css: '.hero-title { position: fixed; }' },
+    { ...valid.drafts, css: '[data-cms-scope="hero"] h1 { background: url(https://evil.example); }' },
+    { ...valid.drafts, javascript: 'fetch("https://evil.example")' },
+    { ...valid.drafts, react: '<button onClick={() => alert(1)}>Run</button>' },
+  ]) assert.ok(validateCodeDrafts(proposal, 'hero').errors.length)
 })
 
 test('source validation prevents identity, element and CSS scope changes', () => {
@@ -64,15 +82,38 @@ test('source representation is generated from the same visual contract record', 
   assert.deepEqual(generated.ast.map((node) => [node.bindingKey, node.text]), [['hero-title', 'Actual heading'], ['hero-link', 'Open']])
 })
 
+test('advanced source drawer preserves existing overlay drafts and remains same-screen', () => {
+  const record = {
+    sectionKey: 'hero',
+    visualContract: { nodes: [] },
+    items: [],
+    sourceOverlay: { version: 1, scope: 'hero', codeDrafts: { ...emptyCodeDrafts(), javascript: 'const note = "draft";' } },
+  }
+  assert.equal(sourceOverlayFromVisualRecord(record, {}).codeDrafts.javascript, 'const note = "draft";')
+  const component = fs.readFileSync(new URL('../app/components/UniversalInlineEditor.jsx', import.meta.url), 'utf8')
+  assert.match(component, /Open Code Drawer/)
+  assert.match(component, /Advanced code drafts drawer/)
+  assert.match(component, /JavaScript draft/)
+  assert.match(component, /React \/ JSX draft/)
+})
+
 test('isolated preview serializes data and constructs elements without innerHTML', () => {
   const preview = sourceOverlayPreviewDocument({
-    sourceOverlay: overlay(),
+    sourceOverlay: {
+      ...overlay(),
+      codeDrafts: {
+        ...emptyCodeDrafts(),
+        css: '[data-cms-scope="page-visual-1"] h2 { color: #111827; }',
+      },
+    },
     _previewMediaLookup: {},
   }, 'nonce-123')
   assert.match(preview, /createElement/)
   assert.match(preview, /textContent/)
   assert.doesNotMatch(preview, /innerHTML/)
   assert.match(preview, /nonce-123/)
+  assert.match(preview, /data-cms-scope/)
+  assert.match(preview, /createElement\("style"\)/)
 })
 
 test('named hero overlay synchronizes top-level fields without allowing structure ownership changes', () => {

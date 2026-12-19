@@ -1,3 +1,5 @@
+import { canonicalizeCodeDrafts } from './codeDrafts.js'
+
 const ALLOWED_TAGS = new Set(['div', 'section', 'article', 'p', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'ul', 'ol', 'li', 'br', 'a', 'img'])
 const ALLOWED_CSS = new Set([
   'background-color', 'border-color', 'border-radius', 'border-style', 'border-width',
@@ -179,6 +181,7 @@ export function canonicalizeSourceOverlay(value, expected, contract = null) {
   return {
     version: 1,
     scope: value.scope,
+    ...(value.codeDrafts != null ? { codeDrafts: canonicalizeCodeDrafts(value.codeDrafts, value.scope) } : {}),
     ...(contractKey || contract ? { contractKey: contractKey || contract.contractKey } : {}),
     ...(Object.hasOwn(value, 'reviewAcknowledged') || contract?.requiresReview
       ? { reviewAcknowledged: value.reviewAcknowledged === true }

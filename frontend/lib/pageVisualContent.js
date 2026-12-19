@@ -287,6 +287,17 @@ export function applyGenericPageItems(document, record, mediaLookup = {}) {
 
 export function applySourceOverlay(document, record, mediaLookup = {}, contract = null) {
   if (record?.sourceOverlay?.version !== 1 || !record?.visualContract?.nodes?.length) return 0
+  const scopedCss = record.sourceOverlay.codeDrafts?.css || ''
+  if (scopedCss && document?.head?.appendChild) {
+    const styleKey = `${record.siteKey || ''}:${record.pageKey || ''}:${record.sectionKey || ''}`
+    document.querySelectorAll?.('style[data-cms-source-css]').forEach((style) => {
+      if (style.dataset.cmsSourceCss === styleKey) style.remove()
+    })
+    const style = document.createElement('style')
+    style.dataset.cmsSourceCss = styleKey
+    style.textContent = scopedCss
+    document.head.appendChild(style)
+  }
   const namedTargets = contract?.sourceKind === 'named-hero'
     ? captureNamedHeroPageValues(document, contract)?.visualNodes || []
     : []
