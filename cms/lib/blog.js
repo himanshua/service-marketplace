@@ -65,6 +65,12 @@ export async function publishScheduledBlogPosts(payload, now = new Date()) {
       and: [
         { status: { equals: 'draft' } },
         { scheduledAt: { less_than_equal: now.toISOString() } },
+        {
+          or: [
+            { 'aiMetadata.generatedByAI': { not_equals: true } },
+            { 'aiMetadata.reviewApproved': { equals: true } },
+          ],
+        },
       ],
     },
     sort: 'scheduledAt',
@@ -85,6 +91,7 @@ export async function publishScheduledBlogPosts(payload, now = new Date()) {
           publishedAt: now.toISOString(),
           scheduledAt: null,
         },
+        context: { blogScheduler: true },
       })
       published.push({ id: String(next.id), slug: next.slug })
     } catch (error) {

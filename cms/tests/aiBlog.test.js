@@ -1,0 +1,329 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
+import { buildConfig, getPayload } from 'payload'
+import { Posts } from '../collections/Posts.ts'
+import { AiBlogRuns } from '../collections/AiBlogRuns.ts'
+import { AiBlogAutomations } from '../collections/AiBlogAutomations.ts'
+import { handleAiBlogRequest } from '../lib/aiBlogHttp.js'
+import {
+  aiDraftToPost,
+  generateAiBlogContent,
+  normalizeAiBlogOutput,
+  validateAiBlogInput,
+} from '../lib/aiBlog.js'
+import { publishScheduledBlogPosts } from '../lib/blog.js'
+import { runDueAiBlogAutomations } from '../lib/aiBlogAutomation.js'
+
+const generatedDraft = {
+  topicIdeas: ['Practical web content workflows'],
+  titleOptions: ['A useful centralized blog workflow'],
+  outline: ['Introduction', 'Workflow'],
+  draft: {
+    title: 'A useful centralized blog workflow',
+    excerpt: 'A practical overview of a safe content workflow.',
+    sections: [{
+      heading: 'Plan the workflow',
+      paragraphs: ['Review the subject and intended audience before generating a draft.'],
+      bullets: ['Keep generated content private.', 'Require human approval.'],
+      quote: 'Useful automation still needs responsible review.',
+    }],
+    categories: ['Technology'],
+    tags: ['AI', 'CMS'],
+    seo: {
+      metaTitle: 'A useful centralized blog workflow',
+      metaDescription: 'A practical overview of a safe AI-assisted content workflow.',
+      keywords: 'AI blog, CMS workflow',
+      imageSuggestions: ['Editorial workflow with a content review checklist'],
+    },
+  },
+}
+
+test('AI blog input and provider output are bounded and validated', async () => {
+  const input = validateAiBlogInput({
+    action: 'draft',
+    siteKey: 'aheadterra',
+    topic: '  Centralized publishing  ',
+    keywords: ['cms', ' '.repeat(4)],
+  })
+  assert.equal(input.topic, 'Centralized publishing')
+  assert.deepEqual(input.keywords, ['cms'])
+  assert.throws(() => validateAiBlogInput({ action: 'publish', siteKey: 'aheadterra' }), (error) => error.code === 'invalid_action')
+  assert.throws(() => normalizeAiBlogOutput({ draft: { title: 'Incomplete' } }, input), (error) => error.code === 'invalid_provider_output')
+
+  const result = await generateAiBlogContent(input, {
+    env: {
+      AI_BLOG_API_KEY: 'test-key',
+      AI_BLOG_API_URL: 'https://ai.example.test/chat',
+      AI_BLOG_MODEL: 'test-model',
+    },
+    fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://ai.example.test/chat')
+      assert.equal(options.headers.Authorization, 'Bearer test-key')
+      const body = JSON.parse(options.body)
+      assert.equal(body.model, 'test-model')
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify(generatedDraft) } }],
+          usage: { prompt_tokens: 12, completion_tokens: 34, total_tokens: 46 },
+        }),
+      }
+    },
+  })
+  assert.equal(result.output.draft.title, generatedDraft.draft.title)
+  assert.deepEqual(result.usage, { inputTokens: 12, outputTokens: 34, totalTokens: 46 })
+
+  const geminiResult = await generateAiBlogContent(input, {
+    env: { GEMINI_API_KEY: 'gemini-key' },
+    fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions')
+      assert.equal(options.headers.Authorization, 'Bearer gemini-key')
+      assert.equal(JSON.parse(options.body).model, 'gemini-2.5-flash')
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: JSON.stringify(generatedDraft) } }] }),
+      }
+    },
+  })
+  assert.equal(geminiResult.model, 'gemini-2.5-flash')
+})
+
+test('AI draft conversion produces editable Lexical content and never publishes', () => {
+  const post = aiDraftToPost({
+    ...generatedDraft,
+    generationId: 'generation-1',
+    model: 'test-model',
+  }, {
+    siteKey: 'aheadterra',
+    featuredImage: 'media-1',
+    authorName: 'AheadTerra Admin',
+    authorBio: 'Editorial reviewer',
+    authorAvatar: 'avatar-1',
+  })
+  assert.equal(post.status, 'draft')
+  assert.equal(post.publishedAt, null)
+  assert.equal(post.scheduledAt, null)
+  assert.equal(post.aiMetadata.generatedByAI, true)
+  assert.equal(post.aiMetadata.reviewApproved, false)
+  assert.equal(post.content.root.children[0].type, 'heading')
+  assert.equal(post.content.root.children[2].type, 'list')
+  assert.equal(post.categories[0].slug, 'technology')
+})
+
+test('AI blog HTTP flow creates audited private drafts and enforces approval', async (t) => {
+  const mongo = await MongoMemoryServer.create()
+  let payload
+  try {
+    const config = await buildConfig({
+      secret: 'isolated-ai-blog-test-secret',
+      db: mongooseAdapter({ url: mongo.getUri() }),
+      collections: [
+        {
+          slug: 'public-media',
+          fields: [
+            { name: 'altText', type: 'text' },
+            { name: 'mimeType', type: 'text' },
+            { name: 'url', type: 'text' },
+          ],
+        },
+        Posts,
+        AiBlogRuns,
+        AiBlogAutomations,
+      ],
+    })
+    payload = await getPayload({ config })
+    const image = await payload.create({
+      collection: 'public-media',
+      overrideAccess: true,
+      data: {
+        altText: 'AI blog feature',
+        mimeType: 'image/webp',
+        url: 'https://media.aheadterra.com/aheadterra/media/public/ai.webp',
+      },
+    })
+    const expert = { id: 'expert-1', email: 'expert@example.test', name: 'Expert', role: 'userexpert' }
+    const admin = { id: 'admin-1', email: 'admin@example.test', name: 'Admin', role: 'useradmin' }
+    const generateImpl = async () => ({
+      id: 'generation-live-test',
+      model: 'mock-model',
+      output: generatedDraft,
+      usage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+    })
+
+    const unauthorized = await handleAiBlogRequest(
+      new Request('http://localhost/api/cms-auth/ai-blog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'draft', siteKey: 'aheadterra' }),
+      }),
+      { getPayload: async () => payload },
+    )
+    assert.equal(unauthorized.status, 401)
+    const forbiddenOrigin = await handleAiBlogRequest(
+      new Request('http://localhost/api/cms-auth/ai-blog', {
+        method: 'POST',
+        headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'draft', siteKey: 'aheadterra' }),
+      }),
+      { getPayload: async () => payload },
+    )
+    assert.equal(forbiddenOrigin.status, 403)
+
+    const response = await handleAiBlogRequest(
+      new Request('http://localhost/api/cms-auth/ai-blog', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer valid-token',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'draft',
+          siteKey: 'aheadterra',
+          topic: 'Centralized blog workflow',
+          saveAsDraft: true,
+          featuredImage: image.id,
+          authorName: 'Expert Writer',
+        }),
+      }),
+      {
+        getPayload: async () => payload,
+        authenticateImpl: async () => ({ ok: true, user: expert }),
+        generateImpl,
+      },
+    )
+    assert.equal(response.status, 200)
+    const result = await response.json()
+    assert.equal(result.savedAsDraft, true)
+    assert.equal(result.post.status, 'draft')
+    assert.equal(result.post.aiMetadata.generatedByAI, true)
+    assert.equal((await payload.find({ collection: 'posts', overrideAccess: false })).totalDocs, 0)
+
+    const runs = await payload.find({ collection: 'ai-blog-runs', overrideAccess: true })
+    assert.equal(runs.totalDocs, 1)
+    assert.equal(runs.docs[0].status, 'success')
+    assert.equal(runs.docs[0].totalTokens, 30)
+
+    await assert.rejects(() => payload.update({
+      collection: 'posts',
+      id: result.post.id,
+      user: admin,
+      overrideAccess: false,
+      data: { status: 'published' },
+    }), /review approval/)
+    const expertAttempt = await payload.update({
+      collection: 'posts',
+      id: result.post.id,
+      user: expert,
+      overrideAccess: false,
+      data: { status: 'published', aiMetadata: { reviewApproved: true } },
+    })
+    assert.equal(expertAttempt.status, 'draft')
+    assert.equal(expertAttempt.aiMetadata.reviewApproved, false)
+    await assert.rejects(() => payload.update({
+      collection: 'posts',
+      id: result.post.id,
+      user: admin,
+      overrideAccess: false,
+      data: { scheduledAt: new Date(Date.now() - 1000).toISOString() },
+    }), /scheduled before administrator review/)
+
+    await payload.update({
+      collection: 'posts',
+      id: result.post.id,
+      user: admin,
+      overrideAccess: false,
+      data: { aiMetadata: { reviewApproved: true } },
+    })
+    const published = await payload.update({
+      collection: 'posts',
+      id: result.post.id,
+      user: admin,
+      overrideAccess: false,
+      data: { status: 'published' },
+    })
+    assert.equal(published.status, 'published')
+    assert.equal(published.aiMetadata.reviewedById, admin.id)
+    assert.ok(published.aiMetadata.reviewedAt)
+    assert.equal((await payload.find({ collection: 'posts', overrideAccess: false })).totalDocs, 1)
+    assert.equal((await publishScheduledBlogPosts(payload, new Date(Date.now() + 1000))).published.length, 0)
+
+    const automation = await payload.create({
+      collection: 'ai-blog-automations',
+      user: admin,
+      overrideAccess: false,
+      data: {
+        name: 'Weekly workflow article',
+        enabled: true,
+        siteKey: 'aheadterra',
+        topic: 'A new weekly centralized workflow topic',
+        audience: 'AheadTerra administrators',
+        tone: 'Practical',
+        keywords: 'CMS, workflow',
+        category: 'Technology',
+        length: 'short',
+        featuredImage: image.id,
+        author: { displayName: 'AheadTerra Automation' },
+        cadence: 'weekly',
+        nextRunAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    })
+    await payload.db.collections['ai-blog-automations'].updateOne(
+      { _id: automation.id },
+      { $set: { nextRunAt: new Date(Date.now() - 1000) } },
+    )
+    const automated = await runDueAiBlogAutomations(payload, {
+      generateImpl: async () => ({
+        id: 'automation-generation-1',
+        model: 'mock-model',
+        output: {
+          ...generatedDraft,
+          draft: {
+            ...generatedDraft.draft,
+            title: 'A distinct automated private draft',
+          },
+        },
+        usage: { totalTokens: 42 },
+      }),
+    })
+    assert.equal(automated.created.length, 1)
+    assert.equal((await payload.find({ collection: 'posts', overrideAccess: false })).totalDocs, 1)
+    const automatedPost = await payload.findByID({
+      collection: 'posts',
+      id: automated.created[0].postId,
+      overrideAccess: true,
+    })
+    assert.equal(automatedPost.status, 'draft')
+    assert.equal(automatedPost.aiMetadata.generatedByAI, true)
+    assert.equal(automatedPost.aiMetadata.reviewApproved, false)
+    const updatedAutomation = await payload.findByID({
+      collection: 'ai-blog-automations',
+      id: automation.id,
+      overrideAccess: true,
+    })
+    assert.equal(updatedAutomation.consecutiveFailures, 0)
+    assert.ok(new Date(updatedAutomation.nextRunAt).getTime() > Date.now())
+  } finally {
+    if (payload) await payload.destroy()
+    await mongo.stop()
+  }
+})
+
+test('AI Blog admin control and routes remain integrated without a duplicate editor', async () => {
+  const fs = await import('node:fs')
+  const posts = fs.readFileSync(new URL('../collections/Posts.ts', import.meta.url), 'utf8')
+  const route = fs.readFileSync(new URL('../app/api/cms-auth/ai-blog/route.js', import.meta.url), 'utf8')
+  const writer = fs.readFileSync(new URL('../app/components/AiBlogWriter.tsx', import.meta.url), 'utf8')
+  assert.match(posts, /AiBlogWriter/)
+  assert.match(posts, /reviewApproved/)
+  assert.match(route, /handleAiBlogRequest/)
+  assert.match(writer, /Save this as private draft/)
+  assert.match(writer, /existing Lexical editor/)
+  assert.doesNotMatch(writer, /status:\s*['"]published/)
+  const automationRoute = fs.readFileSync(new URL('../app/api/internal/run-ai-blog-automations/route.js', import.meta.url), 'utf8')
+  assert.match(automationRoute, /CRON_SECRET/)
+  assert.match(automationRoute, /runDueAiBlogAutomations/)
+})

@@ -23,6 +23,11 @@ export const Posts: CollectionConfig = {
     group: 'Blog',
     defaultColumns: ['title', 'siteKey', 'status', 'publishedAt', 'scheduledAt', 'updatedAt'],
     preview: (doc) => blogPreviewUrl(doc, process.env.PAYLOAD_SECRET || ''),
+    components: {
+      edit: {
+        beforeDocumentControls: [{ path: './app/components/AiBlogWriter.tsx' }],
+      },
+    },
   },
   versions: {
     maxPerDoc: 30,
@@ -161,6 +166,35 @@ export const Posts: CollectionConfig = {
     },
     nativeSeoFields() as Field,
     {
+      name: 'aiMetadata',
+      type: 'group',
+      label: 'AI generation and review',
+      access: { read: adminOrExpert },
+      admin: { description: 'AI-generated drafts require explicit administrator review before publication.' },
+      fields: [
+        {
+          name: 'generatedByAI',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: { readOnly: true },
+          access: { create: () => false, update: () => false },
+        },
+        { name: 'generationId', type: 'text', admin: { readOnly: true, hidden: true }, access: { create: () => false, update: () => false } },
+        { name: 'model', type: 'text', admin: { readOnly: true }, access: { create: () => false, update: () => false } },
+        { name: 'requiresReview', type: 'checkbox', defaultValue: false, admin: { readOnly: true }, access: { create: () => false, update: () => false } },
+        {
+          name: 'reviewApproved',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: { description: 'Administrator confirmation that the AI draft was fact-checked and is ready to publish.' },
+          access: { update: adminOnly },
+        },
+        { name: 'reviewedAt', type: 'date', admin: { readOnly: true }, access: { create: () => false, update: () => false } },
+        { name: 'reviewedById', type: 'text', admin: { readOnly: true, hidden: true }, access: { create: () => false, update: () => false } },
+        { name: 'reviewedByEmail', type: 'email', admin: { readOnly: true, hidden: true }, access: { create: () => false, update: () => false } },
+      ],
+    },
+    {
       name: 'canonicalUrl',
       type: 'text',
       validate: (value: unknown) => {
@@ -195,6 +229,13 @@ export const Posts: CollectionConfig = {
   hooks: {
     beforeValidate: [
       async ({ data, operation, originalDoc, req }: any) => {
+        const effectiveStatus = data?.status || originalDoc?.status
+        const effectiveScheduledAt = data?.scheduledAt === undefined ? originalDoc?.scheduledAt : data?.scheduledAt
+        const effectiveAiMetadata = {
+          ...(originalDoc?.aiMetadata || {}),
+          ...(data?.aiMetadata || {}),
+        }
+        const isScheduler = req?.context?.blogScheduler === true
         if (data?.title && !data?.slug) data.slug = normalizeBlogSlug(data.title)
         if (data?.slug) data.slug = normalizeBlogSlug(data.slug)
         if (data?.categories) {
@@ -219,7 +260,34 @@ export const Posts: CollectionConfig = {
         }
         if (data?.content) data.readingTime = calculateReadingTimeMinutes(data.content)
         if (operation === 'create' && !data?.status) data.status = 'draft'
-        if (data?.status === 'published') {
+        if (effectiveAiMetadata.generatedByAI) {
+          data.aiMetadata = {
+            ...effectiveAiMetadata,
+            ...(data.aiMetadata || {}),
+            requiresReview: true,
+          }
+          if (!effectiveAiMetadata.reviewApproved) {
+            data.aiMetadata.reviewedAt = null
+            data.aiMetadata.reviewedById = null
+            data.aiMetadata.reviewedByEmail = null
+          }
+        }
+        if (effectiveScheduledAt && effectiveAiMetadata.generatedByAI && !effectiveAiMetadata.reviewApproved) {
+          throw new Error('AI-generated drafts cannot be scheduled before administrator review approval.')
+        }
+        if (effectiveStatus === 'published') {
+          if (effectiveAiMetadata.generatedByAI && !effectiveAiMetadata.reviewApproved) {
+            throw new Error('AI-generated posts require explicit administrator review approval before publication.')
+          }
+          if (effectiveAiMetadata.generatedByAI && req?.user?.role !== 'useradmin' && !isScheduler) {
+            throw new Error('Only an administrator can publish AI-generated content.')
+          }
+          if (effectiveAiMetadata.generatedByAI && req?.user?.role === 'useradmin') {
+            data.aiMetadata = { ...effectiveAiMetadata, ...(data.aiMetadata || {}) }
+            data.aiMetadata.reviewedAt = data.aiMetadata.reviewedAt || new Date().toISOString()
+            data.aiMetadata.reviewedById = req.user.id
+            data.aiMetadata.reviewedByEmail = req.user.email
+          }
           if (!originalDoc?.publishedAt && !data?.publishedAt) data.publishedAt = new Date().toISOString()
           data.scheduledAt = null
         } else if (data?.status === 'draft' && originalDoc?.status === 'published') {

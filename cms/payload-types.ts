@@ -80,6 +80,8 @@ export interface Config {
     'print-product-versions': PrintProductVersion;
     'print-catalog-history': PrintCatalogHistory;
     posts: Post;
+    'ai-blog-runs': AiBlogRun;
+    'ai-blog-automations': AiBlogAutomation;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -100,6 +102,8 @@ export interface Config {
     'print-product-versions': PrintProductVersionsSelect<false> | PrintProductVersionsSelect<true>;
     'print-catalog-history': PrintCatalogHistorySelect<false> | PrintCatalogHistorySelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    'ai-blog-runs': AiBlogRunsSelect<false> | AiBlogRunsSelect<true>;
+    'ai-blog-automations': AiBlogAutomationsSelect<false> | AiBlogAutomationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -802,11 +806,81 @@ export interface Post {
      */
     openGraphImage?: (string | null) | PublicMedia;
   };
+  /**
+   * AI-generated drafts require explicit administrator review before publication.
+   */
+  aiMetadata?: {
+    generatedByAI?: boolean | null;
+    generationId?: string | null;
+    model?: string | null;
+    requiresReview?: boolean | null;
+    /**
+     * Administrator confirmation that the AI draft was fact-checked and is ready to publish.
+     */
+    reviewApproved?: boolean | null;
+    reviewedAt?: string | null;
+    reviewedById?: string | null;
+    reviewedByEmail?: string | null;
+  };
   canonicalUrl?: string | null;
   /**
    * Prevents indexing without affecting other blog posts.
    */
   noIndex?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-blog-runs".
+ */
+export interface AiBlogRun {
+  id: string;
+  generationId: string;
+  action: 'ideas' | 'outline' | 'draft';
+  siteKey: string;
+  status: 'success' | 'failed';
+  model?: string | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  totalTokens?: number | null;
+  requestedById: string;
+  requestedByEmail: string;
+  errorCode?: string | null;
+  post?: (string | null) | Post;
+  automationId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-blog-automations".
+ */
+export interface AiBlogAutomation {
+  id: string;
+  name: string;
+  enabled?: boolean | null;
+  siteKey: 'aheadterra' | 'astro' | 'travel' | 'dev' | 'realty' | 'tax' | 'security' | 'print';
+  topic: string;
+  audience?: string | null;
+  tone?: string | null;
+  keywords?: string | null;
+  category?: string | null;
+  length?: ('short' | 'standard' | 'long') | null;
+  featuredImage: string | PublicMedia;
+  author: {
+    displayName: string;
+    bio?: string | null;
+    avatar?: (string | null) | PublicMedia;
+  };
+  cadence: 'daily' | 'weekly';
+  nextRunAt: string;
+  lastRunAt?: string | null;
+  lastPost?: (string | null) | Post;
+  lastError?: string | null;
+  consecutiveFailures?: number | null;
+  createdById?: string | null;
+  createdByEmail?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -885,6 +959,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'posts';
         value: string | Post;
+      } | null)
+    | ({
+        relationTo: 'ai-blog-runs';
+        value: string | AiBlogRun;
+      } | null)
+    | ({
+        relationTo: 'ai-blog-automations';
+        value: string | AiBlogAutomation;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1346,8 +1428,74 @@ export interface PostsSelect<T extends boolean = true> {
         keywords?: T;
         openGraphImage?: T;
       };
+  aiMetadata?:
+    | T
+    | {
+        generatedByAI?: T;
+        generationId?: T;
+        model?: T;
+        requiresReview?: T;
+        reviewApproved?: T;
+        reviewedAt?: T;
+        reviewedById?: T;
+        reviewedByEmail?: T;
+      };
   canonicalUrl?: T;
   noIndex?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-blog-runs_select".
+ */
+export interface AiBlogRunsSelect<T extends boolean = true> {
+  generationId?: T;
+  action?: T;
+  siteKey?: T;
+  status?: T;
+  model?: T;
+  inputTokens?: T;
+  outputTokens?: T;
+  totalTokens?: T;
+  requestedById?: T;
+  requestedByEmail?: T;
+  errorCode?: T;
+  post?: T;
+  automationId?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-blog-automations_select".
+ */
+export interface AiBlogAutomationsSelect<T extends boolean = true> {
+  name?: T;
+  enabled?: T;
+  siteKey?: T;
+  topic?: T;
+  audience?: T;
+  tone?: T;
+  keywords?: T;
+  category?: T;
+  length?: T;
+  featuredImage?: T;
+  author?:
+    | T
+    | {
+        displayName?: T;
+        bio?: T;
+        avatar?: T;
+      };
+  cadence?: T;
+  nextRunAt?: T;
+  lastRunAt?: T;
+  lastPost?: T;
+  lastError?: T;
+  consecutiveFailures?: T;
+  createdById?: T;
+  createdByEmail?: T;
   updatedAt?: T;
   createdAt?: T;
 }
