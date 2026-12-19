@@ -574,6 +574,10 @@ export function seedLegacyPageValues(record, published, draft, values) {
         directEditingContractKey: values.directEditingContractKey,
       }
     }
+    if (values?.title != null && !reconciled.record.title) reconciled.record.title = values.title
+    if (values?.subtitle != null && !reconciled.record.subtitle) reconciled.record.subtitle = values.subtitle
+    if (values?.ctaLabel != null && !reconciled.record.ctaLabel) reconciled.record.ctaLabel = values.ctaLabel
+    if (values?.ctaHref != null && !reconciled.record.ctaHref) reconciled.record.ctaHref = values.ctaHref
     Object.defineProperty(reconciled.record, '_visualContractConflicts', {
       value: reconciled.conflicts,
       enumerable: false,

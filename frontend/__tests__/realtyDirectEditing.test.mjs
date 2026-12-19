@@ -1,15 +1,50 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { seedLegacyPageValues } from '../lib/pageVisualContent.js'
 import {
   applyRealtyDirectRecord,
   captureRealtyDirectValues,
+  getRealtyDirectNode,
   REALTY_DIRECT_NODES,
   sanitizeDirectText,
   updateRealtyDirectSnapshot,
 } from '../lib/realtyDirectEditing.js'
 
 const identity = { siteKey: 'realty', pageKey: 'realty-home', pathname: '/' }
+
+test('Realty bindings provide contextual editor labels and real control types', () => {
+  assert.equal(new Set(REALTY_DIRECT_NODES.map((node) => node.bindingKey)).size, REALTY_DIRECT_NODES.length)
+  assert.equal(REALTY_DIRECT_NODES.every((node) => node.editorLabel?.trim()), true)
+  assert.equal(REALTY_DIRECT_NODES.filter((node) => node.kind !== 'image').every((node) => ['input', 'textarea'].includes(node.control)), true)
+  assert.equal(getRealtyDirectNode('realty-home:whatsapp-label').editorLabel, 'Chat WhatsApp Button Label')
+  assert.equal(getRealtyDirectNode('realty-home:hero-primary-label').recordBindingKey, 'named-hero:primary-link')
+})
+
+test('Realty named hero fields use rendered values only when legacy CMS fields are empty', () => {
+  const record = {
+    sectionKey: 'hero',
+    title: '',
+    subtitle: '',
+    ctaLabel: '',
+    ctaHref: '',
+    visualContractVersion: 1,
+    visualContract: { version: 1, nodes: [] },
+    items: [],
+  }
+  const values = {
+    title: 'Rendered heading',
+    subtitle: 'Rendered description',
+    ctaLabel: 'Start Now',
+    ctaHref: 'https://wa.me/919336254564',
+    visualNodes: [],
+  }
+  const seeded = seedLegacyPageValues(record, { ...record }, null, values)
+  assert.equal(seeded.title, 'Rendered heading')
+  assert.equal(seeded.subtitle, 'Rendered description')
+  assert.equal(seeded.ctaLabel, 'Start Now')
+  assert.equal(seeded.ctaHref, 'https://wa.me/919336254564')
+})
 
 test('Realty direct editing captures actual approved homepage controls', () => {
   const elements = new Map()
@@ -151,6 +186,9 @@ test('the existing editor keeps a route back from mobile direct editing', () => 
   assert.match(source, /useRealtyInlineEditing/)
   assert.match(source, /universal-cms-panel-minimized/)
   assert.match(source, /directEditingContractKey/)
+  assert.match(source, /Locked destination/)
+  assert.match(source, /aria-label=\{directEditing\.toolbar\.label\}/)
   const hook = fs.readFileSync(new URL('../app/components/useRealtyInlineEditing.js', import.meta.url), 'utf8')
   assert.doesNotMatch(hook, /visualContractRecord\(body, directValues/)
+  assert.match(hook, /editSelectedValue/)
 })

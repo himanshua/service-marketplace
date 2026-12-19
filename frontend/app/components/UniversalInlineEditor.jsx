@@ -16,7 +16,7 @@ import { products as printProducts } from "../print/printData"
 import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 import { getSourceModeContract } from "../../lib/sourceModeContracts"
 import useRealtyInlineEditing from "./useRealtyInlineEditing"
-import { applyRealtyDirectRecord, isRealtyDirectIdentity } from "../../lib/realtyDirectEditing"
+import { applyRealtyDirectRecord, getRealtyDirectNode, isRealtyDirectIdentity, REALTY_DIRECT_SECTION_KEYS, updateRealtyDirectSnapshot } from "../../lib/realtyDirectEditing"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -105,7 +105,9 @@ export default function UniversalInlineEditor() {
     if (typeof window === "undefined" || editing) return
     const resolved = resolveEditingIdentity(window.location.hostname, pathname)
     setIdentity(resolved)
-    const pageSections = getPageSectionDefinitions(resolved)
+    const pageSections = isRealtyDirectIdentity(resolved)
+      ? getPageSectionDefinitions(resolved).filter(([key]) => REALTY_DIRECT_SECTION_KEYS.includes(key))
+      : getPageSectionDefinitions(resolved)
     setSections(pageSections)
     setActiveKey(pageSections[0]?.[0] || "hero")
     setPageAvailable(Boolean(document.querySelector("main")))
@@ -221,7 +223,10 @@ export default function UniversalInlineEditor() {
       || getSourceModeContract({ ...currentIdentity, sectionKey: "page-visual-1" })
     const liveValues = captureEditablePageValues(document, currentIdentity.pathname, initialSourceContract)
     pageValues.current = initialSourceContract ? rememberCodePageValues(document, currentIdentity, liveValues) : liveValues
-    const currentSections = withGenericVisualSections(getPageSectionDefinitions(currentIdentity), pageValues.current)
+    const configuredSections = withGenericVisualSections(getPageSectionDefinitions(currentIdentity), pageValues.current)
+    const currentSections = isRealtyDirectIdentity(currentIdentity)
+      ? configuredSections.filter(([key]) => REALTY_DIRECT_SECTION_KEYS.includes(key))
+      : configuredSections
     const currentKey = currentSections[0]?.[0] || "hero"
     setPageInventory(capturePageInventory(document, currentIdentity.pathname, initialSourceContract))
     setInventoryOpen(false)
@@ -810,12 +815,25 @@ export default function UniversalInlineEditor() {
   const isPrintingPageLinks = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && activeKey === PRINTING_PAGE_LINKS
   const isGenericVisualCollection = isGenericVisualSection(activeKey)
   const isFixedPrintingCollection = isPrintingCoverageCards || isPrintingServicePoints || isPrintingPageLinks || isGenericVisualCollection
+  const isRealtyDirectPage = isRealtyDirectIdentity(identity)
+  const isRealtyDirectHero = isRealtyDirectPage && activeKey === "hero"
   const capturedRow = pageValues.current[activeKey] || {}
   const rowHasField = (field) => Object.prototype.hasOwnProperty.call(capturedRow, field)
-  const canEditRowImage = !isFixedPrintingCollection && (!isPrintingServicesRow || rowHasField("fallbackImageSrc"))
+  const canEditRowImage = !isRealtyDirectPage && !isFixedPrintingCollection && (!isPrintingServicesRow || rowHasField("fallbackImageSrc"))
   const detailHeroImage = isPrintDetailHero && activeRecord?.image
     ? resolveRepeatableItemImageUrl({ image: activeRecord.image }, media)
     : detailImageFallback
+  const realtyMediaLookup = Object.fromEntries(media.map((item) => [
+    String(item.id),
+    item.url || item.sizes?.thumbnail?.url || '',
+  ]))
+  const updateRealtyDirectValue = (bindingKey, value) => {
+    const node = getRealtyDirectNode(bindingKey)
+    if (!node || !activeRecord) return
+    const next = updateRealtyDirectSnapshot(activeRecord, node, value)
+    applyRealtyDirectRecord(document, next, realtyMediaLookup)
+    updateActive(next)
+  }
   const currentSectionImage = identity?.siteKey === "aheadterra" && identity?.pathname === "/printing-services" && (activeKey === "about" || isPrintingServicesRow)
     ? (activeRecord?.image ? resolveRepeatableItemImageUrl({ image: activeRecord.image }, media) : activeRecord?.fallbackImageSrc)
     : ""
@@ -937,9 +955,26 @@ export default function UniversalInlineEditor() {
                 </>
               ) : null}
               {isPrintingServicesRow && !pageValues.current[activeKey] ? <p>This section was not found on the rendered page; no page fields can be edited.</p> : null}
-              {(!isPrintingServicesRow && !isFixedPrintingCollection) || (isPrintingServicesRow && rowHasField("title")) ? <label>Title {pageValues.current[activeKey] ? <small>({fieldSource("title")})</small> : null}<input value={activeRecord.title || ""} onChange={(event) => updateActive({ title: event.target.value })} /></label> : null}
-              {(!isPrintingServicesRow && !isFixedPrintingCollection) || (isPrintingServicesRow && rowHasField("subtitle")) ? <label>Subtitle {pageValues.current[activeKey] ? <small>({fieldSource("subtitle")})</small> : null}<textarea rows={4} value={activeRecord.subtitle || ""} onChange={(event) => updateActive({ subtitle: event.target.value })} /></label> : null}
-              {!isPrintingServicesRow && !isFixedPrintingCollection ? <>
+              {(!isPrintingServicesRow && !isFixedPrintingCollection) || (isPrintingServicesRow && rowHasField("title")) ? <label>{isRealtyDirectHero ? "Hero Heading" : "Title"} {pageValues.current[activeKey] ? <small>({fieldSource("title")})</small> : null}<input value={activeRecord.title || ""} onChange={(event) => isRealtyDirectHero ? updateRealtyDirectValue('realty-home:hero-title', event.target.value) : updateActive({ title: event.target.value })} /></label> : null}
+              {(!isPrintingServicesRow && !isFixedPrintingCollection) || (isPrintingServicesRow && rowHasField("subtitle")) ? <label>{isRealtyDirectHero ? "Hero Description" : "Subtitle"} {pageValues.current[activeKey] ? <small>({fieldSource("subtitle")})</small> : null}<textarea rows={4} value={activeRecord.subtitle || ""} onChange={(event) => isRealtyDirectHero ? updateRealtyDirectValue('realty-home:hero-subtitle', event.target.value) : updateActive({ subtitle: event.target.value })} /></label> : null}
+              {isRealtyDirectHero ? (
+                <div className="universal-cms-grid">
+                  <label>WhatsApp Button Label
+                    <input value={activeRecord.ctaLabel || ""} onChange={(event) => updateRealtyDirectValue('realty-home:hero-primary-label', event.target.value)} />
+                    <small>WhatsApp destination locked</small>
+                    <input value={getRealtyDirectNode('realty-home:hero-primary-label').lockedHref} readOnly />
+                  </label>
+                  <label>Checkout Button Label
+                    <input
+                      value={activeRecord.items?.find((item) => item.label === 'named-hero:secondary-link')?.text || ""}
+                      onChange={(event) => updateRealtyDirectValue('realty-home:hero-secondary-label', event.target.value)}
+                    />
+                    <small>Checkout destination locked</small>
+                    <input value={getRealtyDirectNode('realty-home:hero-secondary-label').lockedHref} readOnly />
+                  </label>
+                </div>
+              ) : null}
+              {!isRealtyDirectPage && !isPrintingServicesRow && !isFixedPrintingCollection ? <>
               <label>Rich content (Lexical JSON)
                 <textarea
                   rows={8}
@@ -1040,18 +1075,23 @@ export default function UniversalInlineEditor() {
                     {capturedRow.items.map((original, position) => {
                       const index = activeRecord.items.findIndex((item) => item.label === original.label)
                       const item = activeRecord.items[index]
-                      const isImage = original.label.includes(':image:')
-                      const isLink = original.label.includes(':link:')
+                      const directNode = isRealtyDirectPage ? getRealtyDirectNode(original.label) : null
+                      if (!item) return null
+                      const isImage = directNode?.kind === 'image' || original.label.includes(':image:')
+                      const isLink = directNode?.kind === 'link' || original.label.includes(':link:')
+                      const visualNode = capturedRow.visualNodes?.find((node) => node.bindingKey === original.label)
                       const selectedImage = isImage
-                        ? resolveRepeatableItemImageUrl({ image: item.image }, media) || original.linkHref
+                        ? resolveRepeatableItemImageUrl({ image: item.image }, media) || visualNode?.imageSrc || original.linkHref
                         : ""
+                      const fieldLabel = directNode?.editorLabel || (isImage ? `Image ${position + 1}` : isLink ? `Button/link ${position + 1}` : `Text ${position + 1}`)
+                      const lockedHref = directNode?.lockedHref || item.linkHref || ""
                       return (
                         <div className="universal-cms-item universal-cms-visual-item" key={original.label}>
                           {isImage ? (
                             <div className="universal-cms-item-image">
                               <div className="universal-cms-item-image-preview">
                                 {selectedImage ? <img data-cms-image="1" src={selectedImage} alt={item.text || "Page image"} /> : null}
-                                <div><strong>Image {position + 1}</strong><span>{original.linkHref}</span></div>
+                                <div><strong>{fieldLabel}</strong><span>{selectedImage ? "Current public page image" : "No image selected"}</span></div>
                               </div>
                               <label>Alt text<input value={item.text || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) }} /></label>
                               <div className="universal-cms-item-image-actions">
@@ -1062,8 +1102,26 @@ export default function UniversalInlineEditor() {
                             </div>
                           ) : (
                             <>
-                              <label>{isLink ? `Button/link ${position + 1}` : `Text ${position + 1}`}<textarea rows={3} value={item.text || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) }} /></label>
-                              {isLink ? <label>Destination<input value={item.linkHref || ""} onChange={(event) => { const items = [...activeRecord.items]; items[index] = { ...items[index], linkHref: event.target.value }; updateActive({ items }) }} /></label> : null}
+                              <label>{fieldLabel}
+                                {directNode?.control === 'textarea' ? (
+                                  <textarea
+                                    rows={3}
+                                    value={item.text || ""}
+                                    onChange={(event) => directNode ? updateRealtyDirectValue(original.label, event.target.value) : (() => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) })()}
+                                  />
+                                ) : (
+                                  <input
+                                    value={item.text || ""}
+                                    onChange={(event) => directNode ? updateRealtyDirectValue(original.label, event.target.value) : (() => { const items = [...activeRecord.items]; items[index] = { ...items[index], text: event.target.value }; updateActive({ items }) })()}
+                                  />
+                                )}
+                              </label>
+                              {isLink ? (
+                                <label>Locked destination
+                                  <input value={lockedHref} readOnly />
+                                  <small>Only the visible label can be edited.</small>
+                                </label>
+                              ) : null}
                             </>
                           )}
                         </div>
@@ -1135,7 +1193,7 @@ export default function UniversalInlineEditor() {
               <label>Image alt override<input value={activeRecord.imageAltOverride || ""} onChange={(event) => updateActive({ imageAltOverride: event.target.value })} /></label>
               </> : null}
 
-              {!isPrintingServicesRow && !isFixedPrintingCollection ? <div className="universal-cms-repeatable">
+              {!isRealtyDirectHero && !isPrintingServicesRow && !isFixedPrintingCollection ? <div className="universal-cms-repeatable">
                 <strong>Repeatable Items</strong>
                 {(activeRecord.items || []).map((item, index) => (
                   <div className="universal-cms-item" key={`${item.id || index}`}>
@@ -1282,7 +1340,17 @@ export default function UniversalInlineEditor() {
               role="toolbar"
               aria-label="Inline page editing"
             >
-              <span>{directEditing.toolbar.label}</span>
+              {directEditing.toolbar.kind === "image" ? (
+                <span>{directEditing.toolbar.label}</span>
+              ) : (
+                <label>{directEditing.toolbar.label}
+                  <input
+                    aria-label={directEditing.toolbar.label}
+                    value={directEditing.toolbar.value || ""}
+                    onChange={(event) => directEditing.editSelectedValue(event.target.value)}
+                  />
+                </label>
+              )}
               {directEditing.toolbar.lockedHref ? (
                 <span className="universal-inline-locked">URL locked: {directEditing.toolbar.lockedHref === true ? "existing destination" : directEditing.toolbar.lockedHref}</span>
               ) : null}
@@ -1361,7 +1429,7 @@ export default function UniversalInlineEditor() {
         .universal-inline-status span{color:#fecaca}
         .universal-inline-toolbar{position:absolute;z-index:10080;display:flex;align-items:center;gap:7px;max-width:min(560px,calc(100vw - 20px));padding:7px;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:9px;box-shadow:0 10px 30px rgba(15,23,42,.22);font-size:11px}
         .universal-inline-toolbar button{border:1px solid #cbd5e1;border-radius:7px;padding:5px 7px;background:#f8fafc;cursor:pointer}
-        .universal-inline-locked{color:#9a3412;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .universal-inline-toolbar label{display:flex;flex-direction:column;gap:3px;font-weight:800;min-width:190px}.universal-inline-toolbar input{box-sizing:border-box;width:100%;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#0f172a;padding:6px 8px;font:inherit}.universal-inline-locked{color:#9a3412;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .universal-inline-reopen{position:fixed;right:16px;top:16px;z-index:10070;border:1px solid #334155;border-radius:999px;background:#0f172a;color:#fff;padding:10px 14px;font-weight:800;box-shadow:0 8px 24px rgba(15,23,42,.25)}
         .universal-cms-panel{position:fixed;right:12px;top:12px;bottom:12px;z-index:10050;width:min(560px,calc(100vw - 24px));overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:16px}
         .universal-cms-panel-minimized{display:none!important}

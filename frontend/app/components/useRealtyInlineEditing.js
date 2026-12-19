@@ -11,9 +11,7 @@ function clone(value) {
 }
 
 function labelForNode(node) {
-  if (node.kind === 'image') return 'PublicMedia image'
-  if (node.kind === 'link') return 'Button or link label'
-  return 'Editable text'
+  return node.editorLabel || (node.kind === 'image' ? 'PublicMedia image' : node.kind === 'link' ? 'Link label' : 'Editable text')
 }
 
 export default function useRealtyInlineEditing({
@@ -120,6 +118,7 @@ export default function useRealtyInlineEditing({
     setToolbar({
       bindingKey: node.bindingKey,
       label: labelForNode(node),
+      value: sanitizeDirectText(element.textContent),
       lockedHref: node.lockedHref,
       kind: node.kind,
       left: Math.max(10, Math.min(window.innerWidth - 330, rect.left + window.scrollX)),
@@ -136,6 +135,16 @@ export default function useRealtyInlineEditing({
     onRecordChange?.(node.sectionKey, next)
     scheduleSave(node.sectionKey)
   }, [onRecordChange, scheduleSave])
+
+  const editSelectedValue = useCallback((value) => {
+    const node = selectedNodeRef.current
+    if (!node || node.kind === 'image') return
+    const element = document.querySelector(node.selector)
+    const nextValue = String(value || '')
+    if (element) element.textContent = nextValue
+    setToolbar((current) => current ? { ...current, value: nextValue } : current)
+    changeNode(node, nextValue)
+  }, [changeNode])
 
   useEffect(() => {
     if (!canEdit || !editorReady) return undefined
@@ -271,6 +280,7 @@ export default function useRealtyInlineEditing({
     toolbar,
     saveStatus,
     saveError,
+    editSelectedValue,
     fileInputRef,
     chooseImage,
     uploadImage,

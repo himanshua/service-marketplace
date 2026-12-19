@@ -1,33 +1,33 @@
 export const REALTY_DIRECT_CONTRACT_KEY = 'realty-home-direct-v1'
 
 export const REALTY_DIRECT_NODES = [
-  { bindingKey: 'realty-home:hero-title', recordBindingKey: 'named-hero:title', sectionKey: 'hero', kind: 'text', selector: '[data-cms-realty-home-key="hero-title"]', field: 'title' },
-  { bindingKey: 'realty-home:hero-subtitle', recordBindingKey: 'named-hero:subtitle', sectionKey: 'hero', kind: 'text', selector: '[data-cms-realty-home-key="hero-subtitle"]', field: 'subtitle' },
-  { bindingKey: 'realty-home:hero-primary-label', recordBindingKey: 'named-hero:primary-link', sectionKey: 'hero', kind: 'link', selector: '[data-cms-realty-home-key="hero-primary-label"]', field: 'ctaLabel', hrefField: 'ctaHref', lockedHref: 'https://wa.me/919336254564' },
-  { bindingKey: 'realty-home:hero-secondary-label', recordBindingKey: 'named-hero:secondary-link', sectionKey: 'hero', kind: 'link', selector: '[data-cms-realty-home-key="hero-secondary-label"]', lockedHref: '/pay/checkout' },
+  { bindingKey: 'realty-home:hero-title', recordBindingKey: 'named-hero:title', sectionKey: 'hero', kind: 'text', editorLabel: 'Hero Heading', control: 'input', selector: '[data-cms-realty-home-key="hero-title"]', field: 'title' },
+  { bindingKey: 'realty-home:hero-subtitle', recordBindingKey: 'named-hero:subtitle', sectionKey: 'hero', kind: 'text', editorLabel: 'Hero Description', control: 'textarea', selector: '[data-cms-realty-home-key="hero-subtitle"]', field: 'subtitle' },
+  { bindingKey: 'realty-home:hero-primary-label', recordBindingKey: 'named-hero:primary-link', sectionKey: 'hero', kind: 'link', editorLabel: 'WhatsApp Button Label', control: 'input', selector: '[data-cms-realty-home-key="hero-primary-label"]', field: 'ctaLabel', hrefField: 'ctaHref', lockedHref: 'https://wa.me/919336254564' },
+  { bindingKey: 'realty-home:hero-secondary-label', recordBindingKey: 'named-hero:secondary-link', sectionKey: 'hero', kind: 'link', editorLabel: 'Checkout Button Label', control: 'input', selector: '[data-cms-realty-home-key="hero-secondary-label"]', lockedHref: '/pay/checkout' },
 
-  { bindingKey: 'realty-home:primary-image', sectionKey: 'page-visual-1', kind: 'image', selector: '[data-cms-realty-home-key="primary-image"]' },
-  { bindingKey: 'realty-home:image-badge', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="image-badge"]' },
-  { bindingKey: 'realty-home:share-label', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="share-label"]' },
-  { bindingKey: 'realty-home:profile-title', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="profile-title"]' },
-  { bindingKey: 'realty-home:profile-credentials', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="profile-credentials"]' },
-  { bindingKey: 'realty-home:profile-role', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="profile-role"]' },
-  { bindingKey: 'realty-home:profile-summary', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="profile-summary"]' },
-  { bindingKey: 'realty-home:features-title', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="features-title"]' },
-  { bindingKey: 'realty-home:feature-showcase', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="feature-showcase"]' },
-  { bindingKey: 'realty-home:feature-leads', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="feature-leads"]' },
-  { bindingKey: 'realty-home:feature-responsive', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="feature-responsive"]' },
-  { bindingKey: 'realty-home:whatsapp-label', sectionKey: 'page-visual-1', kind: 'link', selector: '[data-cms-realty-home-key="whatsapp-label"]', lockedHref: 'https://wa.me/919336254564' },
-  { bindingKey: 'realty-home:paypal-label', sectionKey: 'page-visual-1', kind: 'link', selector: '[data-cms-realty-home-key="paypal-label"]', lockedHref: 'https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN' },
-  { bindingKey: 'realty-home:checkout-label', sectionKey: 'page-visual-1', kind: 'link', selector: '[data-cms-realty-home-key="checkout-label"]', lockedHref: '/pay/checkout' },
-  { bindingKey: 'realty-home:profile-image', sectionKey: 'page-visual-1', kind: 'image', selector: '[data-cms-realty-home-key="profile-image"]' },
-  { bindingKey: 'realty-home:audience-title', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="audience-title"]' },
-  { bindingKey: 'realty-home:audience-copy', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="audience-copy"]' },
-  { bindingKey: 'realty-home:launch-copy', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="launch-copy"]' },
-  { bindingKey: 'realty-home:email-prefix', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="email-prefix"]' },
-  { bindingKey: 'realty-home:email-label', sectionKey: 'page-visual-1', kind: 'link', selector: '[data-cms-realty-home-key="email-label"]', lockedHref: 'mailto:himanshu@aheadterra.com' },
-  { bindingKey: 'realty-home:footer-copy', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="footer-copy"]' },
-  { bindingKey: 'realty-home:footer-contact-label', sectionKey: 'page-visual-1', kind: 'link', selector: '[data-cms-realty-home-key="footer-contact-label"]', lockedHref: 'mailto:himanshu@aheadterra.com' },
+  { bindingKey: 'realty-home:primary-image', sectionKey: 'page-visual-1', kind: 'image', editorLabel: 'Property Showcase Image', selector: '[data-cms-realty-home-key="primary-image"]' },
+  { bindingKey: 'realty-home:image-badge', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Image Link Badge', control: 'input', selector: '[data-cms-realty-home-key="image-badge"]' },
+  { bindingKey: 'realty-home:share-label', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Share Prompt', control: 'input', selector: '[data-cms-realty-home-key="share-label"]' },
+  { bindingKey: 'realty-home:profile-title', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Business Name', control: 'input', selector: '[data-cms-realty-home-key="profile-title"]' },
+  { bindingKey: 'realty-home:profile-credentials', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Profile Credentials', control: 'input', selector: '[data-cms-realty-home-key="profile-credentials"]' },
+  { bindingKey: 'realty-home:profile-role', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Profile Role', control: 'input', selector: '[data-cms-realty-home-key="profile-role"]' },
+  { bindingKey: 'realty-home:profile-summary', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Profile Description', control: 'textarea', selector: '[data-cms-realty-home-key="profile-summary"]' },
+  { bindingKey: 'realty-home:features-title', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Feature Section Title', control: 'input', selector: '[data-cms-realty-home-key="features-title"]' },
+  { bindingKey: 'realty-home:feature-showcase', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Property Showcase Feature', control: 'textarea', selector: '[data-cms-realty-home-key="feature-showcase"]' },
+  { bindingKey: 'realty-home:feature-leads', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'WhatsApp Leads Feature', control: 'textarea', selector: '[data-cms-realty-home-key="feature-leads"]' },
+  { bindingKey: 'realty-home:feature-responsive', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Mobile and SEO Feature', control: 'textarea', selector: '[data-cms-realty-home-key="feature-responsive"]' },
+  { bindingKey: 'realty-home:whatsapp-label', sectionKey: 'page-visual-1', kind: 'link', editorLabel: 'Chat WhatsApp Button Label', control: 'input', selector: '[data-cms-realty-home-key="whatsapp-label"]', lockedHref: 'https://wa.me/919336254564' },
+  { bindingKey: 'realty-home:paypal-label', sectionKey: 'page-visual-1', kind: 'link', editorLabel: 'PayPal Button Label', control: 'input', selector: '[data-cms-realty-home-key="paypal-label"]', lockedHref: 'https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN' },
+  { bindingKey: 'realty-home:checkout-label', sectionKey: 'page-visual-1', kind: 'link', editorLabel: 'Card Checkout Button Label', control: 'input', selector: '[data-cms-realty-home-key="checkout-label"]', lockedHref: '/pay/checkout' },
+  { bindingKey: 'realty-home:profile-image', sectionKey: 'page-visual-1', kind: 'image', editorLabel: 'Profile Image', selector: '[data-cms-realty-home-key="profile-image"]' },
+  { bindingKey: 'realty-home:audience-title', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'About Section Heading', control: 'input', selector: '[data-cms-realty-home-key="audience-title"]' },
+  { bindingKey: 'realty-home:audience-copy', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'About Section Description', control: 'textarea', selector: '[data-cms-realty-home-key="audience-copy"]' },
+  { bindingKey: 'realty-home:launch-copy', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Project Launch Description', control: 'textarea', selector: '[data-cms-realty-home-key="launch-copy"]' },
+  { bindingKey: 'realty-home:email-prefix', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Email Label', control: 'input', selector: '[data-cms-realty-home-key="email-prefix"]' },
+  { bindingKey: 'realty-home:email-label', sectionKey: 'page-visual-1', kind: 'link', editorLabel: 'Email Display Link', control: 'input', selector: '[data-cms-realty-home-key="email-label"]', lockedHref: 'mailto:himanshu@aheadterra.com' },
+  { bindingKey: 'realty-home:footer-copy', sectionKey: 'page-visual-1', kind: 'text', editorLabel: 'Footer Text', control: 'textarea', selector: '[data-cms-realty-home-key="footer-copy"]' },
+  { bindingKey: 'realty-home:footer-contact-label', sectionKey: 'page-visual-1', kind: 'link', editorLabel: 'Footer Contact Link', control: 'input', selector: '[data-cms-realty-home-key="footer-contact-label"]', lockedHref: 'mailto:himanshu@aheadterra.com' },
 ]
 
 export const REALTY_DIRECT_SECTION_KEYS = [...new Set(REALTY_DIRECT_NODES.map((node) => node.sectionKey))]
@@ -38,6 +38,10 @@ export function isRealtyDirectIdentity(identity) {
 
 export function getRealtyDirectNodes(identity) {
   return isRealtyDirectIdentity(identity) ? REALTY_DIRECT_NODES : []
+}
+
+export function getRealtyDirectNode(bindingKey) {
+  return REALTY_DIRECT_NODES.find((node) => node.bindingKey === bindingKey || node.recordBindingKey === bindingKey) || null
 }
 
 export function sanitizeDirectText(value) {
