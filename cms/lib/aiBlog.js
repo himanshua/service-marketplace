@@ -175,6 +175,8 @@ export async function generateAiBlogContent(input, { fetchImpl = fetch, env = pr
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
       'Content-Type': 'application/json',
+      'User-Agent': 'AheadTerra-CMS/1.0',
+      'X-AheadTerra-Internal': '1',
     },
     body: JSON.stringify({
       model: config.model,
