@@ -13,6 +13,25 @@ test('CMS source contracts are authoritative and section-scoped', () => {
     pageKey: 'realtor-templates',
     sectionKey: 'page-visual-1',
   })?.contractKey, 'realtor-templates-generic-v1')
+  for (const [siteKey, pageKey] of [
+    ['aheadterra', 'bphs-chapter1'],
+    ['astro', 'online-astrology-consultation'],
+    ['travel', 'hotels'],
+    ['dev', 'dev-home'],
+    ['tax', 'tax-home'],
+    ['security', 'additional-policy'],
+  ]) {
+    assert.ok(resolveSourceModeContract({
+      siteKey,
+      pageKey,
+      sectionKey: 'page-visual-1',
+    })?.contractKey.endsWith('-generic-v1'))
+  }
+  assert.equal(resolveSourceModeContract({
+    siteKey: 'aheadterra',
+    pageKey: 'blog-first-post',
+    sectionKey: 'page-visual-1',
+  }), null)
   assert.equal(resolveSourceModeContract({
     siteKey: 'security',
     pageKey: 'privacy',

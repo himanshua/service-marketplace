@@ -57,6 +57,48 @@ export const SOURCE_MODE_CONTRACTS = [
     sectionPattern: /^page-visual-\d+$/,
     requiresReview: false,
   },
+  {
+    contractKey: 'aheadterra-content-generic-v1',
+    siteKey: 'aheadterra',
+    pageKeyPattern: /^(?!blog(?:-|$)).+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'astro-content-generic-v1',
+    siteKey: 'astro',
+    pageKeyPattern: /^.+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'travel-content-generic-v1',
+    siteKey: 'travel',
+    pageKeyPattern: /^.+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'dev-content-generic-v1',
+    siteKey: 'dev',
+    pageKeyPattern: /^.+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'tax-content-generic-v1',
+    siteKey: 'tax',
+    pageKeyPattern: /^.+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'security-content-generic-v1',
+    siteKey: 'security',
+    pageKeyPattern: /^.+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
   ...[
     ['aheadterra-home-hero-foundation-v1', 'aheadterra', 'homepage', []],
     ['travel-home-hero-foundation-v1', 'travel', 'travel-home', [

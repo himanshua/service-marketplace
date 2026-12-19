@@ -72,6 +72,22 @@ test('Wave 1 contracts contain the approved routes plus realtor templates', () =
     sectionKey: 'page-visual-2',
   })
   assert.equal(destinationContract.contractKey, 'travel-destination-generic-v1')
+  for (const identity of [
+    { siteKey: 'aheadterra', pageKey: 'bphs-chapter1', pathname: '/bphs-chapter1' },
+    { siteKey: 'astro', pageKey: 'online-astrology-consultation', pathname: '/online-astrology-consultation' },
+    { siteKey: 'travel', pageKey: 'hotels', pathname: '/hotels' },
+    { siteKey: 'dev', pageKey: 'dev-home', pathname: '/' },
+    { siteKey: 'tax', pageKey: 'tax-home', pathname: '/' },
+    { siteKey: 'security', pageKey: 'additional-policy', pathname: '/additional-policy' },
+  ]) {
+    assert.ok(getSourceModeContract({ ...identity, sectionKey: 'page-visual-1' })?.contractKey.endsWith('-generic-v1'))
+  }
+  assert.equal(getSourceModeContract({
+    siteKey: 'aheadterra',
+    pageKey: 'blog-first-post',
+    pathname: '/blog/first-post',
+    sectionKey: 'page-visual-1',
+  }), null)
 })
 
 test('the approved Realty and AheadTerra named hero contracts are enabled', () => {

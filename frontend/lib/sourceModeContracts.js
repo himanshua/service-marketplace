@@ -56,6 +56,48 @@ export const SOURCE_MODE_CONTRACTS = [
     pathnamePattern: /^\/destinations\/(?:india|nepal)\/[a-z0-9-]+$/,
     requiresReview: false,
   },
+  {
+    contractKey: 'aheadterra-content-generic-v1',
+    siteKey: 'aheadterra',
+    pageKeyPattern: /^(?!blog(?:-|$)).+$/,
+    pathnamePattern: /^(?!\/blog(?:\/|$)).+$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'astro-content-generic-v1',
+    siteKey: 'astro',
+    pageKeyPattern: /^.+$/,
+    pathnamePattern: /^\/.*$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'travel-content-generic-v1',
+    siteKey: 'travel',
+    pageKeyPattern: /^.+$/,
+    pathnamePattern: /^\/.*$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'dev-content-generic-v1',
+    siteKey: 'dev',
+    pageKeyPattern: /^.+$/,
+    pathnamePattern: /^\/.*$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'tax-content-generic-v1',
+    siteKey: 'tax',
+    pageKeyPattern: /^.+$/,
+    pathnamePattern: /^\/.*$/,
+    requiresReview: false,
+  },
+  {
+    contractKey: 'security-content-generic-v1',
+    siteKey: 'security',
+    pageKeyPattern: /^.+$/,
+    pathnamePattern: /^\/.*$/,
+    requiresReview: false,
+  },
   ...[
     {
       contractKey: 'aheadterra-home-hero-foundation-v1',
