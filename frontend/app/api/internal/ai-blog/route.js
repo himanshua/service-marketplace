@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { GoogleGenAI } from '@google/genai'
 
 export const runtime = 'nodejs'
 
@@ -25,31 +26,39 @@ export async function POST(request) {
     role: ['system', 'user'].includes(message?.role) ? message.role : 'user',
     content: clean(message?.content, 12000),
   }))
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+  try {
+    const ai = new GoogleGenAI({ apiKey })
+    const systemInstruction = messages.find((message) => message.role === 'system')?.content || ''
+    const userContent = messages
+      .filter((message) => message.role !== 'system')
+      .map((message) => message.content)
+      .join('\n\n')
+    const result = await ai.models.generateContent({
       model: clean(body.model, 100) || 'gemini-2.5-flash',
-      temperature: 0.6,
-      max_tokens: 5000,
-      response_format: { type: 'json_object' },
-      messages,
-    }),
-    cache: 'no-store',
-  }).catch(() => null)
-
-  if (!response) return NextResponse.json({ error: 'AI provider unavailable' }, { status: 503 })
-  const payload = await response.json().catch(() => ({}))
-  if (!response.ok) {
+      contents: userContent,
+      config: {
+        systemInstruction,
+        temperature: 0.6,
+        maxOutputTokens: 5000,
+        responseMimeType: 'application/json',
+      },
+    })
+    const usage = result.usageMetadata || {}
+    return NextResponse.json({
+      choices: [{ message: { content: String(result.text || '') } }],
+      usage: {
+        prompt_tokens: Number(usage.promptTokenCount || 0),
+        completion_tokens: Number(usage.candidatesTokenCount || 0),
+        total_tokens: Number(usage.totalTokenCount || 0),
+      },
+    }, {
+      headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' },
+    })
+  } catch (error) {
+    const status = Number(error?.status || error?.statusCode || 0)
     return NextResponse.json(
-      { error: 'AI provider request failed', status: response.status },
-      { status: response.status === 429 ? 429 : 502 },
+      { error: 'AI provider request failed', status: status || 502 },
+      { status: status === 429 ? 429 : 502 },
     )
   }
-  return NextResponse.json(payload, {
-    headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' },
-  })
 }

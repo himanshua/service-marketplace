@@ -7,6 +7,7 @@ test('AI blog provider proxy is authenticated, bounded and server-only', () => {
   assert.match(route, /AI_INTERNAL_PROXY_SECRET/)
   assert.match(route, /GEMINI_API_KEY/)
   assert.match(route, /messages\.length > 3/)
-  assert.match(route, /generativelanguage\.googleapis\.com/)
+  assert.match(route, /GoogleGenAI/)
+  assert.match(route, /responseMimeType:\s*'application\/json'/)
   assert.doesNotMatch(route, /process\.env\.GEMINI_API_KEY[^\n]*JSON/)
 })
