@@ -13,7 +13,16 @@ function clean(value, maxLength) {
 }
 
 export async function POST(request) {
-  if (!authorized(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!authorized(request)) {
+    const configured = String(process.env.AI_INTERNAL_PROXY_SECRET || '')
+    const received = String(request.headers.get('authorization') || '')
+    console.warn('[AI proxy] authentication rejected', {
+      configured: configured.length > 0,
+      configuredLength: configured.length,
+      receivedLength: received.replace(/^Bearer\s+/i, '').length,
+    })
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
 
   const body = await request.json().catch(() => null)
   if (!body || !Array.isArray(body.messages) || body.messages.length > 3) {
