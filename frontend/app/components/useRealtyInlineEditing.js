@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { applyRealtyDirectRecord, captureRealtyDirectValues, getRealtyDirectNodes, sanitizeDirectText, updateRealtyDirectSnapshot, isRealtyDirectIdentity, REALTY_DIRECT_CONTRACT_KEY, REALTY_DIRECT_SECTION_KEYS } from "../../lib/realtyDirectEditing"
 import { buildMediaAltText, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
-import { visualContractRecord } from "../../lib/pageVisualContract"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
 
 function clone(value) {
@@ -59,7 +58,6 @@ export default function useRealtyInlineEditing({
       const body = clone(snapshot)
       const directValues = captureRealtyDirectValues(document, identity)
       if (sectionKey === 'page-visual-1' && directValues[sectionKey]?.visualNodes) {
-        Object.assign(body, visualContractRecord(body, directValues[sectionKey]).record)
         body.visualContract = {
           ...(body.visualContract || {}),
           directEditingContractKey: REALTY_DIRECT_CONTRACT_KEY,

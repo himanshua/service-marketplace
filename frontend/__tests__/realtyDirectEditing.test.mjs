@@ -48,6 +48,29 @@ test('direct editing updates only the selected item and keeps locked destination
   assert.equal(sanitizeDirectText('  Hello\u0000\nWorld  '), 'Hello World')
 })
 
+test('direct item changes preserve visual contract baseline values for draft reopen', () => {
+  const paragraph = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:profile-summary')
+  const baseline = {
+    version: 1,
+    nodes: [{
+      bindingKey: paragraph.bindingKey,
+      explicitKey: paragraph.bindingKey,
+      kind: 'text',
+      shapeFingerprint: `realty-direct:${paragraph.bindingKey}`,
+      values: { text: 'Published summary', linkHref: '', imageSrc: '' },
+    }],
+  }
+  const record = {
+    sectionKey: 'page-visual-1',
+    visualContractVersion: 1,
+    visualContract: baseline,
+    items: [{ label: paragraph.bindingKey, text: 'Published summary' }],
+  }
+  const next = updateRealtyDirectSnapshot(record, paragraph, 'Draft summary')
+  assert.equal(next.items[0].text, 'Draft summary')
+  assert.equal(next.visualContract.nodes[0].values.text, 'Published summary')
+})
+
 test('hero direct edits update named-hero fields, items and locked destinations together', () => {
   const title = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-title')
   const primary = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-primary-label')
@@ -128,4 +151,6 @@ test('the existing editor keeps a route back from mobile direct editing', () => 
   assert.match(source, /useRealtyInlineEditing/)
   assert.match(source, /universal-cms-panel-minimized/)
   assert.match(source, /directEditingContractKey/)
+  const hook = fs.readFileSync(new URL('../app/components/useRealtyInlineEditing.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(hook, /visualContractRecord\(body, directValues/)
 })
