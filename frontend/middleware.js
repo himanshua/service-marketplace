@@ -177,6 +177,13 @@ export function middleware(request) {
   const hasInternalNavCookie = request.cookies.get(HOME_INTENT_COOKIE)?.value === "1";
   const isRscRequest = isRscOrDataRequest(request);
 
+  if (isAheadterraHost(host) && !isMainDomainHost(host) && (pathname === "/blog" || pathname.startsWith("/blog/"))) {
+    const target = new URL(request.url);
+    target.protocol = "https:";
+    target.host = "aheadterra.com";
+    return NextResponse.redirect(target, 308);
+  }
+
   // Canonical Travel subdomain: serve Travel Home at / and permanently redirect /travel-home.
   if (host === "travel.aheadterra.com" && pathname === "/travel-home") {
     const target = new URL("/", request.url);

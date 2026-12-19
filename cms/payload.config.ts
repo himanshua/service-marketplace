@@ -22,6 +22,7 @@ import { WebsiteContentAudit } from './collections/WebsiteContentAudit'
 import { PrintProductDrafts } from './collections/PrintProductDrafts'
 import { PrintProductVersions } from './collections/PrintProductVersions'
 import { PrintCatalogHistory } from './collections/PrintCatalogHistory'
+import { Posts } from './collections/Posts'
 
 const isAdministrator = ({ req }: any): boolean =>
   (req.user as { role?: string } | undefined)?.role === 'useradmin'
@@ -126,7 +127,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),

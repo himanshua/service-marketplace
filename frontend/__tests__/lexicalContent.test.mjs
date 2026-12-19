@@ -32,3 +32,16 @@ test('Lexical renderer excludes executable links and unknown HTML while retainin
   assert.equal(html, 'unsafe link')
   assert.doesNotMatch(html, /javascript:|<script|onerror=/i)
 })
+
+test('Lexical renderer only embeds approved PublicMedia image origins', () => {
+  const html = lexicalContentToSafeHtml({
+    root: {
+      type: 'root',
+      children: [
+        { type: 'upload', value: { url: 'https://evil.test/tracker.png' } },
+        { type: 'upload', value: { url: 'https://media.aheadterra.com/aheadterra/media/public/safe.png', altText: 'Safe' } },
+      ],
+    },
+  })
+  assert.equal(html, '<img src="https://media.aheadterra.com/aheadterra/media/public/safe.png" alt="Safe" loading="lazy">')
+})

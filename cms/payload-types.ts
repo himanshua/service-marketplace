@@ -79,6 +79,7 @@ export interface Config {
     'print-product-drafts': PrintProductDraft;
     'print-product-versions': PrintProductVersion;
     'print-catalog-history': PrintCatalogHistory;
+    posts: Post;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -98,6 +99,7 @@ export interface Config {
     'print-product-drafts': PrintProductDraftsSelect<false> | PrintProductDraftsSelect<true>;
     'print-product-versions': PrintProductVersionsSelect<false> | PrintProductVersionsSelect<true>;
     'print-catalog-history': PrintCatalogHistorySelect<false> | PrintCatalogHistorySelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -716,6 +718,100 @@ export interface PrintCatalogHistory {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: string;
+  siteKey: 'aheadterra' | 'astro' | 'travel' | 'dev' | 'realty' | 'tax' | 'security' | 'print';
+  title: string;
+  slug: string;
+  /**
+   * Used for listing cards, search results and metadata fallbacks.
+   */
+  excerpt: string;
+  featuredImage: string | PublicMedia;
+  /**
+   * Safe Lexical content. Raw HTML and executable code are not rendered.
+   */
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  author: {
+    displayName: string;
+    bio?: string | null;
+    avatar?: (string | null) | PublicMedia;
+    identityId?: string | null;
+    identityEmail?: string | null;
+  };
+  categories?:
+    | {
+        name: string;
+        slug: string;
+        id?: string | null;
+      }[]
+    | null;
+  tags?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Only administrators can publish or unpublish.
+   */
+  status: 'draft' | 'published';
+  publishedAt?: string | null;
+  /**
+   * Future publication time. The protected CMS cron publishes eligible posts; leave empty for immediate/manual publishing.
+   */
+  scheduledAt?: string | null;
+  /**
+   * Calculated from the published article content.
+   */
+  readingTime?: number | null;
+  /**
+   * Optional native page SEO. Empty fields fall back to the existing page metadata.
+   */
+  seo?: {
+    /**
+     * Overrides the existing page title only when populated.
+     */
+    metaTitle?: string | null;
+    /**
+     * Overrides the existing page description only when populated.
+     */
+    metaDescription?: string | null;
+    /**
+     * Comma-separated keywords. Empty uses the existing page keywords.
+     */
+    keywords?: string | null;
+    /**
+     * Approved PublicMedia image. Empty uses the existing Open Graph and Twitter image.
+     */
+    openGraphImage?: (string | null) | PublicMedia;
+  };
+  canonicalUrl?: string | null;
+  /**
+   * Prevents indexing without affecting other blog posts.
+   */
+  noIndex?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -785,6 +881,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'print-catalog-history';
         value: string | PrintCatalogHistory;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: string | Post;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1198,6 +1298,56 @@ export interface PrintCatalogHistorySelect<T extends boolean = true> {
   actorId?: T;
   before?: T;
   after?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  siteKey?: T;
+  title?: T;
+  slug?: T;
+  excerpt?: T;
+  featuredImage?: T;
+  content?: T;
+  author?:
+    | T
+    | {
+        displayName?: T;
+        bio?: T;
+        avatar?: T;
+        identityId?: T;
+        identityEmail?: T;
+      };
+  categories?:
+    | T
+    | {
+        name?: T;
+        slug?: T;
+        id?: T;
+      };
+  tags?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  status?: T;
+  publishedAt?: T;
+  scheduledAt?: T;
+  readingTime?: T;
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        keywords?: T;
+        openGraphImage?: T;
+      };
+  canonicalUrl?: T;
+  noIndex?: T;
   updatedAt?: T;
   createdAt?: T;
 }

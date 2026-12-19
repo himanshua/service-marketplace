@@ -6,6 +6,7 @@ import path from "node:path";
 import { products as printProducts } from "./print/printData.js";
 import { shareItems } from "./share/data.js";
 import { ALL_DESTINATIONS } from "./destinations/destinationData.js";
+import { fetchBlogPosts } from "../lib/blog.js";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ROUTE_URLS = {
@@ -307,7 +308,7 @@ function buildEntry(pathname, baseOrigin, { priority = 0.6, changeFrequency = "w
   };
 }
 
-export default function sitemap() {
+export default async function sitemap() {
   const now = new Date().toISOString();
   const canonicalOrigin = resolveCanonicalOrigin();
 
@@ -361,6 +362,17 @@ export default function sitemap() {
     })
   );
 
+  const blogResult = canonicalOrigin === DEFAULT_ORIGIN
+    ? await fetchBlogPosts({ limit: 100, page: 1, sort: "-publishedAt" })
+    : { docs: [] };
+  const blogEntries = blogResult.docs.map((post) =>
+    buildEntry(`/blog/${encodeURIComponent(post.slug)}`, canonicalOrigin, {
+      priority: 0.7,
+      changeFrequency: "weekly",
+      lastModified: post.updatedAt || post.publishedAt || now,
+    })
+  );
+
   const entries = [
     ...discoveredEntries,
     ...staticEntries,
@@ -368,6 +380,7 @@ export default function sitemap() {
     ...tarotPageEntries,
     ...printProductEntries,
     ...destinationEntries,
+    ...blogEntries,
     // admin/user detail entries intentionally omitted
   ];
 

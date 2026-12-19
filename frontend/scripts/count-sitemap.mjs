@@ -6,7 +6,7 @@ if (typeof sitemap !== 'function') {
   process.exit(1);
 }
 try {
-  const entries = sitemap();
+  const entries = await sitemap();
   if (Array.isArray(entries)) {
     console.log('Total sitemap entries:', entries.length);
     // print first 20 URLs

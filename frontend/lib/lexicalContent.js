@@ -20,7 +20,23 @@ function safeUrl(value) {
 }
 
 function safeImageUrl(node) {
-  return safeUrl(node?.src || node?.url || node?.value?.url || node?.value?.sizes?.large?.url)
+  const candidate = safeUrl(node?.src || node?.url || node?.value?.url || node?.value?.sizes?.large?.url)
+  if (!candidate) return null
+  if (candidate.startsWith('/')) return candidate
+  try {
+    const url = new URL(candidate)
+    const host = url.hostname.toLowerCase()
+    return url.protocol === 'https:'
+      && (
+        host === 'cms.aheadterra.com'
+        || host === 'media.aheadterra.com'
+        || host.endsWith('.r2.cloudflarestorage.com')
+      )
+      ? candidate
+      : null
+  } catch {
+    return null
+  }
 }
 
 function childrenHtml(node) {
