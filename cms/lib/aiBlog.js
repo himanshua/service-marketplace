@@ -108,6 +108,7 @@ function providerConfig(env = process.env) {
     return {
       apiKey: proxySecret,
       apiUrl: proxyUrl,
+      bypassSecret: String(env.VERCEL_AUTOMATION_BYPASS_SECRET || '').trim(),
       model: String(env.AI_BLOG_MODEL || 'gemini-2.5-flash').trim(),
     }
   }
@@ -177,6 +178,7 @@ export async function generateAiBlogContent(input, { fetchImpl = fetch, env = pr
       'Content-Type': 'application/json',
       'User-Agent': 'AheadTerra-CMS/1.0',
       'X-AheadTerra-Internal': '1',
+      ...(config.bypassSecret ? { 'x-vercel-protection-bypass': config.bypassSecret } : {}),
     },
     body: JSON.stringify({
       model: config.model,

@@ -95,11 +95,13 @@ test('AI blog input and provider output are bounded and validated', async () => 
     env: {
       AI_INTERNAL_PROXY_URL: 'https://aheadterra.com/api/internal/ai-blog',
       AI_INTERNAL_PROXY_SECRET: 'proxy-secret',
+      VERCEL_AUTOMATION_BYPASS_SECRET: 'bypass-secret',
       AI_BLOG_MODEL: 'gemini-2.5-flash',
     },
     fetchImpl: async (url, options) => {
       assert.equal(url, 'https://aheadterra.com/api/internal/ai-blog')
       assert.equal(options.headers.Authorization, 'Bearer proxy-secret')
+      assert.equal(options.headers['x-vercel-protection-bypass'], 'bypass-secret')
       return {
         ok: true,
         status: 200,
