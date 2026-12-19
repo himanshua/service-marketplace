@@ -148,6 +148,47 @@ test('named hero capture uses stable contract keys and exact selectors', () => {
   assert.deepEqual(captured.items.map((item) => item.label), ['named-hero:title', 'named-hero:subtitle'])
 })
 
+test('named hero contracts retain the rest of the rendered page for generic direct editing', () => {
+  const main = { tagName: 'MAIN', childNodes: [], nodeName: 'MAIN' }
+  const heading = {
+    tagName: 'H1',
+    nodeName: 'H1',
+    parentNode: main,
+    childNodes: [],
+    getClientRects: () => [{}],
+    getAttribute: () => null,
+    matches: () => false,
+    closest: () => null,
+  }
+  const link = {
+    tagName: 'A',
+    nodeName: 'A',
+    parentNode: main,
+    childNodes: [],
+    getClientRects: () => [{}],
+    getAttribute: (name) => name === 'href' ? '/safe-destination' : null,
+    matches: (selector) => selector === 'a,button' || selector === 'a',
+    closest: (selector) => selector === 'a,button' || selector === 'a' ? link : null,
+  }
+  heading.childNodes = [{ nodeType: 3, nodeValue: 'Stable heading', parentNode: heading }]
+  link.childNodes = [{ nodeType: 3, nodeValue: 'Safe link', parentNode: link }]
+  main.childNodes = [heading, link]
+  main.querySelectorAll = () => [heading, link]
+  const document = {
+    querySelector: (selector) => selector === 'main' ? main : selector.includes('named-title') ? heading : null,
+    defaultView: { getComputedStyle: () => ({ visibility: 'visible', display: 'block' }) },
+  }
+  const values = captureEditablePageValues(document, '/', {
+    sourceKind: 'named-hero',
+    sectionKey: 'hero',
+    nodes: [{ bindingKey: 'named-hero:title', tag: 'h1', kind: 'text', selectors: ['named-title'] }],
+  })
+  assert.deepEqual(values.hero.items.map((item) => item.label), ['named-hero:title'])
+  assert.equal(values['page-visual-1'].items.length, 1)
+  assert.equal(values['page-visual-1'].items[0].text, 'Safe link')
+  assert.equal(values['page-visual-1'].items[0].linkHref, '/safe-destination')
+})
+
 test('homepage named hero selectors tolerate deployed and locally marked shapes', () => {
   const title = {
     tagName: 'H1',

@@ -210,8 +210,11 @@ export function captureNamedHeroPageValues(document, contract) {
   return { ...record, ...fields, visualNodes }
 }
 
-export function captureGenericPageValues(document) {
-  const targets = genericVisibleTargets(document)
+export function captureGenericPageValues(document, excludedNodes = []) {
+  const excludedTargets = new Set((excludedNodes || []).flatMap((node) => [node.target, node.textTarget, node.element]).filter(Boolean))
+  const targets = genericVisibleTargets(document).filter((node) => !excludedTargets.has(node.target)
+    && !excludedTargets.has(node.element)
+    && !excludedTargets.has(node.textTarget))
   const result = {}
   for (let index = 0; index < targets.length; index += 100) {
     const sectionKey = `${GENERIC_VISUAL_SECTION}-${Math.floor(index / 100) + 1}`
@@ -623,9 +626,12 @@ export function captureEditablePageValues(document, pathname, sourceContract = n
     if (namedHero) {
       const sectionKey = sourceContract.sectionKey || 'hero'
       result[sectionKey] = namedHero
+      if (!isRealtyDirectIdentity({ siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })) {
+        Object.assign(result, captureGenericPageValues(document, namedHero.visualNodes))
+      }
     }
-    if (isRealtyDirectIdentity({ siteKey: 'realty', pageKey: 'realty-home', pathname })) {
-      const directValues = captureRealtyDirectValues(document, { siteKey: 'realty', pageKey: 'realty-home', pathname })
+    if (isRealtyDirectIdentity({ siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })) {
+      const directValues = captureRealtyDirectValues(document, { siteKey: sourceContract.siteKey, pageKey: sourceContract.pageKey, pathname })
       result['page-visual-1'] = directValues['page-visual-1']
     }
   } else if (sourceContract || pathname === '/services') {
