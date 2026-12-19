@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {
+  applyRealtyDirectRecord,
+  captureRealtyDirectValues,
+  REALTY_DIRECT_NODES,
+  sanitizeDirectText,
+  updateRealtyDirectSnapshot,
+} from '../lib/realtyDirectEditing.js'
+
+const identity = { siteKey: 'realty', pageKey: 'realty-home', pathname: '/' }
+
+test('Realty direct editing captures actual approved homepage controls', () => {
+  const elements = new Map()
+  for (const node of REALTY_DIRECT_NODES) {
+    const element = {
+      textContent: node.kind === 'image' ? '' : `Value ${node.bindingKey}`,
+      tagName: node.kind === 'link' ? 'A' : node.kind === 'image' ? 'IMG' : 'P',
+      currentSrc: node.kind === 'image' ? `/images/${node.bindingKey}.png` : '',
+      attributes: { href: node.kind === 'link' ? node.lockedHref === true ? 'https://paypal.example/pay' : node.lockedHref : '', alt: node.kind === 'image' ? `Alt ${node.bindingKey}` : '' },
+      getAttribute(name) { return this.attributes[name] || null },
+      setAttribute(name, value) { this.attributes[name] = value },
+    }
+    elements.set(node.selector, element)
+  }
+  const document = { querySelector: (selector) => elements.get(selector) || null, activeElement: null }
+  const values = captureRealtyDirectValues(document, identity)
+  assert.equal(values.hero.title, 'Value realty-home:hero-title')
+  assert.equal(values.hero.ctaHref, 'https://wa.me/919336254564')
+  assert.equal(values['page-visual-1'].items.length, REALTY_DIRECT_NODES.filter((node) => node.sectionKey === 'page-visual-1').length)
+  assert.equal(values['page-visual-1'].directEditingContractKey, 'realty-home-direct-v1')
+  assert.equal(values['page-visual-1'].visualNodes.some((node) => node.bindingKey === 'realty-home:primary-image'), true)
+})
+
+test('direct editing updates only the selected item and keeps locked destinations', () => {
+  const link = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:checkout-label')
+  const record = {
+    sectionKey: 'page-visual-1',
+    items: [
+      { label: link.bindingKey, text: 'Pay by Card', linkHref: '/pay/checkout' },
+    ],
+  }
+  const next = updateRealtyDirectSnapshot(record, link, '<b>Pay now</b>')
+  assert.equal(next.items[0].text, '<b>Pay now</b>')
+  assert.equal(next.items[0].linkHref, '/pay/checkout')
+  assert.equal(sanitizeDirectText('  Hello\u0000\nWorld  '), 'Hello World')
+})
+
+test('direct application keeps payment destinations and supports PublicMedia image relationships', () => {
+  const checkout = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:checkout-label')
+  const image = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:primary-image')
+  const linkElement = {
+    textContent: 'Old label',
+    attributes: { href: '/pay/checkout' },
+    getAttribute(name) { return this.attributes[name] || null },
+    setAttribute(name, value) { this.attributes[name] = value },
+  }
+  const imageElement = {
+    attributes: { src: '/images/realestate1.JPG', alt: 'Old alt' },
+    setAttribute(name, value) { this.attributes[name] = value },
+  }
+  const document = {
+    activeElement: null,
+    querySelector(selector) {
+      if (selector === checkout.selector) return linkElement
+      if (selector === image.selector) return imageElement
+      return null
+    },
+  }
+  const record = {
+    sectionKey: 'page-visual-1',
+    items: [
+      { label: checkout.bindingKey, text: 'Pay Advance by Card', linkHref: '/pay/alternative' },
+      { label: image.bindingKey, text: 'Approved alt', image: '507f1f77bcf86cd799439011' },
+    ],
+  }
+  applyRealtyDirectRecord(document, record, { '507f1f77bcf86cd799439011': 'https://media.aheadterra.com/aheadterra/media/public/realty.webp' })
+  assert.equal(linkElement.textContent, 'Pay Advance by Card')
+  assert.equal(linkElement.attributes.href, '/pay/checkout')
+  assert.equal(imageElement.attributes.src, 'https://media.aheadterra.com/aheadterra/media/public/realty.webp')
+  assert.equal(imageElement.attributes.alt, 'Approved alt')
+})
+
+test('the existing editor keeps a route back from mobile direct editing', () => {
+  const source = fs.readFileSync(new URL('../app/components/UniversalInlineEditor.jsx', import.meta.url), 'utf8')
+  assert.match(source, /Edit on page/)
+  assert.match(source, /Reopen Visual Editor/)
+  assert.match(source, /useRealtyInlineEditing/)
+  assert.match(source, /universal-cms-panel-minimized/)
+})

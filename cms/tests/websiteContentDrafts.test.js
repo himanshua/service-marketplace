@@ -447,6 +447,76 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       )
     })
 
+    await t.test('Realty homepage direct edits require admin and preserve locked URLs', async () => {
+      const identity = { siteKey: 'realty', pageKey: 'realty-home', sectionKey: 'page-visual-1' }
+      const allowed = [
+        { bindingKey: 'realty-home:primary-image', kind: 'image', lockedHref: '' },
+        { bindingKey: 'realty-home:image-badge', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:share-label', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:profile-title', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:profile-credentials', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:profile-role', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:profile-summary', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:features-title', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:feature-showcase', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:feature-leads', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:feature-responsive', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:whatsapp-label', kind: 'link', lockedHref: 'https://wa.me/919336254564' },
+        { bindingKey: 'realty-home:paypal-label', kind: 'link', lockedHref: 'https://paypal.me/himanshutiwari?locale.x=en_GB&country.x=IN' },
+        { bindingKey: 'realty-home:checkout-label', kind: 'link', lockedHref: '/pay/checkout' },
+        { bindingKey: 'realty-home:profile-image', kind: 'image', lockedHref: '' },
+        { bindingKey: 'realty-home:audience-title', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:audience-copy', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:launch-copy', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:email-prefix', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:email-label', kind: 'link', lockedHref: 'mailto:himanshu@aheadterra.com' },
+        { bindingKey: 'realty-home:footer-copy', kind: 'text', lockedHref: '' },
+        { bindingKey: 'realty-home:footer-contact-label', kind: 'link', lockedHref: 'mailto:himanshu@aheadterra.com' },
+      ]
+      const items = allowed.map((entry, sortOrder) => ({
+        label: entry.bindingKey,
+        text: entry.kind === 'image' ? 'Approved image' : `${entry.bindingKey} text`,
+        ...(entry.kind === 'link' ? { linkHref: entry.lockedHref } : {}),
+        ...(entry.kind === 'image' ? {} : {}),
+        sortOrder,
+      }))
+      const candidate = {
+        ...identity,
+        status: 'published',
+        visible: true,
+        visualContractVersion: 1,
+        visualContract: {
+          version: 1,
+          directEditingContractKey: 'realty-home-direct-v1',
+          nodes: allowed.map((entry) => ({
+            bindingKey: entry.bindingKey,
+            kind: entry.kind,
+            tag: entry.kind === 'image' ? 'img' : entry.kind === 'link' ? 'a' : 'p',
+            shapeFingerprint: `direct:${entry.bindingKey}`,
+            values: { text: `${entry.bindingKey} text`, linkHref: entry.lockedHref, imageSrc: '' },
+          })),
+        },
+        items,
+      }
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, expert, identity, candidate, null, null),
+        /Only a useradmin can save direct page edits/,
+      )
+      const draft = await saveWebsiteContentDraft(payload, admin, identity, candidate, null, null)
+      const unsafe = structuredClone(candidate)
+      unsafe.items.find((item) => item.label === 'realty-home:checkout-label').linkHref = '/pay/alternative'
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, admin, identity, unsafe, draft.revision, null),
+        /destination for realty-home:checkout-label is locked/,
+      )
+      const missingContract = structuredClone(candidate)
+      delete missingContract.visualContract.directEditingContractKey
+      await assert.rejects(
+        () => saveWebsiteContentDraft(payload, admin, identity, missingContract, draft.revision, null),
+        /approved direct contract/,
+      )
+    })
+
     await t.test('unsafe item, CTA and visual-contract links are rejected server-side', async () => {
       const unsafeLinks = [
         'javascript:alert(1)',

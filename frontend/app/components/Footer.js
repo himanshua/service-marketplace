@@ -38,7 +38,7 @@ export default function Footer() {
         }}
       >
         <div style={{ fontSize: "0.9rem", lineHeight: 1.6 }}>
-          © 2007-2026 AheadTerra. Operated solely by Himanshu Tiwari —
+          <span data-cms-realty-home-key="footer-copy">© 2007-2026 AheadTerra. Operated solely by Himanshu Tiwari —</span>
           {" "}
           <a
             href="https://astro.aheadterra.com/how-to-order"
@@ -47,7 +47,7 @@ export default function Footer() {
             How to Request a Jyotishavidya Reading
           </a>
           {" "}
-          <a href="mailto:himanshu@aheadterra.com" style={{ color: "#fde68a" }}>[Contact]</a>
+          <a data-cms-realty-home-key="footer-contact-label" href="mailto:himanshu@aheadterra.com" style={{ color: "#fde68a" }}>[Contact]</a>
         </div>
 
         {showBusinessLine ? (

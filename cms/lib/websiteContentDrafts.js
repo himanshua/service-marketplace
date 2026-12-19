@@ -6,6 +6,7 @@ import {
 } from './printProductSnapshot.js'
 import { canonicalizeSourceOverlay } from './sourceOverlay.js'
 import { resolveSourceModeContract } from './sourceModeContracts.js'
+import { isRealtyDirectEditingIdentity, REALTY_DIRECT_CONTRACT_KEY, REALTY_DIRECT_NODES } from './realtyDirectEditing.js'
 
 const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
@@ -261,6 +262,41 @@ function validateSnapshot(snapshot) {
     || typeof snapshot.printPricing !== 'object' || Array.isArray(snapshot.printPricing))) {
     reject('Product pricing configuration is only available on Print pricing sections.')
   }
+  if (snapshot.visualContract?.directEditingContractKey) {
+    if (snapshot.visualContract.directEditingContractKey !== REALTY_DIRECT_CONTRACT_KEY
+      || !isRealtyDirectEditingIdentity(snapshot)
+      || snapshot.sectionKey !== 'page-visual-1') {
+      fail('invalid_changes', 'Direct editing contract is not allowed for this section.')
+    }
+    const expected = REALTY_DIRECT_NODES.filter((node) => node.sectionKey === snapshot.sectionKey)
+    const byKey = new Map((snapshot.items || []).map((item) => [item.label, item]))
+    if (byKey.size !== expected.length || expected.some((node) => !byKey.has(node.bindingKey))) {
+      fail('invalid_changes', 'Direct editing bindings do not match the Realty homepage contract.')
+    }
+    for (const node of expected) {
+      const item = byKey.get(node.bindingKey)
+      if (node.kind === 'link' && node.lockedHref && node.lockedHref !== true && String(item.linkHref || '') !== node.lockedHref) {
+        fail('invalid_changes', `The destination for ${node.bindingKey} is locked.`)
+      }
+      if (node.kind === 'link' && node.lockedHref === true && !item.linkHref) {
+        fail('invalid_changes', `${node.bindingKey} must retain its existing destination.`)
+      }
+      if (node.kind === 'link' && node.lockedHref === true) {
+        const visualNode = (snapshot.visualContract?.nodes || []).find((entry) => entry.bindingKey === node.bindingKey)
+        if (String(item.linkHref || '') !== String(visualNode?.values?.linkHref || '')) {
+          fail('invalid_changes', `The destination for ${node.bindingKey} is locked.`)
+        }
+      }
+      if (node.kind !== 'image' && item.image) {
+        fail('invalid_changes', `${node.bindingKey} cannot contain an image relationship.`)
+      }
+    }
+  }
+  if (isRealtyDirectEditingIdentity(snapshot)
+    && snapshot.sectionKey === 'page-visual-1'
+    && snapshot.visualContract?.directEditingContractKey !== REALTY_DIRECT_CONTRACT_KEY) {
+    fail('invalid_changes', 'Realty homepage direct-edit sections require the approved direct contract.')
+  }
 }
 
 function validatePrintCatalogPreserved(base, candidate) {
@@ -271,6 +307,19 @@ function validatePrintCatalogPreserved(base, candidate) {
   const after = new Map((candidate.items || []).map((item) => [printSlugFromCatalogItem(item), item]).filter(([slug]) => slug))
   if (before.size !== after.size || [...before.keys()].some((slug) => !after.has(slug))) {
     fail('print_catalog_products_locked', 'The Print catalog cannot add, remove, or replace existing product routes.')
+  }
+
+}
+
+function validateRealtyDirectEditingPreserved(base, candidate) {
+  if (candidate?.visualContract?.directEditingContractKey !== REALTY_DIRECT_CONTRACT_KEY) return
+  const baseItems = new Map((base?.items || []).map((item) => [item.label, item]))
+  const candidateItems = new Map((candidate.items || []).map((item) => [item.label, item]))
+  for (const node of REALTY_DIRECT_NODES.filter((entry) => entry.kind === 'link' && entry.lockedHref === true)) {
+    if (String(baseItems.get(node.bindingKey)?.linkHref || candidateItems.get(node.bindingKey)?.linkHref || '')
+      !== String(candidateItems.get(node.bindingKey)?.linkHref || '')) {
+      fail('invalid_changes', `The destination for ${node.bindingKey} is locked.`)
+    }
   }
 }
 
@@ -493,8 +542,15 @@ export async function saveWebsiteContentDraft(payload, user, identity, candidate
     && !printProductSnapshotEqual(candidate.sourceOverlay, base?.sourceOverlay || null)) {
     fail('forbidden', 'Only a useradmin can change source overlays.')
   }
+  if (user.role !== 'useradmin' && candidate?.visualContract?.directEditingContractKey) {
+    fail('forbidden', 'Only a useradmin can save direct page edits.')
+  }
+  if (user.role !== 'useradmin' && isRealtyDirectEditingIdentity(identity)) {
+    fail('forbidden', 'Only a useradmin can edit the approved Realty homepage content.')
+  }
   const snapshot = normalizeCandidate(candidate, base, identity)
   validateSnapshot(snapshot)
+  validateRealtyDirectEditingPreserved(base, snapshot)
   validatePrintCatalogPreserved(base, snapshot)
   await validateSnapshotMedia(payload, snapshot)
 
@@ -644,6 +700,7 @@ async function publishDraft(payload, user, draftId, revision, session) {
   assertExpectedBase(current, base)
   const candidate = normalizeCandidate(draft.snapshot, base, identity)
   validateSnapshot(candidate)
+  validateRealtyDirectEditingPreserved(base, candidate)
   const sourceContract = resolveSourceModeContract(identity)
   if (candidate.sourceOverlay && sourceContract?.requiresReview && candidate.sourceOverlay.reviewAcknowledged !== true) {
     fail('invalid_source', 'Policy source changes require review acknowledgement before publication.')
@@ -719,6 +776,7 @@ export async function rollbackWebsiteContentVersion(payload, user, identity, ver
       }
       const candidate = normalizeCandidate(historicalSnapshot, current, identity)
       validateSnapshot(candidate)
+      validateRealtyDirectEditingPreserved(current, candidate)
       validatePrintCatalogPreserved(current, candidate)
       await validateSnapshotMedia(payload, candidate, session)
       await ensureCompleteBaseline(payload, current, user, session)

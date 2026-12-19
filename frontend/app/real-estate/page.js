@@ -86,13 +86,13 @@ export default function RealEstatePage() {
     <main className="home-main realestate-page-fix at-landing-shell" style={{ margin: "18px auto", padding: "0 6px" }}>
       <section data-cms-section="hero" className="at-landing-banner">
         <p className="at-landing-banner-kicker">AheadTerra Landing</p>
-        <h1 data-cms-field="title" className="at-landing-banner-title">AheadTerra Real Estate Services</h1>
-        <p data-cms-field="subtitle" className="at-landing-banner-text">
+        <h1 data-cms-field="title" data-cms-realty-home-key="hero-title" className="at-landing-banner-title">AheadTerra Real Estate Services</h1>
+        <p data-cms-field="subtitle" data-cms-realty-home-key="hero-subtitle" className="at-landing-banner-text">
           Launch a high-conversion property website with WhatsApp-first lead flow, fast setup, and practical support.
         </p>
         <div className="at-landing-banner-actions">
-          <a href="https://wa.me/919336254564" className="at-cta-btn at-cta-primary">Start Now</a>
-          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary">Explore More</a>
+          <a href="https://wa.me/919336254564" className="at-cta-btn at-cta-primary" data-cms-realty-home-key="hero-primary-label">Start Now</a>
+          <a href="/pay/checkout" className="at-cta-btn at-cta-secondary" data-cms-realty-home-key="hero-secondary-label">Explore More</a>
         </div>
       </section>
 
@@ -126,16 +126,17 @@ export default function RealEstatePage() {
                 decoding="async"
                 fetchPriority="high"
                 className="home-hero-image"
+                data-cms-realty-home-key="primary-image"
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", margin: 0 }}
               />
-              <span className="realestate-image-badge">Open full image ↗</span>
+              <span className="realestate-image-badge" data-cms-realty-home-key="image-badge">Open full image ↗</span>
             </a>
           </div>
 
           <div className="home-content-col realestate-content-col">
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
               <div style={{ textAlign: "right" }}>
-                <p style={{ margin: "0 0 6px 0", fontSize: 15, color: "#1f2a44" }}>
+                <p data-cms-realty-home-key="share-label" style={{ margin: "0 0 6px 0", fontSize: 15, color: "#1f2a44" }}>
                   Share this real-estate website demo:
                 </p>
                 <UniversalShareBar
@@ -146,27 +147,28 @@ export default function RealEstatePage() {
               </div>
             </div>
 
-            <h1 style={{ margin: "2px 0 10px", color: "#27304a" }}>Terra Enterprises</h1>
+            <h1 data-cms-realty-home-key="profile-title" style={{ margin: "2px 0 10px", color: "#27304a" }}>Terra Enterprises</h1>
             <p style={{ color: "#1f2a44", lineHeight: 1.7, marginTop: 0 }}>
-              <strong>Himanshu Tiwari</strong> (B.Tech/M.Tech)
+              <strong>Himanshu Tiwari</strong> <span data-cms-realty-home-key="profile-credentials">(B.Tech/M.Tech)</span>
               <br />
-              Full Stack Developer | 15+ Years Experience
+              <span data-cms-realty-home-key="profile-role">Full Stack Developer | 15+ Years Experience</span>
             </p>
 
-            <p style={{ color: "#2a3558", lineHeight: 1.7 }}>
+            <p data-cms-realty-home-key="profile-summary" style={{ color: "#2a3558", lineHeight: 1.7 }}>
               Get a website like this for your property business and start receiving hot leads on WhatsApp from day one.
             </p>
 
-            <h3 style={{ marginBottom: 8 }}>What you get</h3>
+            <h3 data-cms-realty-home-key="features-title" style={{ marginBottom: 8 }}>What you get</h3>
             <ul style={{ marginTop: 0, lineHeight: 1.65, color: "#24324a" }}>
-              <li>Professional property showcase pages for buy/sell/rent</li>
-              <li>Direct WhatsApp inquiry flow for instant response</li>
-              <li>Fast, mobile-first design with local SEO-ready structure</li>
+              <li data-cms-realty-home-key="feature-showcase">Professional property showcase pages for buy/sell/rent</li>
+              <li data-cms-realty-home-key="feature-leads">Direct WhatsApp inquiry flow for instant response</li>
+              <li data-cms-realty-home-key="feature-responsive">Fast, mobile-first design with local SEO-ready structure</li>
             </ul>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 10 }}>
               <a
                 href="https://wa.me/919336254564"
+                data-cms-realty-home-key="whatsapp-label"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -184,6 +186,7 @@ export default function RealEstatePage() {
 
               <a
                 href={PAYPAL_URL}
+                data-cms-realty-home-key="paypal-label"
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -202,6 +205,7 @@ export default function RealEstatePage() {
 
               <a
                 href="/pay/checkout"
+                data-cms-realty-home-key="checkout-label"
                 style={{
                   display: "inline-block",
                   padding: "11px 18px",
@@ -233,21 +237,22 @@ export default function RealEstatePage() {
               loading="lazy"
               decoding="async"
               className="home-hero-image"
+              data-cms-realty-home-key="profile-image"
               style={{ width: "100%", height: "auto", objectFit: "contain", display: "block", margin: 0 }}
             />
           </div>
           <div className="home-content-col realestate-content-col">
-            <h2 style={{ marginTop: 0 }}>Built for brokers, builders, and consultants</h2>
-            <p style={{ color: "#24324a", lineHeight: 1.7 }}>
+            <h2 data-cms-realty-home-key="audience-title" style={{ marginTop: 0 }}>Built for brokers, builders, and consultants</h2>
+            <p data-cms-realty-home-key="audience-copy" style={{ color: "#24324a", lineHeight: 1.7 }}>
               Ideal for local agencies and independent real estate professionals who want a trusted digital presence,
               quick call-to-action, and better conversions without a heavy app setup.
             </p>
-            <p style={{ color: "#24324a", lineHeight: 1.7 }}>
+            <p data-cms-realty-home-key="launch-copy" style={{ color: "#24324a", lineHeight: 1.7 }}>
               To launch your project, share your brand name, city focus, and service type on WhatsApp. We can deploy
               quickly and support updates after launch.
             </p>
             <p style={{ marginBottom: 0 }}>
-              Email: <a href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>himanshu@aheadterra.com</a>
+              <span data-cms-realty-home-key="email-prefix">Email: </span><a data-cms-realty-home-key="email-label" href="mailto:himanshu@aheadterra.com" style={{ color: "#1976d2" }}>himanshu@aheadterra.com</a>
             </p>
           </div>
         </div>

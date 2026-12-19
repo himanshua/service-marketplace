@@ -8,6 +8,7 @@ import { normalizePublicMediaUrl } from "../../lib/repeatableItemImage"
 import { lexicalContentToSafeHtml } from "../../lib/lexicalContent"
 import { applyGenericPageItems, applyPrintingCoverageCards, applyPrintingPageLinks, applyPrintingServicePoints, applyPrintingServicesSection, applySourceOverlay, captureEditablePageValues, rememberCodePageValues, PRINTING_COVERAGE_CARDS, PRINTING_DETAIL_TEXT, PRINTING_PAGE_LINKS, PRINTING_SERVICE_POINTS, PRINTING_SHOP_IMAGES } from "../../lib/pageVisualContent"
 import { getSourceModeContract } from "../../lib/sourceModeContracts"
+import { applyRealtyDirectRecord } from "../../lib/realtyDirectEditing"
 
 function setMeta(nameOrProperty, content) {
   if (!content) return
@@ -78,12 +79,15 @@ export default function CmsPageBindings() {
       const sectionKey = String(record.sectionKey || '')
       if (isGenericVisualSection(sectionKey)) {
         applyGenericPageItems(document, record, record._previewMediaLookup)
+        if (identity.siteKey === 'realty' && identity.pageKey === 'realty-home') {
+          applyRealtyDirectRecord(document, record, record._previewMediaLookup || {})
+        }
         const contract = getSourceModeContract({ ...identity, sectionKey })
         if (contract) applySourceOverlay(document, record, record._previewMediaLookup, contract)
         return
       }
       const sourceContract = getSourceModeContract({ ...identity, sectionKey })
-      if (sourceContract?.sourceKind === 'named-hero') {
+      if (sourceContract?.sourceKind === 'named-hero' && record.sourceOverlay) {
         applySourceOverlay(document, record, record._previewMediaLookup, sourceContract)
         return
       }
@@ -212,12 +216,15 @@ export default function CmsPageBindings() {
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
         if (isGenericVisualSection(sectionKey)) {
           applyGenericPageItems(document, record)
+          if (identity.siteKey === 'realty' && identity.pageKey === 'realty-home') {
+            applyRealtyDirectRecord(document, record)
+          }
           const contract = getSourceModeContract({ ...identity, sectionKey })
           if (contract) applySourceOverlay(document, record, undefined, contract)
           continue
         }
         const sourceContract = getSourceModeContract({ ...identity, sectionKey })
-        if (sourceContract?.sourceKind === 'named-hero') {
+        if (sourceContract?.sourceKind === 'named-hero' && record.sourceOverlay) {
           applySourceOverlay(document, record, undefined, sourceContract)
           continue
         }

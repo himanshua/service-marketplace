@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter } from "next/navigation"
 import { emptyEditingRecord, getPageEditingCapability, getPageSectionDefinitions, isGenericVisualSection, printingServicesRowId, resolveEditingIdentity, withGenericVisualSections } from "../../lib/pageEditingRegistry"
@@ -15,6 +15,7 @@ import { overlayToVisualRecord, parseSourceOverlay, serializeSourceOverlay, sour
 import { products as printProducts } from "../print/printData"
 import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 import { getSourceModeContract } from "../../lib/sourceModeContracts"
+import useRealtyInlineEditing from "./useRealtyInlineEditing"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -72,6 +73,7 @@ export default function UniversalInlineEditor() {
   const [mediaCardErrors, setMediaCardErrors] = useState({})
   const [editing, setEditing] = useState(false)
   const [editorReady, setEditorReady] = useState(false)
+  const [panelMinimized, setPanelMinimized] = useState(false)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [previewWidth, setPreviewWidth] = useState("desktop")
@@ -226,6 +228,7 @@ export default function UniversalInlineEditor() {
     setSections(currentSections)
     setActiveKey(currentKey)
     setEditing(true)
+    setPanelMinimized(false)
     setEditorMode("visual")
     setMessage(""); setError("")
     setDetailImageFallback("")
@@ -322,6 +325,55 @@ export default function UniversalInlineEditor() {
     }
     return payload.result === null ? true : payload.result
   }
+
+  const handleInlineRecordChange = useCallback((sectionKey, snapshot) => {
+    setRecords((current) => {
+      const contract = getSourceModeContract({ ...identity, sectionKey })
+      let nextSnapshot = snapshot
+      if (contract) {
+        const source = sourceOverlayFromVisualRecord(snapshot, pageValues.current[sectionKey], contract)
+        const previousCss = new Map((current[sectionKey]?.sourceOverlay?.ast || []).map((node) => [node.bindingKey, node.css || {}]))
+        source.ast = source.ast.map((node) => ({ ...node, css: previousCss.get(node.bindingKey) || node.css }))
+        nextSnapshot = { ...snapshot, sourceOverlay: source }
+      }
+      return { ...current, [sectionKey]: nextSnapshot }
+    })
+  }, [identity])
+
+  const handleInlineDraftSaved = useCallback((sectionKey, savedDraft) => {
+    setWorkflow((current) => {
+      const section = current[sectionKey] || { published: null, drafts: [] }
+      return {
+        ...current,
+        [sectionKey]: {
+          ...section,
+          ownDraftId: savedDraft.id,
+          drafts: [
+            ...(section.drafts || []).filter((draft) => String(draft.ownerId) !== String(editorSession?.user?.id)),
+            savedDraft,
+          ],
+        },
+      }
+    })
+  }, [editorSession?.user?.id])
+
+  const handleInlineDiscarded = useCallback(async (sectionKey) => {
+    await reloadWorkflow({ resetSection: sectionKey })
+  }, [reloadWorkflow])
+
+  const directEditing = useRealtyInlineEditing({
+    enabled: editing && editorMode === "visual",
+    editorReady,
+    identity,
+    session: editorSession,
+    records,
+    workflow,
+    media,
+    token,
+    onRecordChange: handleInlineRecordChange,
+    onDraftSaved: handleInlineDraftSaved,
+    onRecordDiscarded: handleInlineDiscarded,
+  })
 
   const enterSourceMode = () => {
     if (editorSession?.role !== "useradmin" || !sourceContract) return
@@ -608,6 +660,7 @@ export default function UniversalInlineEditor() {
     editorLoad.current += 1
     setPreviewOpen(false)
     setEditing(false)
+    setPanelMinimized(false)
   }
 
   const openDraftPreview = () => {
@@ -757,11 +810,12 @@ export default function UniversalInlineEditor() {
           <div className="universal-cms-unavailable" role="status">CMS visual bindings unavailable for this page.</div>
         )
       ) : (
-        <aside className="universal-cms-panel" aria-label="Universal AheadTerra page editor">
+        <aside className={`universal-cms-panel ${panelMinimized ? "universal-cms-panel-minimized" : ""}`} aria-label="Universal AheadTerra page editor">
           <div className="universal-cms-head">
             <div><strong>{identity?.siteKey === "print" ? "Edit print" : `Edit ${identity?.siteKey || "AheadTerra"}`}</strong><span>{identity?.pathname || "/"} · {identity?.pageKey}</span></div>
             <div className="universal-cms-history">
               <button type="button" className="universal-cms-preview-button" onClick={openDraftPreview}>Preview</button>
+              {directEditing.active ? <button type="button" onClick={() => setPanelMinimized(true)}>Edit on page</button> : null}
               <button type="button" onClick={undo} disabled={historyIndex <= 0}>Undo</button>
               <button type="button" onClick={redo} disabled={historyIndex >= history.length - 1}>Redo</button>
               <button type="button" className="universal-cms-close" onClick={closeEditor} aria-label="Close editor">Close (X)</button>
@@ -887,7 +941,16 @@ export default function UniversalInlineEditor() {
               </label>
               <div className="universal-cms-grid">
                 <label>CTA label {pageValues.current[activeKey] ? <small>({fieldSource("ctaLabel")})</small> : null}<input value={activeRecord.ctaLabel || ""} onChange={(event) => updateActive({ ctaLabel: event.target.value })} /></label>
-                <label>CTA href {pageValues.current[activeKey] ? <small>({fieldSource("ctaHref")})</small> : null}<input value={activeRecord.ctaHref || ""} onChange={(event) => updateActive({ ctaHref: event.target.value })} /></label>
+                <label>CTA href {pageValues.current[activeKey] ? <small>({fieldSource("ctaHref")})</small> : null}
+                  <input
+                    value={activeRecord.ctaHref || ""}
+                    readOnly={Boolean(sourceContract?.nodes?.some((node) => node.hrefField === "ctaHref" && node.editableHref === false))}
+                    onChange={(event) => updateActive({ ctaHref: event.target.value })}
+                  />
+                  {sourceContract?.nodes?.some((node) => node.hrefField === "ctaHref" && node.editableHref === false)
+                    ? <small>Destination locked by the Source contract.</small>
+                    : null}
+                </label>
               </div>
               <label className="universal-cms-check"><input type="checkbox" checked={Boolean(activeRecord.ctaExternal)} onChange={(event) => updateActive({ ctaExternal: event.target.checked })} /> Open CTA externally</label>
               <div className="universal-cms-grid">
@@ -949,7 +1012,9 @@ export default function UniversalInlineEditor() {
                 ) : <p className="universal-cms-error">The saved page links do not match the page. Resolve the link identities before editing.</p>
               ) : null}
               {isGenericVisualCollection ? (
-                ((sourceContract && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION) || genericVisualReady(activeRecord.items, capturedRow.items)) ? (
+                ((sourceContract && activeRecord.visualContractVersion === VISUAL_CONTRACT_VERSION)
+                  || activeRecord.visualContract?.directEditingContractKey
+                  || genericVisualReady(activeRecord.items, capturedRow.items)) ? (
                   <div className="universal-cms-repeatable">
                     <strong>Rendered page content</strong>
                     {capturedRow.items.map((original, position) => {
@@ -1176,6 +1241,40 @@ export default function UniversalInlineEditor() {
         </div>
       ) : null}
 
+      {directEditing.active ? (
+        <>
+          {panelMinimized ? <button type="button" className="universal-inline-reopen" onClick={() => setPanelMinimized(false)}>Reopen Visual Editor</button> : null}
+          <input
+            ref={directEditing.fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif"
+            hidden
+            onChange={directEditing.uploadImage}
+          />
+          <div className="universal-inline-status" role="status" aria-live="polite">
+            <strong>{directEditing.saveStatus}</strong>
+            {directEditing.saveError ? <span>{directEditing.saveError}</span> : null}
+          </div>
+          {directEditing.toolbar ? (
+            <div
+              className="universal-inline-toolbar"
+              style={{ left: directEditing.toolbar.left, top: directEditing.toolbar.top }}
+              role="toolbar"
+              aria-label="Inline page editing"
+            >
+              <span>{directEditing.toolbar.label}</span>
+              {directEditing.toolbar.lockedHref ? (
+                <span className="universal-inline-locked">URL locked: {directEditing.toolbar.lockedHref === true ? "existing destination" : directEditing.toolbar.lockedHref}</span>
+              ) : null}
+              {directEditing.toolbar.kind === "image" ? (
+                <button type="button" onClick={directEditing.chooseImage}>Replace PublicMedia</button>
+              ) : null}
+              <button type="button" onClick={directEditing.discard}>Discard draft</button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
       {previewOpen ? (
         <div className="universal-cms-preview-overlay" role="dialog" aria-modal="true" aria-label="Draft preview">
           <div className={`universal-cms-preview-shell ${previewWidthClass}`}>
@@ -1235,7 +1334,17 @@ export default function UniversalInlineEditor() {
         .universal-cms-page-inventory-list>div{display:grid;gap:3px;border-bottom:1px solid #e2e8f0;padding:5px;font-size:12px;overflow-wrap:anywhere}
         .universal-cms-page-inventory-list img{width:96px;height:72px;object-fit:contain}
         .universal-cms-edit{position:fixed;right:16px;bottom:16px;z-index:10050;border:0;border-radius:999px;background:#0f172a;color:white;padding:12px 18px;font-weight:800;box-shadow:0 10px 30px rgba(15,23,42,.25);cursor:pointer}
+        .aheadterra-inline-editable,.aheadterra-inline-image{outline:1px dashed #2563eb!important;outline-offset:3px!important;cursor:text}
+        .aheadterra-inline-editable:focus{outline:2px solid #2563eb!important;background:rgba(219,234,254,.35)!important}
+        .aheadterra-inline-image{cursor:pointer}
+        .universal-inline-status{position:fixed;left:16px;bottom:18px;z-index:10070;display:flex;flex-direction:column;gap:3px;max-width:min(420px,calc(100vw - 32px));padding:8px 11px;border-radius:9px;background:#0f172a;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.25);font-size:12px}
+        .universal-inline-status span{color:#fecaca}
+        .universal-inline-toolbar{position:absolute;z-index:10080;display:flex;align-items:center;gap:7px;max-width:min(560px,calc(100vw - 20px));padding:7px;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:9px;box-shadow:0 10px 30px rgba(15,23,42,.22);font-size:11px}
+        .universal-inline-toolbar button{border:1px solid #cbd5e1;border-radius:7px;padding:5px 7px;background:#f8fafc;cursor:pointer}
+        .universal-inline-locked{color:#9a3412;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .universal-inline-reopen{position:fixed;right:16px;top:16px;z-index:10070;border:1px solid #334155;border-radius:999px;background:#0f172a;color:#fff;padding:10px 14px;font-weight:800;box-shadow:0 8px 24px rgba(15,23,42,.25)}
         .universal-cms-panel{position:fixed;right:12px;top:12px;bottom:12px;z-index:10050;width:min(560px,calc(100vw - 24px));overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:16px}
+        .universal-cms-panel-minimized{display:none!important}
         .universal-cms-panel input,.universal-cms-panel textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;margin-top:5px}.universal-cms-panel label{display:block;font-weight:700;margin:10px 0}.universal-cms-head,.universal-cms-actions,.universal-cms-preview-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}.universal-cms-head span{display:block;color:#64748b;font-size:12px}.universal-cms-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.universal-cms-panel button{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;cursor:pointer}.universal-cms-tabs button.active{background:#0f172a;color:white}.universal-cms-history{align-items:center}.universal-cms-preview-button{background:#2563eb!important;color:white!important;border-color:#2563eb!important;font-weight:800}.universal-cms-close{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-preview-overlay{position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-preview-shell{width:min(1280px,calc(100vw - 32px));height:min(860px,calc(100vh - 32px));background:white;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 90px rgba(0,0,0,.35)}.universal-cms-preview-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;border-bottom:1px solid #e2e8f0}.universal-cms-preview-head span{display:block;color:#64748b;font-size:12px;margin-top:2px}.universal-cms-preview-shell iframe{border:0;width:100%;flex:1;background:white}@media(max-width:700px){.universal-cms-history{flex-wrap:wrap;justify-content:flex-end}.universal-cms-preview-overlay{padding:8px}.universal-cms-preview-shell{width:calc(100vw - 16px);height:calc(100vh - 16px)}}.universal-cms-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.universal-cms-check{display:flex!important;align-items:center;gap:8px}.universal-cms-check input{width:auto;margin:0}.universal-cms-success{background:#dcfce7;color:#166534;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-error{background:#fee2e2;color:#991b1b;padding:9px;border-radius:8px;margin:8px 0}.universal-cms-media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:220px;overflow-y:auto}.universal-cms-media-grid button{padding:5px;min-width:0}.universal-cms-media-grid button.selected{border:3px solid #2563eb}.universal-cms-media-grid img{width:100%;height:70px;object-fit:cover;border-radius:5px}.universal-cms-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.universal-cms-item{display:grid;grid-template-columns:minmax(90px,.7fr) 1fr auto auto auto auto;gap:5px;margin:8px 0}.universal-cms-item-image{display:flex;flex-direction:column;gap:6px;min-width:180px}.universal-cms-item-image-preview{display:flex;align-items:center;gap:8px}.universal-cms-item-image-preview img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}.universal-cms-item-image-preview div{min-width:0}.universal-cms-item-image-preview strong,.universal-cms-item-image-preview span{display:block}.universal-cms-item-image-preview span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748b}.universal-cms-item-image-actions{display:flex;flex-wrap:wrap;gap:5px}.universal-cms-item-image-actions label{margin:0!important;display:inline-flex!important;align-items:center;cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:8px 10px;font-size:13px}.universal-cms-item-image-actions label input{display:none}.universal-cms-remove-image{color:#991b1b!important;border-color:#fecaca!important}.universal-cms-item-media-overlay{position:fixed;inset:0;z-index:10070;background:rgba(15,23,42,.78);display:grid;place-items:center;padding:16px}.universal-cms-item-media-shell{width:min(760px,calc(100vw - 32px));max-height:min(720px,calc(100vh - 32px));overflow:hidden;background:white;border-radius:12px;display:flex;flex-direction:column}.universal-cms-item-media-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e2e8f0}.universal-cms-item-media-head span{display:block;color:#64748b;font-size:12px}.universal-cms-item-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;overflow-y:auto}.universal-cms-item-media-grid button{min-width:0!important;padding:6px!important}.universal-cms-item-media-grid button.selected{border:3px solid #2563eb!important}.universal-cms-item-media-grid img{display:block;width:100%;height:120px;object-fit:cover;border-radius:5px}.universal-cms-item-media-grid span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;margin-top:6px}@media(max-width:700px){.universal-cms-item-image-actions{flex-direction:column}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.universal-cms-preview{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:12px 0}.universal-cms-preview .preview-mobile{max-width:375px}.universal-cms-preview .preview-tablet{max-width:768px}.universal-cms-preview .preview-desktop{max-width:100%}.universal-cms-preview img{max-width:100%;max-height:180px;object-fit:contain}.universal-cms-preview-tools button{margin-left:4px}.universal-cms-revisions{display:flex;flex-direction:column;gap:6px;margin:12px 0}.universal-cms-actions{position:sticky;bottom:-16px;background:white;padding:12px 0 4px}.universal-cms-actions button.publish{background:#16a34a;color:white;border-color:#16a34a}@media(max-width:700px){.universal-cms-grid{grid-template-columns:1fr}.universal-cms-media-grid{grid-template-columns:repeat(2,1fr)}.universal-cms-item{grid-template-columns:1fr 1fr}}
         .universal-cms-unavailable{position:fixed;right:16px;bottom:16px;z-index:10050;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;padding:9px 12px;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,.16)}
         .universal-cms-contract-conflicts{background:#fff7ed;color:#9a3412;border:1px solid #fdba74;border-radius:10px;padding:10px 12px;margin:10px 0}.universal-cms-contract-conflicts strong,.universal-cms-contract-conflicts span{display:block}.universal-cms-contract-conflicts p{margin:6px 0}.universal-cms-contract-conflicts span{font-size:12px}

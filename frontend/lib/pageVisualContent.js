@@ -1,6 +1,7 @@
 import { normalizePublicMediaUrl, resolveRepeatableItemImageUrl } from './repeatableItemImage.js'
 import { GENERIC_VISUAL_SECTION, PRINTING_SERVICES_ROWS, isGenericVisualSection, printingServicesRowId } from './pageEditingRegistry.js'
 import { applyVisualContract, VISUAL_CONTRACT_VERSION, visualContractRecord } from './pageVisualContract.js'
+import { captureRealtyDirectValues, isRealtyDirectIdentity } from './realtyDirectEditing.js'
 
 export const PRINTING_COVERAGE_CARDS = 'ps-local-coverage-cards'
 export const PRINTING_SERVICE_POINTS = 'ps-service-points'
@@ -190,7 +191,21 @@ export function captureNamedHeroPageValues(document, contract) {
       sortOrder,
     })),
   }, { visualNodes }).record
-  return { ...record, visualNodes }
+  const fields = {}
+  for (const node of contract.nodes || []) {
+    if (!node.field) continue
+    const visual = visualNodes.find((entry) => entry.bindingKey === node.bindingKey)
+    if (!visual) continue
+    if (node.field === 'ctaLabel') fields.ctaLabel = visual.text
+    else if (node.field === 'title') fields.title = visual.text
+    else if (node.field === 'subtitle') fields.subtitle = visual.text
+  }
+  for (const node of contract.nodes || []) {
+    if (!node.hrefField) continue
+    const visual = visualNodes.find((entry) => entry.bindingKey === node.bindingKey)
+    if (visual) fields[node.hrefField] = visual.linkHref
+  }
+  return { ...record, ...fields, visualNodes }
 }
 
 export function captureGenericPageValues(document) {
@@ -537,6 +552,10 @@ export function captureEditablePageValues(document, pathname, sourceContract = n
       const sectionKey = sourceContract.sectionKey || 'hero'
       result[sectionKey] = namedHero
     }
+    if (isRealtyDirectIdentity({ siteKey: 'realty', pageKey: 'realty-home', pathname })) {
+      const directValues = captureRealtyDirectValues(document, { siteKey: 'realty', pageKey: 'realty-home', pathname })
+      result['page-visual-1'] = directValues['page-visual-1']
+    }
   } else if (sourceContract || pathname === '/services') {
     Object.assign(result, serviceContractValues(document))
   } else if (!editableFields[pathname]) {
@@ -549,6 +568,12 @@ export function seedLegacyPageValues(record, published, draft, values) {
   if (record.visualContractVersion === VISUAL_CONTRACT_VERSION
     || values?.visualNodes) {
     const reconciled = visualContractRecord(record, values)
+    if (values?.directEditingContractKey) {
+      reconciled.record.visualContract = {
+        ...(reconciled.record.visualContract || {}),
+        directEditingContractKey: values.directEditingContractKey,
+      }
+    }
     Object.defineProperty(reconciled.record, '_visualContractConflicts', {
       value: reconciled.conflicts,
       enumerable: false,
