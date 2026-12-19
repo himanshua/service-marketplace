@@ -85,11 +85,11 @@ test('AI blog input and provider output are bounded and validated', async () => 
       return {
         ok: true,
         status: 200,
-        json: async () => ({ choices: [{ message: { content: JSON.stringify(generatedDraft) } }] }),
+        json: async () => ({ model: 'gemini-available-model', choices: [{ message: { content: JSON.stringify(generatedDraft) } }] }),
       }
     },
   })
-  assert.equal(geminiResult.model, 'gemini-2.5-flash')
+  assert.equal(geminiResult.model, 'gemini-available-model')
 
   const proxyResult = await generateAiBlogContent(input, {
     env: {
@@ -103,7 +103,7 @@ test('AI blog input and provider output are bounded and validated', async () => 
       return {
         ok: true,
         status: 200,
-        json: async () => ({ choices: [{ message: { content: JSON.stringify(generatedDraft) } }] }),
+        json: async () => ({ model: 'gemini-available-model', choices: [{ message: { content: JSON.stringify(generatedDraft) } }] }),
       }
     },
   })

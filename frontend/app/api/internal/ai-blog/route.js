@@ -12,6 +12,16 @@ function clean(value, maxLength) {
   return String(value || '').trim().slice(0, maxLength)
 }
 
+function isTextGenerationModel(model) {
+  const name = String(model?.name || '').toLowerCase()
+  return (
+    name.includes('gemini')
+    && !/(?:image|embedding|tts|aqa|retrieval|veo)/i.test(name)
+    && Array.isArray(model?.supportedActions)
+    && model.supportedActions.some((action) => String(action).toLowerCase().includes('generatecontent'))
+  )
+}
+
 export async function POST(request) {
   if (!authorized(request)) {
     const configured = String(process.env.AI_INTERNAL_PROXY_SECRET || '')
@@ -42,8 +52,7 @@ export async function POST(request) {
       .filter((message) => message.role !== 'system')
       .map((message) => message.content)
       .join('\n\n')
-    const result = await ai.models.generateContent({
-      model: clean(body.model, 100) || 'gemini-2.5-flash',
+    const request = {
       contents: userContent,
       config: {
         systemInstruction,
@@ -51,10 +60,40 @@ export async function POST(request) {
         maxOutputTokens: 5000,
         responseMimeType: 'application/json',
       },
-    })
+    }
+    const requestedModel = clean(body.model, 100) || 'gemini-2.5-flash'
+    let result
+    let resolvedModel = requestedModel
+    try {
+      result = await ai.models.generateContent({ model: requestedModel, ...request })
+    } catch (initialError) {
+      if (Number(initialError?.status || initialError?.statusCode || 0) !== 404) throw initialError
+      const pager = await ai.models.list({ config: { pageSize: 100 } })
+      const candidates = pager.page
+        .filter(isTextGenerationModel)
+        .map((model) => String(model.name || '').replace(/^models\//, ''))
+        .filter(Boolean)
+        .sort((left, right) => {
+          const score = (name) => (name.includes('flash') ? 10 : 0) + (name.includes('2.0') ? 5 : 0) - (name.includes('preview') ? 1 : 0)
+          return score(right) - score(left)
+        })
+        .slice(0, 5)
+      let lastError = initialError
+      for (const candidate of candidates) {
+        try {
+          result = await ai.models.generateContent({ model: candidate, ...request })
+          resolvedModel = candidate
+          break
+        } catch (candidateError) {
+          lastError = candidateError
+        }
+      }
+      if (!result) throw lastError
+    }
     const usage = result.usageMetadata || {}
     return NextResponse.json({
       choices: [{ message: { content: String(result.text || '') } }],
+      model: resolvedModel,
       usage: {
         prompt_tokens: Number(usage.promptTokenCount || 0),
         completion_tokens: Number(usage.candidatesTokenCount || 0),

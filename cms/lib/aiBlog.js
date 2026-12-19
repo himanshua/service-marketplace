@@ -198,7 +198,7 @@ export async function generateAiBlogContent(input, { fetchImpl = fetch, env = pr
   const output = normalizeAiBlogOutput(parseJsonContent(content), input)
   return {
     id: randomUUID(),
-    model: config.model,
+    model: clean(payload?.model, 120) || config.model,
     output,
     usage: {
       inputTokens: Number(payload?.usage?.prompt_tokens || 0),
