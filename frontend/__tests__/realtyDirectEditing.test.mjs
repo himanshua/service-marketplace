@@ -31,6 +31,7 @@ test('Realty direct editing captures actual approved homepage controls', () => {
   assert.equal(values['page-visual-1'].items.length, REALTY_DIRECT_NODES.filter((node) => node.sectionKey === 'page-visual-1').length)
   assert.equal(values['page-visual-1'].directEditingContractKey, 'realty-home-direct-v1')
   assert.equal(values['page-visual-1'].visualNodes.some((node) => node.bindingKey === 'realty-home:primary-image'), true)
+  assert.equal(values['page-visual-1'].visualNodes.every((node) => node.explicitKey === node.bindingKey), true)
 })
 
 test('direct editing updates only the selected item and keeps locked destinations', () => {

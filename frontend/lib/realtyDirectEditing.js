@@ -67,6 +67,7 @@ export function captureRealtyDirectValues(document, identity) {
     const visualNode = {
       ...item,
       bindingKey: node.bindingKey,
+      explicitKey: node.bindingKey,
       kind: node.kind,
       element,
       target: element,
