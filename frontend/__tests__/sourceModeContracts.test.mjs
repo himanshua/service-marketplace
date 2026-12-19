@@ -32,7 +32,7 @@ test('source contracts enable only explicitly approved Wave 0 and Wave 1 identit
     pageKey: 'destinations-india-varanasi',
     pathname: '/destinations/india/varanasi',
     sectionKey: 'page-visual-1',
-  }), null)
+  })?.contractKey, 'travel-destination-generic-v1')
   assert.equal(getSourceModeContract({
     siteKey: 'print',
     pageKey: 'print-store',
@@ -46,6 +46,7 @@ test('Wave 1 contracts contain the approved routes plus realtor templates', () =
     contract.enabled !== false
     && contract.sourceKind !== 'named-hero'
     && contract.contractKey !== 'services-generic-v1'
+    && !contract.pageKeyPattern
   )
   assert.equal(waveOne.length, 11)
   assert.deepEqual(
@@ -64,6 +65,13 @@ test('Wave 1 contracts contain the approved routes plus realtor templates', () =
       '/terms',
     ].sort(),
   )
+  const destinationContract = getSourceModeContract({
+    siteKey: 'travel',
+    pageKey: 'destinations-nepal-nagarkot',
+    pathname: '/destinations/nepal/nagarkot',
+    sectionKey: 'page-visual-2',
+  })
+  assert.equal(destinationContract.contractKey, 'travel-destination-generic-v1')
 })
 
 test('the approved Realty and AheadTerra named hero contracts are enabled', () => {
@@ -79,7 +87,7 @@ test('the approved Realty and AheadTerra named hero contracts are enabled', () =
     const definition = SOURCE_MODE_CONTRACTS.find((contract) =>
       contract.siteKey === siteKey && contract.pageKey === pageKey && contract.sectionKey === 'hero'
     )
-    const expectedEnabled = siteKey === 'realty' || siteKey === 'aheadterra'
+    const expectedEnabled = ['realty', 'aheadterra', 'travel'].includes(siteKey)
     assert.equal(definition.enabled, expectedEnabled)
     assert.equal(definition.sourceKind, 'named-hero')
     assert.equal(Boolean(getSourceModeContract(identity)), expectedEnabled)

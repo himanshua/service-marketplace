@@ -27,7 +27,7 @@ test('CMS source contracts are authoritative and section-scoped', () => {
     siteKey: 'travel',
     pageKey: 'destinations-india-varanasi',
     sectionKey: 'page-visual-1',
-  }), null)
+  })?.contractKey, 'travel-destination-generic-v1')
   assert.equal(resolveSourceModeContract({
     siteKey: 'print',
     pageKey: 'print-store',
@@ -85,7 +85,7 @@ test('approved Realty and AheadTerra named hero contracts are authorized and ena
     const identity = { siteKey, pageKey, sectionKey: 'hero' }
     const definition = resolveSourceModeContractDefinition(identity)
     assert.equal(definition.sourceKind, 'named-hero')
-    const expectedEnabled = siteKey === 'realty' || siteKey === 'aheadterra'
+    const expectedEnabled = ['realty', 'aheadterra', 'travel'].includes(siteKey)
     assert.equal(definition.enabled, expectedEnabled)
     assert.equal(Boolean(resolveSourceModeContract(identity)), expectedEnabled)
   }

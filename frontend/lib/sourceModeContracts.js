@@ -49,6 +49,13 @@ export const SOURCE_MODE_CONTRACTS = [
     pathname: '/realtor-templates',
     requiresReview: false,
   },
+  {
+    contractKey: 'travel-destination-generic-v1',
+    siteKey: 'travel',
+    pageKeyPattern: /^destinations-(?:india|nepal)-[a-z0-9-]+$/,
+    pathnamePattern: /^\/destinations\/(?:india|nepal)\/[a-z0-9-]+$/,
+    requiresReview: false,
+  },
   ...[
     {
       contractKey: 'aheadterra-home-hero-foundation-v1',
@@ -143,6 +150,7 @@ export const SOURCE_MODE_CONTRACTS = [
     sourceKind: 'named-hero',
     nested: contract.contractKey === 'realty-page-hero-foundation-v1',
     enabled: contract.contractKey === 'aheadterra-home-hero-foundation-v1'
+      || contract.contractKey === 'travel-home-hero-foundation-v1'
       || contract.contractKey === 'realty-home-hero-foundation-v1'
       || contract.contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
@@ -176,8 +184,8 @@ export function getSourceModeContract({ siteKey, pageKey, pathname, sectionKey }
     contract.enabled !== false
     && (contract.sectionKey ? contract.sectionKey === sectionKey : /^page-visual-\d+$/.test(sectionKey))
     && contract.siteKey === siteKey
-    && contract.pageKey === pageKey
-    && contract.pathname === pathname
+    && (contract.pageKey ? contract.pageKey === pageKey : contract.pageKeyPattern?.test(String(pageKey || '')))
+    && (contract.pathname ? contract.pathname === pathname : contract.pathnamePattern?.test(String(pathname || '/')))
   ) || null
 }
 
@@ -186,7 +194,7 @@ export function getSourceModeContractDefinition({ siteKey, pageKey, pathname, se
   return SOURCE_MODE_CONTRACTS.find((contract) =>
     (contract.sectionKey ? contract.sectionKey === sectionKey : /^page-visual-\d+$/.test(sectionKey))
     && contract.siteKey === siteKey
-    && contract.pageKey === pageKey
-    && contract.pathname === pathname
+    && (contract.pageKey ? contract.pageKey === pageKey : contract.pageKeyPattern?.test(String(pageKey || '')))
+    && (contract.pathname ? contract.pathname === pathname : contract.pathnamePattern?.test(String(pathname || '/')))
   ) || null
 }

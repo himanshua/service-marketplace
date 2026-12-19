@@ -124,6 +124,7 @@ export function getPageSectionDefinitions({ siteKey, pageKey, pathname }) {
         ['hero', 'Destination Hero'],
         ['about', 'Destination Overview'],
         ['attractions', 'Attractions'],
+        ['experiences', 'Local Experiences'],
         ['itinerary', 'Itinerary'],
         ['gallery', 'Photo Gallery'],
         ['faq', 'FAQ'],

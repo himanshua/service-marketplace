@@ -98,7 +98,7 @@ test('resolves Print route on the main host and Travel destination routes', () =
   assert.equal(resolveEditingIdentity('travel.aheadterra.com', '/destinations/india/leh').siteKey, 'travel')
   assert.equal(resolveEditingIdentity('travel.aheadterra.com', '/destinations/india/leh').pageKey, 'destinations-india-leh')
   const destinationSections = getPageSectionDefinitions(resolveEditingIdentity('travel.aheadterra.com', '/destinations/india/leh'))
-  for (const required of ['hero', 'attractions', 'gallery', 'faq', 'cta', 'seo']) assert.ok(destinationSections.some(([key]) => key === required))
+  for (const required of ['hero', 'attractions', 'experiences', 'gallery', 'faq', 'cta', 'seo']) assert.ok(destinationSections.some(([key]) => key === required))
 })
 
 test('covers destination and private-route identity boundaries', () => {

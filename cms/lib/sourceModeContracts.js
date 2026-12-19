@@ -50,6 +50,13 @@ export const SOURCE_MODE_CONTRACTS = [
     sectionPattern: /^page-visual-\d+$/,
     requiresReview: false,
   },
+  {
+    contractKey: 'travel-destination-generic-v1',
+    siteKey: 'travel',
+    pageKeyPattern: /^destinations-(?:india|nepal)-[a-z0-9-]+$/,
+    sectionPattern: /^page-visual-\d+$/,
+    requiresReview: false,
+  },
   ...[
     ['aheadterra-home-hero-foundation-v1', 'aheadterra', 'homepage', []],
     ['travel-home-hero-foundation-v1', 'travel', 'travel-home', [
@@ -84,6 +91,7 @@ export const SOURCE_MODE_CONTRACTS = [
     sourceKind: 'named-hero',
     nested: contractKey === 'realty-page-hero-foundation-v1',
     enabled: contractKey === 'aheadterra-home-hero-foundation-v1'
+      || contractKey === 'travel-home-hero-foundation-v1'
       || contractKey === 'realty-home-hero-foundation-v1'
       || contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
@@ -154,7 +162,7 @@ export function resolveSourceModeContract(identity) {
     contract.enabled !== false
     && (contract.sectionKey ? contract.sectionKey === identity?.sectionKey : contract.sectionPattern.test(String(identity?.sectionKey || '')))
     && contract.siteKey === identity?.siteKey
-    && contract.pageKey === identity?.pageKey
+    && (contract.pageKey ? contract.pageKey === identity?.pageKey : contract.pageKeyPattern?.test(String(identity?.pageKey || '')))
   ) || null
 }
 
@@ -162,6 +170,6 @@ export function resolveSourceModeContractDefinition(identity) {
   return SOURCE_MODE_CONTRACTS.find((contract) =>
     (contract.sectionKey ? contract.sectionKey === identity?.sectionKey : contract.sectionPattern.test(String(identity?.sectionKey || '')))
     && contract.siteKey === identity?.siteKey
-    && contract.pageKey === identity?.pageKey
+    && (contract.pageKey ? contract.pageKey === identity?.pageKey : contract.pageKeyPattern?.test(String(identity?.pageKey || '')))
   ) || null
 }
