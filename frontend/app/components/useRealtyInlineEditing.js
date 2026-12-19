@@ -140,17 +140,6 @@ export default function useRealtyInlineEditing({
   }, [onRecordChange, scheduleSave])
 
   useEffect(() => {
-    if (!canEdit || !editorReady) return
-    const lookup = Object.fromEntries(media.map((item) => [
-      String(item.id),
-      item.url || item.sizes?.thumbnail?.url || '',
-    ]))
-    for (const sectionKey of REALTY_DIRECT_SECTION_KEYS) {
-      if (records?.[sectionKey]) applyRealtyDirectRecord(document, records[sectionKey], lookup)
-    }
-  }, [canEdit, editorReady, identity, media, records])
-
-  useEffect(() => {
     if (!canEdit || !editorReady) return undefined
     const cleanups = []
     for (const node of getRealtyDirectNodes(identity)) {
@@ -216,15 +205,6 @@ export default function useRealtyInlineEditing({
         if (node.kind !== 'image') element.removeAttribute('contenteditable')
         element.classList.remove('aheadterra-inline-editable', 'aheadterra-inline-image')
       })
-    }
-    const lookup = Object.fromEntries(media.map((item) => [
-      String(item.id),
-      item.url || item.sizes?.thumbnail?.url || '',
-    ]))
-    for (const sectionKey of REALTY_DIRECT_SECTION_KEYS) {
-      if (recordsRef.current?.[sectionKey]) {
-        applyRealtyDirectRecord(document, recordsRef.current[sectionKey], lookup)
-      }
     }
     return () => {
       cleanups.forEach((cleanup) => cleanup())

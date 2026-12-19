@@ -16,6 +16,7 @@ import { products as printProducts } from "../print/printData"
 import PrintProductDraftEditor from "../print/PrintProductDraftEditor"
 import { getSourceModeContract } from "../../lib/sourceModeContracts"
 import useRealtyInlineEditing from "./useRealtyInlineEditing"
+import { applyRealtyDirectRecord, isRealtyDirectIdentity } from "../../lib/realtyDirectEditing"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -260,6 +261,15 @@ export default function UniversalInlineEditor() {
     }
 
     const nextState = buildEditorState(draftPayload.result.docs, currentIdentity, currentSections, editorSession?.user?.id, pageValues.current)
+    if (isRealtyDirectIdentity(currentIdentity)) {
+      const mediaLookup = Object.fromEntries(mediaPayload.docs.map((item) => [
+        String(item.id),
+        item.url || item.sizes?.thumbnail?.url || '',
+      ]))
+      for (const record of Object.values(nextState.records)) {
+        applyRealtyDirectRecord(document, record, mediaLookup)
+      }
+    }
     setWorkflow(nextState.workflow)
     setRecords(nextState.records)
     initialSnapshot.current = JSON.stringify(nextState.records)
@@ -295,6 +305,15 @@ export default function UniversalInlineEditor() {
       if (sectionKey !== resetSection && locallyDirty) {
         nextRecords[sectionKey] = records[sectionKey]
         nextBaseline[sectionKey] = previousBaseline[sectionKey]
+      }
+    }
+    if (isRealtyDirectIdentity(identity)) {
+      const mediaLookup = Object.fromEntries(media.map((item) => [
+        String(item.id),
+        item.url || item.sizes?.thumbnail?.url || '',
+      ]))
+      for (const record of Object.values(nextRecords)) {
+        applyRealtyDirectRecord(document, record, mediaLookup)
       }
     }
     setWorkflow(nextState.workflow)
