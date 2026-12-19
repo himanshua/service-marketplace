@@ -428,7 +428,7 @@ export interface WebsiteContent {
     | boolean
     | null;
   /**
-   * Optional canonical, allowlisted visual source overlay. Only admin-only validated AST and scoped CSS are accepted.
+   * Canonical visual source overlay plus inert, validated code drafts. JavaScript and React/JSX drafts are never rendered or executed publicly.
    */
   sourceOverlay?:
     | {
