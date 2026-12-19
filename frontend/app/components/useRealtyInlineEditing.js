@@ -217,6 +217,15 @@ export default function useRealtyInlineEditing({
         element.classList.remove('aheadterra-inline-editable', 'aheadterra-inline-image')
       })
     }
+    const lookup = Object.fromEntries(media.map((item) => [
+      String(item.id),
+      item.url || item.sizes?.thumbnail?.url || '',
+    ]))
+    for (const sectionKey of REALTY_DIRECT_SECTION_KEYS) {
+      if (recordsRef.current?.[sectionKey]) {
+        applyRealtyDirectRecord(document, recordsRef.current[sectionKey], lookup)
+      }
+    }
     return () => {
       cleanups.forEach((cleanup) => cleanup())
       for (const timer of timers.current.values()) clearTimeout(timer)
