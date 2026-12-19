@@ -5,6 +5,7 @@ import { applyRealtyDirectRecord, captureRealtyDirectValues, getRealtyDirectNode
 import { buildMediaAltText, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { visualContractRecord } from "../../lib/pageVisualContract"
+import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
@@ -24,7 +25,6 @@ export default function useRealtyInlineEditing({
   records,
   workflow,
   media,
-  token,
   onRecordChange,
   onDraftSaved,
   onRecordDiscarded,
@@ -68,7 +68,7 @@ export default function useRealtyInlineEditing({
       body.items = serializeRepeatableItemImages(body.items)
       const response = await fetch("/api/website-content/drafts", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getBrowserAheadTerraJwt()}` },
         body: JSON.stringify({
           action: "save",
           identity: { siteKey: identity?.siteKey, pageKey: identity?.pageKey, sectionKey },
@@ -101,7 +101,7 @@ export default function useRealtyInlineEditing({
     })
     saveChains.current.set(sectionKey, next)
     return next
-  }, [identity, onDraftSaved, session?.user?.id, token])
+  }, [identity, onDraftSaved, session?.user?.id])
 
   const scheduleSave = useCallback((sectionKey) => {
     changedSections.current.add(sectionKey)
@@ -238,7 +238,7 @@ export default function useRealtyInlineEditing({
       setSaveStatus("Saving")
       const result = await uploadPublicMedia({
         file,
-        token: token(),
+        token: getBrowserAheadTerraJwt(),
         altText: buildMediaAltText({ filename: file.name }),
         siteKey: identity?.siteKey,
       })
@@ -251,7 +251,7 @@ export default function useRealtyInlineEditing({
       setSaveStatus("Save Failed")
       setSaveError(error?.message || 'Unable to upload the replacement image.')
     }
-  }, [changeNode, identity?.siteKey, token])
+  }, [changeNode, identity?.siteKey])
 
   const discard = useCallback(async () => {
     const results = []
@@ -261,7 +261,7 @@ export default function useRealtyInlineEditing({
       if (!ownDraft) continue
       const response = await fetch("/api/website-content/drafts", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getBrowserAheadTerraJwt()}` },
         body: JSON.stringify({
           action: "discard",
           identity: { siteKey: identity?.siteKey, pageKey: identity?.pageKey, sectionKey },
@@ -277,7 +277,7 @@ export default function useRealtyInlineEditing({
     for (const sectionKey of results) onRecordDiscarded?.(sectionKey)
     setSaveStatus(results.length ? "Saved" : "Unsaved")
     setToolbar(null)
-  }, [identity, onRecordDiscarded, session?.user?.id, token])
+  }, [identity, onRecordDiscarded, session?.user?.id])
 
   return {
     active: canEdit,
