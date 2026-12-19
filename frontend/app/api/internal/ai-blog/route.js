@@ -53,4 +53,3 @@ export async function POST(request) {
     headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' },
   })
 }
-
