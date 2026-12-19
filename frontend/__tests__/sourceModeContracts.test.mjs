@@ -87,7 +87,7 @@ test('the approved Realty and AheadTerra named hero contracts are enabled', () =
     const definition = SOURCE_MODE_CONTRACTS.find((contract) =>
       contract.siteKey === siteKey && contract.pageKey === pageKey && contract.sectionKey === 'hero'
     )
-    const expectedEnabled = ['realty', 'aheadterra', 'travel'].includes(siteKey)
+    const expectedEnabled = true
     assert.equal(definition.enabled, expectedEnabled)
     assert.equal(definition.sourceKind, 'named-hero')
     assert.equal(Boolean(getSourceModeContract(identity)), expectedEnabled)

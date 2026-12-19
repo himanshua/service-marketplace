@@ -151,6 +151,9 @@ export const SOURCE_MODE_CONTRACTS = [
     nested: contract.contractKey === 'realty-page-hero-foundation-v1',
     enabled: contract.contractKey === 'aheadterra-home-hero-foundation-v1'
       || contract.contractKey === 'travel-home-hero-foundation-v1'
+      || contract.contractKey === 'astro-home-hero-foundation-v1'
+      || contract.contractKey === 'dev-home-hero-foundation-v1'
+      || contract.contractKey === 'tax-home-hero-foundation-v1'
       || contract.contractKey === 'realty-home-hero-foundation-v1'
       || contract.contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
