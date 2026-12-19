@@ -66,6 +66,27 @@ test('the first code render is retained as the contract baseline before CMS bind
   }
 })
 
+test('late-rendered source nodes join the cached direct editing baseline', () => {
+  const oldWindow = globalThis.window
+  globalThis.window = {}
+  try {
+    const identity = { siteKey: 'aheadterra', pageKey: 'homepage', pathname: '/' }
+    const first = { 'page-visual-1': { visualNodes: [{ bindingKey: 'footer', kind: 'text' }] } }
+    const hydrated = { 'page-visual-1': { visualNodes: [
+      { bindingKey: 'hero', kind: 'text' },
+      { bindingKey: 'footer', kind: 'text' },
+    ] } }
+    rememberCodePageValues({}, identity, first)
+    assert.equal(rememberCodePageValues({}, identity, hydrated), hydrated)
+    assert.equal(rememberCodePageValues({}, identity, {
+      'page-visual-1': { visualNodes: [{ bindingKey: 'cms-override', kind: 'text' }, { bindingKey: 'footer', kind: 'text' }] },
+    }), hydrated)
+  } finally {
+    if (oldWindow === undefined) delete globalThis.window
+    else globalThis.window = oldWindow
+  }
+})
+
 test('named hero capture uses stable contract keys and exact selectors', () => {
   const title = {
     tagName: 'H1',

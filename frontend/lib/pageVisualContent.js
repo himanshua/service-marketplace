@@ -461,7 +461,15 @@ export function rememberCodePageValues(document, identity, values) {
   if (!previous) {
     cached[key] = values
     codePageValueCache.set(window, cached)
-  } else if (identity.pathname === '/services' && previous?.['page-visual-1']?.visualNodes && values?.['page-visual-1']?.visualNodes) {
+  } else {
+    const previousVisualCount = Object.values(previous).reduce((count, section) => count + (section?.visualNodes?.length || 0), 0)
+    const nextVisualCount = Object.values(values || {}).reduce((count, section) => count + (section?.visualNodes?.length || 0), 0)
+    if (identity.pathname !== '/services' && nextVisualCount > previousVisualCount) {
+      cached[key] = values
+      return cached[key]
+    }
+  }
+  if (identity.pathname === '/services' && previous?.['page-visual-1']?.visualNodes && values?.['page-visual-1']?.visualNodes) {
     const previousSection = previous['page-visual-1']
     const liveSection = values['page-visual-1']
     const previousScopes = new Set(previousSection.visualNodes.map((node) => node.shapeFingerprint.match(/@([^>.]+)/)?.[1]).filter(Boolean))
