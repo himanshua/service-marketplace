@@ -134,7 +134,8 @@ export default function CodeScopeManager({ identity, session, token }) {
     setSaving(false)
   }
 
-  const validation = validateCodeDrafts(selected.drafts || emptyCodeDrafts(), `code-${scope}-${componentKey}`)
+  const validationScope = `code-${scope}-${scope === "component" ? componentKey : selectedIdentity?.sectionKey || ""}`
+  const validation = validateCodeDrafts(selected.drafts || emptyCodeDrafts(), validationScope)
   return <section className="universal-code-scope-manager" aria-label="Code scope inheritance manager">
     <div className="universal-code-scope-head">
       <strong>Centralized scope management</strong>

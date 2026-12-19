@@ -33,4 +33,5 @@ test('advanced drawer embeds scope management without creating a second editor s
   assert.match(manager, /Save Private Scope Draft/)
   assert.match(manager, /Publish Scope Configuration/)
   assert.match(manager, /Remove Override/)
+  assert.match(manager, /scope === "component" \? componentKey : selectedIdentity\?\.sectionKey/)
 })
