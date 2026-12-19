@@ -66,7 +66,7 @@ test('Wave 1 contracts contain the approved routes plus realtor templates', () =
   )
 })
 
-test('only the approved Realty named hero contract is enabled in Wave 2', () => {
+test('the approved Realty and AheadTerra named hero contracts are enabled', () => {
   for (const [siteKey, pageKey] of [
     ['aheadterra', 'homepage'],
     ['travel', 'travel-home'],
@@ -79,9 +79,10 @@ test('only the approved Realty named hero contract is enabled in Wave 2', () => 
     const definition = SOURCE_MODE_CONTRACTS.find((contract) =>
       contract.siteKey === siteKey && contract.pageKey === pageKey && contract.sectionKey === 'hero'
     )
-    assert.equal(definition.enabled, siteKey === 'realty')
+    const expectedEnabled = siteKey === 'realty' || siteKey === 'aheadterra'
+    assert.equal(definition.enabled, expectedEnabled)
     assert.equal(definition.sourceKind, 'named-hero')
-    assert.equal(Boolean(getSourceModeContract(identity)), siteKey === 'realty')
+    assert.equal(Boolean(getSourceModeContract(identity)), expectedEnabled)
   }
 })
 

@@ -142,7 +142,8 @@ export const SOURCE_MODE_CONTRACTS = [
     sectionKey: 'hero',
     sourceKind: 'named-hero',
     nested: contract.contractKey === 'realty-page-hero-foundation-v1',
-    enabled: contract.contractKey === 'realty-home-hero-foundation-v1'
+    enabled: contract.contractKey === 'aheadterra-home-hero-foundation-v1'
+      || contract.contractKey === 'realty-home-hero-foundation-v1'
       || contract.contractKey === 'realty-page-hero-foundation-v1',
     requiresReview: false,
     requiresMetadataReview: true,

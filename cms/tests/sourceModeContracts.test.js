@@ -73,7 +73,7 @@ test('services contract preserves legacy version-one overlays without a contract
   assert.equal(canonical.contractKey, 'services-generic-v1')
 })
 
-test('only the approved Realty named hero contract is authorized and enabled', () => {
+test('approved Realty and AheadTerra named hero contracts are authorized and enabled', () => {
   for (const [siteKey, pageKey] of [
     ['aheadterra', 'homepage'],
     ['travel', 'travel-home'],
@@ -85,8 +85,9 @@ test('only the approved Realty named hero contract is authorized and enabled', (
     const identity = { siteKey, pageKey, sectionKey: 'hero' }
     const definition = resolveSourceModeContractDefinition(identity)
     assert.equal(definition.sourceKind, 'named-hero')
-    assert.equal(definition.enabled, siteKey === 'realty')
-    assert.equal(Boolean(resolveSourceModeContract(identity)), siteKey === 'realty')
+    const expectedEnabled = siteKey === 'realty' || siteKey === 'aheadterra'
+    assert.equal(definition.enabled, expectedEnabled)
+    assert.equal(Boolean(resolveSourceModeContract(identity)), expectedEnabled)
   }
   assert.equal(resolveSourceModeContract({
     siteKey: 'tax',
