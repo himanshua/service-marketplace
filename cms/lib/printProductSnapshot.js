@@ -2,7 +2,7 @@ const detailSectionKeys = ['hero', 'product-catalog', 'gallery', 'pricing', 'ord
 const detailContentFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
-  'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing', 'seoKeywords', 'seo', 'canonicalUrl',
+  'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing', 'seoKeywords', 'seo', 'blocks', 'canonicalUrl',
 ]
 const repeatableItemFields = ['label', 'text', 'image', 'linkLabel', 'linkHref', 'sortOrder']
 const catalogItemFields = ['label', 'text', 'image', 'sortOrder']
@@ -122,6 +122,11 @@ export function validateCompletePrintProductSnapshot(base, candidate, slug, { al
     if (after.seo !== undefined) {
       if (!after.seo || typeof after.seo !== 'object' || Array.isArray(after.seo)) reject('SEO group must be an object.')
       checkMediaId(after.seo.openGraphImage)
+    }
+    if (after.blocks !== undefined && !Array.isArray(after.blocks)) reject('Reusable blocks must be an array.')
+    for (const block of after.blocks || []) {
+      checkMediaId(block?.image)
+      for (const item of block?.items || []) checkMediaId(item.image)
     }
     if (after.items !== undefined && !Array.isArray(after.items)) reject('Section items must be an array.')
     for (const item of after.items || []) {

@@ -429,6 +429,58 @@ export interface WebsiteContent {
     openGraphImage?: (string | null) | PublicMedia;
   };
   /**
+   * Optional reusable layout blocks. Existing page rendering is unchanged when this field is empty.
+   */
+  blocks?:
+    | (
+        | {
+            eyebrow?: string | null;
+            heading: string;
+            subtitle: string;
+            primaryLabel?: string | null;
+            primaryHref?: string | null;
+            secondaryLabel?: string | null;
+            secondaryHref?: string | null;
+            image?: (string | null) | PublicMedia;
+            layout?: ('split' | 'centered' | 'image-first') | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'heroBlock';
+          }
+        | {
+            heading: string;
+            subtitle?: string | null;
+            layout?: ('grid' | 'columns' | 'stack') | null;
+            items?:
+              | {
+                  title: string;
+                  description: string;
+                  image?: (string | null) | PublicMedia;
+                  icon?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'featuresBlock';
+          }
+        | {
+            heading: string;
+            subtitle?: string | null;
+            showName?: boolean | null;
+            showEmail?: boolean | null;
+            showPhone?: boolean | null;
+            showMessage?: boolean | null;
+            submitLabel: string;
+            enquiryType: string;
+            successMessage?: string | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'contactFormBlock';
+          }
+      )[]
+    | null;
+  /**
    * Optional canonical URL override.
    */
   canonicalUrl?: string | null;
@@ -978,6 +1030,58 @@ export interface WebsiteContentSelect<T extends boolean = true> {
         metaDescription?: T;
         keywords?: T;
         openGraphImage?: T;
+      };
+  blocks?:
+    | T
+    | {
+        heroBlock?:
+          | T
+          | {
+              eyebrow?: T;
+              heading?: T;
+              subtitle?: T;
+              primaryLabel?: T;
+              primaryHref?: T;
+              secondaryLabel?: T;
+              secondaryHref?: T;
+              image?: T;
+              layout?: T;
+              id?: T;
+              blockName?: T;
+            };
+        featuresBlock?:
+          | T
+          | {
+              heading?: T;
+              subtitle?: T;
+              layout?: T;
+              items?:
+                | T
+                | {
+                    title?: T;
+                    description?: T;
+                    image?: T;
+                    icon?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        contactFormBlock?:
+          | T
+          | {
+              heading?: T;
+              subtitle?: T;
+              showName?: T;
+              showEmail?: T;
+              showPhone?: T;
+              showMessage?: T;
+              submitLabel?: T;
+              enquiryType?: T;
+              successMessage?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
   canonicalUrl?: T;
   visualContractVersion?: T;

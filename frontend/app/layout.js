@@ -12,6 +12,7 @@ import ImageFallbackGuard from "./components/ImageFallbackGuard";
 import RouteBackgroundLayer from "./components/RouteBackgroundLayer";
 import UniversalInlineEditor from "./components/UniversalInlineEditor";
 import CmsPageBindings from "./components/CmsPageBindings";
+import CmsBlocksRenderer from "./components/CmsBlocksRenderer";
 
 const DEFAULT_ORIGIN = "https://aheadterra.com";
 const CANONICAL_ORIGIN = (() => {
@@ -195,6 +196,7 @@ export default function RootLayout({ children }) {
           <Footer />
           <UniversalInlineEditor />
           <CmsPageBindings />
+          <CmsBlocksRenderer />
         </ClientProvider>
         <ClientVisitLogger />
         <ImageFallbackGuard />

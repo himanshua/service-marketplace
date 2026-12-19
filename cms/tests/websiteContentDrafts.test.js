@@ -78,6 +78,19 @@ function changedRecord(snapshot, imageId, title = 'Draft title') {
       keywords: 'draft, native seo',
       openGraphImage: imageId,
     },
+    blocks: [{
+      id: 'hero-1',
+      blockType: 'heroBlock',
+      eyebrow: 'Draft block',
+      heading: 'Reusable draft heading',
+      subtitle: 'Reusable draft subtitle',
+      primaryLabel: 'Open services',
+      primaryHref: '/services',
+      secondaryLabel: '',
+      secondaryHref: '',
+      image: imageId,
+      layout: 'split',
+    }],
     canonicalUrl: 'https://aheadterra.com/draft',
     scheduledAt: null,
     visualContractVersion: 1,
@@ -207,6 +220,7 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       const reopenedNativeSeo = await readWebsiteContentDraftPage(payload, expert, identity.siteKey, identity.pageKey)
       assert.equal(reopenedNativeSeo.docs[0].drafts[0].snapshot.seo.metaTitle, 'Draft native SEO title')
       assert.equal(reopenedNativeSeo.docs[0].drafts[0].snapshot.seo.openGraphImage, String(imageB.id))
+      assert.equal(reopenedNativeSeo.docs[0].drafts[0].snapshot.blocks[0].blockType, 'heroBlock')
 
       const published = await payload.findByID({ collection: 'website-content', id: originalDoc.id, depth: 0 })
       assert.equal(published.status, 'published')
@@ -590,6 +604,7 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       assert.equal(versionOne.snapshot.seoKeywords[0].keyword, 'draft')
       assert.equal(versionOne.snapshot.visualContractVersion, 1)
       assert.equal(versionOne.snapshot.visualContract.nodes[0].bindingKey, 'Draft card')
+      assert.equal(versionOne.snapshot.blocks[0].heading, 'Reusable draft heading')
 
       const stateAfterFirst = await readWebsiteContentDraftPage(payload, admin, identity.siteKey, identity.pageKey)
       const publishedOne = stateAfterFirst.docs.find((doc) => doc.sectionKey === identity.sectionKey).published

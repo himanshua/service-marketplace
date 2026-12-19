@@ -7,12 +7,13 @@ import {
 import { canonicalizeSourceOverlay } from './sourceOverlay.js'
 import { resolveSourceModeContract } from './sourceModeContracts.js'
 import { isRealtyDirectEditingIdentity, REALTY_DIRECT_CONTRACT_KEY, REALTY_DIRECT_NODES } from './realtyDirectEditing.js'
+import { canonicalizePageBlocks } from './pageBlocks.js'
 
 const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
   'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing',
-  'seoKeywords', 'seo', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
+  'seoKeywords', 'seo', 'blocks', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
 ]
 const identityFields = ['siteKey', 'pageKey', 'sectionKey']
 const protectedFields = ['id', '_id', '__v', 'createdAt', 'updatedAt', 'status', 'publishedAt', 'contentVersion']
@@ -98,6 +99,7 @@ function normalizeSnapshot(value, identity) {
     contentVersion: Number(value.contentVersion || 0),
     createdAt: isoDate(value.createdAt),
     updatedAt: isoDate(value.updatedAt),
+    blocks: Array.isArray(value.blocks) ? canonicalizePageBlocks(value.blocks) : [],
   }
   for (const field of editableFields) {
     if (!Object.hasOwn(value, field)) continue
@@ -186,6 +188,7 @@ function validateSnapshot(snapshot) {
     if (seo.keywords != null && (typeof seo.keywords !== 'string' || seo.keywords.length > 500)) reject('SEO keywords must be 500 characters or fewer.')
     if (seo.openGraphImage != null && !/^[a-f0-9]{24}$/i.test(String(seo.openGraphImage))) reject('Open Graph image relationship is invalid.')
   }
+  if (snapshot.blocks != null) snapshot.blocks = canonicalizePageBlocks(snapshot.blocks)
   if (snapshot.ctaHref?.trim() && !isSafeLinkHref(snapshot.ctaHref)) reject('CTA href is not a safe link.')
   if (snapshot.ctaExternal != null && typeof snapshot.ctaExternal !== 'boolean') reject('CTA external must be a boolean.')
   if (snapshot.visible != null && typeof snapshot.visible !== 'boolean') reject('Visible must be a boolean.')
@@ -351,6 +354,10 @@ async function findPublished(payload, identity, session) {
 async function validateSnapshotMedia(payload, snapshot, session) {
   const ids = new Set()
   if (snapshot.image) ids.add(String(snapshot.image))
+  for (const block of snapshot.blocks || []) {
+    if (block.image) ids.add(String(block.image))
+    for (const item of block.items || []) if (item.image) ids.add(String(item.image))
+  }
   if (snapshot.seo?.openGraphImage) ids.add(String(snapshot.seo.openGraphImage))
   for (const item of snapshot.items || []) if (item.image) ids.add(String(item.image))
   for (const node of snapshot.sourceOverlay?.ast || []) if (node.mediaId) ids.add(String(node.mediaId))

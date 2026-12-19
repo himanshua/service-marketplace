@@ -3,6 +3,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { capturePrintProductBeforeChange, capturePrintProductBeforeDelete, recordPrintProductChange, recordPrintProductDelete, requirePrintProductDeleteTransaction, requirePrintProductTransaction } from '../lib/printProductHistoryHooks.js'
 import { printProductSlugFromRecord } from '../lib/printProductSnapshot.js'
 import { nativeSeoFields } from '../fields/nativeSeo.js'
+import { reusableBlocks } from '../fields/reusableBlocks.js'
 
 function isPrintContent(record: any): boolean {
   return record?.siteKey === 'print'
@@ -130,6 +131,7 @@ export const WebsiteContent: CollectionConfig = {
       fields: [{ name: 'keyword', type: 'text', required: true }],
     },
     nativeSeoFields() as Field,
+    reusableBlocks as Field,
     { name: 'canonicalUrl', type: 'text', admin: { description: 'Optional canonical URL override.' } },
     { name: 'visualContractVersion', type: 'number', min: 0, admin: { description: 'Optional rendered visual-contract version. Existing records default to version 0.' } },
     { name: 'visualContract', type: 'json', admin: { description: 'Optional code-to-editor reconciliation metadata for supported visual bindings.' } },

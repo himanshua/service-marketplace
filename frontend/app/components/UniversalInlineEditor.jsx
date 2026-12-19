@@ -18,6 +18,7 @@ import { getSourceModeContract } from "../../lib/sourceModeContracts"
 import useRealtyInlineEditing from "./useRealtyInlineEditing"
 import { applyRealtyDirectRecord, getRealtyDirectNode, isRealtyDirectIdentity, REALTY_DIRECT_SECTION_KEYS, updateRealtyDirectSnapshot } from "../../lib/realtyDirectEditing"
 import { emptyCodeDrafts, validateCodeDrafts } from "../../lib/codeDrafts"
+import ReusableBlocksEditor from "./ReusableBlocksEditor"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -1229,6 +1230,14 @@ export default function UniversalInlineEditor() {
                   <label>Scheduled publication<input type="datetime-local" value={activeRecord.scheduledAt ? String(activeRecord.scheduledAt).slice(0, 16) : ""} onChange={(event) => updateActive({ scheduledAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>
                 </div>
               ) : null}
+              {identity?.siteKey !== "print" ? (
+                <ReusableBlocksEditor
+                  blocks={activeRecord.blocks || []}
+                  media={media}
+                  identity={identity}
+                  onChange={(blocks) => updateActive({ blocks })}
+                />
+              ) : null}
               {identity?.siteKey === "print" && activeKey === "pricing" ? (
                 <label>Print pricing configuration (JSON)
                   <textarea rows={8} spellCheck={false} value={pricingText} onChange={(event) => {
@@ -1513,6 +1522,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-unavailable{position:fixed;right:16px;bottom:16px;z-index:10050;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;padding:9px 12px;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,.16)}
         .universal-cms-contract-conflicts{background:#fff7ed;color:#9a3412;border:1px solid #fdba74;border-radius:10px;padding:10px 12px;margin:10px 0}.universal-cms-contract-conflicts strong,.universal-cms-contract-conflicts span{display:block}.universal-cms-contract-conflicts p{margin:6px 0}.universal-cms-contract-conflicts span{font-size:12px}
         .universal-cms-visual-item{grid-template-columns:minmax(0,1fr)!important}.universal-cms-visual-item .universal-cms-item-image{min-width:0}
+        .universal-cms-reusable-blocks-editor{border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:14px 0}.universal-cms-reusable-blocks-editor summary{font-weight:800;cursor:pointer}.universal-cms-block-editor{border:1px solid #cbd5e1;border-radius:10px;margin:12px 0;padding:12px}.universal-cms-block-editor legend{font-weight:800;padding:0 6px}.universal-cms-block-editor fieldset{border:1px dashed #cbd5e1;border-radius:8px;margin:10px 0;padding:10px}
         .universal-cms-panel button{color:#0f172a}.universal-cms-inline-edit-button{background:#0f172a!important;color:#fff!important;border-color:#0f172a!important;font-weight:800}
         .universal-cms-panel{position:fixed;left:50%;right:auto;top:50%;bottom:auto;z-index:10050;transform:translate(-50%,-50%);width:90vw;max-width:1400px;height:90vh;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28)}
         .universal-cms-head{flex:none;min-height:64px;padding:12px 16px;border-bottom:1px solid #e2e8f0}.universal-cms-tabs{flex:none;padding:0 16px}.universal-cms-success,.universal-cms-error{flex:none;margin-left:16px;margin-right:16px}.universal-cms-body{flex:1;min-height:0;overflow-y:auto;padding:16px}.universal-cms-actions{flex:none;position:static;bottom:auto;z-index:2;padding:12px 16px;border-top:1px solid #e2e8f0;margin:0;background:#fff}
