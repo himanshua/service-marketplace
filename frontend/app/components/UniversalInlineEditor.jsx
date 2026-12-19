@@ -398,6 +398,7 @@ export default function UniversalInlineEditor() {
     records,
     workflow,
     media,
+    visualValues: pageValues.current,
     token,
     onRecordChange: handleInlineRecordChange,
     onDraftSaved: handleInlineDraftSaved,

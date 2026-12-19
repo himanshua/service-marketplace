@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { applyRealtyDirectRecord, captureRealtyDirectValues, getRealtyDirectNodes, sanitizeDirectText, updateRealtyDirectSnapshot, isRealtyDirectIdentity, REALTY_DIRECT_CONTRACT_KEY, REALTY_DIRECT_SECTION_KEYS } from "../../lib/realtyDirectEditing"
 import { buildMediaAltText, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
+import { updateGenericDirectSnapshot } from "../../lib/pageVisualContent"
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
@@ -22,6 +23,7 @@ export default function useRealtyInlineEditing({
   records,
   workflow,
   media,
+  visualValues,
   onRecordChange,
   onDraftSaved,
   onRecordDiscarded,
@@ -40,9 +42,18 @@ export default function useRealtyInlineEditing({
   recordsRef.current = records
   workflowRef.current = workflow
 
+  const directIdentity = isRealtyDirectIdentity(identity)
+  const genericNodes = useMemo(() => Object.entries(visualValues || {}).flatMap(([sectionKey, value]) =>
+    (value?.visualNodes || []).map((node) => ({
+        ...node,
+        sectionKey,
+        bindingKey: node.bindingKey || node.explicitKey || node.label,
+        lockedHref: node.kind === 'link' ? (node.lockedHref || node.linkHref || true) : node.lockedHref,
+      }))
+  ), [visualValues])
   const canEdit = enabled
     && session?.role === "useradmin"
-    && isRealtyDirectIdentity(identity)
+    && (directIdentity || genericNodes.length > 0)
 
   const saveSection = useCallback(async (sectionKey) => {
     const previous = saveChains.current.get(sectionKey) || Promise.resolve()
@@ -54,8 +65,8 @@ export default function useRealtyInlineEditing({
       setSaveStatus("Saving")
       setSaveError("")
       const body = clone(snapshot)
-      const directValues = captureRealtyDirectValues(document, identity)
-      if (sectionKey === 'page-visual-1' && directValues[sectionKey]?.visualNodes) {
+      const directValues = directIdentity ? captureRealtyDirectValues(document, identity) : {}
+      if (directIdentity && sectionKey === 'page-visual-1' && directValues[sectionKey]?.visualNodes) {
         body.visualContract = {
           ...(body.visualContract || {}),
           directEditingContractKey: REALTY_DIRECT_CONTRACT_KEY,
@@ -97,7 +108,7 @@ export default function useRealtyInlineEditing({
     })
     saveChains.current.set(sectionKey, next)
     return next
-  }, [identity, onDraftSaved, session?.user?.id])
+  }, [directIdentity, identity, onDraftSaved, session?.user?.id])
 
   const scheduleSave = useCallback((sectionKey) => {
     changedSections.current.add(sectionKey)
@@ -118,7 +129,7 @@ export default function useRealtyInlineEditing({
     setToolbar({
       bindingKey: node.bindingKey,
       label: labelForNode(node),
-      value: sanitizeDirectText(element.textContent),
+      value: sanitizeDirectText(node.textTarget?.textContent ?? node.target?.nodeValue ?? node.text ?? element.textContent),
       lockedHref: node.lockedHref,
       kind: node.kind,
       left: Math.max(10, Math.min(window.innerWidth - 330, rect.left + window.scrollX)),
@@ -130,18 +141,22 @@ export default function useRealtyInlineEditing({
   const changeNode = useCallback((node, value, imageId = null) => {
     const snapshot = recordsRef.current?.[node.sectionKey]
     if (!snapshot) return
-    const next = updateRealtyDirectSnapshot(snapshot, node, value, imageId)
+    const next = directIdentity
+      ? updateRealtyDirectSnapshot(snapshot, node, value, imageId)
+      : updateGenericDirectSnapshot(snapshot, node, value, imageId)
     recordsRef.current = { ...recordsRef.current, [node.sectionKey]: next }
     onRecordChange?.(node.sectionKey, next)
     scheduleSave(node.sectionKey)
-  }, [onRecordChange, scheduleSave])
+  }, [directIdentity, onRecordChange, scheduleSave])
 
   const editSelectedValue = useCallback((value) => {
     const node = selectedNodeRef.current
     if (!node || node.kind === 'image') return
-    const element = document.querySelector(node.selector)
+    const element = node.textTarget || (node.target?.nodeType === 1 ? node.target : document.querySelector(node.selector))
+      || node.element
     const nextValue = String(value || '')
-    if (element) element.textContent = nextValue
+    if (node.target?.nodeType === 3 && !node.textTarget) node.target.nodeValue = nextValue
+    else if (element) element.textContent = nextValue
     setToolbar((current) => current ? { ...current, value: nextValue } : current)
     changeNode(node, nextValue)
   }, [changeNode])
@@ -149,11 +164,12 @@ export default function useRealtyInlineEditing({
   useEffect(() => {
     if (!canEdit || !editorReady) return undefined
     const cleanups = []
-    for (const node of getRealtyDirectNodes(identity)) {
-      const element = document.querySelector(node.selector)
+    const nodes = directIdentity ? getRealtyDirectNodes(identity) : genericNodes
+    for (const node of nodes) {
+      const element = directIdentity ? document.querySelector(node.selector) : node.element || node.target?.parentElement
       if (!element) continue
       element.dataset.atInlineKey = node.bindingKey
-      if (node.kind !== 'image') {
+      if (directIdentity && node.kind !== 'image') {
         element.contentEditable = 'plaintext-only'
         element.spellcheck = true
         element.classList.add('aheadterra-inline-editable')
@@ -196,7 +212,7 @@ export default function useRealtyInlineEditing({
       const onDrop = (event) => event.preventDefault()
       element.addEventListener('focus', onFocus)
       element.addEventListener('click', onClick)
-      if (node.kind !== 'image') {
+      if (directIdentity && node.kind !== 'image') {
         element.addEventListener('input', onInput)
         element.addEventListener('keydown', onKeyDown)
         element.addEventListener('paste', onPaste)
@@ -209,7 +225,7 @@ export default function useRealtyInlineEditing({
         element.removeEventListener('keydown', onKeyDown)
         element.removeEventListener('paste', onPaste)
         element.removeEventListener('drop', onDrop)
-        if (node.kind !== 'image') element.removeAttribute('contenteditable')
+        if (directIdentity && node.kind !== 'image') element.removeAttribute('contenteditable')
         element.classList.remove('aheadterra-inline-editable', 'aheadterra-inline-image')
       })
     }
@@ -218,7 +234,7 @@ export default function useRealtyInlineEditing({
       for (const timer of timers.current.values()) clearTimeout(timer)
       timers.current.clear()
     }
-  }, [canEdit, changeNode, editorReady, identity, media, positionToolbar])
+  }, [canEdit, changeNode, directIdentity, editorReady, genericNodes, identity, media, positionToolbar])
 
   const chooseImage = useCallback(() => {
     if (selectedNodeRef.current?.kind === 'image') fileInputRef.current?.click()
@@ -241,17 +257,20 @@ export default function useRealtyInlineEditing({
       if (!result?.ok || !result.doc) throw new Error(result?.error || 'Unable to upload the replacement image.')
       const mediaItem = result.doc
       changeNode(node, '', mediaItem.id)
-      const element = document.querySelector(node.selector)
+      const element = directIdentity ? document.querySelector(node.selector) : node.element || node.target?.parentElement
       if (element && mediaItem.url) element.setAttribute('src', mediaItem.url)
     } catch (error) {
       setSaveStatus("Save Failed")
       setSaveError(error?.message || 'Unable to upload the replacement image.')
     }
-  }, [changeNode, identity?.siteKey])
+  }, [changeNode, directIdentity, identity?.siteKey])
 
   const discard = useCallback(async () => {
     const results = []
-    for (const sectionKey of REALTY_DIRECT_SECTION_KEYS) {
+    const sectionKeys = directIdentity
+      ? REALTY_DIRECT_SECTION_KEYS
+      : [...new Set(genericNodes.map((node) => node.sectionKey))]
+    for (const sectionKey of sectionKeys) {
       const section = workflowRef.current?.[sectionKey]
       const ownDraft = section?.drafts?.find((draft) => String(draft.ownerId) === String(session?.user?.id))
       if (!ownDraft) continue
@@ -273,7 +292,7 @@ export default function useRealtyInlineEditing({
     for (const sectionKey of results) onRecordDiscarded?.(sectionKey)
     setSaveStatus(results.length ? "Saved" : "Unsaved")
     setToolbar(null)
-  }, [identity, onRecordDiscarded, session?.user?.id])
+  }, [directIdentity, genericNodes, identity, onRecordDiscarded, session?.user?.id])
 
   return {
     active: canEdit,

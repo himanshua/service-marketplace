@@ -1,7 +1,7 @@
 import { normalizePublicMediaUrl, resolveRepeatableItemImageUrl } from './repeatableItemImage.js'
 import { GENERIC_VISUAL_SECTION, PRINTING_SERVICES_ROWS, isGenericVisualSection, printingServicesRowId } from './pageEditingRegistry.js'
 import { applyVisualContract, VISUAL_CONTRACT_VERSION, visualContractRecord } from './pageVisualContract.js'
-import { captureRealtyDirectValues, isRealtyDirectIdentity } from './realtyDirectEditing.js'
+import { captureRealtyDirectValues, isRealtyDirectIdentity, sanitizeDirectText } from './realtyDirectEditing.js'
 
 export const PRINTING_COVERAGE_CARDS = 'ps-local-coverage-cards'
 export const PRINTING_SERVICE_POINTS = 'ps-service-points'
@@ -215,17 +215,35 @@ export function captureGenericPageValues(document) {
   const result = {}
   for (let index = 0; index < targets.length; index += 100) {
     const sectionKey = `${GENERIC_VISUAL_SECTION}-${Math.floor(index / 100) + 1}`
+    const visualNodes = targets.slice(index, index + 100).map((node) => node.kind === 'link'
+      ? { ...node, editableHref: false, lockedHref: node.linkHref }
+      : node)
     result[sectionKey] = {
-      items: targets.slice(index, index + 100).map((entry, sortOrder) => ({
+      items: visualNodes.map((entry, sortOrder) => ({
         label: entry.label,
         text: entry.text,
         linkHref: entry.linkHref,
         image: null,
         sortOrder: index + sortOrder,
       })),
+      visualNodes,
     }
   }
   return result
+}
+
+export function updateGenericDirectSnapshot(record, node, value, imageId = null) {
+  const bindingKey = String(node.bindingKey || node.explicitKey || node.label || '')
+  if (!bindingKey) return record
+  return {
+    ...record,
+    items: (record.items || []).map((item) => item.label !== bindingKey ? item : {
+      ...item,
+      text: node.kind === 'image' ? item.text : sanitizeDirectText(value),
+      ...(node.kind === 'image' && imageId ? { image: imageId } : {}),
+      ...(node.kind === 'link' ? { linkHref: node.lockedHref || node.linkHref || item.linkHref } : {}),
+    }),
+  }
 }
 
 export function genericVisualReady(items, legacyItems) {

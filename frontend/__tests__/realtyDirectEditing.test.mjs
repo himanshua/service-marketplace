@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { seedLegacyPageValues } from '../lib/pageVisualContent.js'
+import { seedLegacyPageValues, updateGenericDirectSnapshot } from '../lib/pageVisualContent.js'
 import {
   applyRealtyDirectRecord,
   captureRealtyDirectValues,
@@ -106,6 +106,25 @@ test('direct item changes preserve visual contract baseline values for draft reo
   assert.equal(next.visualContract.nodes[0].values.text, 'Published summary')
 })
 
+test('generic direct item changes update the matched visual node and preserve its destination', () => {
+  const record = {
+    sectionKey: 'page-visual-1',
+    items: [
+      { label: 'page-visual:link:abc:0', text: 'Old label', linkHref: '/safe-destination' },
+      { label: 'page-visual:text:def:0', text: 'Other content' },
+    ],
+  }
+  const next = updateGenericDirectSnapshot(record, {
+    bindingKey: 'page-visual:link:abc:0',
+    kind: 'link',
+    linkHref: '/safe-destination',
+    lockedHref: '/safe-destination',
+  }, '<b>New label</b>')
+  assert.equal(next.items[0].text, '<b>New label</b>')
+  assert.equal(next.items[0].linkHref, '/safe-destination')
+  assert.equal(next.items[1].text, 'Other content')
+})
+
 test('hero direct edits update named-hero fields, items and locked destinations together', () => {
   const title = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-title')
   const primary = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-primary-label')
@@ -191,4 +210,6 @@ test('the existing editor keeps a route back from mobile direct editing', () => 
   const hook = fs.readFileSync(new URL('../app/components/useRealtyInlineEditing.js', import.meta.url), 'utf8')
   assert.doesNotMatch(hook, /visualContractRecord\(body, directValues/)
   assert.match(hook, /editSelectedValue/)
+  assert.match(hook, /genericNodes/)
+  assert.match(hook, /directIdentity \|\| genericNodes\.length > 0/)
 })
