@@ -65,6 +65,13 @@ export async function POST(request) {
     })
   } catch (error) {
     const status = Number(error?.status || error?.statusCode || 0)
+    console.error('[AI proxy] Gemini generation failed', {
+      apiKeyConfigured: Boolean(apiKey),
+      code: String(error?.code || ''),
+      model: clean(body.model, 100) || 'gemini-2.5-flash',
+      name: String(error?.name || ''),
+      status,
+    })
     return NextResponse.json(
       { error: 'AI provider request failed', status: status || 502 },
       { status: status === 429 ? 429 : 502 },
