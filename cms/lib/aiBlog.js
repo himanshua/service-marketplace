@@ -109,6 +109,7 @@ function providerConfig(env = process.env) {
       apiKey: proxySecret,
       apiUrl: proxyUrl,
       bypassSecret: String(env.VERCEL_AUTOMATION_BYPASS_SECRET || '').trim(),
+      isProxy: true,
       model: String(env.AI_BLOG_MODEL || 'gemini-2.5-flash').trim(),
     }
   }
@@ -123,7 +124,7 @@ function providerConfig(env = process.env) {
     || (geminiKey && !env.OPENAI_API_KEY ? 'gemini-2.5-flash' : 'gpt-4o-mini'),
   ).trim()
   if (!apiKey) throw Object.assign(new Error('AI Blog Writer is not configured.'), { code: 'ai_not_configured' })
-  return { apiKey, apiUrl, model }
+  return { apiKey, apiUrl, isProxy: false, model }
 }
 
 function normalizeSection(section) {
@@ -174,8 +175,8 @@ export async function generateAiBlogContent(input, { fetchImpl = fetch, env = pr
   const response = await fetchImpl(config.apiUrl, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${config.apiKey}`,
       'Content-Type': 'application/json',
+      ...(config.isProxy ? { 'x-aheadterra-ai-secret': config.apiKey } : { Authorization: `Bearer ${config.apiKey}` }),
       'User-Agent': 'AheadTerra-CMS/1.0',
       'X-AheadTerra-Internal': '1',
       ...(config.bypassSecret ? { 'x-vercel-protection-bypass': config.bypassSecret } : {}),

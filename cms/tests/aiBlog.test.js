@@ -100,7 +100,7 @@ test('AI blog input and provider output are bounded and validated', async () => 
     },
     fetchImpl: async (url, options) => {
       assert.equal(url, 'https://aheadterra.com/api/internal/ai-blog')
-      assert.equal(options.headers.Authorization, 'Bearer proxy-secret')
+      assert.equal(options.headers['x-aheadterra-ai-secret'], 'proxy-secret')
       assert.equal(options.headers['x-vercel-protection-bypass'], 'bypass-secret')
       return {
         ok: true,

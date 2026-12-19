@@ -5,7 +5,7 @@ export const runtime = 'nodejs'
 
 function authorized(request) {
   const secret = String(process.env.AI_INTERNAL_PROXY_SECRET || '')
-  return Boolean(secret) && request.headers.get('authorization') === `Bearer ${secret}`
+  return Boolean(secret) && request.headers.get('x-aheadterra-ai-secret') === secret
 }
 
 function clean(value, maxLength) {
