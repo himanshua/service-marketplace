@@ -1,10 +1,10 @@
 export const REALTY_DIRECT_CONTRACT_KEY = 'realty-home-direct-v1'
 
 export const REALTY_DIRECT_NODES = [
-  { bindingKey: 'realty-home:hero-title', sectionKey: 'hero', kind: 'text', selector: '[data-cms-realty-home-key="hero-title"]', field: 'title' },
-  { bindingKey: 'realty-home:hero-subtitle', sectionKey: 'hero', kind: 'text', selector: '[data-cms-realty-home-key="hero-subtitle"]', field: 'subtitle' },
-  { bindingKey: 'realty-home:hero-primary-label', sectionKey: 'hero', kind: 'link', selector: '[data-cms-realty-home-key="hero-primary-label"]', field: 'ctaLabel', lockedHref: 'https://wa.me/919336254564' },
-  { bindingKey: 'realty-home:hero-secondary-label', sectionKey: 'hero', kind: 'link', selector: '[data-cms-realty-home-key="hero-secondary-label"]', lockedHref: '/pay/checkout' },
+  { bindingKey: 'realty-home:hero-title', recordBindingKey: 'named-hero:title', sectionKey: 'hero', kind: 'text', selector: '[data-cms-realty-home-key="hero-title"]', field: 'title' },
+  { bindingKey: 'realty-home:hero-subtitle', recordBindingKey: 'named-hero:subtitle', sectionKey: 'hero', kind: 'text', selector: '[data-cms-realty-home-key="hero-subtitle"]', field: 'subtitle' },
+  { bindingKey: 'realty-home:hero-primary-label', recordBindingKey: 'named-hero:primary-link', sectionKey: 'hero', kind: 'link', selector: '[data-cms-realty-home-key="hero-primary-label"]', field: 'ctaLabel', hrefField: 'ctaHref', lockedHref: 'https://wa.me/919336254564' },
+  { bindingKey: 'realty-home:hero-secondary-label', recordBindingKey: 'named-hero:secondary-link', sectionKey: 'hero', kind: 'link', selector: '[data-cms-realty-home-key="hero-secondary-label"]', lockedHref: '/pay/checkout' },
 
   { bindingKey: 'realty-home:primary-image', sectionKey: 'page-visual-1', kind: 'image', selector: '[data-cms-realty-home-key="primary-image"]' },
   { bindingKey: 'realty-home:image-badge', sectionKey: 'page-visual-1', kind: 'text', selector: '[data-cms-realty-home-key="image-badge"]' },
@@ -100,7 +100,7 @@ export function applyRealtyDirectRecord(document, record, mediaLookup = {}) {
   let applied = 0
   for (const node of REALTY_DIRECT_NODES.filter((entry) => entry.sectionKey === record.sectionKey)) {
     const element = document.querySelector?.(node.selector)
-    const item = (record.items || []).find((entry) => entry.label === node.bindingKey)
+    const item = (record.items || []).find((entry) => entry.label === (node.recordBindingKey || node.bindingKey))
     const fieldValue = node.field ? record[node.field] : undefined
     if (!element || (!item && fieldValue == null)) continue
     if (node.kind === 'image') {
@@ -112,7 +112,7 @@ export function applyRealtyDirectRecord(document, record, mediaLookup = {}) {
       if (source) element.setAttribute('src', source)
       if (item.text) element.setAttribute('alt', item.text)
     } else if (element !== document.activeElement && (item?.text != null || fieldValue != null)) {
-      element.textContent = String(fieldValue ?? item.text ?? '')
+      element.textContent = String(fieldValue !== '' && fieldValue != null ? fieldValue : item?.text ?? '')
     }
     if (node.kind === 'link' && node.lockedHref && node.lockedHref !== true) {
       element.setAttribute('href', node.lockedHref)
@@ -124,16 +124,19 @@ export function applyRealtyDirectRecord(document, record, mediaLookup = {}) {
 
 export function updateRealtyDirectSnapshot(record, node, value, imageId = null) {
   if (!record || !node) return record
+  const text = sanitizeDirectText(value)
   const next = {
     ...record,
-    items: (record.items || []).map((item) => item.label === node.bindingKey
+    items: (record.items || []).map((item) => item.label === (node.recordBindingKey || node.bindingKey)
       ? {
           ...item,
-          text: node.kind === 'image' ? item.text : sanitizeDirectText(value),
+          text: node.kind === 'image' ? item.text : text,
+          ...(node.kind === 'link' && node.lockedHref && node.lockedHref !== true ? { linkHref: node.lockedHref } : {}),
           ...(node.kind === 'image' && imageId ? { image: imageId } : {}),
         }
       : item),
   }
-  if (node.sectionKey === 'hero' && node.field) next[node.field] = sanitizeDirectText(value)
+  if (node.sectionKey === 'hero' && node.field) next[node.field] = text
+  if (node.sectionKey === 'hero' && node.hrefField) next[node.hrefField] = node.lockedHref
   return next
 }

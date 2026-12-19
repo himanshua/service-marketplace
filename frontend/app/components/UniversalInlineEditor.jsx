@@ -349,7 +349,7 @@ export default function UniversalInlineEditor() {
     setRecords((current) => {
       const contract = getSourceModeContract({ ...identity, sectionKey })
       let nextSnapshot = snapshot
-      if (contract) {
+      if (contract && current[sectionKey]?.sourceOverlay) {
         const source = sourceOverlayFromVisualRecord(snapshot, pageValues.current[sectionKey], contract)
         const previousCss = new Map((current[sectionKey]?.sourceOverlay?.ast || []).map((node) => [node.bindingKey, node.css || {}]))
         source.ast = source.ast.map((node) => ({ ...node, css: previousCss.get(node.bindingKey) || node.css }))
@@ -504,6 +504,7 @@ export default function UniversalInlineEditor() {
     }
     if (isGenericVisualSection(activeKey)
       && !sourceContract
+      && !activeRecord.visualContract?.directEditingContractKey
       && (!genericVisualReady(activeRecord.items, pageValues.current[activeKey]?.items)
         || activeRecord.items.some((item) => item.label.includes(':link:') && item.linkHref?.trim() && !safePrintingLinkHref(item.linkHref)))) {
       setError("The rendered page structure changed or a link is invalid. Reopen the editor before saving.")

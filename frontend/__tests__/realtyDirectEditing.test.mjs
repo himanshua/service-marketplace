@@ -48,6 +48,44 @@ test('direct editing updates only the selected item and keeps locked destination
   assert.equal(sanitizeDirectText('  Hello\u0000\nWorld  '), 'Hello World')
 })
 
+test('hero direct edits update named-hero fields, items and locked destinations together', () => {
+  const title = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-title')
+  const primary = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-primary-label')
+  const record = {
+    sectionKey: 'hero',
+    title: '',
+    ctaLabel: '',
+    ctaHref: '',
+    items: [
+      { label: 'named-hero:title', text: 'Published title', sortOrder: 0 },
+      { label: 'named-hero:primary-link', text: 'Start Now', linkHref: 'https://wa.me/919336254564', sortOrder: 1 },
+    ],
+  }
+  const withTitle = updateRealtyDirectSnapshot(record, title, 'Draft title')
+  const next = updateRealtyDirectSnapshot(withTitle, primary, 'Contact sales')
+  assert.equal(next.title, 'Draft title')
+  assert.equal(next.ctaLabel, 'Contact sales')
+  assert.equal(next.ctaHref, 'https://wa.me/919336254564')
+  assert.equal(next.items.find((item) => item.label === title.recordBindingKey).text, 'Draft title')
+  assert.equal(next.items.find((item) => item.label === primary.recordBindingKey).text, 'Contact sales')
+  assert.equal(next.items.find((item) => item.label === primary.recordBindingKey).linkHref, 'https://wa.me/919336254564')
+})
+
+test('hero direct application falls back to saved named-hero items when legacy fields are empty', () => {
+  const title = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:hero-title')
+  const element = { textContent: 'Legacy DOM title' }
+  const document = {
+    activeElement: null,
+    querySelector: (selector) => selector === title.selector ? element : null,
+  }
+  applyRealtyDirectRecord(document, {
+    sectionKey: 'hero',
+    title: '',
+    items: [{ label: 'named-hero:title', text: 'Saved item title' }],
+  })
+  assert.equal(element.textContent, 'Saved item title')
+})
+
 test('direct application keeps payment destinations and supports PublicMedia image relationships', () => {
   const checkout = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:checkout-label')
   const image = REALTY_DIRECT_NODES.find((node) => node.bindingKey === 'realty-home:primary-image')
@@ -89,4 +127,5 @@ test('the existing editor keeps a route back from mobile direct editing', () => 
   assert.match(source, /Reopen Visual Editor/)
   assert.match(source, /useRealtyInlineEditing/)
   assert.match(source, /universal-cms-panel-minimized/)
+  assert.match(source, /directEditingContractKey/)
 })
