@@ -90,6 +90,24 @@ test('AI blog input and provider output are bounded and validated', async () => 
     },
   })
   assert.equal(geminiResult.model, 'gemini-2.5-flash')
+
+  const proxyResult = await generateAiBlogContent(input, {
+    env: {
+      AI_INTERNAL_PROXY_URL: 'https://aheadterra.com/api/internal/ai-blog',
+      AI_INTERNAL_PROXY_SECRET: 'proxy-secret',
+      AI_BLOG_MODEL: 'gemini-2.5-flash',
+    },
+    fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://aheadterra.com/api/internal/ai-blog')
+      assert.equal(options.headers.Authorization, 'Bearer proxy-secret')
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: JSON.stringify(generatedDraft) } }] }),
+      }
+    },
+  })
+  assert.equal(proxyResult.output.draft.title, generatedDraft.draft.title)
 })
 
 test('AI draft conversion produces editable Lexical content and never publishes', () => {

@@ -102,6 +102,15 @@ function parseJsonContent(value) {
 }
 
 function providerConfig(env = process.env) {
+  const proxyUrl = String(env.AI_INTERNAL_PROXY_URL || '').trim()
+  const proxySecret = String(env.AI_INTERNAL_PROXY_SECRET || '').trim()
+  if (proxyUrl && proxySecret) {
+    return {
+      apiKey: proxySecret,
+      apiUrl: proxyUrl,
+      model: String(env.AI_BLOG_MODEL || 'gemini-2.5-flash').trim(),
+    }
+  }
   const geminiKey = String(env.GEMINI_API_KEY || '').trim()
   const apiKey = String(env.AI_BLOG_API_KEY || env.OPENAI_API_KEY || geminiKey).trim()
   const apiUrl = String(
