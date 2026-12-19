@@ -50,6 +50,7 @@ const CANONICAL_ROUTE_URLS = {
 
 const STATIC_ROUTES = [
   "/",
+  "/blog",
   "/diwali-backlit-acrylic",
   "/cctv-camera-installation",
   "/acrylic-led-acp",
