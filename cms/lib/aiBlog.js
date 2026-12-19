@@ -108,7 +108,7 @@ function providerConfig(env = process.env) {
     return {
       apiKey: proxySecret,
       apiUrl: proxyUrl,
-      bypassSecret: String(env.VERCEL_AUTOMATION_BYPASS_SECRET || '').trim(),
+      bypassSecret: String(env.AI_VERCEL_AUTOMATION_BYPASS_SECRET || '').trim(),
       isProxy: true,
       model: String(env.AI_BLOG_MODEL || 'gemini-2.5-flash').trim(),
     }

@@ -135,8 +135,8 @@ export async function handleAiBlogRequest(request, {
       let providerHost = ''
       try { providerHost = process.env.AI_INTERNAL_PROXY_URL ? new URL(process.env.AI_INTERNAL_PROXY_URL).host : '' } catch {}
       console.error('[AI Blog] provider request failed', {
-        bypassConfigured: Boolean(process.env.VERCEL_AUTOMATION_BYPASS_SECRET),
-        bypassLength: String(process.env.VERCEL_AUTOMATION_BYPASS_SECRET || '').length,
+        bypassConfigured: Boolean(process.env.AI_VERCEL_AUTOMATION_BYPASS_SECRET),
+        bypassLength: String(process.env.AI_VERCEL_AUTOMATION_BYPASS_SECRET || '').length,
         code: error.code,
         providerHost,
         status: error.status || status,
