@@ -1205,10 +1205,24 @@ export default function UniversalInlineEditor() {
 
               {activeKey === "seo" ? (
                 <div className="universal-cms-seo">
-                  <label>SEO title<input value={activeRecord.seoTitle || ""} onChange={(event) => updateActive({ seoTitle: event.target.value })} /></label>
-                  <label>SEO description<textarea rows={3} value={activeRecord.seoDescription || ""} onChange={(event) => updateActive({ seoDescription: event.target.value })} /></label>
+                  <label>Meta Title<input maxLength={100} value={activeRecord.seo?.metaTitle || ""} placeholder="Uses existing page title when empty" onChange={(event) => updateActive({ seo: { ...(activeRecord.seo || {}), metaTitle: event.target.value } })} /></label>
+                  <label>Meta Description<textarea rows={3} maxLength={320} value={activeRecord.seo?.metaDescription || ""} placeholder="Uses existing page description when empty" onChange={(event) => updateActive({ seo: { ...(activeRecord.seo || {}), metaDescription: event.target.value } })} /></label>
+                  <label>Keywords<textarea rows={2} maxLength={500} value={activeRecord.seo?.keywords || ""} placeholder="Comma-separated; uses existing keywords when empty" onChange={(event) => updateActive({ seo: { ...(activeRecord.seo || {}), keywords: event.target.value } })} /></label>
+                  <div className="universal-cms-seo-media">
+                    <strong>Open Graph image</strong>
+                    <div className="universal-cms-media-grid">
+                      {media.map((item) => {
+                        const url = normalizePublicMediaUrl(item.url) || normalizePublicMediaUrl(item.sizes?.thumbnail?.url) || ""
+                        if (!url) return null
+                        return <button type="button" key={item.id} className={String(activeRecord.seo?.openGraphImage) === String(item.id) ? "selected" : ""} onClick={() => updateActive({ seo: { ...(activeRecord.seo || {}), openGraphImage: item.id } })}>
+                          <img data-cms-image="1" src={url} alt={item.altText || item.filename || "Open Graph image"} />
+                          <span>{item.filename || "Untitled media"}</span>
+                        </button>
+                      })}
+                    </div>
+                    {activeRecord.seo?.openGraphImage ? <button type="button" onClick={() => updateActive({ seo: { ...(activeRecord.seo || {}), openGraphImage: null } })}>Use existing Open Graph image</button> : null}
+                  </div>
                   <label>Canonical URL<input value={activeRecord.canonicalUrl || ""} onChange={(event) => updateActive({ canonicalUrl: event.target.value })} /></label>
-                  <label>SEO keywords (one per line)<textarea rows={3} value={(activeRecord.seoKeywords || []).map((entry) => typeof entry === "string" ? entry : entry.keyword || "").join("\n")} onChange={(event) => updateActive({ seoKeywords: event.target.value.split(/\r?\n/).map((keyword) => keyword.trim()).filter(Boolean).map((keyword) => ({ keyword })) })} /></label>
                   <label>Scheduled publication<input type="datetime-local" value={activeRecord.scheduledAt ? String(activeRecord.scheduledAt).slice(0, 16) : ""} onChange={(event) => updateActive({ scheduledAt: event.target.value ? new Date(event.target.value).toISOString() : null })} /></label>
                 </div>
               ) : null}

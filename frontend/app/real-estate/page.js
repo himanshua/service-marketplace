@@ -1,6 +1,8 @@
 const SITE_URL = "https://realty.aheadterra.com";
 import UniversalShareBar from "../components/UniversalShareBar";
 import { shareItems } from "../share/data";
+import { headers } from "next/headers";
+import { resolvePageMetadata } from "../../lib/cmsSeo";
 const PAYPAL_URL =
   process.env.NEXT_PUBLIC_PAYPAL_URL ||
   "https://www.paypal.com/paypalme/aheadterra";
@@ -14,7 +16,7 @@ const realEstateShareItems = REAL_ESTATE_SHARE_KEYS.reduce((acc, key) => {
 
 const shareChoices = Object.keys(realEstateShareItems);
 
-export const metadata = {
+const REAL_ESTATE_METADATA = {
   metadataBase: new URL(SITE_URL),
   title: "Real Estate Website Demo | Terra Enterprises",
   description:
@@ -80,6 +82,18 @@ export const metadata = {
     },
   },
 };
+
+export async function generateMetadata() {
+  const requestHeaders = await headers();
+  const pageKey = requestHeaders.get("x-aheadterra-original-path") === "/"
+    ? "realty-home"
+    : "real-estate";
+  return resolvePageMetadata({
+    siteKey: "realty",
+    pageKey,
+    fallback: REAL_ESTATE_METADATA,
+  });
+}
 
 export default function RealEstatePage() {
   return (

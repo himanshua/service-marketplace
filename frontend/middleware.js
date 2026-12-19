@@ -279,7 +279,9 @@ export function middleware(request) {
 
   if (subdomain && SUBDOMAIN_ROOT_MAP[subdomain] && pathname === "/") {
     const rewriteUrl = new URL(SUBDOMAIN_ROOT_MAP[subdomain], request.url);
-    return NextResponse.rewrite(rewriteUrl);
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-aheadterra-original-path", "/");
+    return NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } });
   }
 
   if (isMainDomainHost(host)) {

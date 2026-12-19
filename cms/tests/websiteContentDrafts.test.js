@@ -72,6 +72,12 @@ function changedRecord(snapshot, imageId, title = 'Draft title') {
     seoTitle: 'Draft SEO title',
     seoDescription: 'Draft SEO description',
     seoKeywords: [{ keyword: 'draft' }],
+    seo: {
+      metaTitle: 'Draft native SEO title',
+      metaDescription: 'Draft native SEO description',
+      keywords: 'draft, native seo',
+      openGraphImage: imageId,
+    },
     canonicalUrl: 'https://aheadterra.com/draft',
     scheduledAt: null,
     visualContractVersion: 1,
@@ -198,10 +204,14 @@ test('WebsiteContent safe drafts, complete publication history, rollback, access
       })
       assert.equal(updated.status, 200)
       assert.equal((await updated.json()).result.revision, 2)
+      const reopenedNativeSeo = await readWebsiteContentDraftPage(payload, expert, identity.siteKey, identity.pageKey)
+      assert.equal(reopenedNativeSeo.docs[0].drafts[0].snapshot.seo.metaTitle, 'Draft native SEO title')
+      assert.equal(reopenedNativeSeo.docs[0].drafts[0].snapshot.seo.openGraphImage, String(imageB.id))
 
       const published = await payload.findByID({ collection: 'website-content', id: originalDoc.id, depth: 0 })
       assert.equal(published.status, 'published')
       assert.equal(published.title, 'Published title')
+      assert.equal(published.seo?.metaTitle, undefined)
       assert.equal(String(published.image), String(imageA.id))
 
       const discard = await api('POST', 'expert-token', {

@@ -408,6 +408,27 @@ export interface WebsiteContent {
       }[]
     | null;
   /**
+   * Optional native page SEO. Empty fields fall back to the existing page metadata.
+   */
+  seo?: {
+    /**
+     * Overrides the existing page title only when populated.
+     */
+    metaTitle?: string | null;
+    /**
+     * Overrides the existing page description only when populated.
+     */
+    metaDescription?: string | null;
+    /**
+     * Comma-separated keywords. Empty uses the existing page keywords.
+     */
+    keywords?: string | null;
+    /**
+     * Approved PublicMedia image. Empty uses the existing Open Graph and Twitter image.
+     */
+    openGraphImage?: (string | null) | PublicMedia;
+  };
+  /**
    * Optional canonical URL override.
    */
   canonicalUrl?: string | null;
@@ -949,6 +970,14 @@ export interface WebsiteContentSelect<T extends boolean = true> {
     | {
         keyword?: T;
         id?: T;
+      };
+  seo?:
+    | T
+    | {
+        metaTitle?: T;
+        metaDescription?: T;
+        keywords?: T;
+        openGraphImage?: T;
       };
   canonicalUrl?: T;
   visualContractVersion?: T;

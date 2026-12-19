@@ -12,7 +12,7 @@ const editableFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
   'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing',
-  'seoKeywords', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
+  'seoKeywords', 'seo', 'canonicalUrl', 'scheduledAt', 'visualContractVersion', 'visualContract', 'sourceOverlay',
 ]
 const identityFields = ['siteKey', 'pageKey', 'sectionKey']
 const protectedFields = ['id', '_id', '__v', 'createdAt', 'updatedAt', 'status', 'publishedAt', 'contentVersion']
@@ -103,6 +103,14 @@ function normalizeSnapshot(value, identity) {
     if (!Object.hasOwn(value, field)) continue
     if (field === 'image') snapshot.image = relationId(value.image)
     else if (field === 'items') snapshot.items = Array.isArray(value.items) ? value.items.map(normalizedItem) : value.items
+    else if (field === 'seo') {
+      snapshot.seo = {
+        metaTitle: clone(value.seo?.metaTitle ?? ''),
+        metaDescription: clone(value.seo?.metaDescription ?? ''),
+        keywords: clone(value.seo?.keywords ?? ''),
+        openGraphImage: relationId(value.seo?.openGraphImage),
+      }
+    }
     else if (field === 'seoKeywords' && Array.isArray(value.seoKeywords)) {
       snapshot.seoKeywords = value.seoKeywords.map((entry) => typeof entry === 'string'
         ? { keyword: entry }
@@ -169,6 +177,14 @@ function validateSnapshot(snapshot) {
   if (snapshot.subtitle != null && (typeof snapshot.subtitle !== 'string' || snapshot.subtitle.length > 10000)) reject('Subtitle must be 10,000 characters or fewer.')
   for (const field of ['ctaLabel', 'ctaHref', 'imageAltOverride', 'fallbackImageSrc', 'seoTitle', 'seoDescription', 'canonicalUrl']) {
     if (snapshot[field] != null && typeof snapshot[field] !== 'string') reject(`${field} must be text.`)
+  }
+  if (snapshot.seo != null) {
+    if (typeof snapshot.seo !== 'object' || Array.isArray(snapshot.seo)) reject('SEO group must be an object.')
+    const seo = snapshot.seo
+    if (seo.metaTitle != null && (typeof seo.metaTitle !== 'string' || seo.metaTitle.length > 100)) reject('Meta title must be 100 characters or fewer.')
+    if (seo.metaDescription != null && (typeof seo.metaDescription !== 'string' || seo.metaDescription.length > 320)) reject('Meta description must be 320 characters or fewer.')
+    if (seo.keywords != null && (typeof seo.keywords !== 'string' || seo.keywords.length > 500)) reject('SEO keywords must be 500 characters or fewer.')
+    if (seo.openGraphImage != null && !/^[a-f0-9]{24}$/i.test(String(seo.openGraphImage))) reject('Open Graph image relationship is invalid.')
   }
   if (snapshot.ctaHref?.trim() && !isSafeLinkHref(snapshot.ctaHref)) reject('CTA href is not a safe link.')
   if (snapshot.ctaExternal != null && typeof snapshot.ctaExternal !== 'boolean') reject('CTA external must be a boolean.')
@@ -335,6 +351,7 @@ async function findPublished(payload, identity, session) {
 async function validateSnapshotMedia(payload, snapshot, session) {
   const ids = new Set()
   if (snapshot.image) ids.add(String(snapshot.image))
+  if (snapshot.seo?.openGraphImage) ids.add(String(snapshot.seo.openGraphImage))
   for (const item of snapshot.items || []) if (item.image) ids.add(String(item.image))
   for (const node of snapshot.sourceOverlay?.ast || []) if (node.mediaId) ids.add(String(node.mediaId))
   if (!ids.size) return

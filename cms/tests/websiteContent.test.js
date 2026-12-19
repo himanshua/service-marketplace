@@ -19,7 +19,7 @@ test('WebsiteContent collection is registered and publicly readable', () => {
   assert.match(configText, /collections:\s*\[.*WebsiteContent.*\]/)
 })
 
-test('WebsiteContent exposes stable keys, public-media relationship and Lexical editor', () => {
+test('WebsiteContent exposes stable keys, native SEO, public-media relationship and Lexical editor', () => {
   const names = Object.fromEntries(WebsiteContent.fields.map((field) => [field.name, field]))
   for (const name of ['siteKey', 'pageKey', 'sectionKey', 'status', 'publishedAt', 'title', 'subtitle', 'richContent', 'image', 'visible', 'sortOrder', 'items']) {
     assert.ok(names[name], `missing ${name}`)
@@ -27,6 +27,12 @@ test('WebsiteContent exposes stable keys, public-media relationship and Lexical 
 
   assert.equal(names.image.relationTo, 'public-media')
   assert.equal(names.image.hasMany, false)
+  assert.equal(names.seo.type, 'group')
+  const seoNames = Object.fromEntries(names.seo.fields.map((field) => [field.name, field]))
+  assert.deepEqual(Object.keys(seoNames), ['metaTitle', 'metaDescription', 'keywords', 'openGraphImage'])
+  assert.equal(seoNames.metaTitle.maxLength, 100)
+  assert.equal(seoNames.metaDescription.maxLength, 320)
+  assert.equal(seoNames.openGraphImage.relationTo, 'public-media')
   assert.ok(names.items.fields.find((field) => field.name === 'image'))
   assert.ok(names.items.fields.find((field) => field.name === 'linkLabel'))
   assert.ok(names.items.fields.find((field) => field.name === 'linkHref'))

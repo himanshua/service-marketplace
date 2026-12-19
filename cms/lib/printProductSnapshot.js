@@ -2,7 +2,7 @@ const detailSectionKeys = ['hero', 'product-catalog', 'gallery', 'pricing', 'ord
 const detailContentFields = [
   'title', 'subtitle', 'richContent', 'ctaLabel', 'ctaHref', 'ctaExternal', 'image',
   'imageAltOverride', 'fallbackImageSrc', 'objectFit', 'width', 'height', 'loading',
-  'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing', 'seoKeywords', 'canonicalUrl',
+  'visible', 'sortOrder', 'items', 'seoTitle', 'seoDescription', 'printPricing', 'seoKeywords', 'seo', 'canonicalUrl',
 ]
 const repeatableItemFields = ['label', 'text', 'image', 'linkLabel', 'linkHref', 'sortOrder']
 const catalogItemFields = ['label', 'text', 'image', 'sortOrder']
@@ -119,6 +119,10 @@ export function validateCompletePrintProductSnapshot(base, candidate, slug, { al
       if (!permitted.has(field) && !printProductSnapshotEqual(before?.[field], after[field])) reject(`Unsupported detail field: ${field}.`)
     }
     checkMediaId(after.image)
+    if (after.seo !== undefined) {
+      if (!after.seo || typeof after.seo !== 'object' || Array.isArray(after.seo)) reject('SEO group must be an object.')
+      checkMediaId(after.seo.openGraphImage)
+    }
     if (after.items !== undefined && !Array.isArray(after.items)) reject('Section items must be an array.')
     for (const item of after.items || []) {
       if (!item || typeof item !== 'object' || Array.isArray(item)) reject('Invalid repeatable section item.')
