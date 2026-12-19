@@ -344,6 +344,8 @@ test('AI Blog admin control and routes remain integrated without a duplicate edi
   assert.match(writer, /Save this as private draft/)
   assert.match(writer, /existing Lexical editor/)
   assert.doesNotMatch(writer, /status:\s*['"]published/)
+  const handler = fs.readFileSync(new URL('../lib/aiBlogHttp.js', import.meta.url), 'utf8')
+  assert.match(handler, /bypassConfigured/)
   assert.match(importMap, /AiBlogWriter\.tsx#default/)
   const automationRoute = fs.readFileSync(new URL('../app/api/internal/run-ai-blog-automations/route.js', import.meta.url), 'utf8')
   assert.match(automationRoute, /CRON_SECRET/)
