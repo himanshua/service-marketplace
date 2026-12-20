@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { cmsPostEditorUrl, normalizeAdminPost, postAdminFilters } from '../lib/blogAdmin.js'
+import { cmsPostEditorUrl, normalizeAdminPost, postAdminFacetFilters, postAdminFilters } from '../lib/blogAdmin.js'
 
 test('Blog admin helpers target the native Payload Posts editor and normalize safe dashboard fields', () => {
   assert.equal(cmsPostEditorUrl(), 'https://cms.aheadterra.com/admin/collections/posts/create')
@@ -39,6 +39,10 @@ test('Blog admin filters are bounded and schedule-aware', () => {
   assert.ok(params.get('where[scheduledAt][greater_than]'))
   assert.equal(params.get('where[language][equals]'), 'hi')
   assert.equal(params.get('where[author.displayName][equals]'), 'AheadTerra')
+  const facets = postAdminFacetFilters()
+  assert.equal(facets.get('limit'), '100')
+  assert.equal(facets.get('pagination'), 'false')
+  assert.equal(facets.get('where[status][equals]'), null)
 })
 
 test('Blog dashboard delegates editing to Payload and protects destructive actions', () => {
@@ -47,7 +51,7 @@ test('Blog dashboard delegates editing to Payload and protects destructive actio
   const blogEntry = fs.readFileSync(new URL('../app/components/BlogAdminEntry.jsx', import.meta.url), 'utf8')
   const nav = fs.readFileSync(new URL('../app/components/NavBar.js', import.meta.url), 'utf8')
   const login = fs.readFileSync(new URL('../app/login/LoginClient.jsx', import.meta.url), 'utf8')
-  assert.match(dashboard, /Create Post in Payload/)
+  assert.match(dashboard, />Create Post</)
   assert.match(dashboard, /Edit \/ Preview in Payload/)
   assert.match(dashboard, /Type DELETE to confirm/)
   assert.match(dashboard, /reviewedBy|Publish|Unpublish/s)
@@ -56,4 +60,6 @@ test('Blog dashboard delegates editing to Payload and protects destructive actio
   assert.match(blogEntry, /role === 'useradmin'/)
   assert.match(nav, /Manage Blog/)
   assert.match(login, /requested === "\/admin\/blog"/)
+  assert.match(route, /postAdminFacetFilters/)
+  assert.match(dashboard, /load\(1, INITIAL_FILTERS\)/)
 })

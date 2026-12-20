@@ -41,7 +41,7 @@ export default function BlogAdminClient() {
 
   const token = () => getBrowserAheadTerraJwt()
 
-  const load = async () => {
+  const load = async (nextPage = page, nextFilters = filters) => {
     setLoading(true)
     setError('')
     try {
@@ -56,8 +56,8 @@ export default function BlogAdminClient() {
         return
       }
       setAuthorized(true)
-      const params = new URLSearchParams({ page: String(page) })
-      for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value)
+      const params = new URLSearchParams({ page: String(nextPage) })
+      for (const [key, value] of Object.entries(nextFilters)) if (value) params.set(key, value)
       const response = await fetch(`/api/admin/blog?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token()}` },
         cache: 'no-store',
@@ -79,6 +79,18 @@ export default function BlogAdminClient() {
   useEffect(() => { load() }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const filteredSummary = useMemo(() => posts.length, [posts])
+  const hasFilters = useMemo(() => Object.values(filters).some(Boolean), [filters])
+
+  const applyFilters = async () => {
+    if (page === 1) await load(1, filters)
+    else setPage(1)
+  }
+
+  const clearFilters = async () => {
+    setFilters(INITIAL_FILTERS)
+    if (page === 1) await load(1, INITIAL_FILTERS)
+    else setPage(1)
+  }
 
   const openPayload = async (id = '') => {
     setError('')
@@ -139,7 +151,7 @@ export default function BlogAdminClient() {
         <nav>
           <Link href="/blog">View public Blog</Link>
           <Link href="/admin">Admin dashboard</Link>
-          <button type="button" onClick={() => openPayload()}>Create Post in Payload</button>
+          <button type="button" onClick={() => openPayload()}>Create Post</button>
         </nav>
       </header>
 
@@ -161,8 +173,8 @@ export default function BlogAdminClient() {
         <label>Category<select value={filters.category} onChange={(event) => setFilters({ ...filters, category: event.target.value })}><option value="">All categories</option>{categories.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
         <label>Author<select value={filters.author} onChange={(event) => setFilters({ ...filters, author: event.target.value })}><option value="">All authors</option>{authors.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
         <label>Language<select value={filters.language} onChange={(event) => setFilters({ ...filters, language: event.target.value })}><option value="">All languages</option><option value="en">English</option><option value="hi">Hindi</option></select></label>
-        <button type="button" onClick={() => { setPage(1); load() }}>Apply filters</button>
-        <button type="button" onClick={() => { setFilters(INITIAL_FILTERS); setPage(1); setTimeout(load, 0) }}>Clear</button>
+        <button type="button" onClick={applyFilters}>Apply filters</button>
+        <button type="button" onClick={clearFilters}>Clear</button>
       </section>
 
       <div className="blog-admin-table-wrap">
@@ -194,7 +206,7 @@ export default function BlogAdminClient() {
             ))}
           </tbody>
         </table>
-        {!posts.length ? <p className="blog-admin-empty">No posts match these filters.</p> : null}
+        {!posts.length ? <p className="blog-admin-empty">{stats.total === 0 ? 'No posts have been created yet. Use Create Post to open the Payload editor and AI Blog Writer.' : hasFilters ? 'No posts match these filters.' : 'No posts were returned for this page.'}</p> : null}
       </div>
 
       <footer className="blog-admin-pagination">

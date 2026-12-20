@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
-import { normalizeAdminPost, postAdminFilters } from '../../../../lib/blogAdmin'
+import { normalizeAdminPost, postAdminFacetFilters, postAdminFilters } from '../../../../lib/blogAdmin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -47,8 +47,9 @@ export async function GET(request) {
   if (!authorization) return NextResponse.json({ ok: false, reason: 'useradmin_required' }, { status: 403 })
   const params = postAdminFilters(new URL(request.url).searchParams)
   try {
-    const [{ response, payload }, total, published, draft, scheduled] = await Promise.all([
+    const [{ response, payload }, facetsResult, total, published, draft, scheduled] = await Promise.all([
       cmsRequest(authorization, `?${params.toString()}`),
+      cmsRequest(authorization, `?${postAdminFacetFilters().toString()}`),
       countWhere(authorization, {}),
       countWhere(authorization, { 'where[status][equals]': 'published' }),
       countWhere(authorization, { 'where[status][equals]': 'draft' }),
@@ -58,9 +59,12 @@ export async function GET(request) {
       }),
     ])
     if (!response?.ok) return NextResponse.json({ ok: false, reason: 'cms_request_failed', message: payload?.errors?.[0]?.message }, { status: response?.status || 502 })
+    if (!facetsResult.response?.ok) return NextResponse.json({ ok: false, reason: 'cms_facets_failed', message: facetsResult.payload?.errors?.[0]?.message }, { status: facetsResult.response?.status || 502 })
     const docs = (payload?.docs || []).map(normalizeAdminPost).filter(Boolean)
-    const categories = Array.from(new Map(docs.flatMap((post) => post.categories).map((item) => [item.slug, item])).values())
-    const authors = Array.from(new Set(docs.map((post) => post.author))).sort()
+    const facetDocs = (facetsResult.payload?.docs || []).map(normalizeAdminPost).filter(Boolean)
+    const categories = Array.from(new Map(facetDocs.flatMap((post) => post.categories).map((item) => [item.slug, item])).values())
+      .sort((left, right) => left.name.localeCompare(right.name))
+    const authors = Array.from(new Set(facetDocs.map((post) => post.author))).sort()
     return NextResponse.json({
       ok: true,
       docs,

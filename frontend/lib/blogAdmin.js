@@ -60,3 +60,13 @@ export function postAdminFilters(searchParams) {
   }
   return params
 }
+
+export function postAdminFacetFilters() {
+  return new URLSearchParams({
+    depth: '0',
+    limit: '100',
+    page: '1',
+    sort: 'title',
+    pagination: 'false',
+  })
+}
