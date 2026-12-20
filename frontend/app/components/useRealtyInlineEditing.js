@@ -128,6 +128,7 @@ export default function useRealtyInlineEditing({
     const rect = element.getBoundingClientRect()
     setToolbar({
       bindingKey: node.bindingKey,
+      sectionKey: node.sectionKey,
       label: labelForNode(node),
       value: sanitizeDirectText(node.textTarget?.textContent ?? node.target?.nodeValue ?? node.text ?? element.textContent),
       lockedHref: node.lockedHref,

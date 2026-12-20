@@ -79,6 +79,7 @@ export default function CmsPageBindings() {
       const sectionKey = String(record.sectionKey || '')
       if (isGenericVisualSection(sectionKey)) {
         applyGenericPageItems(document, record, record._previewMediaLookup)
+        applyRichContent(record, identity)
         if (identity.siteKey === 'realty' && identity.pageKey === 'realty-home') {
           applyRealtyDirectRecord(document, record, record._previewMediaLookup || {})
         }

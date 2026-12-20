@@ -10,9 +10,13 @@ import { handleAiBlogRequest } from '../lib/aiBlogHttp.js'
 import {
   aiDraftToPost,
   generateAiBlogContent,
+  generateAiPageContent,
   normalizeAiBlogOutput,
+  normalizeAiPageOutput,
   validateAiBlogInput,
+  validateAiPageInput,
 } from '../lib/aiBlog.js'
+import { mergeAiDraftIntoPostForm } from '../lib/aiBlogForm.js'
 import { publishScheduledBlogPosts } from '../lib/blog.js'
 import { runDueAiBlogAutomations } from '../lib/aiBlogAutomation.js'
 
@@ -134,6 +138,76 @@ test('AI draft conversion produces editable Lexical content and never publishes'
   assert.equal(post.categories[0].slug, 'technology')
 })
 
+test('page AI proposals are bounded, private and shaped for existing editor fields', async () => {
+  const input = validateAiPageInput({
+    operation: 'rewrite',
+    siteKey: 'security',
+    pageKey: 'security-home',
+    sectionKey: 'page-visual-1',
+    selectedText: ' Existing security copy ',
+    instruction: 'Make it clearer.',
+  })
+  assert.equal(input.selectedText, 'Existing security copy')
+  assert.throws(() => validateAiPageInput({ operation: 'publish', siteKey: 'aheadterra' }), (error) => error.code === 'invalid_page_action')
+  assert.throws(() => normalizeAiPageOutput({ seo: {} }, input), (error) => error.code === 'invalid_provider_output')
+
+  const generated = await generateAiPageContent(input, {
+    env: { AI_BLOG_API_KEY: 'test-key', AI_BLOG_API_URL: 'https://ai.example.test/chat' },
+    fetchImpl: async (url, options) => {
+      assert.equal(url, 'https://ai.example.test/chat')
+      const body = JSON.parse(options.body)
+      assert.equal(body.temperature, 0.45)
+      assert.equal(body.max_tokens, 2200)
+      assert.match(body.messages[1].content, /Existing security copy/)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          model: 'page-model',
+          choices: [{ message: { content: JSON.stringify({ text: 'Clearer professional security copy.' }) } }],
+        }),
+      }
+    },
+  })
+  assert.equal(generated.output.text, 'Clearer professional security copy.')
+  assert.equal(generated.output.operation, 'rewrite')
+})
+
+test('AI blog generation maps into the current Payload form without creating a parallel post', () => {
+  const current = {
+    siteKey: 'aheadterra',
+    title: 'Existing manual title',
+    excerpt: 'Existing manual summary',
+    content: { root: { type: 'root', children: [] } },
+    author: { displayName: 'Manual Author', bio: 'Existing bio' },
+    categories: [{ name: 'Manual', slug: 'manual' }],
+    tags: [{ name: 'manual' }],
+    status: 'draft',
+    seo: { metaTitle: 'Existing SEO' },
+  }
+  const preserved = mergeAiDraftIntoPostForm(current, generatedDraft, {
+    generationId: 'generation-form',
+    model: 'test-model',
+    siteKey: 'astro',
+  })
+  assert.equal(preserved.title, current.title)
+  assert.equal(preserved.author.displayName, 'Manual Author')
+  assert.deepEqual(preserved.categories, current.categories)
+  assert.equal(preserved.aiMetadata.generationId, 'generation-form')
+
+  const replaced = mergeAiDraftIntoPostForm(current, generatedDraft, {
+    generationId: 'generation-form',
+    model: 'test-model',
+    siteKey: 'astro',
+    replaceExisting: true,
+  })
+  assert.equal(replaced.title, generatedDraft.draft.title)
+  assert.equal(replaced.status, 'draft')
+  assert.equal(replaced.siteKey, 'astro')
+  assert.equal(replaced.content.root.children[0].type, 'heading')
+  assert.equal(replaced.seo.metaDescription, generatedDraft.draft.seo.metaDescription)
+})
+
 test('AI blog HTTP flow creates audited private drafts and enforces approval', async (t) => {
   const mongo = await MongoMemoryServer.create()
   let payload
@@ -167,6 +241,46 @@ test('AI blog HTTP flow creates audited private drafts and enforces approval', a
     })
     const expert = { id: 'expert-1', email: 'expert@example.test', name: 'Expert', role: 'userexpert' }
     const admin = { id: 'admin-1', email: 'admin@example.test', name: 'Admin', role: 'useradmin' }
+    const importedFormDraft = await payload.create({
+      collection: 'posts',
+      user: expert,
+      overrideAccess: false,
+      data: {
+        siteKey: 'aheadterra',
+        title: 'Native Payload AI form draft',
+        slug: 'native-payload-ai-form-draft',
+        excerpt: 'Generated in the active form.',
+        featuredImage: image.id,
+        content: { root: { type: 'root', children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Draft body.' }] }] } },
+        author: { displayName: 'Expert Writer' },
+        status: 'draft',
+        aiMetadata: {
+          generatedByAI: true,
+          generationId: 'native-form-generation',
+          model: 'mock-model',
+          requiresReview: true,
+          reviewApproved: false,
+        },
+      },
+    })
+    assert.equal(importedFormDraft.aiMetadata.generatedByAI, true)
+    assert.equal(importedFormDraft.aiMetadata.reviewApproved, false)
+    const attemptedClear = await payload.update({
+      collection: 'posts',
+      id: importedFormDraft.id,
+      user: expert,
+      overrideAccess: false,
+      data: { aiMetadata: { generatedByAI: false, requiresReview: false } },
+    })
+    assert.equal(attemptedClear.aiMetadata.generatedByAI, true)
+    assert.equal(attemptedClear.aiMetadata.requiresReview, true)
+    await assert.rejects(() => payload.update({
+      collection: 'posts',
+      id: importedFormDraft.id,
+      user: admin,
+      overrideAccess: false,
+      data: { status: 'published' },
+    }), /review approval/)
     const generateImpl = async () => ({
       id: 'generation-live-test',
       model: 'mock-model',
@@ -222,10 +336,59 @@ test('AI blog HTTP flow creates audited private drafts and enforces approval', a
     assert.equal(result.post.aiMetadata.generatedByAI, true)
     assert.equal((await payload.find({ collection: 'posts', overrideAccess: false })).totalDocs, 0)
 
+    const expertPageProposal = await handleAiBlogRequest(
+      new Request('http://localhost/api/cms-auth/ai-blog', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer valid-token', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'page',
+          operation: 'improve',
+          siteKey: 'aheadterra',
+          pageKey: 'homepage',
+          sectionKey: 'hero',
+          selectedText: 'Current page copy',
+        }),
+      }),
+      {
+        getPayload: async () => payload,
+        authenticateImpl: async () => ({ ok: true, user: expert }),
+        generatePageImpl: async () => { throw new Error('must not generate') },
+      },
+    )
+    assert.equal(expertPageProposal.status, 403)
+
+    const adminPageProposal = await handleAiBlogRequest(
+      new Request('http://localhost/api/cms-auth/ai-blog', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer valid-token', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'page',
+          operation: 'improve',
+          siteKey: 'aheadterra',
+          pageKey: 'homepage',
+          sectionKey: 'hero',
+          selectedText: 'Current page copy',
+        }),
+      }),
+      {
+        getPayload: async () => payload,
+        authenticateImpl: async () => ({ ok: true, user: admin }),
+        generatePageImpl: async () => ({
+          id: 'page-generation-1',
+          model: 'mock-model',
+          output: { operation: 'improve', text: 'Improved page copy.', section: null, seo: {} },
+          usage: { totalTokens: 8 },
+        }),
+      },
+    )
+    assert.equal(adminPageProposal.status, 200)
+    assert.equal((await adminPageProposal.json()).generated.text, 'Improved page copy.')
+
     const runs = await payload.find({ collection: 'ai-blog-runs', overrideAccess: true })
-    assert.equal(runs.totalDocs, 1)
-    assert.equal(runs.docs[0].status, 'success')
-    assert.equal(runs.docs[0].totalTokens, 30)
+    assert.equal(runs.totalDocs, 2)
+    assert.equal(runs.docs.every((run) => run.status === 'success'), true)
+    assert.ok(runs.docs.some((run) => run.totalTokens === 30))
+    assert.ok(runs.docs.some((run) => run.action === 'page_improve'))
 
     await assert.rejects(() => payload.update({
       collection: 'posts',
@@ -341,8 +504,9 @@ test('AI Blog admin control and routes remain integrated without a duplicate edi
   assert.match(posts, /AiBlogWriter/)
   assert.match(posts, /reviewApproved/)
   assert.match(route, /handleAiBlogRequest/)
-  assert.match(writer, /Save this as private draft/)
-  assert.match(writer, /existing Lexical editor/)
+  assert.match(writer, /Apply to current Payload form/)
+  assert.match(writer, /mergeAiDraftIntoPostForm/)
+  assert.doesNotMatch(writer, /window\.location/)
   assert.doesNotMatch(writer, /status:\s*['"]published/)
   const handler = fs.readFileSync(new URL('../lib/aiBlogHttp.js', import.meta.url), 'utf8')
   assert.match(handler, /bypassConfigured/)

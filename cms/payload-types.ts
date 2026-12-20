@@ -837,7 +837,20 @@ export interface Post {
 export interface AiBlogRun {
   id: string;
   generationId: string;
-  action: 'ideas' | 'outline' | 'draft';
+  action:
+    | 'ideas'
+    | 'outline'
+    | 'draft'
+    | 'page_rewrite'
+    | 'page_improve'
+    | 'page_expand'
+    | 'page_shorten'
+    | 'page_heading'
+    | 'page_paragraph'
+    | 'page_description'
+    | 'page_button_label'
+    | 'page_new_section'
+    | 'page_seo';
   siteKey: string;
   status: 'success' | 'failed';
   model?: string | null;

@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useMemo, useState } from 'react'
-import { useAllFormFields } from '@payloadcms/ui'
+import { useAllFormFields, useForm } from '@payloadcms/ui'
+import { mergeAiDraftIntoPostForm } from '../../lib/aiBlogForm.js'
 
 const SITE_OPTIONS = [
   ['aheadterra', 'AheadTerra Main'],
@@ -26,6 +27,7 @@ function relationshipId(value: any) {
 
 export default function AiBlogWriter() {
   const [fields] = useAllFormFields()
+  const { getData, reset, setModified } = useForm()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -40,6 +42,8 @@ export default function AiBlogWriter() {
   const [result, setResult] = useState<any>(null)
   const [generationId, setGenerationId] = useState('')
   const [model, setModel] = useState('')
+  const [replaceExisting, setReplaceExisting] = useState(false)
+  const [applied, setApplied] = useState(false)
 
   const selectedImage = relationshipId(fieldValue(fields, 'featuredImage'))
   const selectedAuthorAvatar = relationshipId(fieldValue(fields, 'author.avatar'))
@@ -61,7 +65,7 @@ export default function AiBlogWriter() {
     authorAvatar: selectedAuthorAvatar,
   }), [action, siteKey, topic, audience, tone, keywords, category, length, selectedImage, authorName, authorBio, selectedAuthorAvatar])
 
-  async function run(saveCurrent = false) {
+  async function run() {
     setBusy(true)
     setError('')
     try {
@@ -71,8 +75,7 @@ export default function AiBlogWriter() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...requestBody,
-          saveAsDraft: saveCurrent,
-          ...(saveCurrent ? { generated: result, generationId, model } : {}),
+          saveAsDraft: false,
         }),
       })
       const payload = await response.json().catch(() => ({}))
@@ -80,11 +83,31 @@ export default function AiBlogWriter() {
       setResult(payload.generated)
       setGenerationId(payload.generationId || '')
       setModel(payload.model || '')
-      if (payload.savedAsDraft && payload.post?.id) {
-        window.location.href = `/admin/collections/posts/${payload.post.id}`
-      }
+      setApplied(false)
     } catch (requestError: any) {
       setError(requestError?.message || 'Unable to generate AI content.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function applyToCurrentForm() {
+    if (!result?.draft) return
+    setBusy(true)
+    setError('')
+    try {
+      const next = mergeAiDraftIntoPostForm(getData(), result, {
+        generationId,
+        model,
+        siteKey,
+        replaceExisting,
+        selectedImage,
+      })
+      await reset(next)
+      setModified(true)
+      setApplied(true)
+    } catch (applyError: any) {
+      setError(applyError?.message || 'Unable to populate the current Payload form.')
     } finally {
       setBusy(false)
     }
@@ -159,13 +182,18 @@ export default function AiBlogWriter() {
                   </select>
                 </label>
                 {error ? <div role="alert" style={{ borderRadius: 8, background: '#fef2f2', color: '#b91c1c', padding: 10 }}>{error}</div> : null}
-                <button type="button" disabled={busy || !topic.trim()} onClick={() => run(false)} style={{ border: 0, borderRadius: 8, background: '#0e7490', color: '#fff', cursor: busy ? 'wait' : 'pointer', fontWeight: 750, padding: '10px 14px' }}>
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, fontWeight: 600 }}>
+                  <input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} style={{ minHeight: 0, width: 'auto' }} />
+                  Replace existing generated-target fields after review
+                </label>
+                <button type="button" disabled={busy || !topic.trim()} onClick={run} style={{ border: 0, borderRadius: 8, background: '#0e7490', color: '#fff', cursor: busy ? 'wait' : 'pointer', fontWeight: 750, padding: '10px 14px' }}>
                   {busy ? 'Generating…' : 'Generate'}
                 </button>
-                <button type="button" disabled={busy || action !== 'draft' || !result?.draft || !selectedImage} onClick={() => run(true)} style={{ border: '1px solid #0e7490', borderRadius: 8, background: '#fff', color: '#0e7490', fontWeight: 750, padding: '10px 14px' }}>
-                  Save this as private draft
+                <button type="button" disabled={busy || action !== 'draft' || !result?.draft} onClick={applyToCurrentForm} style={{ border: '1px solid #0e7490', borderRadius: 8, background: '#fff', color: '#0e7490', fontWeight: 750, padding: '10px 14px' }}>
+                  Apply to current Payload form
                 </button>
-                <div style={{ color: '#64748b', fontSize: 12 }}>A featured PublicMedia image is required to save. AI output can be edited in the existing Lexical field.</div>
+                {applied ? <div role="status" style={{ borderRadius: 8, background: '#dcfce7', color: '#166534', padding: 10 }}>Generated content populated the active form. Review it, then use Payload’s native Save or Publish controls.</div> : null}
+                <div style={{ color: '#64748b', fontSize: 12 }}>Apply leaves you in the Posts editor. Empty fields are populated by default; existing fields are preserved unless replacement is explicitly enabled. A featured PublicMedia image is still required by Payload before saving.</div>
               </div>
 
               <div style={{ minWidth: 0, padding: 18, color: '#172033' }}>
@@ -200,7 +228,7 @@ export default function AiBlogWriter() {
                             <ul>{result.draft.seo.imageSuggestions.map((item: string) => <li key={item}>{item}</li>)}</ul>
                           </>
                         ) : null}
-                        <p style={{ color: '#166534', fontWeight: 700 }}>Use “Save this as private draft” to open this content in the existing Lexical editor.</p>
+                        <p style={{ color: '#166534', fontWeight: 700 }}>Review this proposal, then use “Apply to current Payload form”. Native Payload Save and Publish controls remain authoritative.</p>
                       </section>
                     ) : null}
                   </>

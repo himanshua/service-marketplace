@@ -20,6 +20,8 @@ import { applyRealtyDirectRecord, getRealtyDirectNode, isRealtyDirectIdentity, R
 import { emptyCodeDrafts, validateCodeDrafts } from "../../lib/codeDrafts"
 import ReusableBlocksEditor from "./ReusableBlocksEditor"
 import CodeScopeManager from "./CodeScopeManager"
+import PageAiAssistant from "./PageAiAssistant"
+import { recordPatchForAiProposal } from "../../lib/pageAiDraft"
 
 function clone(value) { return JSON.parse(JSON.stringify(value)) }
 
@@ -99,6 +101,8 @@ export default function UniversalInlineEditor() {
   const [codeDrawerOpen, setCodeDrawerOpen] = useState(false)
   const [codeFormat, setCodeFormat] = useState("html")
   const [previewNonce, setPreviewNonce] = useState("")
+  const [pageAiOpen, setPageAiOpen] = useState(false)
+  const [pageAiContext, setPageAiContext] = useState(null)
   const pageValues = useRef({})
   const previewIframeRef = useRef(null)
   const initialSnapshot = useRef("")
@@ -404,6 +408,42 @@ export default function UniversalInlineEditor() {
     onDraftSaved: handleInlineDraftSaved,
     onRecordDiscarded: handleInlineDiscarded,
   })
+
+  const openPageAi = (selected = null) => {
+    setPageAiContext({
+      sectionKey: selected?.sectionKey || activeKey,
+      selected: selected ? { ...selected } : null,
+    })
+    setPageAiOpen(true)
+  }
+
+  const acceptPageAiProposal = (operation, proposal, sectionKey, selected) => {
+    const targetKey = operation === 'seo' ? 'seo' : sectionKey
+    const targetRecord = records[targetKey] || emptyEditingRecord({
+      siteKey: identity?.siteKey,
+      pageKey: identity?.pageKey,
+      sectionKey: targetKey,
+    })
+    if (proposal?.text && !['new_section', 'seo'].includes(operation) && selected) {
+      directEditing.editSelectedValue(proposal.text)
+      setMessage('AI proposal added to the selected content. Review it before publishing.')
+      return
+    }
+    const patch = recordPatchForAiProposal(targetRecord, operation, proposal)
+    if (!patch) {
+      setError('The AI proposal cannot be applied to this field without changing unrelated content.')
+      return
+    }
+    const nextRecords = { ...records, [targetKey]: { ...targetRecord, ...patch } }
+    setRecords(nextRecords)
+    setDirty(JSON.stringify(nextRecords) !== initialSnapshot.current)
+    pushHistory(nextRecords)
+    setActiveKey(targetKey)
+    if (operation === 'new_section') {
+      setRichContentText(JSON.stringify(nextRecords[targetKey].richContent ?? null, null, 2))
+    }
+    setMessage('AI proposal added to the private editor draft. Review or preview it before publishing.')
+  }
 
   const enterSourceMode = () => {
     if (editorSession?.role !== "useradmin" || !sourceContract) return
@@ -878,6 +918,7 @@ export default function UniversalInlineEditor() {
             <div className="universal-cms-history">
               <button type="button" className="universal-cms-preview-button" onClick={openDraftPreview}>Preview</button>
               {directEditing.active ? <button type="button" className="universal-cms-inline-edit-button" onClick={() => setPanelMinimized(true)}>Edit on page</button> : null}
+              {editorSession?.role === "useradmin" ? <button type="button" className="universal-cms-inline-edit-button" onClick={() => openPageAi()}>AI Assistant</button> : null}
               <button type="button" onClick={undo} disabled={historyIndex <= 0}>Undo</button>
               <button type="button" onClick={redo} disabled={historyIndex >= history.length - 1}>Redo</button>
               <button type="button" className="universal-cms-close" onClick={closeEditor} aria-label="Close editor">Close (X)</button>
@@ -1443,6 +1484,7 @@ export default function UniversalInlineEditor() {
               {directEditing.toolbar.kind === "image" ? (
                 <button type="button" onClick={directEditing.chooseImage}>Replace PublicMedia</button>
               ) : null}
+              {directEditing.toolbar.kind !== "image" ? <button type="button" onClick={() => openPageAi(directEditing.toolbar)}>AI Assistant</button> : null}
               <button type="button" onClick={directEditing.discard}>Discard draft</button>
             </div>
           ) : null}
@@ -1477,6 +1519,18 @@ export default function UniversalInlineEditor() {
             />
           </div>
         </div>
+      ) : null}
+
+      {pageAiOpen ? (
+        <PageAiAssistant
+          identity={identity}
+          token={token}
+          sectionKey={pageAiContext?.sectionKey || activeKey}
+          record={records[pageAiContext?.sectionKey || activeKey] || activeRecord}
+          selected={pageAiContext?.selected || null}
+          onAccept={acceptPageAiProposal}
+          onClose={() => setPageAiOpen(false)}
+        />
       ) : null}
 
       <style jsx global>{`
@@ -1519,6 +1573,11 @@ export default function UniversalInlineEditor() {
         .universal-inline-toolbar{position:absolute;z-index:10080;display:flex;align-items:center;gap:7px;max-width:min(560px,calc(100vw - 20px));padding:7px;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:9px;box-shadow:0 10px 30px rgba(15,23,42,.22);font-size:11px}
         .universal-inline-toolbar button{border:1px solid #cbd5e1;border-radius:7px;padding:5px 7px;background:#f8fafc;cursor:pointer}
         .universal-inline-toolbar label{display:flex;flex-direction:column;gap:3px;font-weight:800;min-width:190px}.universal-inline-toolbar input{box-sizing:border-box;width:100%;border:1px solid #94a3b8;border-radius:6px;background:#fff;color:#0f172a;padding:6px 8px;font:inherit}.universal-inline-locked{color:#9a3412;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .universal-page-ai-overlay{position:fixed;inset:0;z-index:10090;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.78)}
+        .universal-page-ai-shell{width:min(920px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;border-radius:14px;background:#fff;color:#0f172a;box-shadow:0 30px 90px rgba(0,0,0,.35)}
+        .universal-page-ai-shell header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #e2e8f0;background:#fff}.universal-page-ai-shell header span{display:block;color:#64748b;font-size:12px}.universal-page-ai-shell header button,.universal-page-ai-actions button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px 10px;cursor:pointer}
+        .universal-page-ai-config,.universal-page-ai-proposal{padding:16px}.universal-page-ai-config{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;border-bottom:1px solid #e2e8f0}.universal-page-ai-config label{display:grid;gap:5px;font-weight:700}.universal-page-ai-config select,.universal-page-ai-config textarea{box-sizing:border-box;width:100%;border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:9px;color:#0f172a}.universal-page-ai-generate{grid-column:1/-1;border:0;border-radius:8px;background:#0e7490;color:#fff;padding:10px 14px;cursor:pointer;font-weight:800}
+        .universal-page-ai-proposal{line-height:1.6}.universal-page-ai-proposal article{border:1px solid #e2e8f0;border-radius:10px;padding:12px}.universal-page-ai-proposal dl{display:grid;grid-template-columns:120px 1fr;gap:5px 12px}.universal-page-ai-proposal dt{font-weight:800}.universal-page-ai-proposal dd{margin:0}.universal-page-ai-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.universal-page-ai-accept{border-color:#16a34a!important;background:#16a34a!important;color:#fff!important;font-weight:800}
         .universal-inline-reopen{position:fixed;right:16px;top:16px;z-index:10070;border:1px solid #334155;border-radius:999px;background:#0f172a;color:#fff;padding:10px 14px;font-weight:800;box-shadow:0 8px 24px rgba(15,23,42,.25)}
         .universal-cms-panel{position:fixed;right:12px;top:12px;bottom:12px;z-index:10050;width:min(560px,calc(100vw - 24px));overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28);padding:16px}
         .universal-cms-panel-minimized{display:none!important}
@@ -1531,7 +1590,7 @@ export default function UniversalInlineEditor() {
         .universal-cms-panel{position:fixed;left:50%;right:auto;top:50%;bottom:auto;z-index:10050;transform:translate(-50%,-50%);width:90vw;max-width:1400px;height:90vh;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding:0;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 24px 70px rgba(15,23,42,.28)}
         .universal-cms-head{flex:none;min-height:64px;padding:12px 16px;border-bottom:1px solid #e2e8f0}.universal-cms-tabs{flex:none;padding:0 16px}.universal-cms-success,.universal-cms-error{flex:none;margin-left:16px;margin-right:16px}.universal-cms-body{flex:1;min-height:0;overflow-y:auto;padding:16px}.universal-cms-actions{flex:none;position:static;bottom:auto;z-index:2;padding:12px 16px;border-top:1px solid #e2e8f0;margin:0;background:#fff}
         .universal-cms-item{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;padding:12px;border:1px solid #e2e8f0;border-radius:10px}.universal-cms-item-image{grid-column:1/-1}.universal-cms-item-image-preview{align-items:flex-start}.universal-cms-item-image-preview img{width:96px;height:96px;object-fit:contain;background:#f8fafc}.universal-cms-item-image-placeholder{width:96px;height:96px;display:grid;place-items:center;object-fit:contain;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:8px;color:#64748b;font-size:12px;font-weight:800}.universal-cms-item-image-preview span{max-width:none}.universal-cms-item-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.universal-cms-item-media-shell{width:min(90vw,1400px);height:min(82vh,900px);max-height:82vh}.universal-cms-item-media-grid img{height:140px;object-fit:contain;background:#f8fafc}.universal-cms-media-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.universal-cms-media-grid img{height:96px;object-fit:contain;background:#f8fafc}
-        @media(max-width:700px){.universal-cms-panel{inset:0;transform:none;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;border:0}.universal-cms-head{padding:10px}.universal-cms-history{max-width:70%;justify-content:flex-end}.universal-cms-body{padding:12px}.universal-cms-actions{padding:10px 12px}.universal-cms-item{grid-template-columns:1fr}.universal-cms-item-image{grid-column:auto}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.universal-cms-item-media-shell{width:100vw;height:100vh;max-height:100vh;border-radius:0}.universal-cms-item-media-grid img{height:110px}.universal-cms-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:700px){.universal-page-ai-overlay{padding:0}.universal-page-ai-shell{width:100vw;height:100vh;max-height:none;border-radius:0}.universal-page-ai-config{grid-template-columns:1fr}.universal-page-ai-actions{flex-direction:column}.universal-cms-panel{inset:0;transform:none;width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0;border:0}.universal-cms-head{padding:10px}.universal-cms-history{max-width:70%;justify-content:flex-end}.universal-cms-body{padding:12px}.universal-cms-actions{padding:10px 12px}.universal-cms-item{grid-template-columns:1fr}.universal-cms-item-image{grid-column:auto}.universal-cms-item-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.universal-cms-item-media-shell{width:100vw;height:100vh;max-height:100vh;border-radius:0}.universal-cms-item-media-grid img{height:110px}.universal-cms-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
       `}</style>
     </>,
     document.body

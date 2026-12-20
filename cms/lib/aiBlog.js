@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { normalizeBlogSlug } from './blog.js'
+import { aiDraftLexicalContent } from './aiBlogForm.js'
 
 const ACTIONS = new Set(['ideas', 'outline', 'draft'])
+const PAGE_ACTIONS = new Set([
+  'rewrite', 'improve', 'expand', 'shorten', 'heading', 'paragraph',
+  'description', 'button_label', 'new_section', 'seo',
+])
 const SITE_LABELS = {
   aheadterra: 'AheadTerra main',
   astro: 'AheadTerra Astrology',
@@ -20,6 +25,25 @@ function clean(value, maxLength) {
 function arrayOfStrings(value, limit, maxLength) {
   if (!Array.isArray(value)) return []
   return value.map((entry) => clean(entry, maxLength)).filter(Boolean).slice(0, limit)
+}
+
+export function validateAiPageInput(input) {
+  const operation = clean(input?.operation, 30)
+  const siteKey = clean(input?.siteKey, 30)
+  if (!PAGE_ACTIONS.has(operation)) throw Object.assign(new Error('Choose a supported page AI action.'), { code: 'invalid_page_action' })
+  if (!SITE_LABELS[siteKey]) throw Object.assign(new Error('Choose an approved AheadTerra site.'), { code: 'invalid_site' })
+  return {
+    operation,
+    siteKey,
+    pageKey: clean(input?.pageKey, 120),
+    sectionKey: clean(input?.sectionKey, 120),
+    selectedText: clean(input?.selectedText, 5000),
+    instruction: clean(input?.instruction, 1200),
+    pageTitle: clean(input?.pageTitle, 300),
+    sectionTitle: clean(input?.sectionTitle, 300),
+    sectionText: clean(input?.sectionText, 8000),
+    existingLabel: clean(input?.existingLabel, 300),
+  }
 }
 
 export function validateAiBlogInput(input) {
@@ -73,6 +97,10 @@ function userPrompt(input) {
       draft: {
         title: 'string',
         excerpt: 'string',
+        author: {
+          displayName: 'string optional, a role or approved author label only',
+          bio: 'string optional',
+        },
         sections: [{
           heading: 'string',
           paragraphs: ['string'],
@@ -87,6 +115,57 @@ function userPrompt(input) {
           keywords: 'comma-separated string',
           imageSuggestions: ['descriptive image prompt string'],
         },
+      },
+    },
+  })
+}
+
+function pageSystemPrompt() {
+  return [
+    systemPrompt(),
+    'You are assisting with a live AheadTerra page. Return a proposal only; never claim to save or publish anything.',
+    'Preserve existing images, URLs, payment destinations, WhatsApp links and business facts unless the requested field is explicitly a button label.',
+    'Never generate scripts, HTML, CSS, unsafe URLs, prices, guarantees, testimonials or unsupported current facts.',
+    'For a new section, use a short heading, factual paragraphs and optional bullets. Do not include layout or markup instructions.',
+  ].join(' ')
+}
+
+function pageUserPrompt(input) {
+  const operationGuidance = {
+    rewrite: 'Rewrite only the selected text. Keep its meaning and factual claims.',
+    improve: 'Improve the selected text for grammar, clarity and professional tone without changing its meaning.',
+    expand: 'Expand the selected text with useful detail while avoiding invented facts.',
+    shorten: 'Shorten the selected text while preserving its useful meaning.',
+    heading: 'Generate one concise heading for the current section. Return it in text.',
+    paragraph: 'Generate one useful paragraph for the current section. Return it in text.',
+    description: 'Generate one concise description for the current section. Return it in text.',
+    button_label: 'Generate one concise action button label. Return it in text and never change a destination.',
+    new_section: 'Generate one new content section with heading, 1-3 paragraphs and up to 5 bullets.',
+    seo: 'Generate factual SEO title, description and comma-separated keywords for this exact page.',
+  }[input.operation]
+  return JSON.stringify({
+    instruction: operationGuidance,
+    adminInstruction: input.instruction,
+    site: SITE_LABELS[input.siteKey],
+    pageKey: input.pageKey,
+    sectionKey: input.sectionKey,
+    pageTitle: input.pageTitle,
+    sectionTitle: input.sectionTitle,
+    selectedText: input.selectedText,
+    existingLabel: input.existingLabel,
+    context: input.sectionText,
+    schema: {
+      text: 'string for text/label actions, otherwise empty',
+      section: {
+        heading: 'string',
+        paragraphs: ['string'],
+        bullets: ['string optional'],
+      },
+      seo: {
+        metaTitle: 'string <= 100 characters',
+        metaDescription: 'string <= 320 characters',
+        keywords: 'comma-separated string',
+        imageSuggestions: ['string optional'],
       },
     },
   })
@@ -136,6 +215,14 @@ function normalizeSection(section) {
   return { heading, paragraphs, bullets, quote }
 }
 
+function normalizePageSection(section) {
+  const heading = clean(section?.heading, 180)
+  const paragraphs = arrayOfStrings(section?.paragraphs, 3, 1800)
+  const bullets = arrayOfStrings(section?.bullets, 5, 400)
+  if (!heading || !paragraphs.length) return null
+  return { heading, paragraphs, bullets }
+}
+
 export function normalizeAiBlogOutput(raw, input) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw Object.assign(new Error('The AI provider returned an unsupported response.'), { code: 'invalid_provider_output' })
@@ -148,6 +235,10 @@ export function normalizeAiBlogOutput(raw, input) {
     ? {
         title: clean(draftRaw.title, 180),
         excerpt: clean(draftRaw.excerpt, 320),
+      author: {
+        displayName: clean(draftRaw.author?.displayName, 120),
+        bio: clean(draftRaw.author?.bio, 500),
+      },
         sections,
         categories: arrayOfStrings(draftRaw.categories, 8, 60),
         tags: arrayOfStrings(draftRaw.tags, 20, 60),
@@ -170,7 +261,34 @@ export function normalizeAiBlogOutput(raw, input) {
   }
 }
 
-export async function generateAiBlogContent(input, { fetchImpl = fetch, env = process.env } = {}) {
+export function normalizeAiPageOutput(raw, input) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw Object.assign(new Error('The AI provider returned an unsupported response.'), { code: 'invalid_provider_output' })
+  }
+  const proposal = {
+    operation: input.operation,
+    text: clean(raw.text, 5000),
+    section: normalizePageSection(raw.section),
+    seo: {
+      metaTitle: clean(raw.seo?.metaTitle, 100),
+      metaDescription: clean(raw.seo?.metaDescription, 320),
+      keywords: clean(raw.seo?.keywords, 500),
+      imageSuggestions: arrayOfStrings(raw.seo?.imageSuggestions, 6, 180),
+    },
+  }
+  const hasText = !['new_section', 'seo'].includes(input.operation) && Boolean(proposal.text)
+  if ((input.operation === 'new_section' && !proposal.section)
+    || (input.operation === 'seo' && !proposal.seo.metaTitle && !proposal.seo.metaDescription && !proposal.seo.keywords)
+    || (!hasText && !['new_section', 'seo'].includes(input.operation))) {
+    throw Object.assign(new Error('The AI page proposal is incomplete.'), { code: 'invalid_provider_output' })
+  }
+  return proposal
+}
+
+async function requestAiProvider({ messages, input, normalize, temperature = 0.6, maxTokens = 5000 }, {
+  fetchImpl = fetch,
+  env = process.env,
+} = {}) {
   const config = providerConfig(env)
   const response = await fetchImpl(config.apiUrl, {
     method: 'POST',
@@ -183,13 +301,10 @@ export async function generateAiBlogContent(input, { fetchImpl = fetch, env = pr
     },
     body: JSON.stringify({
       model: config.model,
-      temperature: 0.6,
-      max_tokens: 5000,
+      temperature,
+      max_tokens: maxTokens,
       response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt() },
-        { role: 'user', content: userPrompt(input) },
-      ],
+      messages,
     }),
   }).catch((error) => {
     throw Object.assign(new Error('AI provider is unavailable.'), { code: 'ai_unavailable', cause: error })
@@ -199,18 +314,40 @@ export async function generateAiBlogContent(input, { fetchImpl = fetch, env = pr
     const reason = response.status === 429 ? 'ai_rate_limited' : 'ai_provider_failed'
     throw Object.assign(new Error('AI generation failed.'), { code: reason, status: response.status })
   }
-  const content = payload?.choices?.[0]?.message?.content
-  const output = normalizeAiBlogOutput(parseJsonContent(content), input)
   return {
     id: randomUUID(),
     model: clean(payload?.model, 120) || config.model,
-    output,
+    output: normalize(parseJsonContent(payload?.choices?.[0]?.message?.content), input),
     usage: {
       inputTokens: Number(payload?.usage?.prompt_tokens || 0),
       outputTokens: Number(payload?.usage?.completion_tokens || 0),
       totalTokens: Number(payload?.usage?.total_tokens || 0),
     },
   }
+}
+
+export async function generateAiBlogContent(input, { fetchImpl = fetch, env = process.env } = {}) {
+  return requestAiProvider({
+    input,
+    normalize: normalizeAiBlogOutput,
+    messages: [
+      { role: 'system', content: systemPrompt() },
+      { role: 'user', content: userPrompt(input) },
+    ],
+  }, { fetchImpl, env })
+}
+
+export async function generateAiPageContent(input, { fetchImpl = fetch, env = process.env } = {}) {
+  return requestAiProvider({
+    input,
+    normalize: normalizeAiPageOutput,
+    temperature: 0.45,
+    maxTokens: 2200,
+    messages: [
+      { role: 'system', content: pageSystemPrompt() },
+      { role: 'user', content: pageUserPrompt(input) },
+    ],
+  }, { fetchImpl, env })
 }
 
 export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, authorBio, authorAvatar }) {
@@ -221,38 +358,16 @@ export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, a
   if (!title || !slug) throw Object.assign(new Error('The generated title is invalid.'), { code: 'invalid_draft' })
   if (!featuredImage) throw Object.assign(new Error('Select an approved featured image before saving the draft.'), { code: 'featured_image_required' })
 
-  const children = []
-  for (const section of draft.sections || []) {
-    if (section.heading) children.push({ type: 'heading', tag: 'h2', children: [{ type: 'text', text: section.heading }] })
-    for (const paragraph of section.paragraphs || []) {
-      children.push({ type: 'paragraph', children: [{ type: 'text', text: paragraph }] })
-    }
-    if (section.bullets?.length) {
-      children.push({
-        type: 'list',
-        listType: 'bullet',
-        tag: 'ul',
-        start: 1,
-        children: section.bullets.map((text, index) => ({
-          type: 'listitem',
-          value: index + 1,
-          children: [{ type: 'text', text }],
-        })),
-      })
-    }
-    if (section.quote) children.push({ type: 'quote', children: [{ type: 'text', text: section.quote }] })
-  }
-
   return {
     siteKey,
     title,
     slug,
     excerpt: clean(draft.excerpt, 320),
     featuredImage,
-    content: { root: { type: 'root', children } },
+    content: aiDraftLexicalContent(draft),
     author: {
-      displayName: clean(authorName, 120) || 'AheadTerra',
-      bio: clean(authorBio, 500),
+      displayName: clean(authorName, 120) || clean(draft.author?.displayName, 120) || 'AheadTerra',
+      bio: clean(authorBio, 500) || clean(draft.author?.bio, 500),
       avatar: authorAvatar || null,
     },
     categories: (draft.categories || []).map((name) => ({ name, slug: normalizeBlogSlug(name) })).slice(0, 8),

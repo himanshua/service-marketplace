@@ -13,7 +13,17 @@ export const AiBlogRuns: CollectionConfig = {
   timestamps: true,
   fields: [
     { name: 'generationId', type: 'text', required: true, index: true },
-    { name: 'action', type: 'select', required: true, options: ['ideas', 'outline', 'draft'], index: true },
+    {
+      name: 'action',
+      type: 'select',
+      required: true,
+      options: [
+        'ideas', 'outline', 'draft',
+        'page_rewrite', 'page_improve', 'page_expand', 'page_shorten', 'page_heading',
+        'page_paragraph', 'page_description', 'page_button_label', 'page_new_section', 'page_seo',
+      ],
+      index: true,
+    },
     { name: 'siteKey', type: 'text', required: true, index: true },
     { name: 'status', type: 'select', required: true, options: ['success', 'failed'], index: true },
     { name: 'model', type: 'text' },

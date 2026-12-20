@@ -1,9 +1,17 @@
 import { authenticateAheadTerraJwt, canCreateDraft, getAheadTerraToken } from './aheadterraAuth.js'
-import { generateAiBlogContent, normalizeAiBlogOutput, saveAiPrivateDraft, validateAiBlogInput } from './aiBlog.js'
+import {
+  generateAiBlogContent,
+  generateAiPageContent,
+  normalizeAiBlogOutput,
+  saveAiPrivateDraft,
+  validateAiBlogInput,
+  validateAiPageInput,
+} from './aiBlog.js'
 import { randomUUID } from 'node:crypto'
 
 const CLIENT_ERRORS = new Map([
   ['invalid_json', 400], ['invalid_action', 400], ['invalid_site', 400], ['invalid_draft', 400],
+  ['invalid_page_action', 400], ['page_admin_required', 403],
   ['featured_image_required', 400], ['invalid_provider_output', 502], ['ai_not_configured', 503],
   ['ai_unavailable', 503], ['ai_provider_failed', 502], ['ai_rate_limited', 429], ['rate_limited', 429],
 ])
@@ -55,6 +63,7 @@ export async function handleAiBlogRequest(request, {
   getPayload,
   authenticateImpl = authenticateAheadTerraJwt,
   generateImpl = generateAiBlogContent,
+  generatePageImpl = generateAiPageContent,
 }) {
   if (!isAllowedOrigin(request)) return Response.json({ ok: false, reason: 'forbidden_origin' }, { status: 403 })
   const user = await authenticate(request, authenticateImpl)
@@ -65,10 +74,14 @@ export async function handleAiBlogRequest(request, {
   let payload
   let input
   let generation
+  const pageRequest = body?.kind === 'page'
   const requestId = randomUUID()
   try {
     payload = await getPayload()
-    input = validateAiBlogInput(body)
+    if (pageRequest && user.role !== 'useradmin') {
+      throw Object.assign(new Error('Only an administrator can generate page edit proposals.'), { code: 'page_admin_required' })
+    }
+    input = pageRequest ? validateAiPageInput(body) : validateAiBlogInput(body)
     if (body.saveAsDraft === true && body.generated?.draft && body.generationId) {
       generation = {
         id: String(body.generationId).slice(0, 100),
@@ -78,14 +91,14 @@ export async function handleAiBlogRequest(request, {
       }
     } else {
       await checkRateLimit(payload, user.id)
-      generation = await generateImpl(input)
+      generation = await (pageRequest ? generatePageImpl(input) : generateImpl(input))
     }
     await payload.create({
       collection: 'ai-blog-runs',
       overrideAccess: true,
       data: {
         generationId: generation.id,
-        action: input.action,
+        action: pageRequest ? `page_${input.operation}` : input.action,
         siteKey: input.siteKey,
         status: 'success',
         model: generation.model,
@@ -96,7 +109,7 @@ export async function handleAiBlogRequest(request, {
         requestedByEmail: String(user.email),
       },
     })
-    if (body.saveAsDraft === true) {
+    if (!pageRequest && body.saveAsDraft === true) {
       const post = await saveAiPrivateDraft(payload, user, { ...body, siteKey: input.siteKey }, {
         ...generation.output,
         generationId: generation.id,
@@ -120,7 +133,7 @@ export async function handleAiBlogRequest(request, {
         overrideAccess: true,
         data: {
           generationId: generation?.id || requestId,
-          action: input.action,
+          action: body?.kind === 'page' ? `page_${input.operation}` : input.action,
           siteKey: input.siteKey,
           status: 'failed',
           model: generation?.model || process.env.AI_BLOG_MODEL || 'gpt-4o-mini',

@@ -177,11 +177,11 @@ export const Posts: CollectionConfig = {
           type: 'checkbox',
           defaultValue: false,
           admin: { readOnly: true },
-          access: { create: () => false, update: () => false },
+          access: { create: adminOrExpert, update: adminOrExpert },
         },
-        { name: 'generationId', type: 'text', admin: { readOnly: true, hidden: true }, access: { create: () => false, update: () => false } },
-        { name: 'model', type: 'text', admin: { readOnly: true }, access: { create: () => false, update: () => false } },
-        { name: 'requiresReview', type: 'checkbox', defaultValue: false, admin: { readOnly: true }, access: { create: () => false, update: () => false } },
+        { name: 'generationId', type: 'text', admin: { readOnly: true, hidden: true }, access: { create: adminOrExpert, update: adminOrExpert } },
+        { name: 'model', type: 'text', admin: { readOnly: true }, access: { create: adminOrExpert, update: adminOrExpert } },
+        { name: 'requiresReview', type: 'checkbox', defaultValue: false, admin: { readOnly: true }, access: { create: adminOrExpert, update: adminOrExpert } },
         {
           name: 'reviewApproved',
           type: 'checkbox',
@@ -231,9 +231,14 @@ export const Posts: CollectionConfig = {
       async ({ data, operation, originalDoc, req }: any) => {
         const effectiveStatus = data?.status || originalDoc?.status
         const effectiveScheduledAt = data?.scheduledAt === undefined ? originalDoc?.scheduledAt : data?.scheduledAt
+        const wasAiGenerated = Boolean(originalDoc?.aiMetadata?.generatedByAI || data?.aiMetadata?.generatedByAI)
         const effectiveAiMetadata = {
           ...(originalDoc?.aiMetadata || {}),
           ...(data?.aiMetadata || {}),
+          ...(wasAiGenerated ? {
+            generatedByAI: true,
+            requiresReview: true,
+          } : {}),
         }
         const isScheduler = req?.context?.blogScheduler === true
         if (data?.title && !data?.slug) data.slug = normalizeBlogSlug(data.title)
@@ -264,6 +269,7 @@ export const Posts: CollectionConfig = {
           data.aiMetadata = {
             ...effectiveAiMetadata,
             ...(data.aiMetadata || {}),
+            generatedByAI: true,
             requiresReview: true,
           }
           if (!effectiveAiMetadata.reviewApproved) {
