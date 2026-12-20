@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/pro
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
-import { EdgeTTS } from 'node-edge-tts'
+import { createRequire } from 'node:module'
 import ffmpegPath from 'ffmpeg-static'
 import { Client, handle_file } from '@gradio/client'
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
@@ -167,13 +167,18 @@ export async function uploadVideoArtifact(filePath, contentType) {
 
 export async function synthesizeHindiAudio(text, outputPath) {
   const voice = process.env.VIDEO_TTS_HINDI_VOICE || 'hi-IN-MadhurNeural'
-  const tts = new EdgeTTS({
-    voice,
-    lang: 'hi-IN',
-    saveSubtitles: true,
-    timeout: Number(process.env.VIDEO_TTS_TIMEOUT_MS || 90000),
-  })
-  await tts.ttsPromise(text, outputPath)
+  const require = createRequire(import.meta.url)
+  const packageJson = require.resolve('node-edge-tts/package.json')
+  const cliPath = path.join(path.dirname(packageJson), 'bin.js')
+  await run(process.execPath, [
+    cliPath,
+    '--text', String(text),
+    '--filepath', outputPath,
+    '--voice', voice,
+    '--lang', 'hi-IN',
+    '--saveSubtitles',
+    '--timeout', String(Number(process.env.VIDEO_TTS_TIMEOUT_MS || 90000)),
+  ])
   await probeMedia(outputPath)
   const subtitleJson = `${outputPath}.json`
   const cues = JSON.parse(await readFile(subtitleJson, 'utf8'))
