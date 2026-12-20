@@ -728,6 +728,7 @@ export default function NavBar() {
 
             .nav-bottom-row {
               display: flex;
+              box-sizing: border-box;
               align-items: center;
               gap: 10px;
               width: 100%;
