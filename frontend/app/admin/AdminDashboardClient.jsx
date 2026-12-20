@@ -169,7 +169,10 @@ export default function AdminDashboardClient() {
   return (
     <main>
       <h1>Admin Dashboard</h1>
-      <p style={{ marginBottom: 16 }}><Link href="/admin/travel-pricing">Dynamic Traveller Pricing</Link></p>
+      <p style={{ marginBottom: 16, display: "flex", gap: 16, flexWrap: "wrap" }}>
+        <Link href="/admin/blog">Manage Blog</Link>
+        <Link href="/admin/travel-pricing">Dynamic Traveller Pricing</Link>
+      </p>
       <h2>Create User</h2>
       <form onSubmit={handleCreateUser} style={{ marginBottom: 24 }}>
         <input

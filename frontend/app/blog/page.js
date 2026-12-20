@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { fetchBlogCategories, fetchBlogPosts } from '../../lib/blog'
 import styles from './blog.module.css'
+import BlogAdminEntry from '../components/BlogAdminEntry'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -47,6 +48,7 @@ export default async function BlogPage({ searchParams = {} }) {
         <h1>Ideas, guides and practical updates</h1>
         <p>Browse published articles from across AheadTerra’s services, with new insights added through the centralized CMS.</p>
       </header>
+      <BlogAdminEntry />
 
       <form className={styles.filters} action="/blog" method="get" role="search">
         <label>

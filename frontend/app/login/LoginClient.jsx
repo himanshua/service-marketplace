@@ -40,7 +40,9 @@ export default function LoginClient() {
           setMessage("Login succeeded, but the browser could not retain the session. Enable local storage and try again.");
           return;
         }
-        window.location.href = data?.user?.role === "useradmin" ? "/print" : "/";
+        const requested = new URLSearchParams(window.location.search).get("redirect") || "";
+        const safeRedirect = data?.user?.role === "useradmin" && requested === "/admin/blog" ? requested : "";
+        window.location.href = safeRedirect || (data?.user?.role === "useradmin" ? "/print" : "/");
       } else {
         setMessage(data.message || "Login failed");
       }
@@ -67,7 +69,8 @@ export default function LoginClient() {
         .then((data) => {
           if (data.token) {
             storeBrowserAheadTerraJwt(window, data.token);
-            window.location.href = "/";
+            const requested = new URLSearchParams(window.location.search).get("redirect") || "";
+            window.location.href = requested === "/admin/blog" ? requested : "/";
           }
         });
     }

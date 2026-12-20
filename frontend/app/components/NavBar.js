@@ -382,6 +382,7 @@ export default function NavBar() {
             {user ? (
               <>
                 <span className="nav-user-chip">Hello, {user.name || "User"}</span>
+                {user.role === "useradmin" ? <Link href="/admin/blog" className="nav-login-link">Manage Blog</Link> : null}
                 <Link href="/profile" className="nav-login-link">
                   Dashboard
                 </Link>
@@ -425,6 +426,7 @@ export default function NavBar() {
         <div className="nav-mobile-auth-row">
           {user ? (
             <>
+              {user.role === "useradmin" ? <Link href="/admin/blog" className="nav-mobile-auth-link" onClick={() => setMenuOpen(false)}>Manage Blog</Link> : null}
               <Link href="/profile" className="nav-mobile-auth-link" onClick={() => setMenuOpen(false)}>
                 Dashboard
               </Link>
