@@ -75,6 +75,15 @@ function renderNode(node) {
     case 'list': return node.tag === 'ol' || node.listType === 'number' ? `<ol>${contents}</ol>` : `<ul>${contents}</ul>`
     case 'listitem': return `<li>${contents}</li>`
     case 'quote': return `<blockquote>${contents}</blockquote>`
+    case 'table': return `<table><tbody>${contents}</tbody></table>`
+    case 'tablerow': return `<tr>${contents}</tr>`
+    case 'tablecell': {
+      const cellTag = node.headerState === 1 || node.headerState === 2 ? 'th' : 'td'
+      const colSpan = Math.max(1, Math.min(20, Number(node.colSpan) || 1))
+      const rowSpan = Math.max(1, Math.min(100, Number(node.rowSpan) || 1))
+      const span = `${colSpan > 1 ? ` colspan="${colSpan}"` : ''}${rowSpan > 1 ? ` rowspan="${rowSpan}"` : ''}`
+      return `<${cellTag}${span}>${contents}</${cellTag}>`
+    }
     case 'link':
     case 'autolink': {
       const href = safeUrl(node.fields?.url || node.url)

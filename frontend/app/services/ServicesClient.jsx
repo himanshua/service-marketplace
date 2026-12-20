@@ -91,7 +91,7 @@ export default function ServicesClient() {
   if (err) return <main style={{ padding: 20, color: "crimson" }}>{err}</main>;
 
   return (
-    <main data-cms-contract-scope="services-list" style={{ padding: 20, maxWidth: 800, margin: "40px auto" }}>
+    <main className="at-readable-surface" data-cms-contract-scope="services-list" style={{ padding: 20, maxWidth: 800, margin: "24px auto" }}>
       <h1>Services</h1>
       <div style={{ margin: "12px 0 18px" }}>
         <label htmlFor="services-search" style={{ display: "block", fontWeight: 600, marginBottom: 8 }}>
@@ -144,7 +144,7 @@ export default function ServicesClient() {
             const detailHref = serviceId ? `/services/${serviceId}` : "";
             const chatHref = `/chat?expertId=${provider?._id || ""}&serviceTitle=${encodeURIComponent(serviceTitle)}`;
             return (
-            <li key={serviceId || `${serviceTitle}-${index}`} style={{ border: "1px solid #ccc", padding: 16 }}>
+            <li className="at-readable-card" key={serviceId || `${serviceTitle}-${index}`} style={{ padding: 16 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <img
                   src={avatarSrc}

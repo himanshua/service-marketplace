@@ -45,3 +45,23 @@ test('Lexical renderer only embeds approved PublicMedia image origins', () => {
   })
   assert.equal(html, '<img src="https://media.aheadterra.com/aheadterra/media/public/safe.png" alt="Safe" loading="lazy">')
 })
+
+test('Lexical renderer preserves safe table structure for readable CMS content', () => {
+  const html = lexicalContentToSafeHtml({
+    root: {
+      type: 'root',
+      children: [{
+        type: 'table',
+        children: [{
+          type: 'tablerow',
+          children: [
+            { type: 'tablecell', headerState: 1, children: [{ type: 'text', text: 'Plan' }] },
+            { type: 'tablecell', children: [{ type: 'text', text: 'Accessible' }] },
+          ],
+        }],
+      }],
+    },
+  })
+
+  assert.equal(html, '<table><tbody><tr><th>Plan</th><td>Accessible</td></tr></tbody></table>')
+})

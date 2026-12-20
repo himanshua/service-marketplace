@@ -46,7 +46,10 @@ function applyRichContent(record, identity) {
       }
     }
   }
-  if (container) container.innerHTML = lexicalContentToSafeHtml(record.richContent)
+  if (container) {
+    container.classList.add('at-cms-rich-content')
+    container.innerHTML = lexicalContentToSafeHtml(record.richContent)
+  }
 }
 
 export default function CmsPageBindings() {

@@ -1,8 +1,13 @@
 .page {
+  box-sizing: border-box;
   width: min(1160px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: 64px 0 88px;
-  color: #172033;
+  margin: 28px auto;
+  padding: clamp(28px, 5vw, 64px);
+  border: 1px solid var(--at-readable-border-soft);
+  border-radius: 22px;
+  background: var(--at-readable-bg);
+  box-shadow: 0 20px 54px rgba(15, 23, 42, .14);
+  color: var(--at-readable-fg);
 }
 .hero {
   max-width: 760px;
@@ -163,10 +168,15 @@
 }
 
 .article {
+  box-sizing: border-box;
   width: min(820px, calc(100% - 32px));
-  margin: 0 auto;
-  padding: 56px 0 88px;
-  color: #172033;
+  margin: 28px auto;
+  padding: clamp(26px, 5vw, 58px);
+  border: 1px solid var(--at-readable-border-soft);
+  border-radius: 22px;
+  background: var(--at-readable-bg);
+  box-shadow: 0 20px 54px rgba(15, 23, 42, .14);
+  color: var(--at-readable-fg);
 }
 
 .articleHeader h1 {
@@ -210,6 +220,16 @@
   line-height: 1.82;
 }
 
+.articleBody ul,
+.articleBody ol {
+  margin: 0 0 1.4em;
+  padding-left: 1.6em;
+}
+
+.articleBody :is(ul, ol, p, li) {
+  color: var(--at-readable-fg);
+}
+
 .articleBody h2,
 .articleBody h3 {
   margin: 1.7em 0 .55em;
@@ -239,9 +259,29 @@
   margin: 28px 0;
   border-left: 4px solid #f59e0b;
   padding: 8px 0 8px 20px;
-  color: #435066;
+  background: var(--at-readable-bg-muted);
+  color: var(--at-readable-muted);
   font-size: 1.1rem;
   font-style: italic;
+}
+
+.articleBody table {
+  display: block;
+  width: 100%;
+  margin: 26px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.articleBody :is(th, td) {
+  border: 1px solid var(--at-readable-border);
+  padding: 10px 12px;
+  color: var(--at-readable-fg);
+}
+
+.articleBody th {
+  background: var(--at-readable-bg-muted);
+  font-weight: 800;
 }
 
 .tags {
@@ -290,7 +330,8 @@
   .page,
   .article {
     width: min(100% - 24px, 1160px);
-    padding-top: 36px;
+    margin: 16px auto;
+    padding: 26px 18px 38px;
   }
 
   .filters {
