@@ -85,11 +85,13 @@ export default function CmsPageBindings() {
         }
         const contract = getSourceModeContract({ ...identity, sectionKey })
         if (contract) applySourceOverlay(document, record, record._previewMediaLookup, contract)
+        applyRichContent(record, identity)
         return
       }
       const sourceContract = getSourceModeContract({ ...identity, sectionKey })
       if (sourceContract?.sourceKind === 'named-hero' && record.sourceOverlay) {
         applySourceOverlay(document, record, record._previewMediaLookup, sourceContract)
+        applyRichContent(record, identity)
         return
       }
       if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
@@ -222,11 +224,13 @@ export default function CmsPageBindings() {
           }
           const contract = getSourceModeContract({ ...identity, sectionKey })
           if (contract) applySourceOverlay(document, record, undefined, contract)
+          applyRichContent(record, identity)
           continue
         }
         const sourceContract = getSourceModeContract({ ...identity, sectionKey })
         if (sourceContract?.sourceKind === 'named-hero' && record.sourceOverlay) {
           applySourceOverlay(document, record, undefined, sourceContract)
+          applyRichContent(record, identity)
           continue
         }
         if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && sectionKey === PRINTING_PAGE_LINKS) {
