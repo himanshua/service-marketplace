@@ -67,6 +67,7 @@ test('shared readable surfaces support explicit dark themes without changing the
   assert.ok(contrast(tokenInDarkTheme('--at-readable-fg'), tokenInDarkTheme('--at-readable-bg')) >= 4.5)
   assert.ok(contrast(tokenInDarkTheme('--at-readable-link'), tokenInDarkTheme('--at-readable-bg')) >= 4.5)
   assert.doesNotMatch(css, /\.at-modern-site\s*\{[^}]*background:/s)
+  assert.doesNotMatch(css, /\.at-site-shell > main\s*\{[\s\S]*?background:\s*transparent\s*!important/)
 })
 
 test('all destination routes continue to share the audited readable destination templates', async () => {

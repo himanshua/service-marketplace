@@ -28,11 +28,6 @@ body {
   padding: 0;
 }
 
-.at-site-shell > main {
-  background: transparent !important;
-  background-image: none !important;
-}
-
 button {
   background: linear-gradient(135deg, #0d6f7f 0%, #1e40af 100%);
   color: #fff;
@@ -846,6 +841,7 @@ html, body {
 
 .astro-home-shell,
 .at-landing-shell {
+  box-sizing: border-box;
   width: min(1540px, 100%);
   margin: 0 auto;
   padding: 8px 10px 16px;
