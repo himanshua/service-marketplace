@@ -70,6 +70,26 @@ export default function CmsPageBindings() {
     if (codeObserver) {
       codeObserver.observe(document.querySelector('main'), { childList: true, subtree: true })
     }
+    let activePreviewRecord = null
+    let previewReapplyTimer = null
+    const previewObserver = new URLSearchParams(window.location.search).has('aheadterraPreviewNonce')
+      && document.querySelector('main')
+      && typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          if (!activePreviewRecord?.richContent) return
+          clearTimeout(previewReapplyTimer)
+          previewReapplyTimer = setTimeout(() => {
+            const expected = lexicalContentToSafeHtml(activePreviewRecord.richContent)
+            const container = Array.from(document.querySelectorAll('[data-cms-rich-content]')).find(
+              (element) => element.dataset.cmsRichContent === String(activePreviewRecord.sectionKey || 'page')
+                || element.dataset.cmsRichContent === 'page',
+            )
+            if (!expected || container?.innerHTML === expected) return
+            applyRichContent(activePreviewRecord, identity)
+          }, 50)
+        })
+      : null
+    previewObserver?.observe(document.querySelector('main'), { childList: true, subtree: true })
 
     const applyPreviewRecord = (record) => {
       if (!record || record.status !== 'draft') return
@@ -190,6 +210,7 @@ export default function CmsPageBindings() {
       if (event.data?.type !== 'aheadterra-cms-preview') return
       const previewNonce = new URLSearchParams(window.location.search).get('aheadterraPreviewNonce')
       if (previewNonce && String(event.data.nonce || '') !== previewNonce) return
+      activePreviewRecord = event.data.record
       applyPreviewRecord(event.data.record)
     }
 
@@ -430,6 +451,8 @@ export default function CmsPageBindings() {
     return () => {
       cancelled = true
       codeObserver?.disconnect()
+      previewObserver?.disconnect()
+      clearTimeout(previewReapplyTimer)
       window.removeEventListener('message', onPreviewMessage)
     }
   }, [pathname])
