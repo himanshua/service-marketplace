@@ -7,8 +7,11 @@ export function shouldRedirectSubdomainRootToMain({
   refererHost,
   hasInternalNavCookie,
   knownSubdomain,
+  isEditorPreview = false,
 }) {
   return Boolean(
+    !isEditorPreview
+    &&
     subdomain
     && knownSubdomain
     && !CANONICAL_PERSISTENT_ROOTS.has(subdomain)

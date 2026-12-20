@@ -256,6 +256,7 @@ export function middleware(request) {
     refererHost,
     hasInternalNavCookie,
     knownSubdomain: Boolean(SUBDOMAIN_ROOT_MAP[subdomain]),
+    isEditorPreview: Boolean(request.nextUrl.searchParams.get('aheadterraPreviewNonce')),
   })) {
     const target = new URL(request.url);
     target.protocol = "https:";

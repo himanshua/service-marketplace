@@ -40,4 +40,13 @@ test('legacy roots preserve the existing home-navigation behavior', () => {
     hasInternalNavCookie: true,
     knownSubdomain: true,
   }), false)
+  assert.equal(shouldRedirectSubdomainRootToMain({
+    subdomain: 'security',
+    pathname: '/',
+    host: 'security.aheadterra.com',
+    refererHost: 'security.aheadterra.com',
+    hasInternalNavCookie: true,
+    knownSubdomain: true,
+    isEditorPreview: true,
+  }), false)
 })
