@@ -212,4 +212,6 @@ test('the existing editor keeps a route back from mobile direct editing', () => 
   assert.match(hook, /editSelectedValue/)
   assert.match(hook, /genericNodes/)
   assert.match(hook, /directIdentity \|\| genericNodes\.length > 0/)
+  assert.match(hook, /freshByShape/)
+  assert.match(hook, /new MutationObserver/)
 })

@@ -167,12 +167,20 @@ export default function useRealtyInlineEditing({
     const bindNodes = () => {
       cleanups.forEach((cleanup) => cleanup())
       cleanups = []
-      const freshByKey = new Map(Object.values(captureGenericPageValues(document)).flatMap((section) => section?.visualNodes || []).map((node) => [
+      const freshNodes = Object.values(captureGenericPageValues(document)).flatMap((section) => section?.visualNodes || [])
+      const freshByKey = new Map(freshNodes.map((node) => [
         node.bindingKey || node.explicitKey || node.label,
         node,
       ]))
+      const freshByShape = new Map()
+      for (const node of freshNodes) {
+        const key = `${node.kind}:${node.shapeFingerprint || ''}`
+        freshByShape.set(key, [...(freshByShape.get(key) || []), node])
+      }
       const nodes = directIdentity ? getRealtyDirectNodes(identity) : genericNodes.map((node) => {
+        const shapeKey = `${node.kind}:${node.shapeFingerprint || ''}`
         const fresh = freshByKey.get(node.bindingKey || node.explicitKey || node.label)
+          || freshByShape.get(shapeKey)?.shift()
         return fresh ? { ...node, target: fresh.target, textTarget: fresh.textTarget, element: fresh.element } : node
       })
       for (const node of nodes) {
