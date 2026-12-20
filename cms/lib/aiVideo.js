@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { createWriteStream, existsSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -220,7 +220,7 @@ export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputP
   await run(getFfmpegPath(), [
     '-y', '-loop', '1', '-i', avatarPath, '-i', audioPath,
     '-vf', filters,
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
     '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', outputPath,
   ])
   return probeMedia(outputPath)
@@ -246,7 +246,7 @@ export async function renderLipSyncScene({ avatarPath, audioPath, outputPath, en
   const space = env.SADTALKER_SPACE || 'vinthony/SadTalker'
   const retries = Math.max(1, Math.min(3, Number(env.SADTALKER_RETRIES || 2)))
   let lastError
-  const attemptTimeout = Math.max(30000, Math.min(120000, Number(env.SADTALKER_TIMEOUT_MS || 45000)))
+  const attemptTimeout = Math.max(15000, Math.min(120000, Number(env.SADTALKER_TIMEOUT_MS || 25000)))
   for (let attempt = 0; attempt < retries; attempt += 1) {
     try {
       const client = await Client.connect(space, env.HF_TOKEN ? { token: env.HF_TOKEN } : undefined)
