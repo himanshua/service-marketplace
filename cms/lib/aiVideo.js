@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { EdgeTTS } from 'node-edge-tts'
 import ffmpegPath from 'ffmpeg-static'
 import { Client, handle_file } from '@gradio/client'
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { google } from 'googleapis'
 
 const FORMAT_SPECS = {
@@ -151,20 +151,46 @@ export async function probeMedia(mediaPath) {
   return { path: mediaPath, bytes: details.size }
 }
 
-function r2() {
-  const bucket = process.env.R2_BUCKET
-  if (!bucket || !process.env.R2_ENDPOINT || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) return null
+function r2(env = process.env) {
+  const bucket = env.R2_BUCKET
+  if (!bucket || !env.R2_ENDPOINT || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) return null
   return {
     bucket,
     client: new S3Client({
-      region: process.env.R2_REGION || 'auto',
-      endpoint: process.env.R2_ENDPOINT,
+      region: env.R2_REGION || 'auto',
+      endpoint: env.R2_ENDPOINT,
       forcePathStyle: true,
       credentials: {
-        accessKeyId: process.env.R2_ACCESS_KEY_ID,
-        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+        accessKeyId: env.R2_ACCESS_KEY_ID,
+        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
       },
     }),
+  }
+}
+
+export async function downloadR2Object(objectKey, outputPath, env = process.env) {
+  const storage = r2(env)
+  if (!storage) throw Object.assign(new Error('R2 media storage is not configured.'), { code: 'r2_not_configured' })
+  const key = String(objectKey || '').replace(/^\/+/, '')
+  if (!key) throw Object.assign(new Error('R2 object key is required.'), { code: 'media_download_failed' })
+  try {
+    const object = await storage.client.send(new GetObjectCommand({
+      Bucket: storage.bucket,
+      Key: key,
+    }))
+    if (!object.Body || typeof object.Body.transformToByteArray !== 'function') {
+      throw new Error('R2 returned an unreadable object body.')
+    }
+    const bytes = Buffer.from(await object.Body.transformToByteArray())
+    if (!bytes.length) throw new Error('R2 returned an empty object.')
+    await mkdir(path.dirname(outputPath), { recursive: true })
+    await writeFile(outputPath, bytes)
+    return { key, path: outputPath, bytes: bytes.length }
+  } catch (error) {
+    throw Object.assign(
+      new Error(`R2 media download failed for ${key}.`),
+      { code: 'media_download_failed', cause: error },
+    )
   }
 }
 

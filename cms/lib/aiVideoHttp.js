@@ -1,12 +1,12 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
 import {
   buildSrt,
   combineScenes,
   createThumbnail,
+  downloadR2Object,
   downloadUrl,
   getFfmpegPath,
   renderAnimeScene,
@@ -99,25 +99,11 @@ async function downloadAvatarMedia(avatar, outputPath) {
     }
   }
   if (process.env.R2_BUCKET && process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY) {
-    const client = new S3Client({
-      region: process.env.R2_REGION || 'auto',
-      endpoint: process.env.R2_ENDPOINT,
-      forcePathStyle: true,
-      credentials: {
-        accessKeyId: process.env.R2_ACCESS_KEY_ID,
-        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
-      },
-    })
     const objectKey = avatar?._objectKey
       ? `aheadterra/media/public/${avatar._objectKey}/${avatar.filename}`
       : `aheadterra/media/public/${avatar.filename}`
     try {
-      const object = await client.send(new GetObjectCommand({
-        Bucket: process.env.R2_BUCKET,
-        Key: objectKey,
-      }))
-      const bytes = await object.Body.transformToByteArray()
-      await writeFile(outputPath, Buffer.from(bytes))
+      await downloadR2Object(objectKey, outputPath)
       return objectKey
     } catch (error) {
       lastError = error
@@ -315,7 +301,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const localScenes = []
         for (let index = 0; index < job.scenes.length; index += 1) {
           const local = path.join(directory, `scene-${index}.mp4`)
-          await downloadUrl(`https://media.aheadterra.com/${job.scenes[index].videoKey}`, local)
+          await downloadR2Object(job.scenes[index].videoKey, local, env)
           localScenes.push(local)
         }
         const output = path.join(directory, 'video.mp4')
@@ -373,7 +359,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       await payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data: { status: 'uploading' } })
       const uploaded = await withVideoWorkspace(async (directory) => {
         const file = path.join(directory, 'video.mp4')
-        await downloadUrl(job.outputUrl, file)
+        if (!job.outputKey) throw Object.assign(new Error('Final video object is unavailable.'), { code: 'media_download_failed' })
+        await downloadR2Object(job.outputKey, file, env)
         return uploadToYouTube({
           ...job,
           onUploadSession: async (uploadSessionUri) => {
