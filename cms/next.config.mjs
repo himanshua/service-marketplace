@@ -2,7 +2,7 @@ import { withPayload } from '@payloadcms/next/withPayload'
 
 const nextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ['node-edge-tts', '@gradio/client', 'ffmpeg-static', 'googleapis'],
+  serverExternalPackages: ['ws'],
 }
 
 export default withPayload(nextConfig)
