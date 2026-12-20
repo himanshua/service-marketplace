@@ -77,3 +77,8 @@ test('all destination routes continue to share the audited readable destination 
   assert.match(routeSource, /DestinationTemplate|LucknowDetail|NagarkotDetail/)
   assert.match(routeSource, /ALL_DESTINATIONS\.map/)
 })
+
+test('shared navigation switches to its drawer before tablet overflow appears', () => {
+  const nav = fs.readFileSync(new URL('../app/components/NavBar.js', import.meta.url), 'utf8')
+  assert.match(nav, /@media \(max-width: 900px\)[\s\S]*?\.nav-main-list\s*\{\s*display: none;/)
+})

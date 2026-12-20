@@ -1037,7 +1037,7 @@ export default function NavBar() {
               }
             }
 
-            @media (max-width: 700px) {
+            @media (max-width: 900px) {
               .nav-auth-group {
                 display: none;
               }
