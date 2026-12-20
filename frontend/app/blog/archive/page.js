@@ -7,13 +7,18 @@ export const revalidate = 0
 
 export async function generateMetadata({ searchParams = {} }) {
   const page = Math.max(1, Number.parseInt(String(searchParams.page || '1'), 10) || 1)
+  const hasFilters = ['search', 'category', 'tag', 'author', 'year', 'month']
+    .some((key) => String(searchParams[key] || '').trim())
   const suffix = page > 1 ? ` — Page ${page}` : ''
+  const canonical = hasFilters || page === 1
+    ? 'https://aheadterra.com/blog/archive'
+    : `https://aheadterra.com/blog/archive?page=${page}`
   return {
     metadataBase: new URL('https://aheadterra.com'),
     title: `Blog Archive${suffix}`,
     description: 'Browse published AheadTerra articles by date, category, tag, author and search.',
-    alternates: { canonical: page > 1 ? `https://aheadterra.com/blog/archive?page=${page}` : 'https://aheadterra.com/blog/archive' },
-    robots: { index: true, follow: true },
+    alternates: { canonical },
+    robots: { index: !hasFilters, follow: true },
   }
 }
 

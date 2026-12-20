@@ -122,11 +122,15 @@ export default async function BlogPostPage({ params, searchParams = {} }) {
             </figure>
           ) : null}
           <div className={styles.articleMeta}>
-            <p className={styles.category}>{post.categories?.map((category) => category.name).join(' · ') || 'AheadTerra'}</p>
+            <p className={styles.category}>
+              {post.categories?.length
+                ? post.categories.map((category, index) => <span key={category.slug}>{index ? ' · ' : ''}<Link href={`/blog/archive?category=${encodeURIComponent(category.slug)}`}>{category.name}</Link></span>)
+                : 'AheadTerra'}
+            </p>
             <div className={styles.authorRow}>
               {post.author?.avatarUrl ? <img className={styles.avatar} src={post.author.avatarUrl} alt={post.author.displayName} width="58" height="58" /> : null}
               <div>
-                <strong>{post.author?.displayName || 'AheadTerra'}</strong>
+                <Link href={`/blog/archive?author=${encodeURIComponent(post.author?.displayName || 'AheadTerra')}`}><strong>{post.author?.displayName || 'AheadTerra'}</strong></Link>
                 {post.author?.bio ? <p>{post.author.bio}</p> : null}
               </div>
             </div>
