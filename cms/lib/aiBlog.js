@@ -268,13 +268,13 @@ export function normalizeAiPageOutput(raw, input) {
   const proposal = {
     operation: input.operation,
     text: clean(raw.text, 5000),
-    section: normalizePageSection(raw.section),
-    seo: {
+    section: input.operation === 'new_section' ? normalizePageSection(raw.section) : null,
+    seo: input.operation === 'seo' ? {
       metaTitle: clean(raw.seo?.metaTitle, 100),
       metaDescription: clean(raw.seo?.metaDescription, 320),
       keywords: clean(raw.seo?.keywords, 500),
       imageSuggestions: arrayOfStrings(raw.seo?.imageSuggestions, 6, 180),
-    },
+    } : { metaTitle: '', metaDescription: '', keywords: '', imageSuggestions: [] },
   }
   const hasText = !['new_section', 'seo'].includes(input.operation) && Boolean(proposal.text)
   if ((input.operation === 'new_section' && !proposal.section)

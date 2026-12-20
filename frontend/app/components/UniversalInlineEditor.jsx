@@ -1446,7 +1446,7 @@ export default function UniversalInlineEditor() {
         </div>
       ) : null}
 
-      {directEditing.active ? (
+      {directEditing.active && panelMinimized ? (
         <>
           {panelMinimized ? <button type="button" className="universal-inline-reopen" onClick={() => setPanelMinimized(false)}>Reopen Visual Editor</button> : null}
           <input

@@ -77,9 +77,9 @@ export default function CmsPageBindings() {
       if (String(record.pageKey || '') !== identity.pageKey) return
 
       const sectionKey = String(record.sectionKey || '')
+      applyRichContent(record, identity)
       if (isGenericVisualSection(sectionKey)) {
         applyGenericPageItems(document, record, record._previewMediaLookup)
-        applyRichContent(record, identity)
         if (identity.siteKey === 'realty' && identity.pageKey === 'realty-home') {
           applyRealtyDirectRecord(document, record, record._previewMediaLookup || {})
         }
@@ -108,7 +108,6 @@ export default function CmsPageBindings() {
         applyPrintingServicesSection(document, record, record._previewMediaLookup)
         return
       }
-      applyRichContent(record, identity)
       if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && ['hero', 'about', ...PRINTING_SHOP_IMAGES].includes(sectionKey)) {
         applyPrintingServicesSection(document, record, record._previewMediaLookup)
         return
@@ -215,6 +214,7 @@ export default function CmsPageBindings() {
       for (const record of docs) {
         const sectionKey = String(record.sectionKey || '')
         if (!sectionKey || ['seo','faq','gallery','navigation','content-cards'].includes(sectionKey)) continue
+        applyRichContent(record, identity)
         if (isGenericVisualSection(sectionKey)) {
           applyGenericPageItems(document, record)
           if (identity.siteKey === 'realty' && identity.pageKey === 'realty-home') {
@@ -245,7 +245,6 @@ export default function CmsPageBindings() {
           applyPrintingServicesSection(document, record)
           continue
         }
-        applyRichContent(record, identity)
         if (identity.siteKey === 'aheadterra' && identity.pathname === '/printing-services' && ['hero', 'about', ...PRINTING_SHOP_IMAGES].includes(sectionKey)) {
           applyPrintingServicesSection(document, record)
           continue

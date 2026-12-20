@@ -59,6 +59,7 @@ test('Universal editor exposes review-first AI without a duplicate provider endp
   assert.match(assistant, /\/api\/website-content\/ai/)
   assert.match(editor, /PageAiAssistant/)
   assert.match(editor, /recordPatchForAiProposal/)
+  assert.match(editor, /directEditing\.active && panelMinimized/)
   assert.match(route, /useradmin/)
   assert.match(route, /cms-auth\/ai-blog/)
   assert.match(hook, /sectionKey: node\.sectionKey/)

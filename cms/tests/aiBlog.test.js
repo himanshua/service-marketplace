@@ -164,13 +164,19 @@ test('page AI proposals are bounded, private and shaped for existing editor fiel
         status: 200,
         json: async () => ({
           model: 'page-model',
-          choices: [{ message: { content: JSON.stringify({ text: 'Clearer professional security copy.' }) } }],
+          choices: [{ message: { content: JSON.stringify({
+            text: 'Clearer professional security copy.',
+            section: { heading: 'Unrelated', paragraphs: ['Must not apply'] },
+            seo: { metaTitle: 'Unrelated SEO' },
+          }) } }],
         }),
       }
     },
   })
   assert.equal(generated.output.text, 'Clearer professional security copy.')
   assert.equal(generated.output.operation, 'rewrite')
+  assert.equal(generated.output.section, null)
+  assert.equal(generated.output.seo.metaTitle, '')
 })
 
 test('AI blog generation maps into the current Payload form without creating a parallel post', () => {
