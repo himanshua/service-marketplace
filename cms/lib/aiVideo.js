@@ -246,11 +246,12 @@ export async function renderLipSyncScene({ avatarPath, audioPath, outputPath, en
   const space = env.SADTALKER_SPACE || 'vinthony/SadTalker'
   const retries = Math.max(1, Math.min(3, Number(env.SADTALKER_RETRIES || 2)))
   let lastError
+  const attemptTimeout = Math.max(30000, Math.min(120000, Number(env.SADTALKER_TIMEOUT_MS || 45000)))
   for (let attempt = 0; attempt < retries; attempt += 1) {
     try {
       const client = await Client.connect(space, env.HF_TOKEN ? { token: env.HF_TOKEN } : undefined)
       const endpoint = await discoverSadTalkerEndpoint(client)
-      const result = await client.predict(endpoint, [
+      const prediction = client.predict(endpoint, [
         handle_file(avatarPath),
         handle_file(audioPath),
         'full',
@@ -267,6 +268,10 @@ export async function renderLipSyncScene({ avatarPath, audioPath, outputPath, en
         false,
         150,
         true,
+      ])
+      const result = await Promise.race([
+        prediction,
+        new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('SadTalker timed out.'), { code: 'sadtalker_timeout' })), attemptTimeout)),
       ])
       const url = unwrapGradioVideo(result)
       if (!url) throw Object.assign(new Error('SadTalker returned no video.'), { code: 'sadtalker_no_output' })
