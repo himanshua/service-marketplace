@@ -69,6 +69,8 @@ test('video job source is registered and supports fallback, approval and upload 
   const next = fs.readFileSync(path.join(__dirname, '../next.config.mjs'), 'utf8')
   assert.match(next, /serverExternalPackages/)
   assert.match(next, /['"]ws['"]/)
+  assert.match(next, /outputFileTracingIncludes/)
+  assert.match(next, /ffmpeg-static/)
 })
 
 test('video job API rejects missing administrator authentication', async () => {
