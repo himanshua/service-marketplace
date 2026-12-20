@@ -29,6 +29,8 @@ export function normalizeAdminPost(post) {
           url: String(post.featuredImage.url || post.featuredImage.sizes?.thumbnail?.url || ''),
         }
       : null,
+    commentsEnabled: post?.readerFeatures?.commentsEnabled === true,
+    whatsappContactEnabled: post?.readerFeatures?.whatsappContactEnabled === true,
   }
 }
 

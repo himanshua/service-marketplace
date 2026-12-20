@@ -49,6 +49,11 @@ export default async function BlogPage({ searchParams = {} }) {
         <p>Browse published articles from across AheadTerra’s services, with new insights added through the centralized CMS.</p>
       </header>
       <BlogAdminEntry />
+      <nav className={styles.blogDiscovery} aria-label="Blog discovery">
+        <Link href="/blog">Latest posts</Link>
+        <Link href="/blog/archive">Archive</Link>
+        {categories.slice(0, 6).map((item) => <Link key={item.slug} href={`/blog/archive?category=${encodeURIComponent(item.slug)}`}>{item.name}</Link>)}
+      </nav>
 
       <form className={styles.filters} action="/blog" method="get" role="search">
         <label>

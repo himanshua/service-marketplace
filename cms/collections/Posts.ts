@@ -175,6 +175,40 @@ export const Posts: CollectionConfig = {
       min: 1,
       admin: { readOnly: true, description: 'Calculated from the published article content.' },
     },
+    {
+      name: 'readerFeatures',
+      type: 'group',
+      label: 'Reader features',
+      admin: { description: 'Comments remain disabled for existing posts until explicitly enabled. WhatsApp contact requires an intentionally public number.' },
+      fields: [
+        {
+          name: 'commentsEnabled',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: { description: 'Allow moderated reader comments on this article.' },
+        },
+        {
+          name: 'whatsappContactEnabled',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: { description: 'Display a direct WhatsApp contact link on this article.' },
+        },
+        {
+          name: 'whatsappContactNumber',
+          type: 'text',
+          maxLength: 20,
+          access: {
+            read: ({ req, doc }: any) => adminOrExpert({ req }) || doc?.readerFeatures?.whatsappContactEnabled === true,
+            update: adminOnly,
+          },
+          admin: {
+            description: 'International digits only, for example 919336254564. This is public only after contact is enabled.',
+            condition: (_data, siblingData) => siblingData?.whatsappContactEnabled === true,
+          },
+          validate: (value: unknown) => !value || /^\d{8,15}$/.test(String(value)) || 'Use 8 to 15 international digits without +, spaces or punctuation.',
+        },
+      ],
+    },
     nativeSeoFields() as Field,
     {
       name: 'aiMetadata',

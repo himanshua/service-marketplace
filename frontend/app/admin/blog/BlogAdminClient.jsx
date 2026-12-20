@@ -38,6 +38,9 @@ export default function BlogAdminClient() {
   const [notice, setNotice] = useState('')
   const [deletePost, setDeletePost] = useState(null)
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
+  const [comments, setComments] = useState([])
+  const [commentStatus, setCommentStatus] = useState('pending')
+  const [editingComments, setEditingComments] = useState({})
 
   const token = () => getBrowserAheadTerraJwt()
 
@@ -69,10 +72,20 @@ export default function BlogAdminClient() {
       setCategories(payload.categories || [])
       setAuthors(payload.authors || [])
       setTotalPages(payload.totalPages || 0)
+      await loadComments(commentStatus)
     } catch (loadError) {
       setError(loadError?.message || 'Unable to load Blog management.')
     } finally {
       setLoading(false)
+    }
+
+    const loadComments = async (status = commentStatus) => {
+      const response = await fetch(`/api/admin/blog/comments?status=${encodeURIComponent(status)}`, {
+        headers: { Authorization: `Bearer ${token()}` },
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (response.ok && payload?.ok) setComments(payload.docs || [])
     }
   }
 
@@ -117,7 +130,15 @@ export default function BlogAdminClient() {
       })
       const payload = await response.json().catch(() => ({}))
       if (!response.ok || !payload?.ok) throw new Error(payload?.message || 'Blog operation failed.')
-      setNotice(action === 'delete' ? 'Post permanently deleted.' : action === 'publish' ? 'Post published.' : 'Post unpublished.')
+      setNotice(action === 'delete'
+        ? 'Post permanently deleted.'
+        : action === 'publish'
+          ? 'Post published.'
+          : action === 'unpublish'
+            ? 'Post unpublished.'
+            : action === 'comments-on'
+              ? 'Comments enabled.'
+              : 'Comments disabled.')
       setDeletePost(null)
       setDeleteConfirmation('')
       await load()
@@ -125,6 +146,29 @@ export default function BlogAdminClient() {
       setError(mutationError?.message || 'Blog operation failed.')
     } finally {
       setWorking('')
+    }
+
+    const moderateComment = async (comment, action) => {
+      setWorking(`${action}:${comment.id}`)
+      setNotice('')
+      try {
+        const response = await fetch('/api/admin/blog/comments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token()}`,
+          },
+          body: JSON.stringify({ id: comment.id, action, content: editingComments[comment.id] ?? comment.content }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok || !payload?.ok) throw new Error(payload?.message || 'Comment moderation failed.')
+        setNotice(`Comment ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : action === 'spam' ? 'marked as spam' : action === 'delete' ? 'deleted' : 'updated'}.`)
+        await loadComments(commentStatus)
+      } catch (moderationError) {
+        setError(moderationError?.message || 'Comment moderation failed.')
+      } finally {
+        setWorking('')
+      }
     }
   }
 
@@ -195,7 +239,8 @@ export default function BlogAdminClient() {
                 <td>{dateLabel(post.updatedAt)}</td>
                 <td>
                   <div className="blog-admin-actions">
-                    <button type="button" onClick={() => openPayload(post.id)}>Edit / Preview in Payload</button>
+                    <button type="button" onClick={() => openPayload(post.id)}>Edit / Preview / Reader settings</button>
+                    <button type="button" onClick={() => mutate(post.id, post.commentsEnabled ? 'comments-off' : 'comments-on')}>{post.commentsEnabled ? 'Disable comments' : 'Enable comments'}</button>
                     {post.status === 'published'
                       ? <button type="button" disabled={working === `unpublish:${post.id}`} onClick={() => mutate(post.id, 'unpublish')}>Unpublish</button>
                       : <button type="button" disabled={working === `publish:${post.id}`} onClick={() => mutate(post.id, 'publish')}>Publish</button>}
@@ -215,6 +260,27 @@ export default function BlogAdminClient() {
         <span>Page {page} of {Math.max(1, totalPages)}</span>
         <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button>
       </footer>
+
+      <section className="blog-admin-comments" aria-labelledby="blog-admin-comments-title">
+        <div className="blog-admin-comments-head">
+          <div><p className="blog-admin-eyebrow">Moderation</p><h2 id="blog-admin-comments-title">Reader comments</h2></div>
+          <label>Status<select value={commentStatus} onChange={async (event) => { setCommentStatus(event.target.value); await loadComments(event.target.value) }}><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="spam">Spam</option></select></label>
+        </div>
+        {comments.length ? <div className="blog-admin-comment-list">{comments.map((comment) => (
+          <article key={comment.id}>
+            <header><div><strong>{comment.authorName}</strong><span>{comment.email} · {comment.postTitle}</span></div><span className={`blog-admin-status ${comment.status}`}>{comment.status}</span></header>
+            {comment.website ? <a href={comment.website} target="_blank" rel="noopener noreferrer">{comment.website}</a> : null}
+            <textarea aria-label={`Edit comment by ${comment.authorName}`} value={editingComments[comment.id] ?? comment.content} onChange={(event) => setEditingComments({ ...editingComments, [comment.id]: event.target.value })} />
+            <div className="blog-admin-comment-actions">
+              <button type="button" disabled={working === `edit:${comment.id}`} onClick={() => moderateComment(comment, 'edit')}>Save edit</button>
+              <button type="button" disabled={comment.status === 'approved'} onClick={() => moderateComment(comment, 'approve')}>Approve</button>
+              <button type="button" disabled={comment.status === 'rejected'} onClick={() => moderateComment(comment, 'reject')}>Reject</button>
+              <button type="button" disabled={comment.status === 'spam'} onClick={() => moderateComment(comment, 'spam')}>Mark spam</button>
+              <button type="button" className="blog-admin-delete" onClick={() => moderateComment(comment, 'delete')}>Delete</button>
+            </div>
+          </article>
+        ))}</div> : <p className="blog-admin-empty">No {commentStatus} comments.</p>}
+      </section>
 
       {deletePost ? (
         <div className="blog-admin-modal" role="dialog" aria-modal="true" aria-labelledby="blog-delete-title">
@@ -241,8 +307,9 @@ export default function BlogAdminClient() {
         .blog-admin-post{display:flex;align-items:center;gap:10px;min-width:280px}.blog-admin-post img,.blog-admin-no-image{width:72px;height:48px;border-radius:7px;object-fit:cover;background:#f1f5f9}.blog-admin-no-image{display:grid;place-items:center;color:#64748b;font-size:11px}.blog-admin-post strong,.blog-admin-post small{display:block}.blog-admin-post small{margin-top:3px;color:#64748b}
         .blog-admin-status{display:inline-flex;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:800}.blog-admin-status.published{background:#dcfce7;color:#166534}.blog-admin-status.draft{background:#fef3c7;color:#92400e}.blog-admin-actions{display:flex;gap:6px;flex-wrap:wrap}.blog-admin-delete{border-color:#fecaca!important;background:#fff1f2!important;color:#991b1b!important}.blog-admin-empty{padding:20px;color:#64748b}
         .blog-admin-pagination{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px}.blog-admin-pagination button:disabled{opacity:.45;cursor:not-allowed}
+        .blog-admin-comments{margin-top:36px;border-top:1px solid #dbe3ee;padding-top:28px}.blog-admin-comments-head{display:flex;align-items:end;justify-content:space-between;gap:16px}.blog-admin-comments-head h2{margin:0}.blog-admin-comments-head label{display:grid;gap:4px;font-size:12px;font-weight:700}.blog-admin-comments-head select{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px}.blog-admin-comment-list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}.blog-admin-comment-list article{display:grid;gap:10px;border:1px solid #dbe3ee;border-radius:12px;background:#fff;padding:16px}.blog-admin-comment-list header{display:flex;justify-content:space-between;gap:10px}.blog-admin-comment-list header strong,.blog-admin-comment-list header span{display:block}.blog-admin-comment-list header div span{color:#64748b;font-size:12px}.blog-admin-comment-list a{color:#075985;overflow-wrap:anywhere}.blog-admin-comment-list textarea{min-height:120px;width:100%;box-sizing:border-box;border:1px solid #64748b;border-radius:8px;padding:10px;resize:vertical}.blog-admin-comment-actions{display:flex;flex-wrap:wrap;gap:6px}.blog-admin-comment-actions button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px 10px;cursor:pointer}
         .blog-admin-modal{position:fixed;inset:0;z-index:10090;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.72)}.blog-admin-modal section{width:min(520px,100%);border-radius:14px;background:#fff;padding:20px;box-shadow:0 30px 90px rgba(0,0,0,.3)}.blog-admin-modal label{display:grid;gap:5px;font-weight:700;margin:16px 0}.blog-admin-modal input{border:1px solid #cbd5e1;border-radius:8px;padding:9px}.blog-admin-modal section>div{display:flex;justify-content:flex-end;gap:8px}.blog-admin-modal button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:8px 10px;cursor:pointer}
-        @media(max-width:900px){.blog-admin-head{flex-direction:column}.blog-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-admin-filters{grid-template-columns:1fr 1fr}.blog-admin-pagination{flex-wrap:wrap}}@media(max-width:560px){.blog-admin-page{padding:16px 10px}.blog-admin-filters{grid-template-columns:1fr}.blog-admin-stats{grid-template-columns:1fr 1fr}}
+        @media(max-width:900px){.blog-admin-head{flex-direction:column}.blog-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.blog-admin-filters{grid-template-columns:1fr 1fr}.blog-admin-pagination{flex-wrap:wrap}.blog-admin-comment-list{grid-template-columns:1fr}}@media(max-width:560px){.blog-admin-page{padding:16px 10px}.blog-admin-filters{grid-template-columns:1fr}.blog-admin-stats{grid-template-columns:1fr 1fr}.blog-admin-comments-head{align-items:flex-start;flex-direction:column}}
       `}</style>
     </main>
   )

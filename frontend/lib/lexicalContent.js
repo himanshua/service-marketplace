@@ -39,8 +39,24 @@ function safeImageUrl(node) {
   }
 }
 
-function childrenHtml(node) {
-  return Array.isArray(node?.children) ? node.children.map(renderNode).join('') : ''
+function slugifyHeading(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^\w\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 72) || 'section'
+}
+
+function nodeText(node) {
+  if (!node || typeof node !== 'object') return ''
+  if (node.type === 'text') return node.text || ''
+  return Array.isArray(node.children) ? node.children.map(nodeText).join('') : ''
+}
+
+function childrenHtml(node, state) {
+  return Array.isArray(node?.children) ? node.children.map((child) => renderNode(child, state)).join('') : ''
 }
 
 function renderText(node) {
@@ -54,7 +70,7 @@ function renderText(node) {
   return html
 }
 
-function renderNode(node) {
+function renderNode(node, state) {
   if (!node || typeof node !== 'object') return ''
   if (node.type === 'text') return renderText(node)
   if (node.type === 'linebreak') return '<br>'
@@ -64,13 +80,18 @@ function renderNode(node) {
     return src ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(node.altText || node.value?.altText || '')}" loading="lazy">` : ''
   }
 
-  const contents = childrenHtml(node)
+  const contents = childrenHtml(node, state)
   switch (node.type) {
     case 'root': return contents
     case 'paragraph': return `<p>${contents}</p>`
     case 'heading': {
       const tag = /^h[1-6]$/.test(node.tag) ? node.tag : 'h2'
-      return `<${tag}>${contents}</${tag}>`
+      if (!state?.withHeadingIds) return `<${tag}>${contents}</${tag}>`
+      const base = slugifyHeading(nodeText(node))
+      const count = (state.headingCounts.get(base) || 0) + 1
+      state.headingCounts.set(base, count)
+      const id = count === 1 ? base : `${base}-${count}`
+      return `<${tag} id="${escapeHtml(id)}">${contents}</${tag}>`
     }
     case 'list': return node.tag === 'ol' || node.listType === 'number' ? `<ol>${contents}</ol>` : `<ul>${contents}</ul>`
     case 'listitem': return `<li>${contents}</li>`
@@ -93,8 +114,40 @@ function renderNode(node) {
   }
 }
 
-export function lexicalContentToSafeHtml(value) {
+export function lexicalContentToSafeHtml(value, options = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
   const root = value.root && typeof value.root === 'object' ? value.root : value
-  return renderNode(root)
+  return renderNode(root, {
+    withHeadingIds: options.withHeadingIds === true,
+    headingCounts: new Map(),
+  })
+}
+
+export function lexicalHeadings(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  const root = value.root && typeof value.root === 'object' ? value.root : value
+  const counts = new Map()
+  const headings = []
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'heading') {
+      const tag = /^h[1-6]$/.test(node.tag) ? node.tag : 'h2'
+      const text = nodeText(node).trim()
+      if (text) {
+        const base = slugifyHeading(text)
+        const count = (counts.get(base) || 0) + 1
+        counts.set(base, count)
+        headings.push({ id: count === 1 ? base : `${base}-${count}`, text, level: Number(tag.slice(1)) })
+      }
+    }
+    if (Array.isArray(node.children)) node.children.forEach(walk)
+  }
+  walk(root)
+  return headings
+}
+
+export function lexicalContentToPlainText(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return ''
+  const root = value.root && typeof value.root === 'object' ? value.root : value
+  return nodeText(root).replace(/\s+/g, ' ').trim()
 }

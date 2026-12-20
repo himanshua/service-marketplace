@@ -1,38 +1,12 @@
 import { NextResponse } from 'next/server'
-import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
 import { normalizeAdminPost, postAdminFacetFilters, postAdminFilters } from '../../../../lib/blogAdmin'
+import { authorizeBlogAdmin, cmsAdminRequest } from '../../../../lib/blogAdminServer'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const endpoints = getCmsServerEndpoints()
-const POSTS_API = new URL('/api/posts', endpoints.origin).toString()
-
-async function adminAuthorization(request) {
-  const authorization = request.headers.get('authorization') || ''
-  if (!/^Bearer\s+\S+$/i.test(authorization)) return null
-  const response = await fetch(endpoints.cmsAuthMe, {
-    headers: { Authorization: authorization },
-    cache: 'no-store',
-  }).catch(() => null)
-  const payload = await response?.json?.().catch(() => null)
-  if (!response?.ok || !payload?.ok || payload.user?.role !== 'useradmin') return null
-  return authorization
-}
-
 async function cmsRequest(authorization, path = '', init = {}) {
-  const response = await fetch(`${POSTS_API}${path}`, {
-    ...init,
-    headers: {
-      Authorization: authorization,
-      Accept: 'application/json',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init.headers || {}),
-    },
-    cache: 'no-store',
-  }).catch(() => null)
-  if (!response) return { response: null, payload: null }
-  return { response, payload: await response.json().catch(() => null) }
+  return cmsAdminRequest(authorization, 'posts', path, init)
 }
 
 async function countWhere(authorization, where) {
@@ -43,7 +17,7 @@ async function countWhere(authorization, where) {
 }
 
 export async function GET(request) {
-  const authorization = await adminAuthorization(request)
+  const authorization = await authorizeBlogAdmin(request)
   if (!authorization) return NextResponse.json({ ok: false, reason: 'useradmin_required' }, { status: 403 })
   const params = postAdminFilters(new URL(request.url).searchParams)
   try {
@@ -81,7 +55,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const authorization = await adminAuthorization(request)
+  const authorization = await authorizeBlogAdmin(request)
   if (!authorization) return NextResponse.json({ ok: false, reason: 'useradmin_required' }, { status: 403 })
   const body = await request.json().catch(() => null)
   const id = String(body?.id || '').trim()
@@ -97,6 +71,20 @@ export async function POST(request) {
     })
   } else if (body.action === 'delete') {
     result = await cmsRequest(authorization, `/${id}`, { method: 'DELETE' })
+  } else if (body.action === 'comments-on' || body.action === 'comments-off') {
+    const current = await cmsRequest(authorization, `/${id}`)
+    if (!current.response?.ok) {
+      return NextResponse.json({ ok: false, reason: 'post_load_failed' }, { status: current.response?.status || 502 })
+    }
+    result = await cmsRequest(authorization, `/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        readerFeatures: {
+          ...(current.payload?.readerFeatures || {}),
+          commentsEnabled: body.action === 'comments-on',
+        },
+      }),
+    })
   } else {
     return NextResponse.json({ ok: false, reason: 'invalid_action' }, { status: 400 })
   }

@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { blogCanonicalUrl, fetchBlogPost, fetchBlogPreview, fetchRelatedBlogPosts } from '../../../lib/blog'
-import { lexicalContentToSafeHtml } from '../../../lib/lexicalContent'
+import { blogCanonicalUrl, fetchAdjacentBlogPosts, fetchBlogPost, fetchBlogPreview, fetchRelatedBlogPosts } from '../../../lib/blog'
+import { lexicalContentToSafeHtml, lexicalHeadings } from '../../../lib/lexicalContent'
 import styles from '../blog.module.css'
+import BlogArticleEnhancements from '../BlogArticleEnhancements'
+import BlogCommentsClient from '../BlogCommentsClient'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -65,8 +67,11 @@ export default async function BlogPostPage({ params, searchParams = {} }) {
     : await fetchBlogPost(params.slug)
   if (!post) notFound()
 
-  const related = previewToken ? [] : await fetchRelatedBlogPosts(post)
-  const articleBody = lexicalContentToSafeHtml(post.content)
+  const [related, adjacent] = previewToken
+    ? [[], { previous: null, next: null }]
+    : await Promise.all([fetchRelatedBlogPosts(post), fetchAdjacentBlogPosts(post)])
+  const articleBody = lexicalContentToSafeHtml(post.content, { withHeadingIds: true })
+  const headings = lexicalHeadings(post.content).filter((heading) => heading.level >= 2 && heading.level <= 3)
   const canonical = blogCanonicalUrl(post)
   const structuredData = {
     '@context': 'https://schema.org',
@@ -88,51 +93,82 @@ export default async function BlogPostPage({ params, searchParams = {} }) {
       url: 'https://aheadterra.com',
     },
   }
+  const breadcrumbData = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Blog', item: 'https://aheadterra.com/blog' },
+      { '@type': 'ListItem', position: 2, name: post.title, item: canonical },
+    ],
+  }
 
   return (
     <main className={styles.article}>
       {previewToken ? <div className={styles.preview}>Private preview — visible only with a short-lived signed preview link.</div> : null}
-      <article>
-        <header className={styles.articleHeader}>
-          <p className={styles.category}>{post.categories?.map((category) => category.name).join(' · ') || 'AheadTerra'}</p>
-          <h1>{post.title}</h1>
-          <p className={styles.articleSummary}>{post.excerpt}</p>
-          <div className={styles.authorRow}>
-            {post.author?.avatarUrl ? <img className={styles.avatar} src={post.author.avatarUrl} alt={post.author.displayName} width="46" height="46" /> : null}
-            <div>
-              <strong>{post.author?.displayName || 'AheadTerra'}</strong>
-              <div>{previewToken && !post.publishedAt ? 'Unpublished draft' : dateLabel(post.publishedAt)} · {post.readingTime || 1} min read</div>
+      <nav className={styles.articleNav} aria-label="Blog breadcrumbs">
+        <Link href="/blog">Blog</Link><span>/</span><Link href="/blog/archive">Archive</Link><span>/</span><span>{post.title}</span>
+      </nav>
+      <article className={styles.articleGrid}>
+        <aside className={styles.articleRail}>
+          {post.featuredImageUrl ? (
+            <figure className={styles.articleFigure}>
+              <img
+                className={styles.featuredImage}
+                src={post.featuredImageUrl}
+                alt={post.featuredImage?.altText || post.title}
+                fetchPriority="high"
+              />
+              {post.featuredImage?.caption ? <figcaption>{post.featuredImage.caption}</figcaption> : null}
+            </figure>
+          ) : null}
+          <div className={styles.articleMeta}>
+            <p className={styles.category}>{post.categories?.map((category) => category.name).join(' · ') || 'AheadTerra'}</p>
+            <div className={styles.authorRow}>
+              {post.author?.avatarUrl ? <img className={styles.avatar} src={post.author.avatarUrl} alt={post.author.displayName} width="58" height="58" /> : null}
+              <div>
+                <strong>{post.author?.displayName || 'AheadTerra'}</strong>
+                {post.author?.bio ? <p>{post.author.bio}</p> : null}
+              </div>
             </div>
+            <dl>
+              <div><dt>Published</dt><dd>{previewToken && !post.publishedAt ? 'Private draft' : dateLabel(post.publishedAt)}</dd></div>
+              {post.updatedAt ? <div><dt>Updated</dt><dd>{dateLabel(post.updatedAt)}</dd></div> : null}
+              <div><dt>Reading time</dt><dd>{post.readingTime || 1} min</dd></div>
+            </dl>
+            {post.tags?.length ? <div className={styles.tags} aria-label="Article tags">{post.tags.map((tag) => <Link key={tag.name} className={styles.tag} href={`/blog/archive?tag=${encodeURIComponent(tag.name)}`}>#{tag.name}</Link>)}</div> : null}
           </div>
-        </header>
-        {post.featuredImageUrl ? (
-          <img
-            className={styles.featuredImage}
-            src={post.featuredImageUrl}
-            alt={post.featuredImage?.altText || post.title}
-            fetchPriority="high"
-          />
-        ) : null}
-        <div className={styles.articleBody} dangerouslySetInnerHTML={{ __html: articleBody }} />
-        {post.tags?.length ? (
-          <div className={styles.tags} aria-label="Article tags">
-            {post.tags.map((tag) => <span key={tag.name} className={styles.tag}>#{tag.name}</span>)}
-          </div>
-        ) : null}
+          {headings.length > 2 ? (
+            <nav className={styles.tableOfContents} aria-label="Table of contents">
+              <h2>In this article</h2>
+              <ol>{headings.map((heading) => <li key={heading.id} className={styles[`tocLevel${heading.level}`]}><a href={`#${heading.id}`}>{heading.text}</a></li>)}</ol>
+            </nav>
+          ) : null}
+          {related.length ? (
+            <section className={styles.relatedRail}>
+              <h2>Related articles</h2>
+              <ul>{related.map((item) => <li key={item.id}><Link href={`/blog/${encodeURIComponent(item.slug)}`}>{item.title}</Link></li>)}</ul>
+            </section>
+          ) : null}
+        </aside>
+
+        <div className={styles.articleContent}>
+          <header className={styles.articleHeader}>
+            <p className={styles.articleKicker}>{post.categories?.map((category) => category.name).join(' · ') || 'AheadTerra'}</p>
+            <h1>{post.title}</h1>
+            <p className={styles.articleSummary}>{post.excerpt}</p>
+            {!previewToken ? <BlogArticleEnhancements title={post.title} canonicalUrl={canonical} whatsappContactEnabled={post.readerFeatures?.whatsappContactEnabled} whatsappContactNumber={post.readerFeatures?.whatsappContactNumber} /> : null}
+          </header>
+          <div className={styles.articleBody} dangerouslySetInnerHTML={{ __html: articleBody }} />
+          <nav className={styles.articleAdjacent} aria-label="Previous and next articles">
+            {adjacent.previous ? <Link rel="prev" href={`/blog/${encodeURIComponent(adjacent.previous.slug)}`}><span>Previous</span>{adjacent.previous.title}</Link> : <span />}
+            {adjacent.next ? <Link rel="next" href={`/blog/${encodeURIComponent(adjacent.next.slug)}`}><span>Next</span>{adjacent.next.title}</Link> : <span />}
+          </nav>
+          {!previewToken ? <BlogCommentsClient postId={post.id} enabled={post.readerFeatures?.commentsEnabled === true} /> : null}
+        </div>
       </article>
 
-      {related.length ? (
-        <aside className={styles.related}>
-          <h2>Related articles</h2>
-          <div className={styles.relatedGrid}>
-            {related.map((item) => (
-              <Link key={item.id} href={`/blog/${encodeURIComponent(item.slug)}`}>{item.title}</Link>
-            ))}
-          </div>
-        </aside>
-      ) : null}
-
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, '\\u003c') }} />
     </main>
   )
 }

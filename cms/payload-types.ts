@@ -80,6 +80,7 @@ export interface Config {
     'print-product-versions': PrintProductVersion;
     'print-catalog-history': PrintCatalogHistory;
     posts: Post;
+    'blog-comments': BlogComment;
     'ai-blog-runs': AiBlogRun;
     'ai-blog-automations': AiBlogAutomation;
     'payload-kv': PayloadKv;
@@ -102,6 +103,7 @@ export interface Config {
     'print-product-versions': PrintProductVersionsSelect<false> | PrintProductVersionsSelect<true>;
     'print-catalog-history': PrintCatalogHistorySelect<false> | PrintCatalogHistorySelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    'blog-comments': BlogCommentsSelect<false> | BlogCommentsSelect<true>;
     'ai-blog-runs': AiBlogRunsSelect<false> | AiBlogRunsSelect<true>;
     'ai-blog-automations': AiBlogAutomationsSelect<false> | AiBlogAutomationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -790,6 +792,23 @@ export interface Post {
    */
   readingTime?: number | null;
   /**
+   * Comments remain disabled for existing posts until explicitly enabled. WhatsApp contact requires an intentionally public number.
+   */
+  readerFeatures?: {
+    /**
+     * Allow moderated reader comments on this article.
+     */
+    commentsEnabled?: boolean | null;
+    /**
+     * Display a direct WhatsApp contact link on this article.
+     */
+    whatsappContactEnabled?: boolean | null;
+    /**
+     * International digits only, for example 919336254564. This is public only after contact is enabled.
+     */
+    whatsappContactNumber?: string | null;
+  };
+  /**
    * Optional native page SEO. Empty fields fall back to the existing page metadata.
    */
   seo?: {
@@ -831,6 +850,31 @@ export interface Post {
    * Prevents indexing without affecting other blog posts.
    */
   noIndex?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog-comments".
+ */
+export interface BlogComment {
+  id: string;
+  post: string | Post;
+  /**
+   * Optional approved comment being replied to.
+   */
+  parent?: string | null;
+  authorName: string;
+  /**
+   * Private moderation contact. Never returned by public comment APIs.
+   */
+  email: string;
+  website?: string | null;
+  content: string;
+  status: 'pending' | 'approved' | 'rejected' | 'spam';
+  moderatedAt?: string | null;
+  moderatedBy?: string | null;
+  submissionHash?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -977,6 +1021,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'posts';
         value: string | Post;
+      } | null)
+    | ({
+        relationTo: 'blog-comments';
+        value: string | BlogComment;
       } | null)
     | ({
         relationTo: 'ai-blog-runs';
@@ -1439,6 +1487,13 @@ export interface PostsSelect<T extends boolean = true> {
   publishedAt?: T;
   scheduledAt?: T;
   readingTime?: T;
+  readerFeatures?:
+    | T
+    | {
+        commentsEnabled?: T;
+        whatsappContactEnabled?: T;
+        whatsappContactNumber?: T;
+      };
   seo?:
     | T
     | {
@@ -1461,6 +1516,24 @@ export interface PostsSelect<T extends boolean = true> {
       };
   canonicalUrl?: T;
   noIndex?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog-comments_select".
+ */
+export interface BlogCommentsSelect<T extends boolean = true> {
+  post?: T;
+  parent?: T;
+  authorName?: T;
+  email?: T;
+  website?: T;
+  content?: T;
+  status?: T;
+  moderatedAt?: T;
+  moderatedBy?: T;
+  submissionHash?: T;
   updatedAt?: T;
   createdAt?: T;
 }

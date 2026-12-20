@@ -1,5 +1,6 @@
 import { getCmsServerEndpoints } from './cmsEndpoints.js'
 import { getWebsiteContentImage } from './websiteContent.js'
+import { lexicalContentToPlainText } from './lexicalContent.js'
 
 const CMS_ORIGIN = getCmsServerEndpoints().origin
 const POSTS_API = `${CMS_ORIGIN}/api/posts`
@@ -16,6 +17,13 @@ function normalizePost(post) {
   return {
     ...post,
     slug: String(post.slug || '').trim(),
+    readerFeatures: {
+      commentsEnabled: post?.readerFeatures?.commentsEnabled === true,
+      whatsappContactEnabled: post?.readerFeatures?.whatsappContactEnabled === true,
+      whatsappContactNumber: post?.readerFeatures?.whatsappContactEnabled === true
+        ? String(post?.readerFeatures?.whatsappContactNumber || '').replace(/\D/g, '')
+        : '',
+    },
     featuredImageUrl: getWebsiteContentImage({ image: post.featuredImage }, ''),
     author: {
       ...post.author,
@@ -26,7 +34,7 @@ function normalizePost(post) {
   }
 }
 
-function postQuery({ limit = 9, page = 1, search = '', category = '', sort = '-publishedAt' } = {}) {
+function postQuery({ limit = 9, page = 1, search = '', category = '', tag = '', author = '', sort = '-publishedAt', from = '', to = '' } = {}) {
   const params = new URLSearchParams()
   params.set('depth', '2')
   params.set('limit', String(Math.max(1, Math.min(100, Number(limit) || 9))))
@@ -37,6 +45,10 @@ function postQuery({ limit = 9, page = 1, search = '', category = '', sort = '-p
   params.set('where[status][equals]', 'published')
   params.set('where[publishedAt][less_than_equal]', new Date().toISOString())
   if (category) params.set('where[categories.slug][equals]', category)
+  if (tag) params.set('where[tags.name][equals]', tag)
+  if (author) params.set('where[author.displayName][equals]', author)
+  if (from) params.set('where[publishedAt][greater_than_equal]', from)
+  if (to) params.set('where[publishedAt][less_than]', to)
   if (search) {
     params.set('where[or][0][title][contains]', search)
     params.set('where[or][1][excerpt][contains]', search)
@@ -112,6 +124,81 @@ export async function fetchRelatedBlogPosts(post, limit = 3, fetchImpl = globalT
       return bTags - aTags
     })
     .slice(0, limit)
+}
+
+export async function fetchAdjacentBlogPosts(post, fetchImpl = globalThis.fetch) {
+  if (!post?.publishedAt) return { previous: null, next: null }
+  const candidates = await fetchBlogPosts({ limit: 100, page: 1, sort: '-publishedAt' }, fetchImpl)
+  const index = candidates.docs.findIndex((candidate) => candidate.id === post.id || candidate.slug === post.slug)
+  if (index < 0) return { previous: null, next: null }
+  return {
+    previous: candidates.docs[index + 1] || null,
+    next: candidates.docs[index - 1] || null,
+  }
+}
+
+export async function fetchBlogArchive(options = {}, fetchImpl = globalThis.fetch) {
+  const requestedPage = Math.max(1, Number(options.page) || 1)
+  const requestedLimit = Math.max(1, Math.min(50, Number(options.limit) || 12))
+  const normalizedSearch = String(options.search || '').trim().toLocaleLowerCase()
+  const allDocs = []
+  const pageSize = 100
+  let page = 1
+  let totalPages = 1
+  do {
+    const result = await fetchBlogPosts({
+      ...options,
+      search: '',
+      limit: pageSize,
+      page,
+      sort: '-publishedAt',
+    }, fetchImpl)
+    allDocs.push(...result.docs)
+    totalPages = Number(result.totalPages || 1)
+    page += 1
+  } while (page <= totalPages && page <= 20)
+
+  const filtered = normalizedSearch
+    ? allDocs.filter((post) => [
+        post.title,
+        post.excerpt,
+        ...(post.tags || []).map((item) => item.name),
+        lexicalContentToPlainText(post.content),
+      ].join(' ').toLocaleLowerCase().includes(normalizedSearch))
+    : allDocs
+  const unique = Array.from(new Map(filtered.map((post) => [post.id || post.slug, post])).values())
+  const archiveTotalPages = Math.max(1, Math.ceil(unique.length / requestedLimit))
+  const currentPage = Math.min(requestedPage, archiveTotalPages)
+  const categories = Array.from(new Map(unique.flatMap((post) => post.categories || []).map((item) => [item.slug, item])).values())
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const tags = Array.from(new Set(unique.flatMap((post) => (post.tags || []).map((item) => item.name)))).sort()
+  const authors = Array.from(new Set(unique.map((post) => post.author?.displayName).filter(Boolean))).sort()
+  const months = Array.from(new Set(unique.map((post) => String(post.publishedAt || '').slice(0, 7)).filter(Boolean))).sort().reverse()
+  return {
+    docs: unique.slice((currentPage - 1) * requestedLimit, currentPage * requestedLimit),
+    page: currentPage,
+    totalPages: archiveTotalPages,
+    totalDocs: unique.length,
+    hasPrevPage: currentPage > 1,
+    hasNextPage: currentPage < archiveTotalPages,
+    categories,
+    tags,
+    authors,
+    months,
+  }
+}
+
+export function archiveDateRange(year = '', month = '') {
+  if (!/^\d{4}$/.test(String(year))) return {}
+  const normalizedMonth = /^\d{1,2}$/.test(String(month)) ? Number(month) : 0
+  if (normalizedMonth) {
+    const start = new Date(Date.UTC(Number(year), normalizedMonth - 1, 1))
+    const end = new Date(Date.UTC(Number(year), normalizedMonth, 1))
+    return { from: start.toISOString(), to: end.toISOString() }
+  }
+  const start = new Date(Date.UTC(Number(year), 0, 1))
+  const end = new Date(Date.UTC(Number(year) + 1, 0, 1))
+  return { from: start.toISOString(), to: end.toISOString() }
 }
 
 export function blogCanonicalUrl(postOrPath) {
