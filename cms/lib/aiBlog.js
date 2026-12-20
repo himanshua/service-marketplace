@@ -396,6 +396,77 @@ export async function generateAiPageContent(input, { fetchImpl = fetch, env = pr
   }, { fetchImpl, env })
 }
 
+export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = process.env } = {}) {
+  const videoFormat = input.videoFormat === 'long' ? 'long' : 'short'
+  const durationSeconds = Math.max(
+    videoFormat === 'long' ? 300 : 45,
+    Math.min(videoFormat === 'long' ? 1200 : 90, Number(input.durationSeconds) || (videoFormat === 'long' ? 600 : 60)),
+  )
+  const targetWords = Math.round(durationSeconds * 2.05)
+  return requestAiProvider({
+    input: { ...input, videoFormat, durationSeconds },
+    maxTokens: videoFormat === 'long' ? 12000 : 5000,
+    normalize: (raw) => {
+      const title = clean(raw?.title, 100)
+      const description = clean(raw?.description, 4500)
+      const scenes = Array.isArray(raw?.scenes)
+        ? raw.scenes.map((scene) => ({
+            heading: clean(scene?.heading, 180),
+            narration: clean(scene?.narration, 5000),
+          })).filter((scene) => scene.heading && scene.narration).slice(0, 40)
+        : []
+      const script = scenes.map((scene) => `${scene.heading}\n\n${scene.narration}`).join('\n\n')
+      const words = script.split(/\s+/).filter(Boolean).length
+      if (!title || !description || !scenes.length || words < targetWords * 0.6 || words > targetWords * 1.25) {
+        throw Object.assign(new Error('The AI video script does not fit the requested duration without padding or clipping.'), { code: 'invalid_provider_output' })
+      }
+      return {
+        title,
+        description,
+        tags: arrayOfStrings(raw?.tags, 30, 80),
+        thumbnailPrompt: clean(raw?.thumbnailPrompt, 1000),
+        script,
+        scenes,
+      }
+    },
+    messages: [
+      {
+        role: 'system',
+        content: [
+          systemPrompt(),
+          'You are creating a Hindi voice-over video plan from an existing verified Blog article.',
+          'Do not invent unsupported facts, prices, guarantees, testimonials or current claims.',
+          'Do not pad or repeat content merely to reach duration. If the article cannot support the requested duration, use the useful details it actually supports and fail rather than adding filler.',
+          'Every scene must add a distinct idea. Use natural spoken Hindi suitable for captions and narration.',
+          'For Shorts, keep the narration concise and end with a clear short call to action.',
+          'For long videos, include an opening title, logical content sections and a closing call to action. Do not repeat the intro in every scene.',
+          'Return JSON only.',
+        ].join(' '),
+      },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          article: input.article,
+          videoFormat,
+          durationSeconds,
+          approximateWordTarget: targetWords,
+          language: 'Hindi',
+          schema: {
+            title: videoFormat === 'short' ? 'YouTube Shorts title without invented facts' : 'long YouTube video title',
+            description: 'Hindi description with article source preserved, max 4500 characters',
+            tags: ['string'],
+            thumbnailPrompt: 'safe descriptive thumbnail prompt',
+            scenes: [{
+              heading: 'section heading',
+              narration: 'natural Hindi narration, 300 words maximum per scene for practical processing',
+            }],
+          },
+        }),
+      },
+    ],
+  }, { fetchImpl, env })
+}
+
 export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, authorBio, authorAvatar }) {
   const draft = generated?.draft
   if (!draft) throw Object.assign(new Error('Generate an article draft before saving.'), { code: 'invalid_draft' })

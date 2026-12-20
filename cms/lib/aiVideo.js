@@ -1,0 +1,428 @@
+import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import { EdgeTTS } from 'node-edge-tts'
+import ffmpegPath from 'ffmpeg-static'
+import { Client, handle_file } from '@gradio/client'
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { google } from 'googleapis'
+
+const FORMAT_SPECS = {
+  short: { aspect: '9:16', width: 1080, height: 1920, defaultDuration: 60, min: 45, max: 90 },
+  long: { aspect: '16:9', width: 1920, height: 1080, defaultDuration: 600, min: 300, max: 1200 },
+}
+
+export function videoSpec(videoFormat, durationSeconds) {
+  const format = FORMAT_SPECS[videoFormat] || FORMAT_SPECS.short
+  const requested = Number(durationSeconds) || format.defaultDuration
+  return {
+    ...format,
+    videoFormat: videoFormat === 'long' ? 'long' : 'short',
+    durationSeconds: Math.max(format.min, Math.min(format.max, requested)),
+  }
+}
+
+export function validateVideoJobInput(input) {
+  const videoFormat = input?.videoFormat === 'long' ? 'long' : 'short'
+  const videoMode = input?.videoMode === 'intro-outro-anime' ? 'intro-outro-anime' : 'full-face-lipsync'
+  const spec = videoSpec(videoFormat, input?.durationSeconds)
+  const avatarId = String(input?.avatarId || '').trim()
+  if (avatarId && !/^[a-f0-9]{24}$/i.test(avatarId)) {
+    throw Object.assign(new Error('Choose an approved PublicMedia avatar.'), { code: 'invalid_avatar' })
+  }
+  return {
+    videoFormat,
+    videoMode,
+    durationSeconds: spec.durationSeconds,
+    avatarId,
+    postId: String(input?.postId || '').trim(),
+  }
+}
+
+export function estimateNarrationDuration(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).length
+  return Math.max(1, Math.round(words / 2.05))
+}
+
+export function splitVideoScenes(narration, spec, headings = []) {
+  const maxSceneSeconds = 150
+  const paragraphs = String(narration || '').split(/\n{2,}/).map((item) => item.trim()).filter(Boolean)
+  const scenes = []
+  let current = []
+  let currentHeading = headings[0] || 'मुख्य भाग'
+  let headingIndex = 0
+  const flush = () => {
+    const text = current.join('\n\n').trim()
+    if (!text) return
+    scenes.push({
+      order: scenes.length,
+      heading: currentHeading,
+      narration: text,
+      estimatedDuration: estimateNarrationDuration(text),
+      status: 'pending',
+    })
+    current = []
+  }
+  for (const paragraph of paragraphs) {
+    const paragraphDuration = estimateNarrationDuration(paragraph)
+    if (paragraphDuration > maxSceneSeconds) {
+      flush()
+      const sentences = paragraph.split(/(?<=[।!?])\s+/).filter(Boolean)
+      for (const sentence of sentences) {
+        if (estimateNarrationDuration([...current, sentence].join(' ')) > maxSceneSeconds) flush()
+        current.push(sentence)
+      }
+    } else if (estimateNarrationDuration([...current, paragraph].join('\n\n')) > maxSceneSeconds) {
+      flush()
+      headingIndex += 1
+      currentHeading = headings[headingIndex] || `भाग ${headingIndex + 1}`
+      current.push(paragraph)
+    } else {
+      current.push(paragraph)
+    }
+  }
+  flush()
+  const desired = Math.max(1, Math.ceil(spec.durationSeconds / maxSceneSeconds))
+  if (spec.videoFormat === 'short' && scenes.length > 1) {
+    return [{ ...scenes[0], narration: scenes.map((scene) => scene.narration).join('\n\n'), estimatedDuration: estimateNarrationDuration(narration) }]
+  }
+  if (!scenes.length) throw Object.assign(new Error('The narration script is empty.'), { code: 'empty_video_script' })
+  if (scenes.length < desired) {
+    return scenes.map((scene) => scene)
+  }
+  return scenes
+}
+
+export function buildSrt(subtitles, offsetSeconds = 0) {
+  const stamp = (milliseconds) => {
+    const safe = Math.max(0, Math.round(milliseconds))
+    const hours = Math.floor(safe / 3600000)
+    const minutes = Math.floor((safe % 3600000) / 60000)
+    const seconds = Math.floor((safe % 60000) / 1000)
+    const ms = safe % 1000
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(ms).padStart(3, '0')}`
+  }
+  return subtitles.map((cue, index) => {
+    const start = Number(cue.start || 0) + offsetSeconds * 1000
+    const end = Math.max(start + 400, Number(cue.end || cue.start || 0) + offsetSeconds * 1000)
+    return `${index + 1}\n${stamp(start)} --> ${stamp(end)}\n${String(cue.part || '').trim()}\n`
+  }).join('\n')
+}
+
+async function run(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options })
+    let stderr = ''
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString()
+      if (stderr.length > 16000) stderr = stderr.slice(-16000)
+    })
+    child.on('error', reject)
+    child.on('close', (code) => code === 0 ? resolve() : reject(Object.assign(new Error(`FFmpeg failed with code ${code}.`), { code: 'render_failed', stderr })))
+  })
+}
+
+export async function probeMedia(mediaPath) {
+  const binary = ffmpegPath
+  if (!binary) throw Object.assign(new Error('FFmpeg is unavailable.'), { code: 'ffmpeg_unavailable' })
+  const details = await stat(mediaPath)
+  if (!details.size) throw Object.assign(new Error('Generated media is empty.'), { code: 'empty_media' })
+  await run(binary, ['-v', 'error', '-i', mediaPath, '-f', 'null', '-'])
+  return { path: mediaPath, bytes: details.size }
+}
+
+function r2() {
+  const bucket = process.env.R2_BUCKET
+  if (!bucket || !process.env.R2_ENDPOINT || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) return null
+  return {
+    bucket,
+    client: new S3Client({
+      region: process.env.R2_REGION || 'auto',
+      endpoint: process.env.R2_ENDPOINT,
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+    }),
+  }
+}
+
+export async function uploadVideoArtifact(filePath, contentType) {
+  const storage = r2()
+  if (!storage) throw Object.assign(new Error('R2 media storage is not configured.'), { code: 'r2_not_configured' })
+  const filename = path.basename(filePath)
+  const key = `aheadterra/video/public/${randomUUID()}/${filename}`
+  await storage.client.send(new PutObjectCommand({
+    Bucket: storage.bucket,
+    Key: key,
+    Body: readFileSync(filePath),
+    ContentType: contentType,
+  }))
+  return { key, url: `https://media.aheadterra.com/${key}` }
+}
+
+export async function synthesizeHindiAudio(text, outputPath) {
+  const voice = process.env.VIDEO_TTS_HINDI_VOICE || 'hi-IN-MadhurNeural'
+  const tts = new EdgeTTS({
+    voice,
+    lang: 'hi-IN',
+    saveSubtitles: true,
+    timeout: Number(process.env.VIDEO_TTS_TIMEOUT_MS || 90000),
+  })
+  await tts.ttsPromise(text, outputPath)
+  await probeMedia(outputPath)
+  const subtitleJson = `${outputPath}.json`
+  const cues = JSON.parse(await readFile(subtitleJson, 'utf8'))
+  return { audioPath: outputPath, subtitleJson, cues }
+}
+
+function videoFilter(spec) {
+  return spec.videoFormat === 'short'
+    ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height},format=yuv420p`
+    : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,format=yuv420p`
+}
+
+function ffmpegFilterPath(filePath) {
+  return filePath
+    .replace(/\\/g, '/')
+    .replace(/:/g, '\\:')
+    .replace(/'/g, "\\\\'")
+}
+
+export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputPath, spec }) {
+  const video = videoFilter(spec)
+  const filters = [
+    video,
+    `zoompan=z='min(zoom+0.0012,1.08)':d=1:s=${spec.width}x${spec.height}:fps=30`,
+    `subtitles='${ffmpegFilterPath(srtPath)}'`,
+  ].join(',')
+  await run(ffmpegPath, [
+    '-y', '-loop', '1', '-i', avatarPath, '-i', audioPath,
+    '-vf', filters,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+    '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', outputPath,
+  ])
+  return probeMedia(outputPath)
+}
+
+export async function discoverSadTalkerEndpoint(client) {
+  const info = await client.view_api()
+  const candidates = [...Object.entries(info?.named_endpoints || {}), ...Object.entries(info?.unnamed_endpoints || {})]
+  const matching = candidates.find(([, endpoint]) => Array.isArray(endpoint?.parameters) && endpoint.parameters.length === 16)
+  if (!matching) throw Object.assign(new Error('SadTalker API schema is unavailable.'), { code: 'sadtalker_schema_unavailable' })
+  const [rawName] = matching
+  return rawName === '0' ? 0 : rawName
+}
+
+function unwrapGradioVideo(result) {
+  const candidates = Array.isArray(result?.data) ? result.data : [result?.data]
+  const candidate = candidates.find((item) => item?.url || item?.path || typeof item === 'string')
+  if (!candidate) return ''
+  return typeof candidate === 'string' ? candidate : candidate.url || candidate.path
+}
+
+export async function renderLipSyncScene({ avatarPath, audioPath, outputPath, env = process.env }) {
+  const space = env.SADTALKER_SPACE || 'vinthony/SadTalker'
+  const retries = Math.max(1, Math.min(3, Number(env.SADTALKER_RETRIES || 2)))
+  let lastError
+  for (let attempt = 0; attempt < retries; attempt += 1) {
+    try {
+      const client = await Client.connect(space, env.HF_TOKEN ? { token: env.HF_TOKEN } : undefined)
+      const endpoint = await discoverSadTalkerEndpoint(client)
+      const result = await client.predict(endpoint, [
+        handle_file(avatarPath),
+        handle_file(audioPath),
+        'full',
+        true,
+        false,
+        1,
+        256,
+        0,
+        'facevid2vid',
+        1,
+        false,
+        null,
+        'pose',
+        false,
+        150,
+        true,
+      ])
+      const url = unwrapGradioVideo(result)
+      if (!url) throw Object.assign(new Error('SadTalker returned no video.'), { code: 'sadtalker_no_output' })
+      const response = await fetch(url)
+      if (!response.ok) throw Object.assign(new Error('SadTalker output download failed.'), { code: 'sadtalker_download_failed' })
+      await writeFile(outputPath, Buffer.from(await response.arrayBuffer()))
+      return { ...(await probeMedia(outputPath)), provider: 'sadtalker' }
+    } catch (error) {
+      lastError = error
+      if (attempt + 1 < retries) await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)))
+    }
+  }
+  throw lastError || Object.assign(new Error('SadTalker failed.'), { code: 'sadtalker_failed' })
+}
+
+export async function combineScenes(scenePaths, outputPath, spec) {
+  const directory = path.dirname(outputPath)
+  const concatPath = path.join(directory, 'concat.txt')
+  await writeFile(concatPath, scenePaths.map((file) => `file '${file.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'))
+  await run(ffmpegPath, [
+    '-y', '-f', 'concat', '-safe', '0', '-i', concatPath,
+    '-c', 'copy', '-movflags', '+faststart', outputPath,
+  ])
+  await probeMedia(outputPath)
+  return outputPath
+}
+
+export async function createThumbnail(videoPath, outputPath) {
+  await run(ffmpegPath, [
+    '-y', '-ss', '1', '-i', videoPath,
+    '-frames:v', '1', '-q:v', '2', outputPath,
+  ])
+  return probeMedia(outputPath)
+}
+
+export async function downloadUrl(url, outputPath) {
+  const response = await fetch(url)
+  if (!response.ok) throw Object.assign(new Error('Media download failed.'), { code: 'media_download_failed' })
+  await mkdir(path.dirname(outputPath), { recursive: true })
+  const stream = createWriteStream(outputPath)
+  const reader = response.body.getReader()
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      stream.write(Buffer.from(value))
+    }
+  } finally {
+    stream.end()
+  }
+  await new Promise((resolve, reject) => {
+    stream.on('finish', resolve)
+    stream.on('error', reject)
+  })
+  return probeMedia(outputPath)
+}
+
+export function youtubeMetadata(job) {
+  const short = job.videoFormat === 'short'
+  return {
+    title: short && !String(job.title).includes('#Shorts') ? `${String(job.title).slice(0, 90)} #Shorts` : String(job.title).slice(0, 100),
+    description: `${String(job.description || '').trim()}${short ? '\n\n#Shorts' : ''}`.slice(0, 5000),
+    tags: (job.tags || []).map((item) => item.tag || item).filter(Boolean).slice(0, 30),
+    privacyStatus: process.env.YOUTUBE_DEFAULT_PRIVACY || 'private',
+  }
+}
+
+export async function uploadToYouTube(job, videoPath, env = process.env) {
+  if (!job.approved || job.youtubeVideoId) {
+    throw Object.assign(new Error(job.youtubeVideoId ? 'Video was already uploaded.' : 'Approve the video before uploading.'), { code: 'upload_not_allowed' })
+  }
+  const clientId = env.GOOGLE_CLIENT_ID
+  const clientSecret = env.GOOGLE_CLIENT_SECRET
+  const refreshToken = env.YOUTUBE_REFRESH_TOKEN || env.GOOGLE_REFRESH_TOKEN
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw Object.assign(new Error('YouTube OAuth is not configured for uploads.'), { code: 'youtube_not_configured' })
+  }
+  const auth = new google.auth.OAuth2(clientId, clientSecret)
+  auth.setCredentials({ refresh_token: refreshToken })
+  const token = await auth.getAccessToken().then((result) => result.token).catch(() => '')
+  if (!token) throw Object.assign(new Error('YouTube OAuth token could not be refreshed.'), { code: 'youtube_not_configured' })
+  const metadata = youtubeMetadata(job)
+  const bytes = (await stat(videoPath)).size
+  const onSession = typeof job.onUploadSession === 'function' ? job.onUploadSession : async () => {}
+  let uploadUri = job.uploadSessionUri
+  if (!uploadUri) {
+    const sessionResponse = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Length': String(bytes),
+        'X-Upload-Content-Type': 'video/mp4',
+      },
+      body: JSON.stringify({
+      snippet: {
+        title: metadata.title,
+        description: metadata.description,
+        tags: metadata.tags,
+        categoryId: '22',
+      },
+      status: {
+        privacyStatus: metadata.privacyStatus,
+        selfDeclaredMadeForKids: false,
+      },
+      }),
+    })
+    if (!sessionResponse.ok) throw Object.assign(new Error('YouTube upload session could not be created.'), { code: 'youtube_upload_failed' })
+    uploadUri = sessionResponse.headers.get('location') || ''
+    if (!uploadUri) throw Object.assign(new Error('YouTube did not return a resumable upload session.'), { code: 'youtube_upload_failed' })
+    await onSession(uploadUri)
+  }
+
+  let offset = 0
+  const statusResponse = await fetch(uploadUri, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Length': '0',
+      'Content-Range': `bytes */${bytes}`,
+    },
+  })
+  if (statusResponse.ok) {
+    const completed = await statusResponse.json().catch(() => ({}))
+    const videoId = String(completed.id || '')
+    if (videoId) return { videoId, url: `https://youtu.be/${videoId}` }
+  }
+  if (statusResponse.status === 308) {
+    const range = statusResponse.headers.get('range') || ''
+    const match = range.match(/bytes=0-(\d+)/)
+    if (match) offset = Number(match[1]) + 1
+  }
+
+  const file = await open(videoPath, 'r')
+  let videoId = ''
+  try {
+    while (offset < bytes) {
+      const length = Math.min(8 * 1024 * 1024, bytes - offset)
+      const buffer = Buffer.allocUnsafe(length)
+      await file.read(buffer, 0, length, offset)
+      const uploadResponse = await fetch(uploadUri, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Length': String(length),
+          'Content-Range': `bytes ${offset}-${offset + length - 1}/${bytes}`,
+          'Content-Type': 'video/mp4',
+        },
+        body: buffer,
+      })
+      if (uploadResponse.status === 308) {
+        const range = uploadResponse.headers.get('range') || ''
+        const match = range.match(/bytes=0-(\d+)/)
+        offset = match ? Number(match[1]) + 1 : offset + length
+        continue
+      }
+      if (!uploadResponse.ok) throw Object.assign(new Error('YouTube resumable upload failed.'), { code: 'youtube_upload_failed' })
+      const completed = await uploadResponse.json().catch(() => ({}))
+      videoId = String(completed.id || '')
+      break
+    }
+  } finally {
+    await file.close()
+  }
+  if (!videoId) throw Object.assign(new Error('YouTube did not return a video ID.'), { code: 'youtube_upload_failed' })
+  return { videoId, url: `https://youtu.be/${videoId}` }
+}
+
+export async function withVideoWorkspace(work, prefix = 'aheadterra-video-') {
+  const directory = await mkdtemp(path.join(tmpdir(), prefix))
+  try {
+    return await work(directory)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+}

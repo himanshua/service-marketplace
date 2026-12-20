@@ -1,0 +1,123 @@
+import type { CollectionConfig } from 'payload'
+
+const adminOnly = ({ req }: any) => req?.user?.role === 'useradmin'
+
+export const AiVideoJobs: CollectionConfig = {
+  slug: 'ai-video-jobs',
+  labels: { singular: 'AI Video Job', plural: 'AI Video Jobs' },
+  timestamps: true,
+  admin: {
+    group: 'Blog',
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'videoFormat', 'videoMode', 'status', 'approved', 'youtubeVideoId', 'updatedAt'],
+  },
+  fields: [
+    { name: 'title', type: 'text', required: true, maxLength: 180 },
+    { name: 'post', type: 'relationship', relationTo: 'posts', required: true, index: true },
+    {
+      name: 'videoFormat',
+      type: 'select',
+      required: true,
+      options: [{ label: 'Short', value: 'short' }, { label: 'Long', value: 'long' }],
+      defaultValue: 'short',
+      index: true,
+    },
+    {
+      name: 'videoMode',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Full-face lip-sync', value: 'full-face-lipsync' },
+        { label: 'Anime intro/outro', value: 'intro-outro-anime' },
+      ],
+      defaultValue: 'full-face-lipsync',
+    },
+    { name: 'durationSeconds', type: 'number', required: true, min: 45, max: 1200, defaultValue: 60 },
+    {
+      name: 'avatar',
+      type: 'relationship',
+      relationTo: 'public-media',
+      filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
+    },
+    { name: 'language', type: 'text', required: true, defaultValue: 'hi', admin: { readOnly: true } },
+    { name: 'script', type: 'textarea', maxLength: 50000 },
+    { name: 'description', type: 'textarea', maxLength: 5000 },
+    { name: 'tags', type: 'array', maxRows: 30, fields: [{ name: 'tag', type: 'text', required: true, maxLength: 80 }] },
+    { name: 'thumbnailPrompt', type: 'textarea', maxLength: 1000 },
+    {
+      name: 'scenes',
+      type: 'array',
+      fields: [
+        { name: 'order', type: 'number', required: true, min: 0 },
+        { name: 'heading', type: 'text', required: true, maxLength: 180 },
+        { name: 'narration', type: 'textarea', required: true, maxLength: 5000 },
+        { name: 'estimatedDuration', type: 'number', min: 1, max: 180 },
+        {
+          name: 'status',
+          type: 'select',
+          required: true,
+          defaultValue: 'pending',
+          options: ['pending', 'audio-ready', 'rendering', 'rendered', 'failed'],
+        },
+        { name: 'provider', type: 'text', maxLength: 80 },
+        { name: 'audioKey', type: 'text', maxLength: 500 },
+        { name: 'subtitleKey', type: 'text', maxLength: 500 },
+        { name: 'videoKey', type: 'text', maxLength: 500 },
+        { name: 'error', type: 'textarea', maxLength: 2000 },
+        { name: 'renderedAt', type: 'date' },
+      ],
+      admin: { description: 'Scene narration is editable before rendering. Lip-sync scenes are capped for provider reliability.' },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      options: [
+        'draft', 'script-ready', 'rendering', 'preview-ready', 'failed',
+        'approved', 'uploading', 'published',
+      ],
+      index: true,
+    },
+    { name: 'provider', type: 'text', maxLength: 80 },
+    { name: 'lastError', type: 'textarea', maxLength: 3000 },
+    { name: 'retryCount', type: 'number', min: 0, defaultValue: 0 },
+    { name: 'outputKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
+    { name: 'outputUrl', type: 'text', maxLength: 1000, admin: { readOnly: true } },
+    { name: 'subtitleKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
+    { name: 'thumbnailKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
+    { name: 'thumbnailUrl', type: 'text', maxLength: 1000, admin: { readOnly: true } },
+    { name: 'approved', type: 'checkbox', defaultValue: false, admin: { readOnly: true } },
+    { name: 'approvedAt', type: 'date', admin: { readOnly: true } },
+    { name: 'approvedById', type: 'text', admin: { hidden: true, readOnly: true } },
+    { name: 'uploadSessionUri', type: 'text', maxLength: 2000, admin: { hidden: true, readOnly: true } },
+    { name: 'youtubeVideoId', type: 'text', maxLength: 100, admin: { readOnly: true } },
+    { name: 'youtubeUrl', type: 'text', maxLength: 500, admin: { readOnly: true } },
+    { name: 'uploadedAt', type: 'date', admin: { readOnly: true } },
+    { name: 'createdById', type: 'text', admin: { hidden: true, readOnly: true } },
+    { name: 'createdByEmail', type: 'email', admin: { hidden: true, readOnly: true } },
+  ],
+  access: {
+    admin: adminOnly,
+    read: adminOnly,
+    create: adminOnly,
+    update: adminOnly,
+    delete: adminOnly,
+  },
+  hooks: {
+    beforeChange: [
+      ({ data, operation, req }: any) => {
+        if (operation === 'create' && req?.user) {
+          data.createdById = String(req.user.id || '')
+          data.createdByEmail = String(req.user.email || '')
+        }
+        if (data?.approved === true && req?.user?.role === 'useradmin') {
+          data.approvedAt = data.approvedAt || new Date().toISOString()
+          data.approvedById = String(req.user.id || '')
+          data.status = 'approved'
+        }
+        return data
+      },
+    ],
+  },
+}

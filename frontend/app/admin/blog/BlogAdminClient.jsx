@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { getBrowserAheadTerraJwt } from '../../../lib/cmsEndpoints'
 import { CMS_ADMIN_ORIGIN, cmsPostEditorUrl } from '../../../lib/blogAdmin'
+import BlogVideoManager from './BlogVideoManager'
 
 const INITIAL_FILTERS = { search: '', status: '', category: '', author: '', language: '' }
 
@@ -41,6 +42,7 @@ export default function BlogAdminClient() {
   const [comments, setComments] = useState([])
   const [commentStatus, setCommentStatus] = useState('pending')
   const [editingComments, setEditingComments] = useState({})
+  const [videoPost, setVideoPost] = useState(null)
 
   const token = () => getBrowserAheadTerraJwt()
 
@@ -241,6 +243,7 @@ export default function BlogAdminClient() {
                 <td>
                   <div className="blog-admin-actions">
                     <button type="button" onClick={() => openPayload(post.id)}>Edit / Preview / Reader settings</button>
+                    <button type="button" onClick={() => setVideoPost(post)}>AI Video</button>
                     <button type="button" onClick={() => mutate(post.id, post.commentsEnabled ? 'comments-off' : 'comments-on')}>{post.commentsEnabled ? 'Disable comments' : 'Enable comments'}</button>
                     {post.status === 'published'
                       ? <button type="button" disabled={working === `unpublish:${post.id}`} onClick={() => mutate(post.id, 'unpublish')}>Unpublish</button>
@@ -282,6 +285,8 @@ export default function BlogAdminClient() {
           </article>
         ))}</div> : <p className="blog-admin-empty">No {commentStatus} comments.</p>}
       </section>
+
+      {videoPost ? <BlogVideoManager post={videoPost} onClose={() => setVideoPost(null)} /> : null}
 
       {deletePost ? (
         <div className="blog-admin-modal" role="dialog" aria-modal="true" aria-labelledby="blog-delete-title">

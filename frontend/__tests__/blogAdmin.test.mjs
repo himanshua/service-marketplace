@@ -55,6 +55,7 @@ test('Blog dashboard delegates editing to Payload and protects destructive actio
   assert.match(dashboard, /Edit \/ Preview \/ Reader settings/)
   assert.match(dashboard, /Reader comments/)
   assert.match(dashboard, /Enable comments|Disable comments/)
+  assert.match(dashboard, /AI Video/)
   assert.match(dashboard, /Type DELETE to confirm/)
   assert.match(dashboard, /reviewedBy|Publish|Unpublish/s)
   assert.match(route, /useradmin_required/)

@@ -83,6 +83,7 @@ export interface Config {
     'blog-comments': BlogComment;
     'ai-blog-runs': AiBlogRun;
     'ai-blog-automations': AiBlogAutomation;
+    'ai-video-jobs': AiVideoJob;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +107,7 @@ export interface Config {
     'blog-comments': BlogCommentsSelect<false> | BlogCommentsSelect<true>;
     'ai-blog-runs': AiBlogRunsSelect<false> | AiBlogRunsSelect<true>;
     'ai-blog-automations': AiBlogAutomationsSelect<false> | AiBlogAutomationsSelect<true>;
+    'ai-video-jobs': AiVideoJobsSelect<false> | AiVideoJobsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -948,6 +950,68 @@ export interface AiBlogAutomation {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-video-jobs".
+ */
+export interface AiVideoJob {
+  id: string;
+  title: string;
+  post: string | Post;
+  videoFormat: 'short' | 'long';
+  videoMode: 'full-face-lipsync' | 'intro-outro-anime';
+  durationSeconds: number;
+  avatar?: (string | null) | PublicMedia;
+  language: string;
+  script?: string | null;
+  description?: string | null;
+  tags?:
+    | {
+        tag: string;
+        id?: string | null;
+      }[]
+    | null;
+  thumbnailPrompt?: string | null;
+  /**
+   * Scene narration is editable before rendering. Lip-sync scenes are capped for provider reliability.
+   */
+  scenes?:
+    | {
+        order: number;
+        heading: string;
+        narration: string;
+        estimatedDuration?: number | null;
+        status: 'pending' | 'audio-ready' | 'rendering' | 'rendered' | 'failed';
+        provider?: string | null;
+        audioKey?: string | null;
+        subtitleKey?: string | null;
+        videoKey?: string | null;
+        error?: string | null;
+        renderedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  status: 'draft' | 'script-ready' | 'rendering' | 'preview-ready' | 'failed' | 'approved' | 'uploading' | 'published';
+  provider?: string | null;
+  lastError?: string | null;
+  retryCount?: number | null;
+  outputKey?: string | null;
+  outputUrl?: string | null;
+  subtitleKey?: string | null;
+  thumbnailKey?: string | null;
+  thumbnailUrl?: string | null;
+  approved?: boolean | null;
+  approvedAt?: string | null;
+  approvedById?: string | null;
+  uploadSessionUri?: string | null;
+  youtubeVideoId?: string | null;
+  youtubeUrl?: string | null;
+  uploadedAt?: string | null;
+  createdById?: string | null;
+  createdByEmail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1033,6 +1097,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ai-blog-automations';
         value: string | AiBlogAutomation;
+      } | null)
+    | ({
+        relationTo: 'ai-video-jobs';
+        value: string | AiVideoJob;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1586,6 +1654,64 @@ export interface AiBlogAutomationsSelect<T extends boolean = true> {
   lastPost?: T;
   lastError?: T;
   consecutiveFailures?: T;
+  createdById?: T;
+  createdByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-video-jobs_select".
+ */
+export interface AiVideoJobsSelect<T extends boolean = true> {
+  title?: T;
+  post?: T;
+  videoFormat?: T;
+  videoMode?: T;
+  durationSeconds?: T;
+  avatar?: T;
+  language?: T;
+  script?: T;
+  description?: T;
+  tags?:
+    | T
+    | {
+        tag?: T;
+        id?: T;
+      };
+  thumbnailPrompt?: T;
+  scenes?:
+    | T
+    | {
+        order?: T;
+        heading?: T;
+        narration?: T;
+        estimatedDuration?: T;
+        status?: T;
+        provider?: T;
+        audioKey?: T;
+        subtitleKey?: T;
+        videoKey?: T;
+        error?: T;
+        renderedAt?: T;
+        id?: T;
+      };
+  status?: T;
+  provider?: T;
+  lastError?: T;
+  retryCount?: T;
+  outputKey?: T;
+  outputUrl?: T;
+  subtitleKey?: T;
+  thumbnailKey?: T;
+  thumbnailUrl?: T;
+  approved?: T;
+  approvedAt?: T;
+  approvedById?: T;
+  uploadSessionUri?: T;
+  youtubeVideoId?: T;
+  youtubeUrl?: T;
+  uploadedAt?: T;
   createdById?: T;
   createdByEmail?: T;
   updatedAt?: T;
