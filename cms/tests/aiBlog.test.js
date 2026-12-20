@@ -19,6 +19,7 @@ import {
 import { mergeAiDraftIntoPostForm } from '../lib/aiBlogForm.js'
 import { publishScheduledBlogPosts } from '../lib/blog.js'
 import { runDueAiBlogAutomations } from '../lib/aiBlogAutomation.js'
+import { canonicalizePageBlocks } from '../lib/pageBlocks.js'
 
 const generatedDraft = {
   topicIdeas: ['Practical web content workflows'],
@@ -53,6 +54,7 @@ test('AI blog input and provider output are bounded and validated', async () => 
   })
   assert.equal(input.topic, 'Centralized publishing')
   assert.deepEqual(input.keywords, ['cms'])
+  assert.equal(input.language, 'en')
   assert.throws(() => validateAiBlogInput({ action: 'publish', siteKey: 'aheadterra' }), (error) => error.code === 'invalid_action')
   assert.throws(() => normalizeAiBlogOutput({ draft: { title: 'Incomplete' } }, input), (error) => error.code === 'invalid_provider_output')
 
@@ -116,6 +118,49 @@ test('AI blog input and provider output are bounded and validated', async () => 
   assert.equal(proxyResult.output.draft.title, generatedDraft.draft.title)
 })
 
+test('Hindi blog generation is explicitly requested and language-validated', async () => {
+  const input = validateAiBlogInput({
+    action: 'draft',
+    siteKey: 'astro',
+    topic: 'ज्योतिष मार्गदर्शन',
+    language: 'hi',
+  })
+  assert.equal(input.language, 'hi')
+  const result = await generateAiBlogContent(input, {
+    env: { AI_BLOG_API_KEY: 'test-key', AI_BLOG_API_URL: 'https://ai.example.test/chat' },
+    fetchImpl: async (_url, options) => {
+      const body = JSON.parse(options.body)
+      assert.match(body.messages[1].content, /Hindi/)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify({
+            ...generatedDraft,
+            draft: {
+              ...generatedDraft.draft,
+              title: 'सुरक्षित सामग्री प्रबंधन',
+              excerpt: 'वेबसाइट संपादन के लिए व्यावहारिक मार्गदर्शन।',
+              sections: [{
+                heading: 'परिचय',
+                paragraphs: ['यह लेख सुरक्षित और स्पष्ट संपादन प्रक्रिया समझाता है।'],
+                bullets: ['सामग्री की समीक्षा करें।'],
+                quote: 'सतर्क समीक्षा आवश्यक है।',
+              }],
+            },
+          }) } }],
+        }),
+      }
+    },
+  })
+  assert.equal(result.output.draft.language, 'hi')
+  assert.match(result.output.draft.title, /सुरक्षित/)
+  assert.throws(() => normalizeAiBlogOutput(generatedDraft, input), (error) => error.code === 'invalid_provider_output')
+  const form = mergeAiDraftIntoPostForm({}, result.output, { siteKey: 'astro' })
+  assert.equal(form.language, 'hi')
+  assert.match(form.slug, /^ai-[a-z0-9]+$/)
+})
+
 test('AI draft conversion produces editable Lexical content and never publishes', () => {
   const post = aiDraftToPost({
     ...generatedDraft,
@@ -146,8 +191,13 @@ test('page AI proposals are bounded, private and shaped for existing editor fiel
     sectionKey: 'page-visual-1',
     selectedText: ' Existing security copy ',
     instruction: 'Make it clearer.',
+    language: 'en',
+    pagePurpose: 'Security services and practical guidance',
+    seoContext: 'SEO title: AheadTerra Security',
+    contentStructure: 'Hero with title, subtitle and two links',
   })
   assert.equal(input.selectedText, 'Existing security copy')
+  assert.equal(input.pagePurpose, 'Security services and practical guidance')
   assert.throws(() => validateAiPageInput({ operation: 'publish', siteKey: 'aheadterra' }), (error) => error.code === 'invalid_page_action')
   assert.throws(() => normalizeAiPageOutput({ seo: {} }, input), (error) => error.code === 'invalid_provider_output')
 
@@ -159,6 +209,7 @@ test('page AI proposals are bounded, private and shaped for existing editor fiel
       assert.equal(body.temperature, 0.45)
       assert.equal(body.max_tokens, 2200)
       assert.match(body.messages[1].content, /Existing security copy/)
+      assert.match(body.messages[1].content, /AheadTerra Security/)
       return {
         ok: true,
         status: 200,
@@ -177,6 +228,50 @@ test('page AI proposals are bounded, private and shaped for existing editor fiel
   assert.equal(generated.output.operation, 'rewrite')
   assert.equal(generated.output.section, null)
   assert.equal(generated.output.seo.metaTitle, '')
+})
+
+test('page AI new sections normalize to existing reusable block structures', () => {
+  const input = validateAiPageInput({
+    operation: 'new_section',
+    siteKey: 'travel',
+    pageKey: 'destinations-india-srinagar',
+    sectionKey: 'about',
+    language: 'en',
+    pagePurpose: 'Travel destination guide',
+    sectionText: 'Srinagar destination overview',
+  })
+  const output = normalizeAiPageOutput({
+    section: {
+      blockType: 'featuresBlock',
+      heading: 'Plan your visit',
+      subtitle: 'Practical preparation details.',
+      layout: 'grid',
+      items: [
+        { title: 'Check access', description: 'Confirm local access before departure.', imageSuggestion: 'Srinagar landscape' },
+      ],
+    },
+    imageSuggestions: ['Scenic approved Srinagar destination view'],
+  }, input)
+  assert.equal(output.section.blockType, 'featuresBlock')
+  assert.equal(output.section.items.length, 1)
+  assert.equal(output.section.imageSuggestions, undefined)
+  assert.deepEqual(output.imageSuggestions, ['Scenic approved Srinagar destination view'])
+  assert.equal(output.section.items[0].title, 'Check access')
+  const canonical = canonicalizePageBlocks([{
+    id: 'travel-ai-1',
+    blockType: output.section.blockType,
+    blockName: output.section.heading,
+    heading: output.section.heading,
+    subtitle: output.section.subtitle,
+    layout: output.section.layout,
+    items: output.section.items.map((item, index) => ({
+      id: `travel-ai-item-${index + 1}`,
+      ...item,
+      image: null,
+    })),
+  }])
+  assert.equal(canonical[0].blockType, 'featuresBlock')
+  assert.equal(canonical[0].items[0].title, 'Check access')
 })
 
 test('AI blog generation maps into the current Payload form without creating a parallel post', () => {
@@ -210,6 +305,7 @@ test('AI blog generation maps into the current Payload form without creating a p
   assert.equal(replaced.title, generatedDraft.draft.title)
   assert.equal(replaced.status, 'draft')
   assert.equal(replaced.siteKey, 'astro')
+  assert.equal(replaced.language, 'en')
   assert.equal(replaced.content.root.children[0].type, 'heading')
   assert.equal(replaced.seo.metaDescription, generatedDraft.draft.seo.metaDescription)
 })
@@ -512,6 +608,7 @@ test('AI Blog admin control and routes remain integrated without a duplicate edi
   assert.match(route, /handleAiBlogRequest/)
   assert.match(writer, /Apply to current Payload form/)
   assert.match(writer, /mergeAiDraftIntoPostForm/)
+  assert.match(writer, /Article language/)
   assert.doesNotMatch(writer, /window\.location/)
   assert.doesNotMatch(writer, /status:\s*['"]published/)
   const handler = fs.readFileSync(new URL('../lib/aiBlogHttp.js', import.meta.url), 'utf8')

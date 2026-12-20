@@ -1,9 +1,17 @@
 export function normalizeAiBlogFormSlug(value) {
-  return String(value || '')
+  const normalized = String(value || '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+  if (normalized) return normalized
+  const source = String(value || '')
+  let hash = 2166136261
+  for (const character of source) {
+    hash ^= character.charCodeAt(0)
+    hash = Math.imul(hash, 16777619)
+  }
+  return source ? `ai-${(hash >>> 0).toString(36)}` : ''
 }
 
 function textNode(text) {
@@ -63,14 +71,15 @@ export function mergeAiDraftIntoPostForm(current, generated, {
   }
   const title = String(draft.title || '').trim()
   fill('siteKey', siteKey)
+  fill('language', draft.language === 'hi' ? 'hi' : 'en')
   fill('title', title)
   fill('slug', normalizeAiBlogFormSlug(title))
   fill('excerpt', String(draft.excerpt || '').trim())
   fill('content', aiDraftLexicalContent(draft))
 
-  const categories = (draft.categories || []).map((name) => ({
+  const categories = (draft.categories || []).map((name, index) => ({
     name: String(name || '').trim(),
-    slug: normalizeAiBlogFormSlug(name),
+    slug: normalizeAiBlogFormSlug(name) || `category-${index + 1}`,
   })).filter((item) => item.name && item.slug).slice(0, 8)
   const tags = (draft.tags || []).map((name) => ({ name: String(name || '').trim() })).filter((item) => item.name).slice(0, 20)
   fill('categories', categories)

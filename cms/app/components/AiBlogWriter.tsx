@@ -38,6 +38,7 @@ export default function AiBlogWriter() {
   const [tone, setTone] = useState('Clear, professional and practical')
   const [keywords, setKeywords] = useState('')
   const [category, setCategory] = useState('')
+  const [language, setLanguage] = useState(String(fieldValue(fields, 'language') || 'en'))
   const [length, setLength] = useState('standard')
   const [result, setResult] = useState<any>(null)
   const [generationId, setGenerationId] = useState('')
@@ -58,12 +59,13 @@ export default function AiBlogWriter() {
     tone,
     keywords: keywords.split(',').map((value) => value.trim()).filter(Boolean),
     category,
+    language,
     length,
     featuredImage: selectedImage,
     authorName,
     authorBio,
     authorAvatar: selectedAuthorAvatar,
-  }), [action, siteKey, topic, audience, tone, keywords, category, length, selectedImage, authorName, authorBio, selectedAuthorAvatar])
+  }), [action, siteKey, topic, audience, tone, keywords, category, language, length, selectedImage, authorName, authorBio, selectedAuthorAvatar])
 
   async function run() {
     setBusy(true)
@@ -181,6 +183,12 @@ export default function AiBlogWriter() {
                     <option value="long">Long</option>
                   </select>
                 </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 13, fontWeight: 700 }}>Article language
+                  <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                  </select>
+                </label>
                 {error ? <div role="alert" style={{ borderRadius: 8, background: '#fef2f2', color: '#b91c1c', padding: 10 }}>{error}</div> : null}
                 <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, fontWeight: 600 }}>
                   <input type="checkbox" checked={replaceExisting} onChange={(event) => setReplaceExisting(event.target.checked)} style={{ minHeight: 0, width: 'auto' }} />
@@ -192,6 +200,15 @@ export default function AiBlogWriter() {
                 <button type="button" disabled={busy || action !== 'draft' || !result?.draft} onClick={applyToCurrentForm} style={{ border: '1px solid #0e7490', borderRadius: 8, background: '#fff', color: '#0e7490', fontWeight: 750, padding: '10px 14px' }}>
                   Apply to current Payload form
                 </button>
+                {selectedImage ? (
+                  <div style={{ borderRadius: 8, background: '#ecfeff', color: '#155e75', padding: 10, fontSize: 12 }}>
+                    Approved PublicMedia relationship selected: {selectedImage}. It will remain unchanged and can also populate the Open Graph image when empty.
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setOpen(false)} style={{ border: '1px solid #cbd5e1', borderRadius: 8, background: '#fff', padding: 9 }}>
+                    Close to select or upload approved PublicMedia
+                  </button>
+                )}
                 {applied ? <div role="status" style={{ borderRadius: 8, background: '#dcfce7', color: '#166534', padding: 10 }}>Generated content populated the active form. Review it, then use Payload’s native Save or Publish controls.</div> : null}
                 <div style={{ color: '#64748b', fontSize: 12 }}>Apply leaves you in the Posts editor. Empty fields are populated by default; existing fields are preserved unless replacement is explicitly enabled. A featured PublicMedia image is still required by Payload before saving.</div>
               </div>

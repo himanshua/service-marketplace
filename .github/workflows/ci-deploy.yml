@@ -22,12 +22,32 @@ jobs:
         run: npm run --workspace=frontend build
 
       - name: Run frontend tests
-        run: npm run --workspace=frontend test || true
+        run: node --test frontend/__tests__/*.test.mjs
+
+  cms:
+    name: Build & Test (CMS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install CMS deps
+        run: npm ci --prefix cms
+
+      - name: Run CMS tests
+        run: npm test --prefix cms
+
+      - name: Run CMS build
+        run: npm run build --prefix cms
 
   deploy:
     name: Deploy to Vercel and submit sitemap
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, cms]
     env:
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
       GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}

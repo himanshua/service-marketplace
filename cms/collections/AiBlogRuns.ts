@@ -20,7 +20,7 @@ export const AiBlogRuns: CollectionConfig = {
       options: [
         'ideas', 'outline', 'draft',
         'page_rewrite', 'page_improve', 'page_expand', 'page_shorten', 'page_heading',
-        'page_paragraph', 'page_description', 'page_button_label', 'page_new_section', 'page_seo',
+        'page_paragraph', 'page_description', 'page_button_label', 'page_new_section', 'page_image', 'page_seo',
       ],
       index: true,
     },

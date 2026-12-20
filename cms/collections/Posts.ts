@@ -50,6 +50,17 @@ export const Posts: CollectionConfig = {
         { label: 'Print Store', value: 'print' },
       ],
     },
+    {
+      name: 'language',
+      type: 'select',
+      required: true,
+      defaultValue: 'en',
+      options: [
+        { label: 'English', value: 'en' },
+        { label: 'Hindi', value: 'hi' },
+      ],
+      admin: { description: 'The primary language of this article.' },
+    },
     { name: 'title', type: 'text', required: true, maxLength: 180 },
     {
       name: 'slug',

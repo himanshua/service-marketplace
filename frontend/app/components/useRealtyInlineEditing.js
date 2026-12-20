@@ -162,6 +162,14 @@ export default function useRealtyInlineEditing({
     changeNode(node, nextValue)
   }, [changeNode])
 
+  const editSelectedImage = useCallback((imageId, imageUrl = '') => {
+    const node = selectedNodeRef.current
+    if (!node || node.kind !== 'image' || !imageId) return
+    changeNode(node, node.text || '', imageId)
+    const element = directIdentity ? document.querySelector(node.selector) : node.element || node.target
+    if (element && imageUrl) element.setAttribute('src', imageUrl)
+  }, [changeNode, directIdentity])
+
   useEffect(() => {
     if (!canEdit || !editorReady) return undefined
     let cleanups = []
@@ -331,6 +339,7 @@ export default function useRealtyInlineEditing({
     saveStatus,
     saveError,
     editSelectedValue,
+    editSelectedImage,
     fileInputRef,
     chooseImage,
     uploadImage,

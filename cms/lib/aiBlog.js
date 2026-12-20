@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { normalizeBlogSlug } from './blog.js'
-import { aiDraftLexicalContent } from './aiBlogForm.js'
+import { aiDraftLexicalContent, normalizeAiBlogFormSlug } from './aiBlogForm.js'
 
 const ACTIONS = new Set(['ideas', 'outline', 'draft'])
 const PAGE_ACTIONS = new Set([
   'rewrite', 'improve', 'expand', 'shorten', 'heading', 'paragraph',
-  'description', 'button_label', 'new_section', 'seo',
+  'description', 'button_label', 'new_section', 'image', 'seo',
 ])
+const LANGUAGES = new Set(['auto', 'en', 'hi'])
 const SITE_LABELS = {
   aheadterra: 'AheadTerra main',
   astro: 'AheadTerra Astrology',
@@ -41,8 +42,12 @@ export function validateAiPageInput(input) {
     instruction: clean(input?.instruction, 1200),
     pageTitle: clean(input?.pageTitle, 300),
     sectionTitle: clean(input?.sectionTitle, 300),
-    sectionText: clean(input?.sectionText, 8000),
+    sectionText: clean(input?.sectionText, 12000),
     existingLabel: clean(input?.existingLabel, 300),
+    language: LANGUAGES.has(input?.language) ? input.language : 'auto',
+    pagePurpose: clean(input?.pagePurpose, 500),
+    seoContext: clean(input?.seoContext, 1200),
+    contentStructure: clean(input?.contentStructure, 1200),
   }
 }
 
@@ -59,6 +64,7 @@ export function validateAiBlogInput(input) {
     tone: clean(input?.tone, 120),
     keywords: arrayOfStrings(input?.keywords, 12, 80),
     category: clean(input?.category, 80),
+    language: ['en', 'hi'].includes(input?.language) ? input.language : 'en',
     length: ['short', 'standard', 'long'].includes(input?.length) ? input.length : 'standard',
   }
 }
@@ -70,6 +76,7 @@ function systemPrompt() {
     'Never include raw HTML, scripts, CSS, Markdown HTML, secrets, credentials or executable content.',
     'Return one JSON object only, with no markdown fence or commentary.',
     'All SEO copy must be factual and must not use keyword stuffing.',
+    'Avoid generic filler, repeated paragraphs, duplicate headings and recycled wording. Every section must add distinct practical value.',
   ].join(' ')
 }
 
@@ -88,6 +95,7 @@ function userPrompt(input) {
     tone: input.tone || 'clear, professional and practical',
     keywords: input.keywords,
     preferredCategory: input.category,
+    language: input.language === 'hi' ? 'Hindi' : 'English',
     length: input.length,
     minimumDraftSections: minimumSections,
     schema: {
@@ -95,6 +103,7 @@ function userPrompt(input) {
       titleOptions: ['string'],
       outline: ['string'],
       draft: {
+        language: 'en or hi, matching the requested language',
         title: 'string',
         excerpt: 'string',
         author: {
@@ -126,7 +135,9 @@ function pageSystemPrompt() {
     'You are assisting with a live AheadTerra page. Return a proposal only; never claim to save or publish anything.',
     'Preserve existing images, URLs, payment destinations, WhatsApp links and business facts unless the requested field is explicitly a button label.',
     'Never generate scripts, HTML, CSS, unsafe URLs, prices, guarantees, testimonials or unsupported current facts.',
-    'For a new section, use a short heading, factual paragraphs and optional bullets. Do not include layout or markup instructions.',
+    'For a new section, return an approved reusable block shape. Use heroBlock for a focused introductory message or featuresBlock for a multi-point section.',
+    'Do not repeat sentences or ideas already present in the context. Preserve brand terminology, page purpose, locked destinations and SEO intent.',
+    'Match the requested language. If language is auto, infer it from the page context and continue in that language.',
   ].join(' ')
 }
 
@@ -140,7 +151,8 @@ function pageUserPrompt(input) {
     paragraph: 'Generate one useful paragraph for the current section. Return it in text.',
     description: 'Generate one concise description for the current section. Return it in text.',
     button_label: 'Generate one concise action button label. Return it in text and never change a destination.',
-    new_section: 'Generate one new content section with heading, 1-3 paragraphs and up to 5 bullets.',
+    new_section: 'Generate one non-repetitive reusable section. Choose heroBlock or featuresBlock and provide 1-5 useful items when using featuresBlock.',
+    image: 'Generate 3 safe descriptive image suggestions for the intended section. Do not generate, fetch or apply an image.',
     seo: 'Generate factual SEO title, description and comma-separated keywords for this exact page.',
   }[input.operation]
   return JSON.stringify({
@@ -154,13 +166,20 @@ function pageUserPrompt(input) {
     selectedText: input.selectedText,
     existingLabel: input.existingLabel,
     context: input.sectionText,
+    pagePurpose: input.pagePurpose,
+    seoContext: input.seoContext,
+    existingContentStructure: input.contentStructure,
+    language: input.language,
     schema: {
       text: 'string for text/label actions, otherwise empty',
       section: {
+        blockType: 'heroBlock or featuresBlock',
         heading: 'string',
-        paragraphs: ['string'],
-        bullets: ['string optional'],
+        subtitle: 'string',
+        layout: 'split, centered, image-first, grid, columns, or stack',
+        items: [{ title: 'string', description: 'string', imageSuggestion: 'string optional' }],
       },
+      imageSuggestions: ['string descriptive image prompt'],
       seo: {
         metaTitle: 'string <= 100 characters',
         metaDescription: 'string <= 320 characters',
@@ -217,10 +236,28 @@ function normalizeSection(section) {
 
 function normalizePageSection(section) {
   const heading = clean(section?.heading, 180)
-  const paragraphs = arrayOfStrings(section?.paragraphs, 3, 1800)
-  const bullets = arrayOfStrings(section?.bullets, 5, 400)
-  if (!heading || !paragraphs.length) return null
-  return { heading, paragraphs, bullets }
+  const subtitle = clean(section?.subtitle || (Array.isArray(section?.paragraphs) ? section.paragraphs.join(' ') : ''), 2400)
+  const blockType = ['heroBlock', 'featuresBlock'].includes(section?.blockType) ? section.blockType : 'featuresBlock'
+  const items = Array.isArray(section?.items)
+    ? section.items.map((item) => ({
+        title: clean(item?.title, 160),
+        description: clean(item?.description, 1000),
+        imageSuggestion: clean(item?.imageSuggestion, 180),
+      })).filter((item) => item.title && item.description).slice(0, 5)
+    : arrayOfStrings(section?.bullets, 5, 400).map((bullet) => ({ title: bullet, description: subtitle, imageSuggestion: '' }))
+  if (!heading || (blockType === 'featuresBlock' && (!subtitle || !items.length)) || (blockType === 'heroBlock' && !subtitle)) return null
+  const allowedLayouts = blockType === 'heroBlock' ? ['split', 'centered', 'image-first'] : ['grid', 'columns', 'stack']
+  return {
+    blockType,
+    heading,
+    subtitle,
+    layout: allowedLayouts.includes(section?.layout) ? section.layout : allowedLayouts[0],
+    items,
+  }
+}
+
+function containsDevanagari(value) {
+  return /[\u0900-\u097f]/.test(String(value || ''))
 }
 
 export function normalizeAiBlogOutput(raw, input) {
@@ -233,8 +270,10 @@ export function normalizeAiBlogOutput(raw, input) {
     : []
   const draft = input.action === 'draft'
     ? {
+      language: input.language,
         title: clean(draftRaw.title, 180),
         excerpt: clean(draftRaw.excerpt, 320),
+      language: input.language,
       author: {
         displayName: clean(draftRaw.author?.displayName, 120),
         bio: clean(draftRaw.author?.bio, 500),
@@ -250,7 +289,12 @@ export function normalizeAiBlogOutput(raw, input) {
         },
       }
     : null
-  if (draft && (!draft.title || !draft.excerpt || !draft.sections.length)) {
+  const draftLanguageText = draft
+    ? [draft.title, draft.excerpt, ...draft.sections.flatMap((section) => [section.heading, ...section.paragraphs])].join(' ')
+    : ''
+  if (draft && (!draft.title || !draft.excerpt || !draft.sections.length
+    || new Set(draft.sections.map((section) => section.heading.toLowerCase())).size !== draft.sections.length
+    || (input.language === 'hi' && !containsDevanagari(draftLanguageText)))) {
     throw Object.assign(new Error('The AI draft is incomplete.'), { code: 'invalid_provider_output' })
   }
   return {
@@ -269,6 +313,7 @@ export function normalizeAiPageOutput(raw, input) {
     operation: input.operation,
     text: clean(raw.text, 5000),
     section: input.operation === 'new_section' ? normalizePageSection(raw.section) : null,
+    imageSuggestions: arrayOfStrings(raw.imageSuggestions, 6, 180),
     seo: input.operation === 'seo' ? {
       metaTitle: clean(raw.seo?.metaTitle, 100),
       metaDescription: clean(raw.seo?.metaDescription, 320),
@@ -276,10 +321,11 @@ export function normalizeAiPageOutput(raw, input) {
       imageSuggestions: arrayOfStrings(raw.seo?.imageSuggestions, 6, 180),
     } : { metaTitle: '', metaDescription: '', keywords: '', imageSuggestions: [] },
   }
-  const hasText = !['new_section', 'seo'].includes(input.operation) && Boolean(proposal.text)
+  const hasText = !['new_section', 'image', 'seo'].includes(input.operation) && Boolean(proposal.text)
   if ((input.operation === 'new_section' && !proposal.section)
+    || (input.operation === 'image' && !proposal.imageSuggestions.length)
     || (input.operation === 'seo' && !proposal.seo.metaTitle && !proposal.seo.metaDescription && !proposal.seo.keywords)
-    || (!hasText && !['new_section', 'seo'].includes(input.operation))) {
+    || (!hasText && !['new_section', 'image', 'seo'].includes(input.operation))) {
     throw Object.assign(new Error('The AI page proposal is incomplete.'), { code: 'invalid_provider_output' })
   }
   return proposal
@@ -354,12 +400,13 @@ export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, a
   const draft = generated?.draft
   if (!draft) throw Object.assign(new Error('Generate an article draft before saving.'), { code: 'invalid_draft' })
   const title = clean(draft.title, 180)
-  const slug = normalizeBlogSlug(title)
+  const slug = normalizeAiBlogFormSlug(title)
   if (!title || !slug) throw Object.assign(new Error('The generated title is invalid.'), { code: 'invalid_draft' })
   if (!featuredImage) throw Object.assign(new Error('Select an approved featured image before saving the draft.'), { code: 'featured_image_required' })
 
   return {
     siteKey,
+    language: draft.language === 'hi' ? 'hi' : 'en',
     title,
     slug,
     excerpt: clean(draft.excerpt, 320),
@@ -370,7 +417,7 @@ export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, a
       bio: clean(authorBio, 500) || clean(draft.author?.bio, 500),
       avatar: authorAvatar || null,
     },
-    categories: (draft.categories || []).map((name) => ({ name, slug: normalizeBlogSlug(name) })).slice(0, 8),
+    categories: (draft.categories || []).map((name, index) => ({ name, slug: normalizeAiBlogFormSlug(name) || `category-${index + 1}` })).slice(0, 8),
     tags: (draft.tags || []).map((name) => ({ name })).slice(0, 20),
     status: 'draft',
     scheduledAt: null,

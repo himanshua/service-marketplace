@@ -727,6 +727,10 @@ export interface PrintCatalogHistory {
 export interface Post {
   id: string;
   siteKey: 'aheadterra' | 'astro' | 'travel' | 'dev' | 'realty' | 'tax' | 'security' | 'print';
+  /**
+   * The primary language of this article.
+   */
+  language: 'en' | 'hi';
   title: string;
   slug: string;
   /**
@@ -850,6 +854,7 @@ export interface AiBlogRun {
     | 'page_description'
     | 'page_button_label'
     | 'page_new_section'
+    | 'page_image'
     | 'page_seo';
   siteKey: string;
   status: 'success' | 'failed';
@@ -1402,6 +1407,7 @@ export interface PrintCatalogHistorySelect<T extends boolean = true> {
  */
 export interface PostsSelect<T extends boolean = true> {
   siteKey?: T;
+  language?: T;
   title?: T;
   slug?: T;
   excerpt?: T;
