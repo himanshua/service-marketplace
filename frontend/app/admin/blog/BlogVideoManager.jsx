@@ -47,7 +47,6 @@ export default function BlogVideoManager({ post, onClose }) {
       setActive(video.jobs?.[0] || null)
       setScript(video.jobs?.[0]?.script || '')
       setMedia(images.docs || [])
-      if (images.docs?.length) setAvatarId(images.docs[0].id)
     }).catch((loadError) => setError(loadError.message))
   }, [post.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
