@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -125,9 +125,26 @@ async function run(command, args, options = {}) {
   })
 }
 
+export function getFfmpegPath() {
+  const candidates = [
+    process.env.FFMPEG_PATH,
+    ffmpegPath,
+    path.join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg'),
+    path.join(process.cwd(), 'cms', 'node_modules', 'ffmpeg-static', 'ffmpeg'),
+    '/var/task/node_modules/ffmpeg-static/ffmpeg',
+    '/var/task/cms/node_modules/ffmpeg-static/ffmpeg',
+    path.join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'),
+    path.join(process.cwd(), 'cms', 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'),
+  ].filter(Boolean)
+  const existing = candidates.find((candidate) => existsSync(candidate))
+  if (!existing) {
+    throw Object.assign(new Error(`FFmpeg binary is unavailable. Checked ${candidates.join(', ')}`), { code: 'ffmpeg_unavailable' })
+  }
+  return existing
+}
+
 export async function probeMedia(mediaPath) {
-  const binary = ffmpegPath
-  if (!binary) throw Object.assign(new Error('FFmpeg is unavailable.'), { code: 'ffmpeg_unavailable' })
+  const binary = getFfmpegPath()
   const details = await stat(mediaPath)
   if (!details.size) throw Object.assign(new Error('Generated media is empty.'), { code: 'empty_media' })
   await run(binary, ['-v', 'error', '-i', mediaPath, '-f', 'null', '-'])
@@ -200,7 +217,7 @@ export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputP
     `zoompan=z='min(zoom+0.0012,1.08)':d=1:s=${spec.width}x${spec.height}:fps=30`,
     `subtitles='${ffmpegFilterPath(srtPath)}'`,
   ].join(',')
-  await run(ffmpegPath, [
+  await run(getFfmpegPath(), [
     '-y', '-loop', '1', '-i', avatarPath, '-i', audioPath,
     '-vf', filters,
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
@@ -269,7 +286,7 @@ export async function combineScenes(scenePaths, outputPath, spec) {
   const directory = path.dirname(outputPath)
   const concatPath = path.join(directory, 'concat.txt')
   await writeFile(concatPath, scenePaths.map((file) => `file '${file.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'))
-  await run(ffmpegPath, [
+  await run(getFfmpegPath(), [
     '-y', '-f', 'concat', '-safe', '0', '-i', concatPath,
     '-c', 'copy', '-movflags', '+faststart', outputPath,
   ])
@@ -278,7 +295,7 @@ export async function combineScenes(scenePaths, outputPath, spec) {
 }
 
 export async function createThumbnail(videoPath, outputPath) {
-  await run(ffmpegPath, [
+  await run(getFfmpegPath(), [
     '-y', '-ss', '1', '-i', videoPath,
     '-frames:v', '1', '-q:v', '2', outputPath,
   ])

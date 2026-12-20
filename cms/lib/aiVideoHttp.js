@@ -8,6 +8,7 @@ import {
   combineScenes,
   createThumbnail,
   downloadUrl,
+  getFfmpegPath,
   renderAnimeScene,
   renderLipSyncScene,
   splitVideoScenes,
@@ -156,7 +157,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env)
           ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height},subtitles='${subtitleEscaped}'`
           : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,subtitles='${subtitleEscaped}'`
         const { spawn } = await import('node:child_process')
-        const ffmpegPath = (await import('ffmpeg-static')).default
+        const ffmpegPath = getFfmpegPath()
         await new Promise((resolve, reject) => {
           const child = spawn(ffmpegPath, ['-y', '-i', rawVideoPath, '-vf', scale, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', outputPath], { stdio: ['ignore', 'ignore', 'pipe'] })
           let stderr = ''
