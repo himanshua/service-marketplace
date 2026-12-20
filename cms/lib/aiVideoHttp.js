@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
 import {
@@ -92,6 +93,31 @@ async function downloadAvatarMedia(avatar, outputPath) {
     try {
       await downloadUrl(url, outputPath)
       return url
+    } catch (error) {
+      lastError = error
+    }
+  }
+  if (process.env.R2_BUCKET && process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY) {
+    const client = new S3Client({
+      region: process.env.R2_REGION || 'auto',
+      endpoint: process.env.R2_ENDPOINT,
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+      },
+    })
+    const objectKey = avatar?._objectKey
+      ? `aheadterra/media/public/${avatar._objectKey}/${avatar.filename}`
+      : `aheadterra/media/public/${avatar.filename}`
+    try {
+      const object = await client.send(new GetObjectCommand({
+        Bucket: process.env.R2_BUCKET,
+        Key: objectKey,
+      }))
+      const bytes = await object.Body.transformToByteArray()
+      await writeFile(outputPath, Buffer.from(bytes))
+      return objectKey
     } catch (error) {
       lastError = error
     }
