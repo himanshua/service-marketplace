@@ -44,6 +44,16 @@ export default function BlogAdminClient() {
 
   const token = () => getBrowserAheadTerraJwt()
 
+  const loadComments = async (status = commentStatus) => {
+    const response = await fetch(`/api/admin/blog/comments?status=${encodeURIComponent(status)}`, {
+      headers: { Authorization: `Bearer ${token()}` },
+      cache: 'no-store',
+    })
+    const payload = await response.json().catch(() => ({}))
+    if (!response.ok || !payload?.ok) throw new Error(payload?.message || 'Unable to load comment moderation.')
+    setComments(payload.docs || [])
+  }
+
   const load = async (nextPage = page, nextFilters = filters) => {
     setLoading(true)
     setError('')
@@ -77,15 +87,6 @@ export default function BlogAdminClient() {
       setError(loadError?.message || 'Unable to load Blog management.')
     } finally {
       setLoading(false)
-    }
-
-    const loadComments = async (status = commentStatus) => {
-      const response = await fetch(`/api/admin/blog/comments?status=${encodeURIComponent(status)}`, {
-        headers: { Authorization: `Bearer ${token()}` },
-        cache: 'no-store',
-      })
-      const payload = await response.json().catch(() => ({}))
-      if (response.ok && payload?.ok) setComments(payload.docs || [])
     }
   }
 
