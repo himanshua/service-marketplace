@@ -80,6 +80,25 @@ async function avatarForJob(payload, job) {
   return post.author?.avatar?.url ? post.author.avatar : post.featuredImage
 }
 
+async function downloadAvatarMedia(avatar, outputPath) {
+  const candidates = []
+  const cmsOrigin = process.env.NEXT_PUBLIC_CMS_URL || 'https://cms.aheadterra.com'
+  if (avatar?.filename) candidates.push(`${cmsOrigin.replace(/\/$/, '')}/api/public-media/file/${encodeURIComponent(avatar.filename)}`)
+  if (avatar?.thumbnailURL) candidates.push(avatar.thumbnailURL)
+  if (avatar?.sizes?.card?.url) candidates.push(avatar.sizes.card.url)
+  if (avatar?.url) candidates.push(avatar.url)
+  let lastError
+  for (const url of [...new Set(candidates.filter(Boolean))]) {
+    try {
+      await downloadUrl(url, outputPath)
+      return url
+    } catch (error) {
+      lastError = error
+    }
+  }
+  throw lastError || Object.assign(new Error('Avatar media could not be downloaded.'), { code: 'media_download_failed' })
+}
+
 async function processScene(payload, job, sceneIndex, environment = process.env) {
   if (!job.scenes?.[sceneIndex]) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
   const avatar = await avatarForJob(payload, job)
@@ -95,7 +114,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env)
     const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
     const rawVideoPath = path.join(directory, `scene-${sceneIndex}-raw.mp4`)
     const outputPath = path.join(directory, `scene-${sceneIndex}.mp4`)
-    await downloadUrl(avatar.url, avatarPath)
+    await downloadAvatarMedia(avatar, avatarPath)
     const speech = await synthesizeHindiAudio(narration, audioPath)
     await writeFile(subtitlePath, buildSrt(speech.cues))
     const audioUpload = await uploadVideoArtifact(audioPath, 'audio/mpeg')
