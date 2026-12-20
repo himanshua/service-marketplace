@@ -40,3 +40,8 @@ test('Posts reader settings are opt-in and registered alongside the Blog Comment
   assert.match(posts, /whatsappContactEnabled/)
   assert.match(payload, /BlogComments/)
 })
+
+test('public comment route does not shadow Payload collection REST', () => {
+  assert.equal(fs.existsSync(path.join(__dirname, '../app/api/blog-comments/route.js')), false)
+  assert.equal(fs.existsSync(path.join(__dirname, '../app/api/public/blog-comments/route.js')), true)
+})

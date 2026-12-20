@@ -4,7 +4,7 @@ import { getCmsServerEndpoints } from '../../../../lib/cmsEndpoints'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const COMMENTS_API = new URL('/api/blog-comments', getCmsServerEndpoints().origin).toString()
+const COMMENTS_API = new URL('/api/public/blog-comments', getCmsServerEndpoints().origin).toString()
 
 export async function GET(request) {
   const postId = new URL(request.url).searchParams.get('postId') || ''

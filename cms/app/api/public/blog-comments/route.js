@@ -1,11 +1,11 @@
 import { getPayload } from 'payload'
-import config from '../../../payload.config'
+import config from '../../../../payload.config'
 import {
   commentSubmissionKey,
   consumeCommentRateLimit,
   publicComment,
   validateCommentSubmission,
-} from '../../../lib/blogComments.js'
+} from '../../../../lib/blogComments.js'
 
 export const runtime = 'nodejs'
 
