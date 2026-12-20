@@ -71,7 +71,7 @@ export function mergeAiDraftIntoPostForm(current, generated, {
   }
   const title = String(draft.title || '').trim()
   fill('siteKey', siteKey)
-  fill('language', draft.language === 'hi' ? 'hi' : 'en')
+  next.language = draft.language === 'hi' ? 'hi' : 'en'
   fill('title', title)
   fill('slug', normalizeAiBlogFormSlug(title))
   fill('excerpt', String(draft.excerpt || '').trim())

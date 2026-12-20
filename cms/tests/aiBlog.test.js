@@ -159,6 +159,8 @@ test('Hindi blog generation is explicitly requested and language-validated', asy
   const form = mergeAiDraftIntoPostForm({}, result.output, { siteKey: 'astro' })
   assert.equal(form.language, 'hi')
   assert.match(form.slug, /^ai-[a-z0-9]+$/)
+  const defaulted = mergeAiDraftIntoPostForm({ language: 'en' }, result.output, { siteKey: 'astro' })
+  assert.equal(defaulted.language, 'hi')
 })
 
 test('AI draft conversion produces editable Lexical content and never publishes', () => {
