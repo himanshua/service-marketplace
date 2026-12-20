@@ -5,7 +5,7 @@ import { applyRealtyDirectRecord, captureRealtyDirectValues, getRealtyDirectNode
 import { buildMediaAltText, uploadPublicMedia, validatePublicMediaImageSize } from "../../lib/mediaUpload"
 import { serializeRepeatableItemImages } from "../../lib/repeatableItemImage"
 import { getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints"
-import { updateGenericDirectSnapshot } from "../../lib/pageVisualContent"
+import { captureGenericPageValues, updateGenericDirectSnapshot } from "../../lib/pageVisualContent"
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value))
@@ -163,73 +163,95 @@ export default function useRealtyInlineEditing({
 
   useEffect(() => {
     if (!canEdit || !editorReady) return undefined
-    const cleanups = []
-    const nodes = directIdentity ? getRealtyDirectNodes(identity) : genericNodes
-    for (const node of nodes) {
-      const element = directIdentity ? document.querySelector(node.selector) : node.element || node.target?.parentElement
-      if (!element) continue
-      element.dataset.atInlineKey = node.bindingKey
-      if (directIdentity && node.kind !== 'image') {
-        element.contentEditable = 'plaintext-only'
-        element.spellcheck = true
-        element.classList.add('aheadterra-inline-editable')
-      } else {
-        element.classList.add('aheadterra-inline-image')
-      }
-      const onFocus = () => positionToolbar(element, node)
-      const onClick = (event) => {
-        positionToolbar(element, node)
-        if (node.kind === 'link' || node.kind === 'image') event.preventDefault()
-      }
-      const onInput = () => {
-        const value = sanitizeDirectText(element.textContent)
-        if (value !== element.textContent) element.textContent = value
-        changeNode(node, value)
-        positionToolbar(element, node)
-      }
-      const onKeyDown = (event) => {
-        if (event.key === 'Enter') event.preventDefault()
-        if (event.key === 'Escape') {
-          element.blur()
-          setToolbar(null)
-        }
-      }
-      const onPaste = (event) => {
-        event.preventDefault()
-        const text = sanitizeDirectText(event.clipboardData?.getData('text/plain') || '')
-        const selection = window.getSelection()
-        if (!selection?.rangeCount) return
-        const range = selection.getRangeAt(0)
-        range.deleteContents()
-        const textNode = document.createTextNode(text)
-        range.insertNode(textNode)
-        range.setStartAfter(textNode)
-        range.collapse(true)
-        selection.removeAllRanges()
-        selection.addRange(range)
-        changeNode(node, element.textContent)
-      }
-      const onDrop = (event) => event.preventDefault()
-      element.addEventListener('focus', onFocus)
-      element.addEventListener('click', onClick)
-      if (directIdentity && node.kind !== 'image') {
-        element.addEventListener('input', onInput)
-        element.addEventListener('keydown', onKeyDown)
-        element.addEventListener('paste', onPaste)
-        element.addEventListener('drop', onDrop)
-      }
-      cleanups.push(() => {
-        element.removeEventListener('focus', onFocus)
-        element.removeEventListener('click', onClick)
-        element.removeEventListener('input', onInput)
-        element.removeEventListener('keydown', onKeyDown)
-        element.removeEventListener('paste', onPaste)
-        element.removeEventListener('drop', onDrop)
-        if (directIdentity && node.kind !== 'image') element.removeAttribute('contenteditable')
-        element.classList.remove('aheadterra-inline-editable', 'aheadterra-inline-image')
+    let cleanups = []
+    const bindNodes = () => {
+      cleanups.forEach((cleanup) => cleanup())
+      cleanups = []
+      const freshByKey = new Map(Object.values(captureGenericPageValues(document)).flatMap((section) => section?.visualNodes || []).map((node) => [
+        node.bindingKey || node.explicitKey || node.label,
+        node,
+      ]))
+      const nodes = directIdentity ? getRealtyDirectNodes(identity) : genericNodes.map((node) => {
+        const fresh = freshByKey.get(node.bindingKey || node.explicitKey || node.label)
+        return fresh ? { ...node, target: fresh.target, textTarget: fresh.textTarget, element: fresh.element } : node
       })
+      for (const node of nodes) {
+        const element = directIdentity ? document.querySelector(node.selector) : node.element || node.target?.parentElement
+        if (!element) continue
+        element.dataset.atInlineKey = node.bindingKey
+        if (directIdentity && node.kind !== 'image') {
+          element.contentEditable = 'plaintext-only'
+          element.spellcheck = true
+          element.classList.add('aheadterra-inline-editable')
+        } else {
+          element.classList.add('aheadterra-inline-image')
+        }
+        const onFocus = () => positionToolbar(element, node)
+        const onClick = (event) => {
+          positionToolbar(element, node)
+          if (node.kind === 'link' || node.kind === 'image') event.preventDefault()
+        }
+        const onInput = () => {
+          const value = sanitizeDirectText(element.textContent)
+          if (value !== element.textContent) element.textContent = value
+          changeNode(node, value)
+          positionToolbar(element, node)
+        }
+        const onKeyDown = (event) => {
+          if (event.key === 'Enter') event.preventDefault()
+          if (event.key === 'Escape') {
+            element.blur()
+            setToolbar(null)
+          }
+        }
+        const onPaste = (event) => {
+          event.preventDefault()
+          const text = sanitizeDirectText(event.clipboardData?.getData('text/plain') || '')
+          const selection = window.getSelection()
+          if (!selection?.rangeCount) return
+          const range = selection.getRangeAt(0)
+          range.deleteContents()
+          const textNode = document.createTextNode(text)
+          range.insertNode(textNode)
+          range.setStartAfter(textNode)
+          range.collapse(true)
+          selection.removeAllRanges()
+          selection.addRange(range)
+          changeNode(node, element.textContent)
+        }
+        const onDrop = (event) => event.preventDefault()
+        element.addEventListener('focus', onFocus)
+        element.addEventListener('click', onClick)
+        if (directIdentity && node.kind !== 'image') {
+          element.addEventListener('input', onInput)
+          element.addEventListener('keydown', onKeyDown)
+          element.addEventListener('paste', onPaste)
+          element.addEventListener('drop', onDrop)
+        }
+        cleanups.push(() => {
+          element.removeEventListener('focus', onFocus)
+          element.removeEventListener('click', onClick)
+          element.removeEventListener('input', onInput)
+          element.removeEventListener('keydown', onKeyDown)
+          element.removeEventListener('paste', onPaste)
+          element.removeEventListener('drop', onDrop)
+          if (directIdentity && node.kind !== 'image') element.removeAttribute('contenteditable')
+          element.classList.remove('aheadterra-inline-editable', 'aheadterra-inline-image')
+        })
+      }
     }
+    bindNodes()
+    let rebindTimer = null
+    const observer = typeof MutationObserver === 'function' && document.querySelector('main')
+      ? new MutationObserver(() => {
+          clearTimeout(rebindTimer)
+          rebindTimer = setTimeout(bindNodes, 50)
+        })
+      : null
+    observer?.observe(document.querySelector('main'), { childList: true, subtree: true })
     return () => {
+      observer?.disconnect()
+      clearTimeout(rebindTimer)
       cleanups.forEach((cleanup) => cleanup())
       for (const timer of timers.current.values()) clearTimeout(timer)
       timers.current.clear()
