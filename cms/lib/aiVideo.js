@@ -168,8 +168,8 @@ export async function uploadVideoArtifact(filePath, contentType) {
 export async function synthesizeHindiAudio(text, outputPath) {
   const voice = process.env.VIDEO_TTS_HINDI_VOICE || 'hi-IN-MadhurNeural'
   const require = createRequire(import.meta.url)
-  const packageJson = require.resolve('node-edge-tts/package.json')
-  const cliPath = path.join(path.dirname(packageJson), 'bin.js')
+  const modulePath = require.resolve('node-edge-tts')
+  const cliPath = path.join(path.dirname(modulePath), '..', 'bin.js')
   await run(process.execPath, [
     cliPath,
     '--text', String(text),
