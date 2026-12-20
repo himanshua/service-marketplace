@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { signOut, signIn } from "next-auth/react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clearBrowserAheadTerraAuth, getBrowserAheadTerraJwt } from "../../lib/cmsEndpoints";
 
 const ROOT_HOME_URL = "https://aheadterra.com/";
+const BLOG_URL = "https://aheadterra.com/blog";
 const CROSS_SUBDOMAIN_PATH_PREFIXES = [
   "/astrobhai", "/tarot", "/planetpulse", "/how-to-order", "/chat", "/nebulahoroscope",
   "/web-development", "/real-estate", "/tax-consultant", "/travel-home", "/travel", "/travel-guide",
@@ -24,6 +26,7 @@ function requiresFullPageNavigation(href) {
 }
 
 export default function NavBar() {
+  const pathname = usePathname();
   const [user, setUser] = useState(null);
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -482,6 +485,9 @@ export default function NavBar() {
             <a href={ROOT_HOME_URL} className="nav-home-link" onClick={navigateRootHome}>
               Home
             </a>
+            <a href={BLOG_URL} className={`nav-home-link ${pathname === "/blog" ? "nav-blog-active" : ""}`} aria-current={pathname === "/blog" ? "page" : undefined}>
+              Blog
+            </a>
 
             {mainMenus.map((menu) => {
               const isOpen = openDropdown === menu.key;
@@ -542,6 +548,9 @@ export default function NavBar() {
               </a>
               <a href="/services" className="nav-drawer-link" onClick={() => setMenuOpen(false)}>
                 All Services
+              </a>
+              <a href={BLOG_URL} className={`nav-drawer-link ${pathname === "/blog" ? "nav-blog-active" : ""}`} aria-current={pathname === "/blog" ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+                Blog
               </a>
             </div>
           </section>
@@ -795,6 +804,15 @@ export default function NavBar() {
               background: transparent;
               white-space: nowrap;
               flex-shrink: 0;
+            }
+            .nav-home-link.nav-blog-active {
+              color: #fff;
+              background: #0f766e;
+              font-weight: 800;
+            }
+            .nav-drawer-link.nav-blog-active {
+              color: #0f766e;
+              font-weight: 800;
             }
 
             .nav-home-link:hover,

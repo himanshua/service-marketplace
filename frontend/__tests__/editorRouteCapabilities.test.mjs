@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { GENERIC_VISUAL_SECTION, getPageEditingCapability, isGenericVisualSection, resolveEditingIdentity, withGenericVisualSections } from '../lib/pageEditingRegistry.js'
+import { ALL_DESTINATIONS } from '../app/destinations/destinationData.js'
 
 test('public AheadTerra pages use universal visual editing', () => {
   for (const pathname of ['/', '/printing-services', '/print', '/services', '/services/example', '/real-estate', '/realtor-templates', '/tax-consultant', '/furniture-services']) {
@@ -20,6 +21,40 @@ test('Print details retain the dedicated product draft editor', () => {
   const identity = resolveEditingIdentity('aheadterra.com', '/print/ganesha-blessing-print')
   assert.equal(identity.siteKey, 'print')
   assert.equal(getPageEditingCapability(identity), 'print-product')
+})
+
+test('all supported property route families use the shared universal editor', () => {
+  const pages = [
+    ['aheadterra.com', '/', 'aheadterra', 'homepage'],
+    ['aheadterra.com', '/services', 'aheadterra', 'services'],
+    ['astro.aheadterra.com', '/', 'astro', 'astro-home'],
+    ['astro.aheadterra.com', '/bphs-chapter-1-sloka-1', 'astro', 'bphs-chapter-1-sloka-1'],
+    ['travel.aheadterra.com', '/', 'travel', 'travel-home'],
+    ['travel.aheadterra.com', '/destinations', 'travel', 'destinations'],
+    ['dev.aheadterra.com', '/', 'dev', 'dev-home'],
+    ['tax.aheadterra.com', '/', 'tax', 'tax-home'],
+    ['security.aheadterra.com', '/', 'security', 'security-home'],
+    ['realty.aheadterra.com', '/', 'realty', 'realty-home'],
+    ['realty.aheadterra.com', '/real-estate', 'realty', 'real-estate'],
+  ]
+  for (const [host, pathname, siteKey, pageKey] of pages) {
+    const identity = resolveEditingIdentity(host, pathname)
+    assert.equal(identity.siteKey, siteKey, `${host}${pathname} site`)
+    assert.equal(identity.pageKey, pageKey, `${host}${pathname} page key`)
+    assert.equal(getPageEditingCapability(identity), 'universal')
+  }
+})
+
+test('all 237 Travel destinations are unique and use universal editor contracts', () => {
+  assert.equal(ALL_DESTINATIONS.length, 237)
+  assert.equal(new Set(ALL_DESTINATIONS.map((item) => `${item.country}:${item.slug}`)).size, 237)
+  for (const item of ALL_DESTINATIONS) {
+    const pathname = `/destinations/${item.country}/${item.slug}`
+    const identity = resolveEditingIdentity('travel.aheadterra.com', pathname)
+    assert.equal(identity.siteKey, 'travel')
+    assert.equal(identity.pageKey, `destinations-${item.country}-${item.slug}`)
+    assert.equal(getPageEditingCapability(identity), 'universal')
+  }
 })
 
 test('administrative and transaction routes do not expose editing controls', () => {
