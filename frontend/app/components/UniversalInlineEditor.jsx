@@ -436,20 +436,6 @@ export default function UniversalInlineEditor() {
       return
     }
 
-    const uploadPageAiImage = async (file) => {
-      const validationError = validatePublicMediaImageSize(file)
-      if (validationError) throw new Error(normalizeEditorError(validationError, 'Upload failed.'))
-      const upload = await uploadPublicMedia({
-        file,
-        altText: buildMediaAltText({ filename: file.name }),
-        siteKey: identity?.siteKey || 'aheadterra',
-        token: token(),
-      })
-      if (!upload?.ok || !upload.doc?.id) throw new Error(normalizeEditorError(upload?.error, 'Upload failed.'))
-      const doc = upload.doc
-      setMedia((current) => [doc, ...current.filter((item) => String(item.id) !== String(doc.id))])
-      return doc
-    }
     const patch = recordPatchForAiProposal(targetRecord, operation, proposal)
     if (!patch) {
       setError('The AI proposal cannot be applied to this field without changing unrelated content.')
@@ -464,6 +450,21 @@ export default function UniversalInlineEditor() {
       setRichContentText(JSON.stringify(nextRecords[targetKey].richContent ?? null, null, 2))
     }
     setMessage('AI proposal added to the private editor draft. Review or preview it before publishing.')
+  }
+
+  const uploadPageAiImage = async (file) => {
+    const validationError = validatePublicMediaImageSize(file)
+    if (validationError) throw new Error(normalizeEditorError(validationError, 'Upload failed.'))
+    const upload = await uploadPublicMedia({
+      file,
+      altText: buildMediaAltText({ filename: file.name }),
+      siteKey: identity?.siteKey || 'aheadterra',
+      token: token(),
+    })
+    if (!upload?.ok || !upload.doc?.id) throw new Error(normalizeEditorError(upload?.error, 'Upload failed.'))
+    const doc = upload.doc
+    setMedia((current) => [doc, ...current.filter((item) => String(item.id) !== String(doc.id))])
+    return doc
   }
 
   const enterSourceMode = () => {

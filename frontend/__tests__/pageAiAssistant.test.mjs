@@ -111,6 +111,7 @@ test('Universal editor exposes review-first AI without a duplicate provider endp
   assert.match(hook, /sectionKey: node\.sectionKey/)
   assert.match(hook, /editSelectedImage/)
   assert.match(editor, /uploadPageAiImage/)
+  assert.ok(editor.indexOf('const uploadPageAiImage') < editor.indexOf('onUploadImage={uploadPageAiImage}'))
   assert.match(bindings, /applySourceOverlay\(document, record, record\._previewMediaLookup, sourceContract\)\s+applyRichContent/)
   assert.match(bindings, /applySourceOverlay\(document, record, undefined, sourceContract\)\s+applyRichContent/)
   assert.match(bindings, /activePreviewRecord = event\.data\.record/)
