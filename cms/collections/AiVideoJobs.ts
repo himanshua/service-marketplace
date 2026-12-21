@@ -140,6 +140,8 @@ export const AiVideoJobs: CollectionConfig = {
     { name: 'sitePublishedPostId', type: 'text', maxLength: 100, admin: { readOnly: true } },
     { name: 'sitePublishedVideoId', type: 'text', maxLength: 100, admin: { readOnly: true } },
     { name: 'sitePublishedById', type: 'text', maxLength: 100, admin: { hidden: true, readOnly: true } },
+    { name: 'videoAsset', type: 'relationship', relationTo: 'video-assets', admin: { readOnly: true } },
+    { name: 'independentVideoPost', type: 'relationship', relationTo: 'posts', admin: { readOnly: true } },
     { name: 'uploadSessionUri', type: 'text', maxLength: 2000, admin: { hidden: true, readOnly: true } },
     { name: 'youtubeVideoId', type: 'text', maxLength: 100, admin: { readOnly: true } },
     { name: 'youtubeUrl', type: 'text', maxLength: 500, admin: { readOnly: true } },

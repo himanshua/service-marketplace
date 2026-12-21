@@ -14,16 +14,38 @@ export function blogPublished(post, now = Date.now()) {
 }
 function normalizePost(post) {
   if (!post || typeof post !== 'object') return null
+  const embeddedVideos = (post.videoEmbeds || [])
+    .map((embed) => {
+      const asset = embed?.video && typeof embed.video === 'object' ? embed.video : null
+      if (!asset) return null
+      return {
+        id: String(asset.id || ''),
+        videoId: String(asset.id || ''),
+        jobId: String(asset.sourceJob?.id || asset.sourceJob || ''),
+        title: String(embed.title || asset.title || 'AheadTerra video'),
+        url: String(asset.url || ''),
+        thumbnailUrl: String(asset.thumbnailUrl || ''),
+        durationSeconds: Number(asset.durationSeconds) || undefined,
+        publishedAt: asset.publishedAt || post.publishedAt,
+        placement: embed.placement || 'after-introduction',
+      }
+    })
+    .filter((video) => video && /^https:\/\/media\.aheadterra\.com\//.test(video.url))
+  const legacyVideos = Array.isArray(post.videos)
+    ? post.videos
+      .filter((video) => typeof video?.url === 'string' && /^https:\/\/media\.aheadterra\.com\//.test(video.url))
+      .map((video) => ({
+        ...video,
+        id: String(video.videoId || video.id || ''),
+        placement: 'after-introduction',
+      }))
+    : []
   return {
     ...post,
-    videos: Array.isArray(post.videos)
-      ? post.videos
-        .filter((video) => typeof video?.url === 'string' && /^https:\/\/media\.aheadterra\.com\//.test(video.url))
-        .map((video) => ({
-          ...video,
-          id: String(video.videoId || video.id || ''),
-        }))
-      : [],
+    videos: Array.from(new Map([...legacyVideos, ...embeddedVideos].map((video) => [
+      video.assetId || video.videoId || video.id || video.url,
+      video,
+    ])).values()),
     slug: String(post.slug || '').trim(),
     readerFeatures: {
       commentsEnabled: post?.readerFeatures?.commentsEnabled === true,

@@ -4,6 +4,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { buildConfig, getPayload } from 'payload'
 import { Posts } from '../collections/Posts.ts'
+import { VideoAssets } from '../collections/VideoAssets.ts'
 import { AiBlogRuns } from '../collections/AiBlogRuns.ts'
 import { AiBlogAutomations } from '../collections/AiBlogAutomations.ts'
 import { handleAiBlogRequest } from '../lib/aiBlogHttp.js'
@@ -328,6 +329,7 @@ test('AI blog HTTP flow creates audited private drafts and enforces approval', a
             { name: 'url', type: 'text' },
           ],
         },
+        VideoAssets,
         Posts,
         AiBlogRuns,
         AiBlogAutomations,

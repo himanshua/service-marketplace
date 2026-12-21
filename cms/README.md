@@ -47,3 +47,32 @@ Create a separate Vercel project with the `cms` directory as the root directory.
 - `NEXT_PUBLIC_CMS_URL=https://cms.aheadterra.com`
 
 Do not use the public application's database credentials for CMS storage.
+
+## YouTube OAuth for AI Video Studio
+
+Configure these variables on the CMS Vercel project. `YOUTUBE_TOKEN_ENCRYPTION_KEY` must be a base64-encoded 32-byte value or a 64-character hexadecimal value.
+
+- `YOUTUBE_GOOGLE_CLIENT_ID`
+- `YOUTUBE_GOOGLE_CLIENT_SECRET`
+- `YOUTUBE_OAUTH_REDIRECT_URI=https://cms.aheadterra.com/api/cms-auth/youtube/callback`
+- `YOUTUBE_TOKEN_ENCRYPTION_KEY`
+- `YOUTUBE_EXPECTED_CHANNEL_HANDLE=@himanshutiwari8855`
+- `YOUTUBE_DEFAULT_PRIVACY=private`
+
+Optional:
+
+- `YOUTUBE_EXPECTED_CHANNEL_ID`
+- `YOUTUBE_OAUTH_UI_REDIRECT_URL=https://aheadterra.com/admin/blog`
+
+Register the exact authorized redirect URI above in the Google OAuth Web application client. The CMS requests `youtube.upload` and `youtube.readonly`, verifies the authenticated channel, and stores the refresh token encrypted with AES-256-GCM. Existing `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN` values remain backward-compatible upload fallbacks only; they are not required for the new connection flow.
+
+OAuth routes:
+
+- `GET /api/cms-auth/youtube/connect`
+- `GET /api/cms-auth/youtube/callback`
+- `GET /api/cms-auth/youtube/status`
+- `POST /api/cms-auth/youtube/verify`
+
+## Video Library migration
+
+The `video-assets` collection is created by schema deployment without changing existing Posts or AI Video Jobs. Existing `Posts.videos[]` entries remain intact and render unchanged. Approved jobs are copied into the reusable library lazily when an administrator saves, embeds, or creates a draft video post. This avoids rewriting historical production records and never duplicates the R2 MP4.

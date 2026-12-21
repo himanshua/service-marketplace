@@ -28,6 +28,8 @@ import { AiBlogAutomations } from './collections/AiBlogAutomations'
 import { BlogComments } from './collections/BlogComments'
 import { AiVideoJobs } from './collections/AiVideoJobs'
 import { AiVlogSettings } from './collections/AiVlogSettings'
+import { VideoAssets } from './collections/VideoAssets'
+import { YouTubeConnections } from './collections/YouTubeConnections'
 
 const isAdministrator = ({ req }: any): boolean =>
   (req.user as { role?: string } | undefined)?.role === 'useradmin'
@@ -132,7 +134,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts, BlogComments, AiBlogRuns, AiBlogAutomations, AiVideoJobs, AiVlogSettings],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts, BlogComments, AiBlogRuns, AiBlogAutomations, AiVideoJobs, VideoAssets, YouTubeConnections, AiVlogSettings],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from 'react'
-import { getBrowserAheadTerraJwt } from '../../../lib/cmsEndpoints'
+import { getBrowserAheadTerraJwt, getCmsEndpoints } from '../../../lib/cmsEndpoints'
 import { normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from '../../../lib/mediaUpload'
 
 const DURATIONS = {
@@ -24,6 +24,8 @@ export default function BlogVideoManager({ post, onClose }) {
   const [working, setWorking] = useState('')
   const [syncQuotaConfirmed, setSyncQuotaConfirmed] = useState(false)
   const [syncLabsQuota, setSyncLabsQuota] = useState(null)
+  const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
+  const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const avatarInput = useRef(null)
 
   const token = () => getBrowserAheadTerraJwt()
@@ -50,13 +52,15 @@ export default function BlogVideoManager({ post, onClose }) {
     Promise.all([
       request({ action: 'list', postId: post.id }),
       request({ action: 'vlog-settings' }),
+      request({ action: 'youtube-status' }),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
-    ]).then(([video, vlog, images]) => {
+    ]).then(([video, vlog, youtube, images]) => {
       setJobs(video.jobs || [])
       setActive(video.jobs?.[0] || null)
       setScript(video.jobs?.[0]?.script || '')
       setSyncLabsQuota(video.syncLabsQuota || null)
+      setYoutubeConnection(youtube.connection || { connected: false, verified: false })
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
       setMedia((images.docs || []).filter((item) => item.siteKey !== 'vlog'))
@@ -356,9 +360,33 @@ export default function BlogVideoManager({ post, onClose }) {
                   {active.status === 'lip-sync-failed' && active.videoMode === 'full-face-lipsync' ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Use Anime Fallback', { action: 'use-anime-fallback', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Use Anime Fallback</button> : null}
                   <button type="button" disabled={Boolean(working) || active.status !== 'preview-ready'} onClick={() => perform('Approve video', { action: 'approve', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
                   <button type="button" disabled={Boolean(working) || !active.approved || Boolean(active.sitePublishedAt)} onClick={() => perform('Publish on AheadTerra', { action: 'publish-to-blog', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.sitePublishedAt ? 'Published on AheadTerra' : 'Publish on AheadTerra'}</button>
+                  <button type="button" disabled={Boolean(working) || !active.approved} onClick={() => perform('Save to Video Library', { action: 'save-video-to-library', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Save to Video Library</button>
+                  <button type="button" disabled={Boolean(working) || !active.approved || Boolean(active.independentVideoPostId)} onClick={() => perform('Create Draft Video Post', { action: 'create-video-post', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.independentVideoPostId ? 'Video Post draft created' : 'Create Draft Video Post'}</button>
                   <button type="button" disabled={Boolean(working) || !active.approved} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload to YouTube</button>
                 </div>
                 <p className="blog-video-workflow-note">AheadTerra publication embeds the approved R2 video on this Blog Post. YouTube upload is separate and requires its own manual action.</p>
+                <section className="blog-video-youtube">
+                  <strong>YouTube connection</strong>
+                  {youtubeConnection.connected ? (
+                    <span>{youtubeConnection.verified ? 'Verified' : 'Connected'} · {youtubeConnection.channelHandle || youtubeConnection.channelTitle || youtubeConnection.channelId}</span>
+                  ) : <span>Not connected.</span>}
+                  <div className="blog-video-settings-actions">
+                    <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/youtube/connect`}>Connect YouTube</a>
+                    <button type="button" disabled={Boolean(working) || !youtubeConnection.connected} onClick={async () => {
+                      const result = await perform('Verify YouTube channel', { action: 'youtube-verify', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                      if (result?.connection) setYoutubeConnection(result.connection)
+                    }}>Verify Channel</button>
+                  </div>
+                  {active.approved && !active.youtubeUrl ? (
+                    <div className="blog-video-youtube-url">
+                      <input type="url" value={youtubeUrlInput} onChange={(event) => setYoutubeUrlInput(event.target.value)} placeholder="Existing https://youtu.be/... URL" aria-label="Existing YouTube video URL" />
+                      <button type="button" disabled={Boolean(working) || !youtubeUrlInput.trim()} onClick={async () => {
+                        const result = await perform('Attach existing YouTube URL', { action: 'set-youtube-url', postId: post.id, jobId: active.id, youtubeUrl: youtubeUrlInput, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                        if (result?.job) setYoutubeUrlInput('')
+                      }}>Save URL</button>
+                    </div>
+                  ) : null}
+                </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">
                   <strong>Sync Labs Test</strong>
@@ -422,7 +450,7 @@ export default function BlogVideoManager({ post, onClose }) {
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
         .blog-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
-        video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
+        video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
         @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}}
       `}</style>
     </div>

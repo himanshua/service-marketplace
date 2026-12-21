@@ -54,13 +54,27 @@ test('blog post lookup, taxonomy and related articles use published content', as
       { videoId: 'video-1', jobId: 'job-1', title: 'First', url: 'https://media.aheadterra.com/aheadterra/video/public/first.mp4' },
       { videoId: 'video-2', jobId: 'job-2', title: 'Unsafe', url: 'https://example.com/video.mp4' },
     ],
+    videoEmbeds: [{
+      title: 'Library video',
+      placement: 'before-article-body',
+      video: {
+        id: 'asset-1',
+        title: 'Library asset',
+        url: 'https://media.aheadterra.com/aheadterra/video/public/library.mp4',
+        durationSeconds: 60,
+        status: 'published',
+        publishedAt: '2025-01-01T00:00:00.000Z',
+      },
+    }],
   }
   const other = { ...publishedPost, id: 'post-2', slug: 'other', title: 'Other article' }
   const fetchImpl = async () => jsonResponse({ docs: [withVideos, other], page: 1, totalPages: 1, totalDocs: 2 })
   const post = await fetchBlogPost(publishedPost.slug, fetchImpl)
   assert.equal(post.slug, publishedPost.slug)
-  assert.equal(post.videos.length, 1)
+  assert.equal(post.videos.length, 2)
   assert.equal(post.videos[0].id, 'video-1')
+  assert.equal(post.videos[1].id, 'asset-1')
+  assert.equal(post.videos[1].placement, 'before-article-body')
   assert.deepEqual((await fetchBlogCategories(fetchImpl)).map((item) => item.slug), ['technology'])
   assert.deepEqual((await fetchRelatedBlogPosts(post, 3, fetchImpl)).map((item) => item.id), ['post-2'])
 })

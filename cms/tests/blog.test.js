@@ -6,6 +6,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { buildConfig, getPayload } from 'payload'
 import { Posts } from '../collections/Posts.ts'
+import { VideoAssets } from '../collections/VideoAssets.ts'
 import {
   calculateReadingTimeMinutes,
   createBlogPreviewToken,
@@ -78,6 +79,7 @@ test('Posts persist drafts privately, publish revisions, reject duplicates and s
             { name: 'url', type: 'text' },
           ],
         },
+        VideoAssets,
         Posts,
       ],
     })

@@ -14,7 +14,8 @@ import {
   videoSpec,
   youtubeMetadata,
 } from '../lib/aiVideo.js'
-import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+import { handleAiVideoRequest, parseYouTubeVideoId } from '../lib/aiVideoHttp.js'
+import { decryptYouTubeToken, encryptYouTubeToken } from '../lib/youtubeOAuth.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -63,6 +64,20 @@ test('YouTube metadata differs safely for Shorts and long videos', () => {
   assert.doesNotMatch(long.title, /#Shorts/)
 })
 
+test('YouTube credentials are encrypted and supported video URLs normalize without exposing tokens', () => {
+  const env = { YOUTUBE_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64') }
+  const encrypted = encryptYouTubeToken('refresh-token-value', env)
+  assert.equal(decryptYouTubeToken({
+    refreshTokenCiphertext: encrypted.ciphertext,
+    refreshTokenIv: encrypted.iv,
+    refreshTokenTag: encrypted.tag,
+  }, env), 'refresh-token-value')
+  assert.equal(parseYouTubeVideoId('https://youtu.be/AbCdEf123_-'), 'AbCdEf123_-')
+  assert.equal(parseYouTubeVideoId('https://www.youtube.com/watch?v=AbCdEf123_-'), 'AbCdEf123_-')
+  assert.equal(parseYouTubeVideoId('https://www.youtube.com/shorts/AbCdEf123_-'), 'AbCdEf123_-')
+  assert.equal(parseYouTubeVideoId('https://example.com/video/AbCdEf123_-'), '')
+})
+
 test('video job source is registered and supports fallback, approval and upload history', () => {
   const config = fs.readFileSync(path.join(__dirname, '../payload.config.ts'), 'utf8')
   const collection = fs.readFileSync(path.join(__dirname, '../collections/AiVideoJobs.ts'), 'utf8')
@@ -76,6 +91,8 @@ test('video job source is registered and supports fallback, approval and upload 
   assert.match(collection, /sitePublishedAt/)
   assert.match(collection, /approvedOutputKey/)
   assert.match(posts, /name: 'videos'/)
+  assert.match(config, /VideoAssets/)
+  assert.match(config, /YouTubeConnections/)
   assert.match(http, /publish-to-blog/)
   assert.match(service, /discoverSadTalkerEndpoint/)
   assert.match(service, /view_api/)
@@ -182,6 +199,7 @@ function blogPublishFixture() {
     videos: [],
   }
   const jobs = new Map()
+  const videoAssets = new Map()
   const model = {
     findOneAndUpdate: async (filter, update) => {
       const duplicate = post.videos.some((video) => video.jobId === filter['videos.jobId']?.$ne)
@@ -202,13 +220,51 @@ function blogPublishFixture() {
       return jobs.get(String(id))
     },
     update: async ({ collection, id, data }) => {
-      assert.equal(collection, 'ai-video-jobs')
-      const job = jobs.get(String(id))
-      Object.assign(job, data)
-      return job
+      if (collection === 'ai-video-jobs') {
+        const job = jobs.get(String(id))
+        Object.assign(job, data)
+        return job
+      }
+      if (collection === 'video-assets') {
+        const asset = videoAssets.get(String(id))
+        Object.assign(asset, data)
+        return asset
+      }
+      throw new Error(`Unexpected update for ${collection}`)
+    },
+    find: async ({ collection, where }) => {
+      if (collection === 'video-assets') {
+        const key = where?.assetKey?.equals
+        return { docs: [...videoAssets.values()].filter((asset) => asset.assetKey === key) }
+      }
+      if (collection === 'posts') {
+        if (where?.independentVideoAsset?.equals) {
+          const found = [...videoAssets.values()].find((asset) => asset.id === where.independentVideoAsset.equals)
+          return { docs: found?.independentPost ? [{ id: found.independentPost, status: 'draft' }] : [] }
+        }
+        return { docs: [] }
+      }
+      return { docs: [] }
+    },
+    create: async ({ collection, data }) => {
+      if (collection === 'video-assets') {
+        const asset = { id: `asset-${videoAssets.size + 1}`, ...data }
+        videoAssets.set(String(asset.id), asset)
+        return asset
+      }
+      if (collection === 'posts') {
+        return {
+          id: `draft-${videoAssets.size + 1}`,
+          status: 'draft',
+          slug: data.slug,
+          title: data.title,
+          ...data,
+        }
+      }
+      throw new Error(`Unexpected create for ${collection}`)
     },
   }
-  return { post, jobs, payload }
+  return { post, jobs, payload, videoAssets }
 }
 
 function publishRequest(jobId, postId = '507f1f77bcf86cd799439030') {
@@ -334,6 +390,116 @@ test('Blog publication rejects stale approval after output replacement', async (
     assert.equal(response.status, 400)
     assert.equal((await response.json()).reason, 'approval_required')
     assert.equal(post.videos.length, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('approved jobs can attach one existing YouTube URL without uploading', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { post, jobs, payload } = blogPublishFixture()
+    const id = '507f1f77bcf86cd799439036'
+    jobs.set(id, {
+      id,
+      post: post.id,
+      title: 'Existing YouTube video',
+      status: 'approved',
+      approved: true,
+      approvedOutputKey: 'aheadterra/video/public/existing/video.mp4',
+      outputKey: 'aheadterra/video/public/existing/video.mp4',
+      outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/existing/video.mp4',
+    })
+    const request = (youtubeUrl) => new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      body: JSON.stringify({
+        action: 'set-youtube-url',
+        jobId: id,
+        postId: post.id,
+        youtubeUrl,
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+      }),
+    })
+    const saved = await handleAiVideoRequest(request('https://www.youtube.com/watch?v=AbCdEf123_-'), {
+      getPayload: async () => payload,
+      env: {},
+    })
+    assert.equal(saved.status, 200)
+    assert.equal((await saved.json()).job.youtubeVideoId, 'AbCdEf123_-')
+    const duplicate = await handleAiVideoRequest(request('https://youtu.be/ZyXwVu987_-'), {
+      getPayload: async () => payload,
+      env: {},
+    })
+    assert.equal(duplicate.status, 409)
+    assert.equal((await duplicate.json()).reason, 'youtube_video_already_set')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('approved jobs materialize one reusable Video Library asset and one independent draft Post', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { post, jobs, payload, videoAssets } = blogPublishFixture()
+    const id = '507f1f77bcf86cd799439035'
+    jobs.set(id, {
+      id,
+      post: post.id,
+      title: 'Independent video post',
+      description: 'A persistent video asset.',
+      language: 'en',
+      status: 'approved',
+      approved: true,
+      approvedOutputKey: 'aheadterra/video/public/library/video.mp4',
+      outputKey: 'aheadterra/video/public/library/video.mp4',
+      outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/library/video.mp4',
+      thumbnailUrl: 'https://media.aheadterra.com/aheadterra/video/public/library/thumb.jpg',
+      durationSeconds: 60,
+      videoFormat: 'short',
+      scenes: [],
+    })
+    const saveRequest = () => new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      body: JSON.stringify({
+        action: 'save-video-to-library',
+        jobId: id,
+        postId: post.id,
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+      }),
+    })
+    const saved = await handleAiVideoRequest(saveRequest(), { getPayload: async () => payload, env: {} })
+    assert.equal(saved.status, 200)
+    assert.equal(videoAssets.size, 1)
+    const firstAsset = [...videoAssets.values()][0]
+    const savedAgain = await handleAiVideoRequest(saveRequest(), { getPayload: async () => payload, env: {} })
+    assert.equal(savedAgain.status, 200)
+    assert.equal(videoAssets.size, 1)
+
+    const created = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      body: JSON.stringify({
+        action: 'create-video-post',
+        jobId: id,
+        postId: post.id,
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload, env: {} })
+    assert.equal(created.status, 201)
+    const body = await created.json()
+    assert.equal(body.post.status, 'draft')
+    assert.equal(body.asset.independentPost, body.post.id)
+    assert.match(body.post.slug, /independent-video-post-video/)
   } finally {
     global.fetch = originalFetch
   }

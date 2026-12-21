@@ -84,6 +84,8 @@ export interface Config {
     'ai-blog-runs': AiBlogRun;
     'ai-blog-automations': AiBlogAutomation;
     'ai-video-jobs': AiVideoJob;
+    'video-assets': VideoAsset;
+    'youtube-connections': YoutubeConnection;
     'ai-vlog-settings': AiVlogSetting;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -109,6 +111,8 @@ export interface Config {
     'ai-blog-runs': AiBlogRunsSelect<false> | AiBlogRunsSelect<true>;
     'ai-blog-automations': AiBlogAutomationsSelect<false> | AiBlogAutomationsSelect<true>;
     'ai-video-jobs': AiVideoJobsSelect<false> | AiVideoJobsSelect<true>;
+    'video-assets': VideoAssetsSelect<false> | VideoAssetsSelect<true>;
+    'youtube-connections': YoutubeConnectionsSelect<false> | YoutubeConnectionsSelect<true>;
     'ai-vlog-settings': AiVlogSettingsSelect<false> | AiVlogSettingsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -749,6 +753,7 @@ export interface Post {
    */
   videos?:
     | {
+        assetId?: string | null;
         videoId: string;
         jobId: string;
         title: string;
@@ -760,6 +765,18 @@ export interface Post {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Select reusable videos from the Video Library. Removing an embed does not delete the video asset.
+   */
+  videoEmbeds?:
+    | {
+        video: string | VideoAsset;
+        title?: string | null;
+        placement: 'after-introduction' | 'before-article-body';
+        id?: string | null;
+      }[]
+    | null;
+  independentVideoAsset?: (string | null) | VideoAsset;
   /**
    * Safe Lexical content. Raw HTML and executable code are not rendered.
    */
@@ -870,6 +887,32 @@ export interface Post {
    * Prevents indexing without affecting other blog posts.
    */
   noIndex?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "video-assets".
+ */
+export interface VideoAsset {
+  id: string;
+  title: string;
+  description?: string | null;
+  sourceJob?: string | null;
+  sourcePost?: (string | null) | Post;
+  independentPost?: (string | null) | Post;
+  assetKey: string;
+  outputKey: string;
+  url: string;
+  thumbnailKey?: string | null;
+  thumbnailUrl?: string | null;
+  durationSeconds: number;
+  videoFormat: 'short' | 'long';
+  language: string;
+  status: 'published' | 'hidden';
+  publishedAt: string;
+  createdById: string;
+  createdByEmail: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -1076,12 +1119,37 @@ export interface AiVideoJob {
   sitePublishedPostId?: string | null;
   sitePublishedVideoId?: string | null;
   sitePublishedById?: string | null;
+  videoAsset?: (string | null) | VideoAsset;
+  independentVideoPost?: (string | null) | Post;
   uploadSessionUri?: string | null;
   youtubeVideoId?: string | null;
   youtubeUrl?: string | null;
   uploadedAt?: string | null;
   createdById?: string | null;
   createdByEmail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "youtube-connections".
+ */
+export interface YoutubeConnection {
+  id: string;
+  ownerId: string;
+  ownerEmail: string;
+  channelId: string;
+  channelTitle: string;
+  channelHandle?: string | null;
+  channelThumbnailUrl?: string | null;
+  scopes: string;
+  refreshTokenCiphertext: string;
+  refreshTokenIv: string;
+  refreshTokenTag: string;
+  connectedAt: string;
+  verifiedAt: string;
+  status: 'connected' | 'needs_reconnect';
+  lastError?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1188,6 +1256,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ai-video-jobs';
         value: string | AiVideoJob;
+      } | null)
+    | ({
+        relationTo: 'video-assets';
+        value: string | VideoAsset;
+      } | null)
+    | ({
+        relationTo: 'youtube-connections';
+        value: string | YoutubeConnection;
       } | null)
     | ({
         relationTo: 'ai-vlog-settings';
@@ -1622,6 +1698,7 @@ export interface PostsSelect<T extends boolean = true> {
   videos?:
     | T
     | {
+        assetId?: T;
         videoId?: T;
         jobId?: T;
         title?: T;
@@ -1632,6 +1709,15 @@ export interface PostsSelect<T extends boolean = true> {
         publishedById?: T;
         id?: T;
       };
+  videoEmbeds?:
+    | T
+    | {
+        video?: T;
+        title?: T;
+        placement?: T;
+        id?: T;
+      };
+  independentVideoAsset?: T;
   content?: T;
   author?:
     | T
@@ -1859,12 +1945,61 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
   sitePublishedPostId?: T;
   sitePublishedVideoId?: T;
   sitePublishedById?: T;
+  videoAsset?: T;
+  independentVideoPost?: T;
   uploadSessionUri?: T;
   youtubeVideoId?: T;
   youtubeUrl?: T;
   uploadedAt?: T;
   createdById?: T;
   createdByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "video-assets_select".
+ */
+export interface VideoAssetsSelect<T extends boolean = true> {
+  title?: T;
+  description?: T;
+  sourceJob?: T;
+  sourcePost?: T;
+  independentPost?: T;
+  assetKey?: T;
+  outputKey?: T;
+  url?: T;
+  thumbnailKey?: T;
+  thumbnailUrl?: T;
+  durationSeconds?: T;
+  videoFormat?: T;
+  language?: T;
+  status?: T;
+  publishedAt?: T;
+  createdById?: T;
+  createdByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "youtube-connections_select".
+ */
+export interface YoutubeConnectionsSelect<T extends boolean = true> {
+  ownerId?: T;
+  ownerEmail?: T;
+  channelId?: T;
+  channelTitle?: T;
+  channelHandle?: T;
+  channelThumbnailUrl?: T;
+  scopes?: T;
+  refreshTokenCiphertext?: T;
+  refreshTokenIv?: T;
+  refreshTokenTag?: T;
+  connectedAt?: T;
+  verifiedAt?: T;
+  status?: T;
+  lastError?: T;
   updatedAt?: T;
   createdAt?: T;
 }

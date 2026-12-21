@@ -103,6 +103,7 @@ export const Posts: CollectionConfig = {
         update: () => false,
       },
       fields: [
+        { name: 'assetId', type: 'text', maxLength: 100, access: { create: () => false, update: () => false } },
         { name: 'videoId', type: 'text', required: true, maxLength: 100 },
         { name: 'jobId', type: 'text', required: true, maxLength: 100 },
         { name: 'title', type: 'text', required: true, maxLength: 180 },
@@ -112,6 +113,40 @@ export const Posts: CollectionConfig = {
         { name: 'publishedAt', type: 'date', required: true },
         { name: 'publishedById', type: 'text', required: true, maxLength: 100, access: { read: adminOrExpert } },
       ],
+    },
+    {
+      name: 'videoEmbeds',
+      type: 'array',
+      labels: { singular: 'Video library embed', plural: 'Video library embeds' },
+      admin: {
+        description: 'Select reusable videos from the Video Library. Removing an embed does not delete the video asset.',
+      },
+      access: {
+        create: adminOnly,
+        update: adminOnly,
+      },
+      fields: [
+        { name: 'video', type: 'relationship', relationTo: 'video-assets', required: true },
+        { name: 'title', type: 'text', maxLength: 180 },
+        {
+          name: 'placement',
+          type: 'select',
+          required: true,
+          defaultValue: 'after-introduction',
+          options: [
+            { label: 'After introduction', value: 'after-introduction' },
+            { label: 'Before article body', value: 'before-article-body' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'independentVideoAsset',
+      type: 'relationship',
+      relationTo: 'video-assets',
+      unique: true,
+      admin: { hidden: true, readOnly: true },
+      access: { read: adminOnly, create: () => false, update: () => false },
     },
     {
       name: 'content',

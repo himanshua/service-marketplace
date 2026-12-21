@@ -559,7 +559,7 @@ export function youtubeMetadata(job) {
 }
 
 export async function uploadToYouTube(job, videoPath, env = process.env) {
-  if (!job.approved || job.youtubeVideoId) {
+  if (!job.approved || !job.outputKey || job.approvedOutputKey !== job.outputKey || job.youtubeVideoId) {
     throw Object.assign(new Error(job.youtubeVideoId ? 'Video was already uploaded.' : 'Approve the video before uploading.'), { code: 'upload_not_allowed' })
   }
   const clientId = env.GOOGLE_CLIENT_ID

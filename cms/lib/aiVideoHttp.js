@@ -3,6 +3,13 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
+import { normalizeBlogSlug } from './blog.js'
+import {
+  decryptYouTubeToken,
+  findYouTubeConnection,
+  publicYouTubeStatus,
+  verifyYouTubeChannel,
+} from './youtubeOAuth.js'
 import {
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -74,6 +81,8 @@ function publicJob(job) {
     sitePublishedAt: job.sitePublishedAt || '',
     sitePublishedPostId: String(job.sitePublishedPostId || ''),
     sitePublishedVideoId: String(job.sitePublishedVideoId || ''),
+    videoAssetId: String(job.videoAsset?.id || job.videoAsset || ''),
+    independentVideoPostId: String(job.independentVideoPost?.id || job.independentVideoPost || ''),
     youtubeVideoId: job.youtubeVideoId || '',
     youtubeUrl: job.youtubeUrl || '',
     lastError: job.lastError || '',
@@ -828,6 +837,144 @@ async function getPost(payload, postId) {
   return post
 }
 
+async function ensureVideoAsset(payload, job, user) {
+  if (!isCurrentVideoApproved(job) || !job.outputKey || !job.outputUrl) {
+    throw Object.assign(new Error('Approve the current video output before saving it to the Video Library.'), {
+      code: 'approval_required',
+    })
+  }
+  if (!/^https:\/\/media\.aheadterra\.com\//.test(String(job.outputUrl || ''))) {
+    throw Object.assign(new Error('Only permanent AheadTerra R2 video URLs can be saved to the Video Library.'), {
+      code: 'invalid_video_asset_url',
+    })
+  }
+  const assetKey = `${job.id}:${job.outputKey}`
+  const existing = await payload.find({
+    collection: 'video-assets',
+    depth: 0,
+    limit: 1,
+    where: { assetKey: { equals: assetKey } },
+    overrideAccess: true,
+  })
+  if (existing.docs?.[0]) return existing.docs[0]
+  const sourcePost = await getPost(payload, String(job.post?.id || job.post || ''))
+  return payload.create({
+    collection: 'video-assets',
+    depth: 0,
+    overrideAccess: true,
+    data: {
+      title: String(job.title || sourcePost.title || 'AheadTerra video'),
+      description: String(job.description || sourcePost.excerpt || ''),
+      sourceJob: job.id,
+      sourcePost: sourcePost.id,
+      assetKey,
+      outputKey: String(job.outputKey),
+      url: String(job.outputUrl),
+      thumbnailKey: String(job.thumbnailKey || ''),
+      thumbnailUrl: String(job.thumbnailUrl || ''),
+      durationSeconds: Number(job.durationSeconds) || 60,
+      videoFormat: job.videoFormat === 'long' ? 'long' : 'short',
+      language: String(job.language || 'hi'),
+      status: 'published',
+      publishedAt: new Date().toISOString(),
+      createdById: String(user.id),
+      createdByEmail: String(user.email || ''),
+    },
+  })
+}
+
+function lexicalVideoDraft(description) {
+  return {
+    root: {
+      type: 'root',
+      children: [{
+        type: 'paragraph',
+        children: [{ type: 'text', detail: 0, format: 0, mode: 'normal', style: '', text: String(description || ''), version: 1 }],
+        direction: 'ltr',
+        format: '',
+        indent: 0,
+        version: 1,
+        textFormat: 0,
+        textStyle: '',
+      }],
+      direction: 'ltr',
+      format: '',
+      indent: 0,
+      version: 1,
+    },
+  }
+}
+
+async function createIndependentVideoPost(payload, job, asset, user) {
+  if (asset.independentPost?.id || asset.independentPost) {
+    return payload.findByID({
+      collection: 'posts',
+      id: asset.independentPost.id || asset.independentPost,
+      depth: 0,
+      overrideAccess: true,
+    })
+  }
+  const sourcePost = await getPost(payload, String(job.post?.id || job.post || ''))
+  const existing = await payload.find({
+    collection: 'posts',
+    depth: 0,
+    limit: 1,
+    where: { independentVideoAsset: { equals: asset.id } },
+    overrideAccess: true,
+  })
+  if (existing.docs?.[0]) return existing.docs[0]
+  const baseSlug = normalizeBlogSlug(`${job.title || sourcePost.title || 'AheadTerra'} video`)
+  let slug = baseSlug
+  for (let suffix = 2; suffix <= 99; suffix += 1) {
+    const duplicate = await payload.find({
+      collection: 'posts',
+      depth: 0,
+      limit: 1,
+      where: { and: [{ siteKey: { equals: 'aheadterra' } }, { slug: { equals: slug } }] },
+      overrideAccess: true,
+    })
+    if (!duplicate.docs?.length) break
+    slug = `${baseSlug}-${suffix}`
+  }
+  const excerpt = String(job.description || `Watch ${job.title || 'this AheadTerra video'}.`).slice(0, 320)
+  const created = await payload.create({
+    collection: 'posts',
+    depth: 0,
+    overrideAccess: true,
+    data: {
+      siteKey: 'aheadterra',
+      language: String(job.language || sourcePost.language || 'hi'),
+      title: String(job.title || sourcePost.title || 'AheadTerra video').slice(0, 180),
+      slug,
+      excerpt,
+      featuredImage: sourcePost.featuredImage?.id || sourcePost.featuredImage,
+      content: lexicalVideoDraft(excerpt),
+      author: {
+        displayName: sourcePost.author?.displayName || 'AheadTerra',
+        bio: sourcePost.author?.bio || '',
+        avatar: sourcePost.author?.avatar?.id || sourcePost.author?.avatar || null,
+      },
+      categories: sourcePost.categories || [],
+      tags: sourcePost.tags || [],
+      status: 'draft',
+      readerFeatures: { commentsEnabled: false, whatsappContactEnabled: false },
+      independentVideoAsset: asset.id,
+      videoEmbeds: [{
+        video: asset.id,
+        title: String(job.title || 'AheadTerra video'),
+        placement: 'after-introduction',
+      }],
+    },
+  })
+  await payload.update({
+    collection: 'video-assets',
+    id: asset.id,
+    overrideAccess: true,
+    data: { independentPost: created.id },
+  })
+  return created
+}
+
 async function publishVideoOnPost(payload, job, user) {
   if (!isCurrentVideoApproved(job) || !job.outputUrl) {
     throw Object.assign(new Error('Approve the final video before publishing it on the Blog Post.'), {
@@ -840,6 +987,7 @@ async function publishVideoOnPost(payload, job, user) {
     })
   }
   const post = await getPost(payload, String(job.post?.id || job.post || ''))
+  const asset = await ensureVideoAsset(payload, job, user)
   if (post.siteKey !== 'aheadterra') {
     throw Object.assign(new Error('AI video publishing is currently limited to AheadTerra Blog Posts.'), {
       code: 'post_site_unsupported',
@@ -855,11 +1003,12 @@ async function publishVideoOnPost(payload, job, user) {
   const existing = Array.isArray(post.videos)
     ? post.videos.find((video) => String(video?.jobId || '') === String(job.id))
     : null
-  if (existing) return { post, video: existing }
+  if (existing) return { post, video: existing, asset }
 
   const publishedAt = new Date().toISOString()
   const video = {
     videoId: randomUUID(),
+    assetId: String(asset.id),
     jobId: String(job.id),
     title: String(job.title || 'AheadTerra video'),
     url: String(job.outputUrl),
@@ -889,6 +1038,7 @@ async function publishVideoOnPost(payload, job, user) {
   }
   return {
     post: updated,
+    asset,
     video: updated.videos.find((item) => String(item?.jobId || '') === String(job.id)) || video,
   }
 }
@@ -897,6 +1047,19 @@ function isCurrentVideoApproved(job) {
   return job?.approved === true
     && Boolean(job.outputKey)
     && job.approvedOutputKey === job.outputKey
+}
+
+export function parseYouTubeVideoId(value) {
+  try {
+    const url = new URL(String(value || '').trim())
+    if (url.hostname === 'youtu.be') return url.pathname.slice(1).split('/')[0]
+    if (!['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(url.hostname)) return ''
+    if (url.pathname === '/watch') return url.searchParams.get('v') || ''
+    const match = url.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/)
+    return match?.[1] || ''
+  } catch {
+    return ''
+  }
 }
 
 async function avatarForJob(payload, job) {
@@ -1043,6 +1206,32 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
   const body = await request.json().catch(() => null)
   const payload = await getPayload()
   try {
+    if (body?.action === 'youtube-status') {
+      const connection = await findYouTubeConnection(payload, user.id)
+      return Response.json({ ok: true, connection: publicYouTubeStatus(connection) })
+    }
+    if (body?.action === 'youtube-verify') {
+      const connection = await findYouTubeConnection(payload, user.id)
+      if (!connection) return Response.json({ ok: false, reason: 'youtube_not_connected' }, { status: 409 })
+      try {
+        const channel = await verifyYouTubeChannel({ refresh_token: decryptYouTubeToken(connection, env) }, env)
+        const updated = await payload.update({
+          collection: 'youtube-connections',
+          id: connection.id,
+          overrideAccess: true,
+          data: { ...channel, verifiedAt: new Date().toISOString(), status: 'connected', lastError: '' },
+        })
+        return Response.json({ ok: true, connection: publicYouTubeStatus(updated) })
+      } catch (error) {
+        await payload.update({
+          collection: 'youtube-connections',
+          id: connection.id,
+          overrideAccess: true,
+          data: { status: 'needs_reconnect', lastError: error.message },
+        })
+        return Response.json({ ok: false, reason: error.code || 'youtube_verify_failed', message: error.message }, { status: 502 })
+      }
+    }
     if (body?.action === 'vlog-settings') {
       const settings = await loadVlogSettings(payload, user)
       return Response.json({ ok: true, settings: publicVlogSettings(settings) })
@@ -1603,16 +1792,82 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           sitePublishedPostId: String(published.post.id || published.post._id),
           sitePublishedVideoId: String(published.video.videoId),
           sitePublishedById: String(user.id),
+          videoAsset: published.asset.id,
           lastError: '',
         },
       })
       return Response.json({ ok: true, job: publicJob(job), video: published.video })
     }
 
+    if (body.action === 'set-youtube-url') {
+      if (!isCurrentVideoApproved(job)) {
+        return Response.json({ ok: false, reason: 'approval_required' }, { status: 409 })
+      }
+      if (job.youtubeVideoId || job.youtubeUrl) {
+        return Response.json({ ok: false, reason: 'youtube_video_already_set' }, { status: 409 })
+      }
+      const videoUrl = String(body?.youtubeUrl || '').trim()
+      const videoId = parseYouTubeVideoId(videoUrl)
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+        return Response.json({ ok: false, reason: 'invalid_youtube_url' }, { status: 400 })
+      }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          youtubeVideoId: videoId,
+          youtubeUrl: `https://youtu.be/${videoId}`,
+          uploadedAt: new Date().toISOString(),
+          lastError: '',
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'save-video-to-library') {
+      const asset = await ensureVideoAsset(payload, job, user)
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: { videoAsset: asset.id },
+      })
+      return Response.json({ ok: true, job: publicJob(job), asset })
+    }
+
+    if (body.action === 'create-video-post') {
+      const asset = await ensureVideoAsset(payload, job, user)
+      const post = await createIndependentVideoPost(payload, job, asset, user)
+      const latestAsset = await payload.update({
+        collection: 'video-assets',
+        id: asset.id,
+        overrideAccess: true,
+        data: { independentPost: post.id },
+      })
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: { videoAsset: latestAsset.id, independentVideoPost: post.id },
+      })
+      return Response.json({
+        ok: true,
+        job: publicJob(job),
+        asset: latestAsset,
+        post: { id: String(post.id), slug: post.slug, title: post.title, status: post.status },
+      }, { status: post.status === 'draft' ? 201 : 200 })
+    }
+
     if (body.action === 'upload') {
       if (job.youtubeVideoId) return Response.json({ ok: false, reason: 'already_uploaded' }, { status: 409 })
       if (!isCurrentVideoApproved(job) || !job.outputUrl) return Response.json({ ok: false, reason: 'approval_required' }, { status: 409 })
       await payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data: { status: 'uploading' } })
+      const connection = await findYouTubeConnection(payload, user.id)
+      let refreshToken = env.YOUTUBE_REFRESH_TOKEN || env.GOOGLE_REFRESH_TOKEN
+      if (connection?.status === 'connected') {
+        refreshToken = decryptYouTubeToken(connection, env)
+      }
       const uploaded = await withVideoWorkspace(async (directory) => {
         const file = path.join(directory, 'video.mp4')
         if (!job.outputKey) throw Object.assign(new Error('Final video object is unavailable.'), { code: 'media_download_failed' })
@@ -1627,7 +1882,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               data: { uploadSessionUri },
             })
           },
-        }, file, env)
+        }, file, { ...env, YOUTUBE_REFRESH_TOKEN: refreshToken || '' })
       })
       job = await payload.update({
         collection: 'ai-video-jobs',
