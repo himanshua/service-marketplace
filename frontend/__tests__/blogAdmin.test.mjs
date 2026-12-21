@@ -94,4 +94,5 @@ test('AI Video Studio requires explicit Anime fallback after lip-sync failure', 
   assert.match(studio, /action: 'use-anime-fallback'/)
   assert.match(studio, />Use Anime Fallback</)
   assert.match(studio, /Lip-sync failed\. /)
+  assert.match(studio, /anime-fallback.*Anime fallback \(legacy\)/)
 })

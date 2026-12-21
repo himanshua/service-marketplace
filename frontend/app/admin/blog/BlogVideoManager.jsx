@@ -222,7 +222,7 @@ export default function BlogVideoManager({ post, onClose }) {
               {jobs.map((job) => (
                 <article className={active?.id === job.id ? 'active' : ''} key={job.id}>
                   <button type="button" onClick={() => updateActive(job)}>
-                    <strong>{job.videoFormat} · {job.videoMode}</strong>
+                    <strong>{job.videoFormat} · {job.provider?.startsWith('anime-fallback:') ? 'Anime fallback (legacy)' : job.videoMode}</strong>
                     <span>{job.status} · {new Date(job.updatedAt || job.createdAt).toLocaleDateString('en-IN')}</span>
                     <span>{job.avatarKind === 'personal-avatar' ? 'My Personal Avatar' : (job.avatarLabel || 'Post/default avatar')} · {job.provider || 'provider pending'}</span>
                   </button>
