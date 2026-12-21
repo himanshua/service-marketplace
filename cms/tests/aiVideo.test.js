@@ -97,8 +97,10 @@ test('personal avatar settings save, reopen and remove without changing video jo
   const avatar = {
     id: '507f1f77bcf86cd799439011',
     url: 'https://media.aheadterra.com/avatar.jpg',
+    _objectKey: 'avatar-object',
     thumbnailURL: 'https://media.aheadterra.com/avatar-thumbnail.jpg',
     filename: 'avatar.jpg',
+    sizes: { thumbnail: { filename: 'avatar-400x300.jpg' } },
     altText: 'My Personal Avatar',
     mimeType: 'image/jpeg',
     siteKey: 'vlog',
@@ -134,7 +136,9 @@ test('personal avatar settings save, reopen and remove without changing video jo
     assert.equal((await saved.json()).settings.personalAvatar.id, avatar.id)
 
     const reopened = await request('vlog-settings')
-    assert.equal((await reopened.json()).settings.personalAvatar.url, avatar.url)
+    const reopenedAvatar = (await reopened.json()).settings.personalAvatar
+    assert.equal(reopenedAvatar.url, 'https://media.aheadterra.com/aheadterra/media/public/avatar-object/avatar.jpg')
+    assert.equal(reopenedAvatar.thumbnailUrl, 'https://media.aheadterra.com/aheadterra/media/public/avatar-object/avatar-400x300.jpg')
 
     const removed = await request('save-personal-avatar')
     assert.equal((await removed.json()).settings.personalAvatar, null)

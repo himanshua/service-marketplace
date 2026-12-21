@@ -56,11 +56,16 @@ function publicVlogSettings(settings) {
   const avatar = settings?.personalAvatar && typeof settings.personalAvatar === 'object'
     ? settings.personalAvatar
     : null
+  const publicUrl = (filename) => {
+    const safeFilename = String(filename || '').trim()
+    if (!avatar?._objectKey || !safeFilename) return String(avatar?.url || '')
+    return `https://media.aheadterra.com/aheadterra/media/public/${avatar._objectKey}/${safeFilename}`
+  }
   return {
     personalAvatar: avatar ? {
       id: String(avatar.id),
-      url: String(avatar.url || ''),
-      thumbnailUrl: String(avatar.thumbnailURL || avatar.sizes?.thumbnail?.url || avatar.url || ''),
+      url: publicUrl(avatar.filename),
+      thumbnailUrl: publicUrl(avatar.sizes?.thumbnail?.filename || avatar.filename),
       filename: String(avatar.filename || ''),
       altText: String(avatar.altText || 'My Personal Avatar'),
       mimeType: String(avatar.mimeType || ''),
