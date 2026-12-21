@@ -51,6 +51,7 @@ export default function BlogVideoManager({ post, onClose }) {
       setActive(video.jobs?.[0] || null)
       setScript(video.jobs?.[0]?.script || '')
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
+      setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
       setMedia((images.docs || []).filter((item) => item.siteKey !== 'vlog'))
     }).catch((loadError) => setError(loadError.message))
   }, [post.id]) // eslint-disable-line react-hooks/exhaustive-deps

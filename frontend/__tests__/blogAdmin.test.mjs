@@ -83,6 +83,7 @@ test('AI Video Studio persists a distinct personal avatar through Vlog settings'
   assert.match(studio, /save-personal-avatar/)
   assert.match(studio, /siteKey: 'vlog'/)
   assert.match(studio, /My Personal Avatar/)
+  assert.match(studio, /setAvatarId\(String\(vlog\.settings\?\.personalAvatar\?\.id \|\| ''\)\)/)
   assert.match(studio, /Change/)
   assert.match(studio, /Remove/)
 })
