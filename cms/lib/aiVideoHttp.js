@@ -39,6 +39,7 @@ function textFromLexical(value) {
 
 function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
+  const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
   return {
     id: String(job.id),
     postId: String(job.post?.id || job.post || ''),
@@ -67,9 +68,12 @@ function publicJob(job) {
     } : null,
     status: job.status,
     provider: job.provider || '',
-    approved: job.approved === true,
+    approved,
     outputUrl: job.outputUrl || '',
     thumbnailUrl: job.thumbnailUrl || '',
+    sitePublishedAt: job.sitePublishedAt || '',
+    sitePublishedPostId: String(job.sitePublishedPostId || ''),
+    sitePublishedVideoId: String(job.sitePublishedVideoId || ''),
     youtubeVideoId: job.youtubeVideoId || '',
     youtubeUrl: job.youtubeUrl || '',
     lastError: job.lastError || '',
@@ -824,6 +828,77 @@ async function getPost(payload, postId) {
   return post
 }
 
+async function publishVideoOnPost(payload, job, user) {
+  if (!isCurrentVideoApproved(job) || !job.outputUrl) {
+    throw Object.assign(new Error('Approve the final video before publishing it on the Blog Post.'), {
+      code: 'approval_required',
+    })
+  }
+  if (!/^https:\/\/media\.aheadterra\.com\//.test(String(job.outputUrl || ''))) {
+    throw Object.assign(new Error('Only permanent AheadTerra R2 video URLs can be published on a Blog Post.'), {
+      code: 'invalid_blog_video_url',
+    })
+  }
+  const post = await getPost(payload, String(job.post?.id || job.post || ''))
+  if (post.siteKey !== 'aheadterra') {
+    throw Object.assign(new Error('AI video publishing is currently limited to AheadTerra Blog Posts.'), {
+      code: 'post_site_unsupported',
+    })
+  }
+  if (post.status !== 'published' || !post.publishedAt || Date.parse(post.publishedAt) > Date.now()) {
+    throw Object.assign(new Error('Publish the associated Blog Post before attaching its video.'), {
+      code: 'blog_post_not_published',
+    })
+  }
+  const model = payload?.db?.collections?.posts
+  if (!model) throw Object.assign(new Error('Blog Post video storage is unavailable.'), { code: 'post_video_storage_unavailable' })
+  const existing = Array.isArray(post.videos)
+    ? post.videos.find((video) => String(video?.jobId || '') === String(job.id))
+    : null
+  if (existing) return { post, video: existing }
+
+  const publishedAt = new Date().toISOString()
+  const video = {
+    videoId: randomUUID(),
+    jobId: String(job.id),
+    title: String(job.title || 'AheadTerra video'),
+    url: String(job.outputUrl),
+    thumbnailUrl: String(job.thumbnailUrl || ''),
+    durationSeconds: Number(job.durationSeconds) || undefined,
+    publishedAt,
+    publishedById: String(user.id),
+  }
+  const updated = await model.findOneAndUpdate(
+    {
+      _id: post._id || post.id,
+      'videos.jobId': { $ne: String(job.id) },
+    },
+    { $push: { videos: video } },
+    { new: true, lean: true },
+  )
+  if (!updated) {
+    const concurrent = await model.findOne({
+      _id: post._id || post.id,
+      'videos.jobId': String(job.id),
+    }).lean()
+    const saved = concurrent?.videos?.find((item) => String(item?.jobId || '') === String(job.id))
+    if (!saved) throw Object.assign(new Error('The Blog Post changed while publishing the video. Retry the same publish action.'), {
+      code: 'blog_video_publish_conflict',
+    })
+    return { post: concurrent, video: saved }
+  }
+  return {
+    post: updated,
+    video: updated.videos.find((item) => String(item?.jobId || '') === String(job.id)) || video,
+  }
+}
+
+function isCurrentVideoApproved(job) {
+  return job?.approved === true
+    && Boolean(job.outputKey)
+    && job.approvedOutputKey === job.outputKey
+}
+
 async function avatarForJob(payload, job) {
   const avatarId = job.avatar?.id || job.avatar
   if (avatarId) return payload.findByID({ collection: 'public-media', id: avatarId, depth: 0, overrideAccess: true }).catch(() => null)
@@ -1050,6 +1125,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             heading: generated.output.scenes[index]?.heading || scene.heading,
           })),
           status: 'script-ready',
+          approved: false,
+          approvedAt: null,
+          approvedById: null,
+          approvedOutputKey: null,
           lastError: '',
         },
       })
@@ -1074,7 +1153,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         collection: 'ai-video-jobs',
         id: job.id,
         overrideAccess: true,
-        data: { script, scenes, status: 'script-ready', lastError: '' },
+        data: {
+          script,
+          scenes,
+          status: 'script-ready',
+          approved: false,
+          approvedAt: null,
+          approvedById: null,
+          approvedOutputKey: null,
+          lastError: '',
+        },
       })
       return Response.json({ ok: true, job: publicJob(job) })
     }
@@ -1380,7 +1468,19 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           job: publicJob(job),
         }, { status: 409 })
       }
-      await payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data: { status: 'rendering', lastError: '' } })
+      await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          status: 'rendering',
+          approved: false,
+          approvedAt: null,
+          approvedById: null,
+          approvedOutputKey: null,
+          lastError: '',
+        },
+      })
       try {
         const rendered = await processScene(payload, job, index, env)
         const scenes = [...job.scenes]
@@ -1465,6 +1565,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           thumbnailKey: finalized.uploadedThumbnail.key,
           thumbnailUrl: finalized.uploadedThumbnail.url,
           status: 'preview-ready',
+          approved: false,
+          approvedAt: null,
+          approvedById: null,
+          approvedOutputKey: null,
           lastError: '',
         },
       })
@@ -1477,14 +1581,37 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         collection: 'ai-video-jobs',
         id: job.id,
         overrideAccess: true,
-        data: { approved: true, approvedAt: new Date().toISOString(), approvedById: String(user.id), status: 'approved' },
+        data: {
+          approved: true,
+          approvedAt: new Date().toISOString(),
+          approvedById: String(user.id),
+          approvedOutputKey: job.outputKey,
+          status: 'approved',
+        },
       })
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'publish-to-blog') {
+      const published = await publishVideoOnPost(payload, job, user)
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          sitePublishedAt: published.video.publishedAt,
+          sitePublishedPostId: String(published.post.id || published.post._id),
+          sitePublishedVideoId: String(published.video.videoId),
+          sitePublishedById: String(user.id),
+          lastError: '',
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job), video: published.video })
+    }
+
     if (body.action === 'upload') {
       if (job.youtubeVideoId) return Response.json({ ok: false, reason: 'already_uploaded' }, { status: 409 })
-      if (!job.approved || !job.outputUrl) return Response.json({ ok: false, reason: 'approval_required' }, { status: 409 })
+      if (!isCurrentVideoApproved(job) || !job.outputUrl) return Response.json({ ok: false, reason: 'approval_required' }, { status: 409 })
       await payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data: { status: 'uploading' } })
       const uploaded = await withVideoWorkspace(async (directory) => {
         const file = path.join(directory, 'video.mp4')

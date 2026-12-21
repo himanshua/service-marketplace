@@ -162,6 +162,25 @@ export default async function BlogPostPage({ params, searchParams = {} }) {
             <p className={styles.articleSummary}>{post.excerpt}</p>
             {!previewToken ? <BlogArticleEnhancements title={post.title} canonicalUrl={canonical} whatsappContactEnabled={post.readerFeatures?.whatsappContactEnabled} whatsappContactNumber={post.readerFeatures?.whatsappContactNumber} /> : null}
           </header>
+          {post.videos?.length ? (
+            <section className={styles.articleVideos} aria-label="Published videos">
+              {post.videos.map((video) => (
+                <article key={video.id || video.jobId} className={styles.articleVideo}>
+                  <h2>{video.title || 'AheadTerra video'}</h2>
+                  <video
+                    controls
+                    preload="metadata"
+                    poster={video.thumbnailUrl || undefined}
+                    aria-label={video.title || 'Published article video'}
+                  >
+                    <source src={video.url} type="video/mp4" />
+                    Your browser does not support embedded video.
+                  </video>
+                  {video.publishedAt ? <p>Published {dateLabel(video.publishedAt)}</p> : null}
+                </article>
+              ))}
+            </section>
+          ) : null}
           <div className={styles.articleBody} dangerouslySetInnerHTML={{ __html: articleBody }} />
           <nav className={styles.articleAdjacent} aria-label="Previous and next articles">
             {adjacent.previous ? <Link rel="prev" href={`/blog/${encodeURIComponent(adjacent.previous.slug)}`}><span>Previous</span>{adjacent.previous.title}</Link> : <span />}

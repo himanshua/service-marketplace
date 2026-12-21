@@ -745,6 +745,22 @@ export interface Post {
   excerpt: string;
   featuredImage: string | PublicMedia;
   /**
+   * Approved AI Video Studio assets published on this post. Entries are append-only and independent.
+   */
+  videos?:
+    | {
+        videoId: string;
+        jobId: string;
+        title: string;
+        url: string;
+        thumbnailUrl?: string | null;
+        durationSeconds?: number | null;
+        publishedAt: string;
+        publishedById: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Safe Lexical content. Raw HTML and executable code are not rendered.
    */
   content: {
@@ -1055,6 +1071,11 @@ export interface AiVideoJob {
   approved?: boolean | null;
   approvedAt?: string | null;
   approvedById?: string | null;
+  approvedOutputKey?: string | null;
+  sitePublishedAt?: string | null;
+  sitePublishedPostId?: string | null;
+  sitePublishedVideoId?: string | null;
+  sitePublishedById?: string | null;
   uploadSessionUri?: string | null;
   youtubeVideoId?: string | null;
   youtubeUrl?: string | null;
@@ -1598,6 +1619,19 @@ export interface PostsSelect<T extends boolean = true> {
   slug?: T;
   excerpt?: T;
   featuredImage?: T;
+  videos?:
+    | T
+    | {
+        videoId?: T;
+        jobId?: T;
+        title?: T;
+        url?: T;
+        thumbnailUrl?: T;
+        durationSeconds?: T;
+        publishedAt?: T;
+        publishedById?: T;
+        id?: T;
+      };
   content?: T;
   author?:
     | T
@@ -1820,6 +1854,11 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
   approved?: T;
   approvedAt?: T;
   approvedById?: T;
+  approvedOutputKey?: T;
+  sitePublishedAt?: T;
+  sitePublishedPostId?: T;
+  sitePublishedVideoId?: T;
+  sitePublishedById?: T;
   uploadSessionUri?: T;
   youtubeVideoId?: T;
   youtubeUrl?: T;

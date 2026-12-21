@@ -314,6 +314,38 @@
   line-height: 1.82;
 }
 
+.articleVideos {
+  display: grid;
+  gap: 18px;
+  margin: 28px 0;
+}
+
+.articleVideo {
+  border: 1px solid var(--at-readable-border-soft);
+  border-radius: 16px;
+  background: var(--at-readable-bg-strong);
+  padding: 14px;
+}
+
+.articleVideo h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.articleVideo video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 12px;
+  background: #020617;
+}
+
+.articleVideo p {
+  margin: 9px 2px 0;
+  color: var(--at-readable-muted);
+  font-size: .84rem;
+}
+
 .articleBody h2,
 .articleBody h3,
 .articleBody h4 {

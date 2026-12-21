@@ -66,12 +66,17 @@ test('YouTube metadata differs safely for Shorts and long videos', () => {
 test('video job source is registered and supports fallback, approval and upload history', () => {
   const config = fs.readFileSync(path.join(__dirname, '../payload.config.ts'), 'utf8')
   const collection = fs.readFileSync(path.join(__dirname, '../collections/AiVideoJobs.ts'), 'utf8')
+  const posts = fs.readFileSync(path.join(__dirname, '../collections/Posts.ts'), 'utf8')
   const service = fs.readFileSync(path.join(__dirname, '../lib/aiVideo.js'), 'utf8')
   const http = fs.readFileSync(path.join(__dirname, '../lib/aiVideoHttp.js'), 'utf8')
   assert.match(config, /AiVideoJobs/)
   assert.match(collection, /full-face-lipsync/)
   assert.match(collection, /intro-outro-anime/)
   assert.match(collection, /youtubeVideoId/)
+  assert.match(collection, /sitePublishedAt/)
+  assert.match(collection, /approvedOutputKey/)
+  assert.match(posts, /name: 'videos'/)
+  assert.match(http, /publish-to-blog/)
   assert.match(service, /discoverSadTalkerEndpoint/)
   assert.match(service, /view_api/)
   assert.match(service, /submitSyncLabsGeneration/)
@@ -161,6 +166,174 @@ test('personal avatar settings save, reopen and remove without changing video jo
 
     const removed = await request('save-personal-avatar')
     assert.equal((await removed.json()).settings.personalAvatar, null)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+function blogPublishFixture() {
+  const post = {
+    _id: '507f1f77bcf86cd799439030',
+    id: '507f1f77bcf86cd799439030',
+    siteKey: 'aheadterra',
+    status: 'published',
+    publishedAt: '2025-01-01T00:00:00.000Z',
+    title: 'Associated post',
+    videos: [],
+  }
+  const jobs = new Map()
+  const model = {
+    findOneAndUpdate: async (filter, update) => {
+      const duplicate = post.videos.some((video) => video.jobId === filter['videos.jobId']?.$ne)
+      if (duplicate) return null
+      post.videos.push(update.$push.videos)
+      return structuredClone(post)
+    },
+    findOne: (filter) => ({
+      lean: async () => post.videos.some((video) => video.jobId === filter['videos.jobId'])
+        ? structuredClone(post)
+        : null,
+    }),
+  }
+  const payload = {
+    db: { collections: { posts: model } },
+    findByID: async ({ collection, id }) => {
+      if (collection === 'posts') return structuredClone(post)
+      return jobs.get(String(id))
+    },
+    update: async ({ collection, id, data }) => {
+      assert.equal(collection, 'ai-video-jobs')
+      const job = jobs.get(String(id))
+      Object.assign(job, data)
+      return job
+    },
+  }
+  return { post, jobs, payload }
+}
+
+function publishRequest(jobId, postId = '507f1f77bcf86cd799439030') {
+  return new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+    body: JSON.stringify({
+      action: 'publish-to-blog',
+      jobId,
+      postId,
+      videoFormat: 'short',
+      videoMode: 'full-face-lipsync',
+      durationSeconds: 60,
+    }),
+  })
+}
+
+test('approved videos append to the correct published Blog Post without overwriting prior videos', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { post, jobs, payload } = blogPublishFixture()
+    for (const [id, title] of [
+      ['507f1f77bcf86cd799439031', 'First video'],
+      ['507f1f77bcf86cd799439032', 'Second video'],
+    ]) {
+      jobs.set(id, {
+        id,
+        post: post.id,
+        title,
+        status: 'approved',
+        approved: true,
+        approvedOutputKey: `aheadterra/video/public/${id}/video.mp4`,
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+        outputKey: `aheadterra/video/public/${id}/video.mp4`,
+        outputUrl: `https://media.aheadterra.com/aheadterra/video/public/${id}/video.mp4`,
+        thumbnailUrl: `https://media.aheadterra.com/aheadterra/video/public/${id}/thumbnail.jpg`,
+      })
+      const response = await handleAiVideoRequest(publishRequest(id), {
+        getPayload: async () => payload,
+        env: {},
+      })
+      assert.equal(response.status, 200)
+      const body = await response.json()
+      assert.equal(body.job.sitePublishedPostId, post.id)
+      assert.equal(body.video.jobId, id)
+    }
+    assert.equal(post.videos.length, 2)
+    assert.equal(new Set(post.videos.map((video) => video.videoId)).size, 2)
+    assert.deepEqual(post.videos.map((video) => video.title), ['First video', 'Second video'])
+    const republished = await handleAiVideoRequest(publishRequest('507f1f77bcf86cd799439031'), {
+      getPayload: async () => payload,
+      env: {},
+    })
+    assert.equal(republished.status, 200)
+    assert.equal(post.videos.length, 2)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Blog publication requires approval and ignores a mismatched request post ID', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { post, jobs, payload } = blogPublishFixture()
+    const id = '507f1f77bcf86cd799439033'
+    jobs.set(id, {
+      id,
+      post: post.id,
+      title: 'Unapproved video',
+      status: 'preview-ready',
+      approved: false,
+      approvedOutputKey: null,
+      outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/video.mp4',
+      outputKey: 'aheadterra/video/public/video.mp4',
+    })
+    const denied = await handleAiVideoRequest(publishRequest(id), {
+      getPayload: async () => payload,
+      env: {},
+    })
+    assert.equal(denied.status, 400)
+    assert.equal((await denied.json()).reason, 'approval_required')
+    assert.equal(post.videos.length, 0)
+
+    jobs.get(id).approved = true
+    jobs.get(id).approvedOutputKey = jobs.get(id).outputKey
+    jobs.get(id).status = 'approved'
+    const wrongPostBody = await handleAiVideoRequest(publishRequest(id, '507f1f77bcf86cd799439099'), {
+      getPayload: async () => payload,
+      env: {},
+    })
+    assert.equal(wrongPostBody.status, 200)
+    assert.equal(post.videos.length, 1)
+    assert.equal(post.videos.at(-1).jobId, id)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Blog publication rejects stale approval after output replacement', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { post, jobs, payload } = blogPublishFixture()
+    const id = '507f1f77bcf86cd799439034'
+    jobs.set(id, {
+      id,
+      post: post.id,
+      title: 'Regenerated video',
+      status: 'approved',
+      approved: true,
+      approvedOutputKey: 'aheadterra/video/public/old/video.mp4',
+      outputKey: 'aheadterra/video/public/new/video.mp4',
+      outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/new/video.mp4',
+    })
+    const response = await handleAiVideoRequest(publishRequest(id), {
+      getPayload: async () => payload,
+      env: {},
+    })
+    assert.equal(response.status, 400)
+    assert.equal((await response.json()).reason, 'approval_required')
+    assert.equal(post.videos.length, 0)
   } finally {
     global.fetch = originalFetch
   }

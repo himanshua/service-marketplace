@@ -48,10 +48,19 @@ test('blog public data excludes drafts and private author identity', async () =>
   assert.equal(result.docs[0].featuredImageUrl, publishedPost.featuredImage.url)
 })
 test('blog post lookup, taxonomy and related articles use published content', async () => {
+  const withVideos = {
+    ...publishedPost,
+    videos: [
+      { videoId: 'video-1', jobId: 'job-1', title: 'First', url: 'https://media.aheadterra.com/aheadterra/video/public/first.mp4' },
+      { videoId: 'video-2', jobId: 'job-2', title: 'Unsafe', url: 'https://example.com/video.mp4' },
+    ],
+  }
   const other = { ...publishedPost, id: 'post-2', slug: 'other', title: 'Other article' }
-  const fetchImpl = async () => jsonResponse({ docs: [publishedPost, other], page: 1, totalPages: 1, totalDocs: 2 })
+  const fetchImpl = async () => jsonResponse({ docs: [withVideos, other], page: 1, totalPages: 1, totalDocs: 2 })
   const post = await fetchBlogPost(publishedPost.slug, fetchImpl)
   assert.equal(post.slug, publishedPost.slug)
+  assert.equal(post.videos.length, 1)
+  assert.equal(post.videos[0].id, 'video-1')
   assert.deepEqual((await fetchBlogCategories(fetchImpl)).map((item) => item.slug), ['technology'])
   assert.deepEqual((await fetchRelatedBlogPosts(post, 3, fetchImpl)).map((item) => item.id), ['post-2'])
 })
@@ -79,6 +88,8 @@ test('main blog routes, middleware activation and sitemap remain controlled', ()
   assert.match(listing, /Blog pagination/)
   assert.match(article, /BlogPosting/)
   assert.match(article, /dangerouslySetInnerHTML/)
+  assert.match(article, /post\.videos\?\.length/)
+  assert.match(article, /<video/)
   assert.match(middleware, /pathname === "\/blog"/)
   assert.match(sitemap, /fetchBlogPosts/)
   assert.match(sitemap, /post\.noIndex !== true/)

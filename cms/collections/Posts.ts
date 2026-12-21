@@ -91,6 +91,29 @@ export const Posts: CollectionConfig = {
       filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] } },
     },
     {
+      name: 'videos',
+      type: 'array',
+      labels: { singular: 'Published video', plural: 'Published videos' },
+      admin: {
+        description: 'Approved AI Video Studio assets published on this post. Entries are append-only and independent.',
+        readOnly: true,
+      },
+      access: {
+        create: () => false,
+        update: () => false,
+      },
+      fields: [
+        { name: 'videoId', type: 'text', required: true, maxLength: 100 },
+        { name: 'jobId', type: 'text', required: true, maxLength: 100 },
+        { name: 'title', type: 'text', required: true, maxLength: 180 },
+        { name: 'url', type: 'text', required: true, maxLength: 1000 },
+        { name: 'thumbnailUrl', type: 'text', maxLength: 1000 },
+        { name: 'durationSeconds', type: 'number', min: 1, max: 1200 },
+        { name: 'publishedAt', type: 'date', required: true },
+        { name: 'publishedById', type: 'text', required: true, maxLength: 100, access: { read: adminOrExpert } },
+      ],
+    },
+    {
       name: 'content',
       type: 'richText',
       required: true,

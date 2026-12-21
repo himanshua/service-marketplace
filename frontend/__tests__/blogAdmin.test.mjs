@@ -73,6 +73,10 @@ test('AI video history exposes finalized preview and download links without new 
   assert.match(studio, />Preview<\/a>/)
   assert.match(studio, /href=\{job\.outputUrl\} download=/)
   assert.match(studio, />Download<\/a>/)
+  assert.match(studio, /action: 'publish-to-blog'/)
+  assert.match(studio, /'Published on AheadTerra' : 'Publish on AheadTerra'/)
+  assert.match(studio, />Upload to YouTube</)
+  assert.match(studio, /AheadTerra publication embeds.*YouTube upload is separate/)
 })
 
 test('AI Video Studio persists a distinct personal avatar through Vlog settings', () => {

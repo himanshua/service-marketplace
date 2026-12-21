@@ -16,6 +16,14 @@ function normalizePost(post) {
   if (!post || typeof post !== 'object') return null
   return {
     ...post,
+    videos: Array.isArray(post.videos)
+      ? post.videos
+        .filter((video) => typeof video?.url === 'string' && /^https:\/\/media\.aheadterra\.com\//.test(video.url))
+        .map((video) => ({
+          ...video,
+          id: String(video.videoId || video.id || ''),
+        }))
+      : [],
     slug: String(post.slug || '').trim(),
     readerFeatures: {
       commentsEnabled: post?.readerFeatures?.commentsEnabled === true,
