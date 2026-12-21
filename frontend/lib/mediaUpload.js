@@ -104,7 +104,7 @@ export function validatePublicMediaImageSize(file) {
 }
 
 export function normalizeMediaSiteKey(siteKey) {
-  const allowed = new Set(['print', 'aheadterra', 'travel', 'astro', 'dev', 'realty', 'tax', 'security'])
+  const allowed = new Set(['print', 'aheadterra', 'travel', 'astro', 'dev', 'realty', 'tax', 'security', 'vlog'])
   const normalized = String(siteKey || '').trim().toLowerCase()
   return allowed.has(normalized) ? normalized : ''
 }

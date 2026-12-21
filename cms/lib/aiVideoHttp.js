@@ -52,6 +52,22 @@ function publicJob(job) {
   }
 }
 
+function publicVlogSettings(settings) {
+  const avatar = settings?.personalAvatar && typeof settings.personalAvatar === 'object'
+    ? settings.personalAvatar
+    : null
+  return {
+    personalAvatar: avatar ? {
+      id: String(avatar.id),
+      url: String(avatar.url || ''),
+      thumbnailUrl: String(avatar.thumbnailURL || avatar.sizes?.thumbnail?.url || avatar.url || ''),
+      filename: String(avatar.filename || ''),
+      altText: String(avatar.altText || 'My Personal Avatar'),
+      mimeType: String(avatar.mimeType || ''),
+    } : null,
+  }
+}
+
 async function adminUser(request) {
   const token = getAheadTerraToken(request.headers)
   const auth = await authenticateAheadTerraJwt({
@@ -80,6 +96,43 @@ async function avatarForJob(payload, job) {
   if (avatarId) return payload.findByID({ collection: 'public-media', id: avatarId, depth: 0, overrideAccess: true }).catch(() => null)
   const post = await getPost(payload, String(job.post?.id || job.post || ''))
   return post.author?.avatar?.url ? post.author.avatar : post.featuredImage
+}
+
+async function loadVlogSettings(payload, user) {
+  const result = await payload.find({
+    collection: 'ai-vlog-settings',
+    depth: 1,
+    limit: 1,
+    where: { ownerId: { equals: String(user.id) } },
+    overrideAccess: true,
+  })
+  return result.docs?.[0] || null
+}
+
+async function saveVlogPersonalAvatar(payload, user, avatarId) {
+  let personalAvatar = null
+  if (avatarId) {
+    const avatar = await payload.findByID({
+      collection: 'public-media',
+      id: avatarId,
+      depth: 0,
+      overrideAccess: true,
+    }).catch(() => null)
+    const mimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    if (!avatar || avatar.siteKey !== 'vlog' || String(avatar.uploadedById || '') !== String(user.id) || !mimeTypes.has(avatar.mimeType)) {
+      throw Object.assign(new Error('Choose a JPG, PNG or WebP uploaded as My Personal Avatar.'), { code: 'invalid_personal_avatar' })
+    }
+    personalAvatar = avatar.id
+  }
+  const existing = await loadVlogSettings(payload, user)
+  const data = {
+    ownerId: String(user.id),
+    ownerEmail: String(user.email),
+    personalAvatar,
+  }
+  return existing
+    ? payload.update({ collection: 'ai-vlog-settings', id: existing.id, data, depth: 1, overrideAccess: true })
+    : payload.create({ collection: 'ai-vlog-settings', data, depth: 1, overrideAccess: true })
 }
 
 async function downloadAvatarMedia(avatar, outputPath) {
@@ -177,6 +230,19 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
   const body = await request.json().catch(() => null)
   const payload = await getPayload()
   try {
+    if (body?.action === 'vlog-settings') {
+      const settings = await loadVlogSettings(payload, user)
+      return Response.json({ ok: true, settings: publicVlogSettings(settings) })
+    }
+    if (body?.action === 'save-personal-avatar') {
+      const avatarId = String(body?.avatarId || '').trim()
+      if (avatarId && !/^[a-f0-9]{24}$/i.test(avatarId)) {
+        return Response.json({ ok: false, reason: 'invalid_personal_avatar' }, { status: 400 })
+      }
+      const settings = await saveVlogPersonalAvatar(payload, user, avatarId)
+      return Response.json({ ok: true, settings: publicVlogSettings(settings) })
+    }
+
     if (body?.action === 'list') {
       const postId = String(body?.postId || '')
       const result = await payload.find({

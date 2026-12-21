@@ -74,3 +74,15 @@ test('AI video history exposes finalized preview and download links without new 
   assert.match(studio, /href=\{job\.outputUrl\} download=/)
   assert.match(studio, />Download<\/a>/)
 })
+
+test('AI Video Studio persists a distinct personal avatar through Vlog settings', () => {
+  const studio = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(studio, /Vlog settings/)
+  assert.match(studio, /My Avatar Photo/)
+  assert.match(studio, /accept="image\/jpeg,image\/png,image\/webp"/)
+  assert.match(studio, /save-personal-avatar/)
+  assert.match(studio, /siteKey: 'vlog'/)
+  assert.match(studio, /My Personal Avatar/)
+  assert.match(studio, /Change/)
+  assert.match(studio, /Remove/)
+})

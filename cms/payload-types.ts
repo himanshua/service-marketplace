@@ -84,6 +84,7 @@ export interface Config {
     'ai-blog-runs': AiBlogRun;
     'ai-blog-automations': AiBlogAutomation;
     'ai-video-jobs': AiVideoJob;
+    'ai-vlog-settings': AiVlogSetting;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -108,6 +109,7 @@ export interface Config {
     'ai-blog-runs': AiBlogRunsSelect<false> | AiBlogRunsSelect<true>;
     'ai-blog-automations': AiBlogAutomationsSelect<false> | AiBlogAutomationsSelect<true>;
     'ai-video-jobs': AiVideoJobsSelect<false> | AiVideoJobsSelect<true>;
+    'ai-vlog-settings': AiVlogSettingsSelect<false> | AiVlogSettingsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -172,9 +174,9 @@ export interface PublicMedia {
   caption?: string | null;
   description?: string | null;
   /**
-   * Optional. Leave unset for media shared across AheadTerra websites.
+   * Optional. Use AI Vlog Personal Avatar only for the owner-specific video avatar.
    */
-  siteKey?: ('aheadterra' | 'print' | 'travel' | 'astro' | 'dev' | 'realty' | 'tax' | 'security') | null;
+  siteKey?: ('aheadterra' | 'print' | 'travel' | 'astro' | 'dev' | 'realty' | 'tax' | 'security' | 'vlog') | null;
   uploadedById: string;
   uploadedByEmail?: string | null;
   updatedAt: string;
@@ -1012,6 +1014,18 @@ export interface AiVideoJob {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-vlog-settings".
+ */
+export interface AiVlogSetting {
+  id: string;
+  ownerId: string;
+  ownerEmail: string;
+  personalAvatar?: (string | null) | PublicMedia;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1101,6 +1115,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ai-video-jobs';
         value: string | AiVideoJob;
+      } | null)
+    | ({
+        relationTo: 'ai-vlog-settings';
+        value: string | AiVlogSetting;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1714,6 +1732,17 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
   uploadedAt?: T;
   createdById?: T;
   createdByEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-vlog-settings_select".
+ */
+export interface AiVlogSettingsSelect<T extends boolean = true> {
+  ownerId?: T;
+  ownerEmail?: T;
+  personalAvatar?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -91,3 +91,54 @@ test('video job API rejects missing administrator authentication', async () => {
     global.fetch = originalFetch
   }
 })
+
+test('personal avatar settings save, reopen and remove without changing video jobs', async () => {
+  const originalFetch = global.fetch
+  const avatar = {
+    id: '507f1f77bcf86cd799439011',
+    url: 'https://media.aheadterra.com/avatar.jpg',
+    thumbnailURL: 'https://media.aheadterra.com/avatar-thumbnail.jpg',
+    filename: 'avatar.jpg',
+    altText: 'My Personal Avatar',
+    mimeType: 'image/jpeg',
+    siteKey: 'vlog',
+    uploadedById: 'admin-1',
+  }
+  let setting = null
+  const payload = {
+    findByID: async ({ collection }) => {
+      assert.equal(collection, 'public-media')
+      return avatar
+    },
+    find: async () => ({ docs: setting ? [setting] : [] }),
+    create: async ({ data }) => {
+      setting = { id: '507f1f77bcf86cd799439012', ...data, personalAvatar: avatar }
+      return setting
+    },
+    update: async ({ data }) => {
+      setting = { ...setting, ...data, personalAvatar: data.personalAvatar ? avatar : null }
+      return setting
+    },
+  }
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  const request = (action, avatarId = '') => handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+    body: JSON.stringify({ action, avatarId }),
+  }), { getPayload: async () => payload })
+  try {
+    const saved = await request('save-personal-avatar', avatar.id)
+    assert.equal(saved.status, 200)
+    assert.equal((await saved.json()).settings.personalAvatar.id, avatar.id)
+
+    const reopened = await request('vlog-settings')
+    assert.equal((await reopened.json()).settings.personalAvatar.url, avatar.url)
+
+    const removed = await request('save-personal-avatar')
+    assert.equal((await removed.json()).settings.personalAvatar, null)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

@@ -236,6 +236,7 @@ test('supports Print and other PublicMedia siteKey options', () => {
   assert.equal(normalizeMediaSiteKey('print'), 'print')
   assert.equal(normalizeMediaSiteKey('aheadterra'), 'aheadterra')
   assert.equal(normalizeMediaSiteKey('travel'), 'travel')
+  assert.equal(normalizeMediaSiteKey('vlog'), 'vlog')
 })
 
 test('normalizes object, code, Error, array, and unknown upload errors into strings', () => {

@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getBrowserAheadTerraJwt } from '../../../lib/cmsEndpoints'
+import { normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from '../../../lib/mediaUpload'
 
 const DURATIONS = {
   short: [45, 60, 90],
@@ -13,6 +14,7 @@ export default function BlogVideoManager({ post, onClose }) {
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
   const [durationSeconds, setDurationSeconds] = useState(60)
   const [avatarId, setAvatarId] = useState('')
+  const [personalAvatar, setPersonalAvatar] = useState(null)
   const [media, setMedia] = useState([])
   const [jobs, setJobs] = useState([])
   const [active, setActive] = useState(null)
@@ -20,6 +22,7 @@ export default function BlogVideoManager({ post, onClose }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [working, setWorking] = useState('')
+  const avatarInput = useRef(null)
 
   const token = () => getBrowserAheadTerraJwt()
   const request = async (body) => {
@@ -40,13 +43,15 @@ export default function BlogVideoManager({ post, onClose }) {
   useEffect(() => {
     Promise.all([
       request({ action: 'list', postId: post.id }),
+      request({ action: 'vlog-settings' }),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
-    ]).then(([video, images]) => {
+    ]).then(([video, vlog, images]) => {
       setJobs(video.jobs || [])
       setActive(video.jobs?.[0] || null)
       setScript(video.jobs?.[0]?.script || '')
-      setMedia(images.docs || [])
+      setPersonalAvatar(vlog.settings?.personalAvatar || null)
+      setMedia((images.docs || []).filter((item) => item.siteKey !== 'vlog'))
     }).catch((loadError) => setError(loadError.message))
   }, [post.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -83,6 +88,55 @@ export default function BlogVideoManager({ post, onClose }) {
       avatarId,
     })
     if (payload?.job) updateActive(payload.job)
+  }
+
+  const uploadPersonalAvatar = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    const validation = validatePublicMediaImageSize(file)
+    if (!allowedTypes.has(file.type) || validation) {
+      setError(validation || 'Choose a JPG, PNG or WebP personal avatar.')
+      event.target.value = ''
+      return
+    }
+    setWorking('Upload My Avatar Photo')
+    setError('')
+    setStatus('')
+    try {
+      const uploaded = await uploadPublicMedia({
+        file,
+        altText: `My Personal Avatar - ${file.name}`,
+        siteKey: 'vlog',
+        token: token(),
+      })
+      if (!uploaded.ok || !uploaded.doc?.id) throw new Error(normalizeEditorError(uploaded.error, 'Avatar upload failed.'))
+      const saved = await request({ action: 'save-personal-avatar', avatarId: String(uploaded.doc.id) })
+      setPersonalAvatar(saved.settings?.personalAvatar || null)
+      setAvatarId(String(uploaded.doc.id))
+      setStatus('My Avatar Photo uploaded and saved.')
+    } catch (uploadError) {
+      setError(uploadError.message)
+    } finally {
+      setWorking('')
+      event.target.value = ''
+    }
+  }
+
+  const removePersonalAvatar = async () => {
+    setWorking('Remove My Avatar Photo')
+    setError('')
+    setStatus('')
+    try {
+      const saved = await request({ action: 'save-personal-avatar', avatarId: '' })
+      setPersonalAvatar(saved.settings?.personalAvatar || null)
+      if (avatarId === personalAvatar?.id) setAvatarId('')
+      setStatus('My Avatar Photo removed.')
+    } catch (removeError) {
+      setError(removeError.message)
+    } finally {
+      setWorking('')
+    }
   }
 
   const saveAndRender = async () => {
@@ -135,11 +189,27 @@ export default function BlogVideoManager({ post, onClose }) {
         </header>
         <div className="blog-video-grid">
           <aside>
+            <section className="blog-video-vlog-settings" id="vlog-settings" aria-labelledby="vlog-settings-title">
+              <p>Vlog settings</p>
+              <h2 id="vlog-settings-title">My Avatar Photo</h2>
+              <p className="blog-video-settings-copy">Use this dedicated selection for future video-avatar workflows. It is not a Blog, Print or product image.</p>
+              {personalAvatar ? (
+                <>
+                  <img src={personalAvatar.thumbnailUrl || personalAvatar.url} alt={personalAvatar.altText || 'My Personal Avatar'} />
+                  <strong>{personalAvatar.altText || personalAvatar.filename}</strong>
+                </>
+              ) : <p className="blog-video-avatar-empty">No personal avatar saved.</p>}
+              <input ref={avatarInput} className="blog-video-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadPersonalAvatar} disabled={Boolean(working)} aria-label="Upload My Avatar Photo" />
+              <div className="blog-video-settings-actions">
+                <button type="button" disabled={Boolean(working)} onClick={() => avatarInput.current?.click()}>{personalAvatar ? 'Change' : 'Upload photo'}</button>
+                {personalAvatar ? <button type="button" disabled={Boolean(working)} onClick={removePersonalAvatar}>Remove</button> : null}
+              </div>
+            </section>
             <h2>New video</h2>
             <label>Format<select value={videoFormat} onChange={(event) => { setVideoFormat(event.target.value); setDurationSeconds(DURATIONS[event.target.value][1] || DURATIONS[event.target.value][0]) }}><option value="short">Short — 9:16</option><option value="long">Long — 16:9</option></select></label>
             <label>Mode<select value={videoMode} onChange={(event) => setVideoMode(event.target.value)}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option></select></label>
             <label>Target duration<select value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>{DURATIONS[videoFormat].map((duration) => <option key={duration} value={duration}>{duration < 120 ? `${duration} seconds` : `${duration / 60} minutes`}</option>)}</select></label>
-            <label>Avatar<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">Use post author avatar or featured image</option>{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
+            <label>Avatar<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">Use post author avatar or featured image</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
             <button type="button" disabled={Boolean(working)} onClick={createJob}>Create job</button>
             <h2>History</h2>
             <div className="blog-video-history">
@@ -190,6 +260,7 @@ export default function BlogVideoManager({ post, onClose }) {
         button{border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;cursor:pointer}
         .blog-video-grid{display:grid;grid-template-columns:300px minmax(0,1fr)}aside{display:grid;align-content:start;gap:10px;border-right:1px solid #dbe3ee;background:#f8fafc;padding:18px}main{min-width:0;padding:18px}
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
+        .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
         .blog-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
