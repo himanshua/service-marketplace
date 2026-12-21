@@ -3,7 +3,17 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildSrt, splitVideoScenes, validateVideoJobInput, videoSpec, youtubeMetadata } from '../lib/aiVideo.js'
+import {
+  buildSrt,
+  pollSyncLabsGeneration,
+  splitVideoScenes,
+  submitSyncLabsGeneration,
+  syncLabsOutputExpiry,
+  validateSyncLabsDuration,
+  validateVideoJobInput,
+  videoSpec,
+  youtubeMetadata,
+} from '../lib/aiVideo.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -64,6 +74,11 @@ test('video job source is registered and supports fallback, approval and upload 
   assert.match(collection, /youtubeVideoId/)
   assert.match(service, /discoverSadTalkerEndpoint/)
   assert.match(service, /view_api/)
+  assert.match(service, /submitSyncLabsGeneration/)
+  assert.match(service, /pollSyncLabsGeneration/)
+  assert.match(collection, /providerGenerationId/)
+  assert.match(collection, /providerIdempotencyKey/)
+  assert.match(collection, /providerResultExpiresAt/)
   assert.doesNotMatch(http, /provider = `anime-fallback:/)
   assert.match(http, /reason: job\.videoMode === 'full-face-lipsync' \? 'lip_sync_failed'/)
   assert.match(http, /action === 'use-anime-fallback'/)
@@ -194,6 +209,692 @@ test('anime fallback requires an explicitly failed lip-sync job', async () => {
     assert.equal(body.job.scenes[0].videoKey, '')
     assert.equal(body.job.avatarKind, 'personal-avatar')
     assert.equal(body.job.lastError, '')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs adapter submits image and Hindi audio with server-only API key and polls exact statuses', async () => {
+  const calls = []
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({ url, options })
+    if (url.endsWith('/v2/generate')) {
+      return Response.json({
+        id: 'generation-123',
+        model: 'sync-3',
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+        input: [],
+      }, { status: 201 })
+    }
+    return Response.json({
+      id: 'generation-123',
+      model: 'sync-3',
+      status: 'PROCESSING',
+      input: [],
+    })
+  }
+  const submitted = await submitSyncLabsGeneration({
+    imageUrl: 'https://media.aheadterra.com/avatar.jpg',
+    audioUrl: 'https://media.aheadterra.com/audio.mp3',
+    idempotencyKey: 'aheadterra-test-1',
+    env: { SYNC_API_KEY: 'secret-test-key' },
+    fetchImpl,
+  })
+  const polled = await pollSyncLabsGeneration({
+    generationId: submitted.id,
+    env: { SYNC_API_KEY: 'secret-test-key' },
+    fetchImpl,
+  })
+  assert.equal(submitted.status, 'PENDING')
+  assert.equal(submitted.httpStatus, 201)
+  assert.equal(polled.status, 'PROCESSING')
+  assert.equal(calls[0].options.headers['x-api-key'], 'secret-test-key')
+  assert.equal(calls[0].options.headers['Idempotency-Key'], 'aheadterra-test-1')
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    model: 'sync-3',
+    input: [
+      { type: 'image', url: 'https://media.aheadterra.com/avatar.jpg' },
+      { type: 'audio', url: 'https://media.aheadterra.com/audio.mp3' },
+    ],
+  })
+  assert.equal(calls[1].url, 'https://api.sync.so/v2/generate/generation-123')
+})
+
+test('Sync Labs adapter fails closed for missing keys, quota/payment errors and invalid duration', async () => {
+  await assert.rejects(
+    submitSyncLabsGeneration({
+      imageUrl: 'https://example.com/a.jpg',
+      audioUrl: 'https://example.com/a.mp3',
+      idempotencyKey: 'test',
+      env: {},
+      fetchImpl: async () => { throw new Error('must not request') },
+    }),
+    (error) => error.code === 'sync_not_configured',
+  )
+  await assert.rejects(
+    submitSyncLabsGeneration({
+      imageUrl: 'https://example.com/a.jpg',
+      audioUrl: 'https://example.com/a.mp3',
+      idempotencyKey: 'test',
+      env: { SYNC_API_KEY: 'secret-test-key' },
+      fetchImpl: async () => Response.json({
+        statusCode: 402,
+        errorCode: 'insufficient_credits',
+        message: 'Free quota exhausted.',
+      }, { status: 402 }),
+    }),
+    (error) => error.code === 'sync_quota_or_payment_blocked' && !error.message.includes('secret-test-key'),
+  )
+  assert.equal(validateSyncLabsDuration(15), 15)
+  assert.throws(() => validateSyncLabsDuration(15.001), (error) => error.code === 'sync_duration_exceeded')
+  assert.match(syncLabsOutputExpiry('https://provider.test/video.mp4?Expires=2000000000'), /^2033-/)
+})
+
+test('Sync Labs Test rejects unauthorized requests before loading or modifying jobs', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response('{}', { status: 401 })
+  try {
+    const response = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmed: true }),
+      { getPayload: async () => { throw new Error('must not load jobs') } },
+    )
+    assert.equal(response.status, 403)
+    assert.equal((await response.json()).reason, 'useradmin_required')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+function syncTestJob(overrides = {}) {
+  return {
+    id: '507f1f77bcf86cd799439020',
+    post: '507f1f77bcf86cd799439021',
+    title: 'Sync test',
+    videoFormat: 'short',
+    videoMode: 'full-face-lipsync',
+    durationSeconds: 60,
+    avatar: {
+      id: '507f1f77bcf86cd799439022',
+      url: 'https://media.aheadterra.com/aheadterra/media/public/avatar/avatar.jpg',
+      filename: 'avatar.jpg',
+      mimeType: 'image/jpeg',
+      siteKey: 'vlog',
+    },
+    scenes: [{
+      order: 0,
+      heading: '15 second test',
+      narration: 'यह एक छोटा हिंदी परीक्षण है।',
+      estimatedDuration: 10,
+      status: 'pending',
+    }],
+    status: 'script-ready',
+    ...overrides,
+  }
+}
+
+function confirmSyncQuota(job, token = 'server-issued-confirmation') {
+  job.syncLabsQuotaConfirmedAt = new Date().toISOString()
+  job.syncLabsQuotaConfirmedById = 'admin-1'
+  job.syncLabsQuotaConfirmationToken = token
+  return token
+}
+
+function syncTestPayload(job) {
+  return {
+    db: {
+      collections: {
+        'media-reconciliation-locks': {
+          findOneAndUpdate: async () => ({ acknowledged: true }),
+          findOne: () => ({
+            lean: async () => ({
+              lockKey: 'ai-video-sync-labs-submission',
+              ownerId: 'mock-owner',
+              expiresAt: new Date(Date.now() + 600000).toISOString(),
+            }),
+          }),
+        },
+      },
+    },
+    findByID: async ({ id }) => id === job.id ? job : job.avatar,
+    find: async () => ({ docs: [job] }),
+    create: async ({ collection, data }) => {
+      if (collection === 'media-reconciliation-locks') return { id: 'lock', ...data }
+      throw new Error(`Unexpected create for ${collection}`)
+    },
+    update: async ({ data }) => {
+      Object.assign(job, data)
+      return job
+    },
+  }
+}
+
+function syncTestRequest(action, sceneIndex = 0, extra = {}) {
+  return new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+    body: JSON.stringify({
+      action,
+      jobId: '507f1f77bcf86cd799439020',
+      postId: '507f1f77bcf86cd799439021',
+      sceneIndex,
+      videoFormat: 'short',
+      videoMode: 'full-face-lipsync',
+      durationSeconds: 60,
+      avatarId: '507f1f77bcf86cd799439022',
+      ...extra,
+    }),
+  })
+}
+
+function authorizedVideoFetch() {
+  return async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+}
+
+function syncPreparationServices(overrides = {}) {
+  return {
+    synthesizeHindiAudio: async (_text, outputPath) => ({
+      audioPath: outputPath,
+      cues: [{ part: 'नमस्ते', start: 0, end: 1000 }],
+    }),
+    probeMediaDuration: async () => 12,
+    uploadVideoArtifact: async (filePath, contentType) => ({
+      key: `aheadterra/video/public/test/${path.basename(filePath)}`,
+      url: `https://media.aheadterra.com/aheadterra/video/public/test/${path.basename(filePath)}`,
+      contentType,
+    }),
+    submitSyncLabsGeneration: async () => ({
+      id: 'generation-sync-test',
+      status: 'PENDING',
+      outputUrl: '',
+    }),
+    pollSyncLabsGeneration: async () => ({
+      id: 'generation-sync-test',
+      status: 'PENDING',
+      outputUrl: '',
+    }),
+    downloadUrl: async () => ({}),
+    ...overrides,
+  }
+}
+
+test('Sync Labs admin submission enforces quota confirmation, 15 seconds and duplicate prevention', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const job = syncTestJob()
+    const payload = syncTestPayload(job)
+    const noConfirmation = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit'),
+      { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services: syncPreparationServices() },
+    )
+    assert.equal((await noConfirmation.json()).reason, 'sync_quota_confirmation_required')
+    const directBoolean = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmed: true }),
+      { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services: syncPreparationServices() },
+    )
+    assert.equal((await directBoolean.json()).reason, 'sync_quota_confirmation_required')
+
+    let submitCalls = 0
+    const services = syncPreparationServices({
+      submitSyncLabsGeneration: async () => {
+        submitCalls += 1
+        return { id: 'generation-sync-test', status: 'PENDING', outputUrl: '' }
+      },
+    })
+    const confirmationToken = confirmSyncQuota(job)
+    const submitted = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: confirmationToken }),
+      { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services },
+    )
+    assert.equal(submitted.status, 202, JSON.stringify(await submitted.clone().json()))
+    assert.equal((await submitted.json()).job.scenes[0].providerGenerationId, 'generation-sync-test')
+    const savedAgain = await handleAiVideoRequest(
+      syncTestRequest('save-script', 0, { script: job.scenes[0].narration }),
+      { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services },
+    )
+    assert.equal(savedAgain.status, 400)
+    assert.equal((await savedAgain.json()).reason, 'sync_job_immutable')
+    const duplicateToken = confirmSyncQuota(job, 'duplicate-confirmation')
+    const duplicate = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: duplicateToken }),
+      { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services },
+    )
+    assert.equal((await duplicate.json()).reason, 'sync_duplicate_submission')
+    assert.equal(submitCalls, 1)
+
+    const tooLongJob = syncTestJob()
+    const tooLongToken = confirmSyncQuota(tooLongJob)
+    const tooLong = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: tooLongToken }),
+      {
+        getPayload: async () => syncTestPayload(tooLongJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({ probeMediaDuration: async () => 15.01 }),
+      },
+    )
+    assert.equal(tooLong.status, 502)
+    assert.equal((await tooLong.json()).reason, 'sync_duration_exceeded')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs polling stores completed MP4 in R2 and preserves pending, failed and rejected states', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    for (const providerStatus of ['PENDING', 'PROCESSING']) {
+      const job = syncTestJob({
+        scenes: [{
+          ...syncTestJob().scenes[0],
+          provider: 'sync-labs',
+          providerGenerationId: `generation-${providerStatus}`,
+          providerStatus,
+        }],
+      })
+      const response = await handleAiVideoRequest(
+        syncTestRequest('sync-labs-poll'),
+        {
+          getPayload: async () => syncTestPayload(job),
+          env: { SYNC_API_KEY: 'test-key' },
+          services: syncPreparationServices({
+            pollSyncLabsGeneration: async () => ({ id: `generation-${providerStatus}`, status: providerStatus }),
+          }),
+        },
+      )
+      assert.equal(response.status, 200, JSON.stringify(await response.clone().json()))
+      assert.equal((await response.json()).job.scenes[0].providerStatus, providerStatus)
+    }
+
+    const completedJob = syncTestJob({
+      scenes: [{
+        ...syncTestJob().scenes[0],
+        provider: 'sync-labs',
+        providerGenerationId: 'generation-completed',
+        providerStatus: 'PROCESSING',
+      }],
+    })
+    let downloaded = false
+    const completed = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-poll'),
+      {
+        getPayload: async () => syncTestPayload(completedJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          pollSyncLabsGeneration: async () => ({
+            id: 'generation-completed',
+            status: 'COMPLETED',
+            outputUrl: 'https://sync.example/output.mp4?Expires=2000000000',
+            finishedAt: '2026-12-22T00:00:00.000Z',
+          }),
+          downloadUrl: async () => { downloaded = true },
+        }),
+      },
+    )
+    assert.equal(completed.status, 200)
+    const completedScene = (await completed.json()).job.scenes[0]
+    assert.equal(downloaded, true)
+    assert.equal(completedScene.status, 'rendered')
+    assert.match(completedScene.videoKey, /^aheadterra\/video\/public\//)
+    assert.match(completedScene.videoUrl, /^https:\/\/media\.aheadterra\.com\//)
+
+    for (const providerStatus of ['FAILED', 'REJECTED', 'NO_OP']) {
+      const job = syncTestJob({
+        scenes: [{
+          ...syncTestJob().scenes[0],
+          provider: 'sync-labs',
+          providerGenerationId: `generation-${providerStatus}`,
+          providerStatus: 'PROCESSING',
+        }],
+      })
+      const response = await handleAiVideoRequest(
+        syncTestRequest('sync-labs-poll'),
+        {
+          getPayload: async () => syncTestPayload(job),
+          env: { SYNC_API_KEY: 'test-key' },
+          services: syncPreparationServices({
+            pollSyncLabsGeneration: async () => ({
+              id: `generation-${providerStatus}`,
+              status: providerStatus,
+              error: 'Provider rejected image.',
+              errorCode: 'generation_rejected',
+            }),
+          }),
+        },
+      )
+      assert.equal(response.status, 200)
+      const body = await response.json()
+      assert.equal(body.job.status, 'lip-sync-failed')
+      assert.equal(body.job.scenes[0].status, 'failed')
+    }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs uncertain submissions reconcile with the stored key without re-preparing inputs', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const job = syncTestJob({
+      scenes: [{
+        ...syncTestJob().scenes[0],
+        provider: 'sync-labs',
+        providerIdempotencyKey: 'aheadterra-existing-key',
+        providerStatus: 'SUBMISSION_UNKNOWN',
+        providerSubmittedAt: new Date().toISOString(),
+        providerImageUrl: 'https://media.aheadterra.com/aheadterra/media/public/avatar/avatar.jpg',
+        providerAudioUrl: 'https://media.aheadterra.com/aheadterra/video/public/existing/audio.mp3',
+        audioKey: 'aheadterra/video/public/existing/audio.mp3',
+      }],
+    })
+    const token = confirmSyncQuota(job)
+    let prepared = false
+    let submittedArgs
+    const response = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: token }),
+      {
+        getPayload: async () => syncTestPayload(job),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          synthesizeHindiAudio: async () => {
+            prepared = true
+            throw new Error('must not recreate audio')
+          },
+          submitSyncLabsGeneration: async (args) => {
+            submittedArgs = args
+            return { id: 'generation-reconciled', status: 'PROCESSING' }
+          },
+        }),
+      },
+    )
+    assert.equal(response.status, 202)
+    assert.equal(prepared, false)
+    assert.equal(submittedArgs.idempotencyKey, 'aheadterra-existing-key')
+    assert.equal(submittedArgs.audioUrl, job.scenes[0].providerAudioUrl)
+    assert.equal((await response.json()).job.scenes[0].providerGenerationId, 'generation-reconciled')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs terminal submit responses fail immediately and FAILED retries reuse the original key and payload', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const noOpJob = syncTestJob()
+    const noOpToken = confirmSyncQuota(noOpJob)
+    const noOp = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: noOpToken }),
+      {
+        getPayload: async () => syncTestPayload(noOpJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          submitSyncLabsGeneration: async () => ({
+            id: 'generation-no-op',
+            status: 'NO_OP',
+            error: 'No mouth movement was produced.',
+            httpStatus: 201,
+          }),
+        }),
+      },
+    )
+    assert.equal(noOp.status, 202)
+    const noOpBody = await noOp.json()
+    assert.equal(noOpBody.job.status, 'lip-sync-failed')
+    assert.equal(noOpBody.job.scenes[0].status, 'failed')
+    assert.equal(noOpBody.job.scenes[0].providerStatus, 'NO_OP')
+
+    const failedJob = syncTestJob({
+      scenes: [{
+        ...syncTestJob().scenes[0],
+        provider: 'sync-labs',
+        providerIdempotencyKey: 'aheadterra-existing-terminal-key',
+        providerGenerationId: 'generation-failed',
+        providerLastAttemptId: 'generation-failed',
+        providerStatus: 'FAILED',
+        providerImageUrl: 'https://media.aheadterra.com/avatar.jpg',
+        providerAudioUrl: 'https://media.aheadterra.com/audio.mp3',
+        providerAttemptCount: 1,
+        providerBillableAttemptCount: 1,
+      }],
+    })
+    const retryToken = confirmSyncQuota(failedJob)
+    let retryArgs
+    const retried = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: retryToken }),
+      {
+        getPayload: async () => syncTestPayload(failedJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          submitSyncLabsGeneration: async (args) => {
+            retryArgs = args
+            return { id: 'generation-retried', status: 'PENDING', httpStatus: 201 }
+          },
+        }),
+      },
+    )
+    assert.equal(retried.status, 202)
+    assert.equal(retryArgs.idempotencyKey, 'aheadterra-existing-terminal-key')
+    assert.equal(retryArgs.imageUrl, 'https://media.aheadterra.com/avatar.jpg')
+    assert.equal(retryArgs.audioUrl, 'https://media.aheadterra.com/audio.mp3')
+    const retriedScene = (await retried.json()).job.scenes[0]
+    assert.equal(retriedScene.providerGenerationId, 'generation-retried')
+    assert.equal(retriedScene.providerAttemptCount, 2)
+    assert.equal(retriedScene.providerBillableAttemptCount, 2)
+    assert.equal(retriedScene.providerLastHttpStatus, 201)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs keyed reconciliation rejects expired or missing original input URLs', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    for (const inputState of [
+      {
+        providerImageUrl: 'https://media.example/avatar.jpg?Expires=1',
+        providerAudioUrl: 'https://media.example/audio.mp3',
+        reason: 'sync_image_expired',
+      },
+      {
+        providerAudioUrl: 'https://media.example/audio.mp3',
+        reason: 'sync_original_payload_missing',
+      },
+    ]) {
+      const job = syncTestJob({
+        scenes: [{
+          ...syncTestJob().scenes[0],
+          provider: 'sync-labs',
+          providerIdempotencyKey: 'aheadterra-original-key',
+          providerStatus: 'SUBMISSION_UNKNOWN',
+          providerSubmittedAt: new Date().toISOString(),
+          ...inputState,
+        }],
+      })
+      const token = confirmSyncQuota(job)
+      let submitted = false
+      const response = await handleAiVideoRequest(
+        syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: token }),
+        {
+          getPayload: async () => syncTestPayload(job),
+          env: { SYNC_API_KEY: 'test-key' },
+          services: syncPreparationServices({
+            submitSyncLabsGeneration: async () => {
+              submitted = true
+            },
+          }),
+        },
+      )
+      assert.equal(response.status, 502)
+      assert.equal((await response.json()).reason, inputState.reason)
+      assert.equal(submitted, false)
+    }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs idempotent 200 replay counts the original accepted generation only once', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const job = syncTestJob({
+      scenes: [{
+        ...syncTestJob().scenes[0],
+        provider: 'sync-labs',
+        providerIdempotencyKey: 'aheadterra-replay-key',
+        providerStatus: 'SUBMISSION_UNKNOWN',
+        providerSubmittedAt: new Date().toISOString(),
+        providerImageUrl: 'https://media.example/avatar.jpg',
+        providerAudioUrl: 'https://media.example/audio.mp3',
+        providerAttemptCount: 1,
+        providerBillableAttemptCount: 0,
+      }],
+    })
+    const token = confirmSyncQuota(job)
+    const response = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: token }),
+      {
+        getPayload: async () => syncTestPayload(job),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          submitSyncLabsGeneration: async () => ({
+            id: 'generation-original',
+            status: 'PROCESSING',
+            httpStatus: 200,
+            idempotencyReplayed: true,
+          }),
+        }),
+      },
+    )
+    assert.equal(response.status, 202)
+    const scene = (await response.json()).job.scenes[0]
+    assert.equal(scene.providerBillableAttemptCount, 1)
+    assert.equal(scene.providerLastHttpStatus, 200)
+    assert.equal(scene.providerIdempotencyReplayed, true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs submission lock fails closed when another request owns the lease', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const job = syncTestJob()
+    confirmSyncQuota(job)
+    const payload = syncTestPayload(job)
+    payload.create = async ({ collection }) => {
+      if (collection === 'media-reconciliation-locks') throw new Error('duplicate lock')
+      throw new Error('unexpected create')
+    }
+    payload.db.collections['media-reconciliation-locks'].findOneAndUpdate = async () => null
+    const response = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: job.syncLabsQuotaConfirmationToken }),
+      { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services: syncPreparationServices() },
+    )
+    assert.equal(response.status, 409)
+    assert.equal((await response.json()).reason, 'sync_submission_lock_busy')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Sync Labs submission blocks missing keys and payment/quota errors, and polling handles expired URLs', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const missingJob = syncTestJob()
+    const missingToken = confirmSyncQuota(missingJob)
+    const missing = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: missingToken }),
+      { getPayload: async () => syncTestPayload(missingJob), env: {}, services: syncPreparationServices() },
+    )
+    assert.equal(missing.status, 502, JSON.stringify(await missing.clone().json()))
+    assert.equal((await missing.json()).reason, 'sync_not_configured')
+
+    const blockedJob = syncTestJob()
+    const blockedToken = confirmSyncQuota(blockedJob)
+    const blocked = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-submit', 0, { quotaConfirmationToken: blockedToken }),
+      {
+        getPayload: async () => syncTestPayload(blockedJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          submitSyncLabsGeneration: async () => {
+            throw Object.assign(new Error('Free quota exhausted.'), {
+              code: 'sync_quota_or_payment_blocked',
+              providerErrorCode: 'insufficient_credits',
+            })
+          },
+        }),
+      },
+    )
+    assert.equal(blocked.status, 402)
+    assert.equal((await blocked.json()).reason, 'sync_quota_or_payment_blocked')
+
+    const expiredJob = syncTestJob({
+      scenes: [{
+        ...syncTestJob().scenes[0],
+        provider: 'sync-labs',
+        providerGenerationId: 'generation-expired',
+        providerStatus: 'PROCESSING',
+      }],
+    })
+    const expired = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-poll'),
+      {
+        getPayload: async () => syncTestPayload(expiredJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          pollSyncLabsGeneration: async () => ({
+            id: 'generation-expired',
+            status: 'COMPLETED',
+            outputUrl: 'https://sync.example/output.mp4?Expires=1000',
+          }),
+        }),
+      },
+    )
+    assert.equal(expired.status, 502)
+    const expiredBody = await expired.json()
+    assert.equal(expiredBody.reason, 'sync_result_expired')
+    assert.equal(expiredBody.job.scenes[0].providerErrorCode, 'sync_result_expired')
+
+    const unavailableJob = syncTestJob({
+      scenes: [{
+        ...syncTestJob().scenes[0],
+        provider: 'sync-labs',
+        providerGenerationId: 'generation-unavailable',
+        providerStatus: 'PROCESSING',
+      }],
+    })
+    const unavailable = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-poll'),
+      {
+        getPayload: async () => syncTestPayload(unavailableJob),
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          pollSyncLabsGeneration: async () => ({
+            id: 'generation-unavailable',
+            status: 'COMPLETED',
+            outputUrl: 'https://sync.example/output.mp4',
+          }),
+          downloadUrl: async () => {
+            throw Object.assign(new Error('Provider URL is no longer available.'), { code: 'media_download_failed' })
+          },
+        }),
+      },
+    )
+    assert.equal(unavailable.status, 502)
+    const unavailableBody = await unavailable.json()
+    assert.equal(unavailableBody.job.scenes[0].providerErrorCode, 'media_download_failed')
+    assert.equal(unavailableBody.job.scenes[0].status, 'rendering')
+    assert.equal(unavailableBody.job.scenes[0].providerStatus, 'COMPLETED')
   } finally {
     global.fetch = originalFetch
   }

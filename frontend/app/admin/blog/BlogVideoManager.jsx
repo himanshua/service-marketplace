@@ -22,6 +22,8 @@ export default function BlogVideoManager({ post, onClose }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [working, setWorking] = useState('')
+  const [syncQuotaConfirmed, setSyncQuotaConfirmed] = useState(false)
+  const [syncLabsQuota, setSyncLabsQuota] = useState(null)
   const avatarInput = useRef(null)
 
   const token = () => getBrowserAheadTerraJwt()
@@ -54,6 +56,7 @@ export default function BlogVideoManager({ post, onClose }) {
       setJobs(video.jobs || [])
       setActive(video.jobs?.[0] || null)
       setScript(video.jobs?.[0]?.script || '')
+      setSyncLabsQuota(video.syncLabsQuota || null)
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
       setMedia((images.docs || []).filter((item) => item.siteKey !== 'vlog'))
@@ -83,6 +86,29 @@ export default function BlogVideoManager({ post, onClose }) {
       setWorking('')
     }
   }
+
+  useEffect(() => {
+    const sceneIndex = (active?.scenes || []).findIndex((scene) => (
+      scene.provider === 'sync-labs'
+      && (
+        ['PENDING', 'PROCESSING'].includes(String(scene.providerStatus || '').toUpperCase())
+        || (scene.providerStatus === 'SUBMISSION_UNKNOWN' && scene.providerGenerationId)
+      )
+    ))
+    if (sceneIndex < 0 || !active?.id || working) return undefined
+    const timer = window.setTimeout(() => {
+      perform(`Poll Sync Labs scene ${sceneIndex + 1}`, {
+        action: 'sync-labs-poll',
+        postId: post.id,
+        jobId: active.id,
+        sceneIndex,
+        videoFormat: active.videoFormat,
+        videoMode: active.videoMode,
+        durationSeconds: active.durationSeconds,
+      })
+    }, 5000)
+    return () => window.clearTimeout(timer)
+  }, [active?.id, active?.updatedAt, active?.scenes, working]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const createJob = async () => {
     const payload = await perform('Create video job', {
@@ -183,6 +209,51 @@ export default function BlogVideoManager({ post, onClose }) {
     })
   }
 
+  const runSyncLabsTest = async (sceneIndex) => {
+    if (!active) return
+    const selectedScene = active.scenes?.[sceneIndex]
+    const isRetry = Boolean(
+      selectedScene?.provider === 'sync-labs'
+      && selectedScene?.providerIdempotencyKey
+      && !selectedScene?.providerGenerationId,
+    ) || ['FAILED', 'REJECTED'].includes(String(selectedScene?.providerStatus || ''))
+    if (!isRetry) {
+      const saved = await perform('Save script for Sync Labs Test', {
+        action: 'save-script',
+        postId: post.id,
+        jobId: active.id,
+        script,
+        videoFormat: active.videoFormat,
+        videoMode: active.videoMode,
+        durationSeconds: active.durationSeconds,
+        avatarId,
+      })
+      if (!saved?.job) return
+    }
+    const confirmation = await perform('Confirm Sync Labs free quota', {
+      action: 'sync-labs-confirm-quota',
+      postId: post.id,
+      jobId: active.id,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+    })
+    if (!confirmation?.quotaConfirmationToken) return
+    const submitted = await perform('Submit Sync Labs Test', {
+      action: 'sync-labs-submit',
+      postId: post.id,
+      jobId: active.id,
+      sceneIndex,
+      quotaConfirmationToken: confirmation.quotaConfirmationToken,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+      avatarId,
+    })
+    if (submitted?.syncLabsQuota) setSyncLabsQuota(submitted.syncLabsQuota)
+    setSyncQuotaConfirmed(false)
+  }
+
   return (
     <div className="blog-video-overlay" role="dialog" aria-modal="true" aria-labelledby="blog-video-title">
       <section className="blog-video-shell">
@@ -247,8 +318,32 @@ export default function BlogVideoManager({ post, onClose }) {
                   <button type="button" disabled={Boolean(working) || !active.approved} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload approved video</button>
                 </div>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
+                <section className="blog-video-sync-test">
+                  <strong>Sync Labs Test</strong>
+                  <span>Explicit 15-second `sync-3` test only. Output is watermarked on the free plan and does not replace SadTalker.</span>
+                  <span>AheadTerra tracked usage: {syncLabsQuota ? `${syncLabsQuota.localUsed}/${syncLabsQuota.localLimit} in a conservative 30-day window` : 'unknown'}.</span>
+                  <label className="blog-video-sync-confirm">
+                    <input type="checkbox" checked={syncQuotaConfirmed} onChange={(event) => setSyncQuotaConfirmed(event.target.checked)} />
+                    I verified this Sync Labs account still has an available free generation and no other account use should exceed the remaining allowance.
+                  </label>
+                </section>
                 <div className="blog-video-scenes">
-                  {(active.scenes || []).map((scene, index) => <article key={`${scene.order}-${index}`}><strong>{scene.heading}</strong><span>Scene {index + 1} · {scene.status} · {scene.estimatedDuration || 0}s · {scene.provider || 'pending'}</span><p>{scene.narration}</p><button type="button" disabled={Boolean(working)} onClick={() => perform(`Regenerate scene ${index + 1}`, { action: 'render-scene', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Regenerate</button></article>)}
+                  {(active.scenes || []).map((scene, index) => <article key={`${scene.order}-${index}`}>
+                    <strong>{scene.heading}</strong>
+                    <span>Scene {index + 1} · {scene.status} · {scene.estimatedDuration || 0}s · {scene.provider || 'pending'}{scene.providerStatus ? ` · ${scene.providerStatus}` : ''}</span>
+                    {scene.providerGenerationId ? <span>Provider task: {scene.providerGenerationId}</span> : null}
+                    <p>{scene.narration}</p>
+                    <div className="blog-video-scene-actions">
+                      <button type="button" disabled={Boolean(working)} onClick={() => perform(`Regenerate scene ${index + 1}`, { action: 'render-scene', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Regenerate</button>
+                      <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Number(scene.estimatedDuration || 0) > 15 || scene.provider === 'sync-labs'} onClick={() => runSyncLabsTest(index)}>Sync Labs Test</button>
+                      {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
+                      {scene.provider === 'sync-labs' && scene.submissionNeedsReconciliation ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Reconcile submission</button> : null}
+                      {scene.provider === 'sync-labs' && ['FAILED', 'REJECTED'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Retry same Sync request</button> : null}
+                      {scene.provider === 'sync-labs' && scene.providerStatus === 'COMPLETED' && !scene.videoKey ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Retry Sync Labs R2 copy for scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Retry R2 copy</button> : null}
+                    </div>
+                    {scene.videoUrl && scene.provider === 'sync-labs' ? <video controls preload="metadata" src={scene.videoUrl}>Sync Labs R2 preview</video> : null}
+                    {scene.error ? <p className="blog-video-error" role="alert">{scene.error}</p> : null}
+                  </article>)}
                 </div>
                 {active.outputUrl ? <video controls preload="metadata" src={active.outputUrl}>Video preview</video> : null}
                 {active.youtubeUrl ? <p className="blog-video-success">YouTube: <a href={active.youtubeUrl} target="_blank" rel="noopener noreferrer">{active.youtubeUrl}</a></p> : null}
@@ -270,7 +365,7 @@ export default function BlogVideoManager({ post, onClose }) {
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
-        .blog-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}
+        .blog-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
         @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}}
       `}</style>

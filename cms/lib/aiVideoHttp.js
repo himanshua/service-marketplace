@@ -1,21 +1,28 @@
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
 import {
+  assertSyncLabsOutputAvailable,
   buildSrt,
   combineScenes,
   createThumbnail,
   downloadR2Object,
   downloadUrl,
   getFfmpegPath,
+  pollSyncLabsGeneration,
+  probeMediaDuration,
   renderAnimeScene,
   renderLipSyncScene,
   splitVideoScenes,
+  submitSyncLabsGeneration,
+  syncLabsOutputExpiry,
   synthesizeHindiAudio,
   uploadToYouTube,
   uploadVideoArtifact,
   validateVideoJobInput,
+  validateSyncLabsDuration,
   videoSpec,
   withVideoWorkspace,
 } from './aiVideo.js'
@@ -42,7 +49,15 @@ function publicJob(job) {
     avatarKind: avatar?.siteKey === 'vlog' ? 'personal-avatar' : 'media-avatar',
     avatarLabel: avatar?.siteKey === 'vlog' ? 'My Personal Avatar' : String(avatar?.altText || avatar?.filename || ''),
     script: job.script || '',
-    scenes: (job.scenes || []).map((scene) => ({ ...scene, id: undefined })),
+    scenes: (job.scenes || []).map((scene) => ({
+      ...scene,
+      id: undefined,
+      providerIdempotencyKey: undefined,
+      providerImageUrl: undefined,
+      providerAudioUrl: undefined,
+      submissionNeedsReconciliation: Boolean(scene.providerIdempotencyKey && !scene.providerGenerationId),
+      videoUrl: scene.videoKey ? `https://media.aheadterra.com/${scene.videoKey}` : '',
+    })),
     status: job.status,
     provider: job.provider || '',
     approved: job.approved === true,
@@ -91,6 +106,437 @@ function safePostBody(body) {
     postId: String(body?.postId || ''),
     ...validateVideoJobInput(body),
   }
+}
+
+function syncLabsQuotaFromJobs(jobs, now = Date.now()) {
+const since = now - 30 * 24 * 60 * 60 * 1000
+const submitted = []
+let active = 0
+for (const job of jobs || []) {
+  for (const scene of job.scenes || []) {
+    if (scene.provider !== 'sync-labs') continue
+    if (['PREPARING', 'SUBMITTING', 'SUBMISSION_UNKNOWN', 'PENDING', 'PROCESSING'].includes(String(scene.providerStatus || '').toUpperCase())) {
+      active += 1
+      }
+    if (!scene.providerSubmittedAt) continue
+    const submittedAt = Date.parse(scene.providerSubmittedAt)
+    if (Number.isFinite(submittedAt) && submittedAt >= since) {
+      submitted.push(...Array.from({ length: Number(scene.providerBillableAttemptCount || 0) }))
+    }
+    }
+}
+return {
+  localUsed: submitted.length,
+  localLimit: 3,
+  localRemaining: Math.max(0, 3 - submitted.length),
+  active,
+  window: '30-day-conservative',
+  providerQuotaConfirmed: false,
+  }
+}
+
+async function allVideoJobsForSyncQuota(payload) {
+const model = payload?.db?.collections?.['ai-video-jobs']
+if (model) {
+  const query = model.find({ 'scenes.provider': 'sync-labs' })
+    .select({ scenes: 1 })
+  return typeof query.lean === 'function' ? query.lean() : query
+}
+const result = await payload.find({
+  collection: 'ai-video-jobs',
+  depth: 0,
+  limit: 1000,
+  sort: '-createdAt',
+  overrideAccess: true,
+})
+return result.docs || []
+}
+
+function accessibleAvatarUrl(avatar) {
+const candidates = []
+if (avatar?._objectKey && avatar?.filename) {
+  candidates.push(`https://media.aheadterra.com/aheadterra/media/public/${avatar._objectKey}/${avatar.filename}`)
+  }
+if (avatar?.url) candidates.push(avatar.url)
+if (avatar?.thumbnailURL) candidates.push(avatar.thumbnailURL)
+if (avatar?.sizes?.card?.url) candidates.push(avatar.sizes.card.url)
+return candidates.find((value) => /^https?:\/\//i.test(String(value || ''))) || ''
+}
+
+function updateScene(job, sceneIndex, changes) {
+const scenes = [...(job.scenes || [])]
+scenes[sceneIndex] = { ...scenes[sceneIndex], ...changes }
+return scenes
+}
+
+const SYNC_LABS_SUBMISSION_LOCK_KEY = 'ai-video-sync-labs-submission'
+const SYNC_LABS_SUBMISSION_LOCK_MS = 10 * 60 * 1000
+const SYNC_LABS_CONFIRMATION_MS = 10 * 60 * 1000
+
+async function acquireSyncLabsSubmissionLock(payload, now = new Date()) {
+const model = payload?.db?.collections?.['media-reconciliation-locks']
+if (!model) throw Object.assign(new Error('Sync Labs submission lock is unavailable.'), { code: 'sync_lock_unavailable' })
+const ownerId = randomUUID()
+const expiresAt = new Date(now.getTime() + SYNC_LABS_SUBMISSION_LOCK_MS)
+try {
+  await payload.create({
+    collection: 'media-reconciliation-locks',
+    data: { lockKey: SYNC_LABS_SUBMISSION_LOCK_KEY, ownerId, expiresAt: expiresAt.toISOString() },
+    depth: 0,
+    overrideAccess: true,
+  })
+  return ownerId
+} catch {
+  const recovered = await model.findOneAndUpdate(
+    { lockKey: SYNC_LABS_SUBMISSION_LOCK_KEY, expiresAt: { $lte: now } },
+    { $set: { ownerId, expiresAt } },
+    { new: true },
+  )
+  return recovered ? ownerId : ''
+}
+}
+
+async function releaseSyncLabsSubmissionLock(payload, ownerId) {
+if (!ownerId) return
+const model = payload?.db?.collections?.['media-reconciliation-locks']
+if (!model) return
+await model.findOneAndUpdate(
+  { lockKey: SYNC_LABS_SUBMISSION_LOCK_KEY, ownerId },
+  { $set: { expiresAt: new Date(0) } },
+  { new: true },
+).catch(() => null)
+}
+
+async function renewSyncLabsSubmissionLock(payload, ownerId, now = new Date()) {
+if (!ownerId) return false
+const model = payload?.db?.collections?.['media-reconciliation-locks']
+if (!model) return false
+const renewed = await model.findOneAndUpdate(
+  { lockKey: SYNC_LABS_SUBMISSION_LOCK_KEY, ownerId },
+  { $set: { expiresAt: new Date(now.getTime() + SYNC_LABS_SUBMISSION_LOCK_MS) } },
+  { new: true },
+)
+return Boolean(renewed)
+}
+
+async function assertSyncLabsSubmissionLock(payload, ownerId) {
+const model = payload?.db?.collections?.['media-reconciliation-locks']
+if (!model) return false
+const locked = await model.findOne({ lockKey: SYNC_LABS_SUBMISSION_LOCK_KEY, ownerId }).lean()
+return Boolean(locked && Date.parse(locked.expiresAt) > Date.now())
+}
+
+function assertNoBoundSyncScenes(job) {
+const bound = (job.scenes || []).some((scene) => scene.provider === 'sync-labs' && (
+  scene.providerIdempotencyKey || scene.providerGenerationId
+))
+if (bound) {
+  throw Object.assign(
+    new Error('This job already has Sync Labs requests. Create a new job before changing its script or scenes.'),
+    { code: 'sync_job_immutable' },
+  )
+}
+}
+
+function validSyncLabsConfirmation(job, user, token, now = Date.now()) {
+const confirmedAt = Date.parse(job?.syncLabsQuotaConfirmedAt || '')
+return Boolean(
+  token
+  && token === job?.syncLabsQuotaConfirmationToken
+  && String(job?.syncLabsQuotaConfirmedById || '') === String(user?.id || '')
+  && Number.isFinite(confirmedAt)
+  && confirmedAt > now - SYNC_LABS_CONFIRMATION_MS
+  && confirmedAt <= now,
+)
+}
+
+async function prepareSyncLabsScene(payload, job, sceneIndex, services) {
+const scene = job.scenes?.[sceneIndex]
+if (!scene) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
+validateSyncLabsDuration(scene.estimatedDuration)
+const avatar = await avatarForJob(payload, job)
+const imageUrl = accessibleAvatarUrl(avatar)
+if (!imageUrl) throw Object.assign(new Error('The selected avatar has no provider-accessible public URL.'), { code: 'sync_image_unavailable' })
+return withVideoWorkspace(async (directory) => {
+  const audioPath = path.join(directory, `scene-${sceneIndex}.mp3`)
+  const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
+  const speech = await services.synthesizeHindiAudio(String(scene.narration || '').trim(), audioPath)
+  await writeFile(subtitlePath, buildSrt(speech.cues))
+  const duration = validateSyncLabsDuration(await services.probeMediaDuration(audioPath))
+  const audioUpload = await services.uploadVideoArtifact(audioPath, 'audio/mpeg')
+  const subtitleUpload = await services.uploadVideoArtifact(subtitlePath, 'application/x-subrip')
+  return {
+    imageUrl,
+    audioUrl: audioUpload.url,
+    audioKey: audioUpload.key,
+    subtitleKey: subtitleUpload.key,
+    inputDuration: duration,
+  }
+}, `aheadterra-sync-scene-${sceneIndex}-`)
+}
+
+function signedUrlExpiry(urlValue) {
+  try {
+    const url = new URL(urlValue)
+    const expires = Number(url.searchParams.get('Expires') || 0)
+    if (expires > 0) return expires * 1000
+    const signedAt = String(url.searchParams.get('X-Amz-Date') || '')
+    const expiresIn = Number(url.searchParams.get('X-Amz-Expires') || 0)
+    const match = signedAt.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/)
+    if (match && expiresIn > 0) {
+      const start = Date.parse(`${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}Z`)
+      if (Number.isFinite(start)) return start + expiresIn * 1000
+    }
+  } catch {}
+  return null
+}
+
+function assertSyncInputAvailable(label, urlValue, now = Date.now()) {
+  if (!/^https?:\/\//i.test(String(urlValue || ''))) {
+    throw Object.assign(new Error(`The original Sync Labs ${label} URL is unavailable.`), {
+      code: `sync_${label}_unavailable`,
+    })
+  }
+  const expiresAt = signedUrlExpiry(urlValue)
+  if (expiresAt !== null && expiresAt <= now) {
+    throw Object.assign(
+      new Error(`The original Sync Labs ${label} URL expired. Create a new job for a new idempotency payload.`),
+      { code: `sync_${label}_expired` },
+    )
+  }
+}
+
+async function submitSyncLabsTest(payload, job, sceneIndex, environment, services, lockOwner) {
+const scene = job.scenes?.[sceneIndex]
+if (!scene) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
+if (job.videoMode !== 'full-face-lipsync') {
+  throw Object.assign(new Error('Sync Labs Test is only available for full-face lip-sync jobs.'), { code: 'sync_mode_required' })
+}
+const providerStatus = String(scene.providerStatus || '').toUpperCase()
+if (scene.providerGenerationId && !['SUBMISSION_UNKNOWN', 'SUBMITTING'].includes(providerStatus)) {
+      if (!['FAILED', 'REJECTED'].includes(providerStatus) || !scene.providerIdempotencyKey) {
+  throw Object.assign(new Error('This Sync Labs scene is already submitted.'), { code: 'sync_duplicate_submission' })
+      }
+}
+const isReconciliation = Boolean(scene.providerIdempotencyKey && !scene.providerGenerationId)
+const isTerminalRetry = ['FAILED', 'REJECTED'].includes(providerStatus) && Boolean(scene.providerIdempotencyKey)
+if (scene.providerIdempotencyKey && !isReconciliation) {
+    if (!isTerminalRetry) {
+      throw Object.assign(new Error('This scene already has a Sync Labs request. Create a new scene/job for another attempt.'), {
+        code: 'sync_duplicate_submission',
+      })
+    }
+}
+if (!String(environment.SYNC_API_KEY || '').trim()) {
+  throw Object.assign(new Error('Sync Labs is not configured on the CMS server.'), { code: 'sync_not_configured' })
+  }
+const idempotencyKey = (isReconciliation || isTerminalRetry)
+  ? scene.providerIdempotencyKey
+  : `aheadterra-${job.id}-${sceneIndex}-${randomUUID()}`
+let reservedJob = job
+try {
+  let prepared
+  if ((isReconciliation || isTerminalRetry) && scene.providerImageUrl && scene.providerAudioUrl) {
+    assertSyncInputAvailable('image', scene.providerImageUrl)
+    assertSyncInputAvailable('audio', scene.providerAudioUrl)
+    prepared = {
+      imageUrl: scene.providerImageUrl,
+      audioUrl: scene.providerAudioUrl,
+      audioKey: scene.audioKey,
+      subtitleKey: scene.subtitleKey,
+      inputDuration: scene.providerInputDuration,
+    }
+  } else if (isReconciliation || isTerminalRetry) {
+    throw Object.assign(new Error('The original Sync Labs input payload is incomplete; this idempotency action cannot be regenerated safely.'), {
+      code: 'sync_original_payload_missing',
+    })
+  } else {
+    const reservedScenes = updateScene(job, sceneIndex, {
+      provider: 'sync-labs',
+      providerIdempotencyKey: idempotencyKey,
+      providerStatus: 'PREPARING',
+      providerSubmittedAt: null,
+      providerCompletedAt: null,
+      providerErrorCode: '',
+      providerResultExpiresAt: null,
+      videoKey: '',
+      status: 'rendering',
+      error: '',
+    })
+    reservedJob = await payload.update({
+      collection: 'ai-video-jobs',
+      id: job.id,
+      overrideAccess: true,
+      data: { scenes: reservedScenes, provider: 'sync-labs', status: 'rendering', lastError: '' },
+    })
+    prepared = await prepareSyncLabsScene(payload, reservedJob, sceneIndex, services)
+  }
+  if (!(await renewSyncLabsSubmissionLock(payload, lockOwner))) {
+  throw Object.assign(new Error('Sync Labs submission lease was lost.'), { code: 'sync_submission_lease_lost' })
+  }
+  reservedJob = await payload.update({
+    collection: 'ai-video-jobs',
+    id: job.id,
+    overrideAccess: true,
+    data: {
+      scenes: updateScene(reservedJob, sceneIndex, {
+        providerStatus: 'SUBMITTING',
+        providerSubmittedAt: new Date().toISOString(),
+        providerAttemptCount: Number(scene.providerAttemptCount || 0) + 1,
+        providerGenerationId: isTerminalRetry ? null : scene.providerGenerationId,
+        providerImageUrl: prepared.imageUrl,
+        providerAudioUrl: prepared.audioUrl,
+        providerInputDuration: prepared.inputDuration,
+        audioKey: prepared.audioKey,
+        subtitleKey: prepared.subtitleKey,
+      }),
+    },
+  })
+  let leaseHealthy = true
+  const leaseRenewal = setInterval(() => {
+    renewSyncLabsSubmissionLock(payload, lockOwner).then((healthy) => {
+      leaseHealthy = healthy
+    }).catch(() => {
+      leaseHealthy = false
+    })
+  }, 2 * 60 * 1000)
+  let generation
+  try {
+    generation = await services.submitSyncLabsGeneration({
+      imageUrl: prepared.imageUrl,
+      audioUrl: prepared.audioUrl,
+      idempotencyKey,
+      env: environment,
+    })
+  } finally {
+    clearInterval(leaseRenewal)
+  }
+  if (!(await assertSyncLabsSubmissionLock(payload, lockOwner))) {
+    throw Object.assign(new Error('Sync Labs submission lease expired before persistence.'), {
+      code: 'sync_submission_uncertain',
+      generationId: generation.id,
+    })
+  }
+  if (!leaseHealthy) {
+    throw Object.assign(new Error('Sync Labs submission lease renewal failed.'), {
+      code: 'sync_submission_uncertain',
+      generationId: generation.id,
+    })
+  }
+  const terminalFailure = ['FAILED', 'REJECTED', 'NO_OP'].includes(generation.status)
+  const priorBillableAttempts = Number(reservedJob.scenes?.[sceneIndex]?.providerBillableAttemptCount || 0)
+  const billableIncrement = generation.httpStatus === 201
+    || (generation.idempotencyReplayed === true && priorBillableAttempts === 0)
+  return payload.update({
+    collection: 'ai-video-jobs',
+    id: job.id,
+    overrideAccess: true,
+    data: {
+      scenes: updateScene(reservedJob, sceneIndex, {
+        providerGenerationId: generation.id,
+        providerLastAttemptId: generation.id,
+        providerBillableAttemptCount: priorBillableAttempts + (billableIncrement ? 1 : 0),
+        providerLastHttpStatus: generation.httpStatus,
+        providerIdempotencyReplayed: generation.idempotencyReplayed === true,
+        providerStatus: generation.status,
+        status: terminalFailure ? 'failed' : 'rendering',
+        providerCompletedAt: terminalFailure ? generation.finishedAt || new Date().toISOString() : null,
+        error: generation.error,
+        providerErrorCode: generation.errorCode || '',
+      }),
+      status: terminalFailure ? 'lip-sync-failed' : 'rendering',
+      provider: 'sync-labs',
+    },
+  })
+} catch (error) {
+  const blocked = error.code === 'sync_quota_or_payment_blocked'
+  const uncertain = error.code === 'sync_submission_uncertain'
+    || (!error.code && !blocked)
+  const scenes = updateScene(reservedJob, sceneIndex, {
+    status: uncertain ? 'rendering' : 'failed',
+    providerStatus: blocked ? 'BLOCKED' : uncertain ? 'SUBMISSION_UNKNOWN' : 'FAILED',
+    providerGenerationId: error.generationId || reservedJob.scenes?.[sceneIndex]?.providerGenerationId || null,
+    providerErrorCode: error.providerErrorCode || error.code || 'sync_provider_failed',
+    error: `${error.code || 'sync_provider_failed'}: ${error.message}`,
+  })
+  await payload.update({
+    collection: 'ai-video-jobs',
+    id: job.id,
+    overrideAccess: true,
+    data: {
+      scenes,
+      provider: 'sync-labs',
+      status: uncertain ? 'rendering' : 'lip-sync-failed',
+      lastError: `${error.code || 'sync_provider_failed'}: ${error.message}`,
+    },
+  })
+  throw error
+}
+}
+
+async function pollSyncLabsTest(payload, job, sceneIndex, environment, services) {
+const scene = job.scenes?.[sceneIndex]
+if (scene?.provider !== 'sync-labs' || !scene.providerGenerationId) {
+  throw Object.assign(new Error('This scene has no Sync Labs generation to poll.'), { code: 'sync_generation_required' })
+}
+const generation = await services.pollSyncLabsGeneration({
+  generationId: scene.providerGenerationId,
+  env: environment,
+})
+if (generation.status === 'PENDING' || generation.status === 'PROCESSING') {
+    return payload.update({
+      collection: 'ai-video-jobs',
+      id: job.id,
+      overrideAccess: true,
+    data: { scenes: updateScene(job, sceneIndex, { providerStatus: generation.status, error: '' }) },
+    })
+}
+if (generation.status === 'FAILED' || generation.status === 'REJECTED' || generation.status === 'NO_OP') {
+  const reason = generation.errorCode || generation.error || 'Sync Labs generation failed.'
+  return payload.update({
+    collection: 'ai-video-jobs',
+    id: job.id,
+    overrideAccess: true,
+    data: {
+      scenes: updateScene(job, sceneIndex, {
+        status: 'failed',
+        providerStatus: generation.status,
+        providerErrorCode: generation.errorCode,
+        providerCompletedAt: generation.finishedAt || new Date().toISOString(),
+        error: `${generation.errorCode || 'sync_provider_failed'}: ${generation.error || generation.status}`,
+      }),
+      provider: 'sync-labs',
+      status: 'lip-sync-failed',
+      lastError: `${generation.errorCode || 'sync_provider_failed'}: ${generation.error || reason}`,
+    },
+  })
+}
+const expiresAt = syncLabsOutputExpiry(generation.outputUrl)
+assertSyncLabsOutputAvailable(generation.outputUrl, expiresAt)
+const uploaded = await withVideoWorkspace(async (directory) => {
+  const providerVideo = path.join(directory, `sync-${sceneIndex}.mp4`)
+  await services.downloadUrl(generation.outputUrl, providerVideo)
+  return services.uploadVideoArtifact(providerVideo, 'video/mp4')
+}, `aheadterra-sync-download-${sceneIndex}-`)
+return payload.update({
+  collection: 'ai-video-jobs',
+  id: job.id,
+  overrideAccess: true,
+  data: {
+    scenes: updateScene(job, sceneIndex, {
+      status: 'rendered',
+      providerStatus: 'COMPLETED',
+      providerCompletedAt: generation.finishedAt || new Date().toISOString(),
+      providerResultExpiresAt: expiresAt || null,
+      providerErrorCode: '',
+      videoKey: uploaded.key,
+      error: '',
+    }),
+    provider: 'sync-labs',
+    status: 'rendering',
+    lastError: '',
+  },
+})
 }
 
 async function getPost(payload, postId) {
@@ -228,7 +674,16 @@ async function processScene(payload, job, sceneIndex, environment = process.env)
   }, `aheadterra-video-scene-${sceneIndex}-`)
 }
 
-export async function handleAiVideoRequest(request, { getPayload, env = process.env }) {
+export async function handleAiVideoRequest(request, { getPayload, env = process.env, services = {} }) {
+  const syncServices = {
+    synthesizeHindiAudio,
+    probeMediaDuration,
+    uploadVideoArtifact,
+    submitSyncLabsGeneration,
+    pollSyncLabsGeneration,
+    downloadUrl,
+    ...services,
+  }
   const user = await adminUser(request)
   if (!user) return Response.json({ ok: false, reason: 'useradmin_required' }, { status: 403 })
   const body = await request.json().catch(() => null)
@@ -257,7 +712,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         where: postId ? { post: { equals: postId } } : undefined,
         overrideAccess: true,
       })
-      return Response.json({ ok: true, jobs: result.docs.map(publicJob) })
+      const quotaJobs = await allVideoJobsForSyncQuota(payload)
+      return Response.json({
+        ok: true,
+        jobs: result.docs.map(publicJob),
+        syncLabsQuota: syncLabsQuotaFromJobs(quotaJobs),
+      })
     }
 
     const input = safePostBody(body)
@@ -286,6 +746,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     if (!job) return Response.json({ ok: false, reason: 'job_not_found' }, { status: 404 })
 
     if (body.action === 'script') {
+      assertNoBoundSyncScenes(job)
       const post = await getPost(payload, String(job.post?.id || job.post))
       const article = `${post.title}\n\n${post.excerpt}\n\n${textFromLexical(post.content)}`
       const generated = await generateAiVideoPlan({
@@ -317,12 +778,19 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'save-script') {
+      assertNoBoundSyncScenes(job)
       const script = String(body?.script || '').trim().slice(0, 50000)
       const headings = Array.isArray(body?.scenes)
         ? body.scenes.map((scene) => String(scene.heading || '').slice(0, 180))
         : []
       if (script.length < 20) return Response.json({ ok: false, reason: 'script_invalid' }, { status: 400 })
-      const scenes = splitVideoScenes(script, videoSpec(job.videoFormat, job.durationSeconds), headings)
+      const nextScenes = splitVideoScenes(script, videoSpec(job.videoFormat, job.durationSeconds), headings)
+      const scenes = nextScenes.map((scene, index) => {
+        const previous = job.scenes?.[index]
+        return previous?.narration === scene.narration
+          ? { ...scene, ...previous, heading: scene.heading, narration: scene.narration }
+          : scene
+      })
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
@@ -330,6 +798,165 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         data: { script, scenes, status: 'script-ready', lastError: '' },
       })
       return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'sync-labs-confirm-quota') {
+      const token = randomUUID()
+      const confirmedAt = new Date().toISOString()
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          syncLabsQuotaConfirmedAt: confirmedAt,
+          syncLabsQuotaConfirmedById: String(user.id),
+          syncLabsQuotaConfirmationToken: token,
+        },
+      })
+      return Response.json({
+        ok: true,
+        quotaConfirmationToken: token,
+        expiresAt: new Date(Date.parse(confirmedAt) + SYNC_LABS_CONFIRMATION_MS).toISOString(),
+      })
+    }
+
+    if (body.action === 'sync-labs-submit') {
+      const index = Number(body?.sceneIndex)
+      if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
+        return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+      }
+      const lockOwner = await acquireSyncLabsSubmissionLock(payload)
+      if (!lockOwner) {
+        return Response.json({
+          ok: false,
+          reason: 'sync_submission_lock_busy',
+          message: 'Another Sync Labs submission is being reserved. Wait and retry the same action.',
+        }, { status: 409 })
+      }
+      try {
+        job = await payload.findByID({ collection: 'ai-video-jobs', id: job.id, depth: 1, overrideAccess: true })
+        if (!validSyncLabsConfirmation(job, user, String(body?.quotaConfirmationToken || ''))) {
+          return Response.json({
+            ok: false,
+            reason: 'sync_quota_confirmation_required',
+            message: 'Obtain a fresh server-issued Sync Labs quota confirmation before submitting.',
+          }, { status: 409 })
+        }
+        const scene = job.scenes[index]
+        const isReconciliation = Boolean(scene?.providerIdempotencyKey && !scene?.providerGenerationId)
+        const isTerminalRetry = ['FAILED', 'REJECTED'].includes(String(scene?.providerStatus || ''))
+          && Boolean(scene?.providerIdempotencyKey)
+          && Boolean(scene?.providerGenerationId)
+        if (scene?.provider === 'sync-labs'
+          && !isReconciliation
+          && !isTerminalRetry) {
+          return Response.json({
+            ok: false,
+            reason: 'sync_duplicate_submission',
+            message: 'This scene already has a Sync Labs generation. Poll the existing task or create a new scene/job.',
+            job: publicJob(job),
+          }, { status: 409 })
+        }
+        const localQuota = syncLabsQuotaFromJobs(await allVideoJobsForSyncQuota(payload))
+        const allowedActive = isReconciliation ? 1 : 0
+        if (localQuota.active > allowedActive) {
+          return Response.json({
+            ok: false,
+            reason: 'sync_concurrency_limit',
+            message: 'A Sync Labs generation is already active. Poll it to completion before submitting another scene.',
+            syncLabsQuota: localQuota,
+          }, { status: 409 })
+        }
+        if (localQuota.localRemaining <= 0) {
+          return Response.json({
+            ok: false,
+            reason: 'sync_local_quota_exhausted',
+            message: 'AheadTerra already tracked three Sync Labs submissions in the last 30 days. Verify provider allowance and reset only after an approved quota period.',
+            syncLabsQuota: localQuota,
+          }, { status: 409 })
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            syncLabsQuotaConfirmedAt: null,
+            syncLabsQuotaConfirmedById: null,
+            syncLabsQuotaConfirmationToken: null,
+          },
+        })
+        job = await submitSyncLabsTest(payload, job, index, env, syncServices, lockOwner)
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          syncLabsQuota: {
+            ...localQuota,
+            localUsed: localQuota.localUsed + 1,
+            localRemaining: Math.max(0, localQuota.localRemaining - 1),
+            providerQuotaConfirmed: true,
+          },
+        }, { status: 202 })
+      } catch (error) {
+        if (error.code === 'sync_lock_unavailable') throw error
+        return Response.json({
+          ok: false,
+          reason: error.code || 'sync_provider_failed',
+          message: error.message,
+          job: publicJob(await payload.findByID({ collection: 'ai-video-jobs', id: job.id, depth: 1, overrideAccess: true })),
+        }, { status: error.code === 'sync_quota_or_payment_blocked' ? 402 : 502 })
+      } finally {
+        await releaseSyncLabsSubmissionLock(payload, lockOwner)
+      }
+    }
+
+    if (body.action === 'sync-labs-poll') {
+      const index = Number(body?.sceneIndex)
+      if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
+        return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+      }
+      try {
+        job = await pollSyncLabsTest(payload, job, index, env, syncServices)
+        return Response.json({ ok: true, job: publicJob(job) })
+      } catch (error) {
+        const scene = job.scenes[index]
+        const canRetryR2 = error.code === 'media_download_failed'
+          || error.code === 'r2_not_configured'
+        if (canRetryR2) {
+          const scenes = updateScene(job, index, {
+            status: 'rendering',
+            providerStatus: 'COMPLETED',
+            providerErrorCode: error.code,
+            error: `${error.code}: ${error.message}`,
+          })
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            data: { scenes, status: 'rendering', lastError: scenes[index].error },
+          })
+        } else if (error.code === 'sync_result_expired'
+          || error.code === 'sync_output_unavailable'
+          || error.code === 'sync_quota_or_payment_blocked') {
+          const scenes = updateScene(job, index, {
+            status: 'failed',
+            providerStatus: 'FAILED',
+            providerErrorCode: error.code,
+            error: `${error.code}: ${error.message}`,
+          })
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            data: { scenes, status: 'lip-sync-failed', lastError: scenes[index].error },
+          })
+        }
+        return Response.json({
+          ok: false,
+          reason: error.code || 'sync_poll_failed',
+          message: error.message,
+          job: publicJob(job),
+        }, { status: error.code === 'sync_quota_or_payment_blocked' ? 402 : 502 })
+      }
     }
 
     if (body.action === 'use-anime-fallback') {
@@ -372,6 +999,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const index = Number(body?.sceneIndex)
       if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
         return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+      }
+      if (job.scenes[index]?.provider === 'sync-labs' && job.scenes[index]?.providerIdempotencyKey) {
+        return Response.json({
+          ok: false,
+          reason: 'sync_job_immutable',
+          message: 'This Sync Labs scene is immutable. Create a new job to use another provider or change its source media.',
+          job: publicJob(job),
+        }, { status: 409 })
       }
       await payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data: { status: 'rendering', lastError: '' } })
       try {

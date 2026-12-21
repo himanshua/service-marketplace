@@ -125,6 +125,30 @@ async function run(command, args, options = {}) {
   })
 }
 
+export async function probeMediaDuration(mediaPath) {
+  const binary = getFfmpegPath()
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, ['-hide_banner', '-i', mediaPath, '-f', 'null', '-'], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr.on('data', (chunk) => {
+      stderr = `${stderr}${chunk.toString()}`.slice(-32000)
+    })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      const match = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/)
+      if (match) {
+        resolve(Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]))
+        return
+      }
+      reject(Object.assign(new Error(`Could not determine media duration${code === 0 ? '' : ` (FFmpeg ${code})`}.`), {
+        code: 'media_duration_unavailable',
+      }))
+    })
+  })
+}
+
 export function getFfmpegPath() {
   const candidates = [
     process.env.FFMPEG_PATH,
@@ -311,6 +335,156 @@ export async function renderLipSyncScene({ avatarPath, audioPath, outputPath, en
     }
   }
   throw lastError || Object.assign(new Error('SadTalker failed.'), { code: 'sadtalker_failed' })
+}
+
+const SYNC_LABS_BASE_URL = 'https://api.sync.so'
+const SYNC_LABS_MAX_DURATION_SECONDS = 15
+const SYNC_LABS_TERMINAL_STATUSES = new Set(['COMPLETED', 'NO_OP', 'FAILED', 'REJECTED'])
+const SYNC_LABS_KNOWN_STATUSES = new Set(['PENDING', 'PROCESSING', ...SYNC_LABS_TERMINAL_STATUSES])
+
+export function validateSyncLabsDuration(durationSeconds) {
+  const duration = Number(durationSeconds)
+  if (!Number.isFinite(duration) || duration <= 0) {
+    throw Object.assign(new Error('Sync Labs test audio has no measurable duration.'), {
+      code: 'sync_duration_unavailable',
+    })
+  }
+  if (duration > SYNC_LABS_MAX_DURATION_SECONDS) {
+    throw Object.assign(new Error('Sync Labs Test is limited to 15 seconds. Shorten the scene before submitting.'), {
+      code: 'sync_duration_exceeded',
+    })
+  }
+  return duration
+}
+
+function syncLabsError(response, body) {
+  const errorCode = String(body?.errorCode || body?.code || '').trim()
+  const status = Number(response?.status || body?.statusCode || 0)
+  const message = String(body?.message || body?.error || 'Sync Labs request failed.').trim()
+  const paymentOrQuota = status === 402 || /quota|payment|credit|plan_limit|allowance|subscription|billing/i.test(`${errorCode} ${message}`)
+  const uncertain = status >= 500
+    || errorCode === 'IDEMPOTENCY_OUTCOME_UNKNOWN'
+    || errorCode === 'IDEMPOTENCY_IN_PROGRESS'
+  return Object.assign(new Error(`${errorCode ? `${errorCode}: ` : ''}${message}`), {
+    code: paymentOrQuota
+      ? 'sync_quota_or_payment_blocked'
+      : uncertain
+        ? 'sync_submission_uncertain'
+        : 'sync_provider_failed',
+    providerErrorCode: errorCode,
+    providerStatus: status,
+    generationId: body?.generationId ? String(body.generationId) : '',
+    retryAfterSeconds: Number(response?.headers?.get?.('Retry-After') || body?.retryAfterSeconds || 0) || 0,
+  })
+}
+
+async function readSyncLabsResponse(response) {
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw syncLabsError(response, body)
+  return {
+    ...body,
+    _httpStatus: response.status,
+    _idempotencyReplayed: response.headers?.get?.('Idempotency-Replayed') === 'true',
+  }
+}
+
+function requireSyncLabsGeneration(body) {
+  if (!body?.id) {
+    throw Object.assign(new Error('Sync Labs did not return a generation ID.'), {
+      code: 'sync_invalid_response',
+    })
+  }
+  const status = String(body.status || '').toUpperCase()
+  if (!SYNC_LABS_KNOWN_STATUSES.has(status)) {
+    throw Object.assign(new Error(`Sync Labs returned an unsupported status: ${status || 'missing'}.`), {
+      code: 'sync_invalid_response',
+    })
+  }
+  return {
+    id: String(body.id),
+    status,
+    httpStatus: Number(body._httpStatus || 0) || null,
+    idempotencyReplayed: body._idempotencyReplayed === true,
+    outputUrl: typeof body.outputUrl === 'string' ? body.outputUrl : '',
+    outputDuration: Number(body.outputDuration) || 0,
+    finishedAt: body.finishedAt ? String(body.finishedAt) : '',
+    error: String(body.error || body.message || '').trim(),
+    errorCode: String(body.errorCode || '').trim(),
+  }
+}
+
+export async function submitSyncLabsGeneration({
+  imageUrl,
+  audioUrl,
+  idempotencyKey,
+  env = process.env,
+  fetchImpl = fetch,
+}) {
+  const apiKey = String(env.SYNC_API_KEY || '').trim()
+  if (!apiKey) throw Object.assign(new Error('Sync Labs is not configured on the CMS server.'), { code: 'sync_not_configured' })
+  if (!/^https?:\/\//i.test(imageUrl || '') || !/^https?:\/\//i.test(audioUrl || '')) {
+    throw Object.assign(new Error('Sync Labs requires accessible image and audio URLs.'), { code: 'sync_input_url_invalid' })
+  }
+  if (!/^[A-Za-z0-9._~-]{1,128}$/.test(String(idempotencyKey || ''))) {
+    throw Object.assign(new Error('Sync Labs idempotency key is invalid.'), { code: 'sync_idempotency_invalid' })
+  }
+  const response = await fetchImpl(`${SYNC_LABS_BASE_URL}/v2/generate`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify({
+      model: 'sync-3',
+      input: [
+        { type: 'image', url: imageUrl },
+        { type: 'audio', url: audioUrl },
+      ],
+    }),
+  })
+  return requireSyncLabsGeneration(await readSyncLabsResponse(response))
+}
+
+export async function pollSyncLabsGeneration({
+  generationId,
+  env = process.env,
+  fetchImpl = fetch,
+}) {
+  const apiKey = String(env.SYNC_API_KEY || '').trim()
+  if (!apiKey) throw Object.assign(new Error('Sync Labs is not configured on the CMS server.'), { code: 'sync_not_configured' })
+  if (!generationId) throw Object.assign(new Error('Sync Labs generation ID is required.'), { code: 'sync_generation_required' })
+  const response = await fetchImpl(`${SYNC_LABS_BASE_URL}/v2/generate/${encodeURIComponent(generationId)}`, {
+    method: 'GET',
+    headers: { 'x-api-key': apiKey },
+    cache: 'no-store',
+  })
+  return requireSyncLabsGeneration(await readSyncLabsResponse(response))
+}
+
+export function syncLabsOutputExpiry(outputUrl) {
+  try {
+    const url = new URL(outputUrl)
+    const explicitExpiry = Number(url.searchParams.get('Expires') || 0)
+    if (explicitExpiry > 0) return new Date(explicitExpiry * 1000).toISOString()
+    const signedAt = String(url.searchParams.get('X-Amz-Date') || '')
+    const expiresIn = Number(url.searchParams.get('X-Amz-Expires') || 0)
+    const match = signedAt.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/)
+    if (match && expiresIn > 0) {
+      const start = Date.parse(`${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}Z`)
+      if (Number.isFinite(start)) return new Date(start + expiresIn * 1000).toISOString()
+    }
+  } catch {}
+  return ''
+}
+
+export function assertSyncLabsOutputAvailable(outputUrl, expiresAt, now = Date.now()) {
+  if (!/^https?:\/\//i.test(String(outputUrl || ''))) {
+    throw Object.assign(new Error('Sync Labs completed without an output URL.'), { code: 'sync_output_unavailable' })
+  }
+  if (expiresAt && Date.parse(expiresAt) <= now) {
+    throw Object.assign(new Error('The temporary Sync Labs result URL has expired.'), { code: 'sync_result_expired' })
+  }
 }
 
 export async function combineScenes(scenePaths, outputPath, spec) {
