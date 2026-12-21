@@ -142,7 +142,22 @@ export default function BlogVideoManager({ post, onClose }) {
             <label>Avatar<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">Use post author avatar or featured image</option>{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
             <button type="button" disabled={Boolean(working)} onClick={createJob}>Create job</button>
             <h2>History</h2>
-            <div className="blog-video-history">{jobs.map((job) => <button type="button" className={active?.id === job.id ? 'active' : ''} key={job.id} onClick={() => updateActive(job)}><strong>{job.videoFormat} · {job.videoMode}</strong><span>{job.status} · {new Date(job.updatedAt || job.createdAt).toLocaleDateString('en-IN')}</span></button>)}</div>
+            <div className="blog-video-history">
+              {jobs.map((job) => (
+                <article className={active?.id === job.id ? 'active' : ''} key={job.id}>
+                  <button type="button" onClick={() => updateActive(job)}>
+                    <strong>{job.videoFormat} · {job.videoMode}</strong>
+                    <span>{job.status} · {new Date(job.updatedAt || job.createdAt).toLocaleDateString('en-IN')}</span>
+                  </button>
+                  {job.outputUrl ? (
+                    <div className="blog-video-history-links">
+                      <a href={job.outputUrl} target="_blank" rel="noopener noreferrer" aria-label={`Preview ${job.title || `${job.videoFormat} video`}`}>Preview</a>
+                      <a href={job.outputUrl} download={job.id ? `aheadterra-${job.videoFormat}-video-${job.id}.mp4` : undefined} aria-label={`Download ${job.title || `${job.videoFormat} video`}`}>Download</a>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </div>
           </aside>
           <main>
             {!active ? <p>Select or create a video job.</p> : (
@@ -175,7 +190,7 @@ export default function BlogVideoManager({ post, onClose }) {
         button{border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;cursor:pointer}
         .blog-video-grid{display:grid;grid-template-columns:300px minmax(0,1fr)}aside{display:grid;align-content:start;gap:10px;border-right:1px solid #dbe3ee;background:#f8fafc;padding:18px}main{min-width:0;padding:18px}
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
-        .blog-video-history{display:grid;gap:6px}.blog-video-history button{display:grid;text-align:left}.blog-video-history button.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}
+        .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
         .blog-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
         @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}}

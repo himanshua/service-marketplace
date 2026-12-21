@@ -66,3 +66,11 @@ test('Blog dashboard delegates editing to Payload and protects destructive actio
   assert.match(route, /postAdminFacetFilters/)
   assert.match(dashboard, /load\(1, INITIAL_FILTERS\)/)
 })
+
+test('AI video history exposes finalized preview and download links without new rendering actions', () => {
+  const studio = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(studio, /href=\{job\.outputUrl\} target="_blank"/)
+  assert.match(studio, />Preview<\/a>/)
+  assert.match(studio, /href=\{job\.outputUrl\} download=/)
+  assert.match(studio, />Download<\/a>/)
+})
