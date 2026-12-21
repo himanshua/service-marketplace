@@ -88,6 +88,21 @@ export default function BlogVideoManager({ post, onClose }) {
   }
 
   useEffect(() => {
+    if (active?.syncLabsTest
+      && ['PENDING', 'PROCESSING'].includes(String(active.syncLabsTest.providerStatus || '').toUpperCase())
+      && !working) {
+      const timer = window.setTimeout(() => {
+        perform('Poll 15-second Sync Labs Test', {
+          action: 'sync-labs-test-poll',
+          postId: post.id,
+          jobId: active.id,
+          videoFormat: active.videoFormat,
+          videoMode: active.videoMode,
+          durationSeconds: active.durationSeconds,
+        })
+      }, 5000)
+      return () => window.clearTimeout(timer)
+    }
     const sceneIndex = (active?.scenes || []).findIndex((scene) => (
       scene.provider === 'sync-labs'
       && (
@@ -254,6 +269,31 @@ export default function BlogVideoManager({ post, onClose }) {
     setSyncQuotaConfirmed(false)
   }
 
+  const runIsolatedSyncLabsTest = async (sceneIndex) => {
+    if (!active) return
+    const confirmation = await perform('Confirm Sync Labs free quota', {
+      action: 'sync-labs-confirm-quota',
+      postId: post.id,
+      jobId: active.id,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+    })
+    if (!confirmation?.quotaConfirmationToken) return
+    const submitted = await perform('Submit 15-second Sync Labs Test', {
+      action: 'sync-labs-test-submit',
+      postId: post.id,
+      jobId: active.id,
+      sceneIndex,
+      quotaConfirmationToken: confirmation.quotaConfirmationToken,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+    })
+    if (submitted?.syncLabsQuota) setSyncLabsQuota(submitted.syncLabsQuota)
+    setSyncQuotaConfirmed(false)
+  }
+
   return (
     <div className="blog-video-overlay" role="dialog" aria-modal="true" aria-labelledby="blog-video-title">
       <section className="blog-video-shell">
@@ -326,6 +366,20 @@ export default function BlogVideoManager({ post, onClose }) {
                     <input type="checkbox" checked={syncQuotaConfirmed} onChange={(event) => setSyncQuotaConfirmed(event.target.checked)} />
                     I verified this Sync Labs account still has an available free generation and no other account use should exceed the remaining allowance.
                   </label>
+                  {active.syncLabsTest ? (
+                    <article className="blog-video-sync-artifact">
+                      <strong>{active.syncLabsTest.label || '15-second Sync Labs Test'}</strong>
+                      <span>{active.syncLabsTest.providerStatus || 'pending'} · {Number(active.syncLabsTest.trimmedDuration || 0).toFixed(1)}s</span>
+                      {active.syncLabsTest.providerStatus === 'SUBMISSION_UNKNOWN' ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={async () => {
+                        const confirmation = await perform('Confirm Sync test recovery', { action: 'sync-labs-confirm-quota', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                        if (confirmation?.quotaConfirmationToken) await perform('Recover 15-second Sync Labs Test', { action: 'sync-labs-test-reconcile', postId: post.id, jobId: active.id, quotaConfirmationToken: confirmation.quotaConfirmationToken, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                      }}>Recover existing test</button> : null}
+                      {active.syncLabsTest.providerGenerationId && ['PENDING', 'PROCESSING'].includes(active.syncLabsTest.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Poll 15-second Sync Labs Test', { action: 'sync-labs-test-poll', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll test</button> : null}
+                      {active.syncLabsTest.providerStatus === 'COMPLETED' && !active.syncLabsTest.outputUrl ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Retry Sync test R2 copy', { action: 'sync-labs-test-poll', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Retry R2 copy</button> : null}
+                      {active.syncLabsTest.outputUrl ? <video controls preload="metadata" src={active.syncLabsTest.outputUrl}>15-second Sync Labs Test preview</video> : null}
+                      {active.syncLabsTest.error ? <p className="blog-video-error">{active.syncLabsTest.error}</p> : null}
+                    </article>
+                  ) : null}
                 </section>
                 <div className="blog-video-scenes">
                   {(active.scenes || []).map((scene, index) => <article key={`${scene.order}-${index}`}>
@@ -335,7 +389,7 @@ export default function BlogVideoManager({ post, onClose }) {
                     <p>{scene.narration}</p>
                     <div className="blog-video-scene-actions">
                       <button type="button" disabled={Boolean(working)} onClick={() => perform(`Regenerate scene ${index + 1}`, { action: 'render-scene', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Regenerate</button>
-                      <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Number(scene.estimatedDuration || 0) > 15 || scene.provider === 'sync-labs'} onClick={() => runSyncLabsTest(index)}>Sync Labs Test</button>
+                      <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Boolean(active.syncLabsTest) || scene.provider === 'sync-labs'} onClick={() => runIsolatedSyncLabsTest(index)}>15-second Sync Labs Test</button>
                       {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
                       {scene.provider === 'sync-labs' && scene.submissionNeedsReconciliation ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Reconcile submission</button> : null}
                       {scene.provider === 'sync-labs' && ['FAILED', 'REJECTED'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Retry same Sync request</button> : null}

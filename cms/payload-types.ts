@@ -993,6 +993,11 @@ export interface AiVideoJob {
         providerImageUrl?: string | null;
         providerAudioUrl?: string | null;
         providerInputDuration?: number | null;
+        providerAttemptCount?: number | null;
+        providerBillableAttemptCount?: number | null;
+        providerLastHttpStatus?: number | null;
+        providerIdempotencyReplayed?: boolean | null;
+        providerLastAttemptId?: string | null;
         audioKey?: string | null;
         subtitleKey?: string | null;
         videoKey?: string | null;
@@ -1012,6 +1017,34 @@ export interface AiVideoJob {
     | 'uploading'
     | 'published';
   provider?: string | null;
+  syncLabsQuotaConfirmedAt?: string | null;
+  syncLabsQuotaConfirmedById?: string | null;
+  syncLabsQuotaConfirmationToken?: string | null;
+  /**
+   * Isolated 14.5-second Sync Labs test artifact; never used by production finalization.
+   */
+  syncLabsTest?: {
+    label?: string | null;
+    sourceSceneIndex?: number | null;
+    sourceDuration?: number | null;
+    trimmedDuration?: number | null;
+    provider?: string | null;
+    providerGenerationId?: string | null;
+    providerIdempotencyKey?: string | null;
+    providerBillableAttemptCount?: number | null;
+    providerLastHttpStatus?: number | null;
+    providerStatus?: string | null;
+    providerErrorCode?: string | null;
+    providerSubmittedAt?: string | null;
+    providerCompletedAt?: string | null;
+    providerResultExpiresAt?: string | null;
+    providerImageUrl?: string | null;
+    providerAudioUrl?: string | null;
+    audioKey?: string | null;
+    outputKey?: string | null;
+    outputUrl?: string | null;
+    error?: string | null;
+  };
   lastError?: string | null;
   retryCount?: number | null;
   outputKey?: string | null;
@@ -1736,6 +1769,11 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
         providerImageUrl?: T;
         providerAudioUrl?: T;
         providerInputDuration?: T;
+        providerAttemptCount?: T;
+        providerBillableAttemptCount?: T;
+        providerLastHttpStatus?: T;
+        providerIdempotencyReplayed?: T;
+        providerLastAttemptId?: T;
         audioKey?: T;
         subtitleKey?: T;
         videoKey?: T;
@@ -1745,6 +1783,33 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
       };
   status?: T;
   provider?: T;
+  syncLabsQuotaConfirmedAt?: T;
+  syncLabsQuotaConfirmedById?: T;
+  syncLabsQuotaConfirmationToken?: T;
+  syncLabsTest?:
+    | T
+    | {
+        label?: T;
+        sourceSceneIndex?: T;
+        sourceDuration?: T;
+        trimmedDuration?: T;
+        provider?: T;
+        providerGenerationId?: T;
+        providerIdempotencyKey?: T;
+        providerBillableAttemptCount?: T;
+        providerLastHttpStatus?: T;
+        providerStatus?: T;
+        providerErrorCode?: T;
+        providerSubmittedAt?: T;
+        providerCompletedAt?: T;
+        providerResultExpiresAt?: T;
+        providerImageUrl?: T;
+        providerAudioUrl?: T;
+        audioKey?: T;
+        outputKey?: T;
+        outputUrl?: T;
+        error?: T;
+      };
   lastError?: T;
   retryCount?: T;
   outputKey?: T;

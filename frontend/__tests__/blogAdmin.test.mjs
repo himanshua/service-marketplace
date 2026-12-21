@@ -100,10 +100,12 @@ test('AI Video Studio requires explicit Anime fallback after lip-sync failure', 
 test('AI Video Studio exposes an explicit quota-gated Sync Labs Test without changing defaults', () => {
   const studio = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
   assert.match(studio, /action: 'sync-labs-submit'/)
+  assert.match(studio, /action: 'sync-labs-test-submit'/)
   assert.match(studio, /action: 'sync-labs-poll'/)
   assert.match(studio, /action: 'sync-labs-confirm-quota'/)
   assert.match(studio, /quotaConfirmationToken: confirmation\.quotaConfirmationToken/)
-  assert.match(studio, />Sync Labs Test<\/button>/)
+  assert.match(studio, />15-second Sync Labs Test<\/button>/)
+  assert.match(studio, /15-second Sync Labs Test preview/)
   assert.match(studio, /still has an available free generation/)
   assert.match(studio, /scene\.provider === 'sync-labs'/)
   assert.match(studio, /scene\.videoUrl && scene\.provider === 'sync-labs'/)

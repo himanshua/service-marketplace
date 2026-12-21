@@ -400,6 +400,10 @@ function syncPreparationServices(overrides = {}) {
       cues: [{ part: 'नमस्ते', start: 0, end: 1000 }],
     }),
     probeMediaDuration: async () => 12,
+    trimAudio: async (_inputPath, outputPath, maxDuration) => ({
+      path: outputPath,
+      duration: Math.min(14.5, Number(maxDuration)),
+    }),
     uploadVideoArtifact: async (filePath, contentType) => ({
       key: `aheadterra/video/public/test/${path.basename(filePath)}`,
       url: `https://media.aheadterra.com/aheadterra/video/public/test/${path.basename(filePath)}`,
@@ -611,7 +615,7 @@ test('Sync Labs uncertain submissions reconcile with the stored key without re-p
         }),
       },
     )
-    assert.equal(response.status, 202)
+    assert.equal(response.status, 202, JSON.stringify(await response.clone().json()))
     assert.equal(prepared, false)
     assert.equal(submittedArgs.idempotencyKey, 'aheadterra-existing-key')
     assert.equal(submittedArgs.audioUrl, job.scenes[0].providerAudioUrl)
@@ -772,7 +776,7 @@ test('Sync Labs idempotent 200 replay counts the original accepted generation on
         }),
       },
     )
-    assert.equal(response.status, 202)
+    assert.equal(response.status, 202, JSON.stringify(await response.clone().json()))
     const scene = (await response.json()).job.scenes[0]
     assert.equal(scene.providerBillableAttemptCount, 1)
     assert.equal(scene.providerLastHttpStatus, 200)
@@ -800,6 +804,124 @@ test('Sync Labs submission lock fails closed when another request owns the lease
     )
     assert.equal(response.status, 409)
     assert.equal((await response.json()).reason, 'sync_submission_lock_busy')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('isolated Sync Labs test trims 45/60-second scenes to 14.5 seconds without mutating production scenes', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    for (const sourceDuration of [45, 60]) {
+      const job = syncTestJob({
+        scenes: [{
+          ...syncTestJob().scenes[0],
+          estimatedDuration: sourceDuration,
+          audioKey: `production-audio-${sourceDuration}.mp3`,
+          subtitleKey: `production-subtitles-${sourceDuration}.srt`,
+          videoKey: `production-video-${sourceDuration}.mp4`,
+          status: 'rendered',
+        }],
+      })
+      const originalScene = structuredClone(job.scenes[0])
+      const token = confirmSyncQuota(job)
+      let trimmedPath = ''
+      let providerAudioUrl = ''
+      const payload = syncTestPayload(job)
+      const response = await handleAiVideoRequest(
+        syncTestRequest('sync-labs-test-submit', 0, { quotaConfirmationToken: token, durationSeconds: sourceDuration }),
+        {
+          getPayload: async () => payload,
+          env: { SYNC_API_KEY: 'test-key' },
+          services: syncPreparationServices({
+            probeMediaDuration: (() => {
+              let calls = 0
+              return async (filePath) => filePath.includes('sync-test-14.5s')
+                ? 14.5
+                : sourceDuration
+            })(),
+            trimAudio: async (_inputPath, outputPath, maxDuration) => {
+              trimmedPath = outputPath
+              return { path: outputPath, duration: maxDuration }
+            },
+            submitSyncLabsGeneration: async ({ audioUrl }) => {
+              providerAudioUrl = audioUrl
+              return { id: 'generation-isolated', status: 'PENDING', httpStatus: 201 }
+            },
+          }),
+        },
+      )
+      assert.equal(response.status, 202)
+      const body = await response.json()
+      assert.deepEqual(body.job.scenes[0], {
+        ...originalScene,
+        submissionNeedsReconciliation: false,
+        videoUrl: `https://media.aheadterra.com/${originalScene.videoKey}`,
+      })
+      assert.equal(body.job.syncLabsTest.label, '15-second Sync Labs Test')
+      assert.equal(body.job.syncLabsTest.sourceDuration, sourceDuration)
+      assert.equal(body.job.syncLabsTest.trimmedDuration, 14.5)
+      assert.equal(body.job.syncLabsTest.providerBillableAttemptCount, 1)
+      assert.match(trimmedPath, /sync-test-14\.5s\.mp3$/)
+      assert.match(providerAudioUrl, /sync-test-14\.5s\.mp3$/)
+    }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('isolated Sync test fails before provider call for uncertain or over-limit trim duration and rejects duplicates', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    for (const invalidTrimDuration of [NaN, 14.6]) {
+      const job = syncTestJob({ scenes: [{ ...syncTestJob().scenes[0], estimatedDuration: 60 }] })
+      const token = confirmSyncQuota(job)
+      let providerCalls = 0
+      const response = await handleAiVideoRequest(
+        syncTestRequest('sync-labs-test-submit', 0, { quotaConfirmationToken: token }),
+        {
+          getPayload: async () => syncTestPayload(job),
+          env: { SYNC_API_KEY: 'test-key' },
+          services: syncPreparationServices({
+            probeMediaDuration: async (filePath) => filePath.includes('sync-test-14.5s') ? invalidTrimDuration : 60,
+            trimAudio: async (_inputPath, outputPath) => ({ path: outputPath, duration: 14.5 }),
+            submitSyncLabsGeneration: async () => { providerCalls += 1 },
+          }),
+        },
+      )
+      assert.equal(response.status, 502)
+      assert.equal(providerCalls, 0)
+      assert.equal((await response.clone().json()).reason, 'sync_trimmed_duration_unverified', JSON.stringify(await response.json()))
+    }
+
+    const job = syncTestJob({ scenes: [{ ...syncTestJob().scenes[0], estimatedDuration: 60 }] })
+    const token = confirmSyncQuota(job)
+    const payload = syncTestPayload(job)
+    const first = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-test-submit', 0, { quotaConfirmationToken: token }),
+      {
+        getPayload: async () => payload,
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices({
+          probeMediaDuration: async (filePath) => filePath.includes('sync-test-14.5s') ? 14.5 : 60,
+          submitSyncLabsGeneration: async () => ({ id: 'one-test-only', status: 'FAILED', httpStatus: 201 }),
+        }),
+      },
+    )
+    assert.equal(first.status, 202)
+    const duplicateToken = confirmSyncQuota(job, 'duplicate-test-token')
+    const duplicate = await handleAiVideoRequest(
+      syncTestRequest('sync-labs-test-submit', 0, { quotaConfirmationToken: duplicateToken }),
+      {
+        getPayload: async () => payload,
+        env: { SYNC_API_KEY: 'test-key' },
+        services: syncPreparationServices(),
+      },
+    )
+    assert.equal(duplicate.status, 409)
+    assert.equal((await duplicate.json()).reason, 'sync_test_duplicate_submission')
   } finally {
     global.fetch = originalFetch
   }

@@ -149,6 +149,25 @@ export async function probeMediaDuration(mediaPath) {
   })
 }
 
+export async function trimAudio(inputPath, outputPath, maxDurationSeconds) {
+  const duration = Number(maxDurationSeconds)
+  if (!Number.isFinite(duration) || duration <= 0) {
+    throw Object.assign(new Error('Audio trim duration must be positive.'), { code: 'invalid_audio_trim_duration' })
+  }
+  await run(getFfmpegPath(), [
+    '-y', '-i', inputPath, '-t', String(duration),
+    '-vn', '-c:a', 'libmp3lame', '-b:a', '160k', outputPath,
+  ])
+  await probeMedia(outputPath)
+  const trimmedDuration = await probeMediaDuration(outputPath)
+  if (!Number.isFinite(trimmedDuration) || trimmedDuration <= 0 || trimmedDuration > duration) {
+    throw Object.assign(new Error('Trimmed audio duration could not be verified safely.'), {
+      code: 'trimmed_audio_duration_unverified',
+    })
+  }
+  return { path: outputPath, duration: trimmedDuration }
+}
+
 export function getFfmpegPath() {
   const candidates = [
     process.env.FFMPEG_PATH,
