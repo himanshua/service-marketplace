@@ -991,7 +991,16 @@ export interface AiVideoJob {
         id?: string | null;
       }[]
     | null;
-  status: 'draft' | 'script-ready' | 'rendering' | 'preview-ready' | 'failed' | 'approved' | 'uploading' | 'published';
+  status:
+    | 'draft'
+    | 'script-ready'
+    | 'rendering'
+    | 'preview-ready'
+    | 'failed'
+    | 'lip-sync-failed'
+    | 'approved'
+    | 'uploading'
+    | 'published';
   provider?: string | null;
   lastError?: string | null;
   retryCount?: number | null;

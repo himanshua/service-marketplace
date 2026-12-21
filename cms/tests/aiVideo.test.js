@@ -64,7 +64,11 @@ test('video job source is registered and supports fallback, approval and upload 
   assert.match(collection, /youtubeVideoId/)
   assert.match(service, /discoverSadTalkerEndpoint/)
   assert.match(service, /view_api/)
-  assert.match(http, /anime-fallback/)
+  assert.doesNotMatch(http, /provider = `anime-fallback:/)
+  assert.match(http, /reason: job\.videoMode === 'full-face-lipsync' \? 'lip_sync_failed'/)
+  assert.match(http, /action === 'use-anime-fallback'/)
+  assert.match(http, /status: job\.videoMode === 'full-face-lipsync' \? 'lip-sync-failed' : 'failed'/)
+  assert.match(http, /videoMode: 'intro-outro-anime'/)
   assert.match(http, /approval_required/)
   assert.match(service, /GetObjectCommand/)
   assert.match(http, /downloadR2Object\(job\.scenes\[index\]\.videoKey, local, env\)/)
@@ -142,6 +146,54 @@ test('personal avatar settings save, reopen and remove without changing video jo
 
     const removed = await request('save-personal-avatar')
     assert.equal((await removed.json()).settings.personalAvatar, null)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('anime fallback requires an explicitly failed lip-sync job', async () => {
+  const originalFetch = global.fetch
+  const job = {
+    id: '507f1f77bcf86cd799439013',
+    post: '507f1f77bcf86cd799439014',
+    title: 'Personal avatar test',
+    videoFormat: 'short',
+    videoMode: 'full-face-lipsync',
+    durationSeconds: 60,
+    avatar: { id: '507f1f77bcf86cd799439011', siteKey: 'vlog', altText: 'My Personal Avatar' },
+    scenes: [{ order: 0, heading: 'Test', narration: 'नमस्ते', status: 'failed', error: 'sadtalker_timeout: timed out', videoKey: 'old.mp4' }],
+    status: 'lip-sync-failed',
+    provider: 'sadtalker',
+    lastError: 'sadtalker_timeout: timed out',
+  }
+  const payload = {
+    findByID: async () => job,
+    update: async ({ data }) => Object.assign(job, data),
+  }
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const response = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      body: JSON.stringify({
+        action: 'use-anime-fallback',
+        jobId: job.id,
+        postId: job.post,
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(body.job.videoMode, 'intro-outro-anime')
+    assert.equal(body.job.status, 'script-ready')
+    assert.equal(body.job.scenes[0].status, 'pending')
+    assert.equal(body.job.scenes[0].videoKey, '')
+    assert.equal(body.job.avatarKind, 'personal-avatar')
+    assert.equal(body.job.lastError, '')
   } finally {
     global.fetch = originalFetch
   }

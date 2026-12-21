@@ -87,3 +87,11 @@ test('AI Video Studio persists a distinct personal avatar through Vlog settings'
   assert.match(studio, /Change/)
   assert.match(studio, /Remove/)
 })
+
+test('AI Video Studio requires explicit Anime fallback after lip-sync failure', () => {
+  const studio = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(studio, /active\.status === 'lip-sync-failed' && active\.videoMode === 'full-face-lipsync'/)
+  assert.match(studio, /action: 'use-anime-fallback'/)
+  assert.match(studio, />Use Anime Fallback</)
+  assert.match(studio, /Lip-sync failed\. /)
+})

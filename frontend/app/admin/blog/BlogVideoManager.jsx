@@ -36,7 +36,11 @@ export default function BlogVideoManager({ post, onClose }) {
       cache: 'no-store',
     })
     const payload = await response.json().catch(() => ({}))
-    if (!response.ok || !payload?.ok) throw new Error(payload?.message || payload?.reason || 'Video operation failed.')
+    if (!response.ok || !payload?.ok) {
+      const operationError = new Error(payload?.message || payload?.reason || 'Video operation failed.')
+      if (payload?.job) operationError.job = payload.job
+      throw operationError
+    }
     return payload
   }
 
@@ -72,6 +76,7 @@ export default function BlogVideoManager({ post, onClose }) {
       setStatus(`${label} completed.`)
       return payload
     } catch (operationError) {
+      if (operationError.job) updateActive(operationError.job)
       setError(operationError.message)
       return null
     } finally {
@@ -219,6 +224,7 @@ export default function BlogVideoManager({ post, onClose }) {
                   <button type="button" onClick={() => updateActive(job)}>
                     <strong>{job.videoFormat} · {job.videoMode}</strong>
                     <span>{job.status} · {new Date(job.updatedAt || job.createdAt).toLocaleDateString('en-IN')}</span>
+                    <span>{job.avatarKind === 'personal-avatar' ? 'My Personal Avatar' : (job.avatarLabel || 'Post/default avatar')} · {job.provider || 'provider pending'}</span>
                   </button>
                   {job.outputUrl ? (
                     <div className="blog-video-history-links">
@@ -236,6 +242,7 @@ export default function BlogVideoManager({ post, onClose }) {
                 <div className="blog-video-actions">
                   <button type="button" disabled={Boolean(working)} onClick={() => perform('Generate Hindi script', { action: 'script', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Generate Hindi script</button>
                   <button type="button" disabled={Boolean(working) || !script.trim()} onClick={saveAndRender}>Generate video scenes</button>
+                  {active.status === 'lip-sync-failed' && active.videoMode === 'full-face-lipsync' ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Use Anime Fallback', { action: 'use-anime-fallback', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Use Anime Fallback</button> : null}
                   <button type="button" disabled={Boolean(working) || active.status !== 'preview-ready'} onClick={() => perform('Approve video', { action: 'approve', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
                   <button type="button" disabled={Boolean(working) || !active.approved} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload approved video</button>
                 </div>
@@ -245,7 +252,7 @@ export default function BlogVideoManager({ post, onClose }) {
                 </div>
                 {active.outputUrl ? <video controls preload="metadata" src={active.outputUrl}>Video preview</video> : null}
                 {active.youtubeUrl ? <p className="blog-video-success">YouTube: <a href={active.youtubeUrl} target="_blank" rel="noopener noreferrer">{active.youtubeUrl}</a></p> : null}
-                {active.lastError ? <p className="blog-video-error">{active.lastError}</p> : null}
+                {active.lastError ? <p className="blog-video-error" role="alert">{active.videoMode === 'full-face-lipsync' ? 'Lip-sync failed. ' : ''}{active.lastError}</p> : null}
               </>
             )}
             {working ? <p role="status">{working}…</p> : null}

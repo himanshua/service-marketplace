@@ -30,6 +30,7 @@ function textFromLexical(value) {
 }
 
 function publicJob(job) {
+  const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   return {
     id: String(job.id),
     postId: String(job.post?.id || job.post || ''),
@@ -37,6 +38,9 @@ function publicJob(job) {
     videoFormat: job.videoFormat,
     videoMode: job.videoMode,
     durationSeconds: job.durationSeconds,
+    avatarId: String(avatar?.id || job.avatar || ''),
+    avatarKind: avatar?.siteKey === 'vlog' ? 'personal-avatar' : 'media-avatar',
+    avatarLabel: avatar?.siteKey === 'vlog' ? 'My Personal Avatar' : String(avatar?.altText || avatar?.filename || ''),
     script: job.script || '',
     scenes: (job.scenes || []).map((scene) => ({ ...scene, id: undefined })),
     status: job.status,
@@ -193,27 +197,22 @@ async function processScene(payload, job, sceneIndex, environment = process.env)
     let render
     let provider = 'anime-renderer'
     if (job.videoMode === 'full-face-lipsync') {
-      try {
-        render = await renderLipSyncScene({ avatarPath, audioPath, outputPath: rawVideoPath, env: environment })
-        provider = 'sadtalker'
-        const subtitleEscaped = subtitlePath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\\\'")
-        const scale = spec.videoFormat === 'short'
-          ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height},subtitles='${subtitleEscaped}'`
-          : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,subtitles='${subtitleEscaped}'`
-        const { spawn } = await import('node:child_process')
-        const ffmpegPath = getFfmpegPath()
-        await new Promise((resolve, reject) => {
-          const child = spawn(ffmpegPath, ['-y', '-i', rawVideoPath, '-vf', scale, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', outputPath], { stdio: ['ignore', 'ignore', 'pipe'] })
-          let stderr = ''
-          child.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-8000) })
-          child.on('error', reject)
-          child.on('close', (code) => code === 0 ? resolve() : reject(Object.assign(new Error('Lip-sync normalization failed.'), { code: 'render_failed', stderr })))
-        })
-        render = { path: outputPath }
-      } catch (error) {
-        render = await renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
-        provider = `anime-fallback:${error?.code || 'sadtalker_failed'}`
-      }
+      render = await renderLipSyncScene({ avatarPath, audioPath, outputPath: rawVideoPath, env: environment })
+      provider = 'sadtalker'
+      const subtitleEscaped = subtitlePath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\\\'")
+      const scale = spec.videoFormat === 'short'
+        ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height},subtitles='${subtitleEscaped}'`
+        : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,subtitles='${subtitleEscaped}'`
+      const { spawn } = await import('node:child_process')
+      const ffmpegPath = getFfmpegPath()
+      await new Promise((resolve, reject) => {
+        const child = spawn(ffmpegPath, ['-y', '-i', rawVideoPath, '-vf', scale, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', outputPath], { stdio: ['ignore', 'ignore', 'pipe'] })
+        let stderr = ''
+        child.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-8000) })
+        child.on('error', reject)
+        child.on('close', (code) => code === 0 ? resolve() : reject(Object.assign(new Error('Lip-sync normalization failed.'), { code: 'render_failed', stderr })))
+      })
+      render = { path: outputPath }
     } else {
       render = await renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
     }
@@ -333,6 +332,42 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'use-anime-fallback') {
+      if (job.videoMode !== 'full-face-lipsync' || job.status !== 'lip-sync-failed') {
+        return Response.json({ ok: false, reason: 'lip_sync_failure_required' }, { status: 409 })
+      }
+      const scenes = (job.scenes || []).map((scene) => ({
+        ...scene,
+        status: 'pending',
+        provider: '',
+        audioKey: '',
+        subtitleKey: '',
+        videoKey: '',
+        error: '',
+        renderedAt: null,
+      }))
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          videoMode: 'intro-outro-anime',
+          provider: '',
+          scenes,
+          outputKey: '',
+          outputUrl: '',
+          subtitleKey: '',
+          thumbnailKey: '',
+          thumbnailUrl: '',
+          approved: false,
+          approvedAt: null,
+          status: 'script-ready',
+          lastError: '',
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
     if (body.action === 'render-scene') {
       const index = Number(body?.sceneIndex)
       if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
@@ -352,14 +387,30 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({ ok: true, job: publicJob(job) })
       } catch (error) {
         const scenes = [...job.scenes]
-        scenes[index] = { ...scenes[index], status: 'failed', error: error.message }
-        await payload.update({
+        scenes[index] = {
+          ...scenes[index],
+          status: job.videoMode === 'full-face-lipsync' ? 'lip-sync-failed' : 'failed',
+          provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
+          error: `${error.code || 'render_failed'}: ${error.message}`,
+        }
+        job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
           overrideAccess: true,
-          data: { scenes, retryCount: Number(job.retryCount || 0) + 1, status: 'failed', lastError: `${error.code || 'render_failed'}: ${error.message}` },
+          data: {
+            scenes,
+            provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
+            retryCount: Number(job.retryCount || 0) + 1,
+            status: 'failed',
+            lastError: `${error.code || 'render_failed'}: ${error.message}`,
+          },
         })
-        throw error
+        return Response.json({
+          ok: false,
+          reason: job.videoMode === 'full-face-lipsync' ? 'lip_sync_failed' : (error.code || 'render_failed'),
+          message: `${error.code || 'render_failed'}: ${error.message}`,
+          job: publicJob(job),
+        }, { status: 502 })
       }
     }
 

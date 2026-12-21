@@ -74,7 +74,7 @@ export const AiVideoJobs: CollectionConfig = {
       required: true,
       defaultValue: 'draft',
       options: [
-        'draft', 'script-ready', 'rendering', 'preview-ready', 'failed',
+        'draft', 'script-ready', 'rendering', 'preview-ready', 'failed', 'lip-sync-failed',
         'approved', 'uploading', 'published',
       ],
       index: true,
