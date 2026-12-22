@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 
 const APPROVAL_VERSION = 'voice-audition-v1'
 const DEFAULT_APPROVAL_MS = 5 * 60 * 1000
@@ -278,6 +278,51 @@ export async function deletePrivateAuditionAudio({ key, bucket, env = process.en
     Bucket: bucket || target.bucket,
     Key: key,
   }))
+}
+
+function classifyHeadBucketError(error) {
+  const status = Number(error?.$metadata?.httpStatusCode || error?.statusCode || 0)
+  const name = String(error?.name || error?.Code || error?.code || '')
+  if (status === 403 || /AccessDenied|Forbidden/i.test(name)) {
+    return { status: 502, reason: 'private_bucket_access_denied_or_not_found' }
+  }
+  if (status === 404 || /NotFound|NoSuchBucket/i.test(name)) {
+    return { status: 502, reason: 'private_bucket_not_found' }
+  }
+  return { status: 502, reason: 'private_bucket_unreachable' }
+}
+
+export async function checkPrivateAuditionStorageHealth({ env = process.env, storage } = {}) {
+  let target
+  try {
+    target = storage || privateAuditionR2(env)
+  } catch (error) {
+    return {
+      httpStatus: error?.status || 503,
+      body: {
+        ok: false,
+        status: 'failed',
+        reason: error?.code || 'private_audition_r2_not_configured',
+      },
+    }
+  }
+  try {
+    await target.client.send(new HeadBucketCommand({ Bucket: target.bucket }))
+    return {
+      httpStatus: 200,
+      body: { ok: true, status: 'connected' },
+    }
+  } catch (error) {
+    const mapped = classifyHeadBucketError(error)
+    return {
+      httpStatus: mapped.status,
+      body: {
+        ok: false,
+        status: 'failed',
+        reason: mapped.reason,
+      },
+    }
+  }
 }
 
 export function auditionExpiryIso(now = Date.now(), env = process.env) {

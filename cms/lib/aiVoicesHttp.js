@@ -2,6 +2,7 @@ import { findAiVoice, publicAiVoiceCatalog } from './aiVoiceCatalog.js'
 import { estimateVoiceAuditionCost } from './aiVoiceCost.js'
 import {
   auditionExpiryIso,
+  checkPrivateAuditionStorageHealth,
   cleanupExpiredVoiceAuditions,
   consumeVoiceAuditionApproval,
   createVoiceAuditionApproval,
@@ -376,4 +377,22 @@ export async function handleAiVoicesAudioRequest(
       message: error?.message || 'Private audition audio could not be loaded.',
     }, { status: error?.status || 500, headers: { 'Cache-Control': 'no-store' } })
   }
+}
+
+export async function handleAiVoicesStorageHealthRequest(
+  request,
+  { env = process.env, storage } = {},
+) {
+  const user = await adminUser(request, env)
+  if (!user) {
+    return Response.json(
+      { ok: false, status: 'failed', reason: 'useradmin_required' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+  const result = await checkPrivateAuditionStorageHealth({ env, storage })
+  return Response.json(result.body, {
+    status: result.httpStatus,
+    headers: { 'Cache-Control': 'no-store' },
+  })
 }

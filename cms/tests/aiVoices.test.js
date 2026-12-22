@@ -21,7 +21,7 @@ import {
   voiceAuditionScriptHash,
   voiceAuditionStorageContract,
 } from '../lib/aiVoiceAudition.js'
-import { handleAiVoicesAudioRequest, handleAiVoicesRequest } from '../lib/aiVoicesHttp.js'
+import { handleAiVoicesAudioRequest, handleAiVoicesRequest, handleAiVoicesStorageHealthRequest } from '../lib/aiVoicesHttp.js'
 import { readFileSync } from 'node:fs'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { buildConfig, getPayload } from 'payload'
@@ -821,5 +821,135 @@ test('real MongoDB enforces unique approvalId index under concurrent consumption
   } finally {
     await payload?.db?.destroy?.()
     await mongod.stop()
+  }
+})
+
+test('storage-health enforces useradmin auth, runs exactly one HeadBucketCommand, and sanitizes all responses', async () => {
+  const originalFetch = global.fetch
+  try {
+    // 1. Unauthenticated -> 403, zero R2 commands
+    let r2Commands = 0
+    const spyStorage = {
+      bucket: 'aheadterra-private-secret-name',
+      client: {
+        async send(command) {
+          r2Commands += 1
+          assert.equal(command?.constructor?.name, 'HeadBucketCommand')
+          return {}
+        },
+      },
+    }
+    global.fetch = async () => new Response('{}', { status: 401 })
+    const unauth = await handleAiVoicesStorageHealthRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices/storage-health', { method: 'POST' }),
+      { env: {}, storage: spyStorage },
+    )
+    assert.equal(unauth.status, 403)
+    assert.equal(unauth.headers.get('Cache-Control'), 'no-store')
+    assert.equal(r2Commands, 0)
+
+    // 2. Non-useradmin -> 403, zero R2 commands
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'expert-1', email: 'e@example.test', role: 'userexpert' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    const nonAdmin = await handleAiVoicesStorageHealthRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices/storage-health', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer expert-tok' },
+      }),
+      { env: {}, storage: spyStorage },
+    )
+    assert.equal(nonAdmin.status, 403)
+    assert.equal(r2Commands, 0)
+
+    // 3. Authenticated useradmin via CMS session cookie -> 200 connected, 1 HeadBucketCommand
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'a@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    const okRes = await handleAiVoicesStorageHealthRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices/storage-health', {
+        method: 'POST',
+        headers: { Cookie: 'aheadterra_cms_session=admin-cookie-tok' },
+      }),
+      { env: {}, storage: spyStorage },
+    )
+    assert.equal(okRes.status, 200)
+    assert.equal(okRes.headers.get('Cache-Control'), 'no-store')
+    assert.deepEqual(await okRes.json(), { ok: true, status: 'connected' })
+    assert.equal(r2Commands, 1)
+
+    // 4. Missing R2_PRIVATE_BUCKET -> 503 failed
+    const missingRes = await handleAiVoicesStorageHealthRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices/storage-health', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer admin-tok' },
+      }),
+      { env: { R2_BUCKET: 'aheadterra-media' } },
+    )
+    assert.equal(missingRes.status, 503)
+    assert.deepEqual(await missingRes.json(), {
+      ok: false,
+      status: 'failed',
+      reason: 'private_audition_bucket_not_configured',
+    })
+
+    // 5. Bucket collision -> 503 failed
+    const collisionRes = await handleAiVoicesStorageHealthRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices/storage-health', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer admin-tok' },
+      }),
+      { env: { R2_BUCKET: 'aheadterra-media', R2_PRIVATE_BUCKET: 'aheadterra-media' } },
+    )
+    assert.equal(collisionRes.status, 503)
+    assert.deepEqual(await collisionRes.json(), {
+      ok: false,
+      status: 'failed',
+      reason: 'private_audition_bucket_not_distinct',
+    })
+
+    // 6. HeadBucket 403 / 404 / network error -> sanitized 502 without leaking bucket/endpoint/secrets
+    const failureCases = [
+      {
+        err: Object.assign(new Error('AccessDenied for aheadterra-private-secret-name at https://secret.r2.endpoint'), {
+          name: 'AccessDenied',
+          $metadata: { httpStatusCode: 403 },
+        }),
+        reason: 'private_bucket_access_denied_or_not_found',
+      },
+      {
+        err: Object.assign(new Error('NotFound aheadterra-private-secret-name'), {
+          name: 'NotFound',
+          $metadata: { httpStatusCode: 404 },
+        }),
+        reason: 'private_bucket_not_found',
+      },
+      {
+        err: new Error('ECONNREFUSED https://secret.r2.endpoint'),
+        reason: 'private_bucket_unreachable',
+      },
+    ]
+    for (const item of failureCases) {
+      const failRes = await handleAiVoicesStorageHealthRequest(
+        new Request('https://cms.test/api/cms-auth/ai-voices/storage-health', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer admin-tok' },
+        }),
+        {
+          env: {},
+          storage: {
+            bucket: 'aheadterra-private-secret-name',
+            client: { async send() { throw item.err } },
+          },
+        },
+      )
+      assert.equal(failRes.status, 502)
+      assert.equal(failRes.headers.get('Cache-Control'), 'no-store')
+      const body = await failRes.json()
+      assert.deepEqual(body, { ok: false, status: 'failed', reason: item.reason })
+      assert.doesNotMatch(JSON.stringify(body), /aheadterra-private-secret-name|secret\.r2\.endpoint/)
+    }
+  } finally {
+    global.fetch = originalFetch
   }
 })
