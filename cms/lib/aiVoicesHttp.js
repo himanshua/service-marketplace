@@ -381,12 +381,15 @@ export async function handleAiVoicesRequest(
           updatedAt: new Date(now).toISOString(),
         },
       }
+      const storedPreferredVoices = Object.fromEntries(
+        Object.entries(nextPreferredVoices).filter(([, slot]) => slot !== null),
+      )
       const saved = existing
         ? await payload.update({
             collection: 'ai-vlog-settings',
             id: existing.id,
             overrideAccess: true,
-            data: { preferredVoices: nextPreferredVoices },
+            data: { preferredVoices: storedPreferredVoices },
           })
         : await payload.create({
             collection: 'ai-vlog-settings',
@@ -394,7 +397,7 @@ export async function handleAiVoicesRequest(
             data: {
               ownerId: String(user.id),
               ownerEmail: String(user.email || ''),
-              preferredVoices: nextPreferredVoices,
+              preferredVoices: storedPreferredVoices,
             },
           })
       return Response.json({

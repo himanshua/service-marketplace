@@ -29,6 +29,8 @@ import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import sharp from 'sharp'
 import { AiVoiceAuditionReceipts } from '../collections/AiVoiceAuditionReceipts.ts'
 import { AiVoiceAuditions } from '../collections/AiVoiceAuditions.ts'
+import { AiVlogSettings } from '../collections/AiVlogSettings.ts'
+import { PublicMedia } from '../collections/PublicMedia.ts'
 
 test('voice catalogs separate Hindi, English and Hinglish with official voice metadata', () => {
   const catalog = aiVoiceCatalog()
@@ -768,81 +770,94 @@ test('Gemini PCM16 converts to WAV and Sarvam failure/timeout fail closed with z
   }
 })
 
+let sharedMongoState = null
+
+async function getSharedMongoPayload() {
+  if (!sharedMongoState) {
+    sharedMongoState = (async () => {
+      const mongod = await MongoMemoryServer.create()
+      const config = await buildConfig({
+        secret: 'mongo-test-secret',
+        collections: [PublicMedia, AiVlogSettings, AiVoiceAuditionReceipts, AiVoiceAuditions],
+        db: mongooseAdapter({ url: mongod.getUri() }),
+        sharp,
+      })
+      const payload = await getPayload({ config })
+      return { mongod, payload }
+    })()
+  }
+  return sharedMongoState
+}
+
+test.after(async () => {
+  if (!sharedMongoState) return
+  const { mongod, payload } = await sharedMongoState
+  await payload?.db?.destroy?.()
+  await mongod.stop()
+})
+
 test('real MongoDB enforces unique approvalId index under concurrent consumption and beforeChange prevents ownerId spoofing', async () => {
-  const mongod = await MongoMemoryServer.create()
-  let payload = null
-  try {
-    const config = await buildConfig({
-      secret: 'mongo-test-secret',
-      collections: [AiVoiceAuditionReceipts, AiVoiceAuditions],
-      db: mongooseAdapter({ url: mongod.getUri() }),
-      sharp,
-    })
-    payload = await getPayload({ config })
-    const receiptModel = payload.db.collections['ai-voice-audition-receipts']
-    await receiptModel.createIndexes()
-    const indexes = await receiptModel.collection.indexes()
-    assert.ok(indexes.some((idx) => idx.unique === true && idx.key?.approvalId === 1))
+  const { payload } = await getSharedMongoPayload()
+  const receiptModel = payload.db.collections['ai-voice-audition-receipts']
+  await receiptModel.createIndexes()
+  const indexes = await receiptModel.collection.indexes()
+  assert.ok(indexes.some((idx) => idx.unique === true && idx.key?.approvalId === 1))
 
-    // beforeChange ownerId enforcement: client cannot spoof ownerId when req.user is present
-    const createdAudition = await payload.create({
-      collection: 'ai-voice-auditions',
-      overrideAccess: true,
-      req: { user: { id: 'real-admin-1', role: 'useradmin' } },
-      data: {
-        ownerId: 'spoofed-owner',
-        contentHash: 'hash-1',
-        provider: 'sarvam',
-        model: 'bulbul:v4-flash',
-        voiceId: 'anand_hi_documentary',
-        languageCode: 'hi-IN',
-        languageKind: 'hindi',
-        gender: 'male',
-        scriptHash: 'script-hash-1',
-        characterCount: 10,
-        estimatedCostUsd: 0,
-        estimatedCostInr: 2,
-        approvalId: 'appr-test-1',
-        bucket: 'aheadterra-private-test',
-        audioKey: 'k-1',
-        audioMimeType: 'audio/wav',
-        audioSizeBytes: 44,
-        status: 'ready',
-        expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      },
-    })
-    assert.equal(createdAudition.ownerId, 'real-admin-1')
-
-    const env = { PAYLOAD_SECRET: 'mongo-test-secret' }
-    const now = Date.now()
-    const expected = {
-      userId: 'real-admin-1',
+  // beforeChange ownerId enforcement: client cannot spoof ownerId when req.user is present
+  const createdAudition = await payload.create({
+    collection: 'ai-voice-auditions',
+    overrideAccess: true,
+    req: { user: { id: 'real-admin-1', role: 'useradmin' } },
+    data: {
+      ownerId: 'spoofed-owner',
+      contentHash: 'hash-1',
       provider: 'sarvam',
       model: 'bulbul:v4-flash',
       voiceId: 'anand_hi_documentary',
       languageCode: 'hi-IN',
       languageKind: 'hindi',
       gender: 'male',
-      scriptHash: voiceAuditionScriptHash('नमस्ते'),
+      scriptHash: 'script-hash-1',
+      characterCount: 10,
       estimatedCostUsd: 0,
       estimatedCostInr: 2,
-    }
-    const approval = createVoiceAuditionApproval(expected, env, now)
-    const outcomes = await Promise.allSettled([
-      consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
-      consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
-      consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
-    ])
-    const fulfilled = outcomes.filter((item) => item.status === 'fulfilled')
-    const rejected = outcomes.filter((item) => item.status === 'rejected')
-    assert.equal(fulfilled.length, 1)
-    assert.equal(rejected.length, 2)
-    assert.ok(rejected.every((item) => item.reason?.code === 'approval_already_consumed'))
-    assert.equal(await receiptModel.countDocuments({}), 1)
-  } finally {
-    await payload?.db?.destroy?.()
-    await mongod.stop()
+      approvalId: 'appr-test-1',
+      bucket: 'aheadterra-private-test',
+      audioKey: 'k-1',
+      audioMimeType: 'audio/wav',
+      audioSizeBytes: 44,
+      status: 'ready',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    },
+  })
+  assert.equal(createdAudition.ownerId, 'real-admin-1')
+
+  const env = { PAYLOAD_SECRET: 'mongo-test-secret' }
+  const now = Date.now()
+  const expected = {
+    userId: 'real-admin-1',
+    provider: 'sarvam',
+    model: 'bulbul:v4-flash',
+    voiceId: 'anand_hi_documentary',
+    languageCode: 'hi-IN',
+    languageKind: 'hindi',
+    gender: 'male',
+    scriptHash: voiceAuditionScriptHash('नमस्ते'),
+    estimatedCostUsd: 0,
+    estimatedCostInr: 2,
   }
+  const approval = createVoiceAuditionApproval(expected, env, now)
+  const outcomes = await Promise.allSettled([
+    consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
+    consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
+    consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
+  ])
+  const fulfilled = outcomes.filter((item) => item.status === 'fulfilled')
+  const rejected = outcomes.filter((item) => item.status === 'rejected')
+  assert.equal(fulfilled.length, 1)
+  assert.equal(rejected.length, 2)
+  assert.ok(rejected.every((item) => item.reason?.code === 'approval_already_consumed'))
+  assert.equal(await receiptModel.countDocuments({}), 1)
 })
 
 test('storage-health enforces useradmin auth, runs exactly one HeadBucketCommand, and sanitizes all responses', async () => {
@@ -1062,6 +1077,84 @@ test('save-preference and get-preferences store Hindi, English and Hinglish voic
     // personalAvatar must remain intact
     const stored = [...payload.vlogSettings.values()][0]
     assert.equal(stored.personalAvatar, 'avatar-123')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('real Payload + MongoMemoryServer save-preference handles null group slots across create, update, and get-preferences', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-real-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const { payload } = await getSharedMongoPayload()
+
+    // Initial get-preferences before any record exists returns null slots
+    const initialGet = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'get-preferences' }),
+    }), { getPayload: async () => payload })
+    assert.equal(initialGet.status, 200)
+    assert.deepEqual((await initialGet.json()).preferredVoices, { hindi: null, english: null, hinglish: null })
+
+    // First save-preference (create) with English and Hinglish unsaved (omitted from group, null in response)
+    const createRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, now: 1_700_000_000_000 })
+    assert.equal(createRes.status, 200)
+    const createBody = await createRes.json()
+    assert.equal(createBody.preferredVoices.hindi.voiceId, 'roopa_hi_narration')
+    assert.equal(createBody.preferredVoices.english, null)
+    assert.equal(createBody.preferredVoices.hinglish, null)
+
+    // Subsequent save-preference (update) for English and Hinglish preserves Hindi
+    const updateEn = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Charon',
+        languageKind: 'english',
+      }),
+    }), { getPayload: async () => payload, now: 1_700_000_001_000 })
+    assert.equal(updateEn.status, 200)
+
+    const updateHinglish = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'simran_enhi_customer',
+        languageKind: 'hinglish',
+      }),
+    }), { getPayload: async () => payload, now: 1_700_000_002_000 })
+    assert.equal(updateHinglish.status, 200)
+
+    const finalGet = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'get-preferences' }),
+    }), { getPayload: async () => payload })
+    assert.equal(finalGet.status, 200)
+    const finalPrefs = (await finalGet.json()).preferredVoices
+    assert.equal(finalPrefs.hindi.voiceId, 'roopa_hi_narration')
+    assert.equal(finalPrefs.english.voiceId, 'Charon')
+    assert.equal(finalPrefs.hinglish.voiceId, 'simran_enhi_customer')
   } finally {
     global.fetch = originalFetch
   }
