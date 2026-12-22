@@ -548,13 +548,21 @@ export async function downloadUrl(url, outputPath) {
   return probeMedia(outputPath)
 }
 
-export function youtubeMetadata(job) {
+export function youtubeMetadata(job, env = process.env) {
   const short = job.videoFormat === 'short'
   return {
     title: short && !String(job.title).includes('#Shorts') ? `${String(job.title).slice(0, 90)} #Shorts` : String(job.title).slice(0, 100),
     description: `${String(job.description || '').trim()}${short ? '\n\n#Shorts' : ''}`.slice(0, 5000),
     tags: (job.tags || []).map((item) => item.tag || item).filter(Boolean).slice(0, 30),
-    privacyStatus: process.env.YOUTUBE_DEFAULT_PRIVACY || 'private',
+    privacyStatus: env.YOUTUBE_DEFAULT_PRIVACY || 'private',
+  }
+}
+
+export function youtubeUploadConfig(env = process.env) {
+  return {
+    clientId: env.YOUTUBE_GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID,
+    clientSecret: env.YOUTUBE_GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET,
+    refreshToken: env.YOUTUBE_REFRESH_TOKEN || env.GOOGLE_REFRESH_TOKEN,
   }
 }
 
@@ -562,9 +570,7 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
   if (!job.approved || !job.outputKey || job.approvedOutputKey !== job.outputKey || job.youtubeVideoId) {
     throw Object.assign(new Error(job.youtubeVideoId ? 'Video was already uploaded.' : 'Approve the video before uploading.'), { code: 'upload_not_allowed' })
   }
-  const clientId = env.GOOGLE_CLIENT_ID
-  const clientSecret = env.GOOGLE_CLIENT_SECRET
-  const refreshToken = env.YOUTUBE_REFRESH_TOKEN || env.GOOGLE_REFRESH_TOKEN
+  const { clientId, clientSecret, refreshToken } = youtubeUploadConfig(env)
   if (!clientId || !clientSecret || !refreshToken) {
     throw Object.assign(new Error('YouTube OAuth is not configured for uploads.'), { code: 'youtube_not_configured' })
   }
@@ -572,7 +578,7 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
   auth.setCredentials({ refresh_token: refreshToken })
   const token = await auth.getAccessToken().then((result) => result.token).catch(() => '')
   if (!token) throw Object.assign(new Error('YouTube OAuth token could not be refreshed.'), { code: 'youtube_not_configured' })
-  const metadata = youtubeMetadata(job)
+  const metadata = youtubeMetadata(job, env)
   const bytes = (await stat(videoPath)).size
   const onSession = typeof job.onUploadSession === 'function' ? job.onUploadSession : async () => {}
   let uploadUri = job.uploadSessionUri

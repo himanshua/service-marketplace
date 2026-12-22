@@ -9,6 +9,19 @@ const DURATIONS = {
   long: [300, 480, 600, 900, 1200],
 }
 
+const ERROR_MESSAGES = {
+  approved_output_immutable: 'This output is already approved. Create a separate job to generate another video.',
+  generation_not_ready: 'This job is not in a generation-ready state.',
+  preview_required: 'A finalized preview and permanent output are required.',
+  approval_required: 'Approve the current preview before using this action.',
+  video_generation_in_progress: 'Scene generation is already in progress.',
+  youtube_upload_in_progress: 'A YouTube upload is already in progress.',
+  youtube_not_configured: 'YouTube upload credentials are not configured on the CMS.',
+  youtube_not_connected: 'Connect and verify the expected YouTube channel first.',
+  youtube_channel_mismatch: 'The connected Google account does not own the expected AheadTerra channel.',
+  youtube_channel_unverified: 'Reconnect and verify @himanshutiwari8855 before uploading.',
+}
+
 export default function BlogVideoManager({ post, onClose }) {
   const [videoFormat, setVideoFormat] = useState('short')
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
@@ -22,6 +35,7 @@ export default function BlogVideoManager({ post, onClose }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [working, setWorking] = useState('')
+  const [actionFeedback, setActionFeedback] = useState({})
   const [syncQuotaConfirmed, setSyncQuotaConfirmed] = useState(false)
   const [syncLabsQuota, setSyncLabsQuota] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
@@ -41,8 +55,9 @@ export default function BlogVideoManager({ post, onClose }) {
     })
     const payload = await response.json().catch(() => ({}))
     if (!response.ok || !payload?.ok) {
-      const operationError = new Error(payload?.message || payload?.reason || 'Video operation failed.')
+      const operationError = new Error(payload?.message || ERROR_MESSAGES[payload?.reason] || payload?.reason || 'Video operation failed.')
       if (payload?.job) operationError.job = payload.job
+      if (payload?.connection) operationError.connection = payload.connection
       throw operationError
     }
     return payload
@@ -74,17 +89,23 @@ export default function BlogVideoManager({ post, onClose }) {
   }
 
   const perform = async (label, body) => {
+    const actionKey = body.action
     setWorking(label)
     setError('')
     setStatus('')
+    setActionFeedback((items) => ({ ...items, [actionKey]: { state: 'working', message: `${label}…` } }))
     try {
       const payload = await request(body)
       if (payload.job) updateActive(payload.job)
-      setStatus(`${label} completed.`)
+      const message = payload?.message || `${label} completed.`
+      setStatus(message)
+      setActionFeedback((items) => ({ ...items, [actionKey]: { state: 'success', message } }))
       return payload
     } catch (operationError) {
       if (operationError.job) updateActive(operationError.job)
+      if (operationError.connection) setYoutubeConnection(operationError.connection)
       setError(operationError.message)
+      setActionFeedback((items) => ({ ...items, [actionKey]: { state: 'error', message: operationError.message } }))
       return null
     } finally {
       setWorking('')
@@ -298,6 +319,44 @@ export default function BlogVideoManager({ post, onClose }) {
     setSyncQuotaConfirmed(false)
   }
 
+  const disabledReason = (action) => {
+    if (working) return `${working} is in progress.`
+    if (!active) return 'Select or create a video job.'
+    if (action === 'script') return active.actions?.generateScript === false || ['rendering', 'uploading', 'approved', 'published'].includes(active.status)
+      ? `Cannot change the script while the job is ${active.status}.`
+      : ''
+    if (action === 'save-script') return active.actions?.generateScenes === false || !script.trim()
+      ? (script.trim() ? `Cannot generate scenes while the job is ${active.status}.` : 'Enter or generate a Hindi script first.')
+      : ''
+    if (action === 'approve') return active.status !== 'preview-ready' || !active.outputUrl
+      ? 'A finalized preview is required before approval.'
+      : ''
+    if (action === 'publish-to-blog') return !active.approved
+      ? 'Approve the current outputKey-bound preview first.'
+      : (active.sitePublishedAt ? 'This video is already published on the associated Blog Post.' : '')
+    if (action === 'save-video-to-library') return active.approved ? '' : 'Approve the current video output first.'
+    if (action === 'create-video-post') return !active.approved
+      ? 'Approve the current video output first.'
+      : (active.independentVideoPostId ? 'An independent draft Post already exists.' : '')
+    if (action === 'upload') {
+      if (active.youtubeVideoId) return 'This approved video has already been uploaded to YouTube.'
+      if (!active.approved) return 'Approve the current video output first.'
+      if (active.status === 'uploading') return 'A YouTube upload is already in progress.'
+      if (!youtubeConnection.uploadReady) return 'Connect and verify @himanshutiwari8855, and ensure CMS YouTube upload credentials are configured.'
+      return ''
+    }
+    if (action === 'youtube-verify') return youtubeConnection.hasConnection || youtubeConnection.connected
+      ? ''
+      : 'Connect the YouTube channel first.'
+    return ''
+  }
+
+  const feedback = (action) => {
+    const item = actionFeedback[action]
+    if (!item) return null
+    return <small className={`blog-video-action-message ${item.state}`} role={item.state === 'error' ? 'alert' : 'status'}>{item.message}</small>
+  }
+
   return (
     <div className="blog-video-overlay" role="dialog" aria-modal="true" aria-labelledby="blog-video-title">
       <section className="blog-video-shell">
@@ -355,14 +414,35 @@ export default function BlogVideoManager({ post, onClose }) {
             {!active ? <p>Select or create a video job.</p> : (
               <>
                 <div className="blog-video-actions">
-                  <button type="button" disabled={Boolean(working)} onClick={() => perform('Generate Hindi script', { action: 'script', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Generate Hindi script</button>
-                  <button type="button" disabled={Boolean(working) || !script.trim()} onClick={saveAndRender}>Generate video scenes</button>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('script'))} title={disabledReason('script') || undefined} onClick={() => perform('Generate Hindi script', { action: 'script', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Generate Hindi script</button>
+                    {disabledReason('script') ? <small className="blog-video-disabled-reason">{disabledReason('script')}</small> : feedback('script')}
+                  </div>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('save-script'))} title={disabledReason('save-script') || undefined} onClick={saveAndRender}>Generate video scenes</button>
+                    {disabledReason('save-script') ? <small className="blog-video-disabled-reason">{disabledReason('save-script')}</small> : feedback('save-script') || feedback('render-scene') || feedback('finalize')}
+                  </div>
                   {active.status === 'lip-sync-failed' && active.videoMode === 'full-face-lipsync' ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Use Anime Fallback', { action: 'use-anime-fallback', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Use Anime Fallback</button> : null}
-                  <button type="button" disabled={Boolean(working) || active.status !== 'preview-ready'} onClick={() => perform('Approve video', { action: 'approve', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
-                  <button type="button" disabled={Boolean(working) || !active.approved || Boolean(active.sitePublishedAt)} onClick={() => perform('Publish on AheadTerra', { action: 'publish-to-blog', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.sitePublishedAt ? 'Published on AheadTerra' : 'Publish on AheadTerra'}</button>
-                  <button type="button" disabled={Boolean(working) || !active.approved} onClick={() => perform('Save to Video Library', { action: 'save-video-to-library', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Save to Video Library</button>
-                  <button type="button" disabled={Boolean(working) || !active.approved || Boolean(active.independentVideoPostId)} onClick={() => perform('Create Draft Video Post', { action: 'create-video-post', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.independentVideoPostId ? 'Video Post draft created' : 'Create Draft Video Post'}</button>
-                  <button type="button" disabled={Boolean(working) || !active.approved} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload to YouTube</button>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('approve'))} title={disabledReason('approve') || undefined} onClick={() => perform('Approve video', { action: 'approve', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
+                    {disabledReason('approve') ? <small className="blog-video-disabled-reason">{disabledReason('approve')}</small> : feedback('approve')}
+                  </div>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('publish-to-blog'))} title={disabledReason('publish-to-blog') || undefined} onClick={() => perform('Publish on AheadTerra', { action: 'publish-to-blog', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.sitePublishedAt ? 'Published on AheadTerra' : 'Publish on AheadTerra'}</button>
+                    {disabledReason('publish-to-blog') ? <small className="blog-video-disabled-reason">{disabledReason('publish-to-blog')}</small> : feedback('publish-to-blog')}
+                  </div>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('save-video-to-library'))} title={disabledReason('save-video-to-library') || undefined} onClick={() => perform('Save to Video Library', { action: 'save-video-to-library', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Save to Video Library</button>
+                    {disabledReason('save-video-to-library') ? <small className="blog-video-disabled-reason">{disabledReason('save-video-to-library')}</small> : feedback('save-video-to-library')}
+                  </div>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('create-video-post'))} title={disabledReason('create-video-post') || undefined} onClick={() => perform('Create Draft Video Post', { action: 'create-video-post', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.independentVideoPostId ? 'Video Post draft created' : 'Create Draft Video Post'}</button>
+                    {disabledReason('create-video-post') ? <small className="blog-video-disabled-reason">{disabledReason('create-video-post')}</small> : feedback('create-video-post')}
+                  </div>
+                  <div className="blog-video-action-control">
+                    <button type="button" disabled={Boolean(disabledReason('upload'))} title={disabledReason('upload') || undefined} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload to YouTube</button>
+                    {disabledReason('upload') ? <small className="blog-video-disabled-reason">{disabledReason('upload')}</small> : feedback('upload')}
+                  </div>
                 </div>
                 <p className="blog-video-workflow-note">AheadTerra publication embeds the approved R2 video on this Blog Post. YouTube upload is separate and requires its own manual action.</p>
                 <section className="blog-video-youtube">
@@ -372,10 +452,11 @@ export default function BlogVideoManager({ post, onClose }) {
                   ) : <span>Not connected.</span>}
                   <div className="blog-video-settings-actions">
                     <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/youtube/connect`}>Connect YouTube</a>
-                    <button type="button" disabled={Boolean(working) || !youtubeConnection.connected} onClick={async () => {
+                    <button type="button" disabled={Boolean(disabledReason('youtube-verify'))} title={disabledReason('youtube-verify') || undefined} onClick={async () => {
                       const result = await perform('Verify YouTube channel', { action: 'youtube-verify', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
                       if (result?.connection) setYoutubeConnection(result.connection)
                     }}>Verify Channel</button>
+                    {disabledReason('youtube-verify') ? <small className="blog-video-disabled-reason">{disabledReason('youtube-verify')}</small> : feedback('youtube-verify')}
                   </div>
                   {active.approved && !active.youtubeUrl ? (
                     <div className="blog-video-youtube-url">
@@ -449,8 +530,8 @@ export default function BlogVideoManager({ post, onClose }) {
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
-        .blog-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
-        video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
+        .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
+        video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-youtube .blog-video-disabled-reason,.blog-video-youtube .blog-video-action-message{grid-column:1/-1}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
         @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}}
       `}</style>
     </div>

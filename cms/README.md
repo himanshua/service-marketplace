@@ -64,7 +64,7 @@ Optional:
 - `YOUTUBE_EXPECTED_CHANNEL_ID`
 - `YOUTUBE_OAUTH_UI_REDIRECT_URL=https://aheadterra.com/admin/blog`
 
-Register the exact authorized redirect URI above in the Google OAuth Web application client. The CMS requests `youtube.upload` and `youtube.readonly`, verifies the authenticated channel, and stores the refresh token encrypted with AES-256-GCM. Existing `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `YOUTUBE_REFRESH_TOKEN` values remain backward-compatible upload fallbacks only; they are not required for the new connection flow.
+Register the exact authorized redirect URI above in the Google OAuth Web application client. The CMS requests `youtube.upload` and `youtube.readonly`, verifies the authenticated channel, and stores the refresh token encrypted with AES-256-GCM. Existing `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` values are accepted as OAuth client fallbacks; the `YOUTUBE_*` names are preferred. Existing `YOUTUBE_REFRESH_TOKEN` and `GOOGLE_REFRESH_TOKEN` values remain backward-compatible upload fallbacks.
 
 OAuth routes:
 

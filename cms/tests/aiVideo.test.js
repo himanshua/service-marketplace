@@ -12,10 +12,11 @@ import {
   validateSyncLabsDuration,
   validateVideoJobInput,
   videoSpec,
+  youtubeUploadConfig,
   youtubeMetadata,
 } from '../lib/aiVideo.js'
-import { handleAiVideoRequest, parseYouTubeVideoId } from '../lib/aiVideoHttp.js'
-import { decryptYouTubeToken, encryptYouTubeToken } from '../lib/youtubeOAuth.js'
+import { claimJobTransition, handleAiVideoRequest, parseYouTubeVideoId } from '../lib/aiVideoHttp.js'
+import { decryptYouTubeToken, encryptYouTubeToken, publicYouTubeStatus, youtubeOAuthConfig } from '../lib/youtubeOAuth.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -57,11 +58,31 @@ test('Hindi subtitle timestamps are synchronized and bounded', () => {
 })
 
 test('YouTube metadata differs safely for Shorts and long videos', () => {
-  const short = youtubeMetadata({ videoFormat: 'short', title: 'एक उपयोगी वीडियो', description: 'विवरण', tags: [{ tag: 'हिंदी' }] })
-  const long = youtubeMetadata({ videoFormat: 'long', title: 'एक विस्तृत वीडियो', description: 'विवरण', tags: [] })
+  const short = youtubeMetadata({ videoFormat: 'short', title: 'एक उपयोगी वीडियो', description: 'विवरण', tags: [{ tag: 'हिंदी' }] }, { YOUTUBE_DEFAULT_PRIVACY: 'private' })
+  const long = youtubeMetadata({ videoFormat: 'long', title: 'एक विस्तृत वीडियो', description: 'विवरण', tags: [] }, { YOUTUBE_DEFAULT_PRIVACY: 'unlisted' })
   assert.match(short.title, /#Shorts/)
   assert.match(short.description, /#Shorts/)
+  assert.equal(short.privacyStatus, 'private')
+  assert.equal(long.privacyStatus, 'unlisted')
   assert.doesNotMatch(long.title, /#Shorts/)
+})
+
+test('YouTube status is verified only for the exact configured channel', () => {
+  const connection = {
+    status: 'connected',
+    channelId: 'channel-1',
+    channelHandle: '@himanshutiwari8855',
+    verifiedAt: '2025-01-01T00:00:00.000Z',
+  }
+  const verified = publicYouTubeStatus(connection, { YOUTUBE_EXPECTED_CHANNEL_HANDLE: '@himanshutiwari8855' })
+  assert.equal(verified.connected, true)
+  assert.equal(verified.verified, true)
+  assert.equal(verified.hasConnection, true)
+  const wrongChannel = publicYouTubeStatus({ ...connection, channelHandle: '@someone-else' }, {
+    YOUTUBE_EXPECTED_CHANNEL_HANDLE: '@himanshutiwari8855',
+  })
+  assert.equal(wrongChannel.connected, true)
+  assert.equal(wrongChannel.verified, false)
 })
 
 test('YouTube credentials are encrypted and supported video URLs normalize without exposing tokens', () => {
@@ -76,6 +97,38 @@ test('YouTube credentials are encrypted and supported video URLs normalize witho
   assert.equal(parseYouTubeVideoId('https://www.youtube.com/watch?v=AbCdEf123_-'), 'AbCdEf123_-')
   assert.equal(parseYouTubeVideoId('https://www.youtube.com/shorts/AbCdEf123_-'), 'AbCdEf123_-')
   assert.equal(parseYouTubeVideoId('https://example.com/video/AbCdEf123_-'), '')
+})
+
+test('YouTube upload resolves new OAuth variables with legacy fallback', () => {
+  assert.deepEqual(youtubeOAuthConfig({
+    GOOGLE_CLIENT_ID: 'legacy-client-id',
+    GOOGLE_CLIENT_SECRET: 'legacy-client-secret',
+    YOUTUBE_OAUTH_REDIRECT_URI: 'https://cms.aheadterra.com/api/cms-auth/youtube/callback',
+  }), {
+    clientId: 'legacy-client-id',
+    clientSecret: 'legacy-client-secret',
+    redirectUri: 'https://cms.aheadterra.com/api/cms-auth/youtube/callback',
+  })
+  const current = youtubeUploadConfig({
+    YOUTUBE_GOOGLE_CLIENT_ID: 'youtube-client-id',
+    YOUTUBE_GOOGLE_CLIENT_SECRET: 'youtube-client-secret',
+    YOUTUBE_REFRESH_TOKEN: 'youtube-refresh-token',
+    GOOGLE_CLIENT_ID: 'legacy-client-id',
+  })
+  assert.deepEqual(current, {
+    clientId: 'youtube-client-id',
+    clientSecret: 'youtube-client-secret',
+    refreshToken: 'youtube-refresh-token',
+  })
+  assert.deepEqual(youtubeUploadConfig({
+    GOOGLE_CLIENT_ID: 'legacy-client-id',
+    GOOGLE_CLIENT_SECRET: 'legacy-client-secret',
+    GOOGLE_REFRESH_TOKEN: 'legacy-refresh-token',
+  }), {
+    clientId: 'legacy-client-id',
+    clientSecret: 'legacy-client-secret',
+    refreshToken: 'legacy-refresh-token',
+  })
 })
 
 test('video job source is registered and supports fallback, approval and upload history', () => {
@@ -131,6 +184,88 @@ test('video job API rejects missing administrator authentication', async () => {
   } finally {
     global.fetch = originalFetch
   }
+})
+
+test('video generation and upload actions reject busy or unapprovable jobs without provider calls', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  const id = '507f1f77bcf86cd799439099'
+  const job = {
+    id,
+    post: '507f1f77bcf86cd799439030',
+    title: 'Busy job',
+    script: 'Existing script',
+    scenes: [{ order: 0, heading: 'Scene', narration: 'नमस्ते', status: 'rendered' }],
+    status: 'uploading',
+    approved: true,
+    outputKey: 'aheadterra/video/public/busy/video.mp4',
+    approvedOutputKey: 'aheadterra/video/public/busy/video.mp4',
+    outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/busy/video.mp4',
+  }
+  const payload = { findByID: async () => structuredClone(job) }
+  const request = (action) => handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+    body: JSON.stringify({
+      action,
+      jobId: id,
+      postId: job.post,
+      videoFormat: 'short',
+      videoMode: 'full-face-lipsync',
+      durationSeconds: 60,
+      sceneIndex: 0,
+      script: 'Existing script with enough Hindi narration.',
+    }),
+  }), { getPayload: async () => payload, env: {} })
+  try {
+    for (const action of ['script', 'save-script', 'render-scene']) {
+      const response = await request(action)
+      assert.equal(response.status, 400)
+      const body = await response.json()
+      assert.equal(body.reason, 'youtube_upload_in_progress', `${action}: ${JSON.stringify(body)}`)
+    }
+    const upload = await request('upload')
+    assert.equal(upload.status, 409)
+    assert.equal((await upload.json()).reason, 'youtube_upload_in_progress')
+
+    const preview = structuredClone(job)
+    preview.status = 'preview-ready'
+    preview.approved = false
+    preview.approvedOutputKey = ''
+    preview.outputKey = ''
+    payload.findByID = async () => structuredClone(preview)
+    const approve = await request('approve')
+    assert.equal(approve.status, 409)
+    assert.equal((await approve.json()).reason, 'preview_required')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('video operation claims use compare-and-set transitions for duplicate request protection', async () => {
+  let claimed = false
+  const calls = []
+  const payload = {
+    db: {
+      collections: {
+        'ai-video-jobs': {
+          findOneAndUpdate: async (filter, update, options) => {
+            calls.push({ filter, update, options })
+            if (claimed) return null
+            claimed = true
+            return { id: '507f1f77bcf86cd799439099', status: 'uploading' }
+          },
+        },
+      },
+    },
+  }
+  const filter = { status: { $ne: 'uploading' }, approved: true }
+  const first = await claimJobTransition(payload, { id: '507f1f77bcf86cd799439099' }, filter, { status: 'uploading' })
+  const duplicate = await claimJobTransition(payload, { id: '507f1f77bcf86cd799439099' }, filter, { status: 'uploading' })
+  assert.equal(first.status, 'uploading')
+  assert.equal(duplicate, null)
+  assert.deepEqual(calls[0].filter.status, { $ne: 'uploading' })
+  assert.equal(calls[0].options.lean, true)
 })
 
 test('personal avatar settings save, reopen and remove without changing video jobs', async () => {

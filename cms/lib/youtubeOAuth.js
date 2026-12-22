@@ -9,8 +9,8 @@ export const YOUTUBE_SCOPES = [
 ]
 
 export function youtubeOAuthConfig(env = process.env) {
-  const clientId = String(env.YOUTUBE_GOOGLE_CLIENT_ID || '').trim()
-  const clientSecret = String(env.YOUTUBE_GOOGLE_CLIENT_SECRET || '').trim()
+  const clientId = String(env.YOUTUBE_GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID || '').trim()
+  const clientSecret = String(env.YOUTUBE_GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET || '').trim()
   const redirectUri = String(env.YOUTUBE_OAUTH_REDIRECT_URI || '').trim()
   if (!clientId || !clientSecret || !redirectUri) {
     throw Object.assign(new Error('YouTube OAuth is not configured.'), { code: 'youtube_oauth_not_configured' })
@@ -131,11 +131,31 @@ export async function findYouTubeConnection(payload, ownerId) {
   return result.docs?.[0] || null
 }
 
-export function publicYouTubeStatus(connection) {
-  if (!connection) return { connected: false, verified: false }
+export function publicYouTubeStatus(connection, env = process.env) {
+  const expectedHandle = normalizedHandle(env.YOUTUBE_EXPECTED_CHANNEL_HANDLE || '@himanshutiwari8855')
+  const oauthConfigured = Boolean(
+    String(env.YOUTUBE_GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID || '').trim()
+    && String(env.YOUTUBE_GOOGLE_CLIENT_SECRET || env.GOOGLE_CLIENT_SECRET || '').trim(),
+  )
+  const legacyRefreshTokenConfigured = Boolean(String(env.GOOGLE_REFRESH_TOKEN || env.YOUTUBE_REFRESH_TOKEN || '').trim())
+  if (!connection) {
+    return {
+      hasConnection: false,
+      connected: false,
+      verified: false,
+      uploadReady: oauthConfigured && legacyRefreshTokenConfigured,
+      expectedHandle: `@${expectedHandle}`,
+    }
+  }
+  const channelHandle = normalizedHandle(connection.channelHandle)
+  const verified = connection.status === 'connected'
+    && Boolean(connection.channelId && connection.verifiedAt)
+    && Boolean(expectedHandle && channelHandle === expectedHandle)
   return {
+    hasConnection: true,
     connected: connection.status === 'connected',
-    verified: connection.status === 'connected' && Boolean(connection.channelId && connection.verifiedAt),
+    verified,
+    uploadReady: verified && oauthConfigured,
     channelId: connection.channelId || '',
     channelTitle: connection.channelTitle || '',
     channelHandle: connection.channelHandle || '',
@@ -143,5 +163,6 @@ export function publicYouTubeStatus(connection) {
     connectedAt: connection.connectedAt || '',
     verifiedAt: connection.verifiedAt || '',
     lastError: connection.lastError || '',
+    expectedHandle: `@${expectedHandle}`,
   }
 }

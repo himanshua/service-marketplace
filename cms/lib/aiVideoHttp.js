@@ -47,6 +47,8 @@ function textFromLexical(value) {
 function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
+  const generationBusy = ['rendering', 'uploading'].includes(job.status)
+  const generationEditable = !approved && !generationBusy && ['draft', 'script-ready', 'failed', 'lip-sync-failed'].includes(job.status)
   return {
     id: String(job.id),
     postId: String(job.post?.id || job.post || ''),
@@ -76,6 +78,15 @@ function publicJob(job) {
     status: job.status,
     provider: job.provider || '',
     approved,
+    actions: {
+      generateScript: generationEditable,
+      generateScenes: generationEditable && Boolean(String(job.script || '').trim()),
+      approve: job.status === 'preview-ready' && Boolean(job.outputKey && job.outputUrl),
+      publish: approved && !job.sitePublishedAt,
+      saveToLibrary: approved,
+      createVideoPost: approved && !job.independentVideoPost,
+      uploadToYouTube: approved && Boolean(job.outputUrl) && !job.youtubeVideoId && job.status !== 'uploading',
+    },
     outputUrl: job.outputUrl || '',
     thumbnailUrl: job.thumbnailUrl || '',
     sitePublishedAt: job.sitePublishedAt || '',
@@ -89,6 +100,34 @@ function publicJob(job) {
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
   }
+}
+
+function assertGenerationActionAvailable(job, action, allowedStatuses = ['draft', 'script-ready', 'failed', 'lip-sync-failed']) {
+  if (job.status === 'uploading' || (job.status === 'rendering' && !allowedStatuses.includes('rendering'))) {
+    throw Object.assign(new Error(`The video job is already ${job.status}. Wait for it to finish before ${action}.`), {
+      code: job.status === 'uploading' ? 'youtube_upload_in_progress' : 'video_generation_in_progress',
+    })
+  }
+  if (job.outputKey || job.approved || job.approvedOutputKey) {
+    throw Object.assign(new Error('This video output is already approved. Create a separate job to generate a replacement.'), {
+      code: 'approved_output_immutable',
+    })
+  }
+  if (!allowedStatuses.includes(job.status)) {
+    throw Object.assign(new Error('This job is not in a generation-ready state.'), { code: 'generation_not_ready' })
+  }
+}
+
+export async function claimJobTransition(payload, job, filter, data) {
+  const model = payload?.db?.collections?.['ai-video-jobs']
+  if (!model?.findOneAndUpdate) {
+    return payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data })
+  }
+  return model.findOneAndUpdate(
+    { _id: job._id || job.id, ...filter },
+    { $set: data },
+    { new: true, lean: true },
+  )
 }
 
 function publicVlogSettings(settings) {
@@ -1208,7 +1247,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
   try {
     if (body?.action === 'youtube-status') {
       const connection = await findYouTubeConnection(payload, user.id)
-      return Response.json({ ok: true, connection: publicYouTubeStatus(connection) })
+      return Response.json({ ok: true, connection: publicYouTubeStatus(connection, env) })
     }
     if (body?.action === 'youtube-verify') {
       const connection = await findYouTubeConnection(payload, user.id)
@@ -1221,15 +1260,20 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           overrideAccess: true,
           data: { ...channel, verifiedAt: new Date().toISOString(), status: 'connected', lastError: '' },
         })
-        return Response.json({ ok: true, connection: publicYouTubeStatus(updated) })
+        return Response.json({ ok: true, connection: publicYouTubeStatus(updated, env) })
       } catch (error) {
-        await payload.update({
+        const failedConnection = await payload.update({
           collection: 'youtube-connections',
           id: connection.id,
           overrideAccess: true,
           data: { status: 'needs_reconnect', lastError: error.message },
         })
-        return Response.json({ ok: false, reason: error.code || 'youtube_verify_failed', message: error.message }, { status: 502 })
+        return Response.json({
+          ok: false,
+          reason: error.code || 'youtube_verify_failed',
+          message: error.message,
+          connection: publicYouTubeStatus(failedConnection, env),
+        }, { status: 502 })
       }
     }
     if (body?.action === 'vlog-settings') {
@@ -1290,42 +1334,65 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
     if (body.action === 'script') {
       assertNoBoundSyncScenes(job)
+      assertGenerationActionAvailable(job, 'generating a script')
       const post = await getPost(payload, String(job.post?.id || job.post))
       const article = `${post.title}\n\n${post.excerpt}\n\n${textFromLexical(post.content)}`
-      const generated = await generateAiVideoPlan({
-        article,
-        videoFormat: job.videoFormat,
-        durationSeconds: job.durationSeconds,
-      }, { env })
-      const spec = videoSpec(job.videoFormat, job.durationSeconds)
-      const scenes = splitVideoScenes(generated.output.script, spec, generated.output.scenes.map((scene) => scene.heading))
-      job = await payload.update({
-        collection: 'ai-video-jobs',
-        id: job.id,
-        overrideAccess: true,
-        data: {
-          title: generated.output.title,
-          description: generated.output.description,
-          tags: generated.output.tags.map((tag) => ({ tag })),
-          thumbnailPrompt: generated.output.thumbnailPrompt,
-          script: generated.output.script,
-          scenes: scenes.map((scene, index) => ({
-            ...scene,
-            heading: generated.output.scenes[index]?.heading || scene.heading,
-          })),
-          status: 'script-ready',
-          approved: false,
-          approvedAt: null,
-          approvedById: null,
-          approvedOutputKey: null,
-          lastError: '',
-        },
-      })
-      return Response.json({ ok: true, job: publicJob(job), generationId: generated.id, model: generated.model })
+      const claimed = await claimJobTransition(payload, job, {
+        status: String(job.status),
+        outputKey: { $in: [null, ''] },
+      }, { status: 'rendering', lastError: '' })
+      if (!claimed) {
+        return Response.json({ ok: false, reason: 'video_generation_in_progress', message: 'Another request is already generating this script.' }, { status: 409 })
+      }
+      job = claimed
+      try {
+        const generated = await generateAiVideoPlan({
+          article,
+          videoFormat: job.videoFormat,
+          durationSeconds: job.durationSeconds,
+        }, { env })
+        const spec = videoSpec(job.videoFormat, job.durationSeconds)
+        const scenes = splitVideoScenes(generated.output.script, spec, generated.output.scenes.map((scene) => scene.heading))
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            title: generated.output.title,
+            description: generated.output.description,
+            tags: generated.output.tags.map((tag) => ({ tag })),
+            thumbnailPrompt: generated.output.thumbnailPrompt,
+            script: generated.output.script,
+            scenes: scenes.map((scene, index) => ({
+              ...scene,
+              heading: generated.output.scenes[index]?.heading || scene.heading,
+            })),
+            status: 'script-ready',
+            approved: false,
+            approvedAt: null,
+            approvedById: null,
+            approvedOutputKey: null,
+            lastError: '',
+          },
+        })
+        return Response.json({ ok: true, job: publicJob(job), generationId: generated.id, model: generated.model })
+      } catch (error) {
+        await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            status: 'failed',
+            lastError: `${error.code || 'script_generation_failed'}: ${error.message}`,
+          },
+        })
+        throw error
+      }
     }
 
     if (body.action === 'save-script') {
       assertNoBoundSyncScenes(job)
+      assertGenerationActionAvailable(job, 'saving the script')
       const script = String(body?.script || '').trim().slice(0, 50000)
       const headings = Array.isArray(body?.scenes)
         ? body.scenes.map((scene) => String(scene.heading || '').slice(0, 180))
@@ -1657,19 +1724,65 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           job: publicJob(job),
         }, { status: 409 })
       }
-      await payload.update({
-        collection: 'ai-video-jobs',
-        id: job.id,
-        overrideAccess: true,
-        data: {
-          status: 'rendering',
-          approved: false,
-          approvedAt: null,
-          approvedById: null,
-          approvedOutputKey: null,
-          lastError: '',
-        },
-      })
+      assertGenerationActionAvailable(job, 'rendering a scene', ['script-ready', 'rendering', 'failed', 'lip-sync-failed'])
+      if (job.scenes[index]?.status === 'rendering') {
+        return Response.json({
+          ok: false,
+          reason: 'scene_render_in_progress',
+          message: 'This scene is already rendering.',
+          job: publicJob(job),
+        }, { status: 409 })
+      }
+      const renderingScenes = (job.scenes || []).map((scene, sceneIndex) => (
+        sceneIndex === index ? { ...scene, status: 'rendering', error: '' } : scene
+      ))
+      const model = payload?.db?.collections?.['ai-video-jobs']
+      if (model?.findOneAndUpdate) {
+        const pathPrefix = `scenes.${index}`
+        job = await model.findOneAndUpdate(
+          {
+            _id: job._id || job.id,
+            status: { $in: ['script-ready', 'rendering', 'failed', 'lip-sync-failed'] },
+            [`${pathPrefix}.status`]: job.scenes[index].status,
+            [`${pathPrefix}.providerIdempotencyKey`]: { $in: [null, ''] },
+          },
+          {
+            $set: {
+              [`${pathPrefix}.status`]: 'rendering',
+              [`${pathPrefix}.error`]: '',
+              status: 'rendering',
+              approved: false,
+              approvedAt: null,
+              approvedById: null,
+              approvedOutputKey: null,
+              lastError: '',
+            },
+          },
+          { new: true, lean: true },
+        )
+        if (!job) {
+          return Response.json({
+            ok: false,
+            reason: 'scene_render_in_progress',
+            message: 'Another request is already rendering this scene.',
+          }, { status: 409 })
+        }
+      } else {
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            scenes: renderingScenes,
+            status: 'rendering',
+            approved: false,
+            approvedAt: null,
+            approvedById: null,
+            approvedOutputKey: null,
+            lastError: '',
+          },
+        })
+      }
       try {
         const rendered = await processScene(payload, job, index, env)
         const scenes = [...job.scenes]
@@ -1685,7 +1798,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const scenes = [...job.scenes]
         scenes[index] = {
           ...scenes[index],
-          status: job.videoMode === 'full-face-lipsync' ? 'lip-sync-failed' : 'failed',
+          status: 'failed',
           provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
           error: `${error.code || 'render_failed'}: ${error.message}`,
         }
@@ -1697,7 +1810,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             scenes,
             provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
             retryCount: Number(job.retryCount || 0) + 1,
-            status: 'failed',
+            status: job.videoMode === 'full-face-lipsync' ? 'lip-sync-failed' : 'failed',
             lastError: `${error.code || 'render_failed'}: ${error.message}`,
           },
         })
@@ -1711,6 +1824,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'finalize') {
+      assertGenerationActionAvailable(job, 'finalizing the preview', ['rendering', 'preview-ready', 'failed'])
+      if (job.outputKey) {
+        return Response.json({ ok: false, reason: 'preview_already_finalized', message: 'This preview is already finalized. Create a separate job for a replacement.' }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        status: String(job.status),
+        outputKey: { $in: [null, ''] },
+      }, { status: 'rendering', lastError: '' })
+      if (!claimed) {
+        return Response.json({ ok: false, reason: 'preview_finalization_in_progress', message: 'Another request is already finalizing this preview.' }, { status: 409 })
+      }
+      job = claimed
       if (!(job.scenes || []).length || job.scenes.some((scene) => scene.status !== 'rendered' || !scene.videoKey)) {
         return Response.json({ ok: false, reason: 'scenes_incomplete' }, { status: 409 })
       }
@@ -1765,7 +1890,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'approve') {
-      if (job.status !== 'preview-ready' || !job.outputUrl) return Response.json({ ok: false, reason: 'preview_required' }, { status: 409 })
+      if (job.status !== 'preview-ready' || !job.outputUrl || !job.outputKey) {
+        return Response.json({ ok: false, reason: 'preview_required' }, { status: 409 })
+      }
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
@@ -1862,41 +1989,77 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     if (body.action === 'upload') {
       if (job.youtubeVideoId) return Response.json({ ok: false, reason: 'already_uploaded' }, { status: 409 })
       if (!isCurrentVideoApproved(job) || !job.outputUrl) return Response.json({ ok: false, reason: 'approval_required' }, { status: 409 })
-      await payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data: { status: 'uploading' } })
-      const connection = await findYouTubeConnection(payload, user.id)
-      let refreshToken = env.YOUTUBE_REFRESH_TOKEN || env.GOOGLE_REFRESH_TOKEN
-      if (connection?.status === 'connected') {
-        refreshToken = decryptYouTubeToken(connection, env)
+      if (job.status === 'uploading') return Response.json({ ok: false, reason: 'youtube_upload_in_progress', message: 'This video upload is already in progress.' }, { status: 409 })
+      const claimed = await claimJobTransition(payload, job, {
+        status: { $ne: 'uploading' },
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        youtubeVideoId: { $in: [null, ''] },
+      }, { status: 'uploading', lastError: '' })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'youtube_upload_in_progress',
+          message: 'This approved video is already being uploaded.',
+        }, { status: 409 })
       }
-      const uploaded = await withVideoWorkspace(async (directory) => {
-        const file = path.join(directory, 'video.mp4')
-        if (!job.outputKey) throw Object.assign(new Error('Final video object is unavailable.'), { code: 'media_download_failed' })
-        await downloadR2Object(job.outputKey, file, env)
-        return uploadToYouTube({
-          ...job,
-          onUploadSession: async (uploadSessionUri) => {
-            await payload.update({
-              collection: 'ai-video-jobs',
-              id: job.id,
-              overrideAccess: true,
-              data: { uploadSessionUri },
-            })
+      try {
+        const connection = await findYouTubeConnection(payload, user.id)
+        const connectionStatus = publicYouTubeStatus(connection, env)
+        let refreshToken = env.YOUTUBE_REFRESH_TOKEN || env.GOOGLE_REFRESH_TOKEN
+        if (connection && !connectionStatus.verified) {
+          throw Object.assign(new Error(`Reconnect and verify ${connectionStatus.expectedHandle} before uploading.`), {
+            code: 'youtube_channel_unverified',
+          })
+        }
+        if (connection?.status === 'connected') refreshToken = decryptYouTubeToken(connection, env)
+        const uploaded = await withVideoWorkspace(async (directory) => {
+          const file = path.join(directory, 'video.mp4')
+          if (!job.outputKey) throw Object.assign(new Error('Final video object is unavailable.'), { code: 'media_download_failed' })
+          await downloadR2Object(job.outputKey, file, env)
+          return uploadToYouTube({
+            ...job,
+            onUploadSession: async (uploadSessionUri) => {
+              await payload.update({
+                collection: 'ai-video-jobs',
+                id: job.id,
+                overrideAccess: true,
+                data: { uploadSessionUri },
+              })
+            },
+          }, file, { ...env, YOUTUBE_REFRESH_TOKEN: refreshToken || '' })
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            status: 'published',
+            youtubeVideoId: uploaded.videoId,
+            youtubeUrl: uploaded.url,
+            uploadedAt: new Date().toISOString(),
+            lastError: '',
           },
-        }, file, { ...env, YOUTUBE_REFRESH_TOKEN: refreshToken || '' })
-      })
-      job = await payload.update({
-        collection: 'ai-video-jobs',
-        id: job.id,
-        overrideAccess: true,
-        data: {
-          status: 'published',
-          youtubeVideoId: uploaded.videoId,
-          youtubeUrl: uploaded.url,
-          uploadedAt: new Date().toISOString(),
-          lastError: '',
-        },
-      })
-      return Response.json({ ok: true, job: publicJob(job) })
+        })
+        return Response.json({ ok: true, job: publicJob(job) })
+      } catch (error) {
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            status: 'approved',
+            lastError: `${error.code || 'youtube_upload_failed'}: ${error.message}`,
+          },
+        })
+        return Response.json({
+          ok: false,
+          reason: error.code || 'youtube_upload_failed',
+          message: error.message,
+          job: publicJob(job),
+        }, { status: error.code === 'youtube_not_configured' ? 503 : 502 })
+      }
     }
 
     return Response.json({ ok: false, reason: 'invalid_action' }, { status: 400 })
