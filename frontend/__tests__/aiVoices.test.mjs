@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import { authorizeBlogAdmin } from '../lib/blogAdminServer.js'
 
 test('voice capability relay is admin-only and cannot request provider actions', () => {
   const route = fs.readFileSync(new URL('../app/api/admin/blog/voices/route.js', import.meta.url), 'utf8')
@@ -39,4 +40,78 @@ test('phase-two-a CMS voice files enforce private R2, disabled-by-default provid
   // No automatic provider fallback or Edge TTS exists
   assert.match(http, /edgeFallbackEnabled: false/)
   assert.doesNotMatch(cmsFiles, /EdgeTTS|node-edge-tts|ttsPromise/)
+})
+
+test('authorizeBlogAdmin supports Bearer and aheadterra_editor_jwt cookie while rejecting missing, invalid, and non-admin tokens', async () => {
+  const seenAuth = []
+  const adminFetch = async (_url, init) => {
+    seenAuth.push(init?.headers?.Authorization || '')
+    return new Response(JSON.stringify({
+      ok: true,
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+
+  // 1. Bearer header preserved
+  const bearerResult = await authorizeBlogAdmin(
+    new Request('https://aheadterra.com/api/admin/blog/voices', {
+      headers: { Authorization: 'Bearer header-jwt-1' },
+    }),
+    { fetchImpl: adminFetch },
+  )
+  assert.equal(bearerResult, 'Bearer header-jwt-1')
+
+  // 2. Cookie fallback (aheadterra_editor_jwt) when Bearer is absent
+  const cookieResult = await authorizeBlogAdmin(
+    new Request('https://aheadterra.com/api/admin/blog/voices', {
+      headers: { Cookie: `other=1; aheadterra_editor_jwt=${encodeURIComponent('cookie-jwt-2')}` },
+    }),
+    { fetchImpl: adminFetch },
+  )
+  assert.equal(cookieResult, 'Bearer cookie-jwt-2')
+  assert.deepEqual(seenAuth, ['Bearer header-jwt-1', 'Bearer cookie-jwt-2'])
+
+  // 3. Missing Bearer and missing cookie -> null without calling CMS
+  let fetchCalled = false
+  const missingResult = await authorizeBlogAdmin(
+    new Request('https://aheadterra.com/api/admin/blog/voices'),
+    {
+      fetchImpl: async () => {
+        fetchCalled = true
+        return new Response('{}', { status: 200 })
+      },
+    },
+  )
+  assert.equal(missingResult, null)
+  assert.equal(fetchCalled, false)
+
+  // 4. Invalid / expired token -> null
+  const invalidResult = await authorizeBlogAdmin(
+    new Request('https://aheadterra.com/api/admin/blog/voices', {
+      headers: { Cookie: 'aheadterra_editor_jwt=expired-jwt' },
+    }),
+    {
+      fetchImpl: async () => new Response(JSON.stringify({ ok: false, reason: 'invalid_or_expired' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    },
+  )
+  assert.equal(invalidResult, null)
+
+  // 5. Non-admin role (userexpert / usernormal) -> null
+  for (const role of ['userexpert', 'usernormal']) {
+    const nonAdminResult = await authorizeBlogAdmin(
+      new Request('https://aheadterra.com/api/admin/blog/voices', {
+        headers: { Cookie: 'aheadterra_editor_jwt=expert-jwt' },
+      }),
+      {
+        fetchImpl: async () => new Response(JSON.stringify({
+          ok: true,
+          user: { id: 'user-2', email: 'expert@example.test', role },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      },
+    )
+    assert.equal(nonAdminResult, null)
+  }
 })

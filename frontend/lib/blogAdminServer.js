@@ -1,11 +1,37 @@
-import { getCmsServerEndpoints } from './cmsEndpoints'
+import { getCmsServerEndpoints } from './cmsEndpoints.js'
 
 const endpoints = getCmsServerEndpoints()
 
-export async function authorizeBlogAdmin(request) {
-  const authorization = request.headers.get('authorization') || ''
+const SHARED_AHEADTERRA_JWT_COOKIE = 'aheadterra_editor_jwt'
+
+function readCookieToken(request, cookieName) {
+  const cookieHeader = request?.headers?.get?.('cookie') || ''
+  if (!cookieHeader) return ''
+  const prefix = `${cookieName}=`
+  for (const entry of String(cookieHeader).split(';')) {
+    const trimmed = entry.trim()
+    if (!trimmed.startsWith(prefix)) continue
+    try {
+      const value = decodeURIComponent(trimmed.slice(prefix.length)).trim()
+      return value && !/\s/.test(value) ? value : ''
+    } catch {
+      return ''
+    }
+  }
+  return ''
+}
+
+function resolveBlogAdminAuthorization(request) {
+  const headerAuth = String(request?.headers?.get?.('authorization') || '').trim()
+  if (/^Bearer\s+\S+$/i.test(headerAuth)) return headerAuth
+  const cookieJwt = readCookieToken(request, SHARED_AHEADTERRA_JWT_COOKIE)
+  return cookieJwt ? `Bearer ${cookieJwt}` : ''
+}
+
+export async function authorizeBlogAdmin(request, { fetchImpl = fetch } = {}) {
+  const authorization = resolveBlogAdminAuthorization(request)
   if (!/^Bearer\s+\S+$/i.test(authorization)) return null
-  const response = await fetch(endpoints.cmsAuthMe, {
+  const response = await fetchImpl(endpoints.cmsAuthMe, {
     headers: { Authorization: authorization },
     cache: 'no-store',
   }).catch(() => null)
