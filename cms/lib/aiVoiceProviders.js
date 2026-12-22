@@ -5,6 +5,20 @@ export function isVoiceProviderCallsEnabled(env = process.env) {
   return String(env.AI_VOICE_PROVIDER_CALLS_ENABLED || '').trim().toLowerCase() === 'true'
 }
 
+export function isVoiceAuditionsEnabled(env = process.env) {
+  if (String(env.AI_VOICE_PROVIDER_CALLS_ENABLED ?? '').trim().toLowerCase() === 'false') {
+    return false
+  }
+  return String(env.AI_VOICE_AUDITIONS_ENABLED || '').trim().toLowerCase() === 'true'
+}
+
+export function isVideoSceneTtsEnabled(env = process.env) {
+  if (String(env.AI_VOICE_PROVIDER_CALLS_ENABLED ?? '').trim().toLowerCase() === 'false') {
+    return false
+  }
+  return String(env.AI_VIDEO_SCENE_TTS_ENABLED || '').trim().toLowerCase() === 'true'
+}
+
 export function pcm16ToWav(pcmBuffer, sampleRate = 24000, channels = 1) {
   const byteRate = sampleRate * channels * 2
   const blockAlign = channels * 2
@@ -215,11 +229,15 @@ export async function synthesizeVoiceAudition({
   pace,
   pitch,
   temperature,
+  allowProviderCall,
   env = process.env,
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }) {
-  if (!isVoiceProviderCallsEnabled(env)) {
+  const permitted = typeof allowProviderCall === 'boolean'
+    ? allowProviderCall
+    : (isVoiceAuditionsEnabled(env) || isVideoSceneTtsEnabled(env))
+  if (!permitted) {
     throw Object.assign(new Error('AI voice provider calls are disabled by server configuration.'), {
       code: 'provider_calls_disabled',
       status: 503,

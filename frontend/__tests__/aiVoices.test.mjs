@@ -22,10 +22,11 @@ test('phase-two-a CMS voice files enforce private R2, disabled-by-default provid
   const providers = fs.readFileSync(new URL('../../cms/lib/aiVoiceProviders.js', import.meta.url), 'utf8')
   const cmsFiles = [catalog, http, audition, providers].join('\n')
 
-  // Provider calls remain disabled unless AI_VOICE_PROVIDER_CALLS_ENABLED === 'true'
-  assert.match(providers, /AI_VOICE_PROVIDER_CALLS_ENABLED/)
+  // Provider calls remain disabled unless AI_VOICE_AUDITIONS_ENABLED / AI_VIDEO_SCENE_TTS_ENABLED === 'true'
+  assert.match(providers, /AI_VOICE_AUDITIONS_ENABLED/)
+  assert.match(providers, /AI_VIDEO_SCENE_TTS_ENABLED/)
   assert.match(providers, /provider_calls_disabled/)
-  assert.match(http, /isVoiceProviderCallsEnabled\(env\)/)
+  assert.match(http, /isVoiceAuditionsEnabled\(env\)/)
   assert.match(http, /provider_calls_disabled/)
 
   // Private audio requires R2_PRIVATE_BUCKET and refuses public R2_BUCKET
@@ -186,6 +187,8 @@ test('BlogVoiceStudio UI exposes Hindi/English/Hinglish, gender filter, cost app
   const studio = fs.readFileSync(new URL('../app/admin/blog/BlogVoiceStudio.jsx', import.meta.url), 'utf8')
   const manager = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
   assert.match(manager, /<BlogVoiceStudio\s*\/>/)
+  assert.match(manager, /voiceLanguageKind/)
+  assert.match(manager, /active\.voiceConfig\?\.provider/)
   assert.match(studio, /hindi.*english.*hinglish/is)
   assert.match(studio, /male.*female/is)
   assert.match(studio, /request-approval/)

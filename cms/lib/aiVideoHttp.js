@@ -3,6 +3,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
+import { findAiVoice } from './aiVoiceCatalog.js'
 import { normalizeBlogSlug } from './blog.js'
 import {
   decryptYouTubeToken,
@@ -27,6 +28,7 @@ import {
   submitSyncLabsGeneration,
   syncLabsOutputExpiry,
   synthesizeHindiAudio,
+  synthesizeJobSceneAudio,
   trimAudio,
   uploadToYouTube,
   uploadVideoArtifact,
@@ -58,6 +60,21 @@ function textFromLexical(value) {
   return walk(value?.root || value).replace(/\s+/g, ' ').trim()
 }
 
+function sanitizeJobVoiceConfig(voiceConfig) {
+  if (!voiceConfig || !voiceConfig.provider || !voiceConfig.model || !voiceConfig.voiceId) return null
+  return {
+    provider: String(voiceConfig.provider),
+    model: String(voiceConfig.model),
+    voiceId: String(voiceConfig.voiceId),
+    displayName: String(voiceConfig.displayName || voiceConfig.voiceId),
+    languageCode: String(voiceConfig.languageCode || ''),
+    languageKind: String(voiceConfig.languageKind || ''),
+    gender: String(voiceConfig.gender || ''),
+    timingMode: String(voiceConfig.timingMode || 'approximate'),
+    lockedAt: voiceConfig.lockedAt || '',
+  }
+}
+
 function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
@@ -70,6 +87,8 @@ function publicJob(job) {
     videoFormat: job.videoFormat,
     videoMode: job.videoMode,
     durationSeconds: job.durationSeconds,
+    languageKind: job.languageKind || '',
+    voiceConfig: sanitizeJobVoiceConfig(job.voiceConfig),
     avatarId: String(avatar?.id || job.avatar || ''),
     avatarKind: avatar?.siteKey === 'vlog' ? 'personal-avatar' : 'media-avatar',
     avatarLabel: avatar?.siteKey === 'vlog' ? 'My Personal Avatar' : String(avatar?.altText || avatar?.filename || ''),
@@ -337,7 +356,14 @@ return Boolean(
 )
 }
 
-async function prepareSyncLabsScene(payload, job, sceneIndex, services) {
+async function synthesizeSceneSpeechForJob(job, narration, audioPath, services, env = process.env) {
+  if (job?.voiceConfig?.provider) {
+    return services.synthesizeJobSceneAudio(narration, audioPath, { voiceConfig: job.voiceConfig, env })
+  }
+  return services.synthesizeHindiAudio(narration, audioPath)
+}
+
+async function prepareSyncLabsScene(payload, job, sceneIndex, services, env = process.env) {
 const scene = job.scenes?.[sceneIndex]
 if (!scene) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
 validateSyncLabsDuration(scene.estimatedDuration)
@@ -347,7 +373,7 @@ if (!imageUrl) throw Object.assign(new Error('The selected avatar has no provide
 return withVideoWorkspace(async (directory) => {
   const audioPath = path.join(directory, `scene-${sceneIndex}.mp3`)
   const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
-  const speech = await services.synthesizeHindiAudio(String(scene.narration || '').trim(), audioPath)
+  const speech = await synthesizeSceneSpeechForJob(job, String(scene.narration || '').trim(), audioPath, services, env)
   await writeFile(subtitlePath, buildSrt(speech.cues))
   const duration = validateSyncLabsDuration(await services.probeMediaDuration(audioPath))
   const audioUpload = await services.uploadVideoArtifact(audioPath, 'audio/mpeg')
@@ -364,7 +390,7 @@ return withVideoWorkspace(async (directory) => {
 
 const SYNC_LABS_TEST_MAX_SECONDS = 14.5
 
-async function prepareIsolatedSyncLabsTest(payload, job, sceneIndex, services) {
+async function prepareIsolatedSyncLabsTest(payload, job, sceneIndex, services, env = process.env) {
   const scene = job.scenes?.[sceneIndex]
   if (!scene) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
   const avatar = await avatarForJob(payload, job)
@@ -375,7 +401,7 @@ async function prepareIsolatedSyncLabsTest(payload, job, sceneIndex, services) {
   return withVideoWorkspace(async (directory) => {
     const fullAudioPath = path.join(directory, `scene-${sceneIndex}-full.mp3`)
     const trimmedAudioPath = path.join(directory, `scene-${sceneIndex}-sync-test-14.5s.mp3`)
-    await services.synthesizeHindiAudio(String(scene.narration || '').trim(), fullAudioPath)
+    await synthesizeSceneSpeechForJob(job, String(scene.narration || '').trim(), fullAudioPath, services, env)
     const sourceDuration = await services.probeMediaDuration(fullAudioPath)
     if (!Number.isFinite(sourceDuration) || sourceDuration <= 0) {
       throw Object.assign(new Error('Full Hindi audio duration could not be verified.'), {
@@ -497,7 +523,7 @@ try {
       overrideAccess: true,
       data: { scenes: reservedScenes, provider: 'sync-labs', status: 'rendering', lastError: '' },
     })
-    prepared = await prepareSyncLabsScene(payload, reservedJob, sceneIndex, services)
+    prepared = await prepareSyncLabsScene(payload, reservedJob, sceneIndex, services, environment)
   }
   if (!(await renewSyncLabsSubmissionLock(payload, lockOwner))) {
   throw Object.assign(new Error('Sync Labs submission lease was lost.'), { code: 'sync_submission_lease_lost' })
@@ -633,7 +659,7 @@ async function submitIsolatedSyncLabsTest(payload, job, sceneIndex, environment,
         },
       },
     })
-    const prepared = await prepareIsolatedSyncLabsTest(payload, reservedJob, sceneIndex, services)
+    const prepared = await prepareIsolatedSyncLabsTest(payload, reservedJob, sceneIndex, services, environment)
     if (!(await renewSyncLabsSubmissionLock(payload, lockOwner))) {
       throw Object.assign(new Error('Sync Labs test lease was lost.'), { code: 'sync_submission_lease_lost' })
     }
@@ -1189,7 +1215,7 @@ async function downloadAvatarMedia(avatar, outputPath) {
   throw lastError || Object.assign(new Error('Avatar media could not be downloaded.'), { code: 'media_download_failed' })
 }
 
-async function processScene(payload, job, sceneIndex, environment = process.env) {
+async function processScene(payload, job, sceneIndex, environment = process.env, services = { synthesizeHindiAudio, synthesizeJobSceneAudio }) {
   if (!job.scenes?.[sceneIndex]) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
   const avatar = await avatarForJob(payload, job)
   if (!avatar?.url) throw Object.assign(new Error('Choose an approved PublicMedia avatar before generating a scene.'), { code: 'avatar_required' })
@@ -1205,7 +1231,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env)
     const rawVideoPath = path.join(directory, `scene-${sceneIndex}-raw.mp4`)
     const outputPath = path.join(directory, `scene-${sceneIndex}.mp4`)
     await downloadAvatarMedia(avatar, avatarPath)
-    const speech = await synthesizeHindiAudio(narration, audioPath)
+    const speech = await synthesizeSceneSpeechForJob(job, narration, audioPath, services, environment)
     await writeFile(subtitlePath, buildSrt(speech.cues))
     const audioUpload = await uploadVideoArtifact(audioPath, 'audio/mpeg')
     const subtitleUpload = await uploadVideoArtifact(subtitlePath, 'application/x-subrip')
@@ -1243,9 +1269,42 @@ async function processScene(payload, job, sceneIndex, environment = process.env)
   }, `aheadterra-video-scene-${sceneIndex}-`)
 }
 
+async function resolveJobVoiceConfig(payload, user, languageKind) {
+  if (!languageKind) return null
+  if (!['hindi', 'english', 'hinglish'].includes(languageKind)) {
+    throw Object.assign(new Error('Unsupported voice language kind.'), { code: 'invalid_language_kind' })
+  }
+  const settings = await loadVlogSettings(payload, user)
+  const saved = settings?.preferredVoices?.[languageKind]
+  if (!saved?.provider || !saved?.model || !saved?.voiceId) {
+    throw Object.assign(
+      new Error(`No saved ${languageKind} voice preference found. Save a voice in Voice Studio first.`),
+      { code: 'voice_preference_missing' },
+    )
+  }
+  const verified = findAiVoice(saved.provider, saved.model, saved.voiceId, languageKind)
+  if (!verified) {
+    throw Object.assign(new Error('Saved voice preference is not in the official catalog.'), {
+      code: 'invalid_voice_selection',
+    })
+  }
+  return {
+    provider: verified.provider,
+    model: verified.model,
+    voiceId: verified.voiceId,
+    displayName: verified.displayName,
+    languageCode: verified.languageCode,
+    languageKind: verified.languageKind,
+    gender: verified.gender,
+    timingMode: 'approximate',
+    lockedAt: new Date().toISOString(),
+  }
+}
+
 export async function handleAiVideoRequest(request, { getPayload, env = process.env, services = {} }) {
   const syncServices = {
     synthesizeHindiAudio,
+    synthesizeJobSceneAudio,
     probeMediaDuration,
     trimAudio,
     uploadVideoArtifact,
@@ -1325,6 +1384,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     const input = safePostBody(body)
     if (body.action === 'create') {
       const post = await getPost(payload, input.postId)
+      const requestedLanguageKind = String(body?.languageKind || '').trim().toLowerCase()
+      const voiceConfig = await resolveJobVoiceConfig(payload, user, requestedLanguageKind)
       const job = await payload.create({
         collection: 'ai-video-jobs',
         overrideAccess: true,
@@ -1335,7 +1396,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           videoMode: input.videoMode,
           durationSeconds: input.durationSeconds,
           avatar: input.avatarId || post.author?.avatar?.id || post.author?.avatar || post.featuredImage?.id || post.featuredImage || undefined,
-          language: 'hi',
+          language: requestedLanguageKind === 'english' ? 'en' : 'hi',
+          ...(requestedLanguageKind ? { languageKind: requestedLanguageKind } : {}),
+          ...(voiceConfig ? { voiceConfig } : {}),
           status: 'draft',
         },
       })
@@ -1887,7 +1950,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         })
       }
       try {
-        const rendered = await processScene(payload, job, index, env)
+        const rendered = await processScene(payload, job, index, env, syncServices)
         const scenes = [...job.scenes]
         scenes[index] = { ...scenes[index], ...rendered, status: 'rendered', error: '' }
         job = await payload.update({

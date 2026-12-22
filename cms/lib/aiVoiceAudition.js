@@ -4,6 +4,10 @@ import { DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectComm
 const APPROVAL_VERSION = 'voice-audition-v1'
 const DEFAULT_APPROVAL_MS = 5 * 60 * 1000
 const DEFAULT_AUDITION_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const DEFAULT_AUDITION_WINDOW_MS = 24 * 60 * 60 * 1000
+const DEFAULT_AUDITION_MAX_CALLS = 2
+const DEFAULT_MAX_AUDITION_COST_USD = 0.05
+const DEFAULT_MAX_AUDITION_COST_INR = 10
 
 function normalizedJson(value) {
   return JSON.stringify(value, Object.keys(value).sort())
@@ -201,6 +205,96 @@ export async function consumeVoiceAuditionApproval({
       })
     }
     throw error
+  }
+}
+
+export function assertAuditionWithinSpendCeiling(estimate, env = process.env) {
+  const maxUsdRaw = env.AI_VOICE_AUDITION_MAX_COST_USD ?? DEFAULT_MAX_AUDITION_COST_USD
+  const maxInrRaw = env.AI_VOICE_AUDITION_MAX_COST_INR ?? DEFAULT_MAX_AUDITION_COST_INR
+  const maxUsd = Number(maxUsdRaw)
+  const maxInr = Number(maxInrRaw)
+  if (!Number.isFinite(maxUsd) || maxUsd <= 0 || !Number.isFinite(maxInr) || maxInr <= 0) {
+    throw Object.assign(new Error('Audition spend ceiling configuration is invalid.'), {
+      code: 'audition_spend_ceiling_invalid',
+      status: 500,
+    })
+  }
+  const chargeUsd = Number(estimate?.estimatedChargeUsd || 0)
+  const chargeInr = Number(estimate?.estimatedChargeInr || 0)
+  if ((chargeUsd > 0 && chargeUsd > maxUsd) || (chargeInr > 0 && chargeInr > maxInr)) {
+    throw Object.assign(new Error('Estimated audition cost exceeds the configured safety spend ceiling.'), {
+      code: 'audition_spend_ceiling_exceeded',
+      status: 400,
+    })
+  }
+}
+
+export async function reserveVoiceAuditionWindowSlot({
+  payload,
+  userId,
+  provider,
+  model,
+  voiceId,
+  env = process.env,
+  now = Date.now(),
+}) {
+  if (!payload || typeof payload.create !== 'function') {
+    throw Object.assign(new Error('Audition limit storage is unavailable.'), {
+      code: 'audition_storage_unavailable',
+      status: 503,
+    })
+  }
+  const maxCallsRaw = env.AI_VOICE_AUDITION_MAX_CALLS ?? DEFAULT_AUDITION_MAX_CALLS
+  const windowMsRaw = env.AI_VOICE_AUDITION_WINDOW_MS ?? DEFAULT_AUDITION_WINDOW_MS
+  const maxCalls = Math.floor(Number(maxCallsRaw))
+  const windowMs = Math.floor(Number(windowMsRaw))
+  if (!Number.isFinite(maxCalls) || maxCalls < 1 || !Number.isFinite(windowMs) || windowMs < 1000) {
+    throw Object.assign(new Error('Audition rate-limit configuration is invalid.'), {
+      code: 'audition_rate_limit_invalid',
+      status: 500,
+    })
+  }
+  const lockModel = payload?.db?.collections?.['media-reconciliation-locks']
+  if (lockModel && typeof lockModel.createIndexes === 'function') {
+    await lockModel.createIndexes()
+  }
+  const windowBucket = Math.floor(now / windowMs)
+  const windowExpiresAt = new Date((windowBucket + 1) * windowMs).toISOString()
+  for (let slotIndex = 0; slotIndex < maxCalls; slotIndex += 1) {
+    const slotKey = `ai-voice-audition-slot:${windowBucket}:${slotIndex}`
+    try {
+      const doc = await payload.create({
+        collection: 'media-reconciliation-locks',
+        overrideAccess: true,
+        data: {
+          lockKey: slotKey,
+          ownerId: String(userId || 'system'),
+          expiresAt: windowExpiresAt,
+        },
+      })
+      return { id: doc.id, slotKey, slotIndex, windowBucket, maxCalls }
+    } catch (error) {
+      if (isUniqueConstraintError(error)) continue
+      throw error
+    }
+  }
+  throw Object.assign(
+    new Error(`Controlled audition limit reached (${maxCalls} successful calls per test window).`),
+    { code: 'audition_rate_limit_exceeded', status: 429 },
+  )
+}
+
+export async function releaseVoiceAuditionWindowSlot({ payload, slot }) {
+  if (!payload || typeof payload.delete !== 'function' || !slot?.id) return false
+  try {
+    await payload.delete({
+      collection: 'media-reconciliation-locks',
+      id: slot.id,
+      overrideAccess: true,
+    })
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -402,7 +496,34 @@ export async function cleanupExpiredVoiceAuditions({
     })
     deletedReceipts += 1
   }
-  return { deletedAuditions, deletedReceipts }
+
+  const expiredWindowSlots = await payload.find({
+    collection: 'media-reconciliation-locks',
+    overrideAccess: true,
+    limit: 100,
+    where: {
+      and: [
+        { ownerId: { equals: owner } },
+        { lockKey: { like: 'ai-voice-audition-slot:' } },
+        { expiresAt: { less_than_equal: cutoff } },
+      ],
+    },
+  })
+  let deletedWindowSlots = 0
+  for (const slotDoc of expiredWindowSlots?.docs || []) {
+    if (String(slotDoc.ownerId) !== owner) continue
+    if (!String(slotDoc.lockKey || '').startsWith('ai-voice-audition-slot:')) continue
+    const expiresAtMs = Date.parse(slotDoc.expiresAt || '')
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs > now) continue
+    await payload.delete({
+      collection: 'media-reconciliation-locks',
+      id: slotDoc.id,
+      overrideAccess: true,
+    })
+    deletedWindowSlots += 1
+  }
+
+  return { deletedAuditions, deletedReceipts, deletedWindowSlots }
 }
 
 export function voiceAuditionStorageContract() {

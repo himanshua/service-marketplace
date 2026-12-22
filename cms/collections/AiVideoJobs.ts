@@ -40,6 +40,35 @@ export const AiVideoJobs: CollectionConfig = {
       filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
     },
     { name: 'language', type: 'text', required: true, defaultValue: 'hi', admin: { readOnly: true } },
+    {
+      name: 'languageKind',
+      type: 'select',
+      options: [
+        { label: 'Hindi', value: 'hindi' },
+        { label: 'English', value: 'english' },
+        { label: 'Hinglish', value: 'hinglish' },
+      ],
+      admin: { readOnly: true },
+    },
+    {
+      name: 'voiceConfig',
+      type: 'group',
+      admin: {
+        readOnly: true,
+        description: 'Locked voice configuration applied consistently across all scenes of this job.',
+      },
+      fields: [
+        { name: 'provider', type: 'text', maxLength: 40, access: { create: () => false, update: () => false } },
+        { name: 'model', type: 'text', maxLength: 80, access: { create: () => false, update: () => false } },
+        { name: 'voiceId', type: 'text', maxLength: 120, access: { create: () => false, update: () => false } },
+        { name: 'displayName', type: 'text', maxLength: 120, access: { create: () => false, update: () => false } },
+        { name: 'languageCode', type: 'text', maxLength: 20, access: { create: () => false, update: () => false } },
+        { name: 'languageKind', type: 'text', maxLength: 20, access: { create: () => false, update: () => false } },
+        { name: 'gender', type: 'text', maxLength: 20, access: { create: () => false, update: () => false } },
+        { name: 'timingMode', type: 'text', maxLength: 40, access: { create: () => false, update: () => false } },
+        { name: 'lockedAt', type: 'date', access: { create: () => false, update: () => false } },
+      ],
+    },
     { name: 'script', type: 'textarea', maxLength: 50000 },
     { name: 'description', type: 'textarea', maxLength: 5000 },
     { name: 'tags', type: 'array', maxRows: 30, fields: [{ name: 'tag', type: 'text', required: true, maxLength: 80 }] },
@@ -158,10 +187,13 @@ export const AiVideoJobs: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      ({ data, operation, req }: any) => {
+      ({ data, operation, originalDoc, req }: any) => {
         if (operation === 'create' && req?.user) {
           data.createdById = String(req.user.id || '')
           data.createdByEmail = String(req.user.email || '')
+        }
+        if (operation === 'update' && originalDoc?.voiceConfig?.provider) {
+          data.voiceConfig = originalDoc.voiceConfig
         }
         if (data?.approved === true && req?.user?.role === 'useradmin') {
           data.approvedAt = data.approvedAt || new Date().toISOString()

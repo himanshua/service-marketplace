@@ -1026,6 +1026,21 @@ export interface AiVideoJob {
   durationSeconds: number;
   avatar?: (string | null) | PublicMedia;
   language: string;
+  languageKind?: ('hindi' | 'english' | 'hinglish') | null;
+  /**
+   * Locked voice configuration applied consistently across all scenes of this job.
+   */
+  voiceConfig?: {
+    provider?: string | null;
+    model?: string | null;
+    voiceId?: string | null;
+    displayName?: string | null;
+    languageCode?: string | null;
+    languageKind?: string | null;
+    gender?: string | null;
+    timingMode?: string | null;
+    lockedAt?: string | null;
+  };
   script?: string | null;
   description?: string | null;
   tags?:
@@ -1951,6 +1966,20 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
   durationSeconds?: T;
   avatar?: T;
   language?: T;
+  languageKind?: T;
+  voiceConfig?:
+    | T
+    | {
+        provider?: T;
+        model?: T;
+        voiceId?: T;
+        displayName?: T;
+        languageCode?: T;
+        languageKind?: T;
+        gender?: T;
+        timingMode?: T;
+        lockedAt?: T;
+      };
   script?: T;
   description?: T;
   tags?:

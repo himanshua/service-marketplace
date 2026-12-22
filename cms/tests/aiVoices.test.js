@@ -173,6 +173,8 @@ test('voice capability endpoint is useradmin-only and returns no provider-call p
       geminiTtsConfigured: true,
       sarvamTtsConfigured: true,
       providerCallsEnabled: false,
+      auditionsEnabled: false,
+      sceneTtsEnabled: false,
       audioGenerationEnabled: false,
       edgeFallbackEnabled: false,
       privateBucketConfigured: false,
@@ -189,6 +191,7 @@ test('voice capability endpoint is useradmin-only and returns no provider-call p
 
 function createMockPayload() {
   const receipts = new Map()
+  const locks = new Map()
   const auditions = new Map()
   const vlogSettings = new Map()
   let seq = 1
@@ -199,15 +202,18 @@ function createMockPayload() {
     if (cond && 'equals' in cond) return String(doc[field]) === String(cond.equals)
     if (cond && 'greater_than' in cond) return String(doc[field]) > String(cond.greater_than)
     if (cond && 'less_than_equal' in cond) return String(doc[field]) <= String(cond.less_than_equal)
+    if (cond && 'like' in cond) return String(doc[field] || '').includes(String(cond.like))
     return true
   }
   return {
     receipts,
+    locks,
     auditions,
     vlogSettings,
     db: {
       collections: {
         'ai-voice-audition-receipts': { createIndexes: async () => {} },
+        'media-reconciliation-locks': { createIndexes: async () => {} },
       },
     },
     async create({ collection, data }) {
@@ -217,6 +223,14 @@ function createMockPayload() {
         }
         const doc = { id: `rcpt-${seq++}`, ...data }
         receipts.set(data.approvalId, doc)
+        return doc
+      }
+      if (collection === 'media-reconciliation-locks') {
+        if (locks.has(data.lockKey)) {
+          throw Object.assign(new Error('E11000 duplicate key error collection: media-reconciliation-locks index: lockKey_1'), { code: 11000 })
+        }
+        const doc = { id: `lock-${seq++}`, ...data }
+        locks.set(data.lockKey, doc)
         return doc
       }
       if (collection === 'ai-voice-auditions') {
@@ -246,7 +260,9 @@ function createMockPayload() {
         ? auditions
         : collection === 'ai-vlog-settings'
           ? vlogSettings
-          : receipts
+          : collection === 'media-reconciliation-locks'
+            ? locks
+            : receipts
       const docs = [...store.values()].filter((doc) => matches(doc, where)).slice(0, limit)
       return { docs }
     },
@@ -259,6 +275,11 @@ function createMockPayload() {
       if (collection === 'ai-voice-audition-receipts') {
         for (const [k, v] of receipts.entries()) {
           if (v.id === id) return receipts.delete(k)
+        }
+      }
+      if (collection === 'media-reconciliation-locks') {
+        for (const [k, v] of locks.entries()) {
+          if (v.id === id) return locks.delete(k)
         }
       }
       return false
@@ -369,7 +390,7 @@ test('concurrent audition requests with same approvalToken allow exactly one con
     const env = {
       PAYLOAD_SECRET: 'test-secret',
       SARVAM_API_KEY: 'sk-test',
-      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      AI_VOICE_AUDITIONS_ENABLED: 'true',
       R2_PRIVATE_BUCKET: 'aheadterra-private-test',
       R2_BUCKET: 'aheadterra-media',
     }
@@ -462,7 +483,7 @@ test('provider failure returns error with zero fallback and cleanup-expired dele
     const env = {
       PAYLOAD_SECRET: 'test-secret',
       GEMINI_API_KEY: 'gm-test',
-      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      AI_VOICE_AUDITIONS_ENABLED: 'true',
       R2_PRIVATE_BUCKET: 'aheadterra-private-test',
     }
     const now = 1_700_000_000_000
@@ -544,7 +565,7 @@ test('unauthenticated audio/cleanup return 403, expired audio returns 410, and e
     const env = {
       PAYLOAD_SECRET: 'test-secret',
       SARVAM_API_KEY: 'sk-test',
-      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      AI_VOICE_AUDITIONS_ENABLED: 'true',
       R2_PRIVATE_BUCKET: 'aheadterra-private-test',
     }
     const now = 1_700_000_000_000
@@ -665,7 +686,7 @@ test('Gemini PCM16 converts to WAV and Sarvam failure/timeout fail closed with z
       PAYLOAD_SECRET: 'test-secret',
       GEMINI_API_KEY: 'gm-test',
       SARVAM_API_KEY: 'sk-test',
-      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      AI_VOICE_AUDITIONS_ENABLED: 'true',
       R2_PRIVATE_BUCKET: 'aheadterra-private-test',
     }
     const now = 1_700_000_000_000
@@ -1155,6 +1176,212 @@ test('real Payload + MongoMemoryServer save-preference handles null group slots 
     assert.equal(finalPrefs.hindi.voiceId, 'roopa_hi_narration')
     assert.equal(finalPrefs.english.voiceId, 'Charon')
     assert.equal(finalPrefs.hinglish.voiceId, 'simran_enhi_customer')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('audition enforces atomic 2-call window limit under concurrency, hard spend ceiling before token consumption, and strict flag isolation', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const now = 1_700_000_000_000
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      SARVAM_API_KEY: 'sk-test',
+      AI_VOICE_AUDITIONS_ENABLED: 'true',
+      AI_VIDEO_SCENE_TTS_ENABLED: 'false',
+      AI_VOICE_AUDITION_MAX_CALLS: '2',
+      AI_VOICE_AUDITION_MAX_COST_INR: '10',
+      AI_VOICE_AUDITION_MAX_COST_USD: '0.05',
+      R2_PRIVATE_BUCKET: 'aheadterra-private-test',
+    }
+
+    // 1. Strict isolation: AI_VIDEO_SCENE_TTS_ENABLED=true alone must NOT enable auditions
+    const isolatedRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'audition',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+        script: 'नमस्ते परीक्षण।',
+        approvalToken: 'unused',
+      }),
+    }), {
+      getPayload: async () => payload,
+      storage,
+      env: { ...env, AI_VOICE_AUDITIONS_ENABLED: 'false', AI_VIDEO_SCENE_TTS_ENABLED: 'true' },
+      fetchImpl: async (url) => {
+        throw new Error(`Unexpected provider call: ${url}`)
+      },
+      now,
+    })
+    assert.equal(isolatedRes.status, 503)
+    assert.equal((await isolatedRes.json()).reason, 'provider_calls_disabled')
+
+    let providerCalls = 0
+    const fetchImpl = async () => {
+      providerCalls += 1
+      return new Response(JSON.stringify({ audios: [Buffer.from('ID3mock').toString('base64')] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    // 2. Hard spend ceiling rejects before consuming approval token or calling provider
+    const voiceInput = {
+      provider: 'sarvam',
+      model: 'bulbul:v4-flash',
+      voiceId: 'roopa_hi_narration',
+      languageKind: 'hindi',
+      script: 'नमस्ते, यह एक छोटा हिंदी परीक्षण है।',
+    }
+    const ceilingApprovalRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-approval', ...voiceInput }),
+    }), { getPayload: async () => payload, storage, env, fetchImpl, now })
+    const ceilingApproval = (await ceilingApprovalRes.json()).approval
+
+    const overCeilingRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'audition', ...voiceInput, approvalToken: ceilingApproval.token }),
+    }), {
+      getPayload: async () => payload,
+      storage,
+      env: { ...env, AI_VOICE_AUDITION_MAX_COST_INR: '1' },
+      fetchImpl,
+      now,
+    })
+    assert.equal(overCeilingRes.status, 400)
+    assert.equal((await overCeilingRes.json()).reason, 'audition_spend_ceiling_exceeded')
+    assert.equal(providerCalls, 0)
+
+    // Same token still works once within ceiling, proving it was not consumed on ceiling rejection
+    const underCeilingRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'audition', ...voiceInput, approvalToken: ceilingApproval.token }),
+    }), { getPayload: async () => payload, storage, env, fetchImpl, now })
+    assert.equal(underCeilingRes.status, 200)
+    assert.equal(providerCalls, 1)
+
+    // 3. Atomic 2-call limit under concurrent requests (only 1 slot remains; 3 concurrent requests -> 1 succeeds, 2 hit 429)
+    const extraVoices = ['anand_hi_documentary', 'shubh_hi_customer', 'aayan_hi_conversational']
+    const tokens = await Promise.all(extraVoices.map(async (voiceId) => {
+      const r = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+        body: JSON.stringify({
+          action: 'request-approval',
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId,
+          languageKind: 'hindi',
+          script: voiceInput.script,
+        }),
+      }), { getPayload: async () => payload, storage, env, fetchImpl, now })
+      return (await r.json()).approval.token
+    }))
+
+    const concurrent = await Promise.all(extraVoices.map((voiceId, idx) => handleAiVoicesRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+        body: JSON.stringify({
+          action: 'audition',
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId,
+          languageKind: 'hindi',
+          script: voiceInput.script,
+          approvalToken: tokens[idx],
+        }),
+      }),
+      { getPayload: async () => payload, storage, env, fetchImpl, now },
+    )))
+    const statuses = concurrent.map((r) => r.status).sort((a, b) => a - b)
+    assert.deepEqual(statuses, [200, 429, 429])
+    assert.equal(providerCalls, 2)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('cleanupExpiredVoiceAuditions deletes expired ai-voice-audition-slot locks while preserving active slots and unrelated media-reconciliation-locks', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const now = 1_700_000_000_000
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      R2_PRIVATE_BUCKET: 'aheadterra-private-test',
+    }
+
+    // 1. Expired audition slot owned by admin-1 -> must be deleted
+    await payload.create({
+      collection: 'media-reconciliation-locks',
+      data: {
+        lockKey: 'ai-voice-audition-slot:100:0',
+        ownerId: 'admin-1',
+        expiresAt: new Date(now - 5000).toISOString(),
+      },
+    })
+    // 2. Active audition slot owned by admin-1 -> must be preserved
+    await payload.create({
+      collection: 'media-reconciliation-locks',
+      data: {
+        lockKey: 'ai-voice-audition-slot:200:0',
+        ownerId: 'admin-1',
+        expiresAt: new Date(now + 60_000).toISOString(),
+      },
+    })
+    // 3. Expired unrelated Sync Labs lock -> must be preserved
+    await payload.create({
+      collection: 'media-reconciliation-locks',
+      data: {
+        lockKey: 'ai-video-sync-labs-submission',
+        ownerId: 'admin-1',
+        expiresAt: new Date(now - 5000).toISOString(),
+      },
+    })
+    // 4. Expired lock with substring match but NOT prefix -> must be preserved
+    await payload.create({
+      collection: 'media-reconciliation-locks',
+      data: {
+        lockKey: 'other-ai-voice-audition-slot:100:0',
+        ownerId: 'admin-1',
+        expiresAt: new Date(now - 5000).toISOString(),
+      },
+    })
+
+    const res = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'cleanup-expired' }),
+    }), { getPayload: async () => payload, storage, env, now })
+
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.deletedWindowSlots, 1)
+    assert.equal(payload.locks.has('ai-voice-audition-slot:100:0'), false)
+    assert.equal(payload.locks.has('ai-voice-audition-slot:200:0'), true)
+    assert.equal(payload.locks.has('ai-video-sync-labs-submission'), true)
+    assert.equal(payload.locks.has('other-ai-voice-audition-slot:100:0'), true)
   } finally {
     global.fetch = originalFetch
   }

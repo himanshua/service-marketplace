@@ -9,6 +9,8 @@ import ffmpegPath from 'ffmpeg-static'
 import { Client, handle_file } from '@gradio/client'
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { google } from 'googleapis'
+import { findAiVoice } from './aiVoiceCatalog.js'
+import { isVideoSceneTtsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
 
 const FORMAT_SPECS = {
   short: { aspect: '9:16', width: 1080, height: 1920, defaultDuration: 60, min: 45, max: 90 },
@@ -288,7 +290,81 @@ export async function synthesizeHindiAudio(text, outputPath) {
   await probeMedia(outputPath)
   const subtitleJson = `${outputPath}.json`
   const cues = JSON.parse(await readFile(subtitleJson, 'utf8'))
-  return { audioPath: outputPath, subtitleJson, cues }
+  return { audioPath: outputPath, subtitleJson, cues, timingMode: 'exact-edge' }
+}
+
+export function buildApproximateSubtitleCues(text, durationSeconds) {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim()
+  if (!normalized) return []
+  const totalMs = Math.max(400, Math.round(Number(durationSeconds || 1) * 1000))
+  const parts = normalized.split(/(?<=[।.!?,;:])\s+/).map((item) => item.trim()).filter(Boolean)
+  const segments = parts.length ? parts : [normalized]
+  const totalChars = segments.reduce((sum, part) => sum + Math.max(1, part.length), 0)
+  let cursor = 0
+  return segments.map((part, index) => {
+    const share = Math.round((Math.max(1, part.length) / totalChars) * totalMs)
+    const start = cursor
+    const end = index === segments.length - 1
+      ? Math.max(start + 400, totalMs)
+      : Math.max(start + 400, Math.min(totalMs, start + share))
+    cursor = end
+    return { start, end, part }
+  })
+}
+
+export async function synthesizeJobSceneAudio(
+  text,
+  outputPath,
+  {
+    voiceConfig = null,
+    env = process.env,
+    fetchImpl = fetch,
+    synthesizeVoiceFn = synthesizeVoiceAudition,
+    probeDurationFn = probeMediaDuration,
+  } = {},
+) {
+  if (!voiceConfig?.provider) {
+    return synthesizeHindiAudio(text, outputPath)
+  }
+  const voice = findAiVoice(voiceConfig.provider, voiceConfig.model, voiceConfig.voiceId, voiceConfig.languageKind)
+  if (!voice) {
+    throw Object.assign(new Error('Locked job voice was not found in the official catalog.'), {
+      code: 'invalid_voice_selection',
+      status: 400,
+    })
+  }
+  if (synthesizeVoiceFn === synthesizeVoiceAudition && !isVideoSceneTtsEnabled(env)) {
+    throw Object.assign(new Error('AI video scene TTS is disabled by server configuration.'), {
+      code: 'provider_calls_disabled',
+      status: 503,
+    })
+  }
+  const synthesized = await synthesizeVoiceFn({
+    provider: voice.provider,
+    model: voice.model,
+    voiceId: voice.voiceId,
+    languageCode: voice.languageCode,
+    script: String(text || '').trim(),
+    style: voice.style,
+    allowProviderCall: synthesizeVoiceFn === synthesizeVoiceAudition ? isVideoSceneTtsEnabled(env) : true,
+    env,
+    fetchImpl,
+  })
+  if (outputPath.endsWith('.mp3') && synthesized.mimeType !== 'audio/mpeg') {
+    const wavPath = `${outputPath}.wav`
+    await writeFile(wavPath, synthesized.audioBuffer)
+    await run(getFfmpegPath(), ['-y', '-i', wavPath, '-c:a', 'libmp3lame', '-b:a', '160k', outputPath])
+  } else {
+    await writeFile(outputPath, synthesized.audioBuffer)
+  }
+  const durationSeconds = await probeDurationFn(outputPath)
+  const cues = buildApproximateSubtitleCues(text, durationSeconds)
+  return {
+    audioPath: outputPath,
+    cues,
+    timingMode: 'approximate',
+    voiceConfig: voice,
+  }
 }
 
 function videoFilter(spec) {

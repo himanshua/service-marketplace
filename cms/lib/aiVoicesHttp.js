@@ -1,6 +1,7 @@
 import { findAiVoice, publicAiVoiceCatalog } from './aiVoiceCatalog.js'
 import { estimateVoiceAuditionCost } from './aiVoiceCost.js'
 import {
+  assertAuditionWithinSpendCeiling,
   auditionExpiryIso,
   checkPrivateAuditionStorageHealth,
   cleanupExpiredVoiceAuditions,
@@ -8,6 +9,8 @@ import {
   createVoiceAuditionApproval,
   getPrivateAuditionAudio,
   privateAuditionR2,
+  releaseVoiceAuditionWindowSlot,
+  reserveVoiceAuditionWindowSlot,
   uploadPrivateAuditionAudio,
   voiceAuditionCacheKey,
   voiceAuditionR2Key,
@@ -16,7 +19,7 @@ import {
   voiceAuditionStorageContract,
 } from './aiVoiceAudition.js'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
-import { isVoiceProviderCallsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
+import { isVideoSceneTtsEnabled, isVoiceAuditionsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
 
 const MAX_AUDITION_SCRIPT_CHARS = 5000
 const VOICE_LANGUAGE_KINDS = ['hindi', 'english', 'hinglish']
@@ -173,7 +176,8 @@ export async function handleAiVoicesRequest(
 
   try {
     if (body.action === 'capabilities') {
-      const providerCallsEnabled = isVoiceProviderCallsEnabled(env)
+      const auditionsEnabled = isVoiceAuditionsEnabled(env)
+      const sceneTtsEnabled = isVideoSceneTtsEnabled(env)
       const catalog = publicAiVoiceCatalog(env)
       const geminiTtsConfigured = catalog.providers.find((provider) => provider.id === 'gemini')?.configured === true
       const sarvamTtsConfigured = catalog.providers.find((provider) => provider.id === 'sarvam')?.configured === true
@@ -182,8 +186,10 @@ export async function handleAiVoicesRequest(
         capabilities: {
           geminiTtsConfigured,
           sarvamTtsConfigured,
-          providerCallsEnabled,
-          audioGenerationEnabled: providerCallsEnabled,
+          providerCallsEnabled: auditionsEnabled,
+          auditionsEnabled,
+          sceneTtsEnabled,
+          audioGenerationEnabled: auditionsEnabled,
           edgeFallbackEnabled: false,
           privateBucketConfigured: isPrivateBucketConfigured(env),
         },
@@ -243,11 +249,11 @@ export async function handleAiVoicesRequest(
     }
 
     if (body.action === 'audition') {
-      if (!isVoiceProviderCallsEnabled(env)) {
+      if (!isVoiceAuditionsEnabled(env)) {
         return Response.json({
           ok: false,
           reason: 'provider_calls_disabled',
-          message: 'AI voice provider calls are disabled by server configuration.',
+          message: 'AI voice auditions are disabled by server configuration.',
         }, { status: 503, headers: { 'Cache-Control': 'no-store' } })
       }
       const { script, voice, audioSeconds, scriptHash, cacheInput } = validateAuditionInput(body)
@@ -274,6 +280,8 @@ export async function handleAiVoicesRequest(
         audioSeconds,
         accountTier: body?.accountTier || 'unknown',
       })
+      assertAuditionWithinSpendCeiling(estimate, env)
+
       const expected = {
         userId: String(user.id),
         provider: voice.provider,
@@ -286,27 +294,44 @@ export async function handleAiVoicesRequest(
         estimatedCostUsd: Number(estimate.estimatedChargeUsd || 0),
         estimatedCostInr: Number(estimate.estimatedChargeInr || 0),
       }
-      const { approvalId } = await consumeVoiceAuditionApproval({
+      const slot = await reserveVoiceAuditionWindowSlot({
         payload,
-        token: body.approvalToken,
-        expected,
+        userId: user.id,
+        provider: voice.provider,
+        model: voice.model,
+        voiceId: voice.voiceId,
         env,
         now,
       })
 
-      const synthesized = await synthesizeVoiceAudition({
-        provider: voice.provider,
-        model: voice.model,
-        voiceId: voice.voiceId,
-        languageCode: voice.languageCode,
-        script,
-        style: cacheInput.style,
-        pace: cacheInput.pace,
-        pitch: cacheInput.pitch,
-        temperature: cacheInput.temperature,
-        env,
-        fetchImpl,
-      })
+      let approvalId
+      let synthesized
+      try {
+        ;({ approvalId } = await consumeVoiceAuditionApproval({
+          payload,
+          token: body.approvalToken,
+          expected,
+          env,
+          now,
+        }))
+        synthesized = await synthesizeVoiceAudition({
+          provider: voice.provider,
+          model: voice.model,
+          voiceId: voice.voiceId,
+          languageCode: voice.languageCode,
+          script,
+          style: cacheInput.style,
+          pace: cacheInput.pace,
+          pitch: cacheInput.pitch,
+          temperature: cacheInput.temperature,
+          allowProviderCall: true,
+          env,
+          fetchImpl,
+        })
+      } catch (error) {
+        await releaseVoiceAuditionWindowSlot({ payload, slot })
+        throw error
+      }
       const audioKey = voiceAuditionR2Key(cacheInput)
       const uploaded = await uploadPrivateAuditionAudio({
         key: audioKey,

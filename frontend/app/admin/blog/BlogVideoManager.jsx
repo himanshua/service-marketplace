@@ -27,6 +27,7 @@ export default function BlogVideoManager({ post, onClose }) {
   const [videoFormat, setVideoFormat] = useState('short')
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
   const [durationSeconds, setDurationSeconds] = useState(60)
+  const [voiceLanguageKind, setVoiceLanguageKind] = useState('')
   const [avatarId, setAvatarId] = useState('')
   const [personalAvatar, setPersonalAvatar] = useState(null)
   const [media, setMedia] = useState([])
@@ -159,6 +160,7 @@ export default function BlogVideoManager({ post, onClose }) {
       videoMode,
       durationSeconds,
       avatarId,
+      ...(voiceLanguageKind ? { languageKind: voiceLanguageKind } : {}),
     })
     if (payload?.job) updateActive(payload.job)
   }
@@ -393,6 +395,7 @@ export default function BlogVideoManager({ post, onClose }) {
             <label>Format<select value={videoFormat} onChange={(event) => { setVideoFormat(event.target.value); setDurationSeconds(DURATIONS[event.target.value][1] || DURATIONS[event.target.value][0]) }}><option value="short">Short — 9:16</option><option value="long">Long — 16:9</option></select></label>
             <label>Mode<select value={videoMode} onChange={(event) => setVideoMode(event.target.value)}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option></select></label>
             <label>Target duration<select value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>{DURATIONS[videoFormat].map((duration) => <option key={duration} value={duration}>{duration < 120 ? `${duration} seconds` : `${duration / 60} minutes`}</option>)}</select></label>
+            <label>Voice language<select value={voiceLanguageKind} onChange={(event) => setVoiceLanguageKind(event.target.value)}><option value="">Legacy Hindi (Edge default)</option><option value="hindi">Hindi (Saved Voice)</option><option value="english">English (Saved Voice)</option><option value="hinglish">Hinglish (Saved Voice)</option></select></label>
             <label>Avatar<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">Use post author avatar or featured image</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
             <button type="button" disabled={Boolean(working)} onClick={createJob}>Create job</button>
             <h2>History</h2>
@@ -449,6 +452,11 @@ export default function BlogVideoManager({ post, onClose }) {
                   </div>
                 </div>
                 <p className="blog-video-workflow-note">AheadTerra publication embeds the approved R2 video on this Blog Post. YouTube upload is separate and requires its own manual action.</p>
+                {active.voiceConfig?.provider ? (
+                  <p className="blog-video-workflow-note" role="status">
+                    Locked Voice: <strong>{active.voiceConfig.displayName || active.voiceConfig.voiceId}</strong> ({active.voiceConfig.gender}) · {active.voiceConfig.provider} · {active.voiceConfig.model} · {active.voiceConfig.languageKind} · subtitles: {active.voiceConfig.timingMode || 'approximate'}
+                  </p>
+                ) : null}
                 <BlogVoiceStudio />
                 <section className="blog-video-youtube">
                   <strong>YouTube connection</strong>
