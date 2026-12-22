@@ -242,7 +242,9 @@ function legacyRecoveryFixture(overrides = {}) {
             if (!claimed) return null
             claimed = false
             Object.assign(job, update.$set)
-            return structuredClone(job)
+            const lean = structuredClone(job)
+            delete lean.id
+            return lean
           },
         },
       },
@@ -291,6 +293,7 @@ test('legacy finalized recovery is atomic and preserves all media keys', async (
     assert.equal(response.status, 200)
     const body = await response.json()
     assert.equal(body.recovered, true)
+    assert.equal(body.job.id, '6b283264cbb947e28563e142')
     assert.equal(body.job.status, 'preview-ready')
     assert.equal(body.job.approved, false)
     assert.equal(job.outputKey, before.outputKey)

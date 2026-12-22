@@ -64,7 +64,7 @@ function publicJob(job) {
   const generationBusy = ['rendering', 'uploading'].includes(job.status)
   const generationEditable = !approved && !generationBusy && ['draft', 'script-ready', 'failed', 'lip-sync-failed'].includes(job.status)
   return {
-    id: String(job.id),
+    id: String(job.id || job._id),
     postId: String(job.post?.id || job.post || ''),
     title: job.title,
     videoFormat: job.videoFormat,
