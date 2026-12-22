@@ -2,6 +2,24 @@ import type { CollectionConfig } from 'payload'
 
 const adminOnly = ({ req }: any) => req?.user?.role === 'useradmin'
 
+function voicePreferenceSlot(name: string, label: string) {
+  return {
+    name,
+    label,
+    type: 'group' as const,
+    fields: [
+      { name: 'provider', type: 'text' as const, maxLength: 40 },
+      { name: 'model', type: 'text' as const, maxLength: 80 },
+      { name: 'voiceId', type: 'text' as const, maxLength: 120 },
+      { name: 'displayName', type: 'text' as const, maxLength: 120 },
+      { name: 'languageCode', type: 'text' as const, maxLength: 20 },
+      { name: 'languageKind', type: 'text' as const, maxLength: 20 },
+      { name: 'gender', type: 'text' as const, maxLength: 20 },
+      { name: 'updatedAt', type: 'date' as const },
+    ],
+  }
+}
+
 export const AiVlogSettings: CollectionConfig = {
   slug: 'ai-vlog-settings',
   labels: { singular: 'AI Vlog Setting', plural: 'AI Vlog Settings' },
@@ -18,6 +36,15 @@ export const AiVlogSettings: CollectionConfig = {
       type: 'relationship',
       relationTo: 'public-media',
       filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
+    },
+    {
+      name: 'preferredVoices',
+      type: 'group',
+      fields: [
+        voicePreferenceSlot('hindi', 'Hindi Preferred Voice'),
+        voicePreferenceSlot('english', 'English Preferred Voice'),
+        voicePreferenceSlot('hinglish', 'Hinglish Preferred Voice'),
+      ],
     },
   ],
   access: {

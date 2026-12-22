@@ -2,15 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { authorizeBlogAdmin } from '../lib/blogAdminServer.js'
+import { handleAdminVoiceAudioGet, handleAdminVoicesPost } from '../lib/blogVoicesProxy.js'
 
 test('voice capability relay is admin-only and cannot request provider actions', () => {
   const route = fs.readFileSync(new URL('../app/api/admin/blog/voices/route.js', import.meta.url), 'utf8')
-  assert.match(route, /authorizeBlogAdmin/)
-  assert.match(route, /useradmin_required/)
-  assert.match(route, /body\.action !== 'capabilities'/)
-  assert.match(route, /\/api\/cms-auth\/ai-voices/)
-  assert.doesNotMatch(route, /gemini|sarvam/i)
-  assert.doesNotMatch(route, /NEXT_PUBLIC_.*KEY/)
+  const proxy = fs.readFileSync(new URL('../lib/blogVoicesProxy.js', import.meta.url), 'utf8')
+  assert.match(route, /handleAdminVoicesPost/)
+  assert.match(proxy, /authorizeBlogAdmin/)
+  assert.match(proxy, /useradmin_required/)
+  assert.match(proxy, /\/api\/cms-auth\/ai-voices/)
+  assert.doesNotMatch(proxy, /NEXT_PUBLIC_.*KEY/)
 })
 
 test('phase-two-a CMS voice files enforce private R2, disabled-by-default provider calls, and no fallback', () => {
@@ -114,4 +115,81 @@ test('authorizeBlogAdmin supports Bearer and aheadterra_editor_jwt cookie while 
     )
     assert.equal(nonAdminResult, null)
   }
+})
+
+test('frontend voice relay and audio proxy enforce useradmin, rewrite audioUrl, and stream with no-store', async () => {
+  const unauthPost = await handleAdminVoicesPost(
+    new Request('https://aheadterra.com/api/admin/blog/voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'get-preferences' }),
+    }),
+    { authorize: async () => null },
+  )
+  assert.equal(unauthPost.status, 403)
+
+  const invalidAction = await handleAdminVoicesPost(
+    new Request('https://aheadterra.com/api/admin/blog/voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'unknown-action' }),
+    }),
+    { authorize: async () => 'Bearer admin-tok' },
+  )
+  assert.equal(invalidAction.status, 400)
+
+  const auditionRelay = await handleAdminVoicesPost(
+    new Request('https://aheadterra.com/api/admin/blog/voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'audition' }),
+    }),
+    {
+      authorize: async () => 'Bearer admin-tok',
+      fetchImpl: async () => new Response(JSON.stringify({
+        ok: true,
+        cached: true,
+        audition: { id: 'aud-99', audioUrl: '/api/cms-auth/ai-voices/audio/aud-99' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    },
+  )
+  assert.equal(auditionRelay.status, 200)
+  const auditionBody = await auditionRelay.json()
+  assert.equal(auditionBody.audition.audioUrl, '/api/admin/blog/voices/audio/aud-99')
+
+  const unauthAudio = await handleAdminVoiceAudioGet(
+    new Request('https://aheadterra.com/api/admin/blog/voices/audio/aud-99'),
+    { params: { id: 'aud-99' } },
+    { authorize: async () => null },
+  )
+  assert.equal(unauthAudio.status, 403)
+
+  const audioRes = await handleAdminVoiceAudioGet(
+    new Request('https://aheadterra.com/api/admin/blog/voices/audio/aud-99'),
+    { params: { id: 'aud-99' } },
+    {
+      authorize: async () => 'Bearer admin-tok',
+      fetchImpl: async () => new Response(Buffer.from('RIFFdemo'), {
+        status: 200,
+        headers: { 'Content-Type': 'audio/wav' },
+      }),
+    },
+  )
+  assert.equal(audioRes.status, 200)
+  assert.equal(audioRes.headers.get('Cache-Control'), 'private, no-store')
+  assert.equal(audioRes.headers.get('Content-Type'), 'audio/wav')
+  assert.equal(Buffer.from(await audioRes.arrayBuffer()).toString(), 'RIFFdemo')
+})
+
+test('BlogVoiceStudio UI exposes Hindi/English/Hinglish, gender filter, cost approval, and no auto-fallback', () => {
+  const studio = fs.readFileSync(new URL('../app/admin/blog/BlogVoiceStudio.jsx', import.meta.url), 'utf8')
+  const manager = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(manager, /<BlogVoiceStudio\s*\/>/)
+  assert.match(studio, /hindi.*english.*hinglish/is)
+  assert.match(studio, /male.*female/is)
+  assert.match(studio, /request-approval/)
+  assert.match(studio, /save-preference/)
+  assert.match(studio, /providerCallsEnabled/)
+  assert.match(studio, /No automatic provider switching or Edge TTS fallback/)
+  assert.doesNotMatch(studio, /EdgeTTS|media\.aheadterra\.com/)
 })

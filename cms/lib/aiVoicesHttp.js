@@ -19,6 +19,47 @@ import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.
 import { isVoiceProviderCallsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
 
 const MAX_AUDITION_SCRIPT_CHARS = 5000
+const VOICE_LANGUAGE_KINDS = ['hindi', 'english', 'hinglish']
+
+function sanitizeVoicePreference(slot) {
+  if (!slot || !slot.provider || !slot.model || !slot.voiceId) return null
+  return {
+    provider: String(slot.provider),
+    model: String(slot.model),
+    voiceId: String(slot.voiceId),
+    displayName: String(slot.displayName || slot.voiceId),
+    languageCode: String(slot.languageCode || ''),
+    languageKind: String(slot.languageKind || ''),
+    gender: String(slot.gender || ''),
+    updatedAt: slot.updatedAt || '',
+  }
+}
+
+function sanitizePreferredVoices(preferredVoices) {
+  const source = preferredVoices && typeof preferredVoices === 'object' ? preferredVoices : {}
+  return {
+    hindi: sanitizeVoicePreference(source.hindi),
+    english: sanitizeVoicePreference(source.english),
+    hinglish: sanitizeVoicePreference(source.hinglish),
+  }
+}
+
+async function loadOwnerVlogSettings(payload, userId) {
+  if (!payload || typeof payload.find !== 'function') {
+    throw Object.assign(new Error('Voice preference storage is unavailable.'), {
+      code: 'audition_storage_unavailable',
+      status: 503,
+    })
+  }
+  const result = await payload.find({
+    collection: 'ai-vlog-settings',
+    overrideAccess: true,
+    depth: 0,
+    limit: 1,
+    where: { ownerId: { equals: String(userId) } },
+  })
+  return result?.docs?.[0] || null
+}
 
 async function adminUser(request, env) {
   const auth = await authenticateAheadTerraJwt({
@@ -304,6 +345,61 @@ export async function handleAiVoicesRequest(
         ok: true,
         cached: false,
         audition: publicAudition(created),
+      }, { headers: { 'Cache-Control': 'no-store' } })
+    }
+
+    if (body.action === 'get-preferences') {
+      const payload = typeof getPayload === 'function' ? await getPayload() : null
+      const settings = await loadOwnerVlogSettings(payload, user.id)
+      return Response.json({
+        ok: true,
+        preferredVoices: sanitizePreferredVoices(settings?.preferredVoices),
+      }, { headers: { 'Cache-Control': 'no-store' } })
+    }
+
+    if (body.action === 'save-preference') {
+      const voice = findAiVoice(body?.provider, body?.model, body?.voiceId, body?.languageKind)
+      if (!voice || !VOICE_LANGUAGE_KINDS.includes(voice.languageKind)) {
+        return Response.json({
+          ok: false,
+          reason: 'invalid_voice_selection',
+          message: 'Selected voice was not found in the official catalog.',
+        }, { status: 400, headers: { 'Cache-Control': 'no-store' } })
+      }
+      const payload = typeof getPayload === 'function' ? await getPayload() : null
+      const existing = await loadOwnerVlogSettings(payload, user.id)
+      const nextPreferredVoices = {
+        ...sanitizePreferredVoices(existing?.preferredVoices),
+        [voice.languageKind]: {
+          provider: voice.provider,
+          model: voice.model,
+          voiceId: voice.voiceId,
+          displayName: voice.displayName,
+          languageCode: voice.languageCode,
+          languageKind: voice.languageKind,
+          gender: voice.gender,
+          updatedAt: new Date(now).toISOString(),
+        },
+      }
+      const saved = existing
+        ? await payload.update({
+            collection: 'ai-vlog-settings',
+            id: existing.id,
+            overrideAccess: true,
+            data: { preferredVoices: nextPreferredVoices },
+          })
+        : await payload.create({
+            collection: 'ai-vlog-settings',
+            overrideAccess: true,
+            data: {
+              ownerId: String(user.id),
+              ownerEmail: String(user.email || ''),
+              preferredVoices: nextPreferredVoices,
+            },
+          })
+      return Response.json({
+        ok: true,
+        preferredVoices: sanitizePreferredVoices(saved?.preferredVoices || nextPreferredVoices),
       }, { headers: { 'Cache-Control': 'no-store' } })
     }
 

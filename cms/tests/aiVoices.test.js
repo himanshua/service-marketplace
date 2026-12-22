@@ -188,6 +188,7 @@ test('voice capability endpoint is useradmin-only and returns no provider-call p
 function createMockPayload() {
   const receipts = new Map()
   const auditions = new Map()
+  const vlogSettings = new Map()
   let seq = 1
   const matches = (doc, where) => {
     if (!where) return true
@@ -201,6 +202,7 @@ function createMockPayload() {
   return {
     receipts,
     auditions,
+    vlogSettings,
     db: {
       collections: {
         'ai-voice-audition-receipts': { createIndexes: async () => {} },
@@ -220,10 +222,29 @@ function createMockPayload() {
         auditions.set(doc.id, doc)
         return doc
       }
+      if (collection === 'ai-vlog-settings') {
+        const doc = { id: `vlog-${seq++}`, ...data }
+        vlogSettings.set(doc.id, doc)
+        return doc
+      }
       throw new Error(`Unexpected collection: ${collection}`)
     },
+    async update({ collection, id, data }) {
+      if (collection === 'ai-vlog-settings') {
+        const existing = vlogSettings.get(id)
+        if (!existing) throw new Error(`Missing vlog setting: ${id}`)
+        const updated = { ...existing, ...data }
+        vlogSettings.set(id, updated)
+        return updated
+      }
+      throw new Error(`Unexpected update collection: ${collection}`)
+    },
     async find({ collection, where, limit = 100 }) {
-      const store = collection === 'ai-voice-auditions' ? auditions : receipts
+      const store = collection === 'ai-voice-auditions'
+        ? auditions
+        : collection === 'ai-vlog-settings'
+          ? vlogSettings
+          : receipts
       const docs = [...store.values()].filter((doc) => matches(doc, where)).slice(0, limit)
       return { docs }
     },
@@ -949,6 +970,98 @@ test('storage-health enforces useradmin auth, runs exactly one HeadBucketCommand
       assert.deepEqual(body, { ok: false, status: 'failed', reason: item.reason })
       assert.doesNotMatch(JSON.stringify(body), /aheadterra-private-secret-name|secret\.r2\.endpoint/)
     }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('save-preference and get-preferences store Hindi, English and Hinglish voices separately without altering personalAvatar', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const payload = createMockPayload()
+    await payload.create({
+      collection: 'ai-vlog-settings',
+      data: {
+        ownerId: 'admin-1',
+        ownerEmail: 'admin@example.test',
+        personalAvatar: 'avatar-123',
+      },
+    })
+
+    const saveHindi = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, now: 1_700_000_000_000 })
+    assert.equal(saveHindi.status, 200)
+
+    const saveEnglish = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Charon',
+        languageKind: 'english',
+      }),
+    }), { getPayload: async () => payload, now: 1_700_000_001_000 })
+    assert.equal(saveEnglish.status, 200)
+
+    const saveHinglish = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'simran_enhi_customer',
+        languageKind: 'hinglish',
+      }),
+    }), { getPayload: async () => payload, now: 1_700_000_002_000 })
+    assert.equal(saveHinglish.status, 200)
+
+    // Invalid / undocumented Hinglish Gemini voice must be rejected
+    const invalidRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Charon',
+        languageKind: 'hinglish',
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(invalidRes.status, 400)
+
+    const getRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'get-preferences' }),
+    }), { getPayload: async () => payload })
+    assert.equal(getRes.status, 200)
+    const prefs = (await getRes.json()).preferredVoices
+    assert.equal(prefs.hindi.voiceId, 'roopa_hi_narration')
+    assert.equal(prefs.hindi.gender, 'female')
+    assert.equal(prefs.english.voiceId, 'Charon')
+    assert.equal(prefs.english.gender, 'male')
+    assert.equal(prefs.hinglish.voiceId, 'simran_enhi_customer')
+    assert.equal(prefs.hinglish.gender, 'female')
+
+    // personalAvatar must remain intact
+    const stored = [...payload.vlogSettings.values()][0]
+    assert.equal(stored.personalAvatar, 'avatar-123')
   } finally {
     global.fetch = originalFetch
   }

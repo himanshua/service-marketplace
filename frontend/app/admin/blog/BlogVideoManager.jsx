@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getBrowserAheadTerraJwt, getCmsEndpoints } from '../../../lib/cmsEndpoints'
 import { normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from '../../../lib/mediaUpload'
+import BlogVoiceStudio from './BlogVoiceStudio'
 
 const DURATIONS = {
   short: [45, 60, 90],
@@ -448,6 +449,7 @@ export default function BlogVideoManager({ post, onClose }) {
                   </div>
                 </div>
                 <p className="blog-video-workflow-note">AheadTerra publication embeds the approved R2 video on this Blog Post. YouTube upload is separate and requires its own manual action.</p>
+                <BlogVoiceStudio />
                 <section className="blog-video-youtube">
                   <strong>YouTube connection</strong>
                   {youtubeConnection.connected ? (

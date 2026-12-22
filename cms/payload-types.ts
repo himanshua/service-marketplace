@@ -1166,6 +1166,38 @@ export interface AiVlogSetting {
   ownerId: string;
   ownerEmail: string;
   personalAvatar?: (string | null) | PublicMedia;
+  preferredVoices?: {
+    hindi?: {
+      provider?: string | null;
+      model?: string | null;
+      voiceId?: string | null;
+      displayName?: string | null;
+      languageCode?: string | null;
+      languageKind?: string | null;
+      gender?: string | null;
+      updatedAt?: string | null;
+    };
+    english?: {
+      provider?: string | null;
+      model?: string | null;
+      voiceId?: string | null;
+      displayName?: string | null;
+      languageCode?: string | null;
+      languageKind?: string | null;
+      gender?: string | null;
+      updatedAt?: string | null;
+    };
+    hinglish?: {
+      provider?: string | null;
+      model?: string | null;
+      voiceId?: string | null;
+      displayName?: string | null;
+      languageCode?: string | null;
+      languageKind?: string | null;
+      gender?: string | null;
+      updatedAt?: string | null;
+    };
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -2069,6 +2101,46 @@ export interface AiVlogSettingsSelect<T extends boolean = true> {
   ownerId?: T;
   ownerEmail?: T;
   personalAvatar?: T;
+  preferredVoices?:
+    | T
+    | {
+        hindi?:
+          | T
+          | {
+              provider?: T;
+              model?: T;
+              voiceId?: T;
+              displayName?: T;
+              languageCode?: T;
+              languageKind?: T;
+              gender?: T;
+              updatedAt?: T;
+            };
+        english?:
+          | T
+          | {
+              provider?: T;
+              model?: T;
+              voiceId?: T;
+              displayName?: T;
+              languageCode?: T;
+              languageKind?: T;
+              gender?: T;
+              updatedAt?: T;
+            };
+        hinglish?:
+          | T
+          | {
+              provider?: T;
+              model?: T;
+              voiceId?: T;
+              displayName?: T;
+              languageCode?: T;
+              languageKind?: T;
+              gender?: T;
+              updatedAt?: T;
+            };
+      };
   updatedAt?: T;
   createdAt?: T;
 }
