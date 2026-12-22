@@ -87,6 +87,8 @@ test('AI video history exposes finalized preview and download links without new 
   assert.match(studio, /blog-video-disabled-reason/)
   assert.match(studio, /actionFeedback/)
   assert.match(studio, /ERROR_MESSAGES/)
+  assert.match(studio, /disabledReason\('regenerate-scene'\)/)
+  assert.match(studio, /Create a separate job to generate a replacement output/)
 })
 
 test('AI Video Studio persists a distinct personal avatar through Vlog settings', () => {

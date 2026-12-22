@@ -348,6 +348,9 @@ export default function BlogVideoManager({ post, onClose }) {
     if (action === 'youtube-verify') return youtubeConnection.hasConnection || youtubeConnection.connected
       ? ''
       : 'Connect the YouTube channel first.'
+    if (action === 'regenerate-scene') return ['uploading', 'rendering'].includes(active.status)
+      ? `Cannot regenerate a scene while the job is ${active.status}.`
+      : (active.outputUrl ? 'Create a separate job to generate a replacement output.' : '')
     return ''
   }
 
@@ -499,7 +502,8 @@ export default function BlogVideoManager({ post, onClose }) {
                     {scene.providerGenerationId ? <span>Provider task: {scene.providerGenerationId}</span> : null}
                     <p>{scene.narration}</p>
                     <div className="blog-video-scene-actions">
-                      <button type="button" disabled={Boolean(working)} onClick={() => perform(`Regenerate scene ${index + 1}`, { action: 'render-scene', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Regenerate</button>
+                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene'))} title={disabledReason('regenerate-scene') || undefined} onClick={() => perform(`Regenerate scene ${index + 1}`, { action: 'render-scene', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Regenerate</button>
+                      {disabledReason('regenerate-scene') ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene')}</small> : null}
                       <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Boolean(active.syncLabsTest) || scene.provider === 'sync-labs'} onClick={() => runIsolatedSyncLabsTest(index)}>15-second Sync Labs Test</button>
                       {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
                       {scene.provider === 'sync-labs' && scene.submissionNeedsReconciliation ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Reconcile submission</button> : null}
