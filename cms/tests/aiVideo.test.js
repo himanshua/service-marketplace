@@ -186,6 +186,179 @@ test('video job API rejects missing administrator authentication', async () => {
   }
 })
 
+function legacyRecoveryFixture(overrides = {}) {
+  const jobId = '6b283264cbb947e28563e142'
+  const postId = '6b280491d691564ccb7d253c'
+  const outputKey = 'aheadterra/video/public/b7f325fb-13d1-4d3b-bf75-08c1b633b8ee/video.mp4'
+  const job = {
+    _id: jobId,
+    id: jobId,
+    post: postId,
+    title: 'Aries finalized video',
+    status: 'uploading',
+    approved: true,
+    approvedAt: '2026-12-21T20:54:18.355Z',
+    approvedById: '68f3f7188fb9782356d038f6',
+    outputKey,
+    outputUrl: `https://media.aheadterra.com/${outputKey}`,
+    subtitleKey: 'aheadterra/video/public/dfbffe4e-644d-4bda-9fc8-b99dad3db70b/captions.hi.srt',
+    thumbnailKey: 'aheadterra/video/public/154df5bc-fe02-44ec-9d38-ce3f264e4703/thumbnail.jpg',
+    thumbnailUrl: 'https://media.aheadterra.com/aheadterra/video/public/154df5bc-fe02-44ec-9d38-ce3f264e4703/thumbnail.jpg',
+    videoFormat: 'short',
+    videoMode: 'full-face-lipsync',
+    durationSeconds: 60,
+    scenes: [{
+      order: 0,
+      heading: 'मुख्य भाग',
+      narration: 'नमस्ते',
+      estimatedDuration: 73,
+      status: 'rendered',
+      audioKey: 'aheadterra/video/public/a35019d3-de8e-48d7-9f6a-af2ab6458cb4/scene-0.mp3',
+      subtitleKey: 'aheadterra/video/public/c39a0b85-ac99-411f-91b5-80fdd60eb393/scene-0.srt',
+      videoKey: 'aheadterra/video/public/c45ea9d7-b112-4380-80a9-6b7644b96013/scene-0.mp4',
+      error: '',
+    }],
+    ...overrides,
+  }
+  const post = {
+    _id: postId,
+    id: postId,
+    title: 'Aries post',
+    status: 'published',
+    videos: [],
+    videoEmbeds: [],
+  }
+  const atomicCalls = []
+  let claimed = true
+  const payload = {
+    findByID: async ({ collection, id }) => collection === 'posts'
+      ? structuredClone(post)
+      : collection === 'ai-video-jobs' && id === jobId ? structuredClone(job) : null,
+    db: {
+      collections: {
+        'ai-video-jobs': {
+          findOneAndUpdate: async (filter, update, options) => {
+            atomicCalls.push({ filter, update, options })
+            if (!claimed) return null
+            claimed = false
+            Object.assign(job, update.$set)
+            return structuredClone(job)
+          },
+        },
+      },
+    },
+  }
+  return { job, post, payload, atomicCalls, setClaimed: (value) => { claimed = value } }
+}
+
+function legacyRecoveryRequest(jobId = '6b283264cbb947e28563e142') {
+  return new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+    body: JSON.stringify({
+      action: 'recover-legacy-finalized',
+      jobId,
+      postId: '6b280491d691564ccb7d253c',
+      videoFormat: 'short',
+      videoMode: 'full-face-lipsync',
+      durationSeconds: 60,
+    }),
+  })
+}
+
+function legacyRecoveryServices(contentTypeOverrides = {}) {
+  return {
+    headR2Object: async (key) => ({
+      key,
+      contentLength: 1024,
+      contentType: contentTypeOverrides[key]
+        || (key.endsWith('.mp4') ? 'video/mp4' : key.endsWith('.srt') ? 'application/x-subrip' : 'image/jpeg'),
+    }),
+  }
+}
+
+test('legacy finalized recovery is atomic and preserves all media keys', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { job, post, payload, atomicCalls } = legacyRecoveryFixture()
+    const before = structuredClone(job)
+    const response = await handleAiVideoRequest(legacyRecoveryRequest(), {
+      getPayload: async () => payload,
+      env: {},
+      services: legacyRecoveryServices(),
+    })
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(body.recovered, true)
+    assert.equal(body.job.status, 'preview-ready')
+    assert.equal(body.job.approved, false)
+    assert.equal(job.outputKey, before.outputKey)
+    assert.equal(job.outputUrl, before.outputUrl)
+    assert.equal(job.subtitleKey, before.subtitleKey)
+    assert.equal(job.thumbnailKey, before.thumbnailKey)
+    assert.deepEqual(job.scenes, before.scenes)
+    assert.deepEqual(post.videos, [])
+    assert.equal(atomicCalls.length, 1)
+    assert.equal(atomicCalls[0].filter.status, 'uploading')
+    assert.equal(atomicCalls[0].update.$set.status, 'preview-ready')
+    assert.equal(atomicCalls[0].update.$set.approved, false)
+    assert.equal(atomicCalls[0].update.$set.outputKey, undefined)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('legacy finalized recovery fails closed for wrong job, changed artifacts and lost CAS', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const wrongJob = await handleAiVideoRequest(legacyRecoveryRequest('507f1f77bcf86cd799439099'), {
+      getPayload: async () => ({
+        findByID: async () => { throw new Error('must not load other job') },
+      }),
+      env: {},
+      services: legacyRecoveryServices(),
+    })
+    assert.equal(wrongJob.status, 403)
+    assert.equal((await wrongJob.json()).reason, 'recovery_job_not_allowed')
+
+    const changed = legacyRecoveryFixture({ outputKey: 'aheadterra/video/public/changed/video.mp4' })
+    const artifactFailure = await handleAiVideoRequest(legacyRecoveryRequest(), {
+      getPayload: async () => changed.payload,
+      env: {},
+      services: legacyRecoveryServices(),
+    })
+    assert.equal(artifactFailure.status, 409)
+    assert.equal((await artifactFailure.json()).reason, 'recovery_artifact_mismatch')
+    assert.equal(changed.atomicCalls.length, 0)
+
+    const invalidR2 = legacyRecoveryFixture()
+    const badR2Response = await handleAiVideoRequest(legacyRecoveryRequest(), {
+      getPayload: async () => invalidR2.payload,
+      env: {},
+      services: legacyRecoveryServices({
+        'aheadterra/video/public/b7f325fb-13d1-4d3b-bf75-08c1b633b8ee/video.mp4': 'text/plain',
+      }),
+    })
+    assert.equal(badR2Response.status, 409)
+    assert.equal((await badR2Response.json()).reason, 'recovery_r2_verification_failed')
+    assert.equal(invalidR2.atomicCalls.length, 0)
+
+    const lost = legacyRecoveryFixture()
+    lost.setClaimed(false)
+    const lostResponse = await handleAiVideoRequest(legacyRecoveryRequest(), {
+      getPayload: async () => lost.payload,
+      env: {},
+      services: legacyRecoveryServices(),
+    })
+    assert.equal(lostResponse.status, 409)
+    assert.equal((await lostResponse.json()).reason, 'recovery_compare_and_set_failed')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
 test('video generation and upload actions reject busy or unapprovable jobs without provider calls', async () => {
   const originalFetch = global.fetch
   global.fetch = authorizedVideoFetch()

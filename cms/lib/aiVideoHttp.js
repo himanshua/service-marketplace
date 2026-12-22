@@ -18,6 +18,7 @@ import {
   downloadR2Object,
   downloadUrl,
   getFfmpegPath,
+  headR2Object,
   pollSyncLabsGeneration,
   probeMediaDuration,
   renderAnimeScene,
@@ -34,6 +35,19 @@ import {
   videoSpec,
   withVideoWorkspace,
 } from './aiVideo.js'
+
+const LEGACY_FINALIZED_RECOVERY = {
+  jobId: '6b283264cbb947e28563e142',
+  postId: '6b280491d691564ccb7d253c',
+  outputKey: 'aheadterra/video/public/b7f325fb-13d1-4d3b-bf75-08c1b633b8ee/video.mp4',
+  subtitleKey: 'aheadterra/video/public/dfbffe4e-644d-4bda-9fc8-b99dad3db70b/captions.hi.srt',
+  thumbnailKey: 'aheadterra/video/public/154df5bc-fe02-44ec-9d38-ce3f264e4703/thumbnail.jpg',
+  sceneVideoKey: 'aheadterra/video/public/c45ea9d7-b112-4380-80a9-6b7644b96013/scene-0.mp4',
+}
+
+function expectedR2Url(key) {
+  return `https://media.aheadterra.com/${key}`
+}
 
 function textFromLexical(value) {
   const walk = (node) => {
@@ -1238,6 +1252,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     submitSyncLabsGeneration,
     pollSyncLabsGeneration,
     downloadUrl,
+    headR2Object,
     ...services,
   }
   const user = await adminUser(request)
@@ -1329,8 +1344,96 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
     const jobId = String(body?.jobId || '')
     if (!/^[a-f0-9]{24}$/i.test(jobId)) return Response.json({ ok: false, reason: 'invalid_job' }, { status: 400 })
+    if (body.action === 'recover-legacy-finalized' && jobId !== LEGACY_FINALIZED_RECOVERY.jobId) {
+      return Response.json({ ok: false, reason: 'recovery_job_not_allowed' }, { status: 403 })
+    }
     let job = await payload.findByID({ collection: 'ai-video-jobs', id: jobId, depth: 1, overrideAccess: true })
     if (!job) return Response.json({ ok: false, reason: 'job_not_found' }, { status: 404 })
+
+    if (body.action === 'recover-legacy-finalized') {
+      const postId = String(job.post?.id || job.post || '')
+      const model = payload?.db?.collections?.['ai-video-jobs']
+      if (!model?.findOneAndUpdate) {
+        return Response.json({ ok: false, reason: 'recovery_atomic_storage_unavailable' }, { status: 503 })
+      }
+      if (postId !== LEGACY_FINALIZED_RECOVERY.postId) {
+        return Response.json({ ok: false, reason: 'recovery_post_mismatch' }, { status: 409 })
+      }
+      if (job.status !== 'uploading'
+        || job.approved !== true
+        || !job.approvedAt
+        || job.approvedOutputKey
+        || job.youtubeVideoId
+        || job.youtubeUrl
+        || job.uploadSessionUri
+        || job.sitePublishedAt
+        || job.sitePublishedPostId
+        || job.sitePublishedVideoId) {
+        return Response.json({ ok: false, reason: 'recovery_precondition_failed' }, { status: 409 })
+      }
+      if (job.outputKey !== LEGACY_FINALIZED_RECOVERY.outputKey
+        || job.outputUrl !== expectedR2Url(LEGACY_FINALIZED_RECOVERY.outputKey)
+        || job.subtitleKey !== LEGACY_FINALIZED_RECOVERY.subtitleKey
+        || job.thumbnailKey !== LEGACY_FINALIZED_RECOVERY.thumbnailKey
+        || job.thumbnailUrl !== expectedR2Url(LEGACY_FINALIZED_RECOVERY.thumbnailKey)
+        || (job.scenes || []).length !== 1
+        || job.scenes[0]?.status !== 'rendered'
+        || job.scenes[0]?.videoKey !== LEGACY_FINALIZED_RECOVERY.sceneVideoKey
+        || !job.scenes[0]?.audioKey
+        || !job.scenes[0]?.subtitleKey
+        || job.scenes[0]?.error) {
+        return Response.json({ ok: false, reason: 'recovery_artifact_mismatch' }, { status: 409 })
+      }
+      const post = await getPost(payload, postId)
+      if (post.status !== 'published' || (post.videos || []).length || (post.videoEmbeds || []).length) {
+        return Response.json({ ok: false, reason: 'recovery_post_state_changed' }, { status: 409 })
+      }
+      const expectedObjects = [
+        [LEGACY_FINALIZED_RECOVERY.outputKey, 'video/mp4'],
+        [LEGACY_FINALIZED_RECOVERY.sceneVideoKey, 'video/mp4'],
+        [LEGACY_FINALIZED_RECOVERY.subtitleKey, 'application/x-subrip'],
+        [LEGACY_FINALIZED_RECOVERY.thumbnailKey, 'image/jpeg'],
+      ]
+      for (const [key, contentType] of expectedObjects) {
+        const metadata = await syncServices.headR2Object(key, env)
+        if (metadata.contentLength <= 0 || metadata.contentType !== contentType) {
+          return Response.json({ ok: false, reason: 'recovery_r2_verification_failed' }, { status: 409 })
+        }
+      }
+      const recoveredAt = new Date()
+      const recovered = await model.findOneAndUpdate(
+        {
+          _id: job._id || job.id,
+          post: post._id || post.id,
+          status: 'uploading',
+          approved: true,
+          outputKey: LEGACY_FINALIZED_RECOVERY.outputKey,
+          approvedOutputKey: { $in: [null, ''] },
+          youtubeVideoId: { $in: [null, ''] },
+          youtubeUrl: { $in: [null, ''] },
+          uploadSessionUri: { $in: [null, ''] },
+          sitePublishedAt: { $in: [null, ''] },
+          sitePublishedPostId: { $in: [null, ''] },
+          sitePublishedVideoId: { $in: [null, ''] },
+        },
+        {
+          $set: {
+            status: 'preview-ready',
+            approved: false,
+            approvedAt: null,
+            approvedById: null,
+            approvedOutputKey: null,
+            lastError: 'Recovered verified legacy finalized preview; explicit approval is required.',
+            updatedAt: recoveredAt,
+          },
+        },
+        { new: true, lean: true },
+      )
+      if (!recovered) {
+        return Response.json({ ok: false, reason: 'recovery_compare_and_set_failed' }, { status: 409 })
+      }
+      return Response.json({ ok: true, recovered: true, job: publicJob(recovered) })
+    }
 
     if (body.action === 'script') {
       assertNoBoundSyncScenes(job)

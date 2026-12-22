@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { EdgeTTS } from 'node-edge-tts'
 import ffmpegPath from 'ffmpeg-static'
 import { Client, handle_file } from '@gradio/client'
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { google } from 'googleapis'
 
 const FORMAT_SPECS = {
@@ -233,6 +233,31 @@ export async function downloadR2Object(objectKey, outputPath, env = process.env)
     throw Object.assign(
       new Error(`R2 media download failed for ${key}.`),
       { code: 'media_download_failed', cause: error },
+    )
+  }
+}
+
+export async function headR2Object(objectKey, env = process.env) {
+  const storage = r2(env)
+  if (!storage) throw Object.assign(new Error('R2 media storage is not configured.'), { code: 'r2_not_configured' })
+  const key = String(objectKey || '').replace(/^\/+/, '')
+  if (!key) throw Object.assign(new Error('R2 object key is required.'), { code: 'media_head_failed' })
+  try {
+    const object = await storage.client.send(new HeadObjectCommand({
+      Bucket: storage.bucket,
+      Key: key,
+    }))
+    return {
+      key,
+      contentType: String(object.ContentType || ''),
+      contentLength: Number(object.ContentLength || 0),
+      eTag: String(object.ETag || ''),
+      lastModified: object.LastModified ? object.LastModified.toISOString() : '',
+    }
+  } catch (error) {
+    throw Object.assign(
+      new Error(`R2 media verification failed for ${key}.`),
+      { code: 'media_head_failed', cause: error },
     )
   }
 }
