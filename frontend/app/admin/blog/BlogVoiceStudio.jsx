@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { getBrowserBearerAuthorization } from '../../../lib/cmsEndpoints'
+import { filterCatalogVoices, normalizePreferredVoices, resolveSelectedVoice } from '../../../lib/blogVoiceStudioState'
 
 const DEFAULT_SCRIPTS = {
   hindi: 'नमस्ते, AheadTerra AI Video Studio में आपका स्वागत है। आज हम इस विषय पर विस्तार से बात करेंगे।',
@@ -62,33 +63,20 @@ export default function BlogVoiceStudio() {
       .then(([capData, prefData]) => {
         setCapabilities(capData.capabilities || null)
         setCatalog(capData.catalog || null)
-        setPreferredVoices(prefData.preferredVoices || { hindi: null, english: null, hinglish: null })
+        setPreferredVoices(normalizePreferredVoices(prefData.preferredVoices))
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [open, catalog])
 
-  const filteredVoices = useMemo(() => {
-    const providers = catalog?.providers || []
-    const items = providers.flatMap((provider) =>
-      (provider.voices || []).map((voice) => ({
-        ...voice,
-        providerDisplayName: provider.displayName,
-        providerConfigured: Boolean(provider.configured),
-        key: `${voice.provider}:${voice.model}:${voice.voiceId}:${voice.languageKind}`,
-      })),
-    )
-    return items.filter((voice) => {
-      if (voice.languageKind !== languageKind) return false
-      if (genderFilter !== 'all' && voice.gender !== genderFilter) return false
-      if (providerFilter !== 'all' && voice.provider !== providerFilter) return false
-      return true
-    })
-  }, [catalog, languageKind, genderFilter, providerFilter])
+  const filteredVoices = useMemo(
+    () => filterCatalogVoices(catalog, { languageKind, genderFilter, providerFilter }),
+    [catalog, languageKind, genderFilter, providerFilter],
+  )
 
   const selectedVoice = useMemo(
-    () => filteredVoices.find((item) => item.key === selectedKey) || filteredVoices[0] || null,
-    [filteredVoices, selectedKey],
+    () => resolveSelectedVoice(filteredVoices, selectedKey, preferredVoices?.[languageKind] || null),
+    [filteredVoices, selectedKey, preferredVoices, languageKind],
   )
 
   const handleLanguageChange = (nextLang) => {
@@ -104,7 +92,7 @@ export default function BlogVoiceStudio() {
   }
 
   const requestEstimateAndApproval = async () => {
-    if (!selectedVoice) return
+    if (!selectedVoice?.provider || !selectedVoice?.model || !selectedVoice?.voiceId) return
     setWorking('Calculating cost & preparing approval')
     setError('')
     setStatus('')
@@ -112,10 +100,10 @@ export default function BlogVoiceStudio() {
     try {
       const payload = await postVoices({
         action: 'request-approval',
-        provider: selectedVoice.provider,
-        model: selectedVoice.model,
-        voiceId: selectedVoice.voiceId,
-        languageKind: selectedVoice.languageKind,
+        provider: selectedVoice?.provider,
+        model: selectedVoice?.model,
+        voiceId: selectedVoice?.voiceId,
+        languageKind: selectedVoice?.languageKind,
         script,
       })
       setApprovalState(payload)
@@ -133,17 +121,17 @@ export default function BlogVoiceStudio() {
   }
 
   const runAudition = async () => {
-    if (!selectedVoice || !approvalState?.approval?.token) return
+    if (!selectedVoice?.provider || !selectedVoice?.model || !selectedVoice?.voiceId || !approvalState?.approval?.token) return
     setWorking('Generating private audition')
     setError('')
     setStatus('')
     try {
       const payload = await postVoices({
         action: 'audition',
-        provider: selectedVoice.provider,
-        model: selectedVoice.model,
-        voiceId: selectedVoice.voiceId,
-        languageKind: selectedVoice.languageKind,
+        provider: selectedVoice?.provider,
+        model: selectedVoice?.model,
+        voiceId: selectedVoice?.voiceId,
+        languageKind: selectedVoice?.languageKind,
         script,
         approvalToken: approvalState.approval.token,
       })
@@ -158,20 +146,20 @@ export default function BlogVoiceStudio() {
   }
 
   const savePreference = async () => {
-    if (!selectedVoice) return
-    setWorking(`Saving ${LANGUAGE_LABELS[selectedVoice.languageKind]} preference`)
+    if (!selectedVoice?.provider || !selectedVoice?.model || !selectedVoice?.voiceId) return
+    setWorking(`Saving ${LANGUAGE_LABELS[selectedVoice?.languageKind] || 'voice'} preference`)
     setError('')
     setStatus('')
     try {
       const payload = await postVoices({
         action: 'save-preference',
-        provider: selectedVoice.provider,
-        model: selectedVoice.model,
-        voiceId: selectedVoice.voiceId,
-        languageKind: selectedVoice.languageKind,
+        provider: selectedVoice?.provider,
+        model: selectedVoice?.model,
+        voiceId: selectedVoice?.voiceId,
+        languageKind: selectedVoice?.languageKind,
       })
-      setPreferredVoices(payload.preferredVoices || preferredVoices)
-      setStatus(`Saved ${selectedVoice.displayName} (${selectedVoice.gender}) as default for ${LANGUAGE_LABELS[selectedVoice.languageKind]}.`)
+      setPreferredVoices(normalizePreferredVoices(payload.preferredVoices || preferredVoices))
+      setStatus(`Saved ${selectedVoice?.displayName || selectedVoice?.voiceId} (${selectedVoice?.gender || ''}) as default for ${LANGUAGE_LABELS[selectedVoice?.languageKind] || ''}.`)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -201,9 +189,9 @@ export default function BlogVoiceStudio() {
               return (
                 <article key={kind} className="blog-voice-saved-card">
                   <strong>{LANGUAGE_LABELS[kind]}</strong>
-                  {saved ? (
+                  {saved?.provider && saved?.voiceId ? (
                     <span>
-                      {saved.displayName} ({saved.gender}) · {saved.provider} · {saved.model}
+                      {saved?.displayName || saved?.voiceId} ({saved?.gender || ''}) · {saved?.provider || ''} · {saved?.model || ''}
                     </span>
                   ) : (
                     <span>No saved preference</span>
@@ -316,7 +304,7 @@ export default function BlogVoiceStudio() {
 
           {audition?.audioUrl ? (
             <div className="blog-voice-player">
-              <strong>Private Audition Preview ({audition.provider} · {audition.voiceId})</strong>
+              <strong>Private Audition Preview ({audition?.provider || 'voice'} · {audition?.voiceId || ''})</strong>
               <audio controls preload="none" src={audition.audioUrl}>
                 Your browser does not support audio playback.
               </audio>

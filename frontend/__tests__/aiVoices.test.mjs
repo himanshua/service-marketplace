@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { authorizeBlogAdmin } from '../lib/blogAdminServer.js'
 import { handleAdminVoiceAudioGet, handleAdminVoicesPost } from '../lib/blogVoicesProxy.js'
+import { filterCatalogVoices, normalizePreferredVoices, resolveSelectedVoice } from '../lib/blogVoiceStudioState.js'
 
 test('voice capability relay is admin-only and cannot request provider actions', () => {
   const route = fs.readFileSync(new URL('../app/api/admin/blog/voices/route.js', import.meta.url), 'utf8')
@@ -192,4 +193,57 @@ test('BlogVoiceStudio UI exposes Hindi/English/Hinglish, gender filter, cost app
   assert.match(studio, /providerCallsEnabled/)
   assert.match(studio, /No automatic provider switching or Edge TTS fallback/)
   assert.doesNotMatch(studio, /EdgeTTS|media\.aheadterra\.com/)
+  assert.doesNotMatch(studio, /\b(?:saved|selectedVoice|audition|voice)\s*\.provider\b/)
+})
+
+test('Voice Studio handles null preferences, first-time selection across languages, and reload persistence safely', () => {
+  assert.deepEqual(normalizePreferredVoices(null), { hindi: null, english: null, hinglish: null })
+  assert.deepEqual(normalizePreferredVoices({ hindi: null, english: {}, hinglish: { provider: null } }), {
+    hindi: null,
+    english: null,
+    hinglish: null,
+  })
+
+  const catalog = {
+    providers: [
+      null,
+      {
+        id: 'gemini',
+        displayName: 'Google Gemini TTS',
+        configured: true,
+        voices: [
+          null,
+          { provider: 'gemini', model: 'gemini-2.5-flash-tts', voiceId: 'Charon', displayName: 'Charon', languageKind: 'english', gender: 'male' },
+        ],
+      },
+      {
+        id: 'sarvam',
+        displayName: 'Sarvam Bulbul V4',
+        configured: true,
+        voices: [
+          { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'roopa_hi_narration', displayName: 'Roopa', languageKind: 'hindi', gender: 'female' },
+          { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'simran_enhi_customer', displayName: 'Simran', languageKind: 'hinglish', gender: 'female' },
+        ],
+      },
+    ],
+  }
+
+  for (const kind of ['hindi', 'english', 'hinglish']) {
+    const voices = filterCatalogVoices(catalog, { languageKind: kind })
+    assert.ok(voices.length >= 1)
+    const firstTimeSelected = resolveSelectedVoice(voices, '', null)
+    assert.ok(firstTimeSelected?.provider)
+  }
+
+  // Reload selects saved preference when present
+  const reloadedPrefs = normalizePreferredVoices({
+    hindi: { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'roopa_hi_narration', languageKind: 'hindi', gender: 'female' },
+    english: null,
+    hinglish: null,
+  })
+  const hindiVoices = filterCatalogVoices(catalog, { languageKind: 'hindi' })
+  const restored = resolveSelectedVoice(hindiVoices, '', reloadedPrefs.hindi)
+  assert.equal(restored?.voiceId, 'roopa_hi_narration')
+  assert.equal(restored?.provider, 'sarvam')
+  assert.equal(restored?.gender, 'female')
 })
