@@ -4,11 +4,21 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtemp, rm } from 'node:fs/promises'
+import sharp from 'sharp'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
+import { buildConfig, getPayload } from 'payload'
+import { VideoAssets } from '../collections/VideoAssets.ts'
+import { Posts } from '../collections/Posts.ts'
+import { AiVlogSettings } from '../collections/AiVlogSettings.ts'
+import { AiVideoJobs } from '../collections/AiVideoJobs.ts'
+import { MediaReconciliationLocks } from '../collections/MediaReconciliationLocks.ts'
 import {
   buildApproximateSubtitleCues,
   synthesizeJobSceneAudio,
 } from '../lib/aiVideo.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+import { handleAiVoicesRequest } from '../lib/aiVoicesHttp.js'
 
 const TEST_POST_ID = '507f1f77bcf86cd799439099'
 
@@ -344,5 +354,192 @@ test('sync-labs-submit applies identical locked voiceConfig across all scenes an
     assert.deepEqual(seenVoices, ['Charon', 'Charon'])
   } finally {
     global.fetch = originalFetch
+  }
+})
+
+test('real Payload + MongoMemoryServer locks Hinglish Simran voice on job across preference changes, job updates, and scene rendering', async () => {
+  const originalFetch = global.fetch
+  let mongod
+  let payload
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-real-lock', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    mongod = await MongoMemoryServer.create()
+    const config = await buildConfig({
+      secret: 'ai-video-voice-lock-test-secret',
+      collections: [
+        {
+          slug: 'public-media',
+          fields: [
+            { name: 'altText', type: 'text' },
+            { name: 'siteKey', type: 'text' },
+            { name: 'mimeType', type: 'text' },
+            { name: 'filename', type: 'text' },
+            { name: '_objectKey', type: 'text' },
+            { name: 'url', type: 'text' },
+          ],
+        },
+        VideoAssets,
+        Posts,
+        AiVlogSettings,
+        AiVideoJobs,
+        MediaReconciliationLocks,
+      ],
+      db: mongooseAdapter({ url: mongod.getUri() }),
+      sharp,
+    })
+    payload = await getPayload({ config })
+
+    const avatar = await payload.create({
+      collection: 'public-media',
+      overrideAccess: true,
+      data: {
+        altText: 'Test Avatar',
+        siteKey: 'vlog',
+        mimeType: 'image/jpeg',
+        filename: 'avatar-lock-test.jpg',
+        _objectKey: 'lock-test',
+        url: 'https://media.aheadterra.com/avatar-lock-test.jpg',
+      },
+    })
+    const post = await payload.create({
+      collection: 'posts',
+      overrideAccess: true,
+      data: {
+        title: 'Hinglish Voice Lock Post',
+        slug: 'hinglish-voice-lock-post',
+        excerpt: 'Test excerpt for Hinglish voice lock integration test.',
+        author: { displayName: 'AheadTerra Admin' },
+        content: {
+          root: {
+            type: 'root',
+            format: '',
+            indent: 0,
+            version: 1,
+            direction: 'ltr',
+            children: [
+              {
+                type: 'paragraph',
+                format: '',
+                indent: 0,
+                version: 1,
+                direction: 'ltr',
+                children: [{ type: 'text', text: 'Namaste dosto, aaj hum ek naya topic samjhenge.', version: 1 }],
+              },
+            ],
+          },
+        },
+        status: 'published',
+        featuredImage: avatar.id,
+      },
+    })
+
+    // 1. Save Hinglish voice preference (Simran) and create an AI video job
+    const save1 = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'simran_enhi_customer',
+        languageKind: 'hinglish',
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(save1.status, 200)
+
+    const createRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'create',
+        postId: String(post.id),
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+        avatarId: String(avatar.id),
+        languageKind: 'hinglish',
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(createRes.status, 201)
+    const createdJob = (await createRes.json()).job
+    assert.equal(createdJob.voiceConfig.voiceId, 'simran_enhi_customer')
+    assert.equal(createdJob.voiceConfig.displayName, 'Simran')
+
+    // 2. Change the user's saved Hinglish preference to another valid voice (Shubh)
+    const save2 = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'save-preference',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'shubh_enhi_banking',
+        languageKind: 'hinglish',
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(save2.status, 200)
+
+    // 3. Update the existing job (including an attempted voiceConfig overwrite) and verify original voiceConfig remains Simran
+    const updatedDoc = await payload.update({
+      collection: 'ai-video-jobs',
+      id: createdJob.id,
+      overrideAccess: true,
+      data: {
+        title: 'Updated Hinglish Job Title',
+        scenes: [
+          { order: 0, heading: 'Intro', narration: 'Namaste dosto, aaj hum ek naya topic samjhenge.', estimatedDuration: 15, status: 'pending' },
+        ],
+        syncLabsQuotaConfirmedAt: new Date().toISOString(),
+        syncLabsQuotaConfirmedById: 'admin-real-lock',
+        syncLabsQuotaConfirmationToken: 'real-quota-tok',
+        status: 'script-ready',
+        voiceConfig: {
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId: 'shubh_enhi_banking',
+          displayName: 'Shubh',
+        },
+      },
+    })
+    assert.equal(updatedDoc.voiceConfig.voiceId, 'simran_enhi_customer')
+    assert.equal(updatedDoc.voiceConfig.displayName, 'Simran')
+
+    // 4. Verify scene rendering reads locked job.voiceConfig (Simran), not the latest user preference (Shubh)
+    const renderedVoices = []
+    const renderRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'sync-labs-submit',
+        jobId: String(createdJob.id),
+        sceneIndex: 0,
+        quotaConfirmationToken: 'real-quota-tok',
+      }),
+    }), {
+      getPayload: async () => payload,
+      env: { SYNC_API_KEY: 'test-key' },
+      services: {
+        synthesizeJobSceneAudio: async (_text, outputPath, opts) => {
+          renderedVoices.push(opts.voiceConfig.voiceId)
+          return { audioPath: outputPath, cues: [{ part: 'Namaste', start: 0, end: 1000 }], timingMode: 'approximate' }
+        },
+        probeMediaDuration: async () => 12,
+        uploadVideoArtifact: async (filePath, contentType) => ({
+          key: `aheadterra/video/public/test/${path.basename(filePath)}`,
+          url: `https://media.aheadterra.com/aheadterra/video/public/test/${path.basename(filePath)}`,
+          contentType,
+        }),
+        submitSyncLabsGeneration: async () => ({ id: 'gen-real-lock', status: 'PENDING', outputUrl: '' }),
+      },
+    })
+    assert.equal(renderRes.status, 202, JSON.stringify(await renderRes.clone().json()))
+    assert.deepEqual(renderedVoices, ['simran_enhi_customer'])
+  } finally {
+    global.fetch = originalFetch
+    await payload?.db?.destroy?.()
+    await mongod?.stop?.()
   }
 })
