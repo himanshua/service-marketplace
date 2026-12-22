@@ -87,6 +87,8 @@ export interface Config {
     'video-assets': VideoAsset;
     'youtube-connections': YoutubeConnection;
     'ai-vlog-settings': AiVlogSetting;
+    'ai-voice-audition-receipts': AiVoiceAuditionReceipt;
+    'ai-voice-auditions': AiVoiceAudition;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -114,6 +116,8 @@ export interface Config {
     'video-assets': VideoAssetsSelect<false> | VideoAssetsSelect<true>;
     'youtube-connections': YoutubeConnectionsSelect<false> | YoutubeConnectionsSelect<true>;
     'ai-vlog-settings': AiVlogSettingsSelect<false> | AiVlogSettingsSelect<true>;
+    'ai-voice-audition-receipts': AiVoiceAuditionReceiptsSelect<false> | AiVoiceAuditionReceiptsSelect<true>;
+    'ai-voice-auditions': AiVoiceAuditionsSelect<false> | AiVoiceAuditionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1167,6 +1171,52 @@ export interface AiVlogSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-voice-audition-receipts".
+ */
+export interface AiVoiceAuditionReceipt {
+  id: string;
+  approvalId: string;
+  ownerId: string;
+  requestHash: string;
+  provider: string;
+  model: string;
+  voiceId: string;
+  consumedAt: string;
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-voice-auditions".
+ */
+export interface AiVoiceAudition {
+  id: string;
+  ownerId: string;
+  contentHash: string;
+  provider: string;
+  model: string;
+  voiceId: string;
+  languageCode: string;
+  languageKind: string;
+  gender: string;
+  scriptHash: string;
+  characterCount: number;
+  estimatedCostUsd: number;
+  estimatedCostInr: number;
+  approvalId: string;
+  bucket: string;
+  audioKey: string;
+  audioMimeType: string;
+  audioSizeBytes: number;
+  audioDurationSeconds?: number | null;
+  status: 'ready' | 'expired';
+  expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1268,6 +1318,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ai-vlog-settings';
         value: string | AiVlogSetting;
+      } | null)
+    | ({
+        relationTo: 'ai-voice-audition-receipts';
+        value: string | AiVoiceAuditionReceipt;
+      } | null)
+    | ({
+        relationTo: 'ai-voice-auditions';
+        value: string | AiVoiceAudition;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2011,6 +2069,50 @@ export interface AiVlogSettingsSelect<T extends boolean = true> {
   ownerId?: T;
   ownerEmail?: T;
   personalAvatar?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-voice-audition-receipts_select".
+ */
+export interface AiVoiceAuditionReceiptsSelect<T extends boolean = true> {
+  approvalId?: T;
+  ownerId?: T;
+  requestHash?: T;
+  provider?: T;
+  model?: T;
+  voiceId?: T;
+  consumedAt?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-voice-auditions_select".
+ */
+export interface AiVoiceAuditionsSelect<T extends boolean = true> {
+  ownerId?: T;
+  contentHash?: T;
+  provider?: T;
+  model?: T;
+  voiceId?: T;
+  languageCode?: T;
+  languageKind?: T;
+  gender?: T;
+  scriptHash?: T;
+  characterCount?: T;
+  estimatedCostUsd?: T;
+  estimatedCostInr?: T;
+  approvalId?: T;
+  bucket?: T;
+  audioKey?: T;
+  audioMimeType?: T;
+  audioSizeBytes?: T;
+  audioDurationSeconds?: T;
+  status?: T;
+  expiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -11,14 +11,24 @@ import {
   estimateVoiceAuditionCost,
 } from '../lib/aiVoiceCost.js'
 import {
+  cleanupExpiredVoiceAuditions,
+  consumeVoiceAuditionApproval,
   createVoiceAuditionApproval,
+  privateAuditionR2,
   verifyVoiceAuditionApproval,
   voiceAuditionCacheKey,
   voiceAuditionR2Key,
   voiceAuditionScriptHash,
   voiceAuditionStorageContract,
 } from '../lib/aiVoiceAudition.js'
-import { handleAiVoicesRequest } from '../lib/aiVoicesHttp.js'
+import { handleAiVoicesAudioRequest, handleAiVoicesRequest } from '../lib/aiVoicesHttp.js'
+import { readFileSync } from 'node:fs'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+import { buildConfig, getPayload } from 'payload'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
+import sharp from 'sharp'
+import { AiVoiceAuditionReceipts } from '../collections/AiVoiceAuditionReceipts.ts'
+import { AiVoiceAuditions } from '../collections/AiVoiceAuditions.ts'
 
 test('voice catalogs separate Hindi, English and Hinglish with official voice metadata', () => {
   const catalog = aiVoiceCatalog()
@@ -163,6 +173,7 @@ test('voice capability endpoint is useradmin-only and returns no provider-call p
       providerCallsEnabled: false,
       audioGenerationEnabled: false,
       edgeFallbackEnabled: false,
+      privateBucketConfigured: false,
     })
     assert.equal(body.storageContract.providerCalls, false)
     assert.equal(body.storageContract.createAudio, false)
@@ -171,5 +182,644 @@ test('voice capability endpoint is useradmin-only and returns no provider-call p
     assert.ok(body.catalog.providers.every((provider) => provider.id !== 'edge'))
   } finally {
     global.fetch = originalFetch
+  }
+})
+
+function createMockPayload() {
+  const receipts = new Map()
+  const auditions = new Map()
+  let seq = 1
+  const matches = (doc, where) => {
+    if (!where) return true
+    if (Array.isArray(where.and)) return where.and.every((clause) => matches(doc, clause))
+    const [[field, cond]] = Object.entries(where)
+    if (cond && 'equals' in cond) return String(doc[field]) === String(cond.equals)
+    if (cond && 'greater_than' in cond) return String(doc[field]) > String(cond.greater_than)
+    if (cond && 'less_than_equal' in cond) return String(doc[field]) <= String(cond.less_than_equal)
+    return true
+  }
+  return {
+    receipts,
+    auditions,
+    db: {
+      collections: {
+        'ai-voice-audition-receipts': { createIndexes: async () => {} },
+      },
+    },
+    async create({ collection, data }) {
+      if (collection === 'ai-voice-audition-receipts') {
+        if (receipts.has(data.approvalId)) {
+          throw Object.assign(new Error('E11000 duplicate key error collection: ai-voice-audition-receipts index: approvalId_1'), { code: 11000 })
+        }
+        const doc = { id: `rcpt-${seq++}`, ...data }
+        receipts.set(data.approvalId, doc)
+        return doc
+      }
+      if (collection === 'ai-voice-auditions') {
+        const doc = { id: `aud-${seq++}`, ...data }
+        auditions.set(doc.id, doc)
+        return doc
+      }
+      throw new Error(`Unexpected collection: ${collection}`)
+    },
+    async find({ collection, where, limit = 100 }) {
+      const store = collection === 'ai-voice-auditions' ? auditions : receipts
+      const docs = [...store.values()].filter((doc) => matches(doc, where)).slice(0, limit)
+      return { docs }
+    },
+    async findByID({ collection, id }) {
+      const store = collection === 'ai-voice-auditions' ? auditions : receipts
+      return store.get(id) || null
+    },
+    async delete({ collection, id }) {
+      if (collection === 'ai-voice-auditions') return auditions.delete(id)
+      if (collection === 'ai-voice-audition-receipts') {
+        for (const [k, v] of receipts.entries()) {
+          if (v.id === id) return receipts.delete(k)
+        }
+      }
+      return false
+    },
+  }
+}
+
+function createMockPrivateStorage(bucket = 'aheadterra-private-test') {
+  const objects = new Map()
+  return {
+    bucket,
+    objects,
+    client: {
+      async send(command) {
+        const name = command?.constructor?.name
+        if (name === 'PutObjectCommand') {
+          objects.set(`${command.input.Bucket}:${command.input.Key}`, Buffer.from(command.input.Body))
+          return {}
+        }
+        if (name === 'GetObjectCommand') {
+          const data = objects.get(`${command.input.Bucket}:${command.input.Key}`)
+          if (!data) throw Object.assign(new Error('NoSuchKey'), { status: 404 })
+          return { Body: { transformToByteArray: async () => data } }
+        }
+        if (name === 'DeleteObjectCommand') {
+          objects.delete(`${command.input.Bucket}:${command.input.Key}`)
+          return {}
+        }
+        throw new Error(`Unexpected S3 command: ${name}`)
+      },
+    },
+  }
+}
+
+test('AiVoiceAuditionReceipts schema enforces unique approvalId index and Gemini Pro cost scales', () => {
+  const receiptSchema = readFileSync(new URL('../collections/AiVoiceAuditionReceipts.ts', import.meta.url), 'utf8')
+  assert.match(receiptSchema, /name:\s*'approvalId'.*unique:\s*true.*index:\s*true/)
+  const pro = estimateGeminiTtsCost({
+    model: 'gemini-2.5-pro-tts',
+    characterCount: 500,
+    audioSeconds: 30,
+    accountTier: 'paid',
+  })
+  assert.equal(pro.model, 'gemini-2.5-pro-tts')
+  assert.equal(pro.referencePaidUsd, 0.015125)
+  assert.ok(pro.freeTierNote)
+})
+
+test('privateAuditionR2 refuses missing or public R2_BUCKET', () => {
+  assert.throws(() => privateAuditionR2({}), /R2_PRIVATE_BUCKET/)
+  assert.throws(() => privateAuditionR2({
+    R2_BUCKET: 'aheadterra-media',
+    R2_PRIVATE_BUCKET: 'aheadterra-media',
+  }), /distinct/)
+})
+
+test('audition endpoint is disabled by default and never consumes tokens or calls providers', async () => {
+  const originalFetch = global.fetch
+  let providerCalls = 0
+  try {
+    global.fetch = async (url) => {
+      if (String(url).includes('/api/auth/me') || String(url).includes('onrender.com')) {
+        return new Response(JSON.stringify({
+          user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      providerCalls += 1
+      return new Response('{}', { status: 500 })
+    }
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const response = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'audition',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'anand_hi_documentary',
+        languageKind: 'hindi',
+        script: 'नमस्ते मेष राशि',
+      }),
+    }), {
+      getPayload: async () => payload,
+      env: { PAYLOAD_SECRET: 'test-secret', SARVAM_API_KEY: 'sk-test' },
+      storage,
+    })
+    assert.equal(response.status, 503)
+    const body = await response.json()
+    assert.equal(body.reason, 'provider_calls_disabled')
+    assert.equal(providerCalls, 0)
+    assert.equal(payload.receipts.size, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('concurrent audition requests with same approvalToken allow exactly one consumption, cache hits skip provider, and audio is owner-only', async () => {
+  const originalFetch = global.fetch
+  let sarvamCalls = 0
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      SARVAM_API_KEY: 'sk-test',
+      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      R2_PRIVATE_BUCKET: 'aheadterra-private-test',
+      R2_BUCKET: 'aheadterra-media',
+    }
+    const now = 1_700_000_000_000
+    const reqBody = {
+      provider: 'sarvam',
+      model: 'bulbul:v4-flash',
+      voiceId: 'anand_hi_documentary',
+      languageKind: 'hindi',
+      script: 'नमस्ते मेष राशि',
+    }
+
+    const approvalRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-approval', ...reqBody }),
+    }), { getPayload: async () => payload, env, storage, now })
+    assert.equal(approvalRes.status, 200)
+    const approvalData = await approvalRes.json()
+    assert.equal(approvalData.cached, false)
+    assert.equal(approvalData.estimate.estimatedChargeInr, 2)
+
+    const fakeWav = Buffer.from('RIFFtest-wav-bytes').toString('base64')
+    const mockProviderFetch = async () => {
+      sarvamCalls += 1
+      await new Promise((r) => setTimeout(r, 15))
+      return new Response(JSON.stringify({ audios: [fakeWav] }), { status: 200 })
+    }
+
+    const makeAuditionReq = () => handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'audition', ...reqBody, approvalToken: approvalData.approval.token }),
+    }), { getPayload: async () => payload, env, fetchImpl: mockProviderFetch, storage, now })
+
+    const [resA, resB] = await Promise.all([makeAuditionReq(), makeAuditionReq()])
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b)
+    assert.deepEqual(statuses, [200, 409])
+    assert.equal(sarvamCalls, 1)
+    assert.equal(payload.receipts.size, 1)
+
+    const winner = resA.status === 200 ? await resA.json() : await resB.json()
+    assert.equal(winner.cached, false)
+    assert.match(winner.audition.audioUrl, /^\/api\/cms-auth\/ai-voices\/audio\/aud-/)
+    assert.doesNotMatch(JSON.stringify(winner), /media\.aheadterra\.com|r2\.cloudflarestorage/)
+
+    // Cache hit skips provider & approval token
+    const cachedRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'audition', ...reqBody }),
+    }), { getPayload: async () => payload, env, fetchImpl: mockProviderFetch, storage, now })
+    assert.equal(cachedRes.status, 200)
+    assert.equal((await cachedRes.json()).cached, true)
+    assert.equal(sarvamCalls, 1)
+
+    // Owner streams audio; another admin is denied
+    const audioRes = await handleAiVoicesAudioRequest(
+      new Request(`https://cms.test${winner.audition.audioUrl}`, { headers: { Authorization: 'Bearer tok' } }),
+      { params: { id: winner.audition.id } },
+      { getPayload: async () => payload, env, storage, now },
+    )
+    assert.equal(audioRes.status, 200)
+    assert.equal(audioRes.headers.get('Cache-Control'), 'private, no-store')
+    assert.equal(Buffer.from(await audioRes.arrayBuffer()).toString(), 'RIFFtest-wav-bytes')
+
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-2', email: 'admin2@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    const otherOwnerAudio = await handleAiVoicesAudioRequest(
+      new Request(`https://cms.test${winner.audition.audioUrl}`, { headers: { Authorization: 'Bearer tok2' } }),
+      { params: { id: winner.audition.id } },
+      { getPayload: async () => payload, env, storage, now },
+    )
+    assert.equal(otherOwnerAudio.status, 404)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('provider failure returns error with zero fallback and cleanup-expired deletes only caller expired records', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      GEMINI_API_KEY: 'gm-test',
+      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      R2_PRIVATE_BUCKET: 'aheadterra-private-test',
+    }
+    const now = 1_700_000_000_000
+    const approvalRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'request-approval',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Kore',
+        languageKind: 'english',
+        script: 'Hello Aries',
+      }),
+    }), { getPayload: async () => payload, env, storage, now })
+    const approval = (await approvalRes.json()).approval
+
+    const failedRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'audition',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Kore',
+        languageKind: 'english',
+        script: 'Hello Aries',
+        approvalToken: approval.token,
+      }),
+    }), {
+      getPayload: async () => payload,
+      env,
+      storage,
+      now,
+      fetchImpl: async () => new Response(JSON.stringify({ error: { message: 'quota exceeded' } }), { status: 500 }),
+    })
+    assert.equal(failedRes.status, 502)
+    assert.equal((await failedRes.json()).reason, 'gemini_tts_failed')
+    assert.equal(payload.auditions.size, 0)
+
+    // Seed expired/active auditions for admin-1 and expired audition for admin-2
+    storage.objects.set('aheadterra-private-test:k1', Buffer.from('a'))
+    storage.objects.set('aheadterra-private-test:k2', Buffer.from('b'))
+    storage.objects.set('aheadterra-private-test:k3', Buffer.from('c'))
+    await payload.create({
+      collection: 'ai-voice-auditions',
+      data: { ownerId: 'admin-1', bucket: 'aheadterra-private-test', audioKey: 'k1', expiresAt: new Date(now - 1000).toISOString() },
+    })
+    await payload.create({
+      collection: 'ai-voice-auditions',
+      data: { ownerId: 'admin-1', bucket: 'aheadterra-private-test', audioKey: 'k2', expiresAt: new Date(now + 60_000).toISOString() },
+    })
+    await payload.create({
+      collection: 'ai-voice-auditions',
+      data: { ownerId: 'admin-2', bucket: 'aheadterra-private-test', audioKey: 'k3', expiresAt: new Date(now - 1000).toISOString() },
+    })
+
+    const cleanupRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'cleanup-expired' }),
+    }), { getPayload: async () => payload, env, storage, now })
+    assert.equal(cleanupRes.status, 200)
+    assert.equal((await cleanupRes.json()).deletedAuditions, 1)
+    assert.equal(storage.objects.has('aheadterra-private-test:k1'), false)
+    assert.equal(storage.objects.has('aheadterra-private-test:k2'), true)
+    assert.equal(storage.objects.has('aheadterra-private-test:k3'), true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('unauthenticated audio/cleanup return 403, expired audio returns 410, and expired/mismatched tokens fail before provider call', async () => {
+  const originalFetch = global.fetch
+  let providerCalls = 0
+  try {
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      SARVAM_API_KEY: 'sk-test',
+      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      R2_PRIVATE_BUCKET: 'aheadterra-private-test',
+    }
+    const now = 1_700_000_000_000
+
+    global.fetch = async () => new Response('{}', { status: 401 })
+    const unauthAudio = await handleAiVoicesAudioRequest(
+      new Request('https://cms.test/api/cms-auth/ai-voices/audio/aud-1'),
+      { params: { id: 'aud-1' } },
+      { getPayload: async () => payload, env, storage, now },
+    )
+    assert.equal(unauthAudio.status, 403)
+
+    const unauthCleanup = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'cleanup-expired' }),
+    }), { getPayload: async () => payload, env, storage, now })
+    assert.equal(unauthCleanup.status, 403)
+
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const expiredDoc = await payload.create({
+      collection: 'ai-voice-auditions',
+      data: {
+        ownerId: 'admin-1',
+        bucket: 'aheadterra-private-test',
+        audioKey: 'expired-key',
+        status: 'ready',
+        expiresAt: new Date(now - 1000).toISOString(),
+      },
+    })
+    const expiredAudio = await handleAiVoicesAudioRequest(
+      new Request(`https://cms.test/api/cms-auth/ai-voices/audio/${expiredDoc.id}`, {
+        headers: { Authorization: 'Bearer tok' },
+      }),
+      { params: { id: expiredDoc.id } },
+      { getPayload: async () => payload, env, storage, now },
+    )
+    assert.equal(expiredAudio.status, 410)
+
+    const expiredApproval = createVoiceAuditionApproval({
+      userId: 'admin-1',
+      provider: 'sarvam',
+      model: 'bulbul:v4-flash',
+      voiceId: 'anand_hi_documentary',
+      languageCode: 'hi-IN',
+      languageKind: 'hindi',
+      gender: 'male',
+      scriptHash: voiceAuditionScriptHash('नमस्ते'),
+      estimatedCostUsd: 0,
+      estimatedCostInr: 2,
+    }, env, now - 10 * 60 * 1000)
+
+    const mockProviderFetch = async () => {
+      providerCalls += 1
+      return new Response('{}', { status: 500 })
+    }
+    const expiredTokenRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'audition',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'anand_hi_documentary',
+        languageKind: 'hindi',
+        script: 'नमस्ते',
+        approvalToken: expiredApproval.token,
+      }),
+    }), { getPayload: async () => payload, env, fetchImpl: mockProviderFetch, storage, now })
+    assert.equal(expiredTokenRes.status, 403)
+    assert.equal(providerCalls, 0)
+
+    const mismatchedApproval = createVoiceAuditionApproval({
+      userId: 'admin-1',
+      provider: 'sarvam',
+      model: 'bulbul:v4-flash',
+      voiceId: 'shubh_hi_customer',
+      languageCode: 'hi-IN',
+      languageKind: 'hindi',
+      gender: 'male',
+      scriptHash: voiceAuditionScriptHash('नमस्ते'),
+      estimatedCostUsd: 0,
+      estimatedCostInr: 2,
+    }, env, now)
+    const mismatchedRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'audition',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'anand_hi_documentary',
+        languageKind: 'hindi',
+        script: 'नमस्ते',
+        approvalToken: mismatchedApproval.token,
+      }),
+    }), { getPayload: async () => payload, env, fetchImpl: mockProviderFetch, storage, now })
+    assert.equal(mismatchedRes.status, 403)
+    assert.equal(providerCalls, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Gemini PCM16 converts to WAV and Sarvam failure/timeout fail closed with zero fallback', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-1', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const payload = createMockPayload()
+    const storage = createMockPrivateStorage()
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      GEMINI_API_KEY: 'gm-test',
+      SARVAM_API_KEY: 'sk-test',
+      AI_VOICE_PROVIDER_CALLS_ENABLED: 'true',
+      R2_PRIVATE_BUCKET: 'aheadterra-private-test',
+    }
+    const now = 1_700_000_000_000
+
+    const gmApprovalRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'request-approval',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Kore',
+        languageKind: 'english',
+        script: 'Hello Gemini',
+      }),
+    }), { getPayload: async () => payload, env, storage, now })
+    const gmApproval = (await gmApprovalRes.json()).approval
+
+    const pcmBytes = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8])
+    const gmAuditionRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'audition',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Kore',
+        languageKind: 'english',
+        script: 'Hello Gemini',
+        approvalToken: gmApproval.token,
+      }),
+    }), {
+      getPayload: async () => payload,
+      env,
+      storage,
+      now,
+      fetchImpl: async () => new Response(JSON.stringify({
+        candidates: [{
+          content: {
+            parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: pcmBytes.toString('base64') } }],
+          },
+        }],
+      }), { status: 200 }),
+    })
+    assert.equal(gmAuditionRes.status, 200)
+    const gmData = await gmAuditionRes.json()
+    assert.equal(gmData.audition.audioMimeType, 'audio/wav')
+    const audioRes = await handleAiVoicesAudioRequest(
+      new Request(`https://cms.test${gmData.audition.audioUrl}`, { headers: { Authorization: 'Bearer tok' } }),
+      { params: { id: gmData.audition.id } },
+      { getPayload: async () => payload, env, storage, now },
+    )
+    const wavBuf = Buffer.from(await audioRes.arrayBuffer())
+    assert.equal(wavBuf.subarray(0, 4).toString(), 'RIFF')
+    assert.equal(wavBuf.subarray(8, 12).toString(), 'WAVE')
+    assert.deepEqual(wavBuf.subarray(44), pcmBytes)
+
+    // Sarvam 500 failure and AbortError timeout -> 502 with zero fallback
+    for (const mode of ['http-500', 'timeout']) {
+      const svApprovalRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+        body: JSON.stringify({
+          action: 'request-approval',
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId: 'anand_hi_documentary',
+          languageKind: 'hindi',
+          script: `नमस्ते ${mode}`,
+        }),
+      }), { getPayload: async () => payload, env, storage, now })
+      const svApproval = (await svApprovalRes.json()).approval
+
+      const svRes = await handleAiVoicesRequest(new Request('https://cms.test/api/cms-auth/ai-voices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+        body: JSON.stringify({
+          action: 'audition',
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId: 'anand_hi_documentary',
+          languageKind: 'hindi',
+          script: `नमस्ते ${mode}`,
+          approvalToken: svApproval.token,
+        }),
+      }), {
+        getPayload: async () => payload,
+        env,
+        storage,
+        now,
+        fetchImpl: async () => {
+          if (mode === 'timeout') throw Object.assign(new Error('Aborted'), { name: 'AbortError' })
+          return new Response(JSON.stringify({ message: 'sarvam down' }), { status: 500 })
+        },
+      })
+      assert.equal(svRes.status, 502)
+      const svErr = await svRes.json()
+      assert.equal(svErr.reason, mode === 'timeout' ? 'sarvam_tts_timeout' : 'sarvam_tts_failed')
+    }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('real MongoDB enforces unique approvalId index under concurrent consumption and beforeChange prevents ownerId spoofing', async () => {
+  const mongod = await MongoMemoryServer.create()
+  let payload = null
+  try {
+    const config = await buildConfig({
+      secret: 'mongo-test-secret',
+      collections: [AiVoiceAuditionReceipts, AiVoiceAuditions],
+      db: mongooseAdapter({ url: mongod.getUri() }),
+      sharp,
+    })
+    payload = await getPayload({ config })
+    const receiptModel = payload.db.collections['ai-voice-audition-receipts']
+    await receiptModel.createIndexes()
+    const indexes = await receiptModel.collection.indexes()
+    assert.ok(indexes.some((idx) => idx.unique === true && idx.key?.approvalId === 1))
+
+    // beforeChange ownerId enforcement: client cannot spoof ownerId when req.user is present
+    const createdAudition = await payload.create({
+      collection: 'ai-voice-auditions',
+      overrideAccess: true,
+      req: { user: { id: 'real-admin-1', role: 'useradmin' } },
+      data: {
+        ownerId: 'spoofed-owner',
+        contentHash: 'hash-1',
+        provider: 'sarvam',
+        model: 'bulbul:v4-flash',
+        voiceId: 'anand_hi_documentary',
+        languageCode: 'hi-IN',
+        languageKind: 'hindi',
+        gender: 'male',
+        scriptHash: 'script-hash-1',
+        characterCount: 10,
+        estimatedCostUsd: 0,
+        estimatedCostInr: 2,
+        approvalId: 'appr-test-1',
+        bucket: 'aheadterra-private-test',
+        audioKey: 'k-1',
+        audioMimeType: 'audio/wav',
+        audioSizeBytes: 44,
+        status: 'ready',
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    })
+    assert.equal(createdAudition.ownerId, 'real-admin-1')
+
+    const env = { PAYLOAD_SECRET: 'mongo-test-secret' }
+    const now = Date.now()
+    const expected = {
+      userId: 'real-admin-1',
+      provider: 'sarvam',
+      model: 'bulbul:v4-flash',
+      voiceId: 'anand_hi_documentary',
+      languageCode: 'hi-IN',
+      languageKind: 'hindi',
+      gender: 'male',
+      scriptHash: voiceAuditionScriptHash('नमस्ते'),
+      estimatedCostUsd: 0,
+      estimatedCostInr: 2,
+    }
+    const approval = createVoiceAuditionApproval(expected, env, now)
+    const outcomes = await Promise.allSettled([
+      consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
+      consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
+      consumeVoiceAuditionApproval({ payload, token: approval.token, expected, env, now }),
+    ])
+    const fulfilled = outcomes.filter((item) => item.status === 'fulfilled')
+    const rejected = outcomes.filter((item) => item.status === 'rejected')
+    assert.equal(fulfilled.length, 1)
+    assert.equal(rejected.length, 2)
+    assert.ok(rejected.every((item) => item.reason?.code === 'approval_already_consumed'))
+    assert.equal(await receiptModel.countDocuments({}), 1)
+  } finally {
+    await payload?.db?.destroy?.()
+    await mongod.stop()
   }
 })

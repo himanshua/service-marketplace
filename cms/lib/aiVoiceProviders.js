@@ -1,0 +1,238 @@
+const DEFAULT_TIMEOUT_MS = 30_000
+const SARVAM_MAX_REST_CHARACTERS = 2500
+
+export function isVoiceProviderCallsEnabled(env = process.env) {
+  return String(env.AI_VOICE_PROVIDER_CALLS_ENABLED || '').trim().toLowerCase() === 'true'
+}
+
+export function pcm16ToWav(pcmBuffer, sampleRate = 24000, channels = 1) {
+  const byteRate = sampleRate * channels * 2
+  const blockAlign = channels * 2
+  const header = Buffer.alloc(44)
+  header.write('RIFF', 0)
+  header.writeUInt32LE(36 + pcmBuffer.length, 4)
+  header.write('WAVE', 8)
+  header.write('fmt ', 12)
+  header.writeUInt32LE(16, 16)
+  header.writeUInt16LE(1, 20)
+  header.writeUInt16LE(channels, 22)
+  header.writeUInt32LE(sampleRate, 24)
+  header.writeUInt32LE(byteRate, 28)
+  header.writeUInt16LE(blockAlign, 32)
+  header.writeUInt16LE(16, 34)
+  header.write('data', 36)
+  header.writeUInt32LE(pcmBuffer.length, 40)
+  return Buffer.concat([header, pcmBuffer])
+}
+
+function parseSampleRate(mimeType) {
+  const match = /rate=(\d+)/i.exec(String(mimeType || ''))
+  return match ? Number(match[1]) : 24000
+}
+
+function normalizeGeminiAudio(base64Data, mimeType) {
+  const raw = Buffer.from(String(base64Data || ''), 'base64')
+  if (!raw.length) {
+    throw Object.assign(new Error('Gemini TTS returned empty audio.'), { code: 'gemini_tts_empty_audio', status: 502 })
+  }
+  const normalizedMime = String(mimeType || 'audio/L16;rate=24000').toLowerCase()
+  if (normalizedMime.includes('audio/l16') || normalizedMime.includes('audio/pcm')) {
+    return {
+      audioBuffer: pcm16ToWav(raw, parseSampleRate(normalizedMime)),
+      mimeType: 'audio/wav',
+    }
+  }
+  return {
+    audioBuffer: raw,
+    mimeType: normalizedMime.split(';')[0] || 'audio/mpeg',
+  }
+}
+
+async function callGeminiTts({
+  model,
+  voiceId,
+  languageCode,
+  script,
+  style,
+  env,
+  fetchImpl,
+  timeoutMs,
+}) {
+  const apiKey = String(env.GEMINI_API_KEY || '').trim()
+  if (!apiKey) {
+    throw Object.assign(new Error('Gemini TTS API key is not configured.'), {
+      code: 'gemini_tts_not_configured',
+      status: 503,
+    })
+  }
+  const prompt = style
+    ? `Speak in ${languageCode} (${style}):\n${script}`
+    : script
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let response
+  try {
+    response = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: voiceId },
+              },
+            },
+          },
+        }),
+        signal: controller.signal,
+      },
+    )
+  } catch (error) {
+    throw Object.assign(new Error('Gemini TTS request failed.'), {
+      code: error?.name === 'AbortError' ? 'gemini_tts_timeout' : 'gemini_tts_network_error',
+      status: 502,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(payload?.error?.message || `Gemini TTS failed with status ${response.status}.`),
+      { code: 'gemini_tts_failed', status: response.status >= 400 && response.status < 500 ? 400 : 502 },
+    )
+  }
+  const parts = payload?.candidates?.[0]?.content?.parts || []
+  const audioPart = parts.find((part) => part?.inlineData?.data)
+  if (!audioPart) {
+    throw Object.assign(new Error('Gemini TTS response did not contain audio data.'), {
+      code: 'gemini_tts_invalid_response',
+      status: 502,
+    })
+  }
+  return normalizeGeminiAudio(audioPart.inlineData.data, audioPart.inlineData.mimeType)
+}
+
+async function callSarvamTts({
+  model,
+  voiceId,
+  languageCode,
+  script,
+  pace,
+  pitch,
+  temperature,
+  env,
+  fetchImpl,
+  timeoutMs,
+}) {
+  const apiKey = String(env.SARVAM_API_KEY || '').trim()
+  if (!apiKey) {
+    throw Object.assign(new Error('Sarvam TTS API key is not configured.'), {
+      code: 'sarvam_tts_not_configured',
+      status: 503,
+    })
+  }
+  if (String(script || '').length > SARVAM_MAX_REST_CHARACTERS) {
+    throw Object.assign(new Error(`Sarvam REST TTS supports at most ${SARVAM_MAX_REST_CHARACTERS} characters.`), {
+      code: 'sarvam_tts_script_too_long',
+      status: 400,
+    })
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  let response
+  try {
+    response = await fetchImpl('https://api.sarvam.ai/text-to-speech', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'api-subscription-key': apiKey,
+      },
+      body: JSON.stringify({
+        inputs: [String(script)],
+        target_language_code: languageCode,
+        speaker: voiceId,
+        model,
+        speech_sample_rate: 24000,
+        enable_preprocessing: true,
+        ...(pace != null ? { pace: Number(pace) } : {}),
+        ...(pitch != null ? { pitch: Number(pitch) } : {}),
+        ...(temperature != null ? { temperature: Number(temperature) } : {}),
+      }),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    throw Object.assign(new Error('Sarvam TTS request failed.'), {
+      code: error?.name === 'AbortError' ? 'sarvam_tts_timeout' : 'sarvam_tts_network_error',
+      status: 502,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw Object.assign(
+      new Error(payload?.error?.message || payload?.message || `Sarvam TTS failed with status ${response.status}.`),
+      { code: 'sarvam_tts_failed', status: response.status >= 400 && response.status < 500 ? 400 : 502 },
+    )
+  }
+  const base64Audio = payload?.audios?.[0]
+  if (!base64Audio) {
+    throw Object.assign(new Error('Sarvam TTS response did not contain audio data.'), {
+      code: 'sarvam_tts_invalid_response',
+      status: 502,
+    })
+  }
+  const audioBuffer = Buffer.from(String(base64Audio), 'base64')
+  if (!audioBuffer.length) {
+    throw Object.assign(new Error('Sarvam TTS returned empty audio.'), {
+      code: 'sarvam_tts_empty_audio',
+      status: 502,
+    })
+  }
+  return {
+    audioBuffer,
+    mimeType: 'audio/wav',
+  }
+}
+
+export async function synthesizeVoiceAudition({
+  provider,
+  model,
+  voiceId,
+  languageCode,
+  script,
+  style,
+  pace,
+  pitch,
+  temperature,
+  env = process.env,
+  fetchImpl = fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+}) {
+  if (!isVoiceProviderCallsEnabled(env)) {
+    throw Object.assign(new Error('AI voice provider calls are disabled by server configuration.'), {
+      code: 'provider_calls_disabled',
+      status: 503,
+    })
+  }
+  if (provider === 'gemini') {
+    return callGeminiTts({ model, voiceId, languageCode, script, style, env, fetchImpl, timeoutMs })
+  }
+  if (provider === 'sarvam') {
+    return callSarvamTts({ model, voiceId, languageCode, script, pace, pitch, temperature, env, fetchImpl, timeoutMs })
+  }
+  throw Object.assign(new Error('Unsupported TTS provider.'), {
+    code: 'invalid_tts_provider',
+    status: 400,
+  })
+}

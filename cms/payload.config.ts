@@ -28,6 +28,8 @@ import { AiBlogAutomations } from './collections/AiBlogAutomations'
 import { BlogComments } from './collections/BlogComments'
 import { AiVideoJobs } from './collections/AiVideoJobs'
 import { AiVlogSettings } from './collections/AiVlogSettings'
+import { AiVoiceAuditionReceipts } from './collections/AiVoiceAuditionReceipts'
+import { AiVoiceAuditions } from './collections/AiVoiceAuditions'
 import { VideoAssets } from './collections/VideoAssets'
 import { YouTubeConnections } from './collections/YouTubeConnections'
 
@@ -134,7 +136,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts, BlogComments, AiBlogRuns, AiBlogAutomations, AiVideoJobs, VideoAssets, YouTubeConnections, AiVlogSettings],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts, BlogComments, AiBlogRuns, AiBlogAutomations, AiVideoJobs, VideoAssets, YouTubeConnections, AiVlogSettings, AiVoiceAuditionReceipts, AiVoiceAuditions],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),

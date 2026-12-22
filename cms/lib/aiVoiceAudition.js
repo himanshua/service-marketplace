@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 
 const APPROVAL_VERSION = 'voice-audition-v1'
 const DEFAULT_APPROVAL_MS = 5 * 60 * 1000
+const DEFAULT_AUDITION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 function normalizedJson(value) {
   return JSON.stringify(value, Object.keys(value).sort())
@@ -82,18 +84,37 @@ export function createVoiceAuditionApproval(input, env = process.env, now = Date
   }
 }
 
-export function verifyVoiceAuditionApproval(token, expected, env = process.env, now = Date.now()) {
+export function voiceAuditionRequestHash(input) {
+  const contract = {
+    userId: String(input?.userId || ''),
+    provider: String(input?.provider || ''),
+    model: String(input?.model || ''),
+    voiceId: String(input?.voiceId || ''),
+    languageCode: String(input?.languageCode || ''),
+    languageKind: String(input?.languageKind || ''),
+    gender: String(input?.gender || ''),
+    scriptHash: String(input?.scriptHash || ''),
+    estimatedCostUsd: Number(input?.estimatedCostUsd || 0),
+    estimatedCostInr: Number(input?.estimatedCostInr || 0),
+  }
+  return createHash('sha256').update(normalizedJson(contract)).digest('hex')
+}
+
+export function decodeAndVerifyVoiceAuditionApproval(token, expected, env = process.env, now = Date.now()) {
   const secret = String(env.TTS_AUDITION_APPROVAL_SECRET || env.PAYLOAD_SECRET || '').trim()
-  if (!secret) return false
+  if (!secret) return { ok: false, reason: 'voice_audition_approval_not_configured' }
   const [encoded, signature] = String(token || '').split('.')
-  if (!encoded || !signature || !safeEqual(signature, sign(encoded, secret))) return false
+  if (!encoded || !signature || !safeEqual(signature, sign(encoded, secret))) {
+    return { ok: false, reason: 'invalid_approval_signature' }
+  }
   let payload
   try {
     payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'))
   } catch {
-    return false
+    return { ok: false, reason: 'invalid_approval_payload' }
   }
-  return payload.version === APPROVAL_VERSION
+  const matches = payload.version === APPROVAL_VERSION
+    && Boolean(payload.approvalId)
     && payload.expiresAt > now
     && payload.userId === String(expected?.userId || '')
     && payload.provider === String(expected?.provider || '')
@@ -105,6 +126,238 @@ export function verifyVoiceAuditionApproval(token, expected, env = process.env, 
     && payload.scriptHash === String(expected?.scriptHash || '')
     && Number(payload.estimatedCostUsd) === Number(expected?.estimatedCostUsd || 0)
     && Number(payload.estimatedCostInr) === Number(expected?.estimatedCostInr || 0)
+  if (!matches) return { ok: false, reason: 'approval_mismatch_or_expired' }
+  return {
+    ok: true,
+    payload,
+    requestHash: voiceAuditionRequestHash(expected),
+  }
+}
+
+export function verifyVoiceAuditionApproval(token, expected, env = process.env, now = Date.now()) {
+  return decodeAndVerifyVoiceAuditionApproval(token, expected, env, now).ok
+}
+
+function isUniqueConstraintError(error) {
+  if (!error) return false
+  if (error.code === 11000 || error?.cause?.code === 11000) return true
+  if (error.name === 'ValidationError' && Array.isArray(error?.data?.errors)) {
+    if (error.data.errors.some((entry) => entry?.field === 'approvalId' || /unique/i.test(String(entry?.message || '')))) {
+      return true
+    }
+  }
+  return /duplicate key|e11000|unique/i.test(String(error.message || ''))
+}
+
+export async function consumeVoiceAuditionApproval({
+  payload,
+  token,
+  expected,
+  env = process.env,
+  now = Date.now(),
+}) {
+  if (!payload || typeof payload.create !== 'function') {
+    throw Object.assign(new Error('Audition receipt storage is unavailable.'), {
+      code: 'audition_storage_unavailable',
+      status: 503,
+    })
+  }
+  const verified = decodeAndVerifyVoiceAuditionApproval(token, expected, env, now)
+  if (!verified.ok) {
+    throw Object.assign(new Error('A valid one-time audition approval token is required.'), {
+      code: verified.reason || 'invalid_approval_token',
+      status: 403,
+    })
+  }
+  const model = payload?.db?.collections?.['ai-voice-audition-receipts']
+  if (model && typeof model.createIndexes === 'function') {
+    await model.createIndexes()
+  }
+  try {
+    const receipt = await payload.create({
+      collection: 'ai-voice-audition-receipts',
+      overrideAccess: true,
+      data: {
+        approvalId: verified.payload.approvalId,
+        ownerId: String(expected.userId),
+        requestHash: verified.requestHash,
+        provider: String(expected.provider),
+        model: String(expected.model),
+        voiceId: String(expected.voiceId),
+        consumedAt: new Date(now).toISOString(),
+        expiresAt: new Date(verified.payload.expiresAt).toISOString(),
+      },
+    })
+    return {
+      approvalId: verified.payload.approvalId,
+      requestHash: verified.requestHash,
+      receipt,
+    }
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      throw Object.assign(new Error('This audition approval token has already been consumed.'), {
+        code: 'approval_already_consumed',
+        status: 409,
+      })
+    }
+    throw error
+  }
+}
+
+export function privateAuditionR2(env = process.env) {
+  const bucket = String(env.R2_PRIVATE_BUCKET || '').trim()
+  const publicBucket = String(env.R2_BUCKET || '').trim()
+  if (!bucket) {
+    throw Object.assign(new Error('Private audition R2 bucket (R2_PRIVATE_BUCKET) is not configured.'), {
+      code: 'private_audition_bucket_not_configured',
+      status: 503,
+    })
+  }
+  if (publicBucket && bucket === publicBucket) {
+    throw Object.assign(new Error('R2_PRIVATE_BUCKET must be distinct from the public R2_BUCKET.'), {
+      code: 'private_audition_bucket_not_distinct',
+      status: 503,
+    })
+  }
+  if (!env.R2_ENDPOINT || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+    throw Object.assign(new Error('R2 credentials are not configured for private audition storage.'), {
+      code: 'private_audition_r2_not_configured',
+      status: 503,
+    })
+  }
+  return {
+    bucket,
+    client: new S3Client({
+      region: env.R2_REGION || 'auto',
+      endpoint: env.R2_ENDPOINT,
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: env.R2_ACCESS_KEY_ID,
+        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+      },
+    }),
+  }
+}
+
+export async function uploadPrivateAuditionAudio({ key, body, contentType, env = process.env, storage }) {
+  const target = storage || privateAuditionR2(env)
+  await target.client.send(new PutObjectCommand({
+    Bucket: target.bucket,
+    Key: key,
+    Body: body,
+    ContentType: contentType,
+  }))
+  return { bucket: target.bucket, key }
+}
+
+export async function getPrivateAuditionAudio({ key, bucket, env = process.env, storage }) {
+  const target = storage || privateAuditionR2(env)
+  const effectiveBucket = bucket || target.bucket
+  if (env.R2_BUCKET && effectiveBucket === String(env.R2_BUCKET).trim()) {
+    throw Object.assign(new Error('Refusing to serve audition audio from public R2_BUCKET.'), {
+      code: 'private_audition_bucket_violation',
+      status: 500,
+    })
+  }
+  const object = await target.client.send(new GetObjectCommand({
+    Bucket: effectiveBucket,
+    Key: key,
+  }))
+  if (!object?.Body || typeof object.Body.transformToByteArray !== 'function') {
+    throw Object.assign(new Error('Private audition audio object is unreadable.'), {
+      code: 'audition_audio_unreadable',
+      status: 404,
+    })
+  }
+  return Buffer.from(await object.Body.transformToByteArray())
+}
+
+export async function deletePrivateAuditionAudio({ key, bucket, env = process.env, storage }) {
+  const target = storage || privateAuditionR2(env)
+  await target.client.send(new DeleteObjectCommand({
+    Bucket: bucket || target.bucket,
+    Key: key,
+  }))
+}
+
+export function auditionExpiryIso(now = Date.now(), env = process.env) {
+  const ttlMs = Number(env.AI_VOICE_AUDITION_TTL_MS || DEFAULT_AUDITION_TTL_MS)
+  return new Date(now + (Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : DEFAULT_AUDITION_TTL_MS)).toISOString()
+}
+
+export async function cleanupExpiredVoiceAuditions({
+  payload,
+  ownerId,
+  env = process.env,
+  storage,
+  now = Date.now(),
+}) {
+  if (!payload || typeof payload.find !== 'function') {
+    throw Object.assign(new Error('Audition storage is unavailable.'), {
+      code: 'audition_storage_unavailable',
+      status: 503,
+    })
+  }
+  const owner = String(ownerId || '').trim()
+  if (!owner) {
+    throw Object.assign(new Error('Owner ID is required for cleanup.'), {
+      code: 'owner_required',
+      status: 400,
+    })
+  }
+  const cutoff = new Date(now).toISOString()
+  const expiredAuditions = await payload.find({
+    collection: 'ai-voice-auditions',
+    overrideAccess: true,
+    limit: 100,
+    where: {
+      and: [
+        { ownerId: { equals: owner } },
+        { expiresAt: { less_than_equal: cutoff } },
+      ],
+    },
+  })
+  let deletedAuditions = 0
+  for (const doc of expiredAuditions?.docs || []) {
+    if (String(doc.ownerId) !== owner) continue
+    if (doc.audioKey) {
+      await deletePrivateAuditionAudio({
+        key: doc.audioKey,
+        bucket: doc.bucket,
+        env,
+        storage,
+      })
+    }
+    await payload.delete({
+      collection: 'ai-voice-auditions',
+      id: doc.id,
+      overrideAccess: true,
+    })
+    deletedAuditions += 1
+  }
+
+  const expiredReceipts = await payload.find({
+    collection: 'ai-voice-audition-receipts',
+    overrideAccess: true,
+    limit: 100,
+    where: {
+      and: [
+        { ownerId: { equals: owner } },
+        { expiresAt: { less_than_equal: cutoff } },
+      ],
+    },
+  })
+  let deletedReceipts = 0
+  for (const receipt of expiredReceipts?.docs || []) {
+    if (String(receipt.ownerId) !== owner) continue
+    await payload.delete({
+      collection: 'ai-voice-audition-receipts',
+      id: receipt.id,
+      overrideAccess: true,
+    })
+    deletedReceipts += 1
+  }
+  return { deletedAuditions, deletedReceipts }
 }
 
 export function voiceAuditionStorageContract() {

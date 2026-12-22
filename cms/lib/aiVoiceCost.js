@@ -1,6 +1,9 @@
 const GEMINI_AUDIO_TOKENS_PER_SECOND = 25
-const GEMINI_FLASH_TEXT_USD_PER_MILLION = 0.5
-const GEMINI_FLASH_AUDIO_USD_PER_MILLION = 10
+const GEMINI_RATES_USD_PER_MILLION = {
+  'gemini-2.5-flash-tts': { text: 0.5, audio: 10 },
+  'gemini-2.5-flash-lite-preview-tts': { text: 0.5, audio: 10 },
+  'gemini-2.5-pro-tts': { text: 1.0, audio: 20 },
+}
 const SARVAM_V4_INR_PER_1000_CHARACTERS = 2
 
 function positiveNumber(value, field) {
@@ -16,26 +19,29 @@ function roundedCurrency(value) {
 }
 
 export function estimateGeminiTtsCost({
+  model = 'gemini-2.5-flash-tts',
   characterCount,
   audioSeconds,
   accountTier = 'unknown',
 }) {
   const characters = positiveNumber(characterCount, 'characterCount')
   const seconds = positiveNumber(audioSeconds, 'audioSeconds')
+  const rates = GEMINI_RATES_USD_PER_MILLION[model] || GEMINI_RATES_USD_PER_MILLION['gemini-2.5-flash-tts']
   const estimatedTextTokens = Math.max(1, Math.ceil(characters / 4))
   const estimatedAudioTokens = Math.ceil(seconds * GEMINI_AUDIO_TOKENS_PER_SECOND)
-  const referenceInputUsd = estimatedTextTokens / 1_000_000 * GEMINI_FLASH_TEXT_USD_PER_MILLION
-  const referenceAudioUsd = estimatedAudioTokens / 1_000_000 * GEMINI_FLASH_AUDIO_USD_PER_MILLION
+  const referenceInputUsd = estimatedTextTokens / 1_000_000 * rates.text
+  const referenceAudioUsd = estimatedAudioTokens / 1_000_000 * rates.audio
   const billable = accountTier === 'paid' || accountTier === 'unknown'
   return {
     provider: 'gemini',
-    model: 'gemini-2.5-flash-tts',
+    model,
     currency: 'USD',
     characterCount: characters,
     audioSeconds: seconds,
     estimatedTextTokens,
     estimatedAudioTokens,
     freeTierState: accountTier,
+    freeTierNote: 'Google AI Studio free-tier TTS availability is project-specific; never assumed.',
     referencePaidUsd: roundedCurrency(referenceInputUsd + referenceAudioUsd),
     estimatedChargeUsd: billable ? roundedCurrency(referenceInputUsd + referenceAudioUsd) : 0,
     requiresPaidApproval: billable,
@@ -53,6 +59,8 @@ export function estimateSarvamTtsCost({ characterCount }) {
     characterCount: characters,
     billableUnits,
     ratePer1000Characters: SARVAM_V4_INR_PER_1000_CHARACTERS,
+    freeTierState: 'prepaid-credits',
+    freeTierNote: 'New Sarvam accounts typically receive INR 100 introductory credits; paid usage is INR 2 per 1,000 chars.',
     estimatedChargeInr: roundedCurrency(billableUnits * SARVAM_V4_INR_PER_1000_CHARACTERS),
     requiresPaidApproval: true,
     estimateStatus: 'reference-billing-may-apply-credit-rounding',
@@ -61,11 +69,12 @@ export function estimateSarvamTtsCost({ characterCount }) {
 
 export function estimateVoiceAuditionCost({
   provider,
+  model,
   characterCount,
   audioSeconds,
   accountTier,
 }) {
-  if (provider === 'gemini') return estimateGeminiTtsCost({ characterCount, audioSeconds, accountTier })
+  if (provider === 'gemini') return estimateGeminiTtsCost({ model, characterCount, audioSeconds, accountTier })
   if (provider === 'sarvam') return estimateSarvamTtsCost({ characterCount })
   throw Object.assign(new Error('Unsupported TTS provider.'), { code: 'invalid_tts_provider' })
 }
