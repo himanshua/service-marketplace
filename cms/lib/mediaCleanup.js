@@ -20,7 +20,7 @@ function joinStorageKey(...parts) {
     .replace(/\/+/g, '/')
 }
 
-export async function beginMediaUploadReceipt({ payload, req, data, collectionSlug }) {
+export async function beginMediaUploadReceipt({ payload, req, data = undefined, collectionSlug }) {
   if (!payload || !req?.file) return null
   const uploadedById = String(req?.user?.id || data?.uploadedById || '').trim()
   const uploadedByEmail = String(req?.user?.email || data?.uploadedByEmail || '').trim()
