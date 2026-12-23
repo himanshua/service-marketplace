@@ -221,17 +221,20 @@ export async function probeMedia(mediaPath) {
 }
 
 function r2(env = process.env) {
-  const bucket = env.R2_BUCKET
-  if (!bucket || !env.R2_ENDPOINT || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) return null
+  const bucket = String(env.R2_BUCKET || '').trim()
+  const endpoint = String(env.R2_ENDPOINT || '').trim()
+  const accessKeyId = String(env.R2_ACCESS_KEY_ID || '').trim()
+  const secretAccessKey = String(env.R2_SECRET_ACCESS_KEY || '').trim()
+  if (!bucket || !endpoint || !accessKeyId || !secretAccessKey) return null
   return {
     bucket,
     client: new S3Client({
-      region: env.R2_REGION || 'auto',
-      endpoint: env.R2_ENDPOINT,
+      region: String(env.R2_REGION || 'auto').trim() || 'auto',
+      endpoint,
       forcePathStyle: true,
       credentials: {
-        accessKeyId: env.R2_ACCESS_KEY_ID,
-        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+        accessKeyId,
+        secretAccessKey,
       },
     }),
   }
@@ -256,8 +259,10 @@ export async function downloadR2Object(objectKey, outputPath, env = process.env)
     await writeFile(outputPath, bytes)
     return { key, path: outputPath, bytes: bytes.length }
   } catch (error) {
+    const s3Code = String(error?.Code || error?.name || '').trim()
+    const detail = s3Code ? ` (${s3Code})` : ''
     throw Object.assign(
-      new Error(`R2 media download failed for ${key}.`),
+      new Error(`R2 media download failed for ${key}${detail}.`),
       { code: 'media_download_failed', cause: error },
     )
   }

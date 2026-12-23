@@ -1487,29 +1487,73 @@ async function saveVlogPersonalAvatar(payload, user, avatarId) {
     : payload.create({ collection: 'ai-vlog-settings', data, depth: 1, overrideAccess: true })
 }
 
-async function downloadAvatarMedia(avatar, outputPath) {
-  const candidates = []
-  const cmsOrigin = process.env.NEXT_PUBLIC_CMS_URL || 'https://cms.aheadterra.com'
-  if (avatar?.filename) candidates.push(`${cmsOrigin.replace(/\/$/, '')}/api/public-media/file/${encodeURIComponent(avatar.filename)}`)
-  if (avatar?.thumbnailURL) candidates.push(avatar.thumbnailURL)
-  if (avatar?.sizes?.card?.url) candidates.push(avatar.sizes.card.url)
-  if (avatar?.url) candidates.push(avatar.url)
-  let lastError
-  for (const url of [...new Set(candidates.filter(Boolean))]) {
+export function isPrivateR2Url(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim())
+    const host = parsed.hostname.toLowerCase()
+    return host === 'r2.cloudflarestorage.com' || host.endsWith('.r2.cloudflarestorage.com')
+  } catch {
+    return false
+  }
+}
+
+export function resolvePublicMediaR2Key(media, bucket = process.env.R2_BUCKET || 'aheadterra-media') {
+  if (!media || typeof media !== 'object') return ''
+  const rawUrl = String(media.url || '').trim()
+  if (rawUrl && isPrivateR2Url(rawUrl)) {
     try {
-      await downloadUrl(url, outputPath)
-      return url
+      const pathname = decodeURIComponent(new URL(rawUrl).pathname).replace(/^\/+/, '')
+      const safeBucket = String(bucket || '').trim()
+      if (safeBucket && pathname.startsWith(`${safeBucket}/`)) {
+        return pathname.slice(safeBucket.length + 1)
+      }
+      if (pathname) return pathname
+    } catch {
+      // fall through to metadata key resolution
+    }
+  }
+  const filename = String(media.filename || '').trim().replace(/^\/+/, '')
+  if (!filename) return ''
+  const collectionPrefix = 'aheadterra/media/public'
+  const rawPrefix = String(media.prefix || '').trim().replace(/^\/+|\/+$/g, '')
+  const docPrefix = rawPrefix
+    ? (rawPrefix.startsWith('aheadterra/media/') ? rawPrefix : `${collectionPrefix}/${rawPrefix}`)
+    : collectionPrefix
+  const objectKey = String(media._objectKey || '').trim().replace(/^\/+|\/+$/g, '')
+  return objectKey ? `${docPrefix}/${objectKey}/${filename}` : `${docPrefix}/${filename}`
+}
+
+export async function downloadAvatarMedia(avatar, outputPath, env = process.env, services = {}) {
+  const bucket = String(env.R2_BUCKET || process.env.R2_BUCKET || '').trim()
+  const hasR2 = Boolean(
+    bucket
+    && (env.R2_ENDPOINT || process.env.R2_ENDPOINT)
+    && (env.R2_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID)
+    && (env.R2_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY),
+  )
+  const r2Downloader = services?.downloadR2Object || downloadR2Object
+  const objectKey = resolvePublicMediaR2Key(avatar, bucket || 'aheadterra-media')
+  let lastError
+  if (hasR2 && objectKey) {
+    try {
+      await r2Downloader(objectKey, outputPath, env)
+      return objectKey
     } catch (error) {
       lastError = error
     }
   }
-  if (process.env.R2_BUCKET && process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY) {
-    const objectKey = avatar?._objectKey
-      ? `aheadterra/media/public/${avatar._objectKey}/${avatar.filename}`
-      : `aheadterra/media/public/${avatar.filename}`
+  const candidates = []
+  const cmsOrigin = env.NEXT_PUBLIC_CMS_URL || process.env.NEXT_PUBLIC_CMS_URL || 'https://cms.aheadterra.com'
+  if (avatar?.url && !isPrivateR2Url(avatar.url)) candidates.push(avatar.url)
+  if (avatar?.thumbnailURL && !isPrivateR2Url(avatar.thumbnailURL)) candidates.push(avatar.thumbnailURL)
+  if (avatar?.sizes?.card?.url && !isPrivateR2Url(avatar.sizes.card.url)) candidates.push(avatar.sizes.card.url)
+  if (avatar?.filename && !isPrivateR2Url(avatar?.url)) {
+    candidates.push(`${cmsOrigin.replace(/\/$/, '')}/api/public-media/file/${encodeURIComponent(avatar.filename)}`)
+  }
+  for (const url of [...new Set(candidates.filter(Boolean))]) {
     try {
-      await downloadR2Object(objectKey, outputPath)
-      return objectKey
+      await (services?.downloadUrl || downloadUrl)(url, outputPath)
+      return url
     } catch (error) {
       lastError = error
     }
@@ -1625,12 +1669,12 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
     const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
     const rawVideoPath = path.join(directory, `scene-${sceneIndex}-raw.mp4`)
     const outputPath = path.join(directory, `scene-${sceneIndex}.mp4`)
-    await runtime.downloadAvatarMedia(visualAsset, avatarPath)
+    await runtime.downloadAvatarMedia(visualAsset, avatarPath, environment, runtime)
     let bgmPath = ''
     if (bgmAsset) {
       const bgmExt = bgmAsset.mimeType === 'audio/wav' ? 'wav' : bgmAsset.mimeType === 'audio/mp4' ? 'm4a' : 'mp3'
       bgmPath = path.join(directory, `bgm.${bgmExt}`)
-      await runtime.downloadAvatarMedia(bgmAsset, bgmPath)
+      await runtime.downloadAvatarMedia(bgmAsset, bgmPath, environment, runtime)
     }
     const speech = await synthesizeSceneSpeechForJob(job, narration, audioPath, runtime, environment, scene, subtitlePath)
     let audioKey = speech.audioKey || ''

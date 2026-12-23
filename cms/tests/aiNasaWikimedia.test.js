@@ -16,7 +16,7 @@ import {
   searchWikimediaMedia,
   validateWikimediaLicense,
 } from '../lib/wikimediaMedia.js'
-import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+import { downloadAvatarMedia, handleAiVideoRequest, isPrivateR2Url, resolvePublicMediaR2Key } from '../lib/aiVideoHttp.js'
 import { buildPixabaySearchQuery } from '../lib/pixabayMedia.js'
 import { buildSceneVisualPrompt } from '../lib/cloudflareSceneImages.js'
 import { beginMediaUploadReceipt, failMediaUploadReceipt } from '../lib/mediaCleanup.js'
@@ -1248,5 +1248,79 @@ test('generate-scene-images falls back to direct R2 PublicMedia upload with skip
     assert.equal(jobDoc.scenes[0].visualMedia, '507f1f77bcf86cd799439045')
   } finally {
     global.fetch = originalFetch
+  }
+})
+
+test('downloadAvatarMedia resolves both Aries PublicMedia R2 keys, uses authenticated R2 GetObject, and never fetches private r2.cloudflarestorage.com URLs', async () => {
+  const { mkdtemp, readFile, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const path = await import('node:path')
+  const tmpDir = await mkdtemp(path.join(tmpdir(), 'aries-r2-dl-'))
+  try {
+    assert.equal(isPrivateR2Url('https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/x.jpg'), true)
+    assert.equal(isPrivateR2Url('https://media.aheadterra.com/aheadterra/media/public/x.jpg'), false)
+
+    const scene1Media = {
+      id: '6b2c24798164e81e616e68db',
+      prefix: '',
+      _objectKey: '42cd30f6-93c0-4d69-b6bf-bef0440113b0',
+      filename: 'nasa-1798055030173.jpg',
+      url: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/42cd30f6-93c0-4d69-b6bf-bef0440113b0/nasa-1798055030173.jpg',
+    }
+    const scene2Media = {
+      id: '6b2c4d5fc8418262906b4790',
+      prefix: '',
+      _objectKey: '70c0fc0b-0ed2-4c18-9553-43f2ca0e9264',
+      filename: 'nasa-1798065497150-ebfe442e.jpg',
+      url: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/nasa-1798065497150-ebfe442e.jpg',
+    }
+
+    assert.equal(
+      resolvePublicMediaR2Key(scene1Media, 'aheadterra-media'),
+      'aheadterra/media/public/42cd30f6-93c0-4d69-b6bf-bef0440113b0/nasa-1798055030173.jpg',
+    )
+    assert.equal(
+      resolvePublicMediaR2Key(scene2Media, 'aheadterra-media'),
+      'aheadterra/media/public/70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/nasa-1798065497150-ebfe442e.jpg',
+    )
+    assert.equal(
+      resolvePublicMediaR2Key({ prefix: 'aheadterra/media/public', _objectKey: 'uuid-1', filename: 'img.jpg' }, 'aheadterra-media'),
+      'aheadterra/media/public/uuid-1/img.jpg',
+    )
+
+    const env = {
+      R2_BUCKET: 'aheadterra-media',
+      R2_ENDPOINT: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com',
+      R2_ACCESS_KEY_ID: 'key',
+      R2_SECRET_ACCESS_KEY: 'secret',
+    }
+    const r2Keys = []
+    const httpCalls = []
+    const services = {
+      downloadR2Object: async (key, destPath) => {
+        r2Keys.push(key)
+        await (await import('node:fs/promises')).writeFile(destPath, Buffer.from(`r2:${key}`))
+        return { key, path: destPath, bytes: key.length + 3 }
+      },
+      downloadUrl: async (url) => {
+        httpCalls.push(url)
+        throw new Error('HTTP download must not be called for private R2 assets')
+      },
+    }
+
+    const out1 = path.join(tmpDir, 'scene1.jpg')
+    const out2 = path.join(tmpDir, 'scene2.jpg')
+    await downloadAvatarMedia(scene1Media, out1, env, services)
+    await downloadAvatarMedia(scene2Media, out2, env, services)
+
+    assert.deepEqual(r2Keys, [
+      'aheadterra/media/public/42cd30f6-93c0-4d69-b6bf-bef0440113b0/nasa-1798055030173.jpg',
+      'aheadterra/media/public/70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/nasa-1798065497150-ebfe442e.jpg',
+    ])
+    assert.deepEqual(httpCalls, [])
+    assert.match((await readFile(out1)).toString('utf8'), /42cd30f6-93c0-4d69-b6bf-bef0440113b0/)
+    assert.match((await readFile(out2)).toString('utf8'), /70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/)
+  } finally {
+    await rm(tmpDir, { recursive: true, force: true })
   }
 })
