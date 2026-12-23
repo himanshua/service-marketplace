@@ -68,6 +68,7 @@ import {
   synthesizeJobSceneAudio,
   trimAudio,
   uploadToYouTube,
+  uploadPublicMediaR2Object,
   uploadVideoArtifact,
   validateVideoJobInput,
   validateSyncLabsDuration,
@@ -1698,6 +1699,46 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
   }, `aheadterra-video-scene-${sceneIndex}-`)
 }
 
+async function createPublicMediaWithR2Fallback({
+  payload,
+  user,
+  data,
+  buffer,
+  mimeType,
+  filename,
+  uploadPublicMediaToR2,
+}) {
+  try {
+    return await payload.create({
+      collection: 'public-media',
+      user,
+      overrideAccess: true,
+      data,
+      file: { data: buffer, mimetype: mimeType, name: filename, size: buffer.length },
+    })
+  } catch (primaryErr) {
+    const uploaded = typeof uploadPublicMediaToR2 === 'function'
+      ? await uploadPublicMediaToR2({ buffer, filename, contentType: mimeType }).catch(() => null)
+      : null
+    if (!uploaded?.key || !uploaded?.url) {
+      throw primaryErr
+    }
+    return payload.create({
+      collection: 'public-media',
+      user,
+      overrideAccess: true,
+      context: { skipCloudStorage: true },
+      data: {
+        ...data,
+        filename: uploaded.filename,
+        mimeType,
+        filesize: buffer.length,
+        url: uploaded.url,
+      },
+    })
+  }
+}
+
 async function resolveJobVoiceConfig(payload, user, languageKind) {
   if (!languageKind) return null
   if (!['hindi', 'english', 'hinglish'].includes(languageKind)) {
@@ -1738,6 +1779,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     probeMediaDuration,
     trimAudio,
     uploadVideoArtifact,
+    uploadPublicMediaR2Object,
     submitSyncLabsGeneration,
     pollSyncLabsGeneration,
     downloadUrl,
@@ -2605,10 +2647,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
                 nasaStage = 'upload'
-                const createdNasa = await payload.create({
-                  collection: 'public-media',
+                const createdNasa = await createPublicMediaWithR2Fallback({
+                  payload,
                   user,
-                  overrideAccess: true,
                   data: {
                     altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
                     caption: `${searchQuery} (${hit.creditText})`.slice(0, 400),
@@ -2621,7 +2662,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                     uploadedById: String(user.id),
                     uploadedByEmail: String(user.email || ''),
                   },
-                  file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
+                  buffer: dl.buffer,
+                  mimeType: dl.mimeType,
+                  filename: dl.filename,
+                  uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
                 })
                 chosenMediaId = String(createdNasa.id)
                 sourceCounts.nasa += 1
@@ -2679,10 +2723,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   ...(syncServices.transcodeToMp4Fn ? { transcodeToMp4Fn: syncServices.transcodeToMp4Fn } : {}),
                 })
                 wikiStage = 'upload'
-                const createdWiki = await payload.create({
-                  collection: 'public-media',
+                const createdWiki = await createPublicMediaWithR2Fallback({
+                  payload,
                   user,
-                  overrideAccess: true,
                   data: {
                     altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
                     caption: `${searchQuery} (${dl.metadata.attributionText})`.slice(0, 400),
@@ -2698,7 +2741,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                     uploadedById: String(user.id),
                     uploadedByEmail: String(user.email || ''),
                   },
-                  file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
+                  buffer: dl.buffer,
+                  mimeType: dl.mimeType,
+                  filename: dl.filename,
+                  uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
                 })
                 chosenMediaId = String(createdWiki.id)
                 sourceCounts.wikimedia += 1
@@ -2797,10 +2843,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 env,
                 fetchImpl: syncServices.fetchImpl || fetch,
               })
-              const createdMedia = await payload.create({
-                collection: 'public-media',
+              const createdMedia = await createPublicMediaWithR2Fallback({
+                payload,
                 user,
-                overrideAccess: true,
                 data: {
                   altText: String(sc.heading || job.title || `Scene ${i + 1}`).slice(0, 180),
                   caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
@@ -2814,7 +2859,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   uploadedById: String(user.id),
                   uploadedByEmail: String(user.email || ''),
                 },
-                file: { data: generated.buffer, mimetype: generated.mimeType, name: generated.filename, size: generated.buffer.length },
+                buffer: generated.buffer,
+                mimeType: generated.mimeType,
+                filename: generated.filename,
+                uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
               })
               chosenMediaId = String(createdMedia.id)
               sourceCounts.cloudflare += 1

@@ -288,6 +288,28 @@ export async function headR2Object(objectKey, env = process.env) {
   }
 }
 
+export async function uploadPublicMediaR2Object({ buffer, filename, contentType }) {
+  const storage = r2()
+  if (!storage) return null
+  const rawName = path.basename(String(filename || 'asset.bin'))
+  const extMatch = rawName.match(/\.(jpe?g|png|webp|mp4)$/i)
+  const ext = extMatch ? extMatch[1].toLowerCase().replace('jpeg', 'jpg') : 'bin'
+  const stem = rawName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'asset'
+  const safeName = `${stem}-${randomUUID().slice(0, 8)}.${ext}`
+  const key = `aheadterra/media/public/${safeName}`
+  await storage.client.send(new PutObjectCommand({
+    Bucket: storage.bucket,
+    Key: key,
+    Body: buffer,
+    ContentType: contentType,
+  }))
+  return {
+    filename: safeName,
+    key,
+    url: `https://media.aheadterra.com/${key}`,
+  }
+}
+
 export async function uploadVideoArtifact(filePath, contentType) {
   const storage = r2()
   if (!storage) throw Object.assign(new Error('R2 media storage is not configured.'), { code: 'r2_not_configured' })

@@ -1142,3 +1142,111 @@ test('Real Payload PublicMedia + MediaUploadReceipts integration creates receipt
     await rm(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('generate-scene-images falls back to direct R2 PublicMedia upload with skipCloudStorage when file upload fails', async () => {
+  const originalFetch = global.fetch
+  const createdMediaDocs = []
+  let r2FallbackCalls = 0
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-r2', email: 'admin@aheadterra.com', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const jobDoc = {
+      id: '507f1f77bcf86cd799439044',
+      post: '507f1f77bcf86cd799439043',
+      ownerId: 'admin-r2',
+      title: 'Aries 2027',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      status: 'script-ready',
+      scenes: [{
+        order: 1,
+        heading: 'Scene 2',
+        narration: 'गुरु ग्रह और परिवार।',
+        visualPrompt: 'Jupiter planet in space',
+        estimatedDuration: 27,
+        status: 'pending',
+      }],
+    }
+
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs' && id === jobDoc.id) return { ...jobDoc }
+        if (collection === 'posts') return { id: jobDoc.post, title: 'Aries 2027', slug: 'aries-2027' }
+        return null
+      },
+      async find({ collection }) {
+        if (collection === 'public-media') return { docs: [] }
+        return { docs: [] }
+      },
+      async create({ collection, data, file, context }) {
+        if (collection === 'public-media') {
+          if (file) {
+            throw new Error('Sharp imageSizes resize failed')
+          }
+          assert.equal(context?.skipCloudStorage, true)
+          const doc = { id: '507f1f77bcf86cd799439045', ...data }
+          createdMediaDocs.push(doc)
+          return doc
+        }
+        return { id: 'lock-1', ...data }
+      },
+      async update({ collection, data }) {
+        if (collection === 'ai-video-jobs') {
+          Object.assign(jobDoc, data)
+          return { ...jobDoc }
+        }
+        return data
+      },
+      async delete() {},
+    }
+
+    const req = new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
+    })
+
+    const res = await handleAiVideoRequest(req, {
+      getPayload: async () => payload,
+      env: { PAYLOAD_SECRET: 'test-secret', NASA_MEDIA_ENABLED: 'true', WIKIMEDIA_MEDIA_ENABLED: 'false' },
+      services: {
+        searchNasaMedia: async () => ([{
+          nasaId: 'PIA_JUP_1',
+          title: 'Jupiter Portrait',
+          mediaType: 'image',
+          sourceExternalId: 'nasa:PIA_JUP_1',
+          sourceUrl: 'https://images.nasa.gov/details/PIA_JUP_1',
+          sourceAuthor: 'NASA/JPL',
+          sourceLicense: 'Public Domain (NASA)',
+          creditText: 'NASA/JPL',
+        }]),
+        resolveNasaAssetDownload: async () => ({ url: 'https://images-assets.nasa.gov/image/PIA_JUP_1/PIA_JUP_1~medium.jpg', mimeType: 'image/jpeg' }),
+        downloadNasaMediaAsset: async () => ({ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]), mimeType: 'image/jpeg', filename: 'PIA_JUP_1.jpg' }),
+        uploadPublicMediaR2Object: async ({ buffer, filename, contentType }) => {
+          r2FallbackCalls += 1
+          assert.equal(contentType, 'image/jpeg')
+          assert.ok(buffer.length > 0)
+          return {
+            filename: 'PIA_JUP_1-abc12345.jpg',
+            key: 'aheadterra/media/public/PIA_JUP_1-abc12345.jpg',
+            url: 'https://media.aheadterra.com/aheadterra/media/public/PIA_JUP_1-abc12345.jpg',
+          }
+        },
+      },
+    })
+
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.equal(r2FallbackCalls, 1)
+    assert.equal(createdMediaDocs.length, 1)
+    assert.equal(createdMediaDocs[0].url, 'https://media.aheadterra.com/aheadterra/media/public/PIA_JUP_1-abc12345.jpg')
+    assert.equal(createdMediaDocs[0].sourceProvider, 'nasa')
+    assert.equal(createdMediaDocs[0].sourceLicense, 'Public Domain (NASA)')
+    assert.equal(createdMediaDocs[0].sourceUrl, 'https://images.nasa.gov/details/PIA_JUP_1')
+    assert.equal(jobDoc.scenes[0].visualMedia, '507f1f77bcf86cd799439045')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
