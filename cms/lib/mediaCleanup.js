@@ -20,8 +20,16 @@ function joinStorageKey(...parts) {
     .replace(/\/+/g, '/')
 }
 
-export async function beginMediaUploadReceipt({ payload, req, collectionSlug }) {
+export async function beginMediaUploadReceipt({ payload, req, data, collectionSlug }) {
   if (!payload || !req?.file) return null
+  const uploadedById = String(req?.user?.id || data?.uploadedById || '').trim()
+  const uploadedByEmail = String(req?.user?.email || data?.uploadedByEmail || '').trim()
+  if (!uploadedById || !uploadedByEmail) {
+    throw Object.assign(
+      new Error('Authenticated uploader identity is required for media upload receipt.'),
+      { code: 'uploader_identity_required', status: 403 },
+    )
+  }
   const uploadId = randomUUID()
   req.context = req.context || {}
   req.context.mediaUploadId = uploadId
@@ -38,6 +46,8 @@ export async function beginMediaUploadReceipt({ payload, req, collectionSlug }) 
       collectionSlug,
       status: 'pending',
       storageKeys: [req.context.pendingMediaKey].filter((key) => isApprovedMediaKey(key)),
+      uploadedById,
+      uploadedByEmail,
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     },
     depth: 0,

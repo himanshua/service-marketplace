@@ -1491,6 +1491,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
         })
         createdMedia = await payload.create({
           collection: 'public-media',
+          ...(runtime.user ? { user: runtime.user } : {}),
           overrideAccess: true,
           data: {
             altText: String(scene.heading || job.title || 'AI scene visual').slice(0, 180),
@@ -1502,6 +1503,8 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
             sourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
             sourceWidth: generated.width,
             sourceHeight: generated.height,
+            ...(runtime.user?.id ? { uploadedById: String(runtime.user.id) } : {}),
+            ...(runtime.user?.email ? { uploadedByEmail: String(runtime.user.email) } : {}),
           },
           file: {
             data: generated.buffer,
@@ -2526,6 +2529,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 nasaStage = 'upload'
                 const createdNasa = await payload.create({
                   collection: 'public-media',
+                  user,
                   overrideAccess: true,
                   data: {
                     altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
@@ -2537,6 +2541,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                     sourceAuthor: hit.sourceAuthor,
                     sourceLicense: hit.sourceLicense,
                     uploadedById: String(user.id),
+                    uploadedByEmail: String(user.email || ''),
                   },
                   file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
                 })
@@ -2598,6 +2603,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 wikiStage = 'upload'
                 const createdWiki = await payload.create({
                   collection: 'public-media',
+                  user,
                   overrideAccess: true,
                   data: {
                     altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
@@ -2612,6 +2618,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                     sourceHeight: dl.metadata.sourceHeight || undefined,
                     sourceDurationSeconds: dl.metadata.sourceDurationSeconds || undefined,
                     uploadedById: String(user.id),
+                    uploadedByEmail: String(user.email || ''),
                   },
                   file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
                 })
@@ -2664,6 +2671,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 })
                 const createdPixabay = await payload.create({
                   collection: 'public-media',
+                  user,
                   overrideAccess: true,
                   data: {
                     altText: String(sc.heading || hit.tags || job.title || `Scene ${i + 1}`).slice(0, 180),
@@ -2678,6 +2686,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                     sourceHeight: hit.height || undefined,
                     sourceDurationSeconds: hit.durationSeconds || undefined,
                     uploadedById: String(user.id),
+                    uploadedByEmail: String(user.email || ''),
                   },
                   file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
                 })
@@ -2712,6 +2721,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               })
               const createdMedia = await payload.create({
                 collection: 'public-media',
+                user,
                 overrideAccess: true,
                 data: {
                   altText: String(sc.heading || job.title || `Scene ${i + 1}`).slice(0, 180),
@@ -2724,6 +2734,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   sourceWidth: generated.width,
                   sourceHeight: generated.height,
                   uploadedById: String(user.id),
+                  uploadedByEmail: String(user.email || ''),
                 },
                 file: { data: generated.buffer, mimetype: generated.mimeType, name: generated.filename, size: generated.buffer.length },
               })
@@ -2903,6 +2914,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       try {
         const rendered = await processScene(payload, job, index, env, {
           ...syncServices,
+          user,
           onSceneVisualReady: async (visualMeta) => {
             const nextScenes = [...job.scenes]
             nextScenes[index] = { ...nextScenes[index], ...visualMeta }

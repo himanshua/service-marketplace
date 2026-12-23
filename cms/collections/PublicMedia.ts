@@ -79,10 +79,10 @@ export const PublicMedia: CollectionConfig = {
     { name: 'uploadedByEmail', type: 'email', required: false, admin: { readOnly: true }, access: { update: ({ req }: any) => req.user?.role === 'useradmin' } },
   ],
   hooks: {
-    beforeOperation: [async ({ req, operation }: any) => {
+    beforeOperation: [async ({ req, operation, args }: any) => {
       if ((operation === 'create' || operation === 'update') && req.file) {
         await validatePayloadUploadFile(req.file)
-        await beginMediaUploadReceipt({ payload: req.payload, req, collectionSlug: 'public-media' })
+        await beginMediaUploadReceipt({ payload: req.payload, req, data: args?.data, collectionSlug: 'public-media' })
       }
     }],
     afterOperation: [async ({ operation, req, result }: any) => {

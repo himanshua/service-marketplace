@@ -19,6 +19,7 @@ import {
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { buildPixabaySearchQuery } from '../lib/pixabayMedia.js'
 import { buildSceneVisualPrompt } from '../lib/cloudflareSceneImages.js'
+import { beginMediaUploadReceipt, failMediaUploadReceipt } from '../lib/mediaCleanup.js'
 
 const VALID_MP4 = Buffer.from([0x00, 0x00, 0x00, 0x18, ...Buffer.from('ftypisom'), 0x00, 0x00, 0x02, 0x00])
 const TINY_PNG = Buffer.from(
@@ -1006,5 +1007,136 @@ test('strict CC LicenseUrl checks reject spoofing/creds/HTTP, NASA download hand
     })
   } finally {
     global.fetch = originalFetch
+  }
+})
+
+test('beginMediaUploadReceipt requires authenticated uploader identity and failMediaUploadReceipt marks failed', async () => {
+  const createdReceipts = []
+  const updatedReceipts = []
+  const payload = {
+    create: async ({ collection, data }) => {
+      assert.equal(collection, 'media-upload-receipts')
+      const doc = { id: 'r-1', ...data }
+      createdReceipts.push(doc)
+      return doc
+    },
+    find: async () => ({ docs: createdReceipts }),
+    update: async ({ id, data }) => {
+      updatedReceipts.push({ id, data })
+      return { id, ...data }
+    },
+  }
+
+  await assert.rejects(
+    () => beginMediaUploadReceipt({
+      payload,
+      req: { file: { name: 'mars.jpg' } },
+      data: {},
+      collectionSlug: 'public-media',
+    }),
+    (err) => err?.code === 'uploader_identity_required' && err?.status === 403,
+  )
+  assert.equal(createdReceipts.length, 0)
+
+  const req = {
+    user: { id: 'admin-99', email: 'admin@aheadterra.com' },
+    file: { name: 'mars.jpg' },
+  }
+  const uploadId = await beginMediaUploadReceipt({ payload, req, data: {}, collectionSlug: 'public-media' })
+  assert.ok(uploadId)
+  assert.equal(createdReceipts[0].uploadedById, 'admin-99')
+  assert.equal(createdReceipts[0].uploadedByEmail, 'admin@aheadterra.com')
+
+  await failMediaUploadReceipt({ payload, req })
+  assert.equal(updatedReceipts[0].data.status, 'failed')
+})
+
+test('Real Payload PublicMedia + MediaUploadReceipts integration creates receipt with uploader identity, rejects missing identity, and preserves direct upload', { timeout: 60_000 }, async () => {
+  const { mkdtemp, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const path = await import('node:path')
+  const sharp = (await import('sharp')).default
+  const { MongoMemoryServer } = await import('mongodb-memory-server')
+  const { mongooseAdapter } = await import('@payloadcms/db-mongodb')
+  const { buildConfig, getPayload } = await import('payload')
+  const { PublicMedia } = await import('../collections/PublicMedia.ts')
+  const { MediaUploadReceipts } = await import('../collections/MediaUploadReceipts.ts')
+
+  const tmpDir = await mkdtemp(path.join(tmpdir(), 'aheadterra-pm-int-'))
+  const mongod = await MongoMemoryServer.create()
+  const prevR2Bucket = process.env.R2_BUCKET
+  delete process.env.R2_BUCKET
+
+  let payload = null
+  try {
+    const TestPublicMedia = {
+      ...PublicMedia,
+      upload: {
+        ...(typeof PublicMedia.upload === 'object' ? PublicMedia.upload : {}),
+        staticDir: tmpDir,
+      },
+    }
+    const config = buildConfig({
+      secret: 'test-secret-0123456789abcdef',
+      collections: [TestPublicMedia, MediaUploadReceipts],
+      db: mongooseAdapter({ url: mongod.getUri() }),
+      sharp,
+    })
+    payload = await getPayload({ config })
+
+    // 1. Missing identity must fail cleanly without creating receipt
+    await assert.rejects(
+      () => payload.create({
+        collection: 'public-media',
+        overrideAccess: true,
+        data: { altText: 'Missing Identity', siteKey: 'blog-ai-scene' },
+        file: { data: TINY_PNG, mimetype: 'image/png', name: 'noid.png', size: TINY_PNG.length },
+      }),
+      (err) => err?.code === 'uploader_identity_required' || /uploader identity/i.test(String(err?.message || '')),
+    )
+
+    // 2. Server-side upload with authenticated user creates PublicMedia + confirmed MediaUploadReceipt
+    const created = await payload.create({
+      collection: 'public-media',
+      user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+      overrideAccess: true,
+      data: {
+        altText: 'Mars Orbit PNG',
+        siteKey: 'blog-ai-scene',
+        sourceProvider: 'nasa',
+        sourceExternalId: 'nasa:PIA_INT_1',
+        uploadedById: 'admin-1',
+        uploadedByEmail: 'admin@aheadterra.com',
+      },
+      file: { data: TINY_PNG, mimetype: 'image/png', name: 'mars-int.png', size: TINY_PNG.length },
+    })
+    assert.ok(created.id)
+    const receipts = await payload.find({ collection: 'media-upload-receipts', overrideAccess: true })
+    assert.equal(receipts.docs.length, 1)
+    assert.ok(['pending', 'confirmed'].includes(receipts.docs[0].status))
+    assert.equal(receipts.docs[0].uploadedById, 'admin-1')
+    assert.equal(receipts.docs[0].uploadedByEmail, 'admin@aheadterra.com')
+
+    // 3. Direct upload path (skipCloudStorage: true, no req.file) still succeeds without beginMediaUploadReceipt
+    const direct = await payload.create({
+      collection: 'public-media',
+      context: { skipCloudStorage: true },
+      overrideAccess: true,
+      data: {
+        altText: 'Direct Upload',
+        siteKey: 'aheadterra',
+        uploadedById: 'admin-1',
+        uploadedByEmail: 'admin@aheadterra.com',
+        filename: 'direct.png',
+        mimeType: 'image/png',
+        filesize: TINY_PNG.length,
+      },
+    })
+    assert.ok(direct.id)
+  } finally {
+    if (prevR2Bucket !== undefined) process.env.R2_BUCKET = prevR2Bucket
+    await payload?.db?.destroy?.().catch(() => {})
+    await mongod.stop()
+    await rm(tmpDir, { recursive: true, force: true })
   }
 })
