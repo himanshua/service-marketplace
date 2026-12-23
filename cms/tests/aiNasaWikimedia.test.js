@@ -1113,7 +1113,9 @@ test('Real Payload PublicMedia + MediaUploadReceipts integration creates receipt
     assert.ok(created.id)
     const receipts = await payload.find({ collection: 'media-upload-receipts', overrideAccess: true })
     assert.equal(receipts.docs.length, 1)
-    assert.ok(['pending', 'confirmed'].includes(receipts.docs[0].status))
+    assert.equal(receipts.docs[0].status, 'confirmed')
+    assert.equal(receipts.docs[0].documentId, String(created.id))
+    assert.ok(receipts.docs[0].confirmedAt)
     assert.equal(receipts.docs[0].uploadedById, 'admin-1')
     assert.equal(receipts.docs[0].uploadedByEmail, 'admin@aheadterra.com')
 

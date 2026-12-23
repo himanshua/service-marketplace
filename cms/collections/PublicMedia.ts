@@ -86,7 +86,7 @@ export const PublicMedia: CollectionConfig = {
       }
     }],
     afterOperation: [async ({ operation, req, result }: any) => {
-      if ((operation === 'create' || operation === 'update') && req.file) {
+      if ((operation === 'create' || operation === 'update') && (req.file || req.context?.mediaUploadId)) {
         await recordMediaUploadKeys({ payload: req.payload, req, collectionSlug: 'public-media', doc: result })
         await confirmMediaUploadReceipt({ payload: req.payload, req, doc: result })
       }
