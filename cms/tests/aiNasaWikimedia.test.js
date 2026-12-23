@@ -1,0 +1,602 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  downloadNasaMediaAsset,
+  isNasaMediaEnabled,
+  isTrustedNasaUrl,
+  searchNasaMedia,
+  validateNasaAssetRights,
+} from '../lib/nasaMedia.js'
+import {
+  downloadWikimediaMedia,
+  isTrustedWikimediaUrl,
+  isWikimediaMediaEnabled,
+  searchWikimediaMedia,
+  validateWikimediaLicense,
+} from '../lib/wikimediaMedia.js'
+import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+
+const VALID_MP4 = Buffer.from([0x00, 0x00, 0x00, 0x18, ...Buffer.from('ftypisom'), 0x00, 0x00, 0x02, 0x00])
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+test('NASA and Wikimedia providers are disabled by default and validate HTTPS host allowlists', async () => {
+  assert.equal(isNasaMediaEnabled({}), false)
+  assert.equal(isWikimediaMediaEnabled({}), false)
+  assert.equal(isTrustedNasaUrl('https://images-assets.nasa.gov/video/NHQ/file.mp4'), true)
+  assert.equal(isTrustedNasaUrl('http://images-assets.nasa.gov/file.mp4'), false)
+  assert.equal(isTrustedNasaUrl('https://evil.test/file.mp4'), false)
+  assert.equal(isTrustedWikimediaUrl('https://upload.wikimedia.org/wikipedia/commons/a/a1/Sun.webm'), true)
+  assert.equal(isTrustedWikimediaUrl('https://evil.test/Sun.webm'), false)
+
+  await assert.rejects(() => searchNasaMedia({ query: 'mars', env: {} }), (e) => e?.code === 'nasa_disabled')
+  await assert.rejects(() => searchWikimediaMedia({ query: 'temple', env: {} }), (e) => e?.code === 'wikimedia_disabled')
+})
+
+test('NASA rights validator rejects third-party copyright, people/publicity, branding, and ambiguous assets', () => {
+  assert.equal(validateNasaAssetRights({ nasa_id: 'PIA1', title: 'Mars Red Planet', description: 'Orbital view of Mars.', center: 'JPL' }).ok, true)
+  assert.equal(validateNasaAssetRights({ nasa_id: 'PIA2', title: 'Mars', description: '© Getty Images third party', center: 'JPL' }).reason, 'nasa_third_party_copyright_risk')
+  assert.equal(validateNasaAssetRights({ nasa_id: 'PIA3', title: 'Astronaut portrait', description: 'Crew member in studio', center: 'JSC' }).reason, 'nasa_publicity_person_risk')
+  assert.equal(validateNasaAssetRights({ nasa_id: 'PIA4', title: 'NASA Meatball Logo', description: 'Official agency insignia', center: 'HQ' }).reason, 'nasa_branding_restriction')
+  assert.equal(validateNasaAssetRights({ nasa_id: 'PIA5', title: 'Building 42', description: 'Campus hallway view', center: 'HQ' }).reason, 'nasa_rights_ambiguous')
+})
+
+test('Wikimedia exact license allowlist accepts CC0/PD/CC BY and rejects CC BY-SA, NC, ND, and vague PD', () => {
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC0 1.0' } }).ok, true)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'PDM 1.0' } }).ok, true)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'PD-USGov-NASA' } }).ok, true)
+  const ccBy = validateWikimediaLicense({
+    LicenseShortName: { value: 'CC BY 4.0' },
+    LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' },
+    Artist: { value: '<a href="//commons.wikimedia.org/wiki/User:Ravi">Ravi</a>' },
+  })
+  assert.equal(ccBy.ok, true)
+  assert.equal(ccBy.author, 'Ravi')
+  assert.match(ccBy.attributionText, /Ravi, CC BY 4\.0/)
+
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'Public domain' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0/' }, Artist: { value: 'A' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY-NC 4.0' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY-ND 4.0' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' } }).reason, 'wikimedia_artist_missing_for_cc_by')
+})
+
+test('NASA & Wikimedia search/download enforce 24h MongoDB cache, redirect/size guards, and preserve metadata after WebM->MP4', async () => {
+  const lockDocs = new Map()
+  let seq = 1
+  const payload = {
+    db: {
+      collections: {
+        'media-reconciliation-locks': {
+          async findOneAndUpdate(filter, update, opts) {
+            const existing = lockDocs.get(filter.lockKey)
+            if (!existing && opts?.upsert) {
+              const doc = { id: `l-${seq++}`, ...update.$set }
+              lockDocs.set(filter.lockKey, doc)
+              return doc
+            }
+            return existing || null
+          },
+          async deleteOne(filter) {
+            lockDocs.delete(filter.lockKey)
+            return { deletedCount: 1 }
+          },
+        },
+      },
+    },
+    async find({ collection, where }) {
+      if (collection === 'media-reconciliation-locks' && where?.lockKey?.equals) {
+        const doc = lockDocs.get(where.lockKey.equals)
+        return { docs: doc ? [doc] : [] }
+      }
+      return { docs: [] }
+    },
+    async create({ collection, data }) {
+      if (lockDocs.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+      const doc = { id: `l-${seq++}`, ...data }
+      lockDocs.set(data.lockKey, doc)
+      return doc
+    },
+  }
+
+  let nasaCalls = 0
+  const nasaFetch = async () => {
+    nasaCalls += 1
+    return new Response(JSON.stringify({
+      collection: {
+        items: [
+          { data: [{ nasa_id: 'PIA_BAD', title: 'Astronaut Crew', description: 'Portrait' }] },
+          { data: [{ nasa_id: 'PIA_MARS', title: 'Mars Planet', description: 'Red planet orbit', center: 'JPL', media_type: 'video' }] },
+        ],
+      },
+    }), { status: 200 })
+  }
+  const nasaEnv = { NASA_MEDIA_ENABLED: 'true' }
+  const n1 = await searchNasaMedia({ query: 'mars planet', payload, env: nasaEnv, fetchImpl: nasaFetch })
+  const n2 = await searchNasaMedia({ query: 'mars planet', payload, env: nasaEnv, fetchImpl: nasaFetch })
+  assert.equal(nasaCalls, 1)
+  assert.equal(n1.length, 1)
+  assert.equal(n1[0].sourceExternalId, 'nasa:PIA_MARS')
+  assert.equal(n2[0].sourceLicense, 'NASA Public Domain (No Endorsement)')
+
+  await assert.rejects(
+    () => downloadNasaMediaAsset({
+      assetUrl: 'https://images-assets.nasa.gov/video/PIA_MARS/clip.mp4',
+      fetchImpl: async () => new Response(null, { status: 302, headers: { location: 'https://evil.test/bad.mp4' } }),
+    }),
+    (e) => e?.code === 'untrusted_media_url',
+  )
+
+  let wikiCalls = 0
+  const wikiFetch = async (u) => {
+    if (String(u).includes('commons.wikimedia.org')) {
+      wikiCalls += 1
+      return new Response(JSON.stringify({
+        query: {
+          pages: {
+            101: {
+              pageid: 101,
+              title: 'File:Temple.webm',
+              imageinfo: [{
+                url: 'https://upload.wikimedia.org/wikipedia/commons/a/Temple.webm',
+                descriptionurl: 'https://commons.wikimedia.org/wiki/File:Temple.webm',
+                mime: 'video/webm',
+                size: 1000,
+                width: 720,
+                height: 1280,
+                duration: 10,
+                extmetadata: {
+                  LicenseShortName: { value: 'CC BY 4.0' },
+                  LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' },
+                  Artist: { value: '<b>Arjun</b>' },
+                },
+              }],
+            },
+            102: {
+              pageid: 102,
+              title: 'File:Rejected_SA.png',
+              imageinfo: [{
+                url: 'https://upload.wikimedia.org/wikipedia/commons/b/Sa.png',
+                mime: 'image/png',
+                size: 500,
+                extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, Artist: { value: 'X' } },
+              }],
+            },
+          },
+        },
+      }), { status: 200 })
+    }
+    return new Response(Buffer.from('fake-webm-bytes'), { status: 200, headers: { 'content-length': '15' } })
+  }
+  const wikiEnv = { WIKIMEDIA_MEDIA_ENABLED: 'true' }
+  const w1 = await searchWikimediaMedia({ query: 'indian temple', payload, env: wikiEnv, fetchImpl: wikiFetch })
+  assert.equal(wikiCalls, 1)
+  assert.equal(w1.length, 1)
+  assert.equal(w1[0].sourceExternalId, 'wikimedia:page:101')
+
+  const dl = await downloadWikimediaMedia({
+    item: w1[0],
+    fetchImpl: wikiFetch,
+    transcodeToMp4Fn: async () => VALID_MP4,
+  })
+  assert.equal(dl.mimeType, 'video/mp4')
+  assert.equal(dl.metadata.sourceAuthor, 'Arjun')
+  assert.equal(dl.metadata.sourceLicense, 'CC BY 4.0')
+  assert.equal(dl.metadata.sourceUrl, 'https://commons.wikimedia.org/wiki/File:Temple.webm')
+  assert.equal(dl.metadata.licenseUrl, 'https://creativecommons.org/licenses/by/4.0/')
+
+  const imgItem = { pageId: '202', url: 'https://upload.wikimedia.org/wikipedia/commons/c/Img.png', filePageUrl: 'https://commons.wikimedia.org/wiki/File:Img.png', mimeType: 'image/png', isVideo: false, sourceExternalId: 'wikimedia:page:202', sourceAuthor: 'Dev', sourceLicense: 'CC0 1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', attributionText: 'Dev (CC0 1.0)' }
+  const imgDl = await downloadWikimediaMedia({ item: imgItem, fetchImpl: async () => new Response(TINY_PNG, { status: 200 }) })
+  assert.equal(imgDl.mimeType, 'image/png')
+})
+
+test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay -> Cloudflare -> fallback, preserves scenes, blocks job.avatar in face-free mode, and hands off to render-scene + finalize', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+  const mediaDocs = [
+    {
+      id: 'media-existing-1',
+      filename: 'existing-lotus.png',
+      mimeType: 'image/png',
+      url: 'https://media.aheadterra.com/existing-lotus.png',
+      siteKey: 'blog-ai-scene',
+      altText: 'Sacred Lotus',
+    },
+    {
+      id: 'media-avatar-secret',
+      filename: 'personal-avatar.jpg',
+      mimeType: 'image/jpeg',
+      url: 'https://media.aheadterra.com/personal-avatar.jpg',
+      siteKey: 'vlog',
+      altText: 'Personal Avatar',
+    },
+  ]
+  const jobDoc = {
+    id: '507f1f77bcf86cd799439099',
+    post: { id: '507f1f77bcf86cd799439011', title: 'Aries 2027' },
+    title: 'Aries 2027',
+    description: 'Initial description',
+    videoFormat: 'short',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 60,
+    status: 'script-ready',
+    avatar: 'media-avatar-secret',
+    avatarKind: 'personal-avatar',
+    languageKind: 'hindi',
+    burnSubtitles: true,
+    scenes: [
+      { order: 0, heading: 'Pre-filled Scene', narration: 'Already has visual.', estimatedDuration: 10, visualMedia: 'media-existing-1', status: 'pending' },
+      { order: 1, heading: 'Mars Orbit', narration: 'Mangal grah ki sthiti.', estimatedDuration: 10, visualPrompt: 'Mars planet in space', status: 'pending' },
+      { order: 2, heading: 'Ancient Temple', narration: 'Mandir darshan aur shanti.', estimatedDuration: 10, visualPrompt: 'Ancient Indian temple', status: 'pending' },
+    ],
+  }
+  const locks = new Set()
+  let nextMediaNum = 10
+  const payload = {
+    auth: async () => ({ user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' } }),
+    findByID: async ({ collection, id, depth = 0 }) => {
+      if (collection === 'ai-video-jobs' && id === jobDoc.id) {
+        return {
+          ...jobDoc,
+          scenes: jobDoc.scenes.map((s) => ({
+            ...s,
+            visualMedia: depth >= 1 && typeof s.visualMedia === 'string'
+              ? (mediaDocs.find((m) => m.id === s.visualMedia) || s.visualMedia)
+              : s.visualMedia,
+          })),
+        }
+      }
+      if (collection === 'public-media') return mediaDocs.find((m) => m.id === String(id)) || null
+      if (collection === 'posts') return { id: '507f1f77bcf86cd799439011', title: 'Aries 2027', slug: 'aries-2027', status: 'published' }
+      return null
+    },
+    find: async ({ collection, where }) => {
+      if (collection === 'public-media') {
+        if (where?.sourceExternalId?.equals) {
+          return { docs: mediaDocs.filter((m) => m.sourceExternalId === where.sourceExternalId.equals) }
+        }
+        return { docs: mediaDocs.filter((m) => m.siteKey === 'blog-ai-scene') }
+      }
+      return { docs: [] }
+    },
+    create: async ({ collection, data, file }) => {
+      if (collection === 'media-reconciliation-locks') {
+        if (locks.has(data.lockKey)) {
+          const err = new Error('E11000 duplicate key')
+          err.code = 11000
+          throw err
+        }
+        locks.add(data.lockKey)
+        return { id: `lock-${data.lockKey}` }
+      }
+      if (collection === 'public-media') {
+        nextMediaNum += 1
+        const doc = {
+          id: `media-gen-${nextMediaNum}`,
+          filename: file?.name || `gen-${nextMediaNum}.png`,
+          mimeType: file?.mimetype || 'image/png',
+          url: `https://media.aheadterra.com/${file?.name || `gen-${nextMediaNum}.png`}`,
+          ...data,
+        }
+        mediaDocs.push(doc)
+        return doc
+      }
+      return { id: 'created-1', ...data }
+    },
+    delete: async ({ collection, id }) => {
+      if (collection === 'media-reconciliation-locks') locks.delete(String(id).replace(/^lock-/, ''))
+      return {}
+    },
+    update: async ({ collection, id, data }) => {
+      if (collection === 'ai-video-jobs' && id === jobDoc.id) {
+        Object.assign(jobDoc, data)
+        return {
+          ...jobDoc,
+          scenes: (jobDoc.scenes || []).map((s) => ({
+            ...s,
+            visualMedia: typeof s.visualMedia === 'string'
+              ? (mediaDocs.find((m) => m.id === s.visualMedia) || s.visualMedia)
+              : s.visualMedia,
+          })),
+        }
+      }
+      return {}
+    },
+    db: {
+      collections: {
+        'ai-video-jobs': {
+          findOneAndUpdate: async (_filter, update) => {
+            Object.assign(jobDoc, update.$set || {})
+            return { ...jobDoc }
+          },
+        },
+      },
+    },
+  }
+
+  const env = {
+    NASA_MEDIA_ENABLED: 'true',
+    WIKIMEDIA_MEDIA_ENABLED: 'true',
+    PIXABAY_STOCK_ENABLED: 'false',
+    CLOUDFLARE_SCENE_IMAGES_ENABLED: 'false',
+  }
+
+  const services = {
+    searchNasaMedia: async ({ query }) => {
+      if (/mars/i.test(query)) {
+        return [{
+          nasaId: 'PIA_MARS_99',
+          title: 'Mars Orbit',
+          mediaType: 'video',
+          sourceExternalId: 'nasa:PIA_MARS_99',
+          sourceUrl: 'https://images.nasa.gov/details/PIA_MARS_99',
+          sourceAuthor: 'NASA/JPL',
+          sourceLicense: 'NASA Public Domain (No Endorsement)',
+          creditText: 'NASA/JPL (Public Domain)',
+        }]
+      }
+      const err = new Error('NASA temporary outage')
+      err.code = 'nasa_network_error'
+      throw err
+    },
+    resolveNasaAssetDownload: async () => ({
+      url: 'https://images-assets.nasa.gov/video/PIA_MARS_99/mars.mp4',
+      mimeType: 'video/mp4',
+    }),
+    downloadNasaMediaAsset: async () => ({
+      buffer: VALID_MP4,
+      mimeType: 'video/mp4',
+      filename: 'mars.mp4',
+    }),
+    searchWikimediaMedia: async () => ([{
+      pageId: '777',
+      title: 'File:Temple.png',
+      url: 'https://upload.wikimedia.org/wikipedia/commons/7/Temple.png',
+      filePageUrl: 'https://commons.wikimedia.org/wiki/File:Temple.png',
+      mimeType: 'image/png',
+      isVideo: false,
+      sourceExternalId: 'wikimedia:page:777',
+      sourceAuthor: 'Kiran',
+      sourceLicense: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      attributionText: 'Kiran (CC BY 4.0)',
+    }]),
+    downloadWikimediaMedia: async () => ({
+      buffer: TINY_PNG,
+      mimeType: 'image/png',
+      filename: 'temple.png',
+      metadata: {
+        sourceAuthor: 'Kiran',
+        sourceLicense: 'CC BY 4.0',
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Temple.png',
+        attributionText: 'Kiran (CC BY 4.0)',
+      },
+    }),
+  }
+
+  const req = new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+    body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
+  })
+  const res = await handleAiVideoRequest(req, { getPayload: async () => payload, env, services })
+  assert.equal(res.status, 200)
+  const data = await res.json()
+  assert.equal(data.ok, true)
+  assert.equal(data.skippedCount, 1)
+  assert.equal(data.generatedCount, 2)
+  assert.equal(data.sourceCounts.nasa, 1)
+  assert.equal(data.sourceCounts.wikimedia, 1)
+  assert.equal(data.job.scenes[0].visualMediaId, 'media-existing-1')
+  assert.equal(data.job.scenes[1].visualSourceProvider, 'nasa')
+  assert.equal(data.job.scenes[1].visualSourceLicense, 'NASA Public Domain (No Endorsement)')
+  assert.equal(data.job.scenes[2].visualSourceProvider, 'wikimedia')
+  assert.equal(data.job.scenes[2].visualSourceAuthor, 'Kiran')
+  assert.ok(jobDoc.description.includes('NASA/JPL (Public Domain)'))
+  assert.ok(jobDoc.description.includes('Kiran (CC BY 4.0)'))
+
+  let renderedVisualPath = ''
+  let avatarDownloadCalled = false
+  const renderServices = {
+    ...services,
+    synthesizeHindiAudio: async (_text, outPath) => {
+      const fsMod = await import('node:fs/promises')
+      await fsMod.writeFile(outPath, Buffer.from('ID3mockaudio'))
+      return { cues: [{ part: 'Mangal', start: 0, end: 1500 }] }
+    },
+    downloadAvatarMedia: async (mediaObj, outPath) => {
+      if (String(mediaObj?.id || mediaObj) === 'media-avatar-secret') avatarDownloadCalled = true
+      const fsMod = await import('node:fs/promises')
+      await fsMod.writeFile(outPath, mediaObj?.mimeType === 'video/mp4' ? VALID_MP4 : TINY_PNG)
+    },
+    renderFaceFreeScene: async ({ visualPath, outputPath }) => {
+      renderedVisualPath = visualPath
+      const fsMod = await import('node:fs/promises')
+      await fsMod.writeFile(outputPath, VALID_MP4)
+      return { bytes: VALID_MP4.length }
+    },
+    uploadVideoArtifact: async (filePath) => ({
+      key: `ai-video/${filePath.split(/[\\/]/).pop()}`,
+      url: `https://media.aheadterra.com/ai-video/${filePath.split(/[\\/]/).pop()}`,
+    }),
+  }
+
+  // Verify job.avatar is NEVER used in face-free scenes even when visualMedia is missing
+  jobDoc.scenes.push({ order: 3, heading: 'Missing Visual Scene', narration: 'No visual.', estimatedDuration: 8, status: 'pending' })
+  const missingReq = new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+    body: JSON.stringify({ action: 'render-scene', jobId: jobDoc.id, sceneIndex: 3 }),
+  })
+  const missingRes = await handleAiVideoRequest(missingReq, { getPayload: async () => payload, env, services: renderServices })
+  assert.ok(missingRes.status >= 400)
+  const missingData = await missingRes.json()
+  assert.equal(missingData.reason, 'scene_visual_required')
+  assert.equal(avatarDownloadCalled, false)
+
+  // Verify render-scene handoff for populated face-free scene (never passing job.avatar)
+  jobDoc.scenes.pop()
+  const renderReq = new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+    body: JSON.stringify({ action: 'render-scene', jobId: jobDoc.id, sceneIndex: 1 }),
+  })
+  const renderRes = await handleAiVideoRequest(renderReq, { getPayload: async () => payload, env, services: renderServices })
+  assert.equal(renderRes.status, 200)
+  const renderData = await renderRes.json()
+  assert.equal(renderData.ok, true)
+  assert.ok(renderedVisualPath.length > 0)
+  assert.equal(avatarDownloadCalled, false)
+  assert.equal(renderData.job.scenes[1].status, 'rendered')
+  assert.ok(renderData.job.scenes[1].videoKey)
+  assert.ok(renderData.job.scenes[1].audioKey)
+  assert.ok(renderData.job.scenes[1].subtitleKey)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('generate-scene-images handles per-hit Pixabay download failure and non-quota Cloudflare failure without aborting scenes', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const mediaDocs = [
+      {
+        id: 'media-verified-fallback',
+        filename: 'verified-bg.png',
+        mimeType: 'image/png',
+        url: 'https://media.aheadterra.com/verified-bg.png',
+        siteKey: 'blog-ai-scene',
+        altText: 'Verified Cosmic Background',
+      },
+    ]
+    const jobDoc = {
+      id: '507f1f77bcf86cd799439088',
+      post: { id: '507f1f77bcf86cd799439011', title: 'Fallback Test' },
+      title: 'Fallback Test',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'script-ready',
+      scenes: [
+        { order: 0, heading: 'Hit2 Scene', narration: 'First scene.', estimatedDuration: 10, visualPrompt: 'nebula', status: 'pending' },
+        { order: 1, heading: 'CF Fail Scene', narration: 'Second scene.', estimatedDuration: 10, visualPrompt: 'zodiac', status: 'pending' },
+      ],
+    }
+    const locks = new Set()
+    let cfReleased = false
+    const payload = {
+      findByID: async ({ collection, id, depth = 0 }) => {
+        if (collection === 'ai-video-jobs' && id === jobDoc.id) {
+          return {
+            ...jobDoc,
+            scenes: jobDoc.scenes.map((s) => ({
+              ...s,
+              visualMedia: depth >= 1 && typeof s.visualMedia === 'string'
+                ? (mediaDocs.find((m) => m.id === s.visualMedia) || s.visualMedia)
+                : s.visualMedia,
+            })),
+          }
+        }
+        if (collection === 'public-media') return mediaDocs.find((m) => m.id === String(id)) || null
+        return null
+      },
+      find: async ({ collection, where }) => {
+        if (collection === 'public-media') {
+          if (where?.sourceExternalId?.equals) {
+            return { docs: mediaDocs.filter((m) => m.sourceExternalId === where.sourceExternalId.equals) }
+          }
+          // Only match fallback query (query === ''), not initial scene queries
+          if (!where?.or) return { docs: mediaDocs }
+          return { docs: [] }
+        }
+        return { docs: [] }
+      },
+      create: async ({ collection, data, file }) => {
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+          locks.add(data.lockKey)
+          return { id: `lock-${data.lockKey}` }
+        }
+        if (collection === 'public-media') {
+          const doc = {
+            id: `media-px-${mediaDocs.length + 1}`,
+            filename: file?.name || 'px.mp4',
+            mimeType: file?.mimetype || 'video/mp4',
+            url: `https://media.aheadterra.com/${file?.name || 'px.mp4'}`,
+            ...data,
+          }
+          mediaDocs.push(doc)
+          return doc
+        }
+        return { id: 'c1', ...data }
+      },
+      delete: async ({ collection, id }) => {
+        if (collection === 'media-reconciliation-locks') locks.delete(String(id).replace(/^lock-/, ''))
+        return {}
+      },
+      update: async ({ collection, id, data }) => {
+        if (collection === 'ai-video-jobs' && id === jobDoc.id) {
+          Object.assign(jobDoc, data)
+          return { ...jobDoc }
+        }
+        return {}
+      },
+    }
+    const env = {
+      NASA_MEDIA_ENABLED: 'false',
+      WIKIMEDIA_MEDIA_ENABLED: 'false',
+      PIXABAY_STOCK_ENABLED: 'true',
+      PIXABAY_API_KEY: 'px-key',
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+      CLOUDFLARE_AI_API_TOKEN: 'cf-tok',
+      CLOUDFLARE_ACCOUNT_ID: 'cf-acc',
+    }
+    const services = {
+      searchPixabayVideos: async ({ query }) => {
+        if (/nebula/i.test(query)) {
+          return [
+            { id: 1, externalId: 'pixabay:video:1', url: 'https://cdn.pixabay.com/1.mp4', tags: 'bad', author: 'A' },
+            { id: 2, externalId: 'pixabay:video:2', url: 'https://cdn.pixabay.com/2.mp4', tags: 'good', author: 'B' },
+          ]
+        }
+        return [{ id: 3, externalId: 'pixabay:video:3', url: 'https://cdn.pixabay.com/3.mp4', tags: 'bad2', author: 'C' }]
+      },
+      downloadPixabayVideo: async ({ videoUrl }) => {
+        if (videoUrl.includes('1.mp4') || videoUrl.includes('3.mp4')) {
+          throw Object.assign(new Error('Pixabay download failed'), { code: 'pixabay_download_failed' })
+        }
+        return { buffer: VALID_MP4, mimeType: 'video/mp4', filename: '2.mp4' }
+      },
+      reserveCloudflareImageSlot: async () => ({
+        release: async () => { cfReleased = true },
+      }),
+      generateCloudflareSceneImage: async () => {
+        throw Object.assign(new Error('Cloudflare timeout'), { code: 'cloudflare_image_timeout' })
+      },
+    }
+    const req = new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
+    })
+    const res = await handleAiVideoRequest(req, { getPayload: async () => payload, env, services })
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.ok, true)
+    assert.equal(body.sourceCounts.pixabay, 1)
+    assert.equal(cfReleased, true)
+    assert.ok(body.sceneErrors.some((e) => e.sceneIndex === 1 && e.reason === 'cloudflare_image_timeout'))
+    assert.equal(body.job.scenes[0].visualMediaId, 'media-px-2')
+    assert.equal(body.job.scenes[1].visualMediaId, 'media-verified-fallback')
+  } finally {
+    global.fetch = originalFetch
+  }
+})

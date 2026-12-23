@@ -29,9 +29,19 @@ export const AiVideoJobs: CollectionConfig = {
       options: [
         { label: 'Full-face lip-sync', value: 'full-face-lipsync' },
         { label: 'Anime intro/outro', value: 'intro-outro-anime' },
+        { label: 'Face-free scenes', value: 'face-free-scenes' },
+        { label: 'Face + Scenes (Hybrid)', value: 'hybrid-face-scenes' },
       ],
       defaultValue: 'full-face-lipsync',
     },
+    { name: 'burnSubtitles', type: 'checkbox', defaultValue: true },
+    {
+      name: 'backgroundMusic',
+      type: 'relationship',
+      relationTo: 'public-media',
+      filterOptions: { mimeType: { in: ['audio/mpeg', 'audio/mp4', 'audio/wav'] } },
+    },
+    { name: 'backgroundMusicVolume', type: 'number', min: 0, max: 0.5, defaultValue: 0.1 },
     { name: 'durationSeconds', type: 'number', required: true, min: 45, max: 1200, defaultValue: 60 },
     {
       name: 'avatar',
@@ -81,6 +91,22 @@ export const AiVideoJobs: CollectionConfig = {
         { name: 'heading', type: 'text', required: true, maxLength: 180 },
         { name: 'narration', type: 'textarea', required: true, maxLength: 5000 },
         { name: 'estimatedDuration', type: 'number', min: 1, max: 180 },
+        { name: 'visualPrompt', type: 'text', maxLength: 500 },
+        {
+          name: 'sceneMode',
+          type: 'select',
+          defaultValue: 'face-free',
+          options: [
+            { label: 'Face-free visual', value: 'face-free' },
+            { label: 'Avatar lip-sync', value: 'avatar-lipsync' },
+          ],
+        },
+        {
+          name: 'visualMedia',
+          type: 'relationship',
+          relationTo: 'public-media',
+          filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'] } },
+        },
         {
           name: 'status',
           type: 'select',

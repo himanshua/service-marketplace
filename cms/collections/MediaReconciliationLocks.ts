@@ -20,5 +20,6 @@ export const MediaReconciliationLocks: CollectionConfig = {
     { name: 'lockKey', type: 'text', required: true, unique: true },
     { name: 'ownerId', type: 'text', required: true },
     { name: 'expiresAt', type: 'date', required: true },
+    { name: 'payloadJson', type: 'text', admin: { hidden: true } },
   ],
 }

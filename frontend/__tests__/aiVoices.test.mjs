@@ -595,3 +595,349 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default), per-scene visual picker, and sequential resume queue', async () => {
+  const { createRequire } = await import('node:module')
+  const { pathToFileURL } = await import('node:url')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const require = createRequire(import.meta.url)
+  const { transformSync } = require('next/dist/build/swc')
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-ff-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+    const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    const transformed = transformSync(source, {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    const compiledCode = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(outFile, compiledCode)
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const renderedIndices = []
+    let finalized = false
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (init.method === 'POST' && init.body) {
+        const parsed = JSON.parse(init.body)
+        if (parsed.action === 'list') {
+          return new Response(JSON.stringify({
+            ok: true,
+            jobs: [{
+              id: 'job-ff-ui-1',
+              postId: 'post-1',
+              title: 'Face-free Long Job',
+              videoFormat: 'long',
+              videoMode: 'face-free-scenes',
+              burnSubtitles: true,
+              backgroundMusicId: '',
+              backgroundMusicVolume: 0.1,
+              durationSeconds: 300,
+              scenes: [
+                { order: 0, heading: 'Scene 1', narration: 'Done already.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s0.mp4', visualMediaId: 'm1' },
+                { order: 1, heading: 'Scene 2', narration: 'Pending scene.', estimatedDuration: 15, status: 'pending', visualMediaId: 'm2' },
+              ],
+              status: 'rendering',
+              actions: { generateScript: false, generateScenes: false, approve: false, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
+            }],
+            syncLabsQuota: { localUsed: 0, localLimit: 3 },
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (parsed.action === 'render-scene') {
+          renderedIndices.push(parsed.sceneIndex)
+          return new Response(JSON.stringify({
+            ok: true,
+            job: {
+              id: 'job-ff-ui-1',
+              postId: 'post-1',
+              videoFormat: 'long',
+              videoMode: 'face-free-scenes',
+              scenes: [
+                { order: 0, heading: 'Scene 1', narration: 'Done already.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s0.mp4' },
+                { order: 1, heading: 'Scene 2', narration: 'Pending scene.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s1.mp4' },
+              ],
+              status: 'preview-ready',
+              actions: { generateScript: false, generateScenes: false, approve: true, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
+            },
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (parsed.action === 'finalize') {
+          finalized = true
+          return new Response(JSON.stringify({ ok: true, job: { id: 'job-ff-ui-1', status: 'preview-ready', outputUrl: 'https://media.aheadterra.com/final.mp4', scenes: [] } }), { status: 200 })
+        }
+      }
+      if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
+      if (u.includes('website-content/media')) return new Response(JSON.stringify({ docs: [{ id: 'm1', filename: 'planet.jpg', mimeType: 'image/jpeg', altText: 'Planet' }, { id: 'm2', filename: 'cosmos.mp4', mimeType: 'video/mp4', altText: 'Cosmos' }] }), { status: 200 })
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: { id: 'post-1', title: 'Post 1' }, onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    const modeOptions = findDomNodes(container, (n) => n.tagName === 'OPTION').map((n) => n.textContent)
+    assert.ok(modeOptions.includes('Face-free scenes'))
+    assert.ok(modeOptions.includes('Face + Scenes (Hybrid)'))
+    assert.ok(modeOptions.some((t) => t.includes('Cosmos (MP4)')))
+
+    const autoImgBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate Scene Images')[0]
+    assert.equal(autoImgBtn, undefined, 'Generate Scene Images button hidden when all scenes already have visualMediaId')
+
+    const queueBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Render pending scenes')[0]
+    assert.ok(queueBtn, 'Expected Render pending scenes button to be mounted')
+    await act(async () => {
+      queueBtn.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {} })
+      await new Promise((r) => setTimeout(r, 30))
+    })
+
+    assert.deepEqual(renderedIndices, [1])
+    assert.equal(finalized, true)
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('BlogVideoManager renders Generate Scene Images button, scene previews, source badges, attribution, and per-scene errors', async () => {
+  const { createRequire } = await import('node:module')
+  const { pathToFileURL } = await import('node:url')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const require = createRequire(import.meta.url)
+  const { transformSync } = require('next/dist/build/swc')
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-dom-scene-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+    const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    const transformed = transformSync(source, {
+      filename: 'BlogVideoManager.jsx',
+      jsc: {
+        target: 'es2022',
+        parser: { syntax: 'ecmascript', jsx: true },
+        transform: { react: { runtime: 'automatic' } },
+      },
+    })
+    const compiledCode = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(outFile, compiledCode)
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { userAgent: 'node-test' },
+        configurable: true,
+        writable: true,
+      })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    let genCalled = false
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (init.method === 'POST' && init.body) {
+        const parsed = JSON.parse(init.body)
+        if (parsed.action === 'list') {
+          return new Response(JSON.stringify({
+            ok: true,
+            jobs: [{
+              id: 'job-scene-ui-1',
+              postId: 'post-1',
+              videoFormat: 'short',
+              videoMode: 'face-free-scenes',
+              scenes: [
+                { order: 0, heading: 'Mars', narration: 'Mars transit.', estimatedDuration: 15, status: 'pending', visualMediaId: '' },
+                { order: 1, heading: 'Fallback', narration: 'No match.', estimatedDuration: 15, status: 'pending', visualMediaId: '' },
+              ],
+              status: 'script-ready',
+              actions: { generateScript: false, generateScenes: true, approve: false, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
+            }],
+            syncLabsQuota: { localUsed: 0, localLimit: 3 },
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (parsed.action === 'generate-scene-images') {
+          genCalled = true
+          return new Response(JSON.stringify({
+            ok: true,
+            generatedCount: 1,
+            skippedCount: 0,
+            sourceCounts: { nasa: 1, cloudflare: 0 },
+            sceneErrors: [{ sceneIndex: 1, reason: 'No verified visual available' }],
+            job: {
+              id: 'job-scene-ui-1',
+              postId: 'post-1',
+              videoFormat: 'short',
+              videoMode: 'face-free-scenes',
+              scenes: [
+                {
+                  order: 0,
+                  heading: 'Mars',
+                  narration: 'Mars transit.',
+                  estimatedDuration: 15,
+                  status: 'pending',
+                  visualMediaId: 'm-nasa-1',
+                  visualMediaUrl: 'https://media.aheadterra.com/mars.jpg',
+                  visualSourceProvider: 'nasa',
+                  visualSourceAuthor: 'NASA/JPL',
+                  visualSourceLicense: 'NASA Public Domain (No Endorsement)',
+                  visualSourceUrl: 'https://images.nasa.gov/details/PIA_MARS',
+                },
+                {
+                  order: 1,
+                  heading: 'Fallback',
+                  narration: 'No match.',
+                  estimatedDuration: 15,
+                  status: 'pending',
+                  visualMediaId: 'm-ai-2',
+                  visualMediaUrl: 'https://media.aheadterra.com/ai.png',
+                  visualSourceProvider: 'cloudflare-ai',
+                  visualSourceAuthor: 'Cloudflare Workers AI',
+                  visualSourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
+                  visualSourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
+                },
+              ],
+              status: 'script-ready',
+              actions: { generateScript: false, generateScenes: true, approve: false, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
+            },
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+      }
+      if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
+      if (u.includes('website-content/media')) return new Response(JSON.stringify({ docs: [{ id: 'm-nasa-1', filename: 'mars.jpg', mimeType: 'image/jpeg', altText: 'Mars' }] }), { status: 200 })
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: { id: 'post-1', title: 'Post 1' }, onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    const genBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate Scene Images')[0]
+    assert.ok(genBtn, 'Expected Generate Scene Images button to be mounted')
+    await act(async () => {
+      genBtn.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {} })
+      await new Promise((r) => setTimeout(r, 30))
+    })
+
+    assert.equal(genCalled, true)
+    const imgs = findDomNodes(container, (n) => n.tagName === 'IMG')
+    assert.ok(imgs.some((img) => img.getAttribute('src') === 'https://media.aheadterra.com/mars.jpg'))
+    const badges = findDomNodes(container, (n) => n.getAttribute && n.getAttribute('class') === 'blog-video-source-badge').map((n) => n.textContent.trim())
+    assert.ok(badges.includes('NASA'))
+    assert.ok(badges.includes('AI-generated'))
+    const allText = container.textContent
+    assert.ok(allText.includes('NASA Public Domain (No Endorsement)'))
+    assert.ok(allText.includes('Cloudflare Workers AI Terms (FLUX.2 Klein 4B)'))
+    assert.ok(allText.includes('Scene 2: No verified visual available'))
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})

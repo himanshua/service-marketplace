@@ -16,6 +16,30 @@ import {
   voiceAuditionScriptHash,
 } from './aiVoiceAudition.js'
 import { isVideoSceneTtsEnabled } from './aiVoiceProviders.js'
+import {
+  buildSceneVisualPrompt,
+  generateCloudflareSceneImage,
+  isCloudflareSceneImagesEnabled,
+  reserveCloudflareImageSlot,
+} from './cloudflareSceneImages.js'
+import {
+  buildPixabaySearchQuery,
+  downloadPixabayVideo,
+  findReusableCachedVisual,
+  isPixabayStockEnabled,
+  searchPixabayVideos,
+} from './pixabayMedia.js'
+import {
+  downloadNasaMediaAsset,
+  isNasaMediaEnabled,
+  resolveNasaAssetDownload,
+  searchNasaMedia,
+} from './nasaMedia.js'
+import {
+  downloadWikimediaMedia,
+  isWikimediaMediaEnabled,
+  searchWikimediaMedia,
+} from './wikimediaMedia.js'
 import { normalizeBlogSlug } from './blog.js'
 import {
   decryptYouTubeToken,
@@ -35,6 +59,7 @@ import {
   pollSyncLabsGeneration,
   probeMediaDuration,
   renderAnimeScene,
+  renderFaceFreeScene,
   renderLipSyncScene,
   splitVideoScenes,
   submitSyncLabsGeneration,
@@ -89,6 +114,7 @@ function sanitizeJobVoiceConfig(voiceConfig) {
 
 function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
+  const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
   const generationBusy = ['rendering', 'uploading'].includes(job.status)
   const generationEditable = !approved && !generationBusy && ['draft', 'script-ready', 'failed', 'lip-sync-failed'].includes(job.status)
@@ -98,6 +124,10 @@ function publicJob(job) {
     title: job.title,
     videoFormat: job.videoFormat,
     videoMode: job.videoMode,
+    burnSubtitles: job.burnSubtitles !== false,
+    backgroundMusicId: String(bgm?.id || job.backgroundMusic || ''),
+    backgroundMusicLabel: String(bgm?.altText || bgm?.filename || ''),
+    backgroundMusicVolume: typeof job.backgroundMusicVolume === 'number' ? job.backgroundMusicVolume : 0.1,
     durationSeconds: job.durationSeconds,
     languageKind: job.languageKind || '',
     voiceConfig: sanitizeJobVoiceConfig(job.voiceConfig),
@@ -105,15 +135,31 @@ function publicJob(job) {
     avatarKind: avatar?.siteKey === 'vlog' ? 'personal-avatar' : 'media-avatar',
     avatarLabel: avatar?.siteKey === 'vlog' ? 'My Personal Avatar' : String(avatar?.altText || avatar?.filename || ''),
     script: job.script || '',
-    scenes: (job.scenes || []).map((scene) => ({
-      ...scene,
-      id: undefined,
-      providerIdempotencyKey: undefined,
-      providerImageUrl: undefined,
-      providerAudioUrl: undefined,
-      submissionNeedsReconciliation: Boolean(scene.providerIdempotencyKey && !scene.providerGenerationId),
-      videoUrl: scene.videoKey ? `https://media.aheadterra.com/${scene.videoKey}` : '',
-    })),
+    scenes: (job.scenes || []).map((scene) => {
+      const visual = scene.visualMedia && typeof scene.visualMedia === 'object' ? scene.visualMedia : null
+      const includeFaceFreeFields = job.videoMode === 'face-free-scenes' || job.videoMode === 'hybrid-face-scenes'
+      return {
+        ...scene,
+        id: undefined,
+        providerIdempotencyKey: undefined,
+        providerImageUrl: undefined,
+        providerAudioUrl: undefined,
+        ...(includeFaceFreeFields ? {
+          sceneMode: scene.sceneMode || 'face-free',
+          visualPrompt: String(scene.visualPrompt || ''),
+          visualMediaId: String(visual?.id || scene.visualMedia || ''),
+          visualMediaUrl: String(visual?.url || ''),
+          visualMediaMimeType: String(visual?.mimeType || ''),
+          visualMediaLabel: String(visual?.altText || visual?.filename || ''),
+          visualSourceProvider: String(visual?.sourceProvider || ''),
+          visualSourceAuthor: String(visual?.sourceAuthor || ''),
+          visualSourceLicense: String(visual?.sourceLicense || ''),
+          visualSourceUrl: String(visual?.sourceUrl || ''),
+        } : {}),
+        submissionNeedsReconciliation: Boolean(scene.providerIdempotencyKey && !scene.providerGenerationId),
+        videoUrl: scene.videoKey ? `https://media.aheadterra.com/${scene.videoKey}` : '',
+      }
+    }),
     syncLabsTest: job.syncLabsTest ? {
       ...job.syncLabsTest,
       providerIdempotencyKey: undefined,
@@ -1364,23 +1410,109 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
     downloadAvatarMedia,
     renderLipSyncScene,
     renderAnimeScene,
+    renderFaceFreeScene,
     ...services,
   }
   if (!job.scenes?.[sceneIndex]) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
-  const avatar = await avatarForJob(payload, job)
-  if (!avatar?.url) throw Object.assign(new Error('Choose an approved PublicMedia avatar before generating a scene.'), { code: 'avatar_required' })
   const spec = videoSpec(job.videoFormat, job.durationSeconds)
   const scene = job.scenes[sceneIndex]
   const narration = String(scene.narration || '').trim()
   if (narration.length < 2) throw Object.assign(new Error('Scene narration is empty.'), { code: 'empty_scene' })
+  const isHybridAvatarScene = job.videoMode === 'hybrid-face-scenes' && scene.sceneMode === 'avatar-lipsync'
+  const usesFaceFreeVisual = job.videoMode === 'face-free-scenes' || (job.videoMode === 'hybrid-face-scenes' && !isHybridAvatarScene)
+  const usesLipSync = job.videoMode === 'full-face-lipsync' || isHybridAvatarScene
+  let visualAsset = null
+  if (usesFaceFreeVisual) {
+    const rawVisual = scene.visualMedia
+    if (rawVisual && typeof rawVisual === 'object' && (rawVisual.url || rawVisual.filename)) {
+      visualAsset = rawVisual
+    } else if (rawVisual) {
+      const visualId = String(rawVisual?.id || rawVisual)
+      visualAsset = await payload.findByID({ collection: 'public-media', id: visualId, depth: 0, overrideAccess: true }).catch(() => null)
+    }
+    if (!visualAsset && isCloudflareSceneImagesEnabled(environment)) {
+      const prompt = buildSceneVisualPrompt({
+        heading: scene.heading,
+        narration: scene.narration,
+        videoFormat: job.videoFormat,
+        existingPrompt: scene.visualPrompt,
+      })
+      const slot = await (runtime.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, environment)
+      let createdMedia
+      try {
+        const generated = await (runtime.generateCloudflareSceneImage || generateCloudflareSceneImage)({
+          prompt,
+          videoFormat: job.videoFormat,
+          env: environment,
+          fetchImpl: runtime.fetchImpl || fetch,
+        })
+        createdMedia = await payload.create({
+          collection: 'public-media',
+          overrideAccess: true,
+          data: {
+            altText: String(scene.heading || job.title || 'AI scene visual').slice(0, 180),
+            caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
+            siteKey: 'blog-ai-scene',
+            sourceProvider: 'cloudflare-ai',
+            sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
+            sourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
+            sourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
+            sourceWidth: generated.width,
+            sourceHeight: generated.height,
+          },
+          file: {
+            data: generated.buffer,
+            mimetype: generated.mimeType,
+            name: generated.filename,
+            size: generated.buffer.length,
+          },
+        })
+      } catch (err) {
+        await slot.release()
+        throw err
+      }
+      visualAsset = createdMedia
+      if (typeof runtime.onSceneVisualReady === 'function') {
+        await runtime.onSceneVisualReady({ visualMedia: createdMedia.id, visualPrompt: prompt })
+      }
+    }
+    if (!visualAsset?.url && !visualAsset?.filename && !visualAsset?.id) {
+      throw Object.assign(new Error('Choose or generate a verified PublicMedia image or MP4 for this face-free scene before rendering.'), { code: 'scene_visual_required' })
+    }
+  } else {
+    visualAsset = await avatarForJob(payload, job)
+    if (!visualAsset?.url) throw Object.assign(new Error('Choose an approved PublicMedia avatar before generating a scene.'), { code: 'avatar_required' })
+  }
+  let bgmAsset = null
+  if (usesFaceFreeVisual && job.backgroundMusic) {
+    const rawBgm = job.backgroundMusic
+    if (rawBgm && typeof rawBgm === 'object' && (rawBgm.url || rawBgm.filename)) {
+      bgmAsset = rawBgm
+    } else {
+      bgmAsset = await payload.findByID({ collection: 'public-media', id: String(rawBgm?.id || rawBgm), depth: 0, overrideAccess: true }).catch(() => null)
+    }
+  }
   return withVideoWorkspace(async (directory) => {
-    const extension = avatar.mimeType === 'image/png' ? 'png' : 'jpg'
+    const isVideoVisual = String(visualAsset.mimeType || '').toLowerCase() === 'video/mp4'
+    const extension = isVideoVisual
+      ? 'mp4'
+      : visualAsset.mimeType === 'image/png'
+        ? 'png'
+        : visualAsset.mimeType === 'image/webp'
+          ? 'webp'
+          : 'jpg'
     const avatarPath = path.join(directory, `avatar.${extension}`)
     const audioPath = path.join(directory, `scene-${sceneIndex}.mp3`)
     const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
     const rawVideoPath = path.join(directory, `scene-${sceneIndex}-raw.mp4`)
     const outputPath = path.join(directory, `scene-${sceneIndex}.mp4`)
-    await runtime.downloadAvatarMedia(avatar, avatarPath)
+    await runtime.downloadAvatarMedia(visualAsset, avatarPath)
+    let bgmPath = ''
+    if (bgmAsset) {
+      const bgmExt = bgmAsset.mimeType === 'audio/wav' ? 'wav' : bgmAsset.mimeType === 'audio/mp4' ? 'm4a' : 'mp3'
+      bgmPath = path.join(directory, `bgm.${bgmExt}`)
+      await runtime.downloadAvatarMedia(bgmAsset, bgmPath)
+    }
     const speech = await synthesizeSceneSpeechForJob(job, narration, audioPath, runtime, environment, scene, subtitlePath)
     let audioKey = speech.audioKey || ''
     let subtitleKey = speech.subtitleKey || ''
@@ -1401,7 +1533,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
     }
     let render
     let provider = 'anime-renderer'
-    if (job.videoMode === 'full-face-lipsync') {
+    if (usesLipSync) {
       render = await runtime.renderLipSyncScene({ avatarPath, audioPath, outputPath: rawVideoPath, env: environment })
       provider = 'sadtalker'
       const subtitleEscaped = subtitlePath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\\\'")
@@ -1418,6 +1550,19 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
         child.on('close', (code) => code === 0 ? resolve() : reject(Object.assign(new Error('Lip-sync normalization failed.'), { code: 'render_failed', stderr })))
       })
       render = { path: outputPath }
+    } else if (usesFaceFreeVisual) {
+      provider = 'face-free-renderer'
+      render = await runtime.renderFaceFreeScene({
+        visualPath: avatarPath,
+        isVideo: isVideoVisual,
+        audioPath,
+        bgmPath,
+        bgmVolume: typeof job.backgroundMusicVolume === 'number' ? job.backgroundMusicVolume : 0.1,
+        srtPath: subtitlePath,
+        burnSubtitles: job.burnSubtitles !== false,
+        outputPath,
+        spec,
+      })
     } else {
       render = await runtime.renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
     }
@@ -1553,6 +1698,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const post = await getPost(payload, input.postId)
       const requestedLanguageKind = String(body?.languageKind || '').trim().toLowerCase()
       const voiceConfig = await resolveJobVoiceConfig(payload, user, requestedLanguageKind)
+      const rawBgmId = String(body?.backgroundMusicId || '').trim()
+      if (rawBgmId && !/^[a-f0-9]{24}$/i.test(rawBgmId)) {
+        return Response.json({ ok: false, reason: 'invalid_background_music' }, { status: 400 })
+      }
+      const rawBgmVol = Number(body?.backgroundMusicVolume)
+      const backgroundMusicVolume = Number.isFinite(rawBgmVol) ? Math.max(0, Math.min(0.5, rawBgmVol)) : 0.1
+      const fallbackAvatar = input.videoMode === 'face-free-scenes'
+        ? (input.avatarId || undefined)
+        : (input.avatarId || post.author?.avatar?.id || post.author?.avatar || post.featuredImage?.id || post.featuredImage || undefined)
       const job = await payload.create({
         collection: 'ai-video-jobs',
         overrideAccess: true,
@@ -1561,8 +1715,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           post: post.id,
           videoFormat: input.videoFormat,
           videoMode: input.videoMode,
+          burnSubtitles: body?.burnSubtitles === false ? false : true,
+          ...(rawBgmId ? { backgroundMusic: rawBgmId } : {}),
+          backgroundMusicVolume,
           durationSeconds: input.durationSeconds,
-          avatar: input.avatarId || post.author?.avatar?.id || post.author?.avatar || post.featuredImage?.id || post.featuredImage || undefined,
+          ...(fallbackAvatar ? { avatar: fallbackAvatar } : {}),
           language: requestedLanguageKind === 'english' ? 'en' : 'hi',
           ...(requestedLanguageKind ? { languageKind: requestedLanguageKind } : {}),
           ...(voiceConfig ? { voiceConfig } : {}),
@@ -1685,7 +1842,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           durationSeconds: job.durationSeconds,
         }, { env })
         const spec = videoSpec(job.videoFormat, job.durationSeconds)
-        const scenes = splitVideoScenes(generated.output.script, spec, generated.output.scenes.map((scene) => scene.heading))
+        const scenes = splitVideoScenes(generated.output.script, spec, generated.output.scenes.map((scene) => scene.heading), { videoMode: job.videoMode })
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -1699,6 +1856,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             scenes: scenes.map((scene, index) => ({
               ...scene,
               heading: generated.output.scenes[index]?.heading || scene.heading,
+              ...(generated.output.scenes[index]?.visualPrompt ? { visualPrompt: generated.output.scenes[index].visualPrompt } : {}),
             })),
             status: 'script-ready',
             approved: false,
@@ -1731,7 +1889,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         ? body.scenes.map((scene) => String(scene.heading || '').slice(0, 180))
         : []
       if (script.length < 20) return Response.json({ ok: false, reason: 'script_invalid' }, { status: 400 })
-      const nextScenes = splitVideoScenes(script, videoSpec(job.videoFormat, job.durationSeconds), headings)
+      const nextScenes = splitVideoScenes(script, videoSpec(job.videoFormat, job.durationSeconds), headings, { videoMode: job.videoMode })
       const scenes = nextScenes.map((scene, index) => {
         const previous = job.scenes?.[index]
         return previous?.narration === scene.narration
@@ -2106,6 +2264,499 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'update-face-free-options') {
+      assertNoBoundSyncScenes(job)
+      assertGenerationActionAvailable(job, 'updating face-free scene options', ['draft', 'script-ready', 'failed', 'rendering', 'preview-ready'])
+      const data = {}
+      if (typeof body?.burnSubtitles === 'boolean') {
+        data.burnSubtitles = body.burnSubtitles
+      }
+      if (body?.backgroundMusicId !== undefined) {
+        const bgmId = String(body.backgroundMusicId || '').trim()
+        if (bgmId && !/^[a-f0-9]{24}$/i.test(bgmId)) {
+          return Response.json({ ok: false, reason: 'invalid_background_music' }, { status: 400 })
+        }
+        data.backgroundMusic = bgmId || null
+      }
+      if (body?.backgroundMusicVolume !== undefined) {
+        const vol = Number(body.backgroundMusicVolume)
+        data.backgroundMusicVolume = Number.isFinite(vol) ? Math.max(0, Math.min(0.5, vol)) : 0.1
+      }
+      if (body?.sceneIndex !== undefined) {
+        const idx = Number(body.sceneIndex)
+        if (!Number.isInteger(idx) || idx < 0 || idx >= (job.scenes || []).length) {
+          return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+        }
+        const scenes = [...(job.scenes || [])]
+        const nextScene = { ...scenes[idx] }
+        if (body?.visualMediaId !== undefined) {
+          const visualId = String(body.visualMediaId || '').trim()
+          if (visualId && !/^[a-f0-9]{24}$/i.test(visualId)) {
+            return Response.json({ ok: false, reason: 'invalid_scene_visual' }, { status: 400 })
+          }
+          nextScene.visualMedia = visualId || null
+        }
+        if (body?.sceneMode !== undefined) {
+          const nextMode = String(body.sceneMode || '').trim()
+          if (!['face-free', 'avatar-lipsync'].includes(nextMode)) {
+            return Response.json({ ok: false, reason: 'invalid_scene_mode' }, { status: 400 })
+          }
+          nextScene.sceneMode = nextMode
+        }
+        scenes[idx] = nextScene
+        data.scenes = scenes
+      }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data,
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'generate-scene-images') {
+      assertNoBoundSyncScenes(job)
+      assertGenerationActionAvailable(job, 'generating scene images', ['draft', 'script-ready', 'failed', 'rendering', 'preview-ready'])
+      if (!['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode)) {
+        return Response.json({ ok: false, reason: 'mode_not_supported_for_scene_images' }, { status: 400 })
+      }
+      const scenes = [...(job.scenes || [])]
+      if (!scenes.length) {
+        return Response.json({ ok: false, reason: 'scenes_required' }, { status: 400 })
+      }
+      const targetIndex = body?.sceneIndex !== undefined ? Number(body.sceneIndex) : null
+      if (targetIndex !== null && (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= scenes.length)) {
+        return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+      }
+
+      const acquireLock = async (lockKey, ttlMs = 120_000) => {
+        const ownerToken = `${user.id}:${randomUUID()}`
+        const nowDate = new Date()
+        const expiresAt = new Date(nowDate.getTime() + ttlMs)
+        const model = payload?.db?.collections?.['media-reconciliation-locks']
+        let createdDoc = null
+        try {
+          createdDoc = await payload.create({
+            collection: 'media-reconciliation-locks',
+            overrideAccess: true,
+            data: { lockKey, ownerId: ownerToken, expiresAt: expiresAt.toISOString() },
+          })
+        } catch (err) {
+          const msg = String(err?.message || '')
+          if (!(err?.code === 11000 || /duplicate key|E11000|unique/i.test(msg))) throw err
+          if (typeof model?.findOneAndUpdate === 'function') {
+            createdDoc = await model.findOneAndUpdate(
+              { lockKey, expiresAt: { $lte: nowDate } },
+              { $set: { ownerId: ownerToken, expiresAt } },
+              { new: true },
+            ).catch(() => null)
+          }
+          if (!createdDoc) return null
+        }
+        let released = false
+        return async () => {
+          if (released) return
+          released = true
+          if (typeof model?.deleteOne === 'function') {
+            await model.deleteOne({ lockKey, ownerId: ownerToken }).catch(() => {})
+          } else if (createdDoc?.id || createdDoc?._id) {
+            await payload.delete({
+              collection: 'media-reconciliation-locks',
+              id: String(createdDoc.id || createdDoc._id),
+              overrideAccess: true,
+            }).catch(() => {})
+          }
+        }
+      }
+
+      const releaseJobLock = await acquireLock(`ai-video-visuals:${job.id}`, 300_000)
+      if (!releaseJobLock) {
+        return Response.json({
+          ok: false,
+          reason: 'scene_visuals_in_progress',
+          message: 'Scene visual generation is already in progress for this job.',
+        }, { status: 409 })
+      }
+
+      try {
+        const usedMediaIds = new Set(scenes.map((s) => String(s.visualMedia?.id || s.visualMedia || '')).filter(Boolean))
+        let generatedCount = 0
+        let skippedCount = 0
+        let totalNeuronsEstimated = 0
+        const sourceCounts = { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0 }
+        const sceneErrors = []
+        const attributionLines = new Set()
+
+        const findByExternalId = async (externalId) => {
+          const res = await payload.find({
+            collection: 'public-media',
+            limit: 1,
+            where: { sourceExternalId: { equals: externalId } },
+            overrideAccess: true,
+          }).catch(() => ({ docs: [] }))
+          return res?.docs?.[0] || null
+        }
+
+        for (let i = 0; i < scenes.length; i += 1) {
+          if (targetIndex !== null && i !== targetIndex) continue
+          const sc = scenes[i]
+          const isHybridLipSync = job.videoMode === 'hybrid-face-scenes' && sc.sceneMode === 'avatar-lipsync'
+          if (isHybridLipSync || sc.visualMedia) {
+            skippedCount += 1
+            continue
+          }
+
+          const prompt = buildSceneVisualPrompt({
+            heading: sc.heading,
+            narration: sc.narration,
+            videoFormat: job.videoFormat,
+            existingPrompt: sc.visualPrompt,
+          })
+          const searchQuery = buildPixabaySearchQuery({
+            heading: sc.heading,
+            narration: sc.narration,
+            existingPrompt: sc.visualPrompt,
+          })
+          let chosenMediaId = ''
+
+          // 1. Cached PublicMedia reuse (strict relevance + orientation + duration + dedupe)
+          const cachedReuse = await findReusableCachedVisual({
+            payload,
+            query: searchQuery,
+            videoFormat: job.videoFormat,
+            minDurationSeconds: Math.min(4, Number(sc.estimatedDuration || 4)),
+            usedMediaIds,
+          })
+          if (cachedReuse?.id || cachedReuse?._id) {
+            chosenMediaId = String(cachedReuse.id || cachedReuse._id)
+            sourceCounts.cache += 1
+          }
+
+          // 2. NASA Images & Video Library (no API key)
+          if (!chosenMediaId && isNasaMediaEnabled(env)) {
+            let nasaHits = []
+            try {
+              nasaHits = await (syncServices.searchNasaMedia || searchNasaMedia)({
+                query: searchQuery,
+                mediaType: 'video,image',
+                payload,
+                env,
+                fetchImpl: syncServices.fetchImpl || fetch,
+              })
+            } catch (err) {
+              if (!['nasa_rate_limited', 'nasa_timeout', 'nasa_network_error', 'nasa_failed'].includes(err?.code)) throw err
+            }
+            for (const hit of nasaHits) {
+              const existingDoc = await findByExternalId(hit.sourceExternalId)
+              if (existingDoc) {
+                const existingId = String(existingDoc.id || existingDoc._id)
+                if (!usedMediaIds.has(existingId)) {
+                  chosenMediaId = existingId
+                  sourceCounts.cache += 1
+                  attributionLines.add(hit.creditText)
+                  break
+                }
+                continue
+              }
+              const releaseNasaLock = await acquireLock(`nasa-import:${hit.nasaId}`, 120_000)
+              if (!releaseNasaLock) continue
+              try {
+                const resolved = await (syncServices.resolveNasaAssetDownload || resolveNasaAssetDownload)({
+                  nasaId: hit.nasaId,
+                  mediaType: hit.mediaType,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                const dl = await (syncServices.downloadNasaMediaAsset || downloadNasaMediaAsset)({
+                  assetUrl: resolved.url,
+                  mimeType: resolved.mimeType,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                const createdNasa = await payload.create({
+                  collection: 'public-media',
+                  overrideAccess: true,
+                  data: {
+                    altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
+                    caption: `${searchQuery} (${hit.creditText})`.slice(0, 400),
+                    siteKey: 'blog-ai-scene',
+                    sourceProvider: 'nasa',
+                    sourceExternalId: hit.sourceExternalId,
+                    sourceUrl: hit.sourceUrl,
+                    sourceAuthor: hit.sourceAuthor,
+                    sourceLicense: hit.sourceLicense,
+                    uploadedById: String(user.id),
+                  },
+                  file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
+                })
+                chosenMediaId = String(createdNasa.id)
+                sourceCounts.nasa += 1
+                attributionLines.add(hit.creditText)
+                break
+              } catch {
+                // try next hit or next provider
+              } finally {
+                await releaseNasaLock()
+              }
+            }
+          }
+
+          // 3. Wikimedia Commons (no API key, exact CC0/PD/CC BY allowlist)
+          if (!chosenMediaId && isWikimediaMediaEnabled(env)) {
+            let wikiHits = []
+            try {
+              wikiHits = await (syncServices.searchWikimediaMedia || searchWikimediaMedia)({
+                query: searchQuery,
+                videoFormat: job.videoFormat,
+                payload,
+                env,
+                fetchImpl: syncServices.fetchImpl || fetch,
+              })
+            } catch (err) {
+              if (!['wikimedia_rate_limited', 'wikimedia_timeout', 'wikimedia_network_error', 'wikimedia_failed'].includes(err?.code)) throw err
+            }
+            for (const hit of wikiHits) {
+              const existingDoc = await findByExternalId(hit.sourceExternalId)
+              if (existingDoc) {
+                const existingId = String(existingDoc.id || existingDoc._id)
+                if (!usedMediaIds.has(existingId)) {
+                  chosenMediaId = existingId
+                  sourceCounts.cache += 1
+                  if (hit.attributionText) attributionLines.add(hit.attributionText)
+                  break
+                }
+                continue
+              }
+              const releaseWikiLock = await acquireLock(`wikimedia-import:${hit.pageId}`, 120_000)
+              if (!releaseWikiLock) continue
+              try {
+                const dl = await (syncServices.downloadWikimediaMedia || downloadWikimediaMedia)({
+                  item: hit,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                  ...(syncServices.transcodeToMp4Fn ? { transcodeToMp4Fn: syncServices.transcodeToMp4Fn } : {}),
+                })
+                const createdWiki = await payload.create({
+                  collection: 'public-media',
+                  overrideAccess: true,
+                  data: {
+                    altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
+                    caption: `${searchQuery} (${dl.metadata.attributionText})`.slice(0, 400),
+                    siteKey: 'blog-ai-scene',
+                    sourceProvider: 'wikimedia',
+                    sourceExternalId: dl.metadata.sourceExternalId,
+                    sourceUrl: dl.metadata.sourceUrl,
+                    sourceAuthor: dl.metadata.sourceAuthor,
+                    sourceLicense: dl.metadata.sourceLicense,
+                    sourceWidth: dl.metadata.sourceWidth || undefined,
+                    sourceHeight: dl.metadata.sourceHeight || undefined,
+                    sourceDurationSeconds: dl.metadata.sourceDurationSeconds || undefined,
+                    uploadedById: String(user.id),
+                  },
+                  file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
+                })
+                chosenMediaId = String(createdWiki.id)
+                sourceCounts.wikimedia += 1
+                if (dl.metadata.attributionText) attributionLines.add(dl.metadata.attributionText)
+                break
+              } catch {
+                // try next hit or next provider
+              } finally {
+                await releaseWikiLock()
+              }
+            }
+          }
+
+          // 4. Pixabay (optional)
+          if (!chosenMediaId && isPixabayStockEnabled(env)) {
+            let hits = []
+            try {
+              hits = await (syncServices.searchPixabayVideos || searchPixabayVideos)({
+                query: searchQuery,
+                videoFormat: job.videoFormat,
+                payload,
+                env,
+                fetchImpl: syncServices.fetchImpl || fetch,
+              })
+            } catch (err) {
+              if (!['pixabay_rate_limited', 'pixabay_timeout', 'pixabay_network_error', 'pixabay_failed'].includes(err?.code)) throw err
+            }
+            let pixabayLastError = null
+            for (const hit of hits) {
+              const existingDoc = await findByExternalId(hit.externalId)
+              if (existingDoc) {
+                const existingId = String(existingDoc.id || existingDoc._id)
+                if (!usedMediaIds.has(existingId)) {
+                  chosenMediaId = existingId
+                  sourceCounts.cache += 1
+                  break
+                }
+                continue
+              }
+              const releaseAssetLock = await acquireLock(`pixabay-import:${hit.id}`, 120_000)
+              if (!releaseAssetLock) continue
+              try {
+                const dl = await (syncServices.downloadPixabayVideo || downloadPixabayVideo)({
+                  videoUrl: hit.url,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                const createdPixabay = await payload.create({
+                  collection: 'public-media',
+                  overrideAccess: true,
+                  data: {
+                    altText: String(sc.heading || hit.tags || job.title || `Scene ${i + 1}`).slice(0, 180),
+                    caption: `${searchQuery} (${hit.tags || 'Pixabay'})`.slice(0, 400),
+                    siteKey: 'blog-ai-scene',
+                    sourceProvider: 'pixabay',
+                    sourceExternalId: hit.externalId,
+                    sourceUrl: hit.pageUrl || '',
+                    sourceAuthor: hit.author || 'Pixabay Creator',
+                    sourceLicense: 'Pixabay Content License',
+                    sourceWidth: hit.width || undefined,
+                    sourceHeight: hit.height || undefined,
+                    sourceDurationSeconds: hit.durationSeconds || undefined,
+                    uploadedById: String(user.id),
+                  },
+                  file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
+                })
+                chosenMediaId = String(createdPixabay.id)
+                sourceCounts.pixabay += 1
+                break
+              } catch (err) {
+                pixabayLastError = err
+              } finally {
+                await releaseAssetLock()
+              }
+            }
+            if (!chosenMediaId && pixabayLastError) {
+              sceneErrors.push({
+                sceneIndex: i,
+                reason: pixabayLastError?.code || 'pixabay_download_failed',
+                message: pixabayLastError?.message || 'Pixabay video download failed.',
+              })
+            }
+          }
+
+          // 5. Optional Cloudflare FLUX.2 Klein 4B (OFF by default, strict Free-tier cap)
+          if (!chosenMediaId && isCloudflareSceneImagesEnabled(env)) {
+            let slot = null
+            try {
+              slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
+              const generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
+                prompt,
+                videoFormat: job.videoFormat,
+                env,
+                fetchImpl: syncServices.fetchImpl || fetch,
+              })
+              const createdMedia = await payload.create({
+                collection: 'public-media',
+                overrideAccess: true,
+                data: {
+                  altText: String(sc.heading || job.title || `Scene ${i + 1}`).slice(0, 180),
+                  caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
+                  siteKey: 'blog-ai-scene',
+                  sourceProvider: 'cloudflare-ai',
+                  sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
+                  sourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
+                  sourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
+                  sourceWidth: generated.width,
+                  sourceHeight: generated.height,
+                  uploadedById: String(user.id),
+                },
+                file: { data: generated.buffer, mimetype: generated.mimeType, name: generated.filename, size: generated.buffer.length },
+              })
+              chosenMediaId = String(createdMedia.id)
+              sourceCounts.cloudflare += 1
+              totalNeuronsEstimated += Number(generated.estimatedNeurons || 0)
+            } catch (err) {
+              if (slot) await slot.release()
+              sceneErrors.push({
+                sceneIndex: i,
+                reason: err?.code || 'cloudflare_image_failed',
+                message: err?.message || 'Cloudflare image generation failed.',
+              })
+            }
+          }
+
+          // 6. Verified existing PublicMedia fallback (NEVER job.avatar)
+          if (!chosenMediaId) {
+            const fallbackReuse = await findReusableCachedVisual({
+              payload,
+              query: '',
+              videoFormat: job.videoFormat,
+              minDurationSeconds: 1,
+              usedMediaIds,
+            })
+            if (fallbackReuse?.id || fallbackReuse?._id) {
+              chosenMediaId = String(fallbackReuse.id || fallbackReuse._id)
+              sourceCounts.cache += 1
+            }
+          }
+
+          if (!chosenMediaId) {
+            if (!sceneErrors.some((e) => e.sceneIndex === i)) {
+              sceneErrors.push({
+                sceneIndex: i,
+                reason: isNasaMediaEnabled(env) || isWikimediaMediaEnabled(env) || isPixabayStockEnabled(env) || isCloudflareSceneImagesEnabled(env)
+                  ? 'scene_visual_unavailable'
+                  : 'scene_visual_providers_disabled',
+                message: 'No verified scene visual was available for this scene.',
+              })
+            }
+            continue
+          }
+
+          usedMediaIds.add(chosenMediaId)
+          scenes[i] = { ...sc, visualPrompt: prompt, visualMedia: chosenMediaId }
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            data: { scenes },
+          })
+          generatedCount += 1
+        }
+
+        if (attributionLines.size > 0) {
+          const currentDesc = String(job.description || '').trim()
+          const missingLines = [...attributionLines].filter((line) => !currentDesc.includes(line))
+          if (missingLines.length > 0) {
+            const nextDesc = [currentDesc, ...missingLines].filter(Boolean).join('\n').slice(0, 4500)
+            job = await payload.update({
+              collection: 'ai-video-jobs',
+              id: job.id,
+              overrideAccess: true,
+              data: { description: nextDesc },
+            })
+          }
+        }
+
+        if (generatedCount === 0 && sceneErrors.length > 0) {
+          const firstErr = sceneErrors[0]
+          return Response.json({
+            ok: false,
+            reason: firstErr.reason,
+            message: firstErr.message,
+            generatedCount,
+            skippedCount,
+            sourceCounts,
+            sceneErrors,
+            job: publicJob(job),
+          }, { status: firstErr.reason === 'cloudflare_daily_quota_exceeded' ? 429 : 503 })
+        }
+
+        return Response.json({
+          ok: true,
+          generatedCount,
+          skippedCount,
+          sourceCounts,
+          totalNeuronsEstimated,
+          sceneErrors,
+          job: publicJob(job),
+        })
+      } finally {
+        await releaseJobLock()
+      }
+    }
+
     if (body.action === 'render-scene') {
       const index = Number(body?.sceneIndex)
       if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
@@ -2183,6 +2834,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       try {
         const rendered = await processScene(payload, job, index, env, {
           ...syncServices,
+          onSceneVisualReady: async (visualMeta) => {
+            const nextScenes = [...job.scenes]
+            nextScenes[index] = { ...nextScenes[index], ...visualMeta }
+            job = await payload.update({
+              collection: 'ai-video-jobs',
+              id: job.id,
+              overrideAccess: true,
+              data: { scenes: nextScenes },
+            })
+          },
           onSceneAudioReady: async (speechMeta) => {
             cachedSceneSpeech = speechMeta
             const nextScenes = [...job.scenes]
@@ -2209,11 +2870,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           await sceneTtsAuth.releaseSlot()
         }
         const scenes = [...job.scenes]
+        const isHybridAvatar = job.videoMode === 'hybrid-face-scenes' && job.scenes?.[index]?.sceneMode === 'avatar-lipsync'
+        const failedProvider = (job.videoMode === 'full-face-lipsync' || isHybridAvatar)
+          ? 'sadtalker'
+          : job.videoMode === 'face-free-scenes' || job.videoMode === 'hybrid-face-scenes'
+            ? 'face-free-renderer'
+            : 'anime-renderer'
         scenes[index] = {
           ...scenes[index],
           ...(cachedSceneSpeech || {}),
           status: 'failed',
-          provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
+          provider: failedProvider,
           error: `${error.code || 'render_failed'}: ${error.message}`,
         }
         job = await payload.update({
@@ -2222,7 +2889,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           overrideAccess: true,
           data: {
             scenes,
-            provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
+            provider: failedProvider,
             retryCount: Number(job.retryCount || 0) + 1,
             status: job.videoMode === 'full-face-lipsync' ? 'lip-sync-failed' : 'failed',
             lastError: `${error.code || 'render_failed'}: ${error.message}`,

@@ -184,7 +184,17 @@ export interface PublicMedia {
   /**
    * Optional. Use AI Vlog Personal Avatar only for the owner-specific video avatar.
    */
-  siteKey?: ('aheadterra' | 'print' | 'travel' | 'astro' | 'dev' | 'realty' | 'tax' | 'security' | 'vlog') | null;
+  siteKey?:
+    | ('aheadterra' | 'print' | 'travel' | 'astro' | 'dev' | 'realty' | 'tax' | 'security' | 'vlog' | 'blog-ai-scene')
+    | null;
+  sourceProvider?: string | null;
+  sourceExternalId?: string | null;
+  sourceUrl?: string | null;
+  sourceAuthor?: string | null;
+  sourceLicense?: string | null;
+  sourceWidth?: number | null;
+  sourceHeight?: number | null;
+  sourceDurationSeconds?: number | null;
   uploadedById: string;
   uploadedByEmail?: string | null;
   updatedAt: string;
@@ -325,6 +335,7 @@ export interface MediaReconciliationLock {
   lockKey: string;
   ownerId: string;
   expiresAt: string;
+  payloadJson?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1022,7 +1033,10 @@ export interface AiVideoJob {
   title: string;
   post: string | Post;
   videoFormat: 'short' | 'long';
-  videoMode: 'full-face-lipsync' | 'intro-outro-anime';
+  videoMode: 'full-face-lipsync' | 'intro-outro-anime' | 'face-free-scenes' | 'hybrid-face-scenes';
+  burnSubtitles?: boolean | null;
+  backgroundMusic?: (string | null) | PublicMedia;
+  backgroundMusicVolume?: number | null;
   durationSeconds: number;
   avatar?: (string | null) | PublicMedia;
   language: string;
@@ -1059,6 +1073,9 @@ export interface AiVideoJob {
         heading: string;
         narration: string;
         estimatedDuration?: number | null;
+        visualPrompt?: string | null;
+        sceneMode?: ('face-free' | 'avatar-lipsync') | null;
+        visualMedia?: (string | null) | PublicMedia;
         status: 'pending' | 'audio-ready' | 'rendering' | 'rendered' | 'failed';
         provider?: string | null;
         providerGenerationId?: string | null;
@@ -1437,6 +1454,14 @@ export interface PublicMediaSelect<T extends boolean = true> {
   caption?: T;
   description?: T;
   siteKey?: T;
+  sourceProvider?: T;
+  sourceExternalId?: T;
+  sourceUrl?: T;
+  sourceAuthor?: T;
+  sourceLicense?: T;
+  sourceWidth?: T;
+  sourceHeight?: T;
+  sourceDurationSeconds?: T;
   uploadedById?: T;
   uploadedByEmail?: T;
   updatedAt?: T;
@@ -1576,6 +1601,7 @@ export interface MediaReconciliationLocksSelect<T extends boolean = true> {
   lockKey?: T;
   ownerId?: T;
   expiresAt?: T;
+  payloadJson?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1965,6 +1991,9 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
   post?: T;
   videoFormat?: T;
   videoMode?: T;
+  burnSubtitles?: T;
+  backgroundMusic?: T;
+  backgroundMusicVolume?: T;
   durationSeconds?: T;
   avatar?: T;
   language?: T;
@@ -1998,6 +2027,9 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
         heading?: T;
         narration?: T;
         estimatedDuration?: T;
+        visualPrompt?: T;
+        sceneMode?: T;
+        visualMedia?: T;
         status?: T;
         provider?: T;
         providerGenerationId?: T;

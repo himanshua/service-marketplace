@@ -29,7 +29,10 @@ export function videoSpec(videoFormat, durationSeconds) {
 
 export function validateVideoJobInput(input) {
   const videoFormat = input?.videoFormat === 'long' ? 'long' : 'short'
-  const videoMode = input?.videoMode === 'intro-outro-anime' ? 'intro-outro-anime' : 'full-face-lipsync'
+  const rawMode = String(input?.videoMode || '').trim()
+  const videoMode = rawMode === 'intro-outro-anime' || rawMode === 'face-free-scenes' || rawMode === 'hybrid-face-scenes'
+    ? rawMode
+    : 'full-face-lipsync'
   const spec = videoSpec(videoFormat, input?.durationSeconds)
   const avatarId = String(input?.avatarId || '').trim()
   if (avatarId && !/^[a-f0-9]{24}$/i.test(avatarId)) {
@@ -49,8 +52,8 @@ export function estimateNarrationDuration(text) {
   return Math.max(1, Math.round(words / 2.05))
 }
 
-export function splitVideoScenes(narration, spec, headings = []) {
-  const maxSceneSeconds = 150
+export function splitVideoScenes(narration, spec, headings = [], options = {}) {
+  const maxSceneSeconds = (options?.videoMode === 'face-free-scenes' || options?.videoMode === 'hybrid-face-scenes') ? 30 : 150
   const paragraphs = String(narration || '').split(/\n{2,}/).map((item) => item.trim()).filter(Boolean)
   const scenes = []
   let current = []
@@ -115,15 +118,36 @@ export function buildSrt(subtitles, offsetSeconds = 0) {
 }
 
 async function run(command, args, options = {}) {
+  const { timeoutMs = 120_000, ...spawnOptions } = options
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options })
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...spawnOptions })
     let stderr = ''
+    let settled = false
+    const timer = timeoutMs > 0
+      ? setTimeout(() => {
+          if (settled) return
+          settled = true
+          try { child.kill('SIGKILL') } catch {}
+          reject(Object.assign(new Error(`FFmpeg timed out after ${timeoutMs}ms.`), { code: 'render_timeout', stderr }))
+        }, timeoutMs)
+      : null
     child.stderr.on('data', (chunk) => {
       stderr += chunk.toString()
       if (stderr.length > 16000) stderr = stderr.slice(-16000)
     })
-    child.on('error', reject)
-    child.on('close', (code) => code === 0 ? resolve() : reject(Object.assign(new Error(`FFmpeg failed with code ${code}.`), { code: 'render_failed', stderr })))
+    child.on('error', (error) => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      reject(error)
+    })
+    child.on('close', (code) => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      if (code === 0) resolve()
+      else reject(Object.assign(new Error(`FFmpeg failed with code ${code}.`), { code: 'render_failed', stderr }))
+    })
   })
 }
 
@@ -392,6 +416,75 @@ export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputP
     '-vf', filters,
     '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
     '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', outputPath,
+  ])
+  return probeMedia(outputPath)
+}
+
+export async function renderFaceFreeScene({
+  visualPath,
+  isVideo = false,
+  audioPath,
+  bgmPath = '',
+  bgmVolume = 0.1,
+  srtPath = '',
+  burnSubtitles = true,
+  outputPath,
+  spec,
+}) {
+  const durationSec = Math.max(0.5, await probeMediaDuration(audioPath))
+  const dur = durationSec.toFixed(3)
+  const halfWidth = Math.max(2, Math.round(spec.width / 2))
+  const halfHeight = Math.max(2, Math.round(spec.height / 2))
+  const halfFilter = spec.videoFormat === 'short'
+    ? `scale=${halfWidth}:${halfHeight}:force_original_aspect_ratio=increase,crop=${halfWidth}:${halfHeight}`
+    : `scale=${halfWidth}:${halfHeight}:force_original_aspect_ratio=decrease,pad=${halfWidth}:${halfHeight}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a`
+  const videoSteps = isVideo
+    ? [videoFilter(spec), 'fps=24', 'setsar=1']
+    : [
+        halfFilter,
+        `zoompan=z='min(zoom+0.0012,1.08)':d=1:s=${halfWidth}x${halfHeight}:fps=24`,
+        `scale=${spec.width}:${spec.height}:flags=fast_bilinear`,
+        'format=yuv420p',
+        'setsar=1',
+      ]
+  if (burnSubtitles && srtPath) {
+    videoSteps.push(`subtitles='${ffmpegFilterPath(srtPath)}'`)
+  }
+  const vFilter = videoSteps.join(',')
+  const inputs = isVideo
+    ? ['-y', '-stream_loop', '-1', '-t', dur, '-i', visualPath, '-i', audioPath]
+    : ['-y', '-loop', '1', '-t', dur, '-i', visualPath, '-i', audioPath]
+  const rawVol = Number(bgmVolume)
+  const safeVol = Number.isFinite(rawVol) ? Math.max(0, Math.min(0.5, rawVol)) : 0.1
+  if (bgmPath && safeVol > 0) {
+    inputs.push('-stream_loop', '-1', '-t', dur, '-i', bgmPath)
+    const filterComplex = [
+      `[0:v]${vFilter}[v]`,
+      `[1:a]aformat=sample_rates=44100:channel_layouts=stereo[narr]`,
+      `[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=${safeVol}[bgm]`,
+      `[narr][bgm]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]`,
+    ].join(';')
+    await run(getFfmpegPath(), [
+      ...inputs,
+      '-threads', '2',
+      '-filter_complex', filterComplex,
+      '-map', '[v]', '-map', '[aout]',
+      '-t', dur,
+      '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+      '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-b:a', '160k',
+      '-movflags', '+faststart', outputPath,
+    ])
+    return probeMedia(outputPath)
+  }
+  await run(getFfmpegPath(), [
+    ...inputs,
+    '-threads', '2',
+    '-vf', vFilter,
+    '-map', '0:v:0', '-map', '1:a:0',
+    '-t', dur,
+    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
+    '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-b:a', '160k',
+    '-movflags', '+faststart', outputPath,
   ])
   return probeMedia(outputPath)
 }

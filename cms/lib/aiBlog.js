@@ -413,6 +413,7 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
         ? raw.scenes.map((scene) => ({
             heading: clean(scene?.heading, 180),
             narration: clean(scene?.narration, 5000),
+            visualPrompt: clean(scene?.visualPrompt, 400),
           })).filter((scene) => scene.heading && scene.narration).slice(0, 40)
         : []
       const script = scenes.map((scene) => `${scene.heading}\n\n${scene.narration}`).join('\n\n')
@@ -459,6 +460,7 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
             scenes: [{
               heading: 'section heading',
               narration: 'natural Hindi narration, 300 words maximum per scene for practical processing',
+              visualPrompt: 'concise English visual prompt for AI scene image generation (no text, no watermark)',
             }],
           },
         }),

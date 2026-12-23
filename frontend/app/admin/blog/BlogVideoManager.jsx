@@ -40,6 +40,10 @@ const ERROR_MESSAGES = {
 export default function BlogVideoManager({ post, onClose }) {
   const [videoFormat, setVideoFormat] = useState('short')
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
+  const [burnSubtitles, setBurnSubtitles] = useState(true)
+  const [backgroundMusicId, setBackgroundMusicId] = useState('')
+  const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.1)
+  const [queueState, setQueueState] = useState('idle')
   const [durationSeconds, setDurationSeconds] = useState(60)
   const [voiceLanguageKind, setVoiceLanguageKind] = useState('')
   const [avatarId, setAvatarId] = useState('')
@@ -55,9 +59,11 @@ export default function BlogVideoManager({ post, onClose }) {
   const [syncQuotaConfirmed, setSyncQuotaConfirmed] = useState(false)
   const [syncLabsQuota, setSyncLabsQuota] = useState(null)
   const [sceneTtsApproval, setSceneTtsApproval] = useState(null)
+  const [sceneImageErrors, setSceneImageErrors] = useState([])
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const avatarInput = useRef(null)
+  const queuePauseRef = useRef(false)
 
   const token = () => getBrowserAheadTerraJwt()
   const request = async (body) => {
@@ -103,6 +109,7 @@ export default function BlogVideoManager({ post, onClose }) {
     setActive(job)
     setScript(job.script || '')
     setSceneTtsApproval(null)
+    setSceneImageErrors([])
     setJobs((items) => [job, ...items.filter((item) => item.id !== job.id)])
   }
 
@@ -174,6 +181,8 @@ export default function BlogVideoManager({ post, onClose }) {
       postId: post.id,
       videoFormat,
       videoMode,
+      burnSubtitles,
+      ...(backgroundMusicId ? { backgroundMusicId, backgroundMusicVolume } : {}),
       durationSeconds,
       avatarId,
       ...(voiceLanguageKind ? { languageKind: voiceLanguageKind } : {}),
@@ -228,6 +237,49 @@ export default function BlogVideoManager({ post, onClose }) {
     } finally {
       setWorking('')
     }
+  }
+
+  const formatSceneSourceLabel = (provider) => {
+    const key = String(provider || '').toLowerCase()
+    if (key === 'nasa') return 'NASA'
+    if (key === 'wikimedia') return 'Wikimedia'
+    if (key === 'pixabay') return 'Pixabay'
+    if (key === 'cloudflare-ai' || key === 'cloudflare-flux' || key === 'cloudflare' || key === 'ai-generated') return 'AI-generated'
+    return provider ? String(provider) : ''
+  }
+
+  const generateSceneImages = async () => {
+    if (!active) return
+    setSceneImageErrors([])
+    const payload = await perform('Generate Scene Images', {
+      action: 'generate-scene-images',
+      postId: post.id,
+      jobId: active.id,
+    })
+    if (!payload) return
+    const errors = Array.isArray(payload.sceneErrors) ? payload.sceneErrors : []
+    setSceneImageErrors(errors)
+    const counts = payload.sourceCounts && typeof payload.sourceCounts === 'object'
+      ? Object.entries(payload.sourceCounts)
+        .filter(([, count]) => Number(count) > 0)
+        .map(([src, count]) => `${formatSceneSourceLabel(src) || src}: ${count}`)
+        .join(', ')
+      : ''
+    const summaryParts = [
+      `Generated ${Number(payload.generatedCount || 0)} scene visual(s)`,
+      Number(payload.skippedCount || 0) > 0 ? `${Number(payload.skippedCount)} preserved` : '',
+      counts ? `Sources (${counts})` : '',
+      errors.length > 0 ? `${errors.length} scene(s) failed` : '',
+    ].filter(Boolean)
+    const summary = `${summaryParts.join(' · ')}.`
+    setStatus(summary)
+    setActionFeedback((items) => ({
+      ...items,
+      'generate-scene-images': {
+        state: errors.length > 0 && Number(payload.generatedCount || 0) === 0 ? 'error' : 'success',
+        message: summary,
+      },
+    }))
   }
 
   const requestSceneTtsApproval = async (sceneIndex, actionKind) => {
@@ -297,6 +349,60 @@ export default function BlogVideoManager({ post, onClose }) {
     })
   }
 
+  const runSceneQueue = async (seedJob = active) => {
+    if (!seedJob?.scenes?.length) return
+    queuePauseRef.current = false
+    setQueueState('running')
+    let current = seedJob
+    if (current.voiceConfig?.provider && current.scenes?.some((scene, idx) => scene.status !== 'rendered' && needsSceneTtsApproval(current, idx))) {
+      setQueueState('idle')
+      await requestSceneTtsApproval(0, 'render-scene')
+      return
+    }
+    for (let index = 0; index < current.scenes.length; index += 1) {
+      if (queuePauseRef.current) {
+        setQueueState('paused')
+        setStatus(`Queue paused before scene ${index + 1}. Completed scenes are preserved.`)
+        return
+      }
+      const scene = current.scenes[index]
+      if (scene?.status === 'rendered' && scene?.videoKey) continue
+      const rendered = await perform(`Render scene ${index + 1} of ${current.scenes.length}`, {
+        action: 'render-scene',
+        postId: post.id,
+        jobId: current.id,
+        sceneIndex: index,
+        videoFormat: current.videoFormat,
+        videoMode: current.videoMode,
+        durationSeconds: current.durationSeconds,
+        avatarId,
+      })
+      if (!rendered?.job) {
+        setQueueState('paused')
+        return
+      }
+      current = rendered.job
+    }
+    if (queuePauseRef.current) {
+      setQueueState('paused')
+      return
+    }
+    await perform('Finalize preview', {
+      action: 'finalize',
+      postId: post.id,
+      jobId: current.id,
+      videoFormat: current.videoFormat,
+      videoMode: current.videoMode,
+      durationSeconds: current.durationSeconds,
+    })
+    setQueueState('idle')
+  }
+
+  const pauseSceneQueue = () => {
+    queuePauseRef.current = true
+    setQueueState('paused')
+  }
+
   const saveAndRender = async () => {
     if (!active) return
     const saved = await perform('Save script', {
@@ -310,33 +416,7 @@ export default function BlogVideoManager({ post, onClose }) {
       avatarId,
     })
     if (!saved?.job) return
-    let current = saved.job
-    if (current.voiceConfig?.provider && current.scenes?.some((_s, idx) => needsSceneTtsApproval(current, idx))) {
-      await requestSceneTtsApproval(0, 'render-scene')
-      return
-    }
-    for (let index = 0; index < current.scenes.length; index += 1) {
-      const rendered = await perform(`Render scene ${index + 1} of ${current.scenes.length}`, {
-        action: 'render-scene',
-        postId: post.id,
-        jobId: active.id,
-        sceneIndex: index,
-        videoFormat: active.videoFormat,
-        videoMode: active.videoMode,
-        durationSeconds: active.durationSeconds,
-        avatarId,
-      })
-      if (!rendered?.job) return
-      current = rendered.job
-    }
-    await perform('Finalize preview', {
-      action: 'finalize',
-      postId: post.id,
-      jobId: active.id,
-      videoFormat: active.videoFormat,
-      videoMode: active.videoMode,
-      durationSeconds: active.durationSeconds,
-    })
+    await runSceneQueue(saved.job)
   }
 
   const runSyncLabsTest = async (sceneIndex) => {
@@ -490,10 +570,17 @@ export default function BlogVideoManager({ post, onClose }) {
             </section>
             <h2>New video</h2>
             <label>Format<select value={videoFormat} onChange={(event) => { setVideoFormat(event.target.value); setDurationSeconds(DURATIONS[event.target.value][1] || DURATIONS[event.target.value][0]) }}><option value="short">Short — 9:16</option><option value="long">Long — 16:9</option></select></label>
-            <label>Mode<select value={videoMode} onChange={(event) => setVideoMode(event.target.value)}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option></select></label>
+            <label>Mode<select value={videoMode} onChange={(event) => setVideoMode(event.target.value)}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option><option value="face-free-scenes">Face-free scenes</option><option value="hybrid-face-scenes">Face + Scenes (Hybrid)</option></select></label>
             <label>Target duration<select value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>{DURATIONS[videoFormat].map((duration) => <option key={duration} value={duration}>{duration < 120 ? `${duration} seconds` : `${duration / 60} minutes`}</option>)}</select></label>
             <label>Voice language<select value={voiceLanguageKind} onChange={(event) => setVoiceLanguageKind(event.target.value)}><option value="">Legacy Hindi (Edge default)</option><option value="hindi">Hindi (Saved Voice)</option><option value="english">English (Saved Voice)</option><option value="hinglish">Hinglish (Saved Voice)</option></select></label>
-            <label>Avatar<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">Use post author avatar or featured image</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
+            <label>Avatar / Default Visual<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">{videoMode === 'face-free-scenes' ? 'Choose per scene (or optional fallback)' : 'Use post author avatar or featured image'}</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
+            {(videoMode === 'face-free-scenes' || videoMode === 'hybrid-face-scenes') ? (
+              <>
+                <label className="blog-video-inline-check"><input type="checkbox" checked={burnSubtitles} onChange={(event) => setBurnSubtitles(event.target.checked)} /> Burn subtitles into scenes</label>
+                <label>Background music (optional)<select value={backgroundMusicId} onChange={(event) => setBackgroundMusicId(event.target.value)}><option value="">None (OFF by default)</option>{media.filter((item) => String(item.mimeType || '').startsWith('audio/')).map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
+                {backgroundMusicId ? <label>Music volume ({backgroundMusicVolume.toFixed(2)})<input type="range" min="0.02" max="0.30" step="0.02" value={backgroundMusicVolume} onChange={(event) => setBackgroundMusicVolume(Number(event.target.value))} /></label> : null}
+              </>
+            ) : null}
             <button type="button" disabled={Boolean(working)} onClick={createJob}>Create job</button>
             <h2>History</h2>
             <div className="blog-video-history">
@@ -526,6 +613,30 @@ export default function BlogVideoManager({ post, onClose }) {
                     <button type="button" disabled={Boolean(disabledReason('save-script'))} title={disabledReason('save-script') || undefined} onClick={saveAndRender}>Generate video scenes</button>
                     {disabledReason('save-script') ? <small className="blog-video-disabled-reason">{disabledReason('save-script')}</small> : feedback('save-script') || feedback('render-scene') || feedback('finalize')}
                   </div>
+                  {['face-free-scenes', 'hybrid-face-scenes'].includes(active.videoMode) && (active.scenes || []).some((scene) => !scene.visualMediaId && !(active.videoMode === 'hybrid-face-scenes' && scene.sceneMode === 'avatar-lipsync')) ? (
+                    <div className="blog-video-action-control">
+                      <button type="button" disabled={Boolean(working) || active.approved} onClick={generateSceneImages}>Generate Scene Images</button>
+                      {feedback('generate-scene-images')}
+                    </div>
+                  ) : null}
+                  {sceneImageErrors.length > 0 ? (
+                    <ul className="blog-video-scene-errors">
+                      {sceneImageErrors.map((item) => (
+                        <li key={`scene-img-err-${item.sceneIndex}`}>
+                          Scene {Number(item.sceneIndex) + 1}: {item.reason || 'Visual generation failed.'}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {(active.scenes || []).some((scene) => scene.status !== 'rendered' || !scene.videoKey) ? (
+                    <div className="blog-video-action-control">
+                      {queueState === 'running' ? (
+                        <button type="button" onClick={pauseSceneQueue}>Pause queue</button>
+                      ) : (
+                        <button type="button" disabled={Boolean(working)} onClick={() => runSceneQueue(active)}>{queueState === 'paused' ? 'Resume queue' : 'Render pending scenes'}</button>
+                      )}
+                    </div>
+                  ) : null}
                   {active.status === 'lip-sync-failed' && active.videoMode === 'full-face-lipsync' ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Use Anime Fallback', { action: 'use-anime-fallback', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Use Anime Fallback</button> : null}
                   <div className="blog-video-action-control">
                     <button type="button" disabled={Boolean(disabledReason('approve'))} title={disabledReason('approve') || undefined} onClick={() => perform('Approve video', { action: 'approve', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
@@ -637,6 +748,74 @@ export default function BlogVideoManager({ post, onClose }) {
                     <span>Scene {index + 1} · {scene.status} · {scene.estimatedDuration || 0}s · {scene.provider || 'pending'}{scene.providerStatus ? ` · ${scene.providerStatus}` : ''}</span>
                     {scene.providerGenerationId ? <span>Provider task: {scene.providerGenerationId}</span> : null}
                     <p>{scene.narration}</p>
+                    {scene.visualPrompt ? <small>Visual prompt: {scene.visualPrompt}</small> : null}
+                    {active.videoMode === 'hybrid-face-scenes' ? (
+                      <label>Scene {index + 1} type
+                        <select
+                          value={scene.sceneMode || 'face-free'}
+                          disabled={Boolean(working) || active.approved}
+                          onChange={(event) => perform(`Set scene ${index + 1} mode`, {
+                            action: 'update-face-free-options',
+                            postId: post.id,
+                            jobId: active.id,
+                            sceneIndex: index,
+                            sceneMode: event.target.value,
+                          })}
+                        >
+                          <option value="face-free">Face-free visual</option>
+                          <option value="avatar-lipsync">Avatar lip-sync</option>
+                        </select>
+                      </label>
+                    ) : null}
+                    {(active.videoMode === 'face-free-scenes' || (active.videoMode === 'hybrid-face-scenes' && scene.sceneMode !== 'avatar-lipsync')) ? (
+                      <>
+                        <label>Scene {index + 1} visual (Image / MP4)
+                          <select
+                            value={scene.visualMediaId || ''}
+                            disabled={Boolean(working) || active.approved}
+                            onChange={(event) => perform(`Set scene ${index + 1} visual`, {
+                              action: 'update-face-free-options',
+                              postId: post.id,
+                              jobId: active.id,
+                              sceneIndex: index,
+                              visualMediaId: event.target.value,
+                            })}
+                          >
+                            <option value="">Select verified visual or auto-generate</option>
+                            {media.filter((item) => {
+                              const mime = String(item.mimeType || '')
+                              return mime.startsWith('image/') || mime === 'video/mp4'
+                            }).map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}{item.mimeType === 'video/mp4' ? ' (MP4)' : ''}</option>)}
+                          </select>
+                        </label>
+                        {scene.visualMediaUrl ? (
+                          <div className="blog-video-scene-visual-preview">
+                            {scene.visualMediaMimeType === 'video/mp4' || /\.mp4(\?|$)/i.test(scene.visualMediaUrl) ? (
+                              <video controls preload="metadata" src={scene.visualMediaUrl} />
+                            ) : (
+                              <img src={scene.visualMediaUrl} alt={`Scene ${index + 1} visual`} />
+                            )}
+                            <div className="blog-video-scene-visual-meta">
+                              {scene.visualSourceProvider ? (
+                                <span className="blog-video-source-badge">{formatSceneSourceLabel(scene.visualSourceProvider)}</span>
+                              ) : null}
+                              {(scene.visualSourceLicense || scene.visualSourceAuthor || scene.visualSourceUrl) ? (
+                                <small className="blog-video-attribution">
+                                  {scene.visualSourceLicense ? <span>{scene.visualSourceLicense}</span> : null}
+                                  {scene.visualSourceAuthor ? <span> · {scene.visualSourceAuthor}</span> : null}
+                                  {scene.visualSourceUrl ? (
+                                    <>
+                                      {' · '}
+                                      <a href={scene.visualSourceUrl} target="_blank" rel="noopener noreferrer">Source</a>
+                                    </>
+                                  ) : null}
+                                </small>
+                              ) : null}
+                            </div>
+                          </div>
+                        ) : null}
+                      </>
+                    ) : null}
                     <div className="blog-video-scene-actions">
                       <button type="button" disabled={Boolean(disabledReason('regenerate-scene'))} title={disabledReason('regenerate-scene') || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
                       {disabledReason('regenerate-scene') ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene')}</small> : null}
