@@ -22,6 +22,7 @@ import {
   voiceAuditionStorageContract,
 } from '../lib/aiVoiceAudition.js'
 import { handleAiVoicesAudioRequest, handleAiVoicesRequest, handleAiVoicesStorageHealthRequest } from '../lib/aiVoicesHttp.js'
+import { synthesizeVoiceAudition } from '../lib/aiVoiceProviders.js'
 import { readFileSync } from 'node:fs'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { buildConfig, getPayload } from 'payload'
@@ -36,9 +37,10 @@ test('voice catalogs separate Hindi, English and Hinglish with official voice me
   const catalog = aiVoiceCatalog()
   const gemini = catalog.providers.find((provider) => provider.id === 'gemini')
   const sarvam = catalog.providers.find((provider) => provider.id === 'sarvam')
-  assert.equal(gemini.voices.length, 180)
-  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'hindi').length, 90)
-  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'english').length, 90)
+  assert.equal(gemini.voices.length, 240)
+  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'hindi').length, 120)
+  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'english').length, 120)
+  assert.ok(findAiVoice('gemini', 'gemini-3.8-flash-tts', 'Achernar', 'hindi'))
   assert.ok(gemini.voices.every((voice) => ['male', 'female'].includes(voice.gender)))
   assert.ok(gemini.voices.every((voice) => voice.verification === 'official-catalog'))
   assert.ok(!gemini.voices.some((voice) => /Madhur|Swara/i.test(voice.voiceId)))
@@ -1405,4 +1407,59 @@ test('cleanupExpiredVoiceAuditions deletes expired ai-voice-audition-slot locks 
   } finally {
     global.fetch = originalFetch
   }
+})
+
+test('gemini-3.8-flash-tts catalog, cost estimate (<$0.05 for 60s Hindi scene), and v1beta/interactions WAV synthesis', async () => {
+  const catalog = aiVoiceCatalog()
+  const gemini = catalog.providers.find((provider) => provider.id === 'gemini')
+  const model38 = gemini.models.find((m) => m.id === 'gemini-3.8-flash-tts')
+  assert.ok(model38)
+  assert.equal(model38.status, 'ga')
+
+  const est = estimateGeminiTtsCost({
+    model: 'gemini-3.8-flash-tts',
+    characterCount: 607,
+    audioSeconds: 60,
+    accountTier: 'paid',
+  })
+  assert.equal(est.estimatedTextTokens, 152)
+  assert.equal(est.estimatedAudioTokens, 1500)
+  assert.equal(est.estimatedChargeUsd, 0.013576)
+  assert.ok(est.estimatedChargeUsd < 0.05)
+
+  const fakeWav = Buffer.from('RIFF\x24\x00\x00\x00WAVEfmt ', 'binary')
+  let capturedUrl = ''
+  let capturedHeaders = null
+  let capturedBody = null
+  const mockFetch = async (url, init) => {
+    capturedUrl = String(url)
+    capturedHeaders = init?.headers || {}
+    capturedBody = JSON.parse(String(init?.body || '{}'))
+    return new Response(JSON.stringify({
+      outputs: [{
+        type: 'audio',
+        mime_type: 'audio/wav',
+        data: fakeWav.toString('base64'),
+      }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+
+  const out = await synthesizeVoiceAudition({
+    provider: 'gemini',
+    model: 'gemini-3.8-flash-tts',
+    voiceId: 'Achernar',
+    languageCode: 'hi-IN',
+    script: 'मेष राशि 2027 का राशिफल।',
+    allowProviderCall: true,
+    env: { GEMINI_API_KEY: 'test-gemini-key' },
+    fetchImpl: mockFetch,
+  })
+
+  assert.equal(capturedUrl, 'https://generativelanguage.googleapis.com/v1beta/interactions')
+  assert.equal(capturedHeaders['x-goog-api-key'], 'test-gemini-key')
+  assert.equal(capturedBody.model, 'gemini-3.8-flash-tts')
+  assert.equal(capturedBody.response_format?.mime_type, 'audio/wav')
+  assert.equal(capturedBody.generation_config?.speech_config?.[0]?.voice, 'Achernar')
+  assert.equal(out.mimeType, 'audio/wav')
+  assert.equal(out.audioBuffer.subarray(0, 4).toString('ascii'), 'RIFF')
 })

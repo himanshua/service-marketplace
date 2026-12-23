@@ -33,6 +33,12 @@ const GEMINI_VOICES = [
 
 const GEMINI_MODELS = [
   {
+    id: 'gemini-3.8-flash-tts',
+    status: 'ga',
+    displayName: 'Gemini 3.8 Flash TTS',
+    notes: 'Studio-grade v1beta Interactions TTS narration; Hindi (hi-IN) supported.',
+  },
+  {
     id: 'gemini-2.5-flash-tts',
     status: 'ga',
     displayName: 'Gemini 2.5 Flash TTS',

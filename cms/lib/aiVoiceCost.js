@@ -1,5 +1,6 @@
 const GEMINI_AUDIO_TOKENS_PER_SECOND = 25
 const GEMINI_RATES_USD_PER_MILLION = {
+  'gemini-3.8-flash-tts': { text: 0.5, audio: 9.0 },
   'gemini-2.5-flash-tts': { text: 0.5, audio: 10 },
   'gemini-2.5-flash-lite-preview-tts': { text: 0.5, audio: 10 },
   'gemini-2.5-pro-tts': { text: 1.0, audio: 20 },

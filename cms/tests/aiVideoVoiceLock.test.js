@@ -20,7 +20,7 @@ import {
 } from '../lib/aiVideo.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { handleAiVoicesRequest } from '../lib/aiVoicesHttp.js'
-import { createVoiceAuditionApproval, voiceAuditionScriptHash } from '../lib/aiVoiceAudition.js'
+import { createVoiceAuditionApproval, voiceAuditionRequestHash, voiceAuditionScriptHash } from '../lib/aiVoiceAudition.js'
 
 const TEST_POST_ID = '507f1f77bcf86cd799439099'
 
@@ -1035,6 +1035,77 @@ test('render-scene rejects expired approval token before provider execution and 
     assert.equal(providerCalls, 0)
     assert.equal(locks.size, 0)
     assert.equal(receipts.size, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('request-scene-tts-approval respects GEMINI_TTS_MODEL=gemini-3.8-flash-tts override on locked gemini job', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-gem', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const narration = 'अ'.repeat(607)
+    const jobId = '507f1f77bcf86cd799439088'
+    const jobs = new Map([[jobId, {
+      id: jobId,
+      post: TEST_POST_ID,
+      ownerId: 'admin-gem',
+      mode: 'face_free',
+      voiceConfig: {
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Achernar',
+        languageCode: 'hi-IN',
+        languageKind: 'hindi',
+        gender: 'female',
+      },
+      scenes: [{ sceneIndex: 0, narration, estimatedDuration: 60 }],
+    }]])
+
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobs.get(id) || null
+        return null
+      },
+    }
+
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      GEMINI_TTS_MODEL: 'gemini-3.8-flash-tts',
+      AI_VIDEO_SCENE_TTS_MAX_USD: '0.05',
+    }
+    const res = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'request-scene-tts-approval',
+        jobId,
+        sceneIndex: 0,
+        accountTier: 'paid',
+      }),
+    }), { getPayload: async () => payload, env })
+
+    assert.equal(res.status, 200)
+    const data = await res.json()
+    assert.equal(data.ok, true)
+    assert.equal(data.sceneEstimate.model, 'gemini-3.8-flash-tts')
+    assert.equal(data.sceneEstimate.estimatedChargeUsd, 0.013576)
+    assert.ok(data.sceneEstimate.estimatedChargeUsd < 0.05)
+    assert.equal(data.approval.requestHash, voiceAuditionRequestHash({
+      userId: 'admin-gem',
+      provider: 'gemini',
+      model: 'gemini-3.8-flash-tts',
+      voiceId: 'Achernar',
+      languageCode: 'hi-IN',
+      languageKind: 'hindi',
+      gender: 'female',
+      scriptHash: voiceAuditionScriptHash(narration),
+      estimatedCostUsd: 0.013576,
+      estimatedCostInr: 0,
+    }))
   } finally {
     global.fetch = originalFetch
   }

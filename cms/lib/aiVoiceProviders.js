@@ -79,35 +79,72 @@ async function callGeminiTts({
       status: 503,
     })
   }
-  const prompt = style
-    ? `Speak in ${languageCode} (${style}):\n${script}`
-    : script
+  const useInteractionsApi = /^gemini-3\.8-/i.test(String(model || '').trim())
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   let response
   try {
-    response = await fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
+    if (useInteractionsApi) {
+      response = await fetchImpl(
+        'https://generativelanguage.googleapis.com/v1beta/interactions',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            model,
+            input: [
+              {
+                type: 'user_input',
+                content: [
+                  {
+                    type: 'text',
+                    text: String(script || ''),
+                    ...(style ? { annotations: [{ type: 'speech_metadata', style }] } : {}),
+                  },
+                ],
+              },
+            ],
+            response_format: {
+              type: 'audio',
+              mime_type: 'audio/wav',
+            },
+            generation_config: {
+              speech_config: [{ voice: voiceId }],
+            },
+          }),
+          signal: controller.signal,
         },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: voiceId },
+      )
+    } else {
+      const prompt = style
+        ? `Speak in ${languageCode} (${style}):\n${script}`
+        : script
+      response = await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: voiceId },
+                },
               },
             },
-          },
-        }),
-        signal: controller.signal,
-      },
-    )
+          }),
+          signal: controller.signal,
+        },
+      )
+    }
   } catch (error) {
     throw Object.assign(new Error('Gemini TTS request failed.'), {
       code: error?.name === 'AbortError' ? 'gemini_tts_timeout' : 'gemini_tts_network_error',
@@ -123,6 +160,13 @@ async function callGeminiTts({
       new Error(payload?.error?.message || `Gemini TTS failed with status ${response.status}.`),
       { code: 'gemini_tts_failed', status: response.status >= 400 && response.status < 500 ? 400 : 502 },
     )
+  }
+  if (useInteractionsApi) {
+    const outputs = Array.isArray(payload?.outputs) ? payload.outputs : (payload?.output ? [payload.output] : [])
+    const audioOut = outputs.find((item) => item?.data && (item?.type === 'audio' || String(item?.mime_type || '').startsWith('audio/')))
+    if (audioOut?.data) {
+      return normalizeGeminiAudio(audioOut.data, audioOut.mime_type || 'audio/wav')
+    }
   }
   const parts = payload?.candidates?.[0]?.content?.parts || []
   const audioPart = parts.find((part) => part?.inlineData?.data)

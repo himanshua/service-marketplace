@@ -457,8 +457,25 @@ return Boolean(
 )
 }
 
-function sceneTtsCacheDetails(job, scene) {
-  const voiceConfig = job?.voiceConfig
+const GEMINI_TTS_MODEL_OVERRIDES = new Set([
+  'gemini-3.8-flash-tts',
+  'gemini-2.5-flash-tts',
+  'gemini-2.5-flash-lite-preview-tts',
+  'gemini-2.5-pro-tts',
+])
+
+function effectiveJobVoiceConfig(voiceConfig, env = process.env) {
+  if (!voiceConfig?.provider) return voiceConfig || null
+  if (voiceConfig.provider !== 'gemini') return voiceConfig
+  const override = String(env?.GEMINI_TTS_MODEL || '').trim()
+  if (override && GEMINI_TTS_MODEL_OVERRIDES.has(override)) {
+    return { ...voiceConfig, model: override }
+  }
+  return voiceConfig
+}
+
+function sceneTtsCacheDetails(job, scene, env = process.env) {
+  const voiceConfig = effectiveJobVoiceConfig(job?.voiceConfig, env)
   if (!voiceConfig?.provider) return null
   const narration = String(scene?.narration || '').trim()
   const scriptHash = voiceAuditionScriptHash(narration)
@@ -478,8 +495,8 @@ function sceneTtsCacheDetails(job, scene) {
   return { voiceConfig, narration, scriptHash, cacheKey }
 }
 
-function buildSceneTtsApprovalContract({ user, job, scene, estimate }) {
-  const details = sceneTtsCacheDetails(job, scene)
+function buildSceneTtsApprovalContract({ user, job, scene, estimate, env = process.env }) {
+  const details = sceneTtsCacheDetails(job, scene, env)
   if (!details) return null
   return {
     userId: String(user.id),
@@ -495,8 +512,8 @@ function buildSceneTtsApprovalContract({ user, job, scene, estimate }) {
   }
 }
 
-function hasCachedSceneSpeech(job, scene) {
-  const details = sceneTtsCacheDetails(job, scene)
+function hasCachedSceneSpeech(job, scene, env = process.env) {
+  const details = sceneTtsCacheDetails(job, scene, env)
   if (!details) return false
   return Boolean(
     scene?.ttsCacheKey
@@ -508,11 +525,11 @@ function hasCachedSceneSpeech(job, scene) {
 
 async function authorizeAndReserveSceneTts(payload, job, sceneIndex, user, body, env, services) {
   const scene = job?.scenes?.[sceneIndex]
-  const details = sceneTtsCacheDetails(job, scene)
+  const details = sceneTtsCacheDetails(job, scene, env)
   if (!details) {
     return { cached: false, cacheKey: '', releaseSlot: async () => {} }
   }
-  if (hasCachedSceneSpeech(job, scene)) {
+  if (hasCachedSceneSpeech(job, scene, env)) {
     return { cached: true, cacheKey: details.cacheKey, releaseSlot: async () => {} }
   }
   if (services?.synthesizeJobSceneAudio === synthesizeJobSceneAudio && !isVideoSceneTtsEnabled(env)) {
@@ -528,7 +545,7 @@ async function authorizeAndReserveSceneTts(payload, job, sceneIndex, user, body,
     accountTier: body?.accountTier || 'unknown',
   })
   assertSceneTtsWithinSpendCeiling(estimate, env)
-  const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate })
+  const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate, env })
   const slot = await reserveSceneTtsWindowSlot({
     payload,
     userId: user.id,
@@ -554,8 +571,9 @@ async function authorizeAndReserveSceneTts(payload, job, sceneIndex, user, body,
 
 async function synthesizeSceneSpeechForJob(job, narration, audioPath, services, env = process.env, scene = null, subtitlePath = '') {
   if (job?.voiceConfig?.provider) {
-    const details = sceneTtsCacheDetails(job, scene || { narration })
-    if (scene && hasCachedSceneSpeech(job, scene) && typeof services?.downloadR2Object === 'function') {
+    const voiceConfig = effectiveJobVoiceConfig(job.voiceConfig, env)
+    const details = sceneTtsCacheDetails(job, scene || { narration }, env)
+    if (scene && hasCachedSceneSpeech(job, scene, env) && typeof services?.downloadR2Object === 'function') {
       await services.downloadR2Object(scene.audioKey, audioPath, env)
       if (subtitlePath && scene.subtitleKey) {
         await services.downloadR2Object(scene.subtitleKey, subtitlePath, env)
@@ -570,7 +588,7 @@ async function synthesizeSceneSpeechForJob(job, narration, audioPath, services, 
         ttsCacheKey: details?.cacheKey || '',
       }
     }
-    const speech = await services.synthesizeJobSceneAudio(narration, audioPath, { voiceConfig: job.voiceConfig, env })
+    const speech = await services.synthesizeJobSceneAudio(narration, audioPath, { voiceConfig, env })
     return {
       ...speech,
       cached: false,
@@ -1987,18 +2005,19 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       }
       const scene = job.scenes[index]
       const accountTier = body?.accountTier || 'unknown'
+      const effectiveVoiceConfig = effectiveJobVoiceConfig(job.voiceConfig, env)
       const sceneEstimate = estimateSceneTtsCost({
-        voiceConfig: job.voiceConfig || null,
+        voiceConfig: effectiveVoiceConfig || null,
         narration: scene?.narration || '',
         estimatedDuration: scene?.estimatedDuration || 0,
         accountTier,
       })
       const jobEstimate = estimateJobTtsCost({
-        voiceConfig: job.voiceConfig || null,
+        voiceConfig: effectiveVoiceConfig || null,
         scenes: job.scenes || [],
         accountTier,
       })
-      if (!job?.voiceConfig?.provider) {
+      if (!effectiveVoiceConfig?.provider) {
         return Response.json({
           ok: true,
           cached: false,
@@ -2008,11 +2027,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         })
       }
       assertSceneTtsWithinSpendCeiling(sceneEstimate, env)
-      const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate: sceneEstimate })
+      const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate: sceneEstimate, env })
       const approval = createVoiceAuditionApproval(expected, env)
       return Response.json({
         ok: true,
-        cached: hasCachedSceneSpeech(job, scene),
+        cached: hasCachedSceneSpeech(job, scene, env),
         sceneEstimate,
         jobEstimate,
         approval: {
@@ -2430,7 +2449,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         let generatedCount = 0
         let skippedCount = 0
         let totalNeuronsEstimated = 0
-        const sourceCounts = { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0 }
+        const sourceCounts = { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0, fallback: 0 }
+        const sceneTestModeEnabled = String(env.AI_VIDEO_SCENE_TEST_MODE_ENABLED || '').trim().toLowerCase() === 'true'
+        const allowSkipCache = sceneTestModeEnabled && body?.skipCache === true
+        const allowDisableFallback = sceneTestModeEnabled && body?.disableFallback === true
         const sceneErrors = []
         const attributionLines = new Set()
 
@@ -2471,13 +2493,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           // 1. Cached PublicMedia reuse (strict relevance + orientation + duration + dedupe)
-          const cachedReuse = await findReusableCachedVisual({
-            payload,
-            query: searchQuery,
-            videoFormat: job.videoFormat,
-            minDurationSeconds: Math.min(4, Number(sc.estimatedDuration || 4)),
-            usedMediaIds,
-          })
+          const cachedReuse = allowSkipCache
+            ? null
+            : await findReusableCachedVisual({
+              payload,
+              query: searchQuery,
+              videoFormat: job.videoFormat,
+              minDurationSeconds: Math.min(4, Number(sc.estimatedDuration || 4)),
+              usedMediaIds,
+            })
           if (cachedReuse?.id || cachedReuse?._id) {
             chosenMediaId = String(cachedReuse.id || cachedReuse._id)
             sourceCounts.cache += 1
@@ -2752,7 +2776,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           // 6. Verified existing PublicMedia fallback (NEVER job.avatar)
-          if (!chosenMediaId) {
+          if (!chosenMediaId && !allowDisableFallback) {
             const fallbackReuse = await findReusableCachedVisual({
               payload,
               query: '',
@@ -2762,7 +2786,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             })
             if (fallbackReuse?.id || fallbackReuse?._id) {
               chosenMediaId = String(fallbackReuse.id || fallbackReuse._id)
-              sourceCounts.cache += 1
+              sourceCounts.fallback += 1
             }
           }
 
