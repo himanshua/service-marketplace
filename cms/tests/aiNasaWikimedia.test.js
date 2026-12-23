@@ -1350,38 +1350,15 @@ test('r2-media-diagnostic enforces admin auth, allowlist, authenticated R2 GetOb
     assert.equal(badIdRes.status, 400)
     assert.equal((await badIdRes.json()).reason, 'media_id_not_allowlisted')
 
-    // 3. Allowlisted Aries IDs succeed via authenticated R2 GetObject with valid JPEG bytes & no secrets/bytes leaked
-    const docs = new Map([
-      ['6b2c24798164e81e616e68db', {
-        id: '6b2c24798164e81e616e68db',
-        prefix: '',
-        _objectKey: '42cd30f6-93c0-4d69-b6bf-bef0440113b0',
-        filename: 'nasa-1798055030173.jpg',
-        mimeType: 'image/jpeg',
-        url: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/42cd30f6-93c0-4d69-b6bf-bef0440113b0/nasa-1798055030173.jpg',
-      }],
-      ['6b2c4d5fc8418262906b4790', {
-        id: '6b2c4d5fc8418262906b4790',
-        prefix: '',
-        _objectKey: '70c0fc0b-0ed2-4c18-9553-43f2ca0e9264',
-        filename: 'nasa-1798065497150-ebfe442e.jpg',
-        mimeType: 'image/jpeg',
-        url: 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/nasa-1798065497150-ebfe442e.jpg',
-      }],
-    ])
-    const payload = {
-      async findByID({ collection, id }) {
-        if (collection === 'public-media') return docs.get(id) || null
-        return null
-      },
-    }
+    // 3. Allowlisted Aries candidate keys run HeadObject first, then GetObject only when HeadObject succeeds
+    const headCalls = []
     const r2Keys = []
     const okRes = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
       body: JSON.stringify({ action: 'r2-media-diagnostic' }),
     }), {
-      getPayload: async () => payload,
+      getPayload: async () => ({}),
       env: {
         PAYLOAD_SECRET: 'test-secret',
         R2_BUCKET: 'aheadterra-media',
@@ -1390,14 +1367,15 @@ test('r2-media-diagnostic enforces admin auth, allowlist, authenticated R2 GetOb
         R2_SECRET_ACCESS_KEY: 'secret-access-key',
       },
       services: {
+        headR2Object: async (key) => {
+          headCalls.push(key)
+          return { key, contentType: 'image/jpeg', contentLength: 12 }
+        },
         downloadR2Object: async (key, destPath) => {
           r2Keys.push(key)
           const { writeFile } = await import('node:fs/promises')
           await writeFile(destPath, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]))
           return { key, path: destPath, bytes: 12 }
-        },
-        downloadUrl: async () => {
-          throw new Error('HTTP must not be called for private R2 assets')
         },
       },
     })
@@ -1406,14 +1384,41 @@ test('r2-media-diagnostic enforces admin auth, allowlist, authenticated R2 GetOb
     const data = await okRes.json()
     assert.equal(data.ok, true)
     assert.equal(data.results.length, 2)
-    assert.equal(data.results[0].ok, true)
+    assert.deepEqual(headCalls, [
+      'aheadterra/media/public/nasa-1798055030173.jpg',
+      'aheadterra/media/public/nasa-1798065497150-ebfe442e.jpg',
+    ])
+    assert.deepEqual(r2Keys, headCalls)
+    assert.equal(data.results[0].headOk, true)
     assert.equal(data.results[0].magicFormat, 'jpeg')
-    assert.equal(data.results[0].downloadedViaR2Key, true)
-    assert.equal(data.results[1].ok, true)
+    assert.equal(data.results[1].headOk, true)
     assert.equal(data.results[1].magicFormat, 'jpeg')
-    assert.equal(data.results[1].downloadedViaR2Key, true)
-    assert.equal(r2Keys.length, 2)
     assert.doesNotMatch(JSON.stringify(data), /secret-key-id|secret-access-key/)
+
+    // 4. When HeadObject fails, GetObject is NOT called
+    const getAfterFail = []
+    const failRes = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'r2-media-diagnostic', mediaIds: ['6b2c24798164e81e616e68db'] }),
+    }), {
+      getPayload: async () => ({}),
+      env: { PAYLOAD_SECRET: 'test-secret' },
+      services: {
+        headR2Object: async () => {
+          throw Object.assign(new Error('Not found'), { code: 'media_head_failed', cause: { name: 'NotFound' } })
+        },
+        downloadR2Object: async (key) => {
+          getAfterFail.push(key)
+        },
+      },
+    })
+    assert.equal(failRes.status, 200)
+    const failData = await failRes.json()
+    assert.equal(failData.ok, false)
+    assert.equal(failData.results[0].headOk, false)
+    assert.equal(failData.results[0].stage, 'head')
+    assert.equal(getAfterFail.length, 0)
   } finally {
     global.fetch = originalFetch
   }

@@ -1836,7 +1836,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
   const payload = await getPayload()
   try {
     if (body?.action === 'r2-media-diagnostic') {
-      const allowlisted = ['6b2c24798164e81e616e68db', '6b2c4d5fc8418262906b4790']
+      const candidateKeyById = {
+        '6b2c24798164e81e616e68db': 'aheadterra/media/public/nasa-1798055030173.jpg',
+        '6b2c4d5fc8418262906b4790': 'aheadterra/media/public/nasa-1798065497150-ebfe442e.jpg',
+      }
+      const allowlisted = Object.keys(candidateKeyById)
       const allowSet = new Set(allowlisted)
       const requestedIds = body?.mediaIds === undefined
         ? allowlisted
@@ -1855,20 +1859,39 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const results = await withVideoWorkspace(async (dir) => {
         const out = []
         for (const id of requestedIds) {
-          const media = await payload.findByID({ collection: 'public-media', id, depth: 0, overrideAccess: true }).catch(() => null)
-          if (!media) {
-            out.push({ id, ok: false, reason: 'media_not_found' })
+          const objectKey = candidateKeyById[id]
+          let head
+          try {
+            head = await (syncServices.headR2Object || headR2Object)(objectKey, env)
+          } catch (err) {
+            out.push({
+              id,
+              ok: false,
+              objectKey,
+              headOk: false,
+              stage: 'head',
+              reason: err?.code || 'media_head_failed',
+              error: String(err?.cause?.Code || err?.cause?.name || err?.message || 'HeadObject failed.').slice(0, 200),
+            })
             continue
           }
-          const mimeType = String(media.mimeType || '').toLowerCase()
-          const objectKey = resolvePublicMediaR2Key(media, env.R2_BUCKET || 'aheadterra-media')
+          const mimeType = String(head?.contentType || '').toLowerCase()
           if (!allowedImageMimes.has(mimeType)) {
-            out.push({ id, ok: false, objectKey, mimeType, reason: 'invalid_image_content_type' })
+            out.push({
+              id,
+              ok: false,
+              objectKey,
+              headOk: true,
+              headContentType: mimeType,
+              headContentLength: Number(head?.contentLength || 0),
+              stage: 'head',
+              reason: 'invalid_image_content_type',
+            })
             continue
           }
           const destPath = path.join(dir, `${id}.img`)
           try {
-            const downloadedSource = await (syncServices.downloadAvatarMedia || downloadAvatarMedia)(media, destPath, env, syncServices)
+            await (syncServices.downloadR2Object || downloadR2Object)(objectKey, destPath, env)
             const buf = await readFile(destPath)
             const magicFormat = detectMagic(buf)
             const valid = buf.length > 0 && Boolean(magicFormat)
@@ -1876,7 +1899,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               id,
               ok: valid,
               objectKey,
-              downloadedViaR2Key: downloadedSource === objectKey,
+              headOk: true,
+              headContentType: mimeType,
+              headContentLength: Number(head?.contentLength || 0),
               bytes: buf.length,
               mimeType,
               magicFormat: magicFormat || 'unknown',
@@ -1887,9 +1912,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               id,
               ok: false,
               objectKey,
-              mimeType,
+              headOk: true,
+              headContentType: mimeType,
+              headContentLength: Number(head?.contentLength || 0),
+              stage: 'get',
               reason: err?.code || 'media_download_failed',
-              error: String(err?.message || 'R2 download failed.').slice(0, 200),
+              error: String(err?.message || 'R2 GetObject failed.').slice(0, 200),
             })
           }
         }
