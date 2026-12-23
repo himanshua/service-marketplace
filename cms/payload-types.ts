@@ -1078,6 +1078,8 @@ export interface AiVideoJob {
         providerLastAttemptId?: string | null;
         audioKey?: string | null;
         subtitleKey?: string | null;
+        ttsCacheKey?: string | null;
+        ttsTimingMode?: string | null;
         videoKey?: string | null;
         error?: string | null;
         renderedAt?: string | null;
@@ -2015,6 +2017,8 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
         providerLastAttemptId?: T;
         audioKey?: T;
         subtitleKey?: T;
+        ttsCacheKey?: T;
+        ttsTimingMode?: T;
         videoKey?: T;
         error?: T;
         renderedAt?: T;

@@ -78,3 +78,70 @@ export function estimateVoiceAuditionCost({
   if (provider === 'sarvam') return estimateSarvamTtsCost({ characterCount })
   throw Object.assign(new Error('Unsupported TTS provider.'), { code: 'invalid_tts_provider' })
 }
+
+export function estimateSceneTtsCost({
+  voiceConfig = null,
+  narration = '',
+  estimatedDuration = 0,
+  accountTier = 'unknown',
+}) {
+  const text = String(narration || '').trim()
+  const characterCount = Math.max(1, text.length)
+  const audioSeconds = Number(estimatedDuration) > 0
+    ? Number(estimatedDuration)
+    : Math.max(1, Math.ceil(characterCount / 15))
+  if (!voiceConfig?.provider) {
+    return {
+      provider: 'edge',
+      model: 'edge-tts',
+      currency: 'USD',
+      characterCount: text.length,
+      audioSeconds,
+      freeTierState: 'legacy-edge',
+      freeTierNote: 'Legacy Edge TTS path; no Gemini or Sarvam charges.',
+      estimatedChargeUsd: 0,
+      estimatedChargeInr: 0,
+      requiresPaidApproval: false,
+      estimateStatus: 'legacy-edge',
+    }
+  }
+  return estimateVoiceAuditionCost({
+    provider: voiceConfig.provider,
+    model: voiceConfig.model,
+    characterCount,
+    audioSeconds,
+    accountTier,
+  })
+}
+
+export function estimateJobTtsCost({
+  voiceConfig = null,
+  scenes = [],
+  accountTier = 'unknown',
+}) {
+  const list = Array.isArray(scenes) ? scenes : []
+  const sceneEstimates = list.map((scene, index) => ({
+    sceneIndex: index,
+    ...estimateSceneTtsCost({
+      voiceConfig,
+      narration: scene?.narration || '',
+      estimatedDuration: scene?.estimatedDuration || 0,
+      accountTier,
+    }),
+  }))
+  const totalCharacters = sceneEstimates.reduce((sum, item) => sum + Number(item.characterCount || 0), 0)
+  const totalAudioSeconds = sceneEstimates.reduce((sum, item) => sum + Number(item.audioSeconds || 0), 0)
+  const totalEstimatedUsd = roundedCurrency(sceneEstimates.reduce((sum, item) => sum + Number(item.estimatedChargeUsd || 0), 0))
+  const totalEstimatedInr = roundedCurrency(sceneEstimates.reduce((sum, item) => sum + Number(item.estimatedChargeInr || 0), 0))
+  return {
+    provider: voiceConfig?.provider || 'edge',
+    model: voiceConfig?.model || 'edge-tts',
+    sceneCount: sceneEstimates.length,
+    totalCharacters,
+    totalAudioSeconds,
+    totalEstimatedUsd,
+    totalEstimatedInr,
+    requiresPaidApproval: sceneEstimates.some((item) => item.requiresPaidApproval),
+    sceneEstimates,
+  }
+}

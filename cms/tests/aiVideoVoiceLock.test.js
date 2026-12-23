@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { tmpdir } from 'node:os'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
@@ -12,6 +12,7 @@ import { VideoAssets } from '../collections/VideoAssets.ts'
 import { Posts } from '../collections/Posts.ts'
 import { AiVlogSettings } from '../collections/AiVlogSettings.ts'
 import { AiVideoJobs } from '../collections/AiVideoJobs.ts'
+import { AiVoiceAuditionReceipts } from '../collections/AiVoiceAuditionReceipts.ts'
 import { MediaReconciliationLocks } from '../collections/MediaReconciliationLocks.ts'
 import {
   buildApproximateSubtitleCues,
@@ -266,10 +267,16 @@ test('sync-labs-submit applies identical locked voiceConfig across all scenes an
         status: 'script-ready',
       }],
     ])
+    const receipts = new Map()
+    const locks = new Map()
+    let seq = 1
     const payload = {
+      receipts,
+      locks,
       db: {
         collections: {
           'media-reconciliation-locks': {
+            createIndexes: async () => {},
             findOneAndUpdate: async () => ({ acknowledged: true }),
             findOne: () => ({
               lean: async () => ({
@@ -279,6 +286,7 @@ test('sync-labs-submit applies identical locked voiceConfig across all scenes an
               }),
             }),
           },
+          'ai-voice-audition-receipts': { createIndexes: async () => {} },
         },
       },
       async findByID({ collection, id }) {
@@ -289,6 +297,33 @@ test('sync-labs-submit applies identical locked voiceConfig across all scenes an
         return null
       },
       async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        if (collection === 'ai-voice-audition-receipts') {
+          if (receipts.has(data.approvalId)) {
+            throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 })
+          }
+          const doc = { id: `rcpt-${seq++}`, ...data }
+          receipts.set(data.approvalId, doc)
+          return doc
+        }
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) {
+            throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 })
+          }
+          const doc = { id: `lock-${seq++}`, ...data }
+          locks.set(data.lockKey, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+      async delete({ collection, id }) {
+        if (collection === 'media-reconciliation-locks') {
+          for (const [k, v] of locks.entries()) {
+            if (v.id === id) return locks.delete(k)
+          }
+        }
+        return false
+      },
       async update({ collection, id, data }) {
         if (collection === 'ai-video-jobs') {
           const updated = { ...jobs.get(id), ...data }
@@ -320,6 +355,14 @@ test('sync-labs-submit applies identical locked voiceConfig across all scenes an
     }
 
     for (const sceneIndex of [0, 1]) {
+      const approvalRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+        body: JSON.stringify({ action: 'request-scene-tts-approval', jobId, sceneIndex }),
+      }), { getPayload: async () => payload, env: { PAYLOAD_SECRET: 'test-secret' } })
+      assert.equal(approvalRes.status, 200)
+      const sceneTtsApprovalToken = (await approvalRes.json()).approval.token
+
       const token = `quota-tok-${sceneIndex}`
       jobs.get(jobId).syncLabsQuotaConfirmedAt = new Date().toISOString()
       jobs.get(jobId).syncLabsQuotaConfirmedById = 'admin-1'
@@ -332,8 +375,9 @@ test('sync-labs-submit applies identical locked voiceConfig across all scenes an
           jobId,
           sceneIndex,
           quotaConfirmationToken: token,
+          sceneTtsApprovalToken,
         }),
-      }), { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key' }, services })
+      }), { getPayload: async () => payload, env: { SYNC_API_KEY: 'test-key', PAYLOAD_SECRET: 'test-secret' }, services })
       assert.equal(res.status, 202, JSON.stringify(await res.clone().json()))
     }
     assert.deepEqual(seenVoices, ['Charon', 'Charon'])
@@ -385,6 +429,7 @@ test('real Payload + MongoMemoryServer locks Hinglish Simran voice on job across
         Posts,
         AiVlogSettings,
         AiVideoJobs,
+        AiVoiceAuditionReceipts,
         MediaReconciliationLocks,
       ],
       db: mongooseAdapter({ url: mongod.getUri() }),
@@ -508,6 +553,14 @@ test('real Payload + MongoMemoryServer locks Hinglish Simran voice on job across
     assert.equal(updatedDoc.voiceConfig.displayName, 'Simran')
 
     // 4. Verify scene rendering reads locked job.voiceConfig (Simran), not the latest user preference (Shubh)
+    const approvalRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-scene-tts-approval', jobId: String(createdJob.id), sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: { PAYLOAD_SECRET: 'test-secret' } })
+    assert.equal(approvalRes.status, 200)
+    const sceneTtsApprovalToken = (await approvalRes.json()).approval.token
+
     const renderedVoices = []
     const renderRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
       method: 'POST',
@@ -517,10 +570,11 @@ test('real Payload + MongoMemoryServer locks Hinglish Simran voice on job across
         jobId: String(createdJob.id),
         sceneIndex: 0,
         quotaConfirmationToken: 'real-quota-tok',
+        sceneTtsApprovalToken,
       }),
     }), {
       getPayload: async () => payload,
-      env: { SYNC_API_KEY: 'test-key' },
+      env: { SYNC_API_KEY: 'test-key', PAYLOAD_SECRET: 'test-secret' },
       services: {
         synthesizeJobSceneAudio: async (_text, outputPath, opts) => {
           renderedVoices.push(opts.voiceConfig.voiceId)
@@ -541,5 +595,309 @@ test('real Payload + MongoMemoryServer locks Hinglish Simran voice on job across
     global.fetch = originalFetch
     await payload?.db?.destroy?.()
     await mongod?.stop?.()
+  }
+})
+
+test('Phase 3 scene TTS safeguards: cost estimation, spend ceiling, call limit, approval replay, retry audio caching, MuseTalk/Anime render-scene, and sync-labs-test', async () => {
+  const originalFetch = global.fetch
+  const dir = await mkdtemp(path.join(tmpdir(), 'aheadterra-p3-'))
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-p3', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const avatarId = '507f1f77bcf86cd799439081'
+    const sarvamJobId = '507f1f77bcf86cd799439082'
+    const geminiJobId = '507f1f77bcf86cd799439083'
+    const legacyJobId = '507f1f77bcf86cd799439084'
+
+    const jobs = new Map([
+      [sarvamJobId, {
+        id: sarvamJobId,
+        post: TEST_POST_ID,
+        title: 'Sarvam Anime Job',
+        videoFormat: 'short',
+        videoMode: 'intro-outro-anime',
+        durationSeconds: 60,
+        languageKind: 'hinglish',
+        voiceConfig: {
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId: 'simran_enhi_customer',
+          displayName: 'Simran',
+          languageCode: 'hi-IN',
+          languageKind: 'hinglish',
+          gender: 'female',
+          timingMode: 'approximate',
+          lockedAt: '2026-12-23T00:00:00.000Z',
+        },
+        avatar: avatarId,
+        avatarKind: 'personal-avatar',
+        avatarLabel: 'My Personal Avatar',
+        scenes: [
+          { order: 0, heading: 'Scene 1', narration: 'Namaste dosto, yeh pehla scene hai.', estimatedDuration: 15, status: 'pending' },
+          { order: 1, heading: 'Scene 2', narration: 'Yeh doosra scene hai.', estimatedDuration: 15, status: 'pending' },
+        ],
+        status: 'script-ready',
+      }],
+      [geminiJobId, {
+        id: geminiJobId,
+        post: TEST_POST_ID,
+        title: 'Gemini Sync Test Job',
+        videoFormat: 'short',
+        videoMode: 'full-face-lipsync',
+        durationSeconds: 60,
+        languageKind: 'english',
+        voiceConfig: {
+          provider: 'gemini',
+          model: 'gemini-2.5-flash-tts',
+          voiceId: 'Charon',
+          displayName: 'Charon',
+          languageCode: 'en-US',
+          languageKind: 'english',
+          gender: 'male',
+          timingMode: 'approximate',
+          lockedAt: '2026-12-23T00:00:00.000Z',
+        },
+        avatar: avatarId,
+        avatarKind: 'personal-avatar',
+        avatarLabel: 'My Personal Avatar',
+        scenes: [
+          { order: 0, heading: 'English Scene', narration: 'Hello world, welcome to AheadTerra AI Video Studio.', estimatedDuration: 45, status: 'pending' },
+        ],
+        status: 'script-ready',
+      }],
+      [legacyJobId, {
+        id: legacyJobId,
+        post: TEST_POST_ID,
+        title: 'Legacy Edge Anime Job',
+        videoFormat: 'short',
+        videoMode: 'intro-outro-anime',
+        durationSeconds: 60,
+        languageKind: '',
+        voiceConfig: null,
+        avatar: avatarId,
+        avatarKind: 'personal-avatar',
+        avatarLabel: 'My Personal Avatar',
+        scenes: [
+          { order: 0, heading: 'Legacy', narration: 'यह पुराना हिंदी दृश्य है।', estimatedDuration: 15, status: 'pending' },
+        ],
+        status: 'script-ready',
+      }],
+    ])
+
+    const receipts = new Map()
+    const locks = new Map()
+    let seq = 1
+    const payload = {
+      receipts,
+      locks,
+      db: {
+        collections: {
+          'ai-voice-audition-receipts': { createIndexes: async () => {} },
+          'media-reconciliation-locks': {
+            createIndexes: async () => {},
+            findOneAndUpdate: async () => ({ acknowledged: true }),
+            findOne: () => ({
+              lean: async () => ({
+                lockKey: 'ai-video-sync-labs-submission',
+                ownerId: 'mock-owner',
+                expiresAt: new Date(Date.now() + 60000),
+              }),
+            }),
+          },
+        },
+      },
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobs.get(id) || null
+        if (collection === 'public-media' && id === avatarId) {
+          return { id: avatarId, url: 'https://media.aheadterra.com/avatar.jpg', mimeType: 'image/jpeg' }
+        }
+        return null
+      },
+      async find() { return { docs: [...jobs.values()] } },
+      async create({ collection, data }) {
+        if (collection === 'ai-voice-audition-receipts') {
+          if (receipts.has(data.approvalId)) throw Object.assign(new Error('E11000'), { code: 11000 })
+          const doc = { id: `rcpt-${seq++}`, ...data }
+          receipts.set(data.approvalId, doc)
+          return doc
+        }
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+          const doc = { id: `lock-${seq++}`, ...data }
+          locks.set(data.lockKey, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+      async delete({ collection, id }) {
+        if (collection === 'media-reconciliation-locks') {
+          for (const [k, v] of locks.entries()) {
+            if (v.id === id) return locks.delete(k)
+          }
+        }
+        return false
+      },
+      async update({ collection, id, data }) {
+        if (collection === 'ai-video-jobs') {
+          const updated = { ...jobs.get(id), ...data }
+          jobs.set(id, updated)
+          return updated
+        }
+        return data
+      },
+    }
+
+    const r2Objects = new Map()
+    let ttsSynthCalls = 0
+    let legacyEdgeCalls = 0
+    let animeFailOnce = true
+    const baseEnv = {
+      PAYLOAD_SECRET: 'test-secret',
+      SYNC_API_KEY: 'test-key',
+      AI_VIDEO_SCENE_TTS_MAX_CALLS: '2',
+      AI_VIDEO_SCENE_TTS_MAX_COST_INR: '50',
+      AI_VIDEO_SCENE_TTS_MAX_COST_USD: '0.25',
+    }
+    const baseServices = {
+      downloadAvatarMedia: async (_avatar, outPath) => { await writeFile(outPath, Buffer.from('jpg')) },
+      uploadVideoArtifact: async (filePath, contentType) => {
+        const key = `aheadterra/video/public/p3/${seq++}-${path.basename(filePath)}`
+        r2Objects.set(key, Buffer.from('artifact'))
+        return { key, url: `https://media.aheadterra.com/${key}`, contentType }
+      },
+      downloadR2Object: async (key, outPath) => {
+        await writeFile(outPath, r2Objects.get(key) || Buffer.from('cached'))
+        return { key, path: outPath }
+      },
+      synthesizeJobSceneAudio: async (_text, outputPath, opts) => {
+        ttsSynthCalls += 1
+        await writeFile(outputPath, Buffer.from(`audio-${opts.voiceConfig.provider}`))
+        return { audioPath: outputPath, cues: [{ part: 'Hello', start: 0, end: 1000 }], timingMode: 'approximate' }
+      },
+      synthesizeHindiAudio: async (_text, outputPath) => {
+        legacyEdgeCalls += 1
+        await writeFile(outputPath, Buffer.from('edge-audio'))
+        return { audioPath: outputPath, cues: [{ part: 'नमस्ते', start: 0, end: 1000 }] }
+      },
+      renderAnimeScene: async ({ outputPath }) => {
+        if (animeFailOnce) {
+          animeFailOnce = false
+          throw Object.assign(new Error('Simulated anime render failure'), { code: 'render_failed' })
+        }
+        await writeFile(outputPath, Buffer.from('mp4'))
+        return { path: outputPath, bytes: 3 }
+      },
+      probeMediaDuration: async (p) => (p.includes('sync-test-14.5s') ? 14.5 : 45),
+      trimAudio: async (_in, outPath) => {
+        await writeFile(outPath, Buffer.from('trimmed'))
+        return { path: outPath, duration: 14.5 }
+      },
+      submitSyncLabsGeneration: async () => ({ id: 'gen-p3-trim', status: 'PENDING', outputUrl: '' }),
+    }
+
+    // 1. Per-scene & per-job cost estimation + approval issuance
+    const estRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-scene-tts-approval', jobId: sarvamJobId, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: baseEnv })
+    assert.equal(estRes.status, 200)
+    const estBody = await estRes.json()
+    assert.equal(estBody.sceneEstimate.estimatedChargeInr, 2)
+    assert.equal(estBody.jobEstimate.sceneCount, 2)
+    assert.equal(estBody.jobEstimate.totalEstimatedInr, 4)
+    const sarvamToken = estBody.approval.token
+
+    // 2. Spend ceiling rejects before consuming approval token or calling provider
+    const ceilingRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'render-scene', jobId: sarvamJobId, sceneIndex: 0, sceneTtsApprovalToken: sarvamToken }),
+    }), { getPayload: async () => payload, env: { ...baseEnv, AI_VIDEO_SCENE_TTS_MAX_COST_INR: '1' }, services: baseServices })
+    assert.equal(ceilingRes.status, 400)
+    assert.equal((await ceilingRes.json()).reason, 'scene_tts_spend_ceiling_exceeded')
+    assert.equal(ttsSynthCalls, 0)
+
+    // 3. First render-scene consumes token, synthesizes Sarvam audio, caches keys, then fails at Anime render
+    const failRenderRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'render-scene', jobId: sarvamJobId, sceneIndex: 0, sceneTtsApprovalToken: sarvamToken }),
+    }), { getPayload: async () => payload, env: baseEnv, services: baseServices })
+    assert.equal(failRenderRes.status, 502)
+    assert.equal(ttsSynthCalls, 1)
+
+    // 4. Retry render-scene WITHOUT a new token reuses cached R2 audio (zero duplicate TTS calls!)
+    const retryRenderRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'render-scene', jobId: sarvamJobId, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: baseEnv, services: baseServices })
+    assert.equal(retryRenderRes.status, 200)
+    assert.equal(ttsSynthCalls, 1)
+
+    // 5. Approval-token replay on Scene 2 fails with 403/409 (sarvamToken already consumed)
+    const replayRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'render-scene', jobId: sarvamJobId, sceneIndex: 1, sceneTtsApprovalToken: sarvamToken }),
+    }), { getPayload: async () => payload, env: baseEnv, services: baseServices })
+    assert.ok([403, 409].includes(replayRes.status))
+    assert.equal(ttsSynthCalls, 1)
+
+    // 6. sync-labs-test-submit with Gemini locked voice + 14.5s trim consumes 2nd window slot
+    const gmEstRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-scene-tts-approval', jobId: geminiJobId, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: baseEnv })
+    const gmToken = (await gmEstRes.json()).approval.token
+    jobs.get(geminiJobId).syncLabsQuotaConfirmedAt = new Date().toISOString()
+    jobs.get(geminiJobId).syncLabsQuotaConfirmedById = 'admin-p3'
+    jobs.get(geminiJobId).syncLabsQuotaConfirmationToken = 'gm-quota-tok'
+    const syncTestRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'sync-labs-test-submit',
+        jobId: geminiJobId,
+        sceneIndex: 0,
+        quotaConfirmationToken: 'gm-quota-tok',
+        sceneTtsApprovalToken: gmToken,
+      }),
+    }), { getPayload: async () => payload, env: baseEnv, services: baseServices })
+    assert.equal(syncTestRes.status, 202, JSON.stringify(await syncTestRes.clone().json()))
+    assert.equal(ttsSynthCalls, 2)
+
+    // 7. Call-limit ceiling (max 2) blocks 3rd uncached scene TTS call with 429
+    const s2EstRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-scene-tts-approval', jobId: sarvamJobId, sceneIndex: 1 }),
+    }), { getPayload: async () => payload, env: baseEnv })
+    const s2Token = (await s2EstRes.json()).approval.token
+    const limitRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'render-scene', jobId: sarvamJobId, sceneIndex: 1, sceneTtsApprovalToken: s2Token }),
+    }), { getPayload: async () => payload, env: baseEnv, services: baseServices })
+    assert.equal(limitRes.status, 429)
+    assert.equal((await limitRes.json()).reason, 'scene_tts_rate_limit_exceeded')
+    assert.equal(ttsSynthCalls, 2)
+
+    // 8. Legacy Edge TTS job requires no sceneTtsApprovalToken and calls synthesizeHindiAudio
+    const legacyRenderRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'render-scene', jobId: legacyJobId, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: baseEnv, services: baseServices })
+    assert.equal(legacyRenderRes.status, 200)
+    assert.equal(legacyEdgeCalls, 1)
+    assert.equal(ttsSynthCalls, 2)
+  } finally {
+    global.fetch = originalFetch
+    await rm(dir, { recursive: true, force: true })
   }
 })

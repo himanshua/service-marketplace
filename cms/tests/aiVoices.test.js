@@ -1341,11 +1341,28 @@ test('cleanupExpiredVoiceAuditions deletes expired ai-voice-audition-slot locks 
         expiresAt: new Date(now - 5000).toISOString(),
       },
     })
-    // 2. Active audition slot owned by admin-1 -> must be preserved
+    // 1b. Expired scene TTS slot owned by admin-1 -> must be deleted
+    await payload.create({
+      collection: 'media-reconciliation-locks',
+      data: {
+        lockKey: 'ai-video-scene-tts-slot:100:0',
+        ownerId: 'admin-1',
+        expiresAt: new Date(now - 5000).toISOString(),
+      },
+    })
+    // 2. Active audition & scene TTS slots owned by admin-1 -> must be preserved
     await payload.create({
       collection: 'media-reconciliation-locks',
       data: {
         lockKey: 'ai-voice-audition-slot:200:0',
+        ownerId: 'admin-1',
+        expiresAt: new Date(now + 60_000).toISOString(),
+      },
+    })
+    await payload.create({
+      collection: 'media-reconciliation-locks',
+      data: {
+        lockKey: 'ai-video-scene-tts-slot:200:0',
         ownerId: 'admin-1',
         expiresAt: new Date(now + 60_000).toISOString(),
       },
@@ -1378,8 +1395,11 @@ test('cleanupExpiredVoiceAuditions deletes expired ai-voice-audition-slot locks 
     assert.equal(res.status, 200)
     const body = await res.json()
     assert.equal(body.deletedWindowSlots, 1)
+    assert.equal(body.deletedSceneTtsSlots, 1)
     assert.equal(payload.locks.has('ai-voice-audition-slot:100:0'), false)
+    assert.equal(payload.locks.has('ai-video-scene-tts-slot:100:0'), false)
     assert.equal(payload.locks.has('ai-voice-audition-slot:200:0'), true)
+    assert.equal(payload.locks.has('ai-video-scene-tts-slot:200:0'), true)
     assert.equal(payload.locks.has('ai-video-sync-labs-submission'), true)
     assert.equal(payload.locks.has('other-ai-voice-audition-slot:100:0'), true)
   } finally {

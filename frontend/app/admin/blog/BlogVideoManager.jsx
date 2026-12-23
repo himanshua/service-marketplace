@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { getBrowserAheadTerraJwt, getCmsEndpoints } from '../../../lib/cmsEndpoints'
 import { normalizeEditorError, uploadPublicMedia, validatePublicMediaImageSize } from '../../../lib/mediaUpload'
+import {
+  formatJobTtsEstimate,
+  formatSceneTtsEstimate,
+  mapSceneTtsErrorReason,
+  needsSceneTtsApproval,
+  resolveSceneTtsApprovalToken,
+} from '../../../lib/blogVideoSceneTts'
 import BlogVoiceStudio from './BlogVoiceStudio'
 
 const DURATIONS = {
@@ -21,6 +28,13 @@ const ERROR_MESSAGES = {
   youtube_not_connected: 'Connect and verify the expected YouTube channel first.',
   youtube_channel_mismatch: 'The connected Google account does not own the expected AheadTerra channel.',
   youtube_channel_unverified: 'Reconnect and verify @himanshutiwari8855 before uploading.',
+  approval_token_expired: 'Scene TTS approval token expired. Request a fresh cost estimate before continuing.',
+  approval_already_consumed: 'This single-use Scene TTS approval token was already consumed. Request a new estimate.',
+  approval_request_mismatch: 'Scene narration or voice settings changed after approval. Request a fresh cost estimate.',
+  invalid_approval_token: 'A valid single-use Scene TTS approval token is required.',
+  scene_tts_spend_ceiling_exceeded: 'Estimated scene TTS cost exceeds the configured safety spending ceiling.',
+  scene_tts_rate_limit_exceeded: 'Scene TTS call limit reached for the current safety window.',
+  provider_calls_disabled: 'Scene TTS provider calls are currently disabled by server configuration.',
 }
 
 export default function BlogVideoManager({ post, onClose }) {
@@ -40,6 +54,7 @@ export default function BlogVideoManager({ post, onClose }) {
   const [actionFeedback, setActionFeedback] = useState({})
   const [syncQuotaConfirmed, setSyncQuotaConfirmed] = useState(false)
   const [syncLabsQuota, setSyncLabsQuota] = useState(null)
+  const [sceneTtsApproval, setSceneTtsApproval] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const avatarInput = useRef(null)
@@ -87,6 +102,7 @@ export default function BlogVideoManager({ post, onClose }) {
   const updateActive = (job) => {
     setActive(job)
     setScript(job.script || '')
+    setSceneTtsApproval(null)
     setJobs((items) => [job, ...items.filter((item) => item.id !== job.id)])
   }
 
@@ -214,6 +230,73 @@ export default function BlogVideoManager({ post, onClose }) {
     }
   }
 
+  const requestSceneTtsApproval = async (sceneIndex, actionKind) => {
+    if (!active) return null
+    const result = await perform('Estimate scene TTS cost', {
+      action: 'request-scene-tts-approval',
+      postId: post.id,
+      jobId: active.id,
+      sceneIndex,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+    })
+    if (!result?.ok) return null
+    const nextApproval = {
+      sceneIndex,
+      actionKind,
+      cached: Boolean(result.cached),
+      sceneEstimate: result.sceneEstimate || null,
+      jobEstimate: result.jobEstimate || null,
+      approval: result.approval || null,
+      confirmed: false,
+    }
+    setSceneTtsApproval(nextApproval)
+    setStatus(result.cached
+      ? `Cached TTS audio found for Scene ${sceneIndex + 1} — no new provider charge.`
+      : `Scene ${sceneIndex + 1} TTS estimate ready. Confirm cost before generating.`)
+    return nextApproval
+  }
+
+  const ensureSceneTtsReady = async (sceneIndex, actionKind) => {
+    if (!active || !needsSceneTtsApproval(active, sceneIndex)) return { ready: true, token: '' }
+    const resolved = resolveSceneTtsApprovalToken({
+      job: active,
+      sceneIndex,
+      actionKind,
+      pendingApproval: sceneTtsApproval,
+    })
+    if (resolved.ready) return resolved
+    if (resolved.reason === 'approval_token_expired') {
+      setSceneTtsApproval(null)
+      setError(mapSceneTtsErrorReason('approval_token_expired'))
+      return { ready: false, token: '' }
+    }
+    if (resolved.reason === 'confirmation_required') {
+      setError('Check the Scene TTS cost confirmation box before continuing.')
+      return { ready: false, token: '' }
+    }
+    await requestSceneTtsApproval(sceneIndex, actionKind)
+    return { ready: false, token: '' }
+  }
+
+  const renderSingleScene = async (sceneIndex) => {
+    if (!active) return
+    const auth = await ensureSceneTtsReady(sceneIndex, 'render-scene')
+    if (!auth.ready) return
+    setSceneTtsApproval(null)
+    await perform(`Regenerate scene ${sceneIndex + 1}`, {
+      action: 'render-scene',
+      postId: post.id,
+      jobId: active.id,
+      sceneIndex,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+      ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
+    })
+  }
+
   const saveAndRender = async () => {
     if (!active) return
     const saved = await perform('Save script', {
@@ -228,6 +311,10 @@ export default function BlogVideoManager({ post, onClose }) {
     })
     if (!saved?.job) return
     let current = saved.job
+    if (current.voiceConfig?.provider && current.scenes?.some((_s, idx) => needsSceneTtsApproval(current, idx))) {
+      await requestSceneTtsApproval(0, 'render-scene')
+      return
+    }
     for (let index = 0; index < current.scenes.length; index += 1) {
       const rendered = await perform(`Render scene ${index + 1} of ${current.scenes.length}`, {
         action: 'render-scene',
@@ -260,7 +347,12 @@ export default function BlogVideoManager({ post, onClose }) {
       && selectedScene?.providerIdempotencyKey
       && !selectedScene?.providerGenerationId,
     ) || ['FAILED', 'REJECTED'].includes(String(selectedScene?.providerStatus || ''))
+    let sceneTtsToken = ''
     if (!isRetry) {
+      const auth = await ensureSceneTtsReady(sceneIndex, 'sync-labs-submit')
+      if (!auth.ready) return
+      sceneTtsToken = auth.token
+      setSceneTtsApproval(null)
       const saved = await perform('Save script for Sync Labs Test', {
         action: 'save-script',
         postId: post.id,
@@ -288,6 +380,7 @@ export default function BlogVideoManager({ post, onClose }) {
       jobId: active.id,
       sceneIndex,
       quotaConfirmationToken: confirmation.quotaConfirmationToken,
+      ...(sceneTtsToken ? { sceneTtsApprovalToken: sceneTtsToken } : {}),
       videoFormat: active.videoFormat,
       videoMode: active.videoMode,
       durationSeconds: active.durationSeconds,
@@ -299,6 +392,9 @@ export default function BlogVideoManager({ post, onClose }) {
 
   const runIsolatedSyncLabsTest = async (sceneIndex) => {
     if (!active) return
+    const auth = await ensureSceneTtsReady(sceneIndex, 'sync-labs-test-submit')
+    if (!auth.ready) return
+    setSceneTtsApproval(null)
     const confirmation = await perform('Confirm Sync Labs free quota', {
       action: 'sync-labs-confirm-quota',
       postId: post.id,
@@ -314,6 +410,7 @@ export default function BlogVideoManager({ post, onClose }) {
       jobId: active.id,
       sceneIndex,
       quotaConfirmationToken: confirmation.quotaConfirmationToken,
+      ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
       videoFormat: active.videoFormat,
       videoMode: active.videoMode,
       durationSeconds: active.durationSeconds,
@@ -457,6 +554,35 @@ export default function BlogVideoManager({ post, onClose }) {
                     Locked Voice: <strong>{active.voiceConfig.displayName || active.voiceConfig.voiceId}</strong> ({active.voiceConfig.gender}) · {active.voiceConfig.provider} · {active.voiceConfig.model} · {active.voiceConfig.languageKind} · subtitles: {active.voiceConfig.timingMode || 'approximate'}
                   </p>
                 ) : null}
+                {sceneTtsApproval ? (
+                  <section className="blog-video-sync-test" role="region" aria-label="Scene TTS cost approval">
+                    <strong>Scene {sceneTtsApproval.sceneIndex + 1} TTS Cost Approval ({sceneTtsApproval.actionKind})</strong>
+                    <span>Per-scene estimate: {formatSceneTtsEstimate(sceneTtsApproval.sceneEstimate)}</span>
+                    <span>Per-job estimate: {formatJobTtsEstimate(sceneTtsApproval.jobEstimate)}</span>
+                    <label className="blog-video-sync-confirm">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(sceneTtsApproval.confirmed)}
+                        onChange={(event) => setSceneTtsApproval((prev) => (prev ? { ...prev, confirmed: event.target.checked } : prev))}
+                      />
+                      I approve this estimated Scene TTS cost and single-use approval token.
+                    </label>
+                    <div className="blog-video-scene-actions">
+                      <button
+                        type="button"
+                        disabled={Boolean(working) || !sceneTtsApproval.confirmed}
+                        onClick={() => {
+                          if (sceneTtsApproval.actionKind === 'sync-labs-test-submit') return runIsolatedSyncLabsTest(sceneTtsApproval.sceneIndex)
+                          if (sceneTtsApproval.actionKind === 'sync-labs-submit') return runSyncLabsTest(sceneTtsApproval.sceneIndex)
+                          return renderSingleScene(sceneTtsApproval.sceneIndex)
+                        }}
+                      >
+                        Confirm &amp; Run Scene {sceneTtsApproval.sceneIndex + 1}
+                      </button>
+                      <button type="button" disabled={Boolean(working)} onClick={() => setSceneTtsApproval(null)}>Cancel</button>
+                    </div>
+                  </section>
+                ) : null}
                 <BlogVoiceStudio />
                 <section className="blog-video-youtube">
                   <strong>YouTube connection</strong>
@@ -512,7 +638,7 @@ export default function BlogVideoManager({ post, onClose }) {
                     {scene.providerGenerationId ? <span>Provider task: {scene.providerGenerationId}</span> : null}
                     <p>{scene.narration}</p>
                     <div className="blog-video-scene-actions">
-                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene'))} title={disabledReason('regenerate-scene') || undefined} onClick={() => perform(`Regenerate scene ${index + 1}`, { action: 'render-scene', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Regenerate</button>
+                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene'))} title={disabledReason('regenerate-scene') || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
                       {disabledReason('regenerate-scene') ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene')}</small> : null}
                       <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Boolean(active.syncLabsTest) || scene.provider === 'sync-labs'} onClick={() => runIsolatedSyncLabsTest(index)}>15-second Sync Labs Test</button>
                       {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}

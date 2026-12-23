@@ -8,6 +8,10 @@ const DEFAULT_AUDITION_WINDOW_MS = 24 * 60 * 60 * 1000
 const DEFAULT_AUDITION_MAX_CALLS = 2
 const DEFAULT_MAX_AUDITION_COST_USD = 0.05
 const DEFAULT_MAX_AUDITION_COST_INR = 10
+const DEFAULT_SCENE_TTS_WINDOW_MS = 24 * 60 * 60 * 1000
+const DEFAULT_SCENE_TTS_MAX_CALLS = 10
+const DEFAULT_MAX_SCENE_TTS_COST_USD = 0.25
+const DEFAULT_MAX_SCENE_TTS_COST_INR = 50
 
 function normalizedJson(value) {
   return JSON.stringify(value, Object.keys(value).sort())
@@ -208,49 +212,67 @@ export async function consumeVoiceAuditionApproval({
   }
 }
 
-export function assertAuditionWithinSpendCeiling(estimate, env = process.env) {
-  const maxUsdRaw = env.AI_VOICE_AUDITION_MAX_COST_USD ?? DEFAULT_MAX_AUDITION_COST_USD
-  const maxInrRaw = env.AI_VOICE_AUDITION_MAX_COST_INR ?? DEFAULT_MAX_AUDITION_COST_INR
+function assertTtsSpendCeiling(estimate, { maxUsdRaw, maxInrRaw, invalidCode, exceededCode, label }) {
   const maxUsd = Number(maxUsdRaw)
   const maxInr = Number(maxInrRaw)
   if (!Number.isFinite(maxUsd) || maxUsd <= 0 || !Number.isFinite(maxInr) || maxInr <= 0) {
-    throw Object.assign(new Error('Audition spend ceiling configuration is invalid.'), {
-      code: 'audition_spend_ceiling_invalid',
+    throw Object.assign(new Error(`${label} spend ceiling configuration is invalid.`), {
+      code: invalidCode,
       status: 500,
     })
   }
   const chargeUsd = Number(estimate?.estimatedChargeUsd || 0)
   const chargeInr = Number(estimate?.estimatedChargeInr || 0)
   if ((chargeUsd > 0 && chargeUsd > maxUsd) || (chargeInr > 0 && chargeInr > maxInr)) {
-    throw Object.assign(new Error('Estimated audition cost exceeds the configured safety spend ceiling.'), {
-      code: 'audition_spend_ceiling_exceeded',
+    throw Object.assign(new Error(`Estimated ${label.toLowerCase()} cost exceeds the configured safety spend ceiling.`), {
+      code: exceededCode,
       status: 400,
     })
   }
 }
 
-export async function reserveVoiceAuditionWindowSlot({
+export function assertAuditionWithinSpendCeiling(estimate, env = process.env) {
+  assertTtsSpendCeiling(estimate, {
+    maxUsdRaw: env.AI_VOICE_AUDITION_MAX_COST_USD ?? DEFAULT_MAX_AUDITION_COST_USD,
+    maxInrRaw: env.AI_VOICE_AUDITION_MAX_COST_INR ?? DEFAULT_MAX_AUDITION_COST_INR,
+    invalidCode: 'audition_spend_ceiling_invalid',
+    exceededCode: 'audition_spend_ceiling_exceeded',
+    label: 'Audition',
+  })
+}
+
+export function assertSceneTtsWithinSpendCeiling(estimate, env = process.env) {
+  assertTtsSpendCeiling(estimate, {
+    maxUsdRaw: env.AI_VIDEO_SCENE_TTS_MAX_COST_USD ?? DEFAULT_MAX_SCENE_TTS_COST_USD,
+    maxInrRaw: env.AI_VIDEO_SCENE_TTS_MAX_COST_INR ?? DEFAULT_MAX_SCENE_TTS_COST_INR,
+    invalidCode: 'scene_tts_spend_ceiling_invalid',
+    exceededCode: 'scene_tts_spend_ceiling_exceeded',
+    label: 'Scene TTS',
+  })
+}
+
+async function reserveTtsWindowSlot({
   payload,
   userId,
-  provider,
-  model,
-  voiceId,
-  env = process.env,
+  prefix,
+  maxCallsRaw,
+  windowMsRaw,
+  invalidCode,
+  exceededCode,
+  label,
   now = Date.now(),
 }) {
   if (!payload || typeof payload.create !== 'function') {
-    throw Object.assign(new Error('Audition limit storage is unavailable.'), {
+    throw Object.assign(new Error(`${label} limit storage is unavailable.`), {
       code: 'audition_storage_unavailable',
       status: 503,
     })
   }
-  const maxCallsRaw = env.AI_VOICE_AUDITION_MAX_CALLS ?? DEFAULT_AUDITION_MAX_CALLS
-  const windowMsRaw = env.AI_VOICE_AUDITION_WINDOW_MS ?? DEFAULT_AUDITION_WINDOW_MS
   const maxCalls = Math.floor(Number(maxCallsRaw))
   const windowMs = Math.floor(Number(windowMsRaw))
   if (!Number.isFinite(maxCalls) || maxCalls < 1 || !Number.isFinite(windowMs) || windowMs < 1000) {
-    throw Object.assign(new Error('Audition rate-limit configuration is invalid.'), {
-      code: 'audition_rate_limit_invalid',
+    throw Object.assign(new Error(`${label} rate-limit configuration is invalid.`), {
+      code: invalidCode,
       status: 500,
     })
   }
@@ -261,7 +283,7 @@ export async function reserveVoiceAuditionWindowSlot({
   const windowBucket = Math.floor(now / windowMs)
   const windowExpiresAt = new Date((windowBucket + 1) * windowMs).toISOString()
   for (let slotIndex = 0; slotIndex < maxCalls; slotIndex += 1) {
-    const slotKey = `ai-voice-audition-slot:${windowBucket}:${slotIndex}`
+    const slotKey = `${prefix}:${windowBucket}:${slotIndex}`
     try {
       const doc = await payload.create({
         collection: 'media-reconciliation-locks',
@@ -279,9 +301,47 @@ export async function reserveVoiceAuditionWindowSlot({
     }
   }
   throw Object.assign(
-    new Error(`Controlled audition limit reached (${maxCalls} successful calls per test window).`),
-    { code: 'audition_rate_limit_exceeded', status: 429 },
+    new Error(`Controlled ${label.toLowerCase()} limit reached (${maxCalls} successful calls per test window).`),
+    { code: exceededCode, status: 429 },
   )
+}
+
+export async function reserveVoiceAuditionWindowSlot({
+  payload,
+  userId,
+  env = process.env,
+  now = Date.now(),
+}) {
+  return reserveTtsWindowSlot({
+    payload,
+    userId,
+    prefix: 'ai-voice-audition-slot',
+    maxCallsRaw: env.AI_VOICE_AUDITION_MAX_CALLS ?? DEFAULT_AUDITION_MAX_CALLS,
+    windowMsRaw: env.AI_VOICE_AUDITION_WINDOW_MS ?? DEFAULT_AUDITION_WINDOW_MS,
+    invalidCode: 'audition_rate_limit_invalid',
+    exceededCode: 'audition_rate_limit_exceeded',
+    label: 'Audition',
+    now,
+  })
+}
+
+export async function reserveSceneTtsWindowSlot({
+  payload,
+  userId,
+  env = process.env,
+  now = Date.now(),
+}) {
+  return reserveTtsWindowSlot({
+    payload,
+    userId,
+    prefix: 'ai-video-scene-tts-slot',
+    maxCallsRaw: env.AI_VIDEO_SCENE_TTS_MAX_CALLS ?? DEFAULT_SCENE_TTS_MAX_CALLS,
+    windowMsRaw: env.AI_VIDEO_SCENE_TTS_WINDOW_MS ?? DEFAULT_SCENE_TTS_WINDOW_MS,
+    invalidCode: 'scene_tts_rate_limit_invalid',
+    exceededCode: 'scene_tts_rate_limit_exceeded',
+    label: 'Scene TTS',
+    now,
+  })
 }
 
 export async function releaseVoiceAuditionWindowSlot({ payload, slot }) {
@@ -297,6 +357,8 @@ export async function releaseVoiceAuditionWindowSlot({ payload, slot }) {
     return false
   }
 }
+
+export const releaseSceneTtsWindowSlot = releaseVoiceAuditionWindowSlot
 
 export function privateAuditionR2(env = process.env) {
   const bucket = String(env.R2_PRIVATE_BUCKET || '').trim()
@@ -523,7 +585,33 @@ export async function cleanupExpiredVoiceAuditions({
     deletedWindowSlots += 1
   }
 
-  return { deletedAuditions, deletedReceipts, deletedWindowSlots }
+  const expiredSceneTtsSlots = await payload.find({
+    collection: 'media-reconciliation-locks',
+    overrideAccess: true,
+    limit: 100,
+    where: {
+      and: [
+        { ownerId: { equals: owner } },
+        { lockKey: { like: 'ai-video-scene-tts-slot:' } },
+        { expiresAt: { less_than_equal: cutoff } },
+      ],
+    },
+  })
+  let deletedSceneTtsSlots = 0
+  for (const slotDoc of expiredSceneTtsSlots?.docs || []) {
+    if (String(slotDoc.ownerId) !== owner) continue
+    if (!String(slotDoc.lockKey || '').startsWith('ai-video-scene-tts-slot:')) continue
+    const expiresAtMs = Date.parse(slotDoc.expiresAt || '')
+    if (!Number.isFinite(expiresAtMs) || expiresAtMs > now) continue
+    await payload.delete({
+      collection: 'media-reconciliation-locks',
+      id: slotDoc.id,
+      overrideAccess: true,
+    })
+    deletedSceneTtsSlots += 1
+  }
+
+  return { deletedAuditions, deletedReceipts, deletedWindowSlots, deletedSceneTtsSlots }
 }
 
 export function voiceAuditionStorageContract() {

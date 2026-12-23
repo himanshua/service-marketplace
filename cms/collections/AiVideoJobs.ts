@@ -106,6 +106,8 @@ export const AiVideoJobs: CollectionConfig = {
         { name: 'providerLastAttemptId', type: 'text', maxLength: 200, access: { create: () => false, update: () => false }, admin: { readOnly: true } },
         { name: 'audioKey', type: 'text', maxLength: 500 },
         { name: 'subtitleKey', type: 'text', maxLength: 500 },
+        { name: 'ttsCacheKey', type: 'text', maxLength: 128, access: { create: () => false, update: () => false }, admin: { readOnly: true, hidden: true } },
+        { name: 'ttsTimingMode', type: 'text', maxLength: 40, admin: { readOnly: true } },
         { name: 'videoKey', type: 'text', maxLength: 500 },
         { name: 'error', type: 'textarea', maxLength: 2000 },
         { name: 'renderedAt', type: 'date' },

@@ -4,6 +4,13 @@ import fs from 'node:fs'
 import { authorizeBlogAdmin } from '../lib/blogAdminServer.js'
 import { handleAdminVoiceAudioGet, handleAdminVoicesPost } from '../lib/blogVoicesProxy.js'
 import { filterCatalogVoices, normalizePreferredVoices, resolveSelectedVoice } from '../lib/blogVoiceStudioState.js'
+import {
+  formatJobTtsEstimate,
+  formatSceneTtsEstimate,
+  mapSceneTtsErrorReason,
+  needsSceneTtsApproval,
+  resolveSceneTtsApprovalToken,
+} from '../lib/blogVideoSceneTts.js'
 
 test('voice capability relay is admin-only and cannot request provider actions', () => {
   const route = fs.readFileSync(new URL('../app/api/admin/blog/voices/route.js', import.meta.url), 'utf8')
@@ -249,4 +256,74 @@ test('Voice Studio handles null preferences, first-time selection across languag
   assert.equal(restored?.voiceId, 'roopa_hi_narration')
   assert.equal(restored?.provider, 'sarvam')
   assert.equal(restored?.gender, 'female')
+})
+
+test('BlogVideoManager and blogVideoSceneTts enforce explicit approval, per-scene/per-job estimates, token expiry, and retry cache bypass', () => {
+  const manager = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(manager, /request-scene-tts-approval/)
+  assert.match(manager, /sceneTtsApprovalToken/)
+  assert.match(manager, /formatSceneTtsEstimate/)
+  assert.match(manager, /formatJobTtsEstimate/)
+  assert.match(manager, /approval_already_consumed/)
+  assert.match(manager, /approval_token_expired/)
+
+  const lockedJob = {
+    voiceConfig: { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'simran_enhi_customer' },
+    scenes: [
+      { narration: 'Scene 1', audioKey: '', subtitleKey: '', ttsCacheKey: '' },
+      { narration: 'Scene 2', audioKey: 'a.mp3', subtitleKey: 's.srt', ttsCacheKey: 'hash-2' },
+    ],
+  }
+  const legacyJob = { voiceConfig: null, scenes: [{ narration: 'Legacy' }] }
+
+  assert.equal(needsSceneTtsApproval(lockedJob, 0), true)
+  assert.equal(needsSceneTtsApproval(lockedJob, 1), false)
+  assert.equal(needsSceneTtsApproval(legacyJob, 0), false)
+
+  // Unconfirmed approval blocks submission
+  const now = 1_700_000_000_000
+  const unconfirmed = resolveSceneTtsApprovalToken({
+    job: lockedJob,
+    sceneIndex: 0,
+    actionKind: 'render-scene',
+    pendingApproval: { sceneIndex: 0, actionKind: 'render-scene', confirmed: false, approval: { token: 't1', expiresAt: new Date(now + 60_000).toISOString() } },
+    now,
+  })
+  assert.deepEqual(unconfirmed, { ready: false, reason: 'confirmation_required' })
+
+  // Expired token rejected before submission
+  const expired = resolveSceneTtsApprovalToken({
+    job: lockedJob,
+    sceneIndex: 0,
+    actionKind: 'render-scene',
+    pendingApproval: { sceneIndex: 0, actionKind: 'render-scene', confirmed: true, approval: { token: 't1', expiresAt: new Date(now - 1000).toISOString() } },
+    now,
+  })
+  assert.deepEqual(expired, { ready: false, reason: 'approval_token_expired' })
+
+  // Confirmed valid token passes
+  const valid = resolveSceneTtsApprovalToken({
+    job: lockedJob,
+    sceneIndex: 0,
+    actionKind: 'render-scene',
+    pendingApproval: { sceneIndex: 0, actionKind: 'render-scene', confirmed: true, approval: { token: 't1', expiresAt: new Date(now + 60_000).toISOString() } },
+    now,
+  })
+  assert.deepEqual(valid, { ready: true, cached: false, token: 't1' })
+
+  // Cached retry skips approval token
+  const cachedRetry = resolveSceneTtsApprovalToken({
+    job: lockedJob,
+    sceneIndex: 1,
+    actionKind: 'render-scene',
+    pendingApproval: null,
+    now,
+  })
+  assert.deepEqual(cachedRetry, { ready: true, cached: true, token: '' })
+
+  assert.match(formatSceneTtsEstimate({ provider: 'sarvam', model: 'bulbul:v4-flash', characterCount: 91, currency: 'INR', estimatedChargeInr: 2 }), /INR 2\.00/)
+  assert.match(formatJobTtsEstimate({ provider: 'sarvam', sceneCount: 2, totalCharacters: 180, totalEstimatedInr: 4 }), /2 scenes.*INR 4\.00/)
+  assert.match(mapSceneTtsErrorReason('approval_already_consumed'), /already consumed/i)
+  assert.match(mapSceneTtsErrorReason('approval_token_expired'), /expired/i)
+  assert.match(mapSceneTtsErrorReason('scene_tts_spend_ceiling_exceeded'), /spending ceiling/i)
 })

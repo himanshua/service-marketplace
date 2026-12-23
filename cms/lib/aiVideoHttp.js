@@ -4,6 +4,18 @@ import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
 import { findAiVoice } from './aiVoiceCatalog.js'
+import { estimateJobTtsCost, estimateSceneTtsCost } from './aiVoiceCost.js'
+import {
+  assertSceneTtsWithinSpendCeiling,
+  consumeVoiceAuditionApproval,
+  createVoiceAuditionApproval,
+  releaseSceneTtsWindowSlot,
+  reserveSceneTtsWindowSlot,
+  voiceAuditionCacheKey,
+  voiceAuditionRequestHash,
+  voiceAuditionScriptHash,
+} from './aiVoiceAudition.js'
+import { isVideoSceneTtsEnabled } from './aiVoiceProviders.js'
 import { normalizeBlogSlug } from './blog.js'
 import {
   decryptYouTubeToken,
@@ -356,9 +368,125 @@ return Boolean(
 )
 }
 
-async function synthesizeSceneSpeechForJob(job, narration, audioPath, services, env = process.env) {
+function sceneTtsCacheDetails(job, scene) {
+  const voiceConfig = job?.voiceConfig
+  if (!voiceConfig?.provider) return null
+  const narration = String(scene?.narration || '').trim()
+  const scriptHash = voiceAuditionScriptHash(narration)
+  const cacheKey = voiceAuditionCacheKey({
+    provider: voiceConfig.provider,
+    model: voiceConfig.model,
+    voiceId: voiceConfig.voiceId,
+    languageCode: voiceConfig.languageCode,
+    languageKind: voiceConfig.languageKind,
+    gender: voiceConfig.gender,
+    scriptHash,
+    style: '',
+    pace: 1,
+    pitch: 0,
+    temperature: 1,
+  })
+  return { voiceConfig, narration, scriptHash, cacheKey }
+}
+
+function buildSceneTtsApprovalContract({ user, job, scene, estimate }) {
+  const details = sceneTtsCacheDetails(job, scene)
+  if (!details) return null
+  return {
+    userId: String(user.id),
+    provider: details.voiceConfig.provider,
+    model: details.voiceConfig.model,
+    voiceId: details.voiceConfig.voiceId,
+    languageCode: details.voiceConfig.languageCode,
+    languageKind: details.voiceConfig.languageKind,
+    gender: details.voiceConfig.gender,
+    scriptHash: details.scriptHash,
+    estimatedCostUsd: Number(estimate?.estimatedChargeUsd || 0),
+    estimatedCostInr: Number(estimate?.estimatedChargeInr || 0),
+  }
+}
+
+function hasCachedSceneSpeech(job, scene) {
+  const details = sceneTtsCacheDetails(job, scene)
+  if (!details) return false
+  return Boolean(
+    scene?.ttsCacheKey
+    && scene.ttsCacheKey === details.cacheKey
+    && scene?.audioKey
+    && scene?.subtitleKey,
+  )
+}
+
+async function authorizeAndReserveSceneTts(payload, job, sceneIndex, user, body, env, services) {
+  const scene = job?.scenes?.[sceneIndex]
+  const details = sceneTtsCacheDetails(job, scene)
+  if (!details) {
+    return { cached: false, cacheKey: '', releaseSlot: async () => {} }
+  }
+  if (hasCachedSceneSpeech(job, scene)) {
+    return { cached: true, cacheKey: details.cacheKey, releaseSlot: async () => {} }
+  }
+  if (services?.synthesizeJobSceneAudio === synthesizeJobSceneAudio && !isVideoSceneTtsEnabled(env)) {
+    throw Object.assign(new Error('AI video scene TTS is disabled by server configuration.'), {
+      code: 'provider_calls_disabled',
+      status: 503,
+    })
+  }
+  const estimate = estimateSceneTtsCost({
+    voiceConfig: details.voiceConfig,
+    narration: details.narration,
+    estimatedDuration: scene?.estimatedDuration || 0,
+    accountTier: body?.accountTier || 'unknown',
+  })
+  assertSceneTtsWithinSpendCeiling(estimate, env)
+  const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate })
+  const slot = await reserveSceneTtsWindowSlot({
+    payload,
+    userId: user.id,
+    env,
+  })
+  try {
+    await consumeVoiceAuditionApproval({
+      payload,
+      token: String(body?.sceneTtsApprovalToken || ''),
+      expected,
+      env,
+    })
+  } catch (error) {
+    await releaseSceneTtsWindowSlot({ payload, slot })
+    throw error
+  }
+  return {
+    cached: false,
+    cacheKey: details.cacheKey,
+    releaseSlot: () => releaseSceneTtsWindowSlot({ payload, slot }),
+  }
+}
+
+async function synthesizeSceneSpeechForJob(job, narration, audioPath, services, env = process.env, scene = null, subtitlePath = '') {
   if (job?.voiceConfig?.provider) {
-    return services.synthesizeJobSceneAudio(narration, audioPath, { voiceConfig: job.voiceConfig, env })
+    const details = sceneTtsCacheDetails(job, scene || { narration })
+    if (scene && hasCachedSceneSpeech(job, scene) && typeof services?.downloadR2Object === 'function') {
+      await services.downloadR2Object(scene.audioKey, audioPath, env)
+      if (subtitlePath && scene.subtitleKey) {
+        await services.downloadR2Object(scene.subtitleKey, subtitlePath, env)
+      }
+      return {
+        audioPath,
+        cues: [],
+        timingMode: scene.ttsTimingMode || 'approximate',
+        cached: true,
+        audioKey: scene.audioKey,
+        subtitleKey: scene.subtitleKey,
+        ttsCacheKey: details?.cacheKey || '',
+      }
+    }
+    const speech = await services.synthesizeJobSceneAudio(narration, audioPath, { voiceConfig: job.voiceConfig, env })
+    return {
+      ...speech,
+      cached: false,
+      ttsCacheKey: details?.cacheKey || '',
+    }
   }
   return services.synthesizeHindiAudio(narration, audioPath)
 }
@@ -373,16 +501,28 @@ if (!imageUrl) throw Object.assign(new Error('The selected avatar has no provide
 return withVideoWorkspace(async (directory) => {
   const audioPath = path.join(directory, `scene-${sceneIndex}.mp3`)
   const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
-  const speech = await synthesizeSceneSpeechForJob(job, String(scene.narration || '').trim(), audioPath, services, env)
-  await writeFile(subtitlePath, buildSrt(speech.cues))
+  const speech = await synthesizeSceneSpeechForJob(job, String(scene.narration || '').trim(), audioPath, services, env, scene, subtitlePath)
+  let audioKey = speech.audioKey || ''
+  let subtitleKey = speech.subtitleKey || ''
+  let audioUrl = ''
+  if (!speech.cached) {
+    await writeFile(subtitlePath, buildSrt(speech.cues))
+    const audioUpload = await services.uploadVideoArtifact(audioPath, 'audio/mpeg')
+    const subtitleUpload = await services.uploadVideoArtifact(subtitlePath, 'application/x-subrip')
+    audioKey = audioUpload.key
+    subtitleKey = subtitleUpload.key
+    audioUrl = audioUpload.url
+  } else {
+    audioUrl = `https://media.aheadterra.com/${String(audioKey).replace(/^\/+/, '')}`
+  }
   const duration = validateSyncLabsDuration(await services.probeMediaDuration(audioPath))
-  const audioUpload = await services.uploadVideoArtifact(audioPath, 'audio/mpeg')
-  const subtitleUpload = await services.uploadVideoArtifact(subtitlePath, 'application/x-subrip')
   return {
     imageUrl,
-    audioUrl: audioUpload.url,
-    audioKey: audioUpload.key,
-    subtitleKey: subtitleUpload.key,
+    audioUrl,
+    audioKey,
+    subtitleKey,
+    ttsCacheKey: speech.ttsCacheKey || '',
+    ttsTimingMode: speech.timingMode || '',
     inputDuration: duration,
   }
 }, `aheadterra-sync-scene-${sceneIndex}-`)
@@ -1215,7 +1355,17 @@ async function downloadAvatarMedia(avatar, outputPath) {
   throw lastError || Object.assign(new Error('Avatar media could not be downloaded.'), { code: 'media_download_failed' })
 }
 
-async function processScene(payload, job, sceneIndex, environment = process.env, services = { synthesizeHindiAudio, synthesizeJobSceneAudio }) {
+async function processScene(payload, job, sceneIndex, environment = process.env, services = {}) {
+  const runtime = {
+    synthesizeHindiAudio,
+    synthesizeJobSceneAudio,
+    downloadR2Object,
+    uploadVideoArtifact,
+    downloadAvatarMedia,
+    renderLipSyncScene,
+    renderAnimeScene,
+    ...services,
+  }
   if (!job.scenes?.[sceneIndex]) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
   const avatar = await avatarForJob(payload, job)
   if (!avatar?.url) throw Object.assign(new Error('Choose an approved PublicMedia avatar before generating a scene.'), { code: 'avatar_required' })
@@ -1230,15 +1380,29 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
     const subtitlePath = path.join(directory, `scene-${sceneIndex}.srt`)
     const rawVideoPath = path.join(directory, `scene-${sceneIndex}-raw.mp4`)
     const outputPath = path.join(directory, `scene-${sceneIndex}.mp4`)
-    await downloadAvatarMedia(avatar, avatarPath)
-    const speech = await synthesizeSceneSpeechForJob(job, narration, audioPath, services, environment)
-    await writeFile(subtitlePath, buildSrt(speech.cues))
-    const audioUpload = await uploadVideoArtifact(audioPath, 'audio/mpeg')
-    const subtitleUpload = await uploadVideoArtifact(subtitlePath, 'application/x-subrip')
+    await runtime.downloadAvatarMedia(avatar, avatarPath)
+    const speech = await synthesizeSceneSpeechForJob(job, narration, audioPath, runtime, environment, scene, subtitlePath)
+    let audioKey = speech.audioKey || ''
+    let subtitleKey = speech.subtitleKey || ''
+    if (!speech.cached) {
+      await writeFile(subtitlePath, buildSrt(speech.cues))
+      const audioUpload = await runtime.uploadVideoArtifact(audioPath, 'audio/mpeg')
+      const subtitleUpload = await runtime.uploadVideoArtifact(subtitlePath, 'application/x-subrip')
+      audioKey = audioUpload.key
+      subtitleKey = subtitleUpload.key
+      if (typeof runtime.onSceneAudioReady === 'function') {
+        await runtime.onSceneAudioReady({
+          audioKey,
+          subtitleKey,
+          ttsCacheKey: speech.ttsCacheKey || '',
+          ttsTimingMode: speech.timingMode || '',
+        })
+      }
+    }
     let render
     let provider = 'anime-renderer'
     if (job.videoMode === 'full-face-lipsync') {
-      render = await renderLipSyncScene({ avatarPath, audioPath, outputPath: rawVideoPath, env: environment })
+      render = await runtime.renderLipSyncScene({ avatarPath, audioPath, outputPath: rawVideoPath, env: environment })
       provider = 'sadtalker'
       const subtitleEscaped = subtitlePath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\\\'")
       const scale = spec.videoFormat === 'short'
@@ -1255,13 +1419,15 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
       })
       render = { path: outputPath }
     } else {
-      render = await renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
+      render = await runtime.renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
     }
-    const videoUpload = await uploadVideoArtifact(outputPath, 'video/mp4')
+    const videoUpload = await runtime.uploadVideoArtifact(outputPath, 'video/mp4')
     return {
       provider,
-      audioKey: audioUpload.key,
-      subtitleKey: subtitleUpload.key,
+      audioKey,
+      subtitleKey,
+      ttsCacheKey: speech.ttsCacheKey || scene.ttsCacheKey || '',
+      ttsTimingMode: speech.timingMode || scene.ttsTimingMode || '',
       videoKey: videoUpload.key,
       renderedAt: new Date().toISOString(),
       duration: render.bytes,
@@ -1305,6 +1471,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
   const syncServices = {
     synthesizeHindiAudio,
     synthesizeJobSceneAudio,
+    downloadR2Object,
     probeMediaDuration,
     trimAudio,
     uploadVideoArtifact,
@@ -1609,6 +1776,48 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       })
     }
 
+    if (body.action === 'request-scene-tts-approval') {
+      const index = Number(body?.sceneIndex)
+      if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
+        return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+      }
+      const scene = job.scenes[index]
+      const accountTier = body?.accountTier || 'unknown'
+      const sceneEstimate = estimateSceneTtsCost({
+        voiceConfig: job.voiceConfig || null,
+        narration: scene?.narration || '',
+        estimatedDuration: scene?.estimatedDuration || 0,
+        accountTier,
+      })
+      const jobEstimate = estimateJobTtsCost({
+        voiceConfig: job.voiceConfig || null,
+        scenes: job.scenes || [],
+        accountTier,
+      })
+      if (!job?.voiceConfig?.provider) {
+        return Response.json({
+          ok: true,
+          cached: false,
+          sceneEstimate,
+          jobEstimate,
+          approval: null,
+        })
+      }
+      assertSceneTtsWithinSpendCeiling(sceneEstimate, env)
+      const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate: sceneEstimate })
+      const approval = createVoiceAuditionApproval(expected, env)
+      return Response.json({
+        ok: true,
+        cached: hasCachedSceneSpeech(job, scene),
+        sceneEstimate,
+        jobEstimate,
+        approval: {
+          ...approval,
+          requestHash: voiceAuditionRequestHash(expected),
+        },
+      })
+    }
+
     if (body.action === 'sync-labs-test-submit') {
       const index = Number(body?.sceneIndex)
       if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
@@ -1642,6 +1851,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             syncLabsQuota: localQuota,
           }, { status: 409 })
         }
+        const sceneTtsAuth = await authorizeAndReserveSceneTts(payload, job, index, user, body, env, syncServices)
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -1652,15 +1862,23 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             syncLabsQuotaConfirmationToken: null,
           },
         })
-        job = await submitIsolatedSyncLabsTest(payload, job, index, env, syncServices, lockOwner)
+        try {
+          job = await submitIsolatedSyncLabsTest(payload, job, index, env, syncServices, lockOwner)
+        } catch (err) {
+          await sceneTtsAuth.releaseSlot()
+          throw err
+        }
         return Response.json({ ok: true, job: publicJob(job) }, { status: 202 })
       } catch (error) {
+        const status = error.code === 'sync_quota_or_payment_blocked'
+          ? 402
+          : (error.status && error.status >= 400 && error.status < 600 ? error.status : 502)
         return Response.json({
           ok: false,
           reason: error.code || 'sync_test_failed',
           message: error.message,
           job: publicJob(await payload.findByID({ collection: 'ai-video-jobs', id: job.id, depth: 1, overrideAccess: true })),
-        }, { status: error.code === 'sync_quota_or_payment_blocked' ? 402 : 502 })
+        }, { status })
       } finally {
         await releaseSyncLabsSubmissionLock(payload, lockOwner)
       }
@@ -1757,6 +1975,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             syncLabsQuota: localQuota,
           }, { status: 409 })
         }
+        const sceneTtsAuth = (!isReconciliation && !isTerminalRetry)
+          ? await authorizeAndReserveSceneTts(payload, job, index, user, body, env, syncServices)
+          : { releaseSlot: async () => {} }
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -1767,7 +1988,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             syncLabsQuotaConfirmationToken: null,
           },
         })
-        job = await submitSyncLabsTest(payload, job, index, env, syncServices, lockOwner)
+        try {
+          job = await submitSyncLabsTest(payload, job, index, env, syncServices, lockOwner)
+        } catch (err) {
+          await sceneTtsAuth.releaseSlot()
+          throw err
+        }
         return Response.json({
           ok: true,
           job: publicJob(job),
@@ -1780,12 +2006,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }, { status: 202 })
       } catch (error) {
         if (error.code === 'sync_lock_unavailable') throw error
+        const status = error.code === 'sync_quota_or_payment_blocked'
+          ? 402
+          : (error.status && error.status >= 400 && error.status < 600 ? error.status : 502)
         return Response.json({
           ok: false,
           reason: error.code || 'sync_provider_failed',
           message: error.message,
           job: publicJob(await payload.findByID({ collection: 'ai-video-jobs', id: job.id, depth: 1, overrideAccess: true })),
-        }, { status: error.code === 'sync_quota_or_payment_blocked' ? 402 : 502 })
+        }, { status })
       } finally {
         await releaseSyncLabsSubmissionLock(payload, lockOwner)
       }
@@ -1899,6 +2128,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           job: publicJob(job),
         }, { status: 409 })
       }
+      const sceneTtsAuth = await authorizeAndReserveSceneTts(payload, job, index, user, body, env, syncServices)
       const renderingScenes = (job.scenes || []).map((scene, sceneIndex) => (
         sceneIndex === index ? { ...scene, status: 'rendering', error: '' } : scene
       ))
@@ -1949,8 +2179,22 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           },
         })
       }
+      let cachedSceneSpeech = null
       try {
-        const rendered = await processScene(payload, job, index, env, syncServices)
+        const rendered = await processScene(payload, job, index, env, {
+          ...syncServices,
+          onSceneAudioReady: async (speechMeta) => {
+            cachedSceneSpeech = speechMeta
+            const nextScenes = [...job.scenes]
+            nextScenes[index] = { ...nextScenes[index], ...speechMeta }
+            job = await payload.update({
+              collection: 'ai-video-jobs',
+              id: job.id,
+              overrideAccess: true,
+              data: { scenes: nextScenes },
+            })
+          },
+        })
         const scenes = [...job.scenes]
         scenes[index] = { ...scenes[index], ...rendered, status: 'rendered', error: '' }
         job = await payload.update({
@@ -1961,9 +2205,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         })
         return Response.json({ ok: true, job: publicJob(job) })
       } catch (error) {
+        if (!cachedSceneSpeech) {
+          await sceneTtsAuth.releaseSlot()
+        }
         const scenes = [...job.scenes]
         scenes[index] = {
           ...scenes[index],
+          ...(cachedSceneSpeech || {}),
           status: 'failed',
           provider: job.videoMode === 'full-face-lipsync' ? 'sadtalker' : 'anime-renderer',
           error: `${error.code || 'render_failed'}: ${error.message}`,
@@ -2230,10 +2478,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
     return Response.json({ ok: false, reason: 'invalid_action' }, { status: 400 })
   } catch (error) {
+    const status = (Number.isInteger(error?.status) && error.status >= 400 && error.status < 600)
+      ? error.status
+      : (error.code === 'youtube_not_configured' || error.code === 'r2_not_configured' || error.code === 'ffmpeg_unavailable' ? 503 : 400)
     return Response.json({
       ok: false,
       reason: error.code || 'video_job_failed',
       message: error.message,
-    }, { status: error.code === 'youtube_not_configured' || error.code === 'r2_not_configured' || error.code === 'ffmpeg_unavailable' ? 503 : 400 })
+    }, { status })
   }
 }
