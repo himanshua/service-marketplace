@@ -1320,6 +1320,29 @@ test('downloadAvatarMedia resolves both Aries PublicMedia R2 keys, uses authenti
     assert.deepEqual(httpCalls, [])
     assert.match((await readFile(out1)).toString('utf8'), /42cd30f6-93c0-4d69-b6bf-bef0440113b0/)
     assert.match((await readFile(out2)).toString('utf8'), /70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/)
+
+    // Fallback to flat aheadterra/media/public/<filename> when _objectKey path returns NoSuchKey
+    const fallbackCalls = []
+    const outFlat = path.join(tmpDir, 'scene2-flat.jpg')
+    const usedKey = await downloadAvatarMedia(scene2Media, outFlat, env, {
+      downloadR2Object: async (key, destPath) => {
+        fallbackCalls.push(key)
+        if (key.includes('70c0fc0b-0ed2-4c18-9553-43f2ca0e9264')) {
+          throw Object.assign(new Error('NoSuchKey'), { code: 'media_download_failed' })
+        }
+        await (await import('node:fs/promises')).writeFile(destPath, Buffer.from(`flat:${key}`))
+        return { key, path: destPath, bytes: key.length + 5 }
+      },
+      downloadUrl: async () => {
+        throw new Error('HTTP must not be called')
+      },
+    })
+    assert.equal(usedKey, 'aheadterra/media/public/nasa-1798065497150-ebfe442e.jpg')
+    assert.deepEqual(fallbackCalls, [
+      'aheadterra/media/public/70c0fc0b-0ed2-4c18-9553-43f2ca0e9264/nasa-1798065497150-ebfe442e.jpg',
+      'aheadterra/media/public/nasa-1798065497150-ebfe442e.jpg',
+    ])
+    assert.match((await readFile(outFlat)).toString('utf8'), /nasa-1798065497150-ebfe442e\.jpg/)
   } finally {
     await rm(tmpDir, { recursive: true, force: true })
   }

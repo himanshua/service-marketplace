@@ -1533,13 +1533,18 @@ export async function downloadAvatarMedia(avatar, outputPath, env = process.env,
   )
   const r2Downloader = services?.downloadR2Object || downloadR2Object
   const objectKey = resolvePublicMediaR2Key(avatar, bucket || 'aheadterra-media')
+  const filename = String(avatar?.filename || '').trim().replace(/^\/+/, '')
+  const flatKey = filename ? `aheadterra/media/public/${filename}` : ''
+  const r2Candidates = [...new Set([objectKey, flatKey].filter(Boolean))]
   let lastError
-  if (hasR2 && objectKey) {
-    try {
-      await r2Downloader(objectKey, outputPath, env)
-      return objectKey
-    } catch (error) {
-      lastError = error
+  if (hasR2 && r2Candidates.length) {
+    for (const candidateKey of r2Candidates) {
+      try {
+        await r2Downloader(candidateKey, outputPath, env)
+        return candidateKey
+      } catch (error) {
+        lastError = error
+      }
     }
   }
   const candidates = []
@@ -1840,7 +1845,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         '6b2c24798164e81e616e68db': 'aheadterra/media/public/nasa-1798055030173.jpg',
         '6b2c4d5fc8418262906b4790': 'aheadterra/media/public/nasa-1798065497150-ebfe442e.jpg',
       }
-      const allowlisted = Object.keys(candidateKeyById)
+      if (body?.jobId === '6b2c289dc2158a650cc4a18b') {
+        const diagJob = await payload.findByID({ collection: 'ai-video-jobs', id: '6b2c289dc2158a650cc4a18b', depth: 1, overrideAccess: true }).catch(() => null)
+        for (const sc of diagJob?.scenes || []) {
+          const m = sc?.visualMedia
+          const mId = String(m?.id || m || '').trim()
+          const fname = String(m?.filename || '').trim().replace(/^\/+/, '')
+          if (mId && fname) candidateKeyById[mId] = `aheadterra/media/public/${fname}`
+        }
+      }
+      const allowlisted = body?.jobId === '6b2c289dc2158a650cc4a18b'
+        ? Object.keys(candidateKeyById).filter((id) => id !== '6b2c24798164e81e616e68db')
+        : Object.keys(candidateKeyById)
       const allowSet = new Set(allowlisted)
       const requestedIds = body?.mediaIds === undefined
         ? allowlisted
