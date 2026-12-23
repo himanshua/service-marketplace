@@ -28,6 +28,22 @@ export function isTrustedNasaUrl(rawUrl) {
   }
 }
 
+export function normalizeTrustedNasaManifestUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || ''))
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
+    if (parsed.username || parsed.password || parsed.port) return ''
+    const host = parsed.hostname.toLowerCase()
+    if (!host || /^[\d.]+$/.test(host) || host.includes(':')) return ''
+    if (!/^([a-z0-9-]+\.)*nasa\.gov$/.test(host)) return ''
+    parsed.protocol = 'https:'
+    const normalized = parsed.toString()
+    return isTrustedNasaUrl(normalized) ? normalized : ''
+  } catch {
+    return ''
+  }
+}
+
 export function validateNasaAssetRights(itemData = {}) {
   const nasaId = String(itemData.nasa_id || '').trim()
   const title = String(itemData.title || '').trim()
@@ -265,16 +281,24 @@ export async function resolveNasaAssetDownload({ nasaId, mediaType = 'video', fe
   }
   const json = await response.json().catch(() => ({}))
   const items = Array.isArray(json?.collection?.items) ? json.collection.items : []
-  const urls = items.map((i) => String(i?.href || '')).filter(isTrustedNasaUrl)
+  const urls = items
+    .map((i) => normalizeTrustedNasaManifestUrl(i?.href))
+    .filter((u) => u && isTrustedNasaUrl(u))
+  const getPath = (u) => {
+    try { return new URL(u).pathname } catch { return '' }
+  }
   if (mediaType === 'video') {
-    const mp4 = urls.find((u) => /\.mp4$/i.test(u) && /medium|small|mobile|preview/i.test(u))
-      || urls.find((u) => /\.mp4$/i.test(u))
+    const mp4 = urls.find((u) => /\.mp4$/i.test(getPath(u)) && /medium|small|mobile|preview/i.test(u))
+      || urls.find((u) => /\.mp4$/i.test(getPath(u)))
     if (mp4) return { url: mp4, mimeType: 'video/mp4' }
   }
-  const jpg = urls.find((u) => /\.(jpg|jpeg)$/i.test(u) && /medium|large|orig/i.test(u))
-    || urls.find((u) => /\.(jpg|jpeg)$/i.test(u))
+  const jpg = urls.find((u) => /\.(jpg|jpeg)$/i.test(getPath(u)) && /medium|large|orig/i.test(u))
+    || urls.find((u) => /\.(jpg|jpeg)$/i.test(getPath(u)))
   if (jpg) return { url: jpg, mimeType: 'image/jpeg' }
-  throw Object.assign(new Error('No trusted MP4 or JPEG asset found in NASA manifest.'), { code: 'nasa_asset_unavailable', status: 404 })
+  const png = urls.find((u) => /\.png$/i.test(getPath(u)) && /medium|large|orig/i.test(u))
+    || urls.find((u) => /\.png$/i.test(getPath(u)))
+  if (png) return { url: png, mimeType: 'image/png' }
+  throw Object.assign(new Error('No trusted MP4, JPEG, or PNG asset found in NASA manifest.'), { code: 'nasa_asset_unavailable', status: 404 })
 }
 
 export async function downloadNasaMediaAsset({
@@ -319,7 +343,7 @@ export async function downloadNasaMediaAsset({
   if (buffer.length > maxBytes) {
     throw Object.assign(new Error('NASA media exceeds maximum allowed size.'), { code: 'nasa_file_too_large', status: 400 })
   }
-  const ext = mimeType === 'video/mp4' ? 'mp4' : 'jpg'
+  const ext = mimeType === 'video/mp4' ? 'mp4' : mimeType === 'image/png' ? 'png' : 'jpg'
   const filename = `nasa-${Date.now()}.${ext}`
   await validateIncomingMedia({ filename, mimeType, buffer, size: buffer.length })
   return { buffer, mimeType, filename }

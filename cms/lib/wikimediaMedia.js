@@ -53,6 +53,19 @@ export function stripHtml(input) {
     .trim()
 }
 
+function isValidCreativeCommonsLicenseUrl(rawUrl, expectedPathPrefix) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim())
+    if (parsed.protocol !== 'https:') return false
+    if (parsed.username || parsed.password || parsed.port) return false
+    if (parsed.hostname.toLowerCase() !== 'creativecommons.org') return false
+    const pathLower = parsed.pathname.toLowerCase()
+    return pathLower === expectedPathPrefix || pathLower.startsWith(`${expectedPathPrefix}/`)
+  } catch {
+    return false
+  }
+}
+
 export function validateWikimediaLicense(extmetadata = {}) {
   const shortName = String(extmetadata?.LicenseShortName?.value || '').trim()
   const upperShort = shortName.toUpperCase()
@@ -66,6 +79,20 @@ export function validateWikimediaLicense(extmetadata = {}) {
     return { ok: false, reason: 'wikimedia_license_not_allowed' }
   }
 
+  if (upperShort === 'CC0') {
+    if (!isValidCreativeCommonsLicenseUrl(licenseUrl, '/publicdomain/zero/1.0')) {
+      return { ok: false, reason: 'wikimedia_license_url_mismatch' }
+    }
+    return {
+      ok: true,
+      licenseName: shortName,
+      licenseUrl,
+      author: artist || 'Wikimedia Commons Contributor',
+      attributionRequired: false,
+      attributionText: artist ? `${artist} (${shortName}, Wikimedia Commons)` : `${shortName}, Wikimedia Commons`,
+    }
+  }
+
   if (EXACT_PD_LICENSES.has(upperShort)) {
     return {
       ok: true,
@@ -77,10 +104,12 @@ export function validateWikimediaLicense(extmetadata = {}) {
     }
   }
 
-  const expectedUrlPart = EXACT_CC_BY_VERSIONS.get(upperShort)
+  const normalizedCcBy = upperShort.replace(/^CC-BY-(\d+\.\d+)$/, 'CC BY $1')
+  const expectedUrlPart = EXACT_CC_BY_VERSIONS.get(normalizedCcBy)
   if (expectedUrlPart) {
     if (!artist) return { ok: false, reason: 'wikimedia_artist_missing_for_cc_by' }
-    if (!licenseUrl || !licenseUrl.toLowerCase().includes(expectedUrlPart)) {
+    const expectedPath = `/${expectedUrlPart.replace(/^creativecommons\.org\//, '')}`
+    if (!isValidCreativeCommonsLicenseUrl(licenseUrl, expectedPath)) {
       return { ok: false, reason: 'wikimedia_license_url_mismatch' }
     }
     return {
@@ -230,7 +259,7 @@ export async function searchWikimediaMedia({
     url.searchParams.set('generator', 'search')
     url.searchParams.set('gsrnamespace', '6')
     url.searchParams.set('gsrsearch', normalizedQuery)
-    url.searchParams.set('gsrlimit', '10')
+    url.searchParams.set('gsrlimit', '25')
     url.searchParams.set('prop', 'imageinfo')
     url.searchParams.set('iiprop', 'url|size|mime|mediatype|extmetadata')
     url.searchParams.set('iiextmetadatafilter', 'LicenseShortName|UsageTerms|Artist|LicenseUrl|AttributionRequired|Copyrighted|Restrictions')
@@ -264,17 +293,27 @@ export async function searchWikimediaMedia({
     const json = await response.json().catch(() => ({}))
     const pages = Object.values(json?.query?.pages || {})
     const results = []
+    const rejectionStats = { mimeRejected: 0, sizeRejected: 0, licenseRejected: 0 }
     for (const page of pages) {
       const info = page?.imageinfo?.[0]
       if (!info?.url || !isTrustedWikimediaUrl(info.url)) continue
       const mime = String(info.mime || '').toLowerCase()
       const isAllowedImage = ['image/jpeg', 'image/png', 'image/webp'].includes(mime)
       const isAllowedVideo = ['video/webm', 'video/ogg'].includes(mime)
-      if (!isAllowedImage && !isAllowedVideo) continue
+      if (!isAllowedImage && !isAllowedVideo) {
+        rejectionStats.mimeRejected += 1
+        continue
+      }
       const size = Number(info.size || 0)
-      if (size > VIDEO_MAX_BYTES) continue
+      if (size > VIDEO_MAX_BYTES) {
+        rejectionStats.sizeRejected += 1
+        continue
+      }
       const lic = validateWikimediaLicense(info.extmetadata)
-      if (!lic.ok) continue
+      if (!lic.ok) {
+        rejectionStats.licenseRejected += 1
+        continue
+      }
       const width = Number(info.width || 0)
       const height = Number(info.height || 0)
       results.push({
@@ -298,6 +337,7 @@ export async function searchWikimediaMedia({
     }
 
     results.sort((a, b) => Number(b.portraitMatch) - Number(a.portraitMatch))
+    Object.defineProperty(results, 'rejectionStats', { value: rejectionStats, enumerable: false })
     if (results.length > 0) {
       await writeSharedCache(payload, cacheLockKey, results, now)
     }

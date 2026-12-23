@@ -146,6 +146,15 @@ function classifyMediaProviderError(err, stage = 'download') {
   return 'provider_hit_failed'
 }
 
+function sanitizeRejectionStats(stats) {
+  const safeCount = (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0)
+  return {
+    mimeRejected: safeCount(stats?.mimeRejected),
+    sizeRejected: safeCount(stats?.sizeRejected),
+    licenseRejected: safeCount(stats?.licenseRejected),
+  }
+}
+
 function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
@@ -2562,6 +2571,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               providerDiagnostics.wikimedia.lastErrorCode = classifyMediaProviderError(err, 'search')
             }
             providerDiagnostics.wikimedia.acceptedHits = Array.isArray(wikiHits) ? wikiHits.length : 0
+            if (wikiHits?.rejectionStats && typeof wikiHits.rejectionStats === 'object') {
+              providerDiagnostics.wikimedia.rejectionStats = sanitizeRejectionStats(wikiHits.rejectionStats)
+            }
             for (const hit of wikiHits) {
               const existingDoc = await findByExternalId(hit.sourceExternalId)
               if (existingDoc) {

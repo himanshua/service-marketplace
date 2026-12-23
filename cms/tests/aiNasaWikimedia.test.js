@@ -4,6 +4,8 @@ import {
   downloadNasaMediaAsset,
   isNasaMediaEnabled,
   isTrustedNasaUrl,
+  normalizeTrustedNasaManifestUrl,
+  resolveNasaAssetDownload,
   searchNasaMedia,
   validateNasaAssetRights,
 } from '../lib/nasaMedia.js'
@@ -838,6 +840,170 @@ test('generate-scene-images records sanitized NASA/Wikimedia diagnostics on sear
     const body2 = await res2.json()
     assert.equal(body2.sourceCounts.nasa, 1)
     assert.equal(body2.job.scenes[0].visualMediaId, 'media-nasa-hit2')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('NASA manifest normalization upgrades trusted HTTP->HTTPS, rejects untrusted/creds/ports, handles query strings and PNG', async () => {
+  assert.equal(
+    normalizeTrustedNasaManifestUrl('http://images-assets.nasa.gov/image/PIA1/PIA1~medium.jpg?token=abc'),
+    'https://images-assets.nasa.gov/image/PIA1/PIA1~medium.jpg?token=abc',
+  )
+  assert.equal(normalizeTrustedNasaManifestUrl('http://evil.test/image/PIA1.jpg'), '')
+  assert.equal(normalizeTrustedNasaManifestUrl('https://user:pass@images-assets.nasa.gov/image/PIA1.jpg'), '')
+  assert.equal(normalizeTrustedNasaManifestUrl('https://images-assets.nasa.gov:8443/image/PIA1.jpg'), '')
+
+  const resolvedJpg = await resolveNasaAssetDownload({
+    nasaId: 'PIA1',
+    mediaType: 'image',
+    fetchImpl: async () => new Response(JSON.stringify({
+      collection: {
+        items: [
+          { href: 'http://evil.test/image/bad.jpg' },
+          { href: 'http://images-assets.nasa.gov/image/PIA1/PIA1~medium.jpg?sig=1' },
+        ],
+      },
+    }), { status: 200 }),
+  })
+  assert.equal(resolvedJpg.url, 'https://images-assets.nasa.gov/image/PIA1/PIA1~medium.jpg?sig=1')
+  assert.equal(resolvedJpg.mimeType, 'image/jpeg')
+
+  const resolvedPng = await resolveNasaAssetDownload({
+    nasaId: 'PIA2',
+    mediaType: 'image',
+    fetchImpl: async () => new Response(JSON.stringify({
+      collection: { items: [{ href: 'http://images-assets.nasa.gov/image/PIA2/PIA2~orig.png' }] },
+    }), { status: 200 }),
+  })
+  assert.equal(resolvedPng.url, 'https://images-assets.nasa.gov/image/PIA2/PIA2~orig.png')
+  assert.equal(resolvedPng.mimeType, 'image/png')
+})
+
+test('Wikimedia normalizes CC-BY-4.0 & CC0 with LicenseUrl, uses gsrlimit=25, and tracks sanitized rejectionStats', async () => {
+  assert.equal(validateWikimediaLicense({
+    LicenseShortName: { value: 'CC-BY-4.0' },
+    LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' },
+    Artist: { value: 'NASA/JPL' },
+  }).ok, true)
+  assert.equal(validateWikimediaLicense({
+    LicenseShortName: { value: 'CC-BY-4.0' },
+    LicenseUrl: { value: 'https://example.com/wrong' },
+    Artist: { value: 'NASA/JPL' },
+  }).reason, 'wikimedia_license_url_mismatch')
+  assert.equal(validateWikimediaLicense({
+    LicenseShortName: { value: 'CC0' },
+    LicenseUrl: { value: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  }).ok, true)
+  assert.equal(validateWikimediaLicense({
+    LicenseShortName: { value: 'CC0' },
+    LicenseUrl: { value: 'https://example.com/other' },
+  }).reason, 'wikimedia_license_url_mismatch')
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0/' }, Artist: { value: 'A' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY-NC 4.0' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'CC BY-ND 4.0' } }).ok, false)
+  assert.equal(validateWikimediaLicense({ LicenseShortName: { value: 'Public domain' } }).ok, false)
+
+  let seenLimit = ''
+  const wikiRes = await searchWikimediaMedia({
+    query: 'mars planet space',
+    videoFormat: 'short',
+    env: { WIKIMEDIA_MEDIA_ENABLED: 'true' },
+    fetchImpl: async (u) => {
+      seenLimit = new URL(u).searchParams.get('gsrlimit')
+      return new Response(JSON.stringify({
+        query: {
+          pages: {
+            1: { pageid: 1, title: 'File:Tiff.tif', imageinfo: [{ url: 'https://upload.wikimedia.org/wikipedia/commons/1/Tiff.tif', mime: 'image/tiff', size: 100 }] },
+            2: { pageid: 2, title: 'File:Huge.jpg', imageinfo: [{ url: 'https://upload.wikimedia.org/wikipedia/commons/2/Huge.jpg', mime: 'image/jpeg', size: 999_999_999 }] },
+            3: { pageid: 3, title: 'File:Sa.jpg', imageinfo: [{ url: 'https://upload.wikimedia.org/wikipedia/commons/3/Sa.jpg', mime: 'image/jpeg', size: 100, extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, Artist: { value: 'X' } } }] },
+            4: { pageid: 4, title: 'File:Ok.jpg', imageinfo: [{ url: 'https://upload.wikimedia.org/wikipedia/commons/4/Ok.jpg', descriptionurl: 'https://commons.wikimedia.org/wiki/File:Ok.jpg', mime: 'image/jpeg', size: 100, width: 720, height: 1280, extmetadata: { LicenseShortName: { value: 'CC-BY-4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' }, Artist: { value: 'Dev' } } }] },
+          },
+        },
+      }), { status: 200 })
+    },
+  })
+  assert.equal(seenLimit, '25')
+  assert.equal(wikiRes.length, 1)
+  assert.deepEqual(wikiRes.rejectionStats, { mimeRejected: 1, sizeRejected: 1, licenseRejected: 1 })
+})
+
+test('strict CC LicenseUrl checks reject spoofing/creds/HTTP, NASA download handles PNG, and rejectionStats propagate safely', async () => {
+  for (const badUrl of [
+    'http://creativecommons.org/publicdomain/zero/1.0/',
+    'https://user:pass@creativecommons.org/publicdomain/zero/1.0/',
+    'https://creativecommons.org.evil.test/publicdomain/zero/1.0/',
+    'https://evil.test/?ref=creativecommons.org/publicdomain/zero/1.0/',
+  ]) {
+    assert.equal(validateWikimediaLicense({
+      LicenseShortName: { value: 'CC0' },
+      LicenseUrl: { value: badUrl },
+    }).reason, 'wikimedia_license_url_mismatch')
+  }
+  for (const badByUrl of [
+    'http://creativecommons.org/licenses/by/4.0/',
+    'https://user:pass@creativecommons.org/licenses/by/4.0/',
+    'https://creativecommons.org.evil.test/licenses/by/4.0/',
+    'https://evil.test/?ref=creativecommons.org/licenses/by/4.0/',
+    'https://creativecommons.org/licenses/by/4.00/',
+  ]) {
+    assert.equal(validateWikimediaLicense({
+      LicenseShortName: { value: 'CC-BY-4.0' },
+      LicenseUrl: { value: badByUrl },
+      Artist: { value: 'NASA/JPL' },
+    }).reason, 'wikimedia_license_url_mismatch')
+  }
+
+  const pngDl = await downloadNasaMediaAsset({
+    assetUrl: 'https://images-assets.nasa.gov/image/PIA2/PIA2~orig.png',
+    mimeType: 'image/png',
+    fetchImpl: async () => new Response(TINY_PNG, { status: 200 }),
+  })
+  assert.equal(pngDl.mimeType, 'image/png')
+  assert.ok(pngDl.filename.endsWith('.png'))
+
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const jobDoc = {
+      id: '507f1f77bcf86cd799439055',
+      post: { id: '507f1f77bcf86cd799439011', title: 'Stats Test' },
+      title: 'Stats Test',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'script-ready',
+      scenes: [{ order: 0, heading: 'Mars', narration: 'Mars.', estimatedDuration: 10, status: 'pending' }],
+    }
+    const payload = {
+      findByID: async ({ collection, id }) => (collection === 'ai-video-jobs' && id === jobDoc.id ? { ...jobDoc, scenes: jobDoc.scenes.map((s) => ({ ...s })) } : null),
+      find: async () => ({ docs: [] }),
+      create: async ({ data }) => ({ id: data.lockKey, ...data }),
+      delete: async () => ({}),
+    }
+    const malformedHits = []
+    Object.defineProperty(malformedHits, 'rejectionStats', {
+      value: { mimeRejected: -3, sizeRejected: 'bad', licenseRejected: 4 },
+      enumerable: false,
+    })
+    const res = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
+    }), {
+      getPayload: async () => payload,
+      env: { NASA_MEDIA_ENABLED: 'false', WIKIMEDIA_MEDIA_ENABLED: 'true' },
+      services: { searchWikimediaMedia: async () => malformedHits },
+    })
+    assert.equal(res.status, 503)
+    const body = await res.json()
+    assert.deepEqual(body.sceneErrors[0].diagnostics.wikimedia.rejectionStats, {
+      mimeRejected: 0,
+      sizeRejected: 0,
+      licenseRejected: 4,
+    })
   } finally {
     global.fetch = originalFetch
   }
