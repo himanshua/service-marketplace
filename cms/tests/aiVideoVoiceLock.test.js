@@ -1157,7 +1157,14 @@ test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo doc
                 videoMode: storedJob.videoMode,
                 burnSubtitles: storedJob.burnSubtitles,
                 status: storedJob.status,
-                scenes: storedJob.scenes.map((s) => ({ ...s })),
+                scenes: storedJob.scenes.map((s) => ({
+                  ...s,
+                  visualMedia: {
+                    _bsontype: 'ObjectId',
+                    toHexString: () => String(s.visualMedia),
+                    toString: () => String(s.visualMedia),
+                  },
+                })),
               }
             },
           },
@@ -1182,6 +1189,13 @@ test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo doc
       async update({ collection, id, data }) {
         if (collection === 'ai-video-jobs') {
           assert.ok(id, 'payload.update must receive a non-empty id')
+          if (Array.isArray(data?.scenes)) {
+            for (const sc of data.scenes) {
+              if (sc && 'visualMedia' in sc) {
+                assert.equal(typeof sc.visualMedia, 'string', 'visualMedia must be normalized to string ID before payload.update')
+              }
+            }
+          }
           updateIds.push(String(id))
           Object.assign(storedJob, data)
           return { ...storedJob, id: String(id) }

@@ -252,14 +252,57 @@ function assertGenerationActionAvailable(job, action, allowedStatuses = ['draft'
   }
 }
 
+function normalizeRelationshipId(value) {
+  if (value === undefined) return undefined
+  if (value === null || value === '') return null
+  if (typeof value === 'string') return value
+  if (typeof value === 'object') {
+    if (typeof value.toHexString === 'function') return value.toHexString()
+    const nested = value.id ?? value._id
+    if (nested !== undefined && nested !== null) {
+      return typeof nested.toHexString === 'function' ? nested.toHexString() : String(nested)
+    }
+  }
+  return String(value)
+}
+
+function isBsonObjectId(value) {
+  return Boolean(
+    value
+    && typeof value === 'object'
+    && (typeof value.toHexString === 'function' || value._bsontype === 'ObjectId'),
+  )
+}
+
+function normalizeSceneForPayloadUpdate(scene) {
+  if (!scene || typeof scene !== 'object') return scene
+  if (!('visualMedia' in scene)) return { ...scene }
+  return {
+    ...scene,
+    visualMedia: normalizeRelationshipId(scene.visualMedia),
+  }
+}
+
+function normalizeScenesForPayloadUpdate(scenes) {
+  return Array.isArray(scenes) ? scenes.map(normalizeSceneForPayloadUpdate) : scenes
+}
+
 function jobDocId(job) {
-  return String(job?.id || job?._id || '')
+  return normalizeRelationshipId(job?.id || job?._id) || ''
 }
 
 function withNormalizedJobId(job) {
   if (!job || typeof job !== 'object') return job
   const id = jobDocId(job)
-  return id && job.id !== id ? { ...job, id } : job
+  const next = id && job.id !== id ? { ...job, id } : { ...job }
+  if (Array.isArray(next.scenes)) {
+    next.scenes = next.scenes.map((scene) => (
+      scene && isBsonObjectId(scene.visualMedia)
+        ? { ...scene, visualMedia: normalizeRelationshipId(scene.visualMedia) }
+        : scene
+    ))
+  }
+  return next
 }
 
 export async function claimJobTransition(payload, job, filter, data) {
@@ -2957,7 +3000,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               collection: 'ai-video-jobs',
               id: jobDocId(job),
               overrideAccess: true,
-              data: { scenes: nextScenes },
+              data: { scenes: normalizeScenesForPayloadUpdate(nextScenes) },
             })
           },
           onSceneAudioReady: async (speechMeta) => {
@@ -2968,7 +3011,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               collection: 'ai-video-jobs',
               id: jobDocId(job),
               overrideAccess: true,
-              data: { scenes: nextScenes },
+              data: { scenes: normalizeScenesForPayloadUpdate(nextScenes) },
             })
           },
         })
@@ -2978,7 +3021,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           collection: 'ai-video-jobs',
           id: jobDocId(job),
           overrideAccess: true,
-          data: { scenes, provider: rendered.provider, status: scenes.every((scene) => scene.status === 'rendered') ? 'preview-ready' : 'rendering' },
+          data: { scenes: normalizeScenesForPayloadUpdate(scenes), provider: rendered.provider, status: scenes.every((scene) => scene.status === 'rendered') ? 'preview-ready' : 'rendering' },
         })
         return Response.json({ ok: true, job: publicJob(job) })
       } catch (error) {
@@ -3004,7 +3047,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           id: jobDocId(job),
           overrideAccess: true,
           data: {
-            scenes,
+            scenes: normalizeScenesForPayloadUpdate(scenes),
             provider: failedProvider,
             retryCount: Number(job.retryCount || 0) + 1,
             status: job.videoMode === 'full-face-lipsync' ? 'lip-sync-failed' : 'failed',
