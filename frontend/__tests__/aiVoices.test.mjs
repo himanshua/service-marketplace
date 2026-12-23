@@ -327,3 +327,263 @@ test('BlogVideoManager and blogVideoSceneTts enforce explicit approval, per-scen
   assert.match(mapSceneTtsErrorReason('approval_token_expired'), /expired/i)
   assert.match(mapSceneTtsErrorReason('scene_tts_spend_ceiling_exceeded'), /spending ceiling/i)
 })
+
+function createMinimalDom() {
+  class MiniNode {
+    constructor(nodeType, tagName = '') {
+      this.nodeType = nodeType
+      this.tagName = tagName.toUpperCase()
+      this.nodeName = this.tagName
+      this.childNodes = []
+      this.parentNode = null
+      this.attributes = new Map()
+      this.listeners = new Map()
+      this.style = {}
+      this.dataset = {}
+      this._text = ''
+      this.disabled = false
+      this.checked = false
+      this.value = ''
+      this.type = ''
+      this.namespaceURI = 'http://www.w3.org/1999/xhtml'
+      this.ownerDocument = null
+    }
+    get firstChild() { return this.childNodes[0] || null }
+    get options() { return this.childNodes.filter((c) => c.tagName === 'OPTION') }
+    get nextSibling() {
+      if (!this.parentNode) return null
+      const idx = this.parentNode.childNodes.indexOf(this)
+      return idx >= 0 ? (this.parentNode.childNodes[idx + 1] || null) : null
+    }
+    get textContent() {
+      if (this.nodeType === 3) return this._text
+      return this.childNodes.map((c) => c.textContent).join('')
+    }
+    set textContent(v) {
+      if (this.nodeType === 3) { this._text = String(v ?? ''); return }
+      this.childNodes = []
+      if (v !== '' && v != null) this.appendChild(this.ownerDocument.createTextNode(String(v)))
+    }
+    set nodeValue(v) { this._text = String(v ?? '') }
+    get nodeValue() { return this._text }
+    appendChild(child) {
+      if (child.parentNode) child.parentNode.removeChild(child)
+      child.parentNode = this
+      child.ownerDocument = this.ownerDocument
+      this.childNodes.push(child)
+      return child
+    }
+    insertBefore(child, ref) {
+      if (!ref) return this.appendChild(child)
+      if (child.parentNode) child.parentNode.removeChild(child)
+      child.parentNode = this
+      child.ownerDocument = this.ownerDocument
+      const idx = this.childNodes.indexOf(ref)
+      if (idx === -1) this.childNodes.push(child)
+      else this.childNodes.splice(idx, 0, child)
+      return child
+    }
+    removeChild(child) {
+      const idx = this.childNodes.indexOf(child)
+      if (idx >= 0) this.childNodes.splice(idx, 1)
+      child.parentNode = null
+      return child
+    }
+    setAttribute(k, v) {
+      this.attributes.set(k, String(v))
+      if (k === 'disabled') this.disabled = true
+      if (k === 'type') this.type = String(v)
+    }
+    getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null }
+    removeAttribute(k) {
+      this.attributes.delete(k)
+      if (k === 'disabled') this.disabled = false
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set())
+      this.listeners.get(type).add(fn)
+    }
+    removeEventListener(type, fn) {
+      this.listeners.get(type)?.delete(fn)
+    }
+    dispatchEvent(event) {
+      event.target = event.target || this
+      event.currentTarget = this
+      for (const fn of this.listeners.get(event.type) || []) fn(event)
+      if (event.bubbles && this.parentNode) this.parentNode.dispatchEvent(event)
+      return true
+    }
+  }
+  const doc = new MiniNode(9, '#document')
+  doc.ownerDocument = doc
+  doc.createElement = (tag) => { const el = new MiniNode(1, tag); el.ownerDocument = doc; return el }
+  doc.createElementNS = (_ns, tag) => doc.createElement(tag)
+  doc.createTextNode = (txt) => { const n = new MiniNode(3, ''); n._text = String(txt ?? ''); n.ownerDocument = doc; return n }
+  doc.createComment = (txt) => { const n = new MiniNode(8, ''); n._text = String(txt ?? ''); n.ownerDocument = doc; return n }
+  doc.body = doc.createElement('body')
+  doc.head = doc.createElement('head')
+  doc.activeElement = doc.body
+  doc.MiniNode = MiniNode
+  return doc
+}
+
+function findDomNodes(root, predicate, out = []) {
+  if (predicate(root)) out.push(root)
+  for (const child of root.childNodes || []) findDomNodes(child, predicate, out)
+  return out
+}
+
+test('BlogVideoManager mounted React DOM test renders cached-audio message on cached:true without triggering approval or provider requests', async () => {
+  const { createRequire } = await import('node:module')
+  const { pathToFileURL } = await import('node:url')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const require = createRequire(import.meta.url)
+  const esbuild = require('../../cms/node_modules/esbuild')
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    await esbuild.build({
+      entryPoints: [new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')],
+      outfile: outFile,
+      bundle: true,
+      format: 'esm',
+      jsx: 'automatic',
+      external: [reactUrl, jsxRuntimeUrl],
+      plugins: [{
+        name: 'resolve-frontend-externals',
+        setup(build) {
+          build.onResolve({ filter: /^react$/ }, () => ({ path: reactUrl, external: true }))
+          build.onResolve({ filter: /^react\/jsx-runtime$/ }, () => ({ path: jsxRuntimeUrl, external: true }))
+          build.onResolve({ filter: /^styled-jsx\/style$/ }, () => ({ path: 'stub-styled-jsx', namespace: 'stub' }))
+          build.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({
+            contents: args.path === 'stub-styled-jsx'
+              ? 'export default function JSXStyle() { return null }'
+              : 'export default function BlogVoiceStudio() { return null }',
+            loader: 'js',
+          }))
+          build.onResolve({ filter: /BlogVoiceStudio$/ }, () => ({ path: 'stub-voice-studio', namespace: 'stub' }))
+        },
+      }],
+    })
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    globalThis.window = {
+      document: doc,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const actionsSeen = []
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (init.method === 'POST' && init.body) {
+        const parsed = JSON.parse(init.body)
+        actionsSeen.push(parsed.action)
+        if (parsed.action === 'list') {
+          return new Response(JSON.stringify({
+            ok: true,
+            jobs: [{
+              id: 'job-cached-ui-1',
+              postId: 'post-1',
+              title: 'Cached UI Test Job',
+              videoFormat: 'short',
+              videoMode: 'intro-outro-anime',
+              durationSeconds: 60,
+              languageKind: 'hinglish',
+              voiceConfig: {
+                provider: 'sarvam',
+                model: 'bulbul:v4-flash',
+                voiceId: 'simran_enhi_customer',
+                displayName: 'Simran',
+                languageCode: 'hi-IN',
+                languageKind: 'hinglish',
+                gender: 'female',
+                timingMode: 'approximate',
+              },
+              scenes: [
+                { order: 0, heading: 'Scene 1', narration: 'Namaste dosto.', estimatedDuration: 6, status: 'pending' },
+              ],
+              status: 'script-ready',
+              actions: { generateScript: false, generateScenes: false, approve: false, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
+            }],
+            syncLabsQuota: { localUsed: 0, localLimit: 3 },
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (parsed.action === 'request-scene-tts-approval') {
+          return new Response(JSON.stringify({
+            ok: true,
+            cached: true,
+            sceneEstimate: { provider: 'sarvam', model: 'bulbul:v4-flash', currency: 'INR', characterCount: 14, estimatedChargeInr: 2 },
+            jobEstimate: { provider: 'sarvam', sceneCount: 1, totalCharacters: 14, totalEstimatedInr: 2 },
+            approval: null,
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (parsed.action === 'render-scene') {
+          throw new Error('render-scene must not be called automatically on cached approval response')
+        }
+      }
+      if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
+      if (u.includes('public-media')) return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: { id: 'post-1', title: 'Post 1' }, onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    const regenBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate')[0]
+    assert.ok(regenBtn, 'Expected Regenerate button to be mounted in DOM')
+
+    await act(async () => {
+      regenBtn.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {} })
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const statusText = findDomNodes(container, (n) => n.getAttribute?.('role') === 'status').map((n) => n.textContent).join(' | ')
+    assert.match(statusText, /Cached TTS audio found for Scene 1 — no new provider charge\./)
+    assert.equal(actionsSeen.filter((a) => a === 'request-scene-tts-approval').length, 1)
+    assert.equal(actionsSeen.filter((a) => a === 'render-scene').length, 0)
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})

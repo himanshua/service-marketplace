@@ -20,6 +20,7 @@ import {
 } from '../lib/aiVideo.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { handleAiVoicesRequest } from '../lib/aiVoicesHttp.js'
+import { createVoiceAuditionApproval, voiceAuditionScriptHash } from '../lib/aiVoiceAudition.js'
 
 const TEST_POST_ID = '507f1f77bcf86cd799439099'
 
@@ -899,5 +900,142 @@ test('Phase 3 scene TTS safeguards: cost estimation, spend ceiling, call limit, 
   } finally {
     global.fetch = originalFetch
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('render-scene rejects expired approval token before provider execution and leaves no quota reservation behind', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-exp', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const avatarId = '507f1f77bcf86cd799439091'
+    const jobId = '507f1f77bcf86cd799439092'
+    const narration = 'Namaste dosto, yeh expired token test hai.'
+    const jobs = new Map([
+      [jobId, {
+        id: jobId,
+        post: TEST_POST_ID,
+        title: 'Expired Token Job',
+        videoFormat: 'short',
+        videoMode: 'intro-outro-anime',
+        durationSeconds: 60,
+        languageKind: 'hinglish',
+        voiceConfig: {
+          provider: 'sarvam',
+          model: 'bulbul:v4-flash',
+          voiceId: 'simran_enhi_customer',
+          displayName: 'Simran',
+          languageCode: 'hi-IN',
+          languageKind: 'hinglish',
+          gender: 'female',
+          timingMode: 'approximate',
+          lockedAt: '2026-12-23T00:00:00.000Z',
+        },
+        avatar: avatarId,
+        avatarKind: 'personal-avatar',
+        avatarLabel: 'My Personal Avatar',
+        scenes: [
+          { order: 0, heading: 'Scene 1', narration, estimatedDuration: 15, status: 'pending' },
+        ],
+        status: 'script-ready',
+      }],
+    ])
+
+    const receipts = new Map()
+    const locks = new Map()
+    let seq = 1
+    const payload = {
+      receipts,
+      locks,
+      db: {
+        collections: {
+          'ai-voice-audition-receipts': { createIndexes: async () => {} },
+          'media-reconciliation-locks': { createIndexes: async () => {} },
+        },
+      },
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobs.get(id) || null
+        if (collection === 'public-media' && id === avatarId) {
+          return { id: avatarId, url: 'https://media.aheadterra.com/avatar.jpg', mimeType: 'image/jpeg' }
+        }
+        return null
+      },
+      async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        if (collection === 'ai-voice-audition-receipts') {
+          const doc = { id: `rcpt-${seq++}`, ...data }
+          receipts.set(data.approvalId, doc)
+          return doc
+        }
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+          const doc = { id: `lock-${seq++}`, ...data }
+          locks.set(data.lockKey, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+      async delete({ collection, id }) {
+        if (collection === 'media-reconciliation-locks') {
+          for (const [k, v] of locks.entries()) {
+            if (v.id === id) return locks.delete(k)
+          }
+        }
+        return false
+      },
+      async update({ collection, id, data }) {
+        if (collection === 'ai-video-jobs') {
+          const updated = { ...jobs.get(id), ...data }
+          jobs.set(id, updated)
+          return updated
+        }
+        return data
+      },
+    }
+
+    const env = { PAYLOAD_SECRET: 'test-secret', AI_VIDEO_SCENE_TTS_MAX_CALLS: '2' }
+    const expiredApproval = createVoiceAuditionApproval({
+      userId: 'admin-exp',
+      provider: 'sarvam',
+      model: 'bulbul:v4-flash',
+      voiceId: 'simran_enhi_customer',
+      languageCode: 'hi-IN',
+      languageKind: 'hinglish',
+      gender: 'female',
+      scriptHash: voiceAuditionScriptHash(narration),
+      estimatedCostUsd: 0,
+      estimatedCostInr: 2,
+    }, env, Date.now() - 10 * 60 * 1000)
+
+    let providerCalls = 0
+    const res = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'render-scene',
+        jobId,
+        sceneIndex: 0,
+        sceneTtsApprovalToken: expiredApproval.token,
+      }),
+    }), {
+      getPayload: async () => payload,
+      env,
+      services: {
+        synthesizeJobSceneAudio: async () => {
+          providerCalls += 1
+          throw new Error('Provider must not be called for expired approval token')
+        },
+      },
+    })
+
+    assert.equal(res.status, 403)
+    assert.equal((await res.json()).reason, 'approval_mismatch_or_expired')
+    assert.equal(providerCalls, 0)
+    assert.equal(locks.size, 0)
+    assert.equal(receipts.size, 0)
+  } finally {
+    global.fetch = originalFetch
   }
 })
