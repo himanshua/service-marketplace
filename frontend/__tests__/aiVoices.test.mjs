@@ -450,6 +450,7 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
   const prevFetch = globalThis.fetch
   const prevLocalStorage = globalThis.localStorage
   const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
   try {
     const reactUrl = pathToFileURL(require.resolve('react')).href
     const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
@@ -479,8 +480,16 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
     globalThis.document = doc
     globalThis.Element = doc.MiniNode
     globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { userAgent: 'node-test' },
+        configurable: true,
+        writable: true,
+      })
+    }
     globalThis.window = {
       document: doc,
+      navigator: globalThis.navigator,
       HTMLElement: doc.MiniNode,
       Element: doc.MiniNode,
       HTMLIFrameElement: class HTMLIFrameElement {},
@@ -580,6 +589,9 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
     globalThis.fetch = prevFetch
     globalThis.localStorage = prevLocalStorage
     globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) {
+      delete globalThis.navigator
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
