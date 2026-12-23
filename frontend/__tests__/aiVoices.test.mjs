@@ -439,7 +439,7 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
   const os = await import('node:os')
   const path = await import('node:path')
   const require = createRequire(import.meta.url)
-  const esbuild = require('../../cms/node_modules/esbuild')
+  const { transformSync } = require('next/dist/build/swc')
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-dom-'))
   const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
@@ -453,29 +453,25 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
   try {
     const reactUrl = pathToFileURL(require.resolve('react')).href
     const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
-    await esbuild.build({
-      entryPoints: [new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')],
-      outfile: outFile,
-      bundle: true,
-      format: 'esm',
-      jsx: 'automatic',
-      external: [reactUrl, jsxRuntimeUrl],
-      plugins: [{
-        name: 'resolve-frontend-externals',
-        setup(build) {
-          build.onResolve({ filter: /^react$/ }, () => ({ path: reactUrl, external: true }))
-          build.onResolve({ filter: /^react\/jsx-runtime$/ }, () => ({ path: jsxRuntimeUrl, external: true }))
-          build.onResolve({ filter: /^styled-jsx\/style$/ }, () => ({ path: 'stub-styled-jsx', namespace: 'stub' }))
-          build.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({
-            contents: args.path === 'stub-styled-jsx'
-              ? 'export default function JSXStyle() { return null }'
-              : 'export default function BlogVoiceStudio() { return null }',
-            loader: 'js',
-          }))
-          build.onResolve({ filter: /BlogVoiceStudio$/ }, () => ({ path: 'stub-voice-studio', namespace: 'stub' }))
-        },
-      }],
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+    const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    const transformed = transformSync(source, {
+      filename: 'BlogVideoManager.jsx',
+      jsc: {
+        target: 'es2022',
+        parser: { syntax: 'ecmascript', jsx: true },
+        transform: { react: { runtime: 'automatic' } },
+      },
     })
+    const compiledCode = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(outFile, compiledCode)
 
     const doc = createMinimalDom()
     const container = doc.createElement('div')
