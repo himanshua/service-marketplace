@@ -252,16 +252,27 @@ function assertGenerationActionAvailable(job, action, allowedStatuses = ['draft'
   }
 }
 
+function jobDocId(job) {
+  return String(job?.id || job?._id || '')
+}
+
+function withNormalizedJobId(job) {
+  if (!job || typeof job !== 'object') return job
+  const id = jobDocId(job)
+  return id && job.id !== id ? { ...job, id } : job
+}
+
 export async function claimJobTransition(payload, job, filter, data) {
   const model = payload?.db?.collections?.['ai-video-jobs']
   if (!model?.findOneAndUpdate) {
-    return payload.update({ collection: 'ai-video-jobs', id: job.id, overrideAccess: true, data })
+    return payload.update({ collection: 'ai-video-jobs', id: jobDocId(job), overrideAccess: true, data })
   }
-  return model.findOneAndUpdate(
+  const updated = await model.findOneAndUpdate(
     { _id: job._id || job.id, ...filter },
     { $set: data },
     { new: true, lean: true },
   )
+  return withNormalizedJobId(updated)
 }
 
 function publicVlogSettings(settings) {
@@ -2890,7 +2901,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const model = payload?.db?.collections?.['ai-video-jobs']
       if (model?.findOneAndUpdate) {
         const pathPrefix = `scenes.${index}`
-        job = await model.findOneAndUpdate(
+        job = withNormalizedJobId(await model.findOneAndUpdate(
           {
             _id: job._id || job.id,
             status: { $in: ['script-ready', 'rendering', 'failed', 'lip-sync-failed'] },
@@ -2910,7 +2921,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             },
           },
           { new: true, lean: true },
-        )
+        ))
         if (!job) {
           return Response.json({
             ok: false,
@@ -2921,7 +2932,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       } else {
         job = await payload.update({
           collection: 'ai-video-jobs',
-          id: job.id,
+          id: jobDocId(job),
           overrideAccess: true,
           data: {
             scenes: renderingScenes,
@@ -2944,7 +2955,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             nextScenes[index] = { ...nextScenes[index], ...visualMeta }
             job = await payload.update({
               collection: 'ai-video-jobs',
-              id: job.id,
+              id: jobDocId(job),
               overrideAccess: true,
               data: { scenes: nextScenes },
             })
@@ -2955,7 +2966,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             nextScenes[index] = { ...nextScenes[index], ...speechMeta }
             job = await payload.update({
               collection: 'ai-video-jobs',
-              id: job.id,
+              id: jobDocId(job),
               overrideAccess: true,
               data: { scenes: nextScenes },
             })
@@ -2965,7 +2976,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         scenes[index] = { ...scenes[index], ...rendered, status: 'rendered', error: '' }
         job = await payload.update({
           collection: 'ai-video-jobs',
-          id: job.id,
+          id: jobDocId(job),
           overrideAccess: true,
           data: { scenes, provider: rendered.provider, status: scenes.every((scene) => scene.status === 'rendered') ? 'preview-ready' : 'rendering' },
         })
@@ -2990,7 +3001,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         job = await payload.update({
           collection: 'ai-video-jobs',
-          id: job.id,
+          id: jobDocId(job),
           overrideAccess: true,
           data: {
             scenes,

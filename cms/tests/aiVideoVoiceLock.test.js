@@ -1110,3 +1110,133 @@ test('request-scene-tts-approval respects GEMINI_TTS_MODEL=gemini-3.8-flash-tts 
     global.fetch = originalFetch
   }
 })
+
+test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo document without virtual .id', async () => {
+  const originalFetch = global.fetch
+  const tmpDir = await mkdtemp(path.join(tmpdir(), 'lean-render-scene-'))
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-lean', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const jobId = '507f1f77bcf86cd799439077'
+    const storedJob = {
+      _id: jobId,
+      id: jobId,
+      post: TEST_POST_ID,
+      ownerId: 'admin-lean',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      burnSubtitles: false,
+      status: 'script-ready',
+      scenes: [{
+        sceneIndex: 0,
+        narration: 'मेष राशि 2027 का राशिफल।',
+        visualPrompt: 'Mars planet in space',
+        visualMedia: '507f1f77bcf86cd799439066',
+        estimatedDuration: 10,
+        status: 'pending',
+      }],
+    }
+    const updateIds = []
+    const payload = {
+      db: {
+        collections: {
+          'ai-video-jobs': {
+            async findOneAndUpdate(filter, update) {
+              assert.equal(String(filter._id), jobId)
+              const setData = update?.$set || {}
+              storedJob.status = setData.status || storedJob.status
+              storedJob.scenes[0].status = setData['scenes.0.status'] || storedJob.scenes[0].status
+              // Return a lean Mongo document WITHOUT virtual `.id`
+              return {
+                _id: jobId,
+                post: storedJob.post,
+                ownerId: storedJob.ownerId,
+                videoFormat: storedJob.videoFormat,
+                videoMode: storedJob.videoMode,
+                burnSubtitles: storedJob.burnSubtitles,
+                status: storedJob.status,
+                scenes: storedJob.scenes.map((s) => ({ ...s })),
+              }
+            },
+          },
+        },
+      },
+      async findByID({ collection, id }) {
+        if (collection === 'posts' && String(id) === TEST_POST_ID) {
+          return { id: TEST_POST_ID, title: 'Test Post', slug: 'test-post' }
+        }
+        if (collection === 'ai-video-jobs' && String(id) === jobId) return { ...storedJob }
+        if (collection === 'public-media') {
+          return {
+            id: '507f1f77bcf86cd799439066',
+            filename: 'avatar.png',
+            mimeType: 'image/png',
+            r2Key: 'avatar.png',
+            url: 'https://media.aheadterra.com/avatar.png',
+          }
+        }
+        return null
+      },
+      async update({ collection, id, data }) {
+        if (collection === 'ai-video-jobs') {
+          assert.ok(id, 'payload.update must receive a non-empty id')
+          updateIds.push(String(id))
+          Object.assign(storedJob, data)
+          return { ...storedJob, id: String(id) }
+        }
+        return data
+      },
+    }
+
+    const res = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({
+        action: 'render-scene',
+        jobId,
+        sceneIndex: 0,
+      }),
+    }), {
+      getPayload: async () => payload,
+      env: { PAYLOAD_SECRET: 'test-secret' },
+      services: {
+        downloadAvatarMedia: async (_mediaObj, destPath) => {
+          const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#112233' } }).png().toBuffer()
+          await writeFile(destPath, png)
+        },
+        downloadR2Object: async (_key, destPath) => {
+          const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#112233' } }).png().toBuffer()
+          await writeFile(destPath, png)
+        },
+        synthesizeHindiAudio: async (_text, outPath) => {
+          await writeFile(outPath, Buffer.from('RIFFwav'))
+          return { audioPath: outPath, cues: [{ part: 'मेष', start: 0, end: 1000 }], timingMode: 'approximate' }
+        },
+        probeMediaDuration: async () => 10,
+        renderFaceFreeScene: async ({ outputPath }) => {
+          await writeFile(outputPath, Buffer.from('mp4'))
+          return { path: outputPath, bytes: 3 }
+        },
+        uploadVideoArtifact: async (filePath, contentType) => ({
+          key: `aheadterra/video/public/test/${path.basename(filePath)}`,
+          url: `https://media.aheadterra.com/aheadterra/video/public/test/${path.basename(filePath)}`,
+          contentType,
+        }),
+      },
+    })
+
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.equal(body.ok, true)
+    assert.equal(body.job.id, jobId)
+    assert.equal(body.job.status, 'preview-ready')
+    assert.equal(body.job.scenes[0].status, 'rendered')
+    assert.ok(updateIds.length >= 2)
+    assert.ok(updateIds.every((id) => id === jobId))
+  } finally {
+    global.fetch = originalFetch
+    await rm(tmpDir, { recursive: true, force: true })
+  }
+})
