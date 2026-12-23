@@ -112,6 +112,40 @@ function sanitizeJobVoiceConfig(voiceConfig) {
   }
 }
 
+const ALLOWLISTED_MEDIA_DIAGNOSTIC_CODES = new Set([
+  'nasa_rate_limited',
+  'nasa_timeout',
+  'nasa_network_error',
+  'nasa_failed',
+  'nasa_asset_failed',
+  'nasa_asset_unavailable',
+  'nasa_download_failed',
+  'nasa_file_too_large',
+  'wikimedia_rate_limited',
+  'wikimedia_timeout',
+  'wikimedia_network_error',
+  'wikimedia_failed',
+  'wikimedia_download_failed',
+  'wikimedia_file_too_large',
+  'untrusted_media_url',
+  'unsafe_media_redirect',
+])
+
+function classifyMediaProviderError(err, stage = 'download') {
+  const code = String(err?.code || '').trim()
+  if (ALLOWLISTED_MEDIA_DIAGNOSTIC_CODES.has(code)) return code
+  if (stage === 'search') return 'provider_search_failed'
+  if (stage === 'upload') return 'public_media_upload_failed'
+  if (stage === 'download') {
+    const msg = String(err?.message || '')
+    if (/mime|extension|corrupt|unsupported|image|video|size|limit|filename/i.test(msg)) {
+      return 'media_validation_failed'
+    }
+    return 'download_failed'
+  }
+  return 'provider_hit_failed'
+}
+
 function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
@@ -2419,6 +2453,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             existingPrompt: sc.visualPrompt,
           })
           let chosenMediaId = ''
+          const providerDiagnostics = {
+            nasa: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
+            wikimedia: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
+          }
 
           // 1. Cached PublicMedia reuse (strict relevance + orientation + duration + dedupe)
           const cachedReuse = await findReusableCachedVisual({
@@ -2435,6 +2473,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
           // 2. NASA Images & Video Library (no API key)
           if (!chosenMediaId && isNasaMediaEnabled(env)) {
+            providerDiagnostics.nasa.searchAttempted = true
             let nasaHits = []
             try {
               nasaHits = await (syncServices.searchNasaMedia || searchNasaMedia)({
@@ -2446,7 +2485,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               })
             } catch (err) {
               if (!['nasa_rate_limited', 'nasa_timeout', 'nasa_network_error', 'nasa_failed'].includes(err?.code)) throw err
+              providerDiagnostics.nasa.lastErrorCode = classifyMediaProviderError(err, 'search')
             }
+            providerDiagnostics.nasa.acceptedHits = Array.isArray(nasaHits) ? nasaHits.length : 0
             for (const hit of nasaHits) {
               const existingDoc = await findByExternalId(hit.sourceExternalId)
               if (existingDoc) {
@@ -2461,6 +2502,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               }
               const releaseNasaLock = await acquireLock(`nasa-import:${hit.nasaId}`, 120_000)
               if (!releaseNasaLock) continue
+              let nasaStage = 'download'
               try {
                 const resolved = await (syncServices.resolveNasaAssetDownload || resolveNasaAssetDownload)({
                   nasaId: hit.nasaId,
@@ -2472,6 +2514,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   mimeType: resolved.mimeType,
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
+                nasaStage = 'upload'
                 const createdNasa = await payload.create({
                   collection: 'public-media',
                   overrideAccess: true,
@@ -2492,8 +2535,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 sourceCounts.nasa += 1
                 attributionLines.add(hit.creditText)
                 break
-              } catch {
-                // try next hit or next provider
+              } catch (err) {
+                if (nasaStage === 'upload') providerDiagnostics.nasa.uploadFailures += 1
+                else providerDiagnostics.nasa.downloadFailures += 1
+                providerDiagnostics.nasa.lastErrorCode = classifyMediaProviderError(err, nasaStage)
               } finally {
                 await releaseNasaLock()
               }
@@ -2502,6 +2547,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
           // 3. Wikimedia Commons (no API key, exact CC0/PD/CC BY allowlist)
           if (!chosenMediaId && isWikimediaMediaEnabled(env)) {
+            providerDiagnostics.wikimedia.searchAttempted = true
             let wikiHits = []
             try {
               wikiHits = await (syncServices.searchWikimediaMedia || searchWikimediaMedia)({
@@ -2513,7 +2559,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               })
             } catch (err) {
               if (!['wikimedia_rate_limited', 'wikimedia_timeout', 'wikimedia_network_error', 'wikimedia_failed'].includes(err?.code)) throw err
+              providerDiagnostics.wikimedia.lastErrorCode = classifyMediaProviderError(err, 'search')
             }
+            providerDiagnostics.wikimedia.acceptedHits = Array.isArray(wikiHits) ? wikiHits.length : 0
             for (const hit of wikiHits) {
               const existingDoc = await findByExternalId(hit.sourceExternalId)
               if (existingDoc) {
@@ -2528,12 +2576,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               }
               const releaseWikiLock = await acquireLock(`wikimedia-import:${hit.pageId}`, 120_000)
               if (!releaseWikiLock) continue
+              let wikiStage = 'download'
               try {
                 const dl = await (syncServices.downloadWikimediaMedia || downloadWikimediaMedia)({
                   item: hit,
                   fetchImpl: syncServices.fetchImpl || fetch,
                   ...(syncServices.transcodeToMp4Fn ? { transcodeToMp4Fn: syncServices.transcodeToMp4Fn } : {}),
                 })
+                wikiStage = 'upload'
                 const createdWiki = await payload.create({
                   collection: 'public-media',
                   overrideAccess: true,
@@ -2557,8 +2607,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 sourceCounts.wikimedia += 1
                 if (dl.metadata.attributionText) attributionLines.add(dl.metadata.attributionText)
                 break
-              } catch {
-                // try next hit or next provider
+              } catch (err) {
+                if (wikiStage === 'upload') providerDiagnostics.wikimedia.uploadFailures += 1
+                else providerDiagnostics.wikimedia.downloadFailures += 1
+                providerDiagnostics.wikimedia.lastErrorCode = classifyMediaProviderError(err, wikiStage)
               } finally {
                 await releaseWikiLock()
               }
@@ -2692,15 +2744,20 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           if (!chosenMediaId) {
-            if (!sceneErrors.some((e) => e.sceneIndex === i)) {
+            const existingIdx = sceneErrors.findIndex((e) => e.sceneIndex === i)
+            if (existingIdx >= 0) {
+              sceneErrors[existingIdx] = { ...sceneErrors[existingIdx], diagnostics: providerDiagnostics }
+            } else {
               sceneErrors.push({
                 sceneIndex: i,
                 reason: isNasaMediaEnabled(env) || isWikimediaMediaEnabled(env) || isPixabayStockEnabled(env) || isCloudflareSceneImagesEnabled(env)
                   ? 'scene_visual_unavailable'
                   : 'scene_visual_providers_disabled',
                 message: 'No verified scene visual was available for this scene.',
+                diagnostics: providerDiagnostics,
               })
             }
+            console.warn('[ai-video] scene visual unavailable', { jobId: job.id, sceneIndex: i, diagnostics: providerDiagnostics })
             continue
           }
 

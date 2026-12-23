@@ -15,6 +15,8 @@ import {
   validateWikimediaLicense,
 } from '../lib/wikimediaMedia.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+import { buildPixabaySearchQuery } from '../lib/pixabayMedia.js'
+import { buildSceneVisualPrompt } from '../lib/cloudflareSceneImages.js'
 
 const VALID_MP4 = Buffer.from([0x00, 0x00, 0x00, 0x18, ...Buffer.from('ftypisom'), 0x00, 0x00, 0x02, 0x00])
 const TINY_PNG = Buffer.from(
@@ -596,6 +598,246 @@ test('generate-scene-images handles per-hit Pixabay download failure and non-quo
     assert.ok(body.sceneErrors.some((e) => e.sceneIndex === 1 && e.reason === 'cloudflare_image_timeout'))
     assert.equal(body.job.scenes[0].visualMediaId, 'media-px-2')
     assert.equal(body.job.scenes[1].visualMediaId, 'media-verified-fallback')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Mars planet in space produces clean search query without AI prompt tokens, preserves Cloudflare prompt, and skips 24h negative caching', async () => {
+  const searchQuery = buildPixabaySearchQuery({
+    heading: 'Mars planet in space',
+    narration: 'आज हम मंगल ग्रह की स्थिति जानेंगे।',
+    existingPrompt: '',
+  })
+  assert.equal(searchQuery, 'Mars planet space')
+  assert.ok(!/symbolic|representing|composition/i.test(searchQuery))
+
+  const cfPrompt = buildSceneVisualPrompt({
+    heading: 'Mars planet in space',
+    narration: 'आज हम मंगल ग्रह की स्थिति जानेंगे।',
+    videoFormat: 'short',
+    existingPrompt: '',
+  })
+  assert.ok(cfPrompt.startsWith('Symbolic cinematic illustration representing: Mars planet in space'))
+
+  const cacheDocs = new Map()
+  const payload = {
+    find: async ({ where }) => {
+      const k = where?.lockKey?.equals
+      const doc = k ? cacheDocs.get(k) : null
+      return { docs: doc ? [doc] : [] }
+    },
+    create: async ({ data }) => {
+      if (data.lockKey?.includes('search-lock') && cacheDocs.has(data.lockKey)) {
+        throw Object.assign(new Error('E11000'), { code: 11000 })
+      }
+      cacheDocs.set(data.lockKey, { id: data.lockKey, ...data })
+      return { id: data.lockKey, ...data }
+    },
+    delete: async ({ id }) => {
+      cacheDocs.delete(id)
+      return {}
+    },
+    db: {
+      collections: {
+        'media-reconciliation-locks': {
+          findOneAndUpdate: async ({ lockKey }, update) => {
+            const doc = { id: lockKey, ...(update.$set || {}) }
+            cacheDocs.set(lockKey, doc)
+            return doc
+          },
+          deleteOne: async ({ lockKey }) => {
+            cacheDocs.delete(lockKey)
+            return {}
+          },
+        },
+      },
+    },
+  }
+
+  let nasaCalls = 0
+  const nasaEmptyThenHitFetch = async () => {
+    nasaCalls += 1
+    if (nasaCalls === 1) {
+      return new Response(JSON.stringify({ collection: { items: [] } }), { status: 200 })
+    }
+    return new Response(JSON.stringify({
+      collection: {
+        items: [{
+          data: [{
+            nasa_id: 'PIA_MARS_NEW',
+            title: 'Mars Planet Surface',
+            description: 'Mars orbit view',
+            center: 'JPL',
+            media_type: 'image',
+          }],
+        }],
+      },
+    }), { status: 200 })
+  }
+  const nasaEnv = { NASA_MEDIA_ENABLED: 'true' }
+  const nEmpty = await searchNasaMedia({ query: searchQuery, payload, env: nasaEnv, fetchImpl: nasaEmptyThenHitFetch })
+  assert.equal(nEmpty.length, 0)
+  assert.equal(nasaCalls, 1)
+  // Empty result must NOT be cached: second call hits fetchImpl again and gets positive result
+  const nHit1 = await searchNasaMedia({ query: searchQuery, payload, env: nasaEnv, fetchImpl: nasaEmptyThenHitFetch })
+  assert.equal(nHit1.length, 1)
+  assert.equal(nasaCalls, 2)
+  // Positive result MUST be cached: third call reuses cache
+  const nHit2 = await searchNasaMedia({ query: searchQuery, payload, env: nasaEnv, fetchImpl: nasaEmptyThenHitFetch })
+  assert.equal(nHit2.length, 1)
+  assert.equal(nasaCalls, 2)
+
+  let wikiCalls = 0
+  const wikiEmptyThenHitFetch = async () => {
+    wikiCalls += 1
+    if (wikiCalls === 1) {
+      return new Response(JSON.stringify({ query: {} }), { status: 200 })
+    }
+    return new Response(JSON.stringify({
+      query: {
+        pages: {
+          909: {
+            pageid: 909,
+            title: 'File:Mars_2027.jpg',
+            imageinfo: [{
+              url: 'https://upload.wikimedia.org/wikipedia/commons/9/Mars.jpg',
+              descriptionurl: 'https://commons.wikimedia.org/wiki/File:Mars_2027.jpg',
+              mime: 'image/jpeg',
+              size: 1000,
+              width: 720,
+              height: 1280,
+              extmetadata: { LicenseShortName: { value: 'CC0 1.0' } },
+            }],
+          },
+        },
+      },
+    }), { status: 200 })
+  }
+  const wikiEnv = { WIKIMEDIA_MEDIA_ENABLED: 'true' }
+  const wEmpty = await searchWikimediaMedia({ query: searchQuery, payload, env: wikiEnv, fetchImpl: wikiEmptyThenHitFetch })
+  assert.equal(wEmpty.length, 0)
+  assert.equal(wikiCalls, 1)
+  const wHit1 = await searchWikimediaMedia({ query: searchQuery, payload, env: wikiEnv, fetchImpl: wikiEmptyThenHitFetch })
+  assert.equal(wHit1.length, 1)
+  assert.equal(wikiCalls, 2)
+  const wHit2 = await searchWikimediaMedia({ query: searchQuery, payload, env: wikiEnv, fetchImpl: wikiEmptyThenHitFetch })
+  assert.equal(wHit2.length, 1)
+  assert.equal(wikiCalls, 2)
+})
+
+test('generate-scene-images records sanitized NASA/Wikimedia diagnostics on search, download, and upload failures and continues candidate fallback', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const jobDoc = {
+      id: '507f1f77bcf86cd799439077',
+      post: { id: '507f1f77bcf86cd799439011', title: 'Diag Test' },
+      title: 'Diag Test',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'script-ready',
+      scenes: [
+        { order: 0, heading: 'Mars planet in space', narration: 'Mangal.', estimatedDuration: 10, status: 'pending' },
+      ],
+    }
+    const locks = new Set()
+    const payload = {
+      findByID: async ({ collection, id }) => (collection === 'ai-video-jobs' && id === jobDoc.id ? { ...jobDoc, scenes: jobDoc.scenes.map((s) => ({ ...s })) } : null),
+      find: async () => ({ docs: [] }),
+      create: async ({ collection, data }) => {
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+          locks.add(data.lockKey)
+          return { id: `lock-${data.lockKey}` }
+        }
+        if (collection === 'public-media') {
+          throw new Error('R2 upload failed with secret-token-xyz https://private.r2.test/key')
+        }
+        return { id: 'c1', ...data }
+      },
+      delete: async ({ collection, id }) => {
+        if (collection === 'media-reconciliation-locks') locks.delete(String(id).replace(/^lock-/, ''))
+        return {}
+      },
+      update: async ({ collection, id, data }) => {
+        if (collection === 'ai-video-jobs' && id === jobDoc.id) Object.assign(jobDoc, data)
+        return { ...jobDoc }
+      },
+    }
+    const env = { NASA_MEDIA_ENABLED: 'true', WIKIMEDIA_MEDIA_ENABLED: 'true' }
+    const services = {
+      searchNasaMedia: async () => {
+        throw Object.assign(new Error('NASA timed out at https://secret-url.test'), { code: 'nasa_timeout' })
+      },
+      searchWikimediaMedia: async () => ([
+        { pageId: '1', title: 'File:BadDl.jpg', mimeType: 'image/jpeg', isVideo: false, sourceExternalId: 'wikimedia:page:1', sourceAuthor: 'A', sourceLicense: 'CC0 1.0', filePageUrl: 'https://commons.wikimedia.org/wiki/File:1' },
+        { pageId: '2', title: 'File:BadUp.jpg', mimeType: 'image/jpeg', isVideo: false, sourceExternalId: 'wikimedia:page:2', sourceAuthor: 'B', sourceLicense: 'CC0 1.0', filePageUrl: 'https://commons.wikimedia.org/wiki/File:2' },
+      ]),
+      downloadWikimediaMedia: async ({ item }) => {
+        if (item.pageId === '1') throw new Error('MIME type and file extension do not match.')
+        return {
+          buffer: TINY_PNG,
+          mimeType: 'image/png',
+          filename: 'good.png',
+          metadata: { sourceExternalId: item.sourceExternalId, sourceUrl: item.filePageUrl, sourceAuthor: item.sourceAuthor, sourceLicense: item.sourceLicense, attributionText: 'B (CC0 1.0)' },
+        }
+      },
+    }
+    const res = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
+    }), { getPayload: async () => payload, env, services })
+    assert.equal(res.status, 503)
+    const body = await res.json()
+    assert.equal(body.sceneErrors.length, 1)
+    const diag = body.sceneErrors[0].diagnostics
+    assert.equal(diag.nasa.searchAttempted, true)
+    assert.equal(diag.nasa.lastErrorCode, 'nasa_timeout')
+    assert.equal(diag.wikimedia.searchAttempted, true)
+    assert.equal(diag.wikimedia.acceptedHits, 2)
+    assert.equal(diag.wikimedia.downloadFailures, 1)
+    assert.equal(diag.wikimedia.uploadFailures, 1)
+    assert.equal(diag.wikimedia.lastErrorCode, 'public_media_upload_failed')
+    assert.ok(!JSON.stringify(diag).includes('secret-token-xyz'))
+    assert.ok(!JSON.stringify(diag).includes('https://'))
+
+    // Now test NASA hit-1 download failure -> continues to NASA hit-2 -> succeeds
+    const payload2 = {
+      ...payload,
+      create: async ({ collection, data, file }) => {
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+          locks.add(data.lockKey)
+          return { id: `lock-${data.lockKey}` }
+        }
+        return { id: 'media-nasa-hit2', filename: file?.name, mimeType: file?.mimetype, url: 'https://media.aheadterra.com/mars2.jpg', ...data }
+      },
+    }
+    const services2 = {
+      searchNasaMedia: async () => ([
+        { nasaId: 'MARS_BAD', title: 'Mars 1', mediaType: 'image', sourceExternalId: 'nasa:MARS_BAD', sourceUrl: 'https://images.nasa.gov/details/MARS_BAD', sourceAuthor: 'JPL', sourceLicense: 'NASA Public Domain (No Endorsement)', creditText: 'JPL' },
+        { nasaId: 'MARS_OK', title: 'Mars 2', mediaType: 'image', sourceExternalId: 'nasa:MARS_OK', sourceUrl: 'https://images.nasa.gov/details/MARS_OK', sourceAuthor: 'JPL', sourceLicense: 'NASA Public Domain (No Endorsement)', creditText: 'JPL' },
+      ]),
+      resolveNasaAssetDownload: async ({ nasaId }) => ({ url: `https://images-assets.nasa.gov/image/${nasaId}/${nasaId}.jpg`, mimeType: 'image/jpeg' }),
+      downloadNasaMediaAsset: async ({ assetUrl }) => {
+        if (assetUrl.includes('MARS_BAD')) throw Object.assign(new Error('bad'), { code: 'nasa_download_failed' })
+        return { buffer: TINY_PNG, mimeType: 'image/jpeg', filename: 'mars2.jpg' }
+      },
+    }
+    const res2 = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
+      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
+    }), { getPayload: async () => payload2, env, services: services2 })
+    assert.equal(res2.status, 200)
+    const body2 = await res2.json()
+    assert.equal(body2.sourceCounts.nasa, 1)
+    assert.equal(body2.job.scenes[0].visualMediaId, 'media-nasa-hit2')
   } finally {
     global.fetch = originalFetch
   }

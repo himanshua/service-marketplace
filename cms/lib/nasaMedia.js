@@ -84,7 +84,7 @@ async function readSharedCache(payload, cacheLockKey, now) {
   if (Date.parse(doc.expiresAt) <= now) return null
   try {
     const parsed = JSON.parse(doc.payloadJson)
-    return Array.isArray(parsed) ? parsed : null
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null
   } catch {
     return null
   }
@@ -238,7 +238,9 @@ export async function searchNasaMedia({
       })
     }
 
-    await writeSharedCache(payload, cacheLockKey, verified, now)
+    if (verified.length > 0) {
+      await writeSharedCache(payload, cacheLockKey, verified, now)
+    }
     return verified
   } finally {
     await releaseMissLock()

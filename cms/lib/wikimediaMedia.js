@@ -113,7 +113,7 @@ async function readSharedCache(payload, cacheLockKey, now) {
   if (Date.parse(doc.expiresAt) <= now) return null
   try {
     const parsed = JSON.parse(doc.payloadJson)
-    return Array.isArray(parsed) ? parsed : null
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null
   } catch {
     return null
   }
@@ -298,7 +298,9 @@ export async function searchWikimediaMedia({
     }
 
     results.sort((a, b) => Number(b.portraitMatch) - Number(a.portraitMatch))
-    await writeSharedCache(payload, cacheLockKey, results, now)
+    if (results.length > 0) {
+      await writeSharedCache(payload, cacheLockKey, results, now)
+    }
     return results
   } finally {
     await releaseMissLock()
