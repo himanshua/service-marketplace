@@ -1254,3 +1254,188 @@ test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo doc
     await rm(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('generate-scene-audio synthesizes Gemini 3.8 TTS audio + SRT only (no FFmpeg/render), enforces flags/cap/approval, and caches', async () => {
+  const originalFetch = global.fetch
+  try {
+    global.fetch = async () => new Response(JSON.stringify({
+      user: { id: 'admin-tts-only', email: 'admin@example.test', role: 'useradmin' },
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+    const jobId = '507f1f77bcf86cd799439055'
+    const storedJob = {
+      _id: jobId,
+      id: jobId,
+      post: TEST_POST_ID,
+      ownerId: 'admin-tts-only',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      status: 'script-ready',
+      voiceConfig: {
+        provider: 'gemini',
+        model: 'gemini-2.5-flash-tts',
+        voiceId: 'Achernar',
+        languageCode: 'hi-IN',
+        languageKind: 'hindi',
+        gender: 'female',
+      },
+      scenes: [{
+        sceneIndex: 0,
+        narration: 'मेष राशि 2027 का राशिफल।',
+        visualMedia: '507f1f77bcf86cd799439066',
+        estimatedDuration: 27,
+        status: 'pending',
+      }],
+    }
+    const receipts = new Map()
+    const locks = new Map()
+    let synthCalls = 0
+    let renderCalls = 0
+
+    const payload = {
+      db: {
+        collections: {
+          'ai-video-jobs': {
+            async findOneAndUpdate(filter, update) {
+              assert.equal(String(filter._id), jobId)
+              const setData = update?.$set || {}
+              storedJob.scenes[0].status = setData['scenes.0.status'] || storedJob.scenes[0].status
+              return {
+                _id: jobId,
+                post: storedJob.post,
+                ownerId: storedJob.ownerId,
+                videoFormat: storedJob.videoFormat,
+                videoMode: storedJob.videoMode,
+                status: storedJob.status,
+                voiceConfig: storedJob.voiceConfig,
+                scenes: storedJob.scenes.map((s) => ({
+                  ...s,
+                  visualMedia: { _bsontype: 'ObjectId', toHexString: () => String(s.visualMedia), toString: () => String(s.visualMedia) },
+                })),
+              }
+            },
+          },
+        },
+      },
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs' && String(id) === jobId) return { ...storedJob }
+        return null
+      },
+      async find({ collection, where }) {
+        if (collection === 'ai-voice-audition-receipts') {
+          const id = where?.approvalId?.equals
+          return { docs: receipts.has(id) ? [receipts.get(id)] : [] }
+        }
+        if (collection === 'media-reconciliation-locks') {
+          const key = where?.lockKey?.equals
+          return { docs: locks.has(key) ? [locks.get(key)] : [] }
+        }
+        return { docs: [] }
+      },
+      async create({ collection, data }) {
+        if (collection === 'ai-voice-audition-receipts') {
+          if (receipts.has(data.approvalId)) throw Object.assign(new Error('dup'), { code: 11000 })
+          const doc = { id: `r-${receipts.size + 1}`, ...data }
+          receipts.set(data.approvalId, doc)
+          return doc
+        }
+        if (collection === 'media-reconciliation-locks') {
+          if (locks.has(data.lockKey)) throw Object.assign(new Error('dup'), { code: 11000 })
+          const doc = { id: data.lockKey, ...data }
+          locks.set(data.lockKey, doc)
+          return doc
+        }
+        return data
+      },
+      async update({ collection, id, data }) {
+        if (collection === 'ai-video-jobs') {
+          assert.equal(String(id), jobId)
+          if (Array.isArray(data?.scenes)) {
+            for (const sc of data.scenes) {
+              assert.equal(typeof sc.visualMedia, 'string')
+            }
+          }
+          Object.assign(storedJob, data)
+          return { ...storedJob }
+        }
+        return data
+      },
+      async delete({ collection, id }) {
+        if (collection === 'media-reconciliation-locks') locks.delete(id)
+      },
+    }
+
+    const baseEnv = {
+      PAYLOAD_SECRET: 'test-secret',
+      GEMINI_TTS_MODEL: 'gemini-3.8-flash-tts',
+      AI_VIDEO_SCENE_TTS_MAX_USD: '0.05',
+      AI_VIDEO_SCENE_TTS_MAX_CALLS: '4',
+    }
+    const services = {
+      synthesizeJobSceneAudio: async (_text, outPath, opts) => {
+        synthCalls += 1
+        assert.equal(opts.voiceConfig.model, 'gemini-3.8-flash-tts')
+        assert.equal(opts.voiceConfig.voiceId, 'Achernar')
+        await writeFile(outPath, Buffer.from('RIFFwav'))
+        return { audioPath: outPath, cues: [{ part: 'मेष', start: 0, end: 1000 }], timingMode: 'approximate', mimeType: 'audio/wav' }
+      },
+      uploadVideoArtifact: async (filePath, contentType) => ({
+        key: `aheadterra/video/public/test/${path.basename(filePath)}`,
+        url: `https://media.aheadterra.com/aheadterra/video/public/test/${path.basename(filePath)}`,
+        contentType,
+      }),
+      renderFaceFreeScene: async () => {
+        renderCalls += 1
+        throw new Error('renderFaceFreeScene must NOT be called by generate-scene-audio')
+      },
+    }
+
+    // 1. Fails closed when AI_VIDEO_SCENE_TTS_ENABLED is false
+    const disabledRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'generate-scene-audio', jobId, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: baseEnv })
+    assert.equal(disabledRes.status, 503)
+    assert.equal((await disabledRes.json()).reason, 'provider_calls_disabled')
+    assert.equal(synthCalls, 0)
+
+    // 2. Request approval and execute generate-scene-audio with flags enabled
+    const enabledEnv = { ...baseEnv, AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VIDEO_SCENE_TTS_ENABLED: 'true' }
+    const appRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'request-scene-tts-approval', jobId, sceneIndex: 0, accountTier: 'paid' }),
+    }), { getPayload: async () => payload, env: enabledEnv })
+    assert.equal(appRes.status, 200)
+    const token = (await appRes.json()).approval.token
+
+    const audioRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'generate-scene-audio', jobId, sceneIndex: 0, sceneTtsApprovalToken: token }),
+    }), { getPayload: async () => payload, env: enabledEnv, services })
+    const audioBody = await audioRes.json()
+    assert.equal(audioRes.status, 200, JSON.stringify(audioBody))
+    assert.equal(audioBody.ok, true)
+    assert.equal(audioBody.cached, false)
+    assert.match(audioBody.audioKey, /^aheadterra\/video\/public\/test\/audio\.wav$/)
+    assert.match(audioBody.subtitleKey, /^aheadterra\/video\/public\/test\/subtitles\.srt$/)
+    assert.equal(audioBody.job.scenes[0].status, 'pending')
+    assert.equal(audioBody.job.scenes[0].visualMediaId, '507f1f77bcf86cd799439066')
+    assert.equal(synthCalls, 1)
+    assert.equal(renderCalls, 0)
+
+    // 3. Repeat call hits cache without calling provider
+    const cachedRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'generate-scene-audio', jobId, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, env: enabledEnv, services })
+    assert.equal(cachedRes.status, 200)
+    assert.equal((await cachedRes.json()).cached, true)
+    assert.equal(synthCalls, 1)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

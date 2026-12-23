@@ -3117,6 +3117,149 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       }
     }
 
+    if (body.action === 'generate-scene-audio') {
+      const index = Number(body?.sceneIndex)
+      if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
+        return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
+      }
+      assertGenerationActionAvailable(job, 'generating scene audio', ['script-ready', 'rendering', 'failed', 'lip-sync-failed'])
+      const targetScene = job.scenes[index]
+      if (targetScene?.status === 'rendering') {
+        return Response.json({
+          ok: false,
+          reason: 'scene_render_in_progress',
+          message: 'This scene is already processing.',
+          job: publicJob(job),
+        }, { status: 409 })
+      }
+      const narration = String(targetScene?.narration || '').trim()
+      if (narration.length < 2) {
+        return Response.json({ ok: false, reason: 'empty_scene', message: 'Scene narration is empty.' }, { status: 400 })
+      }
+      if (hasCachedSceneSpeech(job, targetScene, env)) {
+        return Response.json({ ok: true, cached: true, job: publicJob(job) })
+      }
+      const sceneTtsAuth = await authorizeAndReserveSceneTts(payload, job, index, user, body, env, syncServices)
+      const previousSceneStatus = targetScene.status || 'pending'
+      const previousJobStatus = job.status
+      const model = payload?.db?.collections?.['ai-video-jobs']
+      if (model?.findOneAndUpdate) {
+        const pathPrefix = `scenes.${index}`
+        job = withNormalizedJobId(await model.findOneAndUpdate(
+          {
+            _id: job._id || job.id,
+            status: { $in: ['script-ready', 'rendering', 'failed', 'lip-sync-failed'] },
+            [`${pathPrefix}.status`]: targetScene.status,
+          },
+          {
+            $set: {
+              [`${pathPrefix}.status`]: 'rendering',
+              [`${pathPrefix}.error`]: '',
+              lastError: '',
+            },
+          },
+          { new: true, lean: true },
+        ))
+        if (!job) {
+          await sceneTtsAuth.releaseSlot()
+          return Response.json({
+            ok: false,
+            reason: 'scene_render_in_progress',
+            message: 'Another request is already processing this scene.',
+          }, { status: 409 })
+        }
+      } else {
+        const busyScenes = (job.scenes || []).map((sc, idx) => (
+          idx === index ? { ...sc, status: 'rendering', error: '' } : sc
+        ))
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: jobDocId(job),
+          overrideAccess: true,
+          data: { scenes: normalizeScenesForPayloadUpdate(busyScenes), lastError: '' },
+        })
+      }
+
+      try {
+        const speechMeta = await withVideoWorkspace(async (directory) => {
+          const audioPath = path.join(directory, 'audio.wav')
+          const subtitlePath = path.join(directory, 'subtitles.srt')
+          const speech = await synthesizeSceneSpeechForJob(job, narration, audioPath, syncServices, env, job.scenes[index], subtitlePath)
+          if (speech.cached) {
+            return {
+              audioKey: speech.audioKey || job.scenes[index]?.audioKey || '',
+              subtitleKey: speech.subtitleKey || job.scenes[index]?.subtitleKey || '',
+              ttsCacheKey: speech.ttsCacheKey || sceneTtsAuth.cacheKey || '',
+              ttsTimingMode: speech.timingMode || '',
+              cached: true,
+            }
+          }
+          await writeFile(subtitlePath, buildSrt(speech.cues))
+          const audioUpload = await syncServices.uploadVideoArtifact(audioPath, speech.mimeType || 'audio/wav')
+          const subtitleUpload = await syncServices.uploadVideoArtifact(subtitlePath, 'application/x-subrip')
+          return {
+            audioKey: audioUpload.key,
+            subtitleKey: subtitleUpload.key,
+            ttsCacheKey: speech.ttsCacheKey || sceneTtsAuth.cacheKey || '',
+            ttsTimingMode: speech.timingMode || '',
+            cached: false,
+          }
+        }, `aheadterra-scene-audio-${index}-`)
+
+        const nextScenes = [...job.scenes]
+        nextScenes[index] = {
+          ...nextScenes[index],
+          audioKey: speechMeta.audioKey,
+          subtitleKey: speechMeta.subtitleKey,
+          ttsCacheKey: speechMeta.ttsCacheKey,
+          ttsTimingMode: speechMeta.ttsTimingMode,
+          status: previousSceneStatus === 'rendered' ? 'rendered' : 'pending',
+          error: '',
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: jobDocId(job),
+          overrideAccess: true,
+          data: {
+            scenes: normalizeScenesForPayloadUpdate(nextScenes),
+            status: previousJobStatus === 'failed' ? 'script-ready' : previousJobStatus,
+            lastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          cached: Boolean(speechMeta.cached),
+          audioKey: speechMeta.audioKey,
+          subtitleKey: speechMeta.subtitleKey,
+          ttsCacheKey: speechMeta.ttsCacheKey,
+          job: publicJob(job),
+        })
+      } catch (error) {
+        await sceneTtsAuth.releaseSlot()
+        const restoredScenes = [...job.scenes]
+        restoredScenes[index] = {
+          ...restoredScenes[index],
+          status: previousSceneStatus,
+          error: `${error.code || 'tts_failed'}: ${error.message}`,
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: jobDocId(job),
+          overrideAccess: true,
+          data: {
+            scenes: normalizeScenesForPayloadUpdate(restoredScenes),
+            lastError: `${error.code || 'tts_failed'}: ${error.message}`,
+          },
+        })
+        return Response.json({
+          ok: false,
+          reason: error.code || 'tts_failed',
+          message: `${error.code || 'tts_failed'}: ${error.message}`,
+          job: publicJob(job),
+        }, { status: error.status || 502 })
+      }
+    }
+
     if (body.action === 'render-scene') {
       const index = Number(body?.sceneIndex)
       if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
