@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
@@ -1835,6 +1835,72 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
   const body = await request.json().catch(() => null)
   const payload = await getPayload()
   try {
+    if (body?.action === 'r2-media-diagnostic') {
+      const allowlisted = ['6b2c24798164e81e616e68db', '6b2c4d5fc8418262906b4790']
+      const allowSet = new Set(allowlisted)
+      const requestedIds = body?.mediaIds === undefined
+        ? allowlisted
+        : (Array.isArray(body.mediaIds) ? body.mediaIds.map((item) => String(item || '').trim()) : [])
+      if (!requestedIds.length || requestedIds.some((id) => !allowSet.has(id))) {
+        return Response.json({ ok: false, reason: 'media_id_not_allowlisted' }, { status: 400 })
+      }
+      const allowedImageMimes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+      const detectMagic = (buf) => {
+        if (!buf || buf.length < 12) return ''
+        if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg'
+        if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png'
+        if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'webp'
+        return ''
+      }
+      const results = await withVideoWorkspace(async (dir) => {
+        const out = []
+        for (const id of requestedIds) {
+          const media = await payload.findByID({ collection: 'public-media', id, depth: 0, overrideAccess: true }).catch(() => null)
+          if (!media) {
+            out.push({ id, ok: false, reason: 'media_not_found' })
+            continue
+          }
+          const mimeType = String(media.mimeType || '').toLowerCase()
+          const objectKey = resolvePublicMediaR2Key(media, env.R2_BUCKET || 'aheadterra-media')
+          if (!allowedImageMimes.has(mimeType)) {
+            out.push({ id, ok: false, objectKey, mimeType, reason: 'invalid_image_content_type' })
+            continue
+          }
+          const destPath = path.join(dir, `${id}.img`)
+          try {
+            const downloadedSource = await (syncServices.downloadAvatarMedia || downloadAvatarMedia)(media, destPath, env, syncServices)
+            const buf = await readFile(destPath)
+            const magicFormat = detectMagic(buf)
+            const valid = buf.length > 0 && Boolean(magicFormat)
+            out.push({
+              id,
+              ok: valid,
+              objectKey,
+              downloadedViaR2Key: downloadedSource === objectKey,
+              bytes: buf.length,
+              mimeType,
+              magicFormat: magicFormat || 'unknown',
+              ...(valid ? {} : { reason: 'invalid_image_bytes' }),
+            })
+          } catch (err) {
+            out.push({
+              id,
+              ok: false,
+              objectKey,
+              mimeType,
+              reason: err?.code || 'media_download_failed',
+              error: String(err?.message || 'R2 download failed.').slice(0, 200),
+            })
+          }
+        }
+        return out
+      }, 'aheadterra-r2-diag-')
+      return Response.json({
+        ok: results.every((item) => item.ok),
+        results,
+      })
+    }
+
     if (body?.action === 'youtube-status') {
       const connection = await findYouTubeConnection(payload, user.id)
       return Response.json({ ok: true, connection: publicYouTubeStatus(connection, env) })
