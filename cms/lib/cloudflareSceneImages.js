@@ -164,6 +164,10 @@ export async function generateCloudflareSceneImage({
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const form = new FormData()
+  form.append('prompt', cleanPrompt)
+  form.append('width', String(width))
+  form.append('height', String(height))
   let response
   try {
     response = await fetchImpl(
@@ -172,9 +176,8 @@ export async function generateCloudflareSceneImage({
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiToken}`,
-          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ prompt: cleanPrompt, width, height }),
+        body: form,
         signal: controller.signal,
       },
     )

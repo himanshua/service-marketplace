@@ -1787,3 +1787,38 @@ test('generate-scene-images suppresses PublicMedia fallback when Cloudflare FLUX
     global.fetch = originalFetch
   }
 })
+
+test('generateCloudflareSceneImage sends multipart FormData without manual Content-Type and decodes image response', async () => {
+  const { generateCloudflareSceneImage } = await import('../lib/cloudflareSceneImages.js')
+  const pngHeader = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  let capturedInit = null
+  const result = await generateCloudflareSceneImage({
+    prompt: 'Aries cosmic temple',
+    videoFormat: 'long',
+    env: {
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+      CLOUDFLARE_ACCOUNT_ID: 'acct-test',
+      CLOUDFLARE_API_TOKEN: 'cf-token',
+    },
+    fetchImpl: async (_url, init) => {
+      capturedInit = init
+      return new Response(JSON.stringify({
+        success: true,
+        result: { image: pngHeader.toString('base64') },
+      }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    },
+  })
+  assert.ok(capturedInit.body instanceof FormData)
+  assert.equal(capturedInit.body.get('prompt'), 'Aries cosmic temple')
+  assert.equal(capturedInit.body.get('width'), '1024')
+  assert.equal(capturedInit.body.get('height'), '576')
+  assert.equal(capturedInit.headers['Content-Type'], undefined)
+  assert.equal(capturedInit.headers['content-type'], undefined)
+  assert.equal(result.mimeType, 'image/png')
+  assert.equal(result.width, 1024)
+  assert.equal(result.height, 576)
+  assert.ok(result.buffer.equals(pngHeader))
+})
