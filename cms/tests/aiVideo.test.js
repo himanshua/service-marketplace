@@ -1822,3 +1822,47 @@ test('generateCloudflareSceneImage sends multipart FormData without manual Conte
   assert.equal(result.height, 576)
   assert.ok(result.buffer.equals(pngHeader))
 })
+
+test('publicJob normalizes private R2 S3 visualMediaUrl to media.aheadterra.com without touching public URLs', async () => {
+  const { publicJob } = await import('../lib/aiVideoHttp.js')
+  const job = publicJob({
+    id: '6b2d282889259fbd27a06623',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    status: 'script-ready',
+    scenes: [
+      {
+        index: 0,
+        heading: 'Aries',
+        narration: 'Aries cosmic energy',
+        status: 'pending',
+        visualMedia: {
+          id: 'media-1',
+          url: 'https://acct123.r2.cloudflarestorage.com/aheadterra-media/aheadterra/public-media/scene-1.png',
+          mimeType: 'image/png',
+          sourceProvider: 'cloudflare-ai',
+        },
+      },
+      {
+        index: 1,
+        heading: 'Taurus',
+        narration: 'Taurus energy',
+        status: 'pending',
+        visualMedia: {
+          id: 'media-2',
+          url: 'https://media.aheadterra.com/aheadterra/public-media/scene-2.png',
+          mimeType: 'image/png',
+          sourceProvider: 'cloudflare-ai',
+        },
+      },
+    ],
+  })
+  assert.equal(
+    job.scenes[0].visualMediaUrl,
+    'https://media.aheadterra.com/aheadterra/public-media/scene-1.png',
+  )
+  assert.equal(
+    job.scenes[1].visualMediaUrl,
+    'https://media.aheadterra.com/aheadterra/public-media/scene-2.png',
+  )
+})

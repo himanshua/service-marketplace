@@ -158,7 +158,24 @@ function sanitizeRejectionStats(stats) {
   }
 }
 
-function publicJob(job) {
+function publicSceneVisualUrl(visual) {
+  const raw = String(visual?.url || '').trim()
+  if (!raw) return ''
+  try {
+    const parsed = new URL(raw)
+    const host = parsed.hostname.toLowerCase()
+    if (host === 'r2.cloudflarestorage.com' || host.endsWith('.r2.cloudflarestorage.com')) {
+      const parts = parsed.pathname.replace(/^\/+/, '').split('/').filter(Boolean)
+      const key = parts.length >= 2 ? parts.slice(1).join('/') : parts.join('/')
+      if (key) return `https://media.aheadterra.com/${key}`
+    }
+  } catch {
+    // Keep non-URL relative paths (e.g. /api/public-media/file/...) as-is
+  }
+  return raw
+}
+
+export function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
@@ -200,7 +217,7 @@ function publicJob(job) {
           audioDurationSec: Number(scene.audioDurationSec || 0) || 0,
           audioUrl: scene.audioKey ? `https://media.aheadterra.com/${scene.audioKey}` : '',
           subtitleUrl: scene.subtitleKey ? `https://media.aheadterra.com/${scene.subtitleKey}` : '',
-          visualMediaUrl: String(visual?.url || ''),
+          visualMediaUrl: publicSceneVisualUrl(visual),
           visualMediaMimeType: String(visual?.mimeType || ''),
           visualMediaLabel: String(visual?.altText || visual?.filename || ''),
           visualSourceProvider: String(visual?.sourceProvider || ''),
