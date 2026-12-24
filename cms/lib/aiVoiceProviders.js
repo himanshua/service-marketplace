@@ -50,16 +50,74 @@ function normalizeGeminiAudio(base64Data, mimeType) {
     throw Object.assign(new Error('Gemini TTS returned empty audio.'), { code: 'gemini_tts_empty_audio', status: 502 })
   }
   const normalizedMime = String(mimeType || 'audio/L16;rate=24000').toLowerCase()
+  const baseMime = normalizedMime.split(';')[0].trim()
+  if (!baseMime.startsWith('audio/')) {
+    throw Object.assign(new Error('Gemini TTS returned a non-audio MIME type.'), {
+      code: 'gemini_tts_invalid_response',
+      status: 502,
+    })
+  }
   if (normalizedMime.includes('audio/l16') || normalizedMime.includes('audio/pcm')) {
     return {
       audioBuffer: pcm16ToWav(raw, parseSampleRate(normalizedMime)),
       mimeType: 'audio/wav',
     }
   }
+  if ((baseMime === 'audio/wav' || baseMime === 'audio/x-wav')
+    && !(raw.length >= 12 && raw.subarray(0, 4).toString('ascii') === 'RIFF')) {
+    throw Object.assign(new Error('Gemini TTS returned invalid WAV audio bytes.'), {
+      code: 'gemini_tts_invalid_audio',
+      status: 502,
+    })
+  }
   return {
     audioBuffer: raw,
-    mimeType: normalizedMime.split(';')[0] || 'audio/mpeg',
+    mimeType: baseMime || 'audio/mpeg',
   }
+}
+
+function extractAudioNode(node, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 5) return null
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = extractAudioNode(item, depth + 1)
+      if (found) return found
+    }
+    return null
+  }
+  const inline = node.inline_data || node.inlineData
+  if (inline && typeof inline === 'object' && typeof inline.data === 'string' && inline.data.trim()) {
+    const inlineMime = String(inline.mime_type || inline.mimeType || '').trim()
+    if (inlineMime.toLowerCase().startsWith('audio/')) {
+      return { data: inline.data, mimeType: inlineMime }
+    }
+  }
+  if (typeof node.data === 'string' && node.data.trim()) {
+    const nodeMime = String(node.mime_type || node.mimeType || '').trim()
+    const isAudioMime = nodeMime.toLowerCase().startsWith('audio/')
+    const isAudioType = String(node.type || '').toLowerCase() === 'audio' && (!nodeMime || isAudioMime)
+    if (isAudioMime || isAudioType) {
+      return { data: node.data, mimeType: nodeMime || 'audio/wav' }
+    }
+  }
+  for (const key of ['content', 'parts', 'outputs', 'output']) {
+    if (node[key]) {
+      const found = extractAudioNode(node[key], depth + 1)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+function extractInteractionsAudio(payload) {
+  if (!payload || typeof payload !== 'object') return null
+  for (const key of ['steps', 'outputs', 'output', 'content']) {
+    if (payload[key]) {
+      const found = extractAudioNode(payload[key], 0)
+      if (found) return found
+    }
+  }
+  return null
 }
 
 async function callGeminiTts({
@@ -162,10 +220,9 @@ async function callGeminiTts({
     )
   }
   if (useInteractionsApi) {
-    const outputs = Array.isArray(payload?.outputs) ? payload.outputs : (payload?.output ? [payload.output] : [])
-    const audioOut = outputs.find((item) => item?.data && (item?.type === 'audio' || String(item?.mime_type || '').startsWith('audio/')))
+    const audioOut = extractInteractionsAudio(payload)
     if (audioOut?.data) {
-      return normalizeGeminiAudio(audioOut.data, audioOut.mime_type || 'audio/wav')
+      return normalizeGeminiAudio(audioOut.data, audioOut.mimeType)
     }
   }
   const parts = payload?.candidates?.[0]?.content?.parts || []

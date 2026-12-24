@@ -1463,3 +1463,93 @@ test('gemini-3.8-flash-tts catalog, cost estimate (<$0.05 for 60s Hindi scene), 
   assert.equal(out.mimeType, 'audio/wav')
   assert.equal(out.audioBuffer.subarray(0, 4).toString('ascii'), 'RIFF')
 })
+
+test('gemini-3.8-flash-tts parser supports nested outputs[].content[], steps[], inline_data, and rejects text-only or invalid audio', async () => {
+  const fakeWav = Buffer.from('RIFF\x24\x00\x00\x00WAVEfmt ', 'binary').toString('base64')
+
+  // 1. Nested outputs[].content[] with inline_data
+  const nestedRes = await synthesizeVoiceAudition({
+    provider: 'gemini',
+    model: 'gemini-3.8-flash-tts',
+    voiceId: 'Achernar',
+    languageCode: 'hi-IN',
+    script: 'मेष राशि',
+    allowProviderCall: true,
+    env: { GEMINI_API_KEY: 'test-key' },
+    fetchImpl: async () => new Response(JSON.stringify({
+      outputs: [{
+        type: 'model_output',
+        content: [{ type: 'audio', inline_data: { data: fakeWav, mime_type: 'audio/wav' } }],
+      }],
+    }), { status: 200 }),
+  })
+  assert.equal(nestedRes.mimeType, 'audio/wav')
+  assert.equal(nestedRes.audioBuffer.subarray(0, 4).toString('ascii'), 'RIFF')
+
+  // 2. Restructured steps[].content[] with direct data + mime_type
+  const stepsRes = await synthesizeVoiceAudition({
+    provider: 'gemini',
+    model: 'gemini-3.8-flash-tts',
+    voiceId: 'Achernar',
+    languageCode: 'hi-IN',
+    script: 'मेष राशि',
+    allowProviderCall: true,
+    env: { GEMINI_API_KEY: 'test-key' },
+    fetchImpl: async () => new Response(JSON.stringify({
+      steps: [{
+        type: 'model_output',
+        content: [{ type: 'audio', data: fakeWav, mime_type: 'audio/wav' }],
+      }],
+    }), { status: 200 }),
+  })
+  assert.equal(stepsRes.mimeType, 'audio/wav')
+
+  // 3. Text-only response must fail with gemini_tts_invalid_response
+  await assert.rejects(
+    () => synthesizeVoiceAudition({
+      provider: 'gemini',
+      model: 'gemini-3.8-flash-tts',
+      voiceId: 'Achernar',
+      languageCode: 'hi-IN',
+      script: 'मेष राशि',
+      allowProviderCall: true,
+      env: { GEMINI_API_KEY: 'test-key' },
+      fetchImpl: async () => new Response(JSON.stringify({
+        outputs: [{ type: 'text', content: [{ type: 'text', text: 'Only text, no audio' }] }],
+      }), { status: 200 }),
+    }),
+    (err) => err?.code === 'gemini_tts_invalid_response',
+  )
+
+  // 4. Malformed JSON / missing audio must fail with gemini_tts_invalid_response
+  await assert.rejects(
+    () => synthesizeVoiceAudition({
+      provider: 'gemini',
+      model: 'gemini-3.8-flash-tts',
+      voiceId: 'Achernar',
+      languageCode: 'hi-IN',
+      script: 'मेष राशि',
+      allowProviderCall: true,
+      env: { GEMINI_API_KEY: 'test-key' },
+      fetchImpl: async () => new Response('not-json', { status: 200 }),
+    }),
+    (err) => err?.code === 'gemini_tts_invalid_response',
+  )
+
+  // 5. Invalid WAV bytes (non-RIFF) must fail with gemini_tts_invalid_audio
+  await assert.rejects(
+    () => synthesizeVoiceAudition({
+      provider: 'gemini',
+      model: 'gemini-3.8-flash-tts',
+      voiceId: 'Achernar',
+      languageCode: 'hi-IN',
+      script: 'मेष राशि',
+      allowProviderCall: true,
+      env: { GEMINI_API_KEY: 'test-key' },
+      fetchImpl: async () => new Response(JSON.stringify({
+        outputs: [{ type: 'audio', data: Buffer.from('not-a-wav-file').toString('base64'), mime_type: 'audio/wav' }],
+      }), { status: 200 }),
+    }),
+    (err) => err?.code === 'gemini_tts_invalid_audio',
+  )
+})
