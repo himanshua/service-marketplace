@@ -1522,6 +1522,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                                 </small>
                               ) : null}
                             </div>
+                            <div style={{ marginTop: '4px' }}>
+                              <a href={scene.visualMediaUrl} target="_blank" rel="noopener noreferrer">Open Scene Image</a>
+                            </div>
                           </div>
                         ) : null}
                         {sceneImageDiagnostics[index] ? (
