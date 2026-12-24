@@ -1010,3 +1010,155 @@ test('BlogVideoManager renders Generate Scene Images button, scene previews, sou
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+
+test('BlogVideoManager writer launcher buttons open AiVideoWriterModal with correct defaults and reopen cleanly', async () => {
+  const fs = await import('node:fs')
+  const os = await import('node:os')
+  const path = await import('node:path')
+  const { pathToFileURL } = await import('node:url')
+  const { createRequire } = await import('node:module')
+  const require = createRequire(import.meta.url)
+  const { transformSync } = require('next/dist/build/swc')
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-dom-writer-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const outModalFile = path.join(tmpDir, 'AiVideoWriterModal.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+
+    const compileJsx = (filename) => {
+      const source = fs.readFileSync(path.join(blogDir, filename), 'utf8')
+      const transformed = transformSync(source, {
+        filename,
+        jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+      })
+      return transformed.code
+        .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+        .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+        .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/blogVoiceStudioState\1/g, JSON.stringify(pathToFileURL(path.join(libDir, 'blogVoiceStudioState.js')).href))
+        .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/cmsEndpoints\1/g, JSON.stringify(pathToFileURL(path.join(libDir, 'cmsEndpoints.js')).href))
+        .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/blogVideoSceneTts\1/g, JSON.stringify(pathToFileURL(path.join(libDir, 'blogVideoSceneTts.js')).href))
+        .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/mediaUpload\1/g, JSON.stringify(pathToFileURL(path.join(libDir, 'mediaUpload.js')).href))
+        .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify(pathToFileURL(path.join(tmpDir, 'BlogVoiceStudio.mjs')).href))
+        .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify(pathToFileURL(outModalFile).href))
+    }
+
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(outModalFile, compileJsx('AiVideoWriterModal.jsx'))
+    fs.writeFileSync(outFile, compileJsx('BlogVideoManager.jsx'))
+
+    class MiniNode {
+      constructor(nodeType, tagName = '', text = '') {
+        this.nodeType = nodeType; this.tagName = String(tagName || '').toUpperCase(); this.nodeValue = text
+        this.children = []; this.props = {}; this.attrs = {}; this.parentNode = null; this.style = {}; this.eventListeners = {}
+      }
+      get ownerDocument() { return fakeDoc }
+      get options() { return this.children.filter((c) => c.tagName === 'OPTION') }
+      get textContent() { return this.nodeType === 3 ? this.nodeValue : (this.children.length ? this.children.map((c) => c.textContent).join('') : this.nodeValue) }
+      set textContent(v) { this.nodeValue = String(v ?? ''); this.children = [] }
+      appendChild(c) { c.parentNode = this; this.children.push(c); return c }
+      insertBefore(c, r) { c.parentNode = this; const i = this.children.indexOf(r); if (i >= 0) this.children.splice(i, 0, c); else this.children.push(c); return c }
+      removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = null; return c }
+      setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'disabled') this.disabled = true }
+      removeAttribute(k) { delete this.attrs[k]; if (k === 'disabled') this.disabled = false }
+      getAttribute(k) { return this.attrs[k] ?? null }
+      addEventListener(t, fn) { (this.eventListeners[t] ||= []).push(fn) }
+      removeEventListener(t, fn) { this.eventListeners[t] = (this.eventListeners[t] || []).filter((f) => f !== fn) }
+    }
+    const findDomNodes = (root, pred, acc = []) => {
+      if (!root) return acc
+      if (pred(root)) acc.push(root)
+      for (const c of root.children || []) findDomNodes(c, pred, acc)
+      return acc
+    }
+
+    const fakeDoc = {
+      createElement: (tag) => new MiniNode(1, tag),
+      createTextNode: (text) => new MiniNode(3, '', text),
+      createComment: (text) => new MiniNode(8, '', text),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      body: new MiniNode(1, 'body'),
+      activeElement: null,
+    }
+    globalThis.document = fakeDoc
+    globalThis.window = { localStorage: { getItem: () => 'admin-jwt' }, document: fakeDoc, HTMLElement: MiniNode, Element: MiniNode, HTMLIFrameElement: MiniNode }
+    globalThis.Element = MiniNode
+    globalThis.HTMLElement = MiniNode
+    globalThis.HTMLIFrameElement = MiniNode
+    globalThis.localStorage = globalThis.window.localStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    if (!globalThis.navigator) Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node' }, configurable: true })
+
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('/api/cms-auth/ai-voices')) {
+        return new Response(JSON.stringify({ ok: true, catalog: [], providers: [], preferences: null }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ ok: true, jobs: [], media: [], avatar: null, youtube: { connected: false } }), { status: 200 })
+    }
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+    const container = new MiniNode(1, 'div')
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(React.createElement(BlogVideoManager, { initialPost: { id: 'p1', title: 'Aries 2027', language: 'hi' }, onClose: () => {} }))
+    })
+
+    const clickBtn = async (label) => {
+      const btn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === label)[0]
+      assert.ok(btn, `Button "${label}" should exist`)
+      assert.equal(Boolean(btn.disabled), false, `Button "${label}" should not be disabled`)
+      const reactPropsKey = Object.keys(btn).find((k) => k.startsWith('__reactProps$'))
+      const handler = btn.eventListeners?.click?.[0] || btn[reactPropsKey]?.onClick || btn.props?.onClick
+      assert.equal(typeof handler, 'function', `onClick handler for "${label}" should exist`)
+      await act(async () => { await handler({ preventDefault: () => {} }) })
+    }
+
+    const cases = [
+      { button: 'Open AI Vlog Writer', title: 'AI Vlog Writer', expectedFormat: 'long' },
+      { button: 'Open AI Short Writer', title: 'AI Short Writer', expectedFormat: 'short' },
+      { button: 'Open AI Long Writer', title: 'AI Long Writer', expectedFormat: 'long' },
+    ]
+    for (const c of cases) {
+      await clickBtn(c.button)
+      const modalTitle = findDomNodes(container, (n) => n.getAttribute && n.getAttribute('id') === 'ai-video-writer-title')[0]
+      assert.ok(modalTitle, `Modal should open for ${c.button}`)
+      assert.equal(modalTitle.textContent.trim(), c.title)
+      const modal = findDomNodes(container, (n) => n.getAttribute && n.getAttribute('aria-labelledby') === 'ai-video-writer-title')[0]
+      const formatSelect = findDomNodes(modal, (n) => n.tagName === 'SELECT' && n.children.some((o) => o.textContent.includes('16:9')))[0]
+      assert.ok(formatSelect, 'Writer Format select should exist')
+      const fmtPropsKey = Object.keys(formatSelect).find((k) => k.startsWith('__reactProps$'))
+      assert.equal(formatSelect[fmtPropsKey]?.value ?? formatSelect.value, c.expectedFormat)
+      await clickBtn('Cancel')
+      const closedTitle = findDomNodes(container, (n) => n.getAttribute && n.getAttribute('id') === 'ai-video-writer-title')[0]
+      assert.equal(closedTitle, undefined, 'Modal should close on Cancel')
+    }
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})

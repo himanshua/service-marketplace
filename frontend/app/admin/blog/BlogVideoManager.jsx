@@ -1032,9 +1032,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
             ) : null}
             <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={createJob}>Create New Video</button>
             <div className="blog-video-writer-launchers">
-              <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={() => setActiveWriter('vlog')}>Open AI Vlog Writer</button>
-              <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={() => setActiveWriter('short')}>Open AI Short Writer</button>
-              <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={() => setActiveWriter('long')}>Open AI Long Writer</button>
+              <button type="button" disabled={Boolean(working)} onClick={() => setActiveWriter('vlog')}>Open AI Vlog Writer</button>
+              <button type="button" disabled={Boolean(working)} onClick={() => setActiveWriter('short')}>Open AI Short Writer</button>
+              <button type="button" disabled={Boolean(working)} onClick={() => setActiveWriter('long')}>Open AI Long Writer</button>
             </div>
             {cloudflareReadiness ? (
               <p className="blog-video-settings-copy" role="status">
