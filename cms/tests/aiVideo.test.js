@@ -2157,3 +2157,31 @@ test('generate-scene-images falls back to direct R2 upload when initial HeadObje
     global.fetch = originalFetch
   }
 })
+
+test('publicJob strips Payload UUID folder from media.aheadterra.com scene-* URLs', async () => {
+  const { publicJob } = await import('../lib/aiVideoHttp.js')
+  const job = publicJob({
+    id: '6b2d2eac12afb6989c1b4a7f',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    status: 'script-ready',
+    scenes: [
+      {
+        index: 0,
+        heading: 'Aries',
+        narration: 'Aries cosmic energy',
+        status: 'pending',
+        visualMedia: {
+          id: '6b2d7984fd82e44b75414e27',
+          url: 'https://media.aheadterra.com/aheadterra/media/public/1e528b8e-e34c-42ab-ab9b-cff22bdc36a7/scene-1798142334341-0ee8f589.jpg',
+          mimeType: 'image/jpeg',
+          sourceProvider: 'cloudflare-ai',
+        },
+      },
+    ],
+  })
+  assert.equal(
+    job.scenes[0].visualMediaUrl,
+    'https://media.aheadterra.com/aheadterra/media/public/scene-1798142334341-0ee8f589.jpg',
+  )
+})
