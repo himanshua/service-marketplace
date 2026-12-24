@@ -14,7 +14,7 @@ export const AiVideoJobs: CollectionConfig = {
   fields: [
     { name: 'title', type: 'text', required: true, maxLength: 180 },
     { name: 'clientRequestId', type: 'text', maxLength: 128, index: true, admin: { readOnly: true, hidden: true } },
-    { name: 'post', type: 'relationship', relationTo: 'posts', required: true, index: true },
+    { name: 'post', type: 'relationship', relationTo: 'posts', required: false, index: true },
     {
       name: 'videoFormat',
       type: 'select',
