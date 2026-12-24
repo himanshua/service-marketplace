@@ -130,9 +130,12 @@ async function callGeminiTts({
   fetchImpl,
   timeoutMs,
 }) {
-  const apiKey = String(env.GEMINI_API_KEY || '').trim()
+  const freeTtsOnly = String(env.GEMINI_FREE_TTS_ONLY || '').trim().toLowerCase() === 'true'
+  const apiKey = freeTtsOnly
+    ? String(env.GEMINI_FREE_TTS_API_KEY || '').trim()
+    : String(env.GEMINI_API_KEY || '').trim()
   if (!apiKey) {
-    throw Object.assign(new Error('Gemini TTS API key is not configured.'), {
+    throw Object.assign(new Error(freeTtsOnly ? 'Gemini Free-tier TTS API key is not configured.' : 'Gemini TTS API key is not configured.'), {
       code: 'gemini_tts_not_configured',
       status: 503,
     })

@@ -1553,3 +1553,46 @@ test('gemini-3.8-flash-tts parser supports nested outputs[].content[], steps[], 
     (err) => err?.code === 'gemini_tts_invalid_audio',
   )
 })
+
+
+test('GEMINI_FREE_TTS_ONLY=true uses GEMINI_FREE_TTS_API_KEY and fails closed without falling back to GEMINI_API_KEY', async () => {
+  const { synthesizeVoiceAudition } = await import('../lib/aiVoiceProviders.js')
+  const { publicAiVoiceCatalog } = await import('../lib/aiVoiceCatalog.js')
+
+  const missingCatalog = publicAiVoiceCatalog({ GEMINI_FREE_TTS_ONLY: 'true', GEMINI_API_KEY: 'paid-key' })
+  assert.equal(missingCatalog.providers.find((p) => p.id === 'gemini')?.configured, false)
+
+  await assert.rejects(
+    () => synthesizeVoiceAudition({
+      provider: 'gemini',
+      model: 'gemini-3.8-flash-tts',
+      voiceId: 'Achernar',
+      languageCode: 'hi-IN',
+      script: 'मेष राशि 2027',
+      env: { AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VOICE_AUDITIONS_ENABLED: 'true', GEMINI_FREE_TTS_ONLY: 'true', GEMINI_API_KEY: 'paid-key' },
+      fetchImpl: async () => {
+        throw new Error('fetch should not be called when GEMINI_FREE_TTS_API_KEY is missing')
+      },
+    }),
+    (err) => err?.code === 'gemini_tts_not_configured' && err?.status === 503,
+  )
+
+  let usedHeaderKey = ''
+  const pcm = Buffer.alloc(4800)
+  const wavRes = await synthesizeVoiceAudition({
+    provider: 'gemini',
+    model: 'gemini-3.8-flash-tts',
+    voiceId: 'Achernar',
+    languageCode: 'hi-IN',
+    script: 'मेष राशि 2027',
+    env: { AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VOICE_AUDITIONS_ENABLED: 'true', GEMINI_FREE_TTS_ONLY: 'true', GEMINI_FREE_TTS_API_KEY: 'free-key', GEMINI_API_KEY: 'paid-key' },
+    fetchImpl: async (_url, init) => {
+      usedHeaderKey = init?.headers?.['x-goog-api-key'] || ''
+      return new Response(JSON.stringify({
+        outputs: [{ content: [{ type: 'audio', mime_type: 'audio/L16;rate=24000', data: pcm.toString('base64') }] }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  assert.equal(usedHeaderKey, 'free-key')
+  assert.equal(wavRes.mimeType, 'audio/wav')
+})

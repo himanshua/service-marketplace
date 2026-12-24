@@ -310,7 +310,11 @@ export function publicAiVoiceCatalog(env = process.env) {
     providers: catalog.providers.map((provider) => ({
       ...provider,
       configured: provider.id === 'gemini'
-        ? Boolean(String(env.GEMINI_API_KEY || '').trim())
+        ? Boolean(String(
+          (String(env.GEMINI_FREE_TTS_ONLY || '').trim().toLowerCase() === 'true'
+            ? env.GEMINI_FREE_TTS_API_KEY
+            : env.GEMINI_API_KEY) || '',
+        ).trim())
         : provider.id === 'sarvam'
           ? Boolean(String(env.SARVAM_API_KEY || '').trim())
           : false,
