@@ -1,0 +1,487 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
+
+const require = createRequire(import.meta.url)
+
+function createMinimalDom() {
+  const listeners = new Map()
+  class MiniNode {
+    constructor(tagName, nodeType = 1) {
+      this.tagName = String(tagName || '').toUpperCase()
+      this.nodeType = nodeType
+      this.children = []
+      this.parentNode = null
+      this.attributes = {}
+      this.style = {}
+      this._textContent = ''
+      this.disabled = false
+      this.checked = false
+      this.value = ''
+      this.eventListeners = {}
+    }
+    get options() {
+      return this.children.filter((c) => c.tagName === 'OPTION')
+    }
+    get textContent() {
+      if (this.nodeType === 3 || !this.children.length) return this._textContent
+      return this.children.map((c) => c.textContent).join('')
+    }
+    set textContent(v) {
+      this._textContent = String(v ?? '')
+      this.children = []
+    }
+    appendChild(child) {
+      child.parentNode = this
+      this.children.push(child)
+      return child
+    }
+    insertBefore(child, ref) {
+      child.parentNode = this
+      const idx = ref ? this.children.indexOf(ref) : -1
+      if (idx >= 0) this.children.splice(idx, 0, child)
+      else this.children.push(child)
+      return child
+    }
+    removeChild(child) {
+      const idx = this.children.indexOf(child)
+      if (idx >= 0) this.children.splice(idx, 1)
+      child.parentNode = null
+      return child
+    }
+    setAttribute(k, v) {
+      this.attributes[k] = String(v)
+      if (k === 'disabled') this.disabled = v !== false && v !== 'false'
+      if (k === 'value') this.value = String(v)
+    }
+    removeAttribute(k) {
+      delete this.attributes[k]
+      if (k === 'disabled') this.disabled = false
+    }
+    addEventListener(type, fn) {
+      if (!this.eventListeners[type]) this.eventListeners[type] = []
+      this.eventListeners[type].push(fn)
+    }
+    removeEventListener(type, fn) {
+      if (!this.eventListeners[type]) return
+      this.eventListeners[type] = this.eventListeners[type].filter((f) => f !== fn)
+    }
+    dispatchEvent(event) {
+      const list = this.eventListeners[event.type] || []
+      for (const fn of list) fn(event)
+      if (event.type === 'click' && !this.disabled) {
+        if (typeof this.onclick === 'function') this.onclick(event)
+      }
+      if (this.parentNode && event.bubbles !== false) this.parentNode.dispatchEvent(event)
+      return true
+    }
+  }
+  const body = new MiniNode('body')
+  const doc = {
+    MiniNode,
+    body,
+    nodeType: 9,
+    documentElement: new MiniNode('html'),
+    createElement: (tag) => {
+      const n = new MiniNode(tag, 1)
+      n.ownerDocument = doc
+      return n
+    },
+    createTextNode: (text) => {
+      const n = new MiniNode('#text', 3)
+      n.ownerDocument = doc
+      n._textContent = String(text ?? '')
+      return n
+    },
+    addEventListener: (t, fn) => listeners.set(t, fn),
+    removeEventListener: (t) => listeners.delete(t),
+  }
+  body.ownerDocument = doc
+  doc.documentElement.ownerDocument = doc
+  return doc
+}
+
+function findDomNodes(root, predicate, out = []) {
+  if (!root) return out
+  if (predicate(root)) out.push(root)
+  for (const child of root.children || []) findDomNodes(child, predicate, out)
+  return out
+}
+
+test('BlogAdminClient exposes central AI Video Studio and post-level Open Video Studio for this Post', () => {
+  const adminSource = fs.readFileSync(new URL('../app/admin/blog/BlogAdminClient.jsx', import.meta.url), 'utf8')
+  assert.match(adminSource, />AI Video Studio<\/button>/)
+  assert.match(adminSource, />Open Video Studio for this Post<\/button>/)
+  assert.doesNotMatch(adminSource, />AI Video<\/button>/)
+})
+
+test('BlogVideoManager central Studio lists jobs with post info, requires post confirmation before Create New Video, and locks selected post', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-nav-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+    const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    const transformed = transformSync(source, {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    const compiledCode = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(outFile, compiledCode)
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const posts = [
+      { id: 'post-aries', title: 'मेष राशि 2027: गुरु गोचर', language: 'hi' },
+      { id: 'post-taurus', title: 'Taurus 2027 Forecast', language: 'en' },
+    ]
+    const createdBodies = []
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (init.method === 'POST' && init.body) {
+        const parsed = JSON.parse(init.body)
+        if (parsed.action === 'list') {
+          return new Response(JSON.stringify({
+            ok: true,
+            jobs: [
+              {
+                id: 'job-aries-1',
+                postId: 'post-aries',
+                title: 'मेष राशि 2027 — Short video',
+                videoFormat: 'short',
+                videoMode: 'face-free-scenes',
+                status: 'approved',
+                languageKind: 'hindi',
+                updatedAt: '2026-12-24T10:00:00.000Z',
+                scenes: [],
+                actions: {},
+              },
+              {
+                id: 'job-taurus-1',
+                postId: 'post-taurus',
+                title: 'Taurus 2027 — Long video',
+                videoFormat: 'long',
+                videoMode: 'face-free-scenes',
+                status: 'draft',
+                languageKind: 'english',
+                updatedAt: '2026-12-24T09:00:00.000Z',
+                scenes: [],
+                actions: {},
+              },
+            ],
+            syncLabsQuota: { localUsed: 0, localLimit: 3 },
+          }), { status: 200 })
+        }
+        if (parsed.action === 'create') {
+          createdBodies.push(parsed)
+          return new Response(JSON.stringify({
+            ok: true,
+            job: {
+              id: 'job-aries-2',
+              postId: parsed.postId,
+              title: 'मेष राशि 2027 — Short video',
+              videoFormat: parsed.videoFormat,
+              videoMode: parsed.videoMode,
+              status: 'draft',
+              updatedAt: '2026-12-24T12:00:00.000Z',
+              scenes: [],
+              actions: { generateScript: true, generateScenes: false },
+            },
+          }), { status: 201 })
+        }
+      }
+      if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
+      if (u.includes('website-content/media')) return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    // 1. Central Studio mode (post = null)
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: null, posts, onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    const createBtnBefore = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Create New Video')[0]
+    assert.ok(createBtnBefore, 'Expected Create New Video button')
+    assert.equal(createBtnBefore.disabled, true, 'Create New Video must be disabled until a Blog Post is selected')
+
+    const headerBannerBefore = findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Selected Blog Post')[0]
+    assert.match(headerBannerBefore.textContent, /No Blog Post selected/)
+
+    const historyText = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-history')[0].textContent
+    assert.match(historyText, /मेष राशि 2027: गुरु गोचर/)
+    assert.match(historyText, /Taurus 2027 Forecast/)
+    assert.match(historyText, /Short \(9:16\)/)
+    assert.match(historyText, /Long \(16:9\)/)
+
+    // Select Aries post via dropdown -> confirms title & language, filters jobs, enables Create New Video
+    const postSelect = findDomNodes(container, (n) => n.tagName === 'SELECT' && n.attributes?.['aria-label'] === 'Select Blog Post for new video')[0]
+    assert.ok(postSelect)
+    await act(async () => {
+      postSelect.value = 'post-aries'
+      const propsKey = Object.keys(postSelect).find((k) => k.startsWith('__reactProps$'))
+      postSelect[propsKey].onChange({ target: { value: 'post-aries' } })
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const headerBannerAfter = findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Selected Blog Post')[0]
+    assert.match(headerBannerAfter.textContent, /Selected Blog Post: मेष राशि 2027: गुरु गोचर/)
+    assert.match(headerBannerAfter.textContent, /Language: Hindi/)
+
+    const filteredHistory = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-history')[0].textContent
+    assert.match(filteredHistory, /मेष राशि 2027: गुरु गोचर/)
+    assert.doesNotMatch(filteredHistory, /Taurus 2027 Forecast/)
+
+    const createBtnAfter = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Create New Video')[0]
+    assert.equal(createBtnAfter.disabled, false)
+
+    await act(async () => {
+      const clickPropsKey = Object.keys(createBtnAfter).find((k) => k.startsWith('__reactProps$'))
+      await createBtnAfter[clickPropsKey].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    assert.equal(createdBodies.length, 1)
+    assert.equal(createdBodies[0].postId, 'post-aries')
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('BlogVideoManager central Studio searches and paginates across later Blog Post pages (Hindi and English)', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-page-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+    const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    const transformed = transformSync(source, {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    const compiledCode = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(outFile, compiledCode)
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const blogFetches = []
+    const createdBodies = []
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (init.method === 'POST' && init.body) {
+        const parsed = JSON.parse(init.body)
+        if (parsed.action === 'list') {
+          return new Response(JSON.stringify({ ok: true, jobs: [], syncLabsQuota: { localUsed: 0, localLimit: 3 } }), { status: 200 })
+        }
+        if (parsed.action === 'create') {
+          createdBodies.push(parsed)
+          return new Response(JSON.stringify({
+            ok: true,
+            job: { id: 'job-page2-1', postId: parsed.postId, title: 'Created', videoFormat: parsed.videoFormat, videoMode: parsed.videoMode, status: 'draft', scenes: [], actions: {} },
+          }), { status: 201 })
+        }
+      }
+      if (u.startsWith('/api/admin/blog')) {
+        blogFetches.push(u)
+        const qs = new URLSearchParams(u.split('?')[1] || '')
+        const search = qs.get('search') || ''
+        const pageNum = Number(qs.get('page') || '1')
+        if (search === 'Saturn') {
+          return new Response(JSON.stringify({
+            ok: true,
+            page: 1,
+            totalPages: 1,
+            docs: [{ id: 'post-page2-en', title: 'Saturn Transit 2027 Guide', language: 'en' }],
+          }), { status: 200 })
+        }
+        if (pageNum === 2) {
+          return new Response(JSON.stringify({
+            ok: true,
+            page: 2,
+            totalPages: 2,
+            docs: [{ id: 'post-page2-hi', title: 'शनि गोचर 2027 प्रभाव', language: 'hi' }],
+          }), { status: 200 })
+        }
+        return new Response(JSON.stringify({
+          ok: true,
+          page: 1,
+          totalPages: 2,
+          docs: [{ id: 'post-page1-hi', title: 'मेष राशि 2027', language: 'hi' }],
+        }), { status: 200 })
+      }
+      if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
+      if (u.includes('website-content/media')) return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: null, posts: [], onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    // 1. Load page 2 via "Load more posts" -> finds Hindi post on page 2
+    const loadMoreBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Load more posts'))[0]
+    assert.ok(loadMoreBtn, 'Expected Load more posts button when totalPages > 1')
+    await act(async () => {
+      const k = Object.keys(loadMoreBtn).find((key) => key.startsWith('__reactProps$'))
+      await loadMoreBtn[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const optionsAfterPage2 = findDomNodes(container, (n) => n.tagName === 'OPTION').map((n) => n.textContent)
+    assert.ok(optionsAfterPage2.some((t) => t.includes('शनि गोचर 2027 प्रभाव (Hindi)')))
+
+    // 2. Search by title -> finds English post from server-side search and creates job with exact postId
+    const searchInput = findDomNodes(container, (n) => n.tagName === 'INPUT' && n.attributes?.['aria-label'] === 'Search Blog Posts by title')[0]
+    assert.ok(searchInput)
+    await act(async () => {
+      const k = Object.keys(searchInput).find((key) => key.startsWith('__reactProps$'))
+      searchInput[k].onChange({ target: { value: 'Saturn' } })
+    })
+    const searchBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Search')[0]
+    await act(async () => {
+      const k = Object.keys(searchBtn).find((key) => key.startsWith('__reactProps$'))
+      await searchBtn[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const postSelect = findDomNodes(container, (n) => n.tagName === 'SELECT' && n.attributes?.['aria-label'] === 'Select Blog Post for new video')[0]
+    const optionsAfterSearch = findDomNodes(postSelect, (n) => n.tagName === 'OPTION').map((n) => n.textContent)
+    assert.ok(optionsAfterSearch.some((t) => t.includes('Saturn Transit 2027 Guide (English)')))
+
+    await act(async () => {
+      const k = Object.keys(postSelect).find((key) => key.startsWith('__reactProps$'))
+      postSelect[k].onChange({ target: { value: 'post-page2-en' } })
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const createBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Create New Video')[0]
+    await act(async () => {
+      const k = Object.keys(createBtn).find((key) => key.startsWith('__reactProps$'))
+      await createBtn[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    assert.equal(createdBodies.length, 1)
+    assert.equal(createdBodies[0].postId, 'post-page2-en')
+    assert.ok(blogFetches.some((u) => u.includes('page=2')))
+    assert.ok(blogFetches.some((u) => u.includes('search=Saturn')))
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})

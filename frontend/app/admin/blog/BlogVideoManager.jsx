@@ -39,7 +39,24 @@ const ERROR_MESSAGES = {
   scene_visual_required: 'Select or generate a scene image before approving it.',
 }
 
-export default function BlogVideoManager({ post, onClose }) {
+function postLanguageLabel(postItem, jobItem = null) {
+  const lang = String(postItem?.language || '').toLowerCase()
+  if (lang === 'hi') return 'Hindi'
+  if (lang === 'en') return 'English'
+  const kind = String(jobItem?.languageKind || '').toLowerCase()
+  if (kind === 'english') return 'English'
+  if (kind === 'hinglish') return 'Hinglish'
+  if (kind === 'hindi') return 'Hindi'
+  return 'Hindi'
+}
+
+export default function BlogVideoManager({ post = null, posts = [], onClose }) {
+  const [selectedPost, setSelectedPost] = useState(post || null)
+  const [availablePosts, setAvailablePosts] = useState(() => (Array.isArray(posts) && posts.length ? posts : (post ? [post] : [])))
+  const [postSearch, setPostSearch] = useState('')
+  const [postPage, setPostPage] = useState(1)
+  const [postTotalPages, setPostTotalPages] = useState(1)
+  const [loadingPosts, setLoadingPosts] = useState(false)
   const [videoFormat, setVideoFormat] = useState('short')
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
   const [burnSubtitles, setBurnSubtitles] = useState(true)
@@ -89,23 +106,115 @@ export default function BlogVideoManager({ post, onClose }) {
   }
 
   useEffect(() => {
+    const postFilter = post?.id ? { postId: post.id } : {}
     Promise.all([
-      request({ action: 'list', postId: post.id }),
+      request({ action: 'list', ...postFilter }),
       request({ action: 'vlog-settings' }),
       request({ action: 'youtube-status' }),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
-    ]).then(([video, vlog, youtube, images]) => {
-      setJobs(video.jobs || [])
-      setActive(video.jobs?.[0] || null)
-      setScript(video.jobs?.[0]?.script || '')
+      !post?.id
+        ? fetch('/api/admin/blog?page=1', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
+          .then((response) => response.ok ? response.json() : { docs: [] })
+          .catch(() => ({ docs: [] }))
+        : Promise.resolve(null),
+    ]).then(([video, vlog, youtube, images, blogList]) => {
+      const loadedJobs = video.jobs || []
+      setJobs(loadedJobs)
+      if (post?.id) {
+        const postJobs = loadedJobs.filter((item) => !item.postId || item.postId === post.id)
+        setActive(postJobs[0] || null)
+        setScript(postJobs[0]?.script || '')
+      } else {
+        setActive(null)
+        setScript('')
+      }
+      if (blogList?.docs?.length) {
+        setAvailablePosts((prev) => {
+          const byId = new Map(prev.map((item) => [item.id, item]))
+          for (const item of blogList.docs) byId.set(item.id, item)
+          return Array.from(byId.values())
+        })
+        setPostPage(Number(blogList.page || 1))
+        setPostTotalPages(Number(blogList.totalPages || 1))
+      }
       setSyncLabsQuota(video.syncLabsQuota || null)
       setYoutubeConnection(youtube.connection || { connected: false, verified: false })
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
       setMedia((images.docs || []).filter((item) => item.siteKey !== 'vlog'))
     }).catch((loadError) => setError(loadError.message))
-  }, [post.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [post?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const currentPostId = selectedPost?.id || active?.postId || ''
+
+  const resolvePostForJob = (job) => {
+    if (!job) return null
+    if (selectedPost && (!job.postId || selectedPost.id === job.postId)) return selectedPost
+    return availablePosts.find((item) => item.id === job.postId) || {
+      id: job.postId,
+      title: job.title || job.postId || 'Untitled Blog Post',
+      language: job.languageKind === 'english' ? 'en' : 'hi',
+    }
+  }
+
+  const selectBlogPost = (nextPostId) => {
+    const nextPost = availablePosts.find((item) => item.id === nextPostId) || null
+    setSelectedPost(nextPost)
+    setSceneTtsApproval(null)
+    setSceneImageErrors([])
+    setError('')
+    setStatus('')
+    if (!nextPost) {
+      setActive(null)
+      setScript('')
+      return
+    }
+    const matching = jobs.filter((item) => item.postId === nextPost.id)
+    setActive(matching[0] || null)
+    setScript(matching[0]?.script || '')
+  }
+
+  const fetchBlogPostsPage = async ({ nextPage = 1, query = postSearch, append = false } = {}) => {
+    setLoadingPosts(true)
+    setError('')
+    try {
+      const params = new URLSearchParams({ page: String(nextPage) })
+      const trimmed = String(query || '').trim()
+      if (trimmed) params.set('search', trimmed)
+      const response = await fetch(`/api/admin/blog?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token()}` },
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        throw new Error(payload?.message || 'Unable to search Blog posts.')
+      }
+      const docs = Array.isArray(payload.docs) ? payload.docs : []
+      setAvailablePosts((prev) => {
+        if (!append) return docs
+        const byId = new Map(prev.map((item) => [item.id, item]))
+        for (const item of docs) byId.set(item.id, item)
+        return Array.from(byId.values())
+      })
+      setPostPage(Number(payload.page || nextPage))
+      setPostTotalPages(Number(payload.totalPages || 1))
+    } catch (searchError) {
+      setError(searchError?.message || 'Unable to search Blog posts.')
+    } finally {
+      setLoadingPosts(false)
+    }
+  }
+
+  const selectablePosts = selectedPost && !availablePosts.some((item) => item.id === selectedPost.id)
+    ? [selectedPost, ...availablePosts]
+    : availablePosts
+
+  const selectJobFromList = (job) => {
+    const matched = resolvePostForJob(job)
+    if (matched?.id) setSelectedPost(matched)
+    updateActive(job)
+  }
 
   const updateActive = (job) => {
     setActive(job)
@@ -146,7 +255,7 @@ export default function BlogVideoManager({ post, onClose }) {
       const timer = window.setTimeout(() => {
         perform('Poll 15-second Sync Labs Test', {
           action: 'sync-labs-test-poll',
-          postId: post.id,
+          postId: currentPostId,
           jobId: active.id,
           videoFormat: active.videoFormat,
           videoMode: active.videoMode,
@@ -166,7 +275,7 @@ export default function BlogVideoManager({ post, onClose }) {
     const timer = window.setTimeout(() => {
       perform(`Poll Sync Labs scene ${sceneIndex + 1}`, {
         action: 'sync-labs-poll',
-        postId: post.id,
+        postId: currentPostId,
         jobId: active.id,
         sceneIndex,
         videoFormat: active.videoFormat,
@@ -178,9 +287,13 @@ export default function BlogVideoManager({ post, onClose }) {
   }, [active?.id, active?.updatedAt, active?.scenes, working]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const createJob = async () => {
+    if (!selectedPost?.id) {
+      setError('Select an existing Blog Post before creating a new video.')
+      return
+    }
     const payload = await perform('Create video job', {
       action: 'create',
-      postId: post.id,
+      postId: selectedPost.id,
       videoFormat,
       videoMode,
       burnSubtitles,
@@ -264,7 +377,7 @@ export default function BlogVideoManager({ post, onClose }) {
       sceneIndex !== null ? `Find visual for Scene ${sceneIndex + 1}` : 'Generate Scene Images',
       {
         action: 'generate-scene-images',
-        postId: post.id,
+        postId: currentPostId,
         jobId: active.id,
         ...(sceneIndex !== null ? { sceneIndex, replaceExisting } : {}),
       },
@@ -299,7 +412,7 @@ export default function BlogVideoManager({ post, onClose }) {
     if (!active) return null
     const result = await perform('Estimate scene TTS cost', {
       action: 'request-scene-tts-approval',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       sceneIndex,
       videoFormat: active.videoFormat,
@@ -356,7 +469,7 @@ export default function BlogVideoManager({ post, onClose }) {
     setSceneTtsApproval(null)
     await perform(`Regenerate scene ${sceneIndex + 1}`, {
       action: 'render-scene',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       sceneIndex,
       videoFormat: active.videoFormat,
@@ -390,7 +503,7 @@ export default function BlogVideoManager({ post, onClose }) {
       if (scene?.status === 'rendered' && scene?.videoKey) continue
       const rendered = await perform(`Render scene ${index + 1} of ${current.scenes.length}`, {
         action: 'render-scene',
-        postId: post.id,
+        postId: currentPostId,
         jobId: current.id,
         sceneIndex: index,
         videoFormat: current.videoFormat,
@@ -410,7 +523,7 @@ export default function BlogVideoManager({ post, onClose }) {
     }
     await perform('Finalize preview', {
       action: 'finalize',
-      postId: post.id,
+      postId: currentPostId,
       jobId: current.id,
       videoFormat: current.videoFormat,
       videoMode: current.videoMode,
@@ -428,7 +541,7 @@ export default function BlogVideoManager({ post, onClose }) {
     if (!active) return
     const saved = await perform('Save script', {
       action: 'save-script',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       script,
       videoFormat: active.videoFormat,
@@ -460,7 +573,7 @@ export default function BlogVideoManager({ post, onClose }) {
       setSceneTtsApproval(null)
       const saved = await perform('Save script for Sync Labs Test', {
         action: 'save-script',
-        postId: post.id,
+        postId: currentPostId,
         jobId: active.id,
         script,
         videoFormat: active.videoFormat,
@@ -472,7 +585,7 @@ export default function BlogVideoManager({ post, onClose }) {
     }
     const confirmation = await perform('Confirm Sync Labs free quota', {
       action: 'sync-labs-confirm-quota',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       videoFormat: active.videoFormat,
       videoMode: active.videoMode,
@@ -481,7 +594,7 @@ export default function BlogVideoManager({ post, onClose }) {
     if (!confirmation?.quotaConfirmationToken) return
     const submitted = await perform('Submit Sync Labs Test', {
       action: 'sync-labs-submit',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       sceneIndex,
       quotaConfirmationToken: confirmation.quotaConfirmationToken,
@@ -502,7 +615,7 @@ export default function BlogVideoManager({ post, onClose }) {
     setSceneTtsApproval(null)
     const confirmation = await perform('Confirm Sync Labs free quota', {
       action: 'sync-labs-confirm-quota',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       videoFormat: active.videoFormat,
       videoMode: active.videoMode,
@@ -511,7 +624,7 @@ export default function BlogVideoManager({ post, onClose }) {
     if (!confirmation?.quotaConfirmationToken) return
     const submitted = await perform('Submit 15-second Sync Labs Test', {
       action: 'sync-labs-test-submit',
-      postId: post.id,
+      postId: currentPostId,
       jobId: active.id,
       sceneIndex,
       quotaConfirmationToken: confirmation.quotaConfirmationToken,
@@ -583,7 +696,16 @@ export default function BlogVideoManager({ post, onClose }) {
         <header>
           <div>
             <strong id="blog-video-title">AI Video Studio</strong>
-            <span>{post.title}</span>
+            <div className="blog-video-selected-post" role="status" aria-label="Selected Blog Post">
+              {selectedPost ? (
+                <>
+                  <strong>Selected Blog Post: {selectedPost.title}</strong>
+                  <span>Language: {postLanguageLabel(selectedPost, active)}</span>
+                </>
+              ) : (
+                <span>No Blog Post selected — select an existing Blog Post or video job below.</span>
+              )}
+            </div>
           </div>
           <button type="button" onClick={onClose}>Close</button>
         </header>
@@ -605,7 +727,54 @@ export default function BlogVideoManager({ post, onClose }) {
                 {personalAvatar ? <button type="button" disabled={Boolean(working)} onClick={removePersonalAvatar}>Remove</button> : null}
               </div>
             </section>
-            <h2>New video</h2>
+            <h2>Create New Video</h2>
+            {!post?.id ? (
+              <div className="blog-video-post-search">
+                <label>Search Blog Posts
+                  <div className="blog-video-youtube-url">
+                    <input
+                      type="search"
+                      aria-label="Search Blog Posts by title"
+                      value={postSearch}
+                      placeholder="Search Hindi or English post title…"
+                      onChange={(event) => setPostSearch(event.target.value)}
+                    />
+                    <button type="button" disabled={loadingPosts || Boolean(working)} onClick={() => fetchBlogPostsPage({ nextPage: 1, query: postSearch, append: false })}>
+                      {loadingPosts ? 'Searching…' : 'Search'}
+                    </button>
+                  </div>
+                </label>
+                {postPage < postTotalPages ? (
+                  <button type="button" disabled={loadingPosts || Boolean(working)} onClick={() => fetchBlogPostsPage({ nextPage: postPage + 1, query: postSearch, append: true })}>
+                    Load more posts (page {postPage + 1} of {postTotalPages})
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            <label>Blog Post
+              <select
+                aria-label="Select Blog Post for new video"
+                value={selectedPost?.id || ''}
+                disabled={Boolean(post?.id)}
+                onChange={(event) => selectBlogPost(event.target.value)}
+              >
+                <option value="">Select an existing Blog Post…</option>
+                {selectablePosts.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title} ({postLanguageLabel(item)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedPost ? (
+              <div className="blog-video-post-confirm" role="status">
+                <strong>Confirm Blog Post</strong>
+                <span>{selectedPost.title}</span>
+                <small>Language: {postLanguageLabel(selectedPost)}</small>
+              </div>
+            ) : (
+              <p className="blog-video-settings-copy">Select an existing Blog Post above before creating a new video.</p>
+            )}
             <label>Format<select value={videoFormat} onChange={(event) => { setVideoFormat(event.target.value); setDurationSeconds(DURATIONS[event.target.value][1] || DURATIONS[event.target.value][0]) }}><option value="short">Short — 9:16</option><option value="long">Long — 16:9</option></select></label>
             <label>Mode<select value={videoMode} onChange={(event) => setVideoMode(event.target.value)}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option><option value="face-free-scenes">Face-free scenes</option><option value="hybrid-face-scenes">Face + Scenes (Hybrid)</option></select></label>
             <label>Target duration<select value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>{DURATIONS[videoFormat].map((duration) => <option key={duration} value={duration}>{duration < 120 ? `${duration} seconds` : `${duration / 60} minutes`}</option>)}</select></label>
@@ -618,15 +787,20 @@ export default function BlogVideoManager({ post, onClose }) {
                 {backgroundMusicId ? <label>Music volume ({backgroundMusicVolume.toFixed(2)})<input type="range" min="0.02" max="0.30" step="0.02" value={backgroundMusicVolume} onChange={(event) => setBackgroundMusicVolume(Number(event.target.value))} /></label> : null}
               </>
             ) : null}
-            <button type="button" disabled={Boolean(working)} onClick={createJob}>Create job</button>
-            <h2>History</h2>
+            <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={createJob}>Create New Video</button>
+            <h2>{selectedPost ? 'Jobs for Selected Post' : 'All Video Jobs'}</h2>
+            {selectedPost && jobs.some((job) => job.postId === selectedPost.id) ? (
+              <p className="blog-video-settings-copy">This post already has video job(s) below. Select one or click Create New Video to add another.</p>
+            ) : null}
             <div className="blog-video-history">
-              {jobs.map((job) => (
+              {(selectedPost ? jobs.filter((job) => !job.postId || job.postId === selectedPost.id) : jobs).map((job) => {
+                const jobPost = resolvePostForJob(job)
+                return (
                 <article className={active?.id === job.id ? 'active' : ''} key={job.id}>
-                  <button type="button" onClick={() => updateActive(job)}>
-                    <strong>{job.videoFormat} · {job.provider?.startsWith('anime-fallback:') ? 'Anime fallback (legacy)' : job.videoMode}</strong>
-                    <span>{job.status} · {new Date(job.updatedAt || job.createdAt).toLocaleDateString('en-IN')}</span>
-                    <span>{job.avatarKind === 'personal-avatar' ? 'My Personal Avatar' : (job.avatarLabel || 'Post/default avatar')} · {job.provider || 'provider pending'}</span>
+                  <button type="button" onClick={() => selectJobFromList(job)}>
+                    <strong>{jobPost?.title || job.title}</strong>
+                    <span>{postLanguageLabel(jobPost, job)} · {job.status} · {job.videoFormat === 'long' ? 'Long (16:9)' : 'Short (9:16)'} · {new Date(job.updatedAt || job.createdAt).toLocaleDateString('en-IN')}</span>
+                    <span>{job.provider?.startsWith('anime-fallback:') ? 'Anime fallback (legacy)' : job.videoMode} · {job.provider || 'provider pending'}</span>
                   </button>
                   {job.outputUrl ? (
                     <div className="blog-video-history-links">
@@ -635,7 +809,8 @@ export default function BlogVideoManager({ post, onClose }) {
                     </div>
                   ) : null}
                 </article>
-              ))}
+                )
+              })}
             </div>
           </aside>
           <main>
@@ -643,7 +818,7 @@ export default function BlogVideoManager({ post, onClose }) {
               <>
                 <div className="blog-video-actions">
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('script'))} title={disabledReason('script') || undefined} onClick={() => perform('Generate Hindi script', { action: 'script', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Generate Hindi script</button>
+                    <button type="button" disabled={Boolean(disabledReason('script'))} title={disabledReason('script') || undefined} onClick={() => perform('Generate Hindi script', { action: 'script', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Generate Hindi script</button>
                     {disabledReason('script') ? <small className="blog-video-disabled-reason">{disabledReason('script')}</small> : feedback('script')}
                   </div>
                   <div className="blog-video-action-control">
@@ -677,25 +852,25 @@ export default function BlogVideoManager({ post, onClose }) {
                       )}
                     </div>
                   ) : null}
-                  {active.status === 'lip-sync-failed' && active.videoMode === 'full-face-lipsync' ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Use Anime Fallback', { action: 'use-anime-fallback', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Use Anime Fallback</button> : null}
+                  {active.status === 'lip-sync-failed' && active.videoMode === 'full-face-lipsync' ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Use Anime Fallback', { action: 'use-anime-fallback', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Use Anime Fallback</button> : null}
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('approve'))} title={disabledReason('approve') || undefined} onClick={() => perform('Approve video', { action: 'approve', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
+                    <button type="button" disabled={Boolean(disabledReason('approve'))} title={disabledReason('approve') || undefined} onClick={() => perform('Approve video', { action: 'approve', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Approve preview</button>
                     {disabledReason('approve') ? <small className="blog-video-disabled-reason">{disabledReason('approve')}</small> : feedback('approve')}
                   </div>
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('publish-to-blog'))} title={disabledReason('publish-to-blog') || undefined} onClick={() => perform('Publish on AheadTerra', { action: 'publish-to-blog', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.sitePublishedAt ? 'Published on AheadTerra' : 'Publish on AheadTerra'}</button>
+                    <button type="button" disabled={Boolean(disabledReason('publish-to-blog'))} title={disabledReason('publish-to-blog') || undefined} onClick={() => perform('Publish on AheadTerra', { action: 'publish-to-blog', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.sitePublishedAt ? 'Published on AheadTerra' : 'Publish on AheadTerra'}</button>
                     {disabledReason('publish-to-blog') ? <small className="blog-video-disabled-reason">{disabledReason('publish-to-blog')}</small> : feedback('publish-to-blog')}
                   </div>
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('save-video-to-library'))} title={disabledReason('save-video-to-library') || undefined} onClick={() => perform('Save to Video Library', { action: 'save-video-to-library', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Save to Video Library</button>
+                    <button type="button" disabled={Boolean(disabledReason('save-video-to-library'))} title={disabledReason('save-video-to-library') || undefined} onClick={() => perform('Save to Video Library', { action: 'save-video-to-library', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Save to Video Library</button>
                     {disabledReason('save-video-to-library') ? <small className="blog-video-disabled-reason">{disabledReason('save-video-to-library')}</small> : feedback('save-video-to-library')}
                   </div>
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('create-video-post'))} title={disabledReason('create-video-post') || undefined} onClick={() => perform('Create Draft Video Post', { action: 'create-video-post', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.independentVideoPostId ? 'Video Post draft created' : 'Create Draft Video Post'}</button>
+                    <button type="button" disabled={Boolean(disabledReason('create-video-post'))} title={disabledReason('create-video-post') || undefined} onClick={() => perform('Create Draft Video Post', { action: 'create-video-post', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>{active.independentVideoPostId ? 'Video Post draft created' : 'Create Draft Video Post'}</button>
                     {disabledReason('create-video-post') ? <small className="blog-video-disabled-reason">{disabledReason('create-video-post')}</small> : feedback('create-video-post')}
                   </div>
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('upload'))} title={disabledReason('upload') || undefined} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload to YouTube</button>
+                    <button type="button" disabled={Boolean(disabledReason('upload'))} title={disabledReason('upload') || undefined} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload to YouTube</button>
                     {disabledReason('upload') ? <small className="blog-video-disabled-reason">{disabledReason('upload')}</small> : feedback('upload')}
                   </div>
                 </div>
@@ -743,7 +918,7 @@ export default function BlogVideoManager({ post, onClose }) {
                   <div className="blog-video-settings-actions">
                     <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/youtube/connect`}>Connect YouTube</a>
                     <button type="button" disabled={Boolean(disabledReason('youtube-verify'))} title={disabledReason('youtube-verify') || undefined} onClick={async () => {
-                      const result = await perform('Verify YouTube channel', { action: 'youtube-verify', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                      const result = await perform('Verify YouTube channel', { action: 'youtube-verify', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
                       if (result?.connection) setYoutubeConnection(result.connection)
                     }}>Verify Channel</button>
                     {disabledReason('youtube-verify') ? <small className="blog-video-disabled-reason">{disabledReason('youtube-verify')}</small> : feedback('youtube-verify')}
@@ -752,7 +927,7 @@ export default function BlogVideoManager({ post, onClose }) {
                     <div className="blog-video-youtube-url">
                       <input type="url" value={youtubeUrlInput} onChange={(event) => setYoutubeUrlInput(event.target.value)} placeholder="Existing https://youtu.be/... URL" aria-label="Existing YouTube video URL" />
                       <button type="button" disabled={Boolean(working) || !youtubeUrlInput.trim()} onClick={async () => {
-                        const result = await perform('Attach existing YouTube URL', { action: 'set-youtube-url', postId: post.id, jobId: active.id, youtubeUrl: youtubeUrlInput, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                        const result = await perform('Attach existing YouTube URL', { action: 'set-youtube-url', postId: currentPostId, jobId: active.id, youtubeUrl: youtubeUrlInput, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
                         if (result?.job) setYoutubeUrlInput('')
                       }}>Save URL</button>
                     </div>
@@ -772,11 +947,11 @@ export default function BlogVideoManager({ post, onClose }) {
                       <strong>{active.syncLabsTest.label || '15-second Sync Labs Test'}</strong>
                       <span>{active.syncLabsTest.providerStatus || 'pending'} · {Number(active.syncLabsTest.trimmedDuration || 0).toFixed(1)}s</span>
                       {active.syncLabsTest.providerStatus === 'SUBMISSION_UNKNOWN' ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={async () => {
-                        const confirmation = await perform('Confirm Sync test recovery', { action: 'sync-labs-confirm-quota', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
-                        if (confirmation?.quotaConfirmationToken) await perform('Recover 15-second Sync Labs Test', { action: 'sync-labs-test-reconcile', postId: post.id, jobId: active.id, quotaConfirmationToken: confirmation.quotaConfirmationToken, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                        const confirmation = await perform('Confirm Sync test recovery', { action: 'sync-labs-confirm-quota', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
+                        if (confirmation?.quotaConfirmationToken) await perform('Recover 15-second Sync Labs Test', { action: 'sync-labs-test-reconcile', postId: currentPostId, jobId: active.id, quotaConfirmationToken: confirmation.quotaConfirmationToken, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })
                       }}>Recover existing test</button> : null}
-                      {active.syncLabsTest.providerGenerationId && ['PENDING', 'PROCESSING'].includes(active.syncLabsTest.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Poll 15-second Sync Labs Test', { action: 'sync-labs-test-poll', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll test</button> : null}
-                      {active.syncLabsTest.providerStatus === 'COMPLETED' && !active.syncLabsTest.outputUrl ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Retry Sync test R2 copy', { action: 'sync-labs-test-poll', postId: post.id, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Retry R2 copy</button> : null}
+                      {active.syncLabsTest.providerGenerationId && ['PENDING', 'PROCESSING'].includes(active.syncLabsTest.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Poll 15-second Sync Labs Test', { action: 'sync-labs-test-poll', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll test</button> : null}
+                      {active.syncLabsTest.providerStatus === 'COMPLETED' && !active.syncLabsTest.outputUrl ? <button type="button" disabled={Boolean(working)} onClick={() => perform('Retry Sync test R2 copy', { action: 'sync-labs-test-poll', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Retry R2 copy</button> : null}
                       {active.syncLabsTest.outputUrl ? <video controls preload="metadata" src={active.syncLabsTest.outputUrl}>15-second Sync Labs Test preview</video> : null}
                       {active.syncLabsTest.error ? <p className="blog-video-error">{active.syncLabsTest.error}</p> : null}
                     </article>
@@ -796,7 +971,7 @@ export default function BlogVideoManager({ post, onClose }) {
                           disabled={Boolean(working) || active.approved}
                           onChange={(event) => perform(`Set scene ${index + 1} mode`, {
                             action: 'update-face-free-options',
-                            postId: post.id,
+                            postId: currentPostId,
                             jobId: active.id,
                             sceneIndex: index,
                             sceneMode: event.target.value,
@@ -815,7 +990,7 @@ export default function BlogVideoManager({ post, onClose }) {
                             disabled={Boolean(working) || active.approved}
                             onChange={(event) => perform(`Set scene ${index + 1} visual`, {
                               action: 'update-face-free-options',
-                              postId: post.id,
+                              postId: currentPostId,
                               jobId: active.id,
                               sceneIndex: index,
                               visualMediaId: event.target.value,
@@ -835,7 +1010,7 @@ export default function BlogVideoManager({ post, onClose }) {
                             disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}
                             onClick={() => perform(`Approve scene ${index + 1} image`, {
                               action: 'update-face-free-options',
-                              postId: post.id,
+                              postId: currentPostId,
                               jobId: active.id,
                               sceneIndex: index,
                               visualApproved: true,
@@ -876,10 +1051,10 @@ export default function BlogVideoManager({ post, onClose }) {
                       <button type="button" disabled={Boolean(disabledReason('regenerate-scene')) || isFaceFreeScenePendingImageApproval(active, scene)} title={(disabledReason('regenerate-scene') || (isFaceFreeScenePendingImageApproval(active, scene) ? 'Approve this scene image before rendering.' : '')) || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
                       {(disabledReason('regenerate-scene') || (isFaceFreeScenePendingImageApproval(active, scene) ? 'Approve this scene image before rendering.' : '')) ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene') || 'Approve this scene image before rendering.'}</small> : null}
                       <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Boolean(active.syncLabsTest) || scene.provider === 'sync-labs'} onClick={() => runIsolatedSyncLabsTest(index)}>15-second Sync Labs Test</button>
-                      {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
+                      {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: currentPostId, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
                       {scene.provider === 'sync-labs' && scene.submissionNeedsReconciliation ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Reconcile submission</button> : null}
                       {scene.provider === 'sync-labs' && ['FAILED', 'REJECTED'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Retry same Sync request</button> : null}
-                      {scene.provider === 'sync-labs' && scene.providerStatus === 'COMPLETED' && !scene.videoKey ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Retry Sync Labs R2 copy for scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Retry R2 copy</button> : null}
+                      {scene.provider === 'sync-labs' && scene.providerStatus === 'COMPLETED' && !scene.videoKey ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Retry Sync Labs R2 copy for scene ${index + 1}`, { action: 'sync-labs-poll', postId: currentPostId, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Retry R2 copy</button> : null}
                     </div>
                     {scene.videoUrl && scene.provider === 'sync-labs' ? <video controls preload="metadata" src={scene.videoUrl}>Sync Labs R2 preview</video> : null}
                     {scene.error ? <p className="blog-video-error" role="alert">{scene.error}</p> : null}
@@ -899,7 +1074,7 @@ export default function BlogVideoManager({ post, onClose }) {
       <style jsx>{`
         .blog-video-overlay{position:fixed;inset:0;z-index:10090;display:grid;place-items:center;padding:12px;background:rgba(8,24,48,.82)}
         .blog-video-shell{width:min(1260px,100%);max-height:calc(100vh - 24px);overflow:auto;border-radius:16px;background:#fff;color:#172033;box-shadow:0 30px 90px rgba(0,0,0,.35)}
-        header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #dbe3ee;background:#fff;padding:14px 18px}header strong,header span{display:block}header span{margin-top:3px;color:#64748b;font-size:12px}
+        header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #dbe3ee;background:#fff;padding:14px 18px}header strong,header span{display:block}header span{margin-top:3px;color:#64748b;font-size:12px}.blog-video-selected-post{margin-top:6px;padding:6px 10px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff}.blog-video-selected-post strong{color:#0c4a6e;font-size:13px}.blog-video-selected-post span{color:#0369a1;font-size:12px;font-weight:700}.blog-video-post-confirm{display:grid;gap:3px;padding:8px 10px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff;font-size:12px}.blog-video-post-confirm strong{color:#0c4a6e}.blog-video-post-confirm small{color:#0369a1;font-weight:700}
         button{border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;cursor:pointer}
         .blog-video-grid{display:grid;grid-template-columns:300px minmax(0,1fr)}aside{display:grid;align-content:start;gap:10px;border-right:1px solid #dbe3ee;background:#f8fafc;padding:18px}main{min-width:0;padding:18px}
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}

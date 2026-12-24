@@ -42,7 +42,7 @@ export default function BlogAdminClient() {
   const [comments, setComments] = useState([])
   const [commentStatus, setCommentStatus] = useState('pending')
   const [editingComments, setEditingComments] = useState({})
-  const [videoPost, setVideoPost] = useState(null)
+  const [videoStudio, setVideoStudio] = useState({ open: false, post: null })
 
   const token = () => getBrowserAheadTerraJwt()
 
@@ -198,6 +198,7 @@ export default function BlogAdminClient() {
         <nav>
           <Link href="/blog">View public Blog</Link>
           <Link href="/admin">Admin dashboard</Link>
+          <button type="button" onClick={() => setVideoStudio({ open: true, post: null })}>AI Video Studio</button>
           <button type="button" onClick={() => openPayload()}>Create Post</button>
         </nav>
       </header>
@@ -243,7 +244,7 @@ export default function BlogAdminClient() {
                 <td>
                   <div className="blog-admin-actions">
                     <button type="button" onClick={() => openPayload(post.id)}>Edit / Preview / Reader settings</button>
-                    <button type="button" onClick={() => setVideoPost(post)}>AI Video</button>
+                    <button type="button" onClick={() => setVideoStudio({ open: true, post })}>Open Video Studio for this Post</button>
                     <button type="button" onClick={() => mutate(post.id, post.commentsEnabled ? 'comments-off' : 'comments-on')}>{post.commentsEnabled ? 'Disable comments' : 'Enable comments'}</button>
                     {post.status === 'published'
                       ? <button type="button" disabled={working === `unpublish:${post.id}`} onClick={() => mutate(post.id, 'unpublish')}>Unpublish</button>
@@ -286,7 +287,7 @@ export default function BlogAdminClient() {
         ))}</div> : <p className="blog-admin-empty">No {commentStatus} comments.</p>}
       </section>
 
-      {videoPost ? <BlogVideoManager post={videoPost} onClose={() => setVideoPost(null)} /> : null}
+      {videoStudio.open ? <BlogVideoManager post={videoStudio.post} posts={posts} onClose={() => setVideoStudio({ open: false, post: null })} /> : null}
 
       {deletePost ? (
         <div className="blog-admin-modal" role="dialog" aria-modal="true" aria-labelledby="blog-delete-title">
