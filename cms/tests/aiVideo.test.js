@@ -2076,3 +2076,84 @@ test('headR2Object includes safe AWS HTTP status and error code for 404 and 403 
     },
   )
 })
+
+test('generate-scene-images falls back to direct R2 upload when initial HeadObject returns 404 and updates PublicMedia', async () => {
+  const pngBuffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const job = {
+    id: '6b2d2eac12afb6989c1b4a7f',
+    postId: 'post-1',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 600,
+    status: 'script-ready',
+    scenes: [{ index: 0, heading: 'Aries', narration: 'Aries cosmic energy', visualPrompt: 'Aries', status: 'pending' }],
+  }
+  let updatedMediaData = null
+  const payload = {
+    find: async ({ collection }) => (collection === 'ai-video-jobs' ? { docs: [job] } : { docs: [] }),
+    findByID: async () => job,
+    create: async ({ collection, data }) => (
+      collection === 'public-media'
+        ? { id: 'pm-direct-1', url: 'https://media.aheadterra.com/aheadterra/media/public/missing.png', ...data }
+        : { id: 'lock-1', ...data }
+    ),
+    delete: async () => ({}),
+    update: async ({ collection, data }) => {
+      if (collection === 'public-media') {
+        updatedMediaData = data
+        return { id: 'pm-direct-1', ...data }
+      }
+      return { ...job, ...data }
+    },
+  }
+  const req = new Request('http://localhost:3100/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-jwt' },
+    body: JSON.stringify({
+      action: 'generate-scene-images',
+      postId: 'post-1',
+      jobId: '6b2d2eac12afb6989c1b4a7f',
+      sceneIndex: 0,
+      replaceExisting: true,
+      bypassCache: true,
+      videoFormat: 'long',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 600,
+    }),
+  })
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    let headCalls = 0
+    const res = await handleAiVideoRequest(req, {
+      getPayload: async () => payload,
+      env: { AHEADTERRA_API_URL: 'https://aheadterra.example', CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ slot: 0, neuronsReserved: 105, release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({ buffer: pngBuffer, mimeType: 'image/png', filename: 'scene.png', width: 1024, height: 576, estimatedNeurons: 105 }),
+        headR2Object: async (key) => {
+          headCalls += 1
+          if (headCalls === 1) throw new Error('R2 media verification failed for ' + key + ' (HTTP 404 NotFound).')
+          return { key, contentLength: pngBuffer.length }
+        },
+        uploadPublicMediaR2Object: async () => ({
+          key: 'aheadterra/media/public/direct-1/scene.png',
+          url: 'https://media.aheadterra.com/aheadterra/media/public/direct-1/scene.png',
+          filename: 'scene.png',
+        }),
+        fetchImpl: async () => new Response(null, { status: 200 }),
+      },
+    })
+    const body = await res.json()
+    assert.equal(body.ok, true)
+    assert.equal(body.generatedCount, 1)
+    assert.equal(headCalls, 2)
+    assert.equal(updatedMediaData.url, 'https://media.aheadterra.com/aheadterra/media/public/direct-1/scene.png')
+    assert.equal(body.sceneDiagnostics[0].r2UploadStatus, 'direct_fallback_ok')
+    assert.equal(body.sceneDiagnostics[0].r2ObjectKey, 'aheadterra/media/public/direct-1/scene.png')
+  } finally {
+    global.fetch = originalFetch
+  }
+})

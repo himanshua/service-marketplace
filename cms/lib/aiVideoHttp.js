@@ -1871,7 +1871,7 @@ async function createPublicMediaWithR2Fallback({
     })
   }
 
-  const verifiedUrl = publicSceneVisualUrl(createdMedia)
+  let verifiedUrl = publicSceneVisualUrl(createdMedia)
   const r2Verification = {
     bucket: String(process.env.R2_BUCKET || 'aheadterra-media'),
     objectKey: '',
@@ -1881,17 +1881,66 @@ async function createPublicMediaWithR2Fallback({
     publicHeadStatus: null,
   }
   if (verifiedUrl.startsWith('https://media.aheadterra.com/')) {
-    const objectKey = verifiedUrl.slice('https://media.aheadterra.com/'.length)
+    let objectKey = verifiedUrl.slice('https://media.aheadterra.com/'.length)
     r2Verification.objectKey = objectKey
     try {
       await headR2ObjectFn(objectKey)
       r2Verification.headObjectStatus = 'ok'
     } catch (r2Err) {
-      r2Verification.headObjectStatus = `failed: ${r2Err?.message || 'object not found in R2'}`
-      throw Object.assign(
-        new Error(`R2 HeadObject failed for key ${objectKey}: ${r2Err?.message || 'object not found in R2'}`),
-        { code: 'r2_storage_verification_failed', status: 502, r2Verification },
-      )
+      const isNotFound = /404|NotFound|NoSuchKey/i.test(String(r2Err?.message || ''))
+        || r2Err?.cause?.$metadata?.httpStatusCode === 404
+        || r2Err?.cause?.name === 'NotFound'
+      if (isNotFound && typeof uploadPublicMediaToR2 === 'function') {
+        const directUpload = await uploadPublicMediaToR2({ buffer, filename, contentType: mimeType }).catch((upErr) => {
+          r2Verification.r2UploadStatus = 'failed'
+          r2Verification.headObjectStatus = `failed: ${r2Err?.message || 'object not found in R2'}`
+          throw Object.assign(
+            new Error(`R2 direct upload fallback failed after HeadObject 404 for ${objectKey}: ${upErr?.message || 'upload failed'}`),
+            { code: 'r2_storage_verification_failed', status: 502, r2Verification },
+          )
+        })
+        if (!directUpload?.key || !directUpload?.url) {
+          r2Verification.r2UploadStatus = 'failed'
+          r2Verification.headObjectStatus = `failed: ${r2Err?.message || 'object not found in R2'}`
+          throw Object.assign(
+            new Error(`R2 direct upload fallback returned no object key for ${objectKey}.`),
+            { code: 'r2_storage_verification_failed', status: 502, r2Verification },
+          )
+        }
+        objectKey = directUpload.key
+        verifiedUrl = directUpload.url
+        r2Verification.objectKey = objectKey
+        r2Verification.publicUrl = verifiedUrl
+        r2Verification.r2UploadStatus = 'direct_fallback_ok'
+        try {
+          await headR2ObjectFn(objectKey)
+          r2Verification.headObjectStatus = 'ok'
+        } catch (secondErr) {
+          r2Verification.headObjectStatus = `failed: ${secondErr?.message || 'object not found in R2'}`
+          throw Object.assign(
+            new Error(`R2 HeadObject failed after direct upload for key ${objectKey}: ${secondErr?.message || 'object not found in R2'}`),
+            { code: 'r2_storage_verification_failed', status: 502, r2Verification },
+          )
+        }
+        createdMedia = await payload.update({
+          collection: 'public-media',
+          id: createdMedia.id,
+          overrideAccess: true,
+          context: { skipCloudStorage: true },
+          data: {
+            filename: directUpload.filename || filename,
+            mimeType,
+            filesize: buffer.length,
+            url: verifiedUrl,
+          },
+        })
+      } else {
+        r2Verification.headObjectStatus = `failed: ${r2Err?.message || 'object not found in R2'}`
+        throw Object.assign(
+          new Error(`R2 HeadObject failed for key ${objectKey}: ${r2Err?.message || 'object not found in R2'}`),
+          { code: 'r2_storage_verification_failed', status: 502, r2Verification },
+        )
+      }
     }
     const headRes = await fetchImpl(verifiedUrl, { method: 'HEAD' }).catch(() => null)
     r2Verification.publicHeadStatus = headRes ? headRes.status : 'network_error'
