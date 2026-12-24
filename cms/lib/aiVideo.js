@@ -175,6 +175,86 @@ export async function probeMediaDuration(mediaPath) {
   })
 }
 
+export async function validateAudioFile(mediaPath) {
+  const binary = getFfmpegPath()
+  return new Promise((resolve, reject) => {
+    const child = spawn(binary, ['-hide_banner', '-i', mediaPath, '-f', 'null', '-'], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    let stderr = ''
+    child.stderr.on('data', (chunk) => {
+      stderr = `${stderr}${chunk.toString()}`.slice(-32000)
+    })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      const durMatch = stderr.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/)
+      const durationSeconds = durMatch
+        ? Number(durMatch[1]) * 3600 + Number(durMatch[2]) * 60 + Number(durMatch[3])
+        : 0
+      const streamMatch = stderr.match(/Audio:\s*([^\s(,]+).*?(\d+)\s*Hz,\s*([^,\r\n]+)/i)
+      const codec = streamMatch ? String(streamMatch[1]) : ''
+      const sampleRate = streamMatch ? Number(streamMatch[2]) : 0
+      const channelLabel = streamMatch ? String(streamMatch[3]).toLowerCase() : ''
+      const channels = channelLabel.includes('stereo')
+        ? 2
+        : channelLabel.includes('mono')
+          ? 1
+          : Number((channelLabel.match(/(\d+)\s*channels?/i) || [])[1] || 0)
+      if (code !== 0 || !Number.isFinite(durationSeconds) || durationSeconds <= 0.1 || !sampleRate || !channels) {
+        reject(Object.assign(new Error('Audio file failed FFmpeg validation.'), {
+          code: 'invalid_audio_file',
+        }))
+        return
+      }
+      resolve({
+        valid: true,
+        durationSeconds,
+        sampleRate,
+        channels,
+        codec,
+      })
+    })
+  })
+}
+
+export function verifyAudioVisualSync({ audioDurationSec, visualDurationSec, cues = [] }) {
+  const issues = []
+  const audioDur = Number(audioDurationSec)
+  const visualDur = Number(visualDurationSec)
+  if (!Number.isFinite(audioDur) || audioDur <= 0.1) {
+    issues.push('audio_duration_invalid')
+  }
+  if (!Number.isFinite(visualDur) || (Number.isFinite(audioDur) && visualDur < audioDur - 0.25)) {
+    issues.push('visual_ends_before_audio')
+  }
+  if (Array.isArray(cues) && cues.length > 0) {
+    let prevEnd = -1
+    for (const cue of cues) {
+      const start = Number(cue?.start)
+      const end = Number(cue?.end)
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
+        issues.push('subtitle_timestamp_invalid')
+        break
+      }
+      if (start < prevEnd) {
+        issues.push('subtitle_overlap')
+        break
+      }
+      prevEnd = end
+    }
+    if (Number.isFinite(audioDur) && prevEnd > Math.round(audioDur * 1000) + 500) {
+      issues.push('subtitle_exceeds_audio_duration')
+    }
+  }
+  return {
+    ok: issues.length === 0,
+    issues,
+    audioDurationSec: Number.isFinite(audioDur) ? audioDur : 0,
+    visualDurationSec: Number.isFinite(visualDur) ? visualDur : 0,
+    cueCount: Array.isArray(cues) ? cues.length : 0,
+  }
+}
+
 export async function trimAudio(inputPath, outputPath, maxDurationSeconds) {
   const duration = Number(maxDurationSeconds)
   if (!Number.isFinite(duration) || duration <= 0) {
@@ -412,6 +492,7 @@ export async function synthesizeJobSceneAudio(
   const cues = buildApproximateSubtitleCues(text, durationSeconds)
   return {
     audioPath: outputPath,
+    durationSeconds,
     cues,
     timingMode: 'approximate',
     voiceConfig: voice,

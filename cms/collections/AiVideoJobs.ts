@@ -113,6 +113,22 @@ export const AiVideoJobs: CollectionConfig = {
           defaultValue: false,
         },
         {
+          name: 'scriptApproved',
+          type: 'checkbox',
+          defaultValue: false,
+        },
+        {
+          name: 'audioApproved',
+          type: 'checkbox',
+          defaultValue: false,
+        },
+        {
+          name: 'audioDurationSec',
+          type: 'number',
+          min: 0,
+          admin: { readOnly: true },
+        },
+        {
           name: 'status',
           type: 'select',
           required: true,

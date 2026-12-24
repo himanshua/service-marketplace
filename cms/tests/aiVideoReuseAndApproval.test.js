@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import { buildApproximateSubtitleCues, validateAudioFile, verifyAudioVisualSync } from '../lib/aiVideo.js'
+import { pcm16ToWav } from '../lib/aiVoiceProviders.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { voiceAuditionCacheKey, voiceAuditionScriptHash } from '../lib/aiVoiceAudition.js'
 
@@ -149,6 +153,8 @@ test('cross-job audio reuse matches exact ttsCacheKey, verifies R2 objects, and 
         estimatedDuration: 20,
         visualMedia: MEDIA_2_ID,
         visualApproved: true,
+        scriptApproved: true,
+        audioApproved: true,
         status: 'pending',
       }],
     }],
@@ -274,6 +280,8 @@ test('cross-job audio reuse fails closed on narration mismatch or missing R2 obj
         estimatedDuration: 20,
         visualMedia: MEDIA_2_ID,
         visualApproved: true,
+        scriptApproved: true,
+        audioApproved: true,
         status: 'pending',
       }],
     }],
@@ -359,6 +367,8 @@ test('image approval gates face-free render-scene and resets when scene visual c
         estimatedDuration: 20,
         visualMedia: MEDIA_1_ID,
         visualApproved: false,
+        scriptApproved: true,
+        audioApproved: true,
         status: 'pending',
       }],
     }],
@@ -420,6 +430,288 @@ test('image approval gates face-free render-scene and resets when scene visual c
   const genReplaceBody = await genReplaceRes.json()
   assert.equal(genReplaceBody.generatedCount, 1)
   assert.equal(genReplaceBody.job.scenes[0].visualApproved, false)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Phase 2B: validateAudioFile decodes valid WAV and rejects corrupted bytes', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'aheadterra-audio-val-'))
+  try {
+    const wavPath = path.join(dir, 'valid.wav')
+    // 1 second of 24kHz mono 16-bit PCM silence (48,000 bytes)
+    const wav = pcm16ToWav(Buffer.alloc(48000), 24000, 1)
+    await fs.writeFile(wavPath, wav)
+    const valid = await validateAudioFile(wavPath)
+    assert.equal(valid.valid, true)
+    assert.equal(valid.sampleRate, 24000)
+    assert.equal(valid.channels, 1)
+    assert.ok(valid.durationSeconds >= 0.9 && valid.durationSeconds <= 1.1)
+
+    const badPath = path.join(dir, 'corrupt.wav')
+    await fs.writeFile(badPath, Buffer.from('not-an-audio-file'))
+    await assert.rejects(() => validateAudioFile(badPath), (err) => err?.code === 'invalid_audio_file')
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Phase 2B: verifyAudioVisualSync detects premature visuals and overlapping/out-of-bounds subtitles', () => {
+  const cues = buildApproximateSubtitleCues('पहला वाक्य। दूसरा वाक्य।', 20)
+  const ok = verifyAudioVisualSync({ audioDurationSec: 20, visualDurationSec: 20, cues })
+  assert.equal(ok.ok, true)
+  assert.deepEqual(ok.issues, [])
+
+  const shortVisual = verifyAudioVisualSync({ audioDurationSec: 20, visualDurationSec: 15, cues })
+  assert.equal(shortVisual.ok, false)
+  assert.ok(shortVisual.issues.includes('visual_ends_before_audio'))
+
+  const overlap = verifyAudioVisualSync({
+    audioDurationSec: 20,
+    visualDurationSec: 20,
+    cues: [{ start: 0, end: 5000, part: 'A' }, { start: 4500, end: 9000, part: 'B' }],
+  })
+  assert.equal(overlap.ok, false)
+  assert.ok(overlap.issues.includes('subtitle_overlap'))
+})
+
+test('Phase 2B: script/audio/image approvals gate render-scene and editing narration invalidates approvals', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const jobsMap = new Map([
+      [NEW_JOB_ID, {
+        id: NEW_JOB_ID,
+        _id: NEW_JOB_ID,
+        post: TEST_POST_ID,
+        ownerId: 'admin-1',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        status: 'script-ready',
+        scenes: [{
+          order: 0,
+          heading: 'Scene 1',
+          narration: 'मेष राशि 2027 का राशिफल।',
+          estimatedDuration: 15,
+          visualMedia: MEDIA_1_ID,
+          visualApproved: true,
+          scriptApproved: false,
+          audioApproved: false,
+          audioKey: 'aheadterra/video/public/s1/audio.wav',
+          subtitleKey: 'aheadterra/video/public/s1/subtitles.srt',
+          status: 'pending',
+        }],
+      }],
+    ])
+    const mediaMap = new Map([
+      [MEDIA_1_ID, { id: MEDIA_1_ID, filename: 'mars.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars.jpg' }],
+    ])
+    const payload = createMockPayload(jobsMap, mediaMap)
+    const services = {}
+
+    // 1. Script not approved -> 409 scene_script_approval_required
+    const noScript = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'render-scene', jobId: NEW_JOB_ID, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, services })
+    assert.equal(noScript.status, 409)
+    assert.equal((await noScript.json()).reason, 'scene_script_approval_required')
+
+    // 2. Approve script -> now audio not approved -> 409 scene_audio_approval_required
+    await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update-face-free-options', jobId: NEW_JOB_ID, sceneIndex: 0, scriptApproved: true }),
+    }), { getPayload: async () => payload, services })
+
+    const noAudio = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'render-scene', jobId: NEW_JOB_ID, sceneIndex: 0 }),
+    }), { getPayload: async () => payload, services })
+    assert.equal(noAudio.status, 409)
+    assert.equal((await noAudio.json()).reason, 'scene_audio_approval_required')
+
+    // 3. Approve audio -> then edit narration -> invalidates both scriptApproved and audioApproved and clears audioKey
+    const appAudio = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update-face-free-options', jobId: NEW_JOB_ID, sceneIndex: 0, audioApproved: true }),
+    }), { getPayload: async () => payload, services })
+    assert.equal(appAudio.status, 200)
+    assert.equal((await appAudio.json()).job.scenes[0].audioApproved, true)
+
+    const editScript = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'update-face-free-options', jobId: NEW_JOB_ID, sceneIndex: 0, narration: 'संशोधित मेष राशि 2027 कथन।' }),
+    }), { getPayload: async () => payload, services })
+    assert.equal(editScript.status, 200)
+    const editedScene = (await editScript.json()).job.scenes[0]
+    assert.equal(editedScene.scriptApproved, false)
+    assert.equal(editedScene.audioApproved, false)
+    assert.equal(editedScene.audioKey, '')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('TTS provider/model/voice selection validates catalog, persists Sarvam/Gemini, invalidates cache, and protects approved jobs', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const jobsMap = new Map([
+      [OLD_JOB_ID, {
+        id: OLD_JOB_ID,
+        _id: OLD_JOB_ID,
+        post: TEST_POST_ID,
+        ownerId: 'admin-1',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        status: 'approved',
+        approved: true,
+        outputKey: 'aheadterra/video/public/old/video.mp4',
+        approvedOutputKey: 'aheadterra/video/public/old/video.mp4',
+        voiceConfig: buildVoiceConfig(),
+        scenes: [],
+      }],
+    ])
+    let seq = 1
+    const mediaMap = new Map()
+    const payload = {
+      ...createMockPayload(jobsMap, mediaMap),
+      async create({ collection, data }) {
+        if (collection === 'ai-video-jobs') {
+          const id = `507f1f77bcf86cd79943910${seq++}`
+          const doc = { id, _id: id, ...data }
+          jobsMap.set(id, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+    }
+    const env = {
+      PAYLOAD_SECRET: 'test-secret',
+      GEMINI_API_KEY: 'gem-key',
+      SARVAM_API_KEY: 'sarvam-key',
+      AI_VOICE_PROVIDER_CALLS_ENABLED: 'false',
+      AI_VIDEO_SCENE_TTS_ENABLED: 'false',
+    }
+
+    // 1. Create Gemini Achernar hi-IN job
+    const createGemini = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create',
+        postId: TEST_POST_ID,
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        voiceProvider: 'gemini',
+        voiceModel: 'gemini-3.8-flash-tts',
+        voiceId: 'Achernar',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, env })
+    assert.equal(createGemini.status, 201)
+    const gemJob = (await createGemini.json()).job
+    assert.equal(gemJob.voiceConfig.provider, 'gemini')
+    assert.equal(gemJob.voiceConfig.model, 'gemini-3.8-flash-tts')
+    assert.equal(gemJob.voiceConfig.voiceId, 'Achernar')
+
+    // Seed cached audio on gemJob.scenes[0]
+    jobsMap.get(gemJob.id).scenes = [{
+      order: 0,
+      heading: 'S1',
+      narration: 'मेष राशि 2027।',
+      estimatedDuration: 15,
+      scriptApproved: true,
+      audioApproved: true,
+      audioKey: 'aheadterra/video/public/gem/audio.wav',
+      subtitleKey: 'aheadterra/video/public/gem/subtitles.srt',
+      ttsCacheKey: 'old-gem-key',
+      audioDurationSec: 15,
+      status: 'pending',
+    }]
+
+    // 2. Reject invalid combination (gemini + sarvam voice)
+    const badCombo = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update-job-voice',
+        jobId: gemJob.id,
+        voiceProvider: 'gemini',
+        voiceModel: 'gemini-3.8-flash-tts',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, env })
+    assert.equal(badCombo.status, 400)
+    assert.equal((await badCombo.json()).reason, 'invalid_voice_selection')
+
+    // 3. Reject unconfigured Sarvam provider
+    const noSarvamEnv = { ...env, SARVAM_API_KEY: '' }
+    const unconfRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update-job-voice',
+        jobId: gemJob.id,
+        voiceProvider: 'sarvam',
+        voiceModel: 'bulbul:v4-flash',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, env: noSarvamEnv })
+    assert.equal(unconfRes.status, 503)
+    assert.equal((await unconfRes.json()).reason, 'sarvam_tts_not_configured')
+
+    // 4. Switch to configured Sarvam -> persists & invalidates cached audio/approval
+    const sarvamRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update-job-voice',
+        jobId: gemJob.id,
+        voiceProvider: 'sarvam',
+        voiceModel: 'bulbul:v4-flash',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, env })
+    assert.equal(sarvamRes.status, 200)
+    const updatedJob = (await sarvamRes.json()).job
+    assert.equal(updatedJob.voiceConfig.provider, 'sarvam')
+    assert.equal(updatedJob.voiceConfig.model, 'bulbul:v4-flash')
+    assert.equal(updatedJob.voiceConfig.voiceId, 'roopa_hi_narration')
+    assert.equal(updatedJob.scenes[0].audioApproved, false)
+    assert.equal(updatedJob.scenes[0].audioKey, '')
+    assert.equal(updatedJob.scenes[0].subtitleKey, '')
+    assert.equal(updatedJob.scenes[0].audioDurationSec, 0)
+
+    // 5. Existing approved job cannot be modified
+    const approvedProtected = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update-job-voice',
+        jobId: OLD_JOB_ID,
+        voiceProvider: 'sarvam',
+        voiceModel: 'bulbul:v4-flash',
+        voiceId: 'roopa_hi_narration',
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, env })
+    assert.equal(approvedProtected.status, 400)
+    assert.equal((await approvedProtected.json()).reason, 'approved_output_immutable')
+    assert.equal(jobsMap.get(OLD_JOB_ID).voiceConfig.provider, 'gemini')
   } finally {
     global.fetch = originalFetch
   }

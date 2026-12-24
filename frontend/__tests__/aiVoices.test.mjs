@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { authorizeBlogAdmin } from '../lib/blogAdminServer.js'
 import { handleAdminVoiceAudioGet, handleAdminVoicesPost } from '../lib/blogVoicesProxy.js'
-import { filterCatalogVoices, normalizePreferredVoices, resolveSelectedVoice } from '../lib/blogVoiceStudioState.js'
+import { filterCatalogModels, filterCatalogVoices, listCatalogProviders, normalizePreferredVoices, resolveSelectedVoice } from '../lib/blogVoiceStudioState.js'
 import {
   formatJobTtsEstimate,
   formatSceneTtsEstimate,
@@ -188,6 +188,53 @@ test('frontend voice relay and audio proxy enforce useradmin, rewrite audioUrl, 
   assert.equal(audioRes.headers.get('Cache-Control'), 'private, no-store')
   assert.equal(audioRes.headers.get('Content-Type'), 'audio/wav')
   assert.equal(Buffer.from(await audioRes.arrayBuffer()).toString(), 'RIFFdemo')
+})
+
+test('Voice Studio filters providers, models, and voices and marks unconfigured providers disabled', () => {
+  const catalog = {
+    providers: [
+      {
+        id: 'gemini',
+        displayName: 'Google Gemini TTS',
+        configured: true,
+        models: [
+          { id: 'gemini-3.8-flash-tts', displayName: 'Gemini 3.8 Flash TTS' },
+          { id: 'gemini-2.5-flash-tts', displayName: 'Gemini 2.5 Flash TTS' },
+        ],
+        voices: [
+          { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+          { provider: 'gemini', model: 'gemini-2.5-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+        ],
+      },
+      {
+        id: 'sarvam',
+        displayName: 'Sarvam Bulbul V4',
+        configured: false,
+        models: [{ id: 'bulbul:v4-flash', displayName: 'Bulbul V4 Flash' }],
+        voices: [
+          { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'roopa_hi_narration', displayName: 'Roopa', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+        ],
+      },
+    ],
+  }
+
+  const providers = listCatalogProviders(catalog)
+  assert.equal(providers[0].configured, true)
+  assert.equal(providers[0].disabledReason, '')
+  assert.equal(providers[1].configured, false)
+  assert.match(providers[1].disabledReason, /not configured/i)
+
+  const gemModels = filterCatalogModels(catalog, 'gemini')
+  assert.deepEqual(gemModels.map((m) => m.id), ['gemini-3.8-flash-tts', 'gemini-2.5-flash-tts'])
+
+  const filtered = filterCatalogVoices(catalog, {
+    providerFilter: 'gemini',
+    modelFilter: 'gemini-3.8-flash-tts',
+    languageKind: 'hindi',
+  })
+  assert.equal(filtered.length, 1)
+  assert.equal(filtered[0].voiceId, 'Achernar')
+  assert.equal(filtered[0].model, 'gemini-3.8-flash-tts')
 })
 
 test('BlogVoiceStudio UI exposes Hindi/English/Hinglish, gender filter, cost approval, and no auto-fallback', () => {
@@ -468,7 +515,7 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
     const compiledCode = transformed.code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
@@ -627,7 +674,7 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
     const compiledCode = transformed.code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
@@ -675,8 +722,8 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
               backgroundMusicVolume: 0.1,
               durationSeconds: 300,
               scenes: [
-                { order: 0, heading: 'Scene 1', narration: 'Done already.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s0.mp4', visualMediaId: 'm1', visualApproved: true },
-                { order: 1, heading: 'Scene 2', narration: 'Pending scene.', estimatedDuration: 15, status: 'pending', visualMediaId: 'm2', visualApproved: true },
+                { order: 0, heading: 'Scene 1', narration: 'Done already.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s0.mp4', visualMediaId: 'm1', visualApproved: true, scriptApproved: true, audioApproved: true },
+                { order: 1, heading: 'Scene 2', narration: 'Pending scene.', estimatedDuration: 15, status: 'pending', visualMediaId: 'm2', visualApproved: true, scriptApproved: true, audioApproved: true },
               ],
               status: 'rendering',
               actions: { generateScript: false, generateScenes: false, approve: false, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
@@ -796,7 +843,7 @@ test('BlogVideoManager renders Generate Scene Images button, scene previews, sou
     const compiledCode = transformed.code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')

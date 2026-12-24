@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { getBrowserBearerAuthorization } from '../../../lib/cmsEndpoints'
-import { filterCatalogVoices, normalizePreferredVoices, resolveSelectedVoice } from '../../../lib/blogVoiceStudioState'
+import { filterCatalogModels, filterCatalogVoices, listCatalogProviders, normalizePreferredVoices, resolveSelectedVoice } from '../../../lib/blogVoiceStudioState'
 
 const DEFAULT_SCRIPTS = {
   hindi: 'नमस्ते, AheadTerra AI Video Studio में आपका स्वागत है। आज हम इस विषय पर विस्तार से बात करेंगे।',
@@ -25,6 +25,7 @@ export default function BlogVoiceStudio() {
   const [languageKind, setLanguageKind] = useState('hindi')
   const [genderFilter, setGenderFilter] = useState('all')
   const [providerFilter, setProviderFilter] = useState('all')
+  const [modelFilter, setModelFilter] = useState('all')
   const [selectedKey, setSelectedKey] = useState('')
   const [script, setScript] = useState(DEFAULT_SCRIPTS.hindi)
   const [approvalState, setApprovalState] = useState(null)
@@ -69,9 +70,12 @@ export default function BlogVoiceStudio() {
       .finally(() => setLoading(false))
   }, [open, catalog])
 
+  const catalogProviders = useMemo(() => listCatalogProviders(catalog), [catalog])
+  const availableModels = useMemo(() => filterCatalogModels(catalog, providerFilter), [catalog, providerFilter])
+
   const filteredVoices = useMemo(
-    () => filterCatalogVoices(catalog, { languageKind, genderFilter, providerFilter }),
-    [catalog, languageKind, genderFilter, providerFilter],
+    () => filterCatalogVoices(catalog, { languageKind, genderFilter, providerFilter, modelFilter }),
+    [catalog, languageKind, genderFilter, providerFilter, modelFilter],
   )
 
   const selectedVoice = useMemo(
@@ -220,10 +224,29 @@ export default function BlogVoiceStudio() {
             </label>
             <label>
               Provider
-              <select value={providerFilter} onChange={(e) => { setProviderFilter(e.target.value); setSelectedKey('') }}>
+              <select value={providerFilter} onChange={(e) => { setProviderFilter(e.target.value); setModelFilter('all'); setSelectedKey('') }}>
                 <option value="all">All Providers</option>
-                <option value="gemini">Google Gemini TTS</option>
-                <option value="sarvam">Sarvam Bulbul V4</option>
+                {catalogProviders.length ? catalogProviders.map((prov) => (
+                  <option key={prov.id} value={prov.id} disabled={!prov.configured}>
+                    {prov.displayName}{!prov.configured ? ' (Not configured on CMS)' : ''}
+                  </option>
+                )) : (
+                  <>
+                    <option value="gemini">Google Gemini TTS</option>
+                    <option value="sarvam">Sarvam Bulbul V4</option>
+                  </>
+                )}
+              </select>
+            </label>
+            <label>
+              Model
+              <select value={modelFilter} onChange={(e) => { setModelFilter(e.target.value); setSelectedKey('') }}>
+                <option value="all">All Models</option>
+                {availableModels.map((mod) => (
+                  <option key={`${mod.provider}:${mod.id}`} value={mod.id}>
+                    {mod.displayName || mod.id} ({mod.id})
+                  </option>
+                ))}
               </select>
             </label>
           </div>

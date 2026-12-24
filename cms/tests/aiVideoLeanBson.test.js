@@ -113,6 +113,8 @@ test('real Payload + MongoMemoryServer render-scene normalizes BSON ObjectId vis
           estimatedDuration: 54,
           visualMedia: String(mediaDoc.id),
           visualApproved: true,
+          scriptApproved: true,
+          audioApproved: true,
           status: 'pending',
         }],
       },

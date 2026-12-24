@@ -189,8 +189,8 @@ test('face-free-scenes job supports per-scene visuals, no default BGM, retry pre
     const jobId = created.job.id
     const job = jobs.get(jobId)
     job.scenes = [
-      { order: 0, heading: 'Scene 1', narration: 'First cosmic scene narration.', estimatedDuration: 15, status: 'pending', visualMedia: imgId, visualApproved: true },
-      { order: 1, heading: 'Scene 2', narration: 'Second galaxy scene narration.', estimatedDuration: 15, status: 'pending', visualMedia: mp4Id, visualApproved: true },
+      { order: 0, heading: 'Scene 1', narration: 'First cosmic scene narration.', estimatedDuration: 15, status: 'pending', visualMedia: imgId, visualApproved: true, scriptApproved: true, audioApproved: true },
+      { order: 1, heading: 'Scene 2', narration: 'Second galaxy scene narration.', estimatedDuration: 15, status: 'pending', visualMedia: mp4Id, visualApproved: true, scriptApproved: true, audioApproved: true },
     ]
     job.status = 'script-ready'
 
@@ -299,7 +299,7 @@ test('hybrid-face-scenes routes explicit avatar-lipsync scenes to lip-sync and k
     const job = jobs.get(jobId)
     job.scenes = [
       { order: 0, heading: 'Intro', narration: 'Namaste from my studio.', estimatedDuration: 10, status: 'pending', sceneMode: 'face-free' },
-      { order: 1, heading: 'Temple', narration: 'Look at this temple scene.', estimatedDuration: 10, status: 'pending', sceneMode: 'face-free', visualMedia: visualId, visualApproved: true },
+      { order: 1, heading: 'Temple', narration: 'Look at this temple scene.', estimatedDuration: 10, status: 'pending', sceneMode: 'face-free', visualMedia: visualId, visualApproved: true, scriptApproved: true, audioApproved: true },
     ]
     job.status = 'script-ready'
 

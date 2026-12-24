@@ -10,7 +10,49 @@ import {
   needsSceneTtsApproval,
   resolveSceneTtsApprovalToken,
 } from '../../../lib/blogVideoSceneTts'
+import { filterCatalogModels, filterCatalogVoices, listCatalogProviders } from '../../../lib/blogVoiceStudioState'
 import BlogVoiceStudio from './BlogVoiceStudio'
+
+const FALLBACK_VOICE_CATALOG = {
+  providers: [
+    {
+      id: 'gemini',
+      displayName: 'Google Gemini TTS',
+      configured: true,
+      models: [
+        { id: 'gemini-3.8-flash-tts', displayName: 'Gemini 3.8 Flash TTS' },
+        { id: 'gemini-2.5-flash-tts', displayName: 'Gemini 2.5 Flash TTS' },
+        { id: 'gemini-2.5-pro-tts', displayName: 'Gemini 2.5 Pro TTS' },
+      ],
+      languages: [
+        { code: 'hi-IN', kind: 'hindi' },
+        { code: 'en-IN', kind: 'english' },
+      ],
+      voices: [
+        { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+        { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'en-IN', languageKind: 'english', gender: 'female' },
+        { provider: 'gemini', model: 'gemini-2.5-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+      ],
+    },
+    {
+      id: 'sarvam',
+      displayName: 'Sarvam Bulbul V4',
+      configured: true,
+      models: [
+        { id: 'bulbul:v4-flash', displayName: 'Bulbul V4 Flash' },
+      ],
+      languages: [
+        { code: 'hi-IN', kind: 'hindi' },
+        { code: 'en-IN', kind: 'english' },
+        { code: 'hi-IN', kind: 'hinglish' },
+      ],
+      voices: [
+        { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'roopa_hi_narration', displayName: 'Roopa', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+        { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'anand_hi_documentary', displayName: 'Anand', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'male' },
+      ],
+    },
+  ],
+}
 
 const DURATIONS = {
   short: [45, 60, 90],
@@ -64,7 +106,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.1)
   const [queueState, setQueueState] = useState('idle')
   const [durationSeconds, setDurationSeconds] = useState(60)
+  const [voiceCatalog, setVoiceCatalog] = useState(FALLBACK_VOICE_CATALOG)
+  const [voiceProvider, setVoiceProvider] = useState('')
+  const [voiceModel, setVoiceModel] = useState('')
+  const [voiceId, setVoiceId] = useState('')
   const [voiceLanguageKind, setVoiceLanguageKind] = useState('')
+  const [jobVoiceProvider, setJobVoiceProvider] = useState('gemini')
+  const [jobVoiceModel, setJobVoiceModel] = useState('gemini-3.8-flash-tts')
+  const [jobVoiceLanguageKind, setJobVoiceLanguageKind] = useState('hindi')
+  const [jobVoiceId, setJobVoiceId] = useState('Achernar')
   const [avatarId, setAvatarId] = useState('')
   const [personalAvatar, setPersonalAvatar] = useState(null)
   const [media, setMedia] = useState([])
@@ -81,6 +131,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [sceneImageErrors, setSceneImageErrors] = useState([])
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
+  const [editingSceneScript, setEditingSceneScript] = useState(null)
   const avatarInput = useRef(null)
   const queuePauseRef = useRef(false)
 
@@ -113,18 +164,29 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       request({ action: 'youtube-status' }),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
+      fetch('/api/admin/blog/voices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ action: 'capabilities' }),
+        cache: 'no-store',
+      }).then((response) => response.ok ? response.json() : null).catch(() => null),
       !post?.id
         ? fetch('/api/admin/blog?page=1', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, images, blogList]) => {
+    ]).then(([video, vlog, youtube, images, voiceCaps, blogList]) => {
+      if (voiceCaps?.catalog?.providers?.length) {
+        setVoiceCatalog(voiceCaps.catalog)
+      }
       const loadedJobs = video.jobs || []
       setJobs(loadedJobs)
       if (post?.id) {
         const postJobs = loadedJobs.filter((item) => !item.postId || item.postId === post.id)
-        setActive(postJobs[0] || null)
-        setScript(postJobs[0]?.script || '')
+        const firstJob = postJobs[0] || null
+        setActive(firstJob)
+        setScript(firstJob?.script || '')
+        syncJobVoiceDraft(firstJob)
       } else {
         setActive(null)
         setScript('')
@@ -216,11 +278,26 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     updateActive(job)
   }
 
+  const syncJobVoiceDraft = (job) => {
+    if (job?.voiceConfig?.provider) {
+      setJobVoiceProvider(job.voiceConfig.provider)
+      setJobVoiceModel(job.voiceConfig.model || '')
+      setJobVoiceLanguageKind(job.voiceConfig.languageKind || 'hindi')
+      setJobVoiceId(job.voiceConfig.voiceId || '')
+    } else if (job) {
+      setJobVoiceProvider('legacy-edge')
+      setJobVoiceModel('')
+      setJobVoiceLanguageKind('hindi')
+      setJobVoiceId('')
+    }
+  }
+
   const updateActive = (job) => {
     setActive(job)
     setScript(job.script || '')
     setSceneTtsApproval(null)
     setSceneImageErrors([])
+    syncJobVoiceDraft(job)
     setJobs((items) => [job, ...items.filter((item) => item.id !== job.id)])
   }
 
@@ -300,6 +377,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       ...(backgroundMusicId ? { backgroundMusicId, backgroundMusicVolume } : {}),
       durationSeconds,
       avatarId,
+      ...(voiceProvider ? { voiceProvider, voiceModel, voiceId } : {}),
       ...(voiceLanguageKind ? { languageKind: voiceLanguageKind } : {}),
     })
     if (payload?.job) updateActive(payload.job)
@@ -367,7 +445,37 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     if (!job || !scene) return false
     const isFaceFree = job.videoMode === 'face-free-scenes'
       || (job.videoMode === 'hybrid-face-scenes' && (scene.sceneMode || 'face-free') !== 'avatar-lipsync')
-    return isFaceFree && scene.visualApproved !== true
+    return isFaceFree && (!scene.scriptApproved || !scene.audioApproved || !scene.visualApproved)
+  }
+
+  const scenePendingApprovalReason = (job, scene) => {
+    if (!job || !scene) return ''
+    const isFaceFree = job.videoMode === 'face-free-scenes'
+      || (job.videoMode === 'hybrid-face-scenes' && (scene.sceneMode || 'face-free') !== 'avatar-lipsync')
+    if (!isFaceFree) return ''
+    const missing = []
+    if (!scene.scriptApproved) missing.push('script')
+    if (!scene.audioApproved) missing.push('audio')
+    if (!scene.visualApproved) missing.push('image')
+    if (!missing.length) return ''
+    return `Approve scene ${missing.join(', ')} before rendering.`
+  }
+
+  const generateSceneAudio = async (sceneIndex) => {
+    if (!active) return
+    const auth = await ensureSceneTtsReady(sceneIndex, 'render-scene')
+    if (!auth.ready) return
+    setSceneTtsApproval(null)
+    await perform(`Generate Scene ${sceneIndex + 1} Audio`, {
+      action: 'generate-scene-audio',
+      postId: currentPostId,
+      jobId: active.id,
+      sceneIndex,
+      videoFormat: active.videoFormat,
+      videoMode: active.videoMode,
+      durationSeconds: active.durationSeconds,
+      ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
+    })
   }
 
   const generateSceneImages = async (sceneIndex = null, replaceExisting = false) => {
@@ -776,9 +884,96 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
               <p className="blog-video-settings-copy">Select an existing Blog Post above before creating a new video.</p>
             )}
             <label>Format<select value={videoFormat} onChange={(event) => { setVideoFormat(event.target.value); setDurationSeconds(DURATIONS[event.target.value][1] || DURATIONS[event.target.value][0]) }}><option value="short">Short — 9:16</option><option value="long">Long — 16:9</option></select></label>
-            <label>Mode<select value={videoMode} onChange={(event) => setVideoMode(event.target.value)}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option><option value="face-free-scenes">Face-free scenes</option><option value="hybrid-face-scenes">Face + Scenes (Hybrid)</option></select></label>
+            <label>Mode<select value={videoMode} onChange={(event) => {
+              const nextMode = event.target.value
+              setVideoMode(nextMode)
+              if (nextMode === 'face-free-scenes' && !voiceProvider) {
+                setVoiceProvider('gemini')
+                setVoiceModel('gemini-3.8-flash-tts')
+                setVoiceLanguageKind('hindi')
+                setVoiceId('Achernar')
+              }
+            }}><option value="full-face-lipsync">Full-face lip-sync</option><option value="intro-outro-anime">Anime intro/outro</option><option value="face-free-scenes">Face-free scenes</option><option value="hybrid-face-scenes">Face + Scenes (Hybrid)</option></select></label>
             <label>Target duration<select value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>{DURATIONS[videoFormat].map((duration) => <option key={duration} value={duration}>{duration < 120 ? `${duration} seconds` : `${duration / 60} minutes`}</option>)}</select></label>
-            <label>Voice language<select value={voiceLanguageKind} onChange={(event) => setVoiceLanguageKind(event.target.value)}><option value="">Legacy Hindi (Edge default)</option><option value="hindi">Hindi (Saved Voice)</option><option value="english">English (Saved Voice)</option><option value="hinglish">Hinglish (Saved Voice)</option></select></label>
+            <label>TTS Provider
+              <select
+                aria-label="TTS Provider"
+                value={voiceProvider || 'legacy-edge'}
+                onChange={(event) => {
+                  const nextProv = event.target.value
+                  if (nextProv === 'legacy-edge') {
+                    setVoiceProvider('legacy-edge')
+                    setVoiceModel('')
+                    setVoiceId('')
+                    setVoiceLanguageKind('')
+                    return
+                  }
+                  const models = filterCatalogModels(voiceCatalog, nextProv)
+                  const nextModel = nextProv === 'gemini' ? (models.find((m) => m.id === 'gemini-3.8-flash-tts')?.id || models[0]?.id || '') : (models[0]?.id || '')
+                  const nextLang = voiceLanguageKind || 'hindi'
+                  const voices = filterCatalogVoices(voiceCatalog, { providerFilter: nextProv, modelFilter: nextModel, languageKind: nextLang })
+                  const nextVoice = (nextProv === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
+                  setVoiceProvider(nextProv)
+                  setVoiceModel(nextModel)
+                  setVoiceLanguageKind(nextVoice?.languageKind || nextLang)
+                  setVoiceId(nextVoice?.voiceId || '')
+                }}
+              >
+                <option value="legacy-edge">Legacy Hindi (Edge explicit)</option>
+                {listCatalogProviders(voiceCatalog).map((prov) => (
+                  <option key={prov.id} value={prov.id} disabled={!prov.configured}>
+                    {prov.displayName}{!prov.configured ? ` (${prov.disabledReason})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {voiceProvider && voiceProvider !== 'legacy-edge' ? (
+              <>
+                <label>TTS Model
+                  <select
+                    aria-label="TTS Model"
+                    value={voiceModel}
+                    onChange={(event) => {
+                      const nextModel = event.target.value
+                      const voices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: nextModel, languageKind: voiceLanguageKind || 'hindi' })
+                      const nextVoice = (voiceProvider === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
+                      setVoiceModel(nextModel)
+                      setVoiceId(nextVoice?.voiceId || '')
+                    }}
+                  >
+                    {filterCatalogModels(voiceCatalog, voiceProvider).map((mod) => (
+                      <option key={mod.id} value={mod.id}>{mod.displayName || mod.id} ({mod.id})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>Voice language
+                  <select
+                    aria-label="Voice language"
+                    value={voiceLanguageKind || 'hindi'}
+                    onChange={(event) => {
+                      const nextLang = event.target.value
+                      const voices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: nextLang })
+                      const nextVoice = (voiceProvider === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
+                      setVoiceLanguageKind(nextLang)
+                      setVoiceId(nextVoice?.voiceId || '')
+                    }}
+                  >
+                    <option value="hindi">Hindi (hi-IN)</option>
+                    <option value="english">English (en-IN)</option>
+                    {voiceProvider === 'sarvam' ? <option value="hinglish">Hinglish (hi-IN)</option> : null}
+                  </select>
+                </label>
+                <label>Voice
+                  <select aria-label="TTS Voice" value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+                    {filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: voiceLanguageKind || 'hindi' }).map((v) => (
+                      <option key={v.key} value={v.voiceId}>{v.displayName} ({v.gender})</option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : (
+              <label>Voice language<select value={voiceLanguageKind} onChange={(event) => setVoiceLanguageKind(event.target.value)}><option value="">Legacy Hindi (Edge default)</option><option value="hindi">Hindi (Saved Voice)</option><option value="english">English (Saved Voice)</option><option value="hinglish">Hinglish (Saved Voice)</option></select></label>
+            )}
             <label>Avatar / Default Visual<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">{videoMode === 'face-free-scenes' ? 'Choose per scene (or optional fallback)' : 'Use post author avatar or featured image'}</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
             {(videoMode === 'face-free-scenes' || videoMode === 'hybrid-face-scenes') ? (
               <>
@@ -879,6 +1074,113 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                   <p className="blog-video-workflow-note" role="status">
                     Locked Voice: <strong>{active.voiceConfig.displayName || active.voiceConfig.voiceId}</strong> ({active.voiceConfig.gender}) · {active.voiceConfig.provider} · {active.voiceConfig.model} · {active.voiceConfig.languageKind} · subtitles: {active.voiceConfig.timingMode || 'approximate'}
                   </p>
+                ) : (
+                  <p className="blog-video-workflow-note" role="status">
+                    Voice: Legacy Edge ({active.languageKind || 'hi-IN'})
+                  </p>
+                )}
+                {!active.approved && !['rendering', 'uploading', 'approved', 'published'].includes(active.status) && !(active.scenes || []).some((scene) => scene.status === 'rendered') ? (
+                  <section className="blog-video-sync-test" aria-label="Job TTS Voice Settings">
+                    <strong>Job TTS Voice Settings (Provider / Model / Voice)</strong>
+                    <div className="blog-video-scene-actions">
+                      <label>Provider
+                        <select
+                          aria-label="Job TTS Provider"
+                          value={jobVoiceProvider}
+                          disabled={Boolean(working)}
+                          onChange={(event) => {
+                            const nextProv = event.target.value
+                            if (nextProv === 'legacy-edge') {
+                              setJobVoiceProvider('legacy-edge')
+                              setJobVoiceModel('')
+                              setJobVoiceId('')
+                              setJobVoiceLanguageKind('hindi')
+                              return
+                            }
+                            const models = filterCatalogModels(voiceCatalog, nextProv)
+                            const nextModel = nextProv === 'gemini' ? (models.find((m) => m.id === 'gemini-3.8-flash-tts')?.id || models[0]?.id || '') : (models[0]?.id || '')
+                            const nextLang = jobVoiceLanguageKind || 'hindi'
+                            const voices = filterCatalogVoices(voiceCatalog, { providerFilter: nextProv, modelFilter: nextModel, languageKind: nextLang })
+                            const nextVoice = (nextProv === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
+                            setJobVoiceProvider(nextProv)
+                            setJobVoiceModel(nextModel)
+                            setJobVoiceLanguageKind(nextVoice?.languageKind || nextLang)
+                            setJobVoiceId(nextVoice?.voiceId || '')
+                          }}
+                        >
+                          <option value="legacy-edge">Legacy Hindi (Edge)</option>
+                          {listCatalogProviders(voiceCatalog).map((prov) => (
+                            <option key={prov.id} value={prov.id} disabled={!prov.configured}>
+                              {prov.displayName}{!prov.configured ? ` (${prov.disabledReason})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {jobVoiceProvider !== 'legacy-edge' ? (
+                        <>
+                          <label>Model
+                            <select
+                              aria-label="Job TTS Model"
+                              value={jobVoiceModel}
+                              disabled={Boolean(working)}
+                              onChange={(event) => {
+                                const nextModel = event.target.value
+                                const voices = filterCatalogVoices(voiceCatalog, { providerFilter: jobVoiceProvider, modelFilter: nextModel, languageKind: jobVoiceLanguageKind || 'hindi' })
+                                const nextVoice = (jobVoiceProvider === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
+                                setJobVoiceModel(nextModel)
+                                setJobVoiceId(nextVoice?.voiceId || '')
+                              }}
+                            >
+                              {filterCatalogModels(voiceCatalog, jobVoiceProvider).map((mod) => (
+                                <option key={mod.id} value={mod.id}>{mod.displayName || mod.id}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>Language
+                            <select
+                              aria-label="Job TTS Language"
+                              value={jobVoiceLanguageKind}
+                              disabled={Boolean(working)}
+                              onChange={(event) => {
+                                const nextLang = event.target.value
+                                const voices = filterCatalogVoices(voiceCatalog, { providerFilter: jobVoiceProvider, modelFilter: jobVoiceModel, languageKind: nextLang })
+                                const nextVoice = (jobVoiceProvider === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
+                                setJobVoiceLanguageKind(nextLang)
+                                setVoiceId(nextVoice?.voiceId || '')
+                                setJobVoiceId(nextVoice?.voiceId || '')
+                              }}
+                            >
+                              <option value="hindi">Hindi (hi-IN)</option>
+                              <option value="english">English (en-IN)</option>
+                              {jobVoiceProvider === 'sarvam' ? <option value="hinglish">Hinglish (hi-IN)</option> : null}
+                            </select>
+                          </label>
+                          <label>Voice
+                            <select aria-label="Job TTS Voice" value={jobVoiceId} disabled={Boolean(working)} onChange={(event) => setJobVoiceId(event.target.value)}>
+                              {filterCatalogVoices(voiceCatalog, { providerFilter: jobVoiceProvider, modelFilter: jobVoiceModel, languageKind: jobVoiceLanguageKind || 'hindi' }).map((v) => (
+                                <option key={v.key} value={v.voiceId}>{v.displayName} ({v.gender})</option>
+                              ))}
+                            </select>
+                          </label>
+                        </>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={Boolean(working)}
+                        onClick={() => perform('Save Voice Settings', {
+                          action: 'update-job-voice',
+                          postId: currentPostId,
+                          jobId: active.id,
+                          voiceProvider: jobVoiceProvider,
+                          voiceModel: jobVoiceModel,
+                          voiceId: jobVoiceId,
+                          languageKind: jobVoiceLanguageKind,
+                        })}
+                      >
+                        Save Voice Settings
+                      </button>
+                    </div>
+                  </section>
                 ) : null}
                 {sceneTtsApproval ? (
                   <section className="blog-video-sync-test" role="region" aria-label="Scene TTS cost approval">
@@ -960,9 +1262,74 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                 <div className="blog-video-scenes">
                   {(active.scenes || []).map((scene, index) => <article key={`${scene.order}-${index}`}>
                     <strong>{scene.heading}</strong>
-                    <span>Scene {index + 1} · {scene.status} · {scene.estimatedDuration || 0}s · {scene.provider || 'pending'}{scene.providerStatus ? ` · ${scene.providerStatus}` : ''}</span>
+                    <span>Scene {index + 1} · {scene.status} · {scene.audioDurationSec ? `${Number(scene.audioDurationSec).toFixed(1)}s audio` : `${scene.estimatedDuration || 0}s est.`} · {scene.provider || 'pending'}{scene.providerStatus ? ` · ${scene.providerStatus}` : ''}{active.voiceConfig?.displayName ? ` · ${active.voiceConfig.displayName}` : ''}</span>
                     {scene.providerGenerationId ? <span>Provider task: {scene.providerGenerationId}</span> : null}
-                    <p>{scene.narration}</p>
+                    {editingSceneScript?.index === index ? (
+                      <div className="blog-video-scene-script-edit">
+                        <textarea
+                          rows={4}
+                          aria-label={`Edit Scene ${index + 1} script`}
+                          value={editingSceneScript.text}
+                          onChange={(event) => setEditingSceneScript({ index, text: event.target.value })}
+                        />
+                        <div className="blog-video-scene-actions">
+                          <button
+                            type="button"
+                            disabled={Boolean(working) || !editingSceneScript.text.trim()}
+                            onClick={async () => {
+                              const saved = await perform(`Save Scene ${index + 1} script`, {
+                                action: 'update-face-free-options',
+                                postId: currentPostId,
+                                jobId: active.id,
+                                sceneIndex: index,
+                                narration: editingSceneScript.text,
+                              })
+                              if (saved?.job) setEditingSceneScript(null)
+                            }}
+                          >
+                            Save Script
+                          </button>
+                          <button type="button" disabled={Boolean(working)} onClick={() => setEditingSceneScript(null)}>Cancel</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p>{scene.narration}</p>
+                    )}
+                    {(active.videoMode === 'face-free-scenes' || (active.videoMode === 'hybrid-face-scenes' && scene.sceneMode !== 'avatar-lipsync')) ? (
+                      <div className="blog-video-scene-actions">
+                        <button type="button" disabled={Boolean(working) || active.approved} onClick={() => setEditingSceneScript({ index, text: scene.narration || '' })}>Edit Script</button>
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || active.approved || Boolean(scene.scriptApproved)}
+                          onClick={() => perform(`Approve Scene ${index + 1} script`, {
+                            action: 'update-face-free-options',
+                            postId: currentPostId,
+                            jobId: active.id,
+                            sceneIndex: index,
+                            scriptApproved: true,
+                          })}
+                        >
+                          {scene.scriptApproved ? 'Script Approved' : 'Approve Script'}
+                        </button>
+                        <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>Regenerate Audio</button>
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || active.approved || !scene.audioKey || Boolean(scene.audioApproved)}
+                          onClick={() => perform(`Approve Scene ${index + 1} audio`, {
+                            action: 'update-face-free-options',
+                            postId: currentPostId,
+                            jobId: active.id,
+                            sceneIndex: index,
+                            audioApproved: true,
+                          })}
+                        >
+                          {scene.audioApproved ? 'Audio Approved' : 'Approve Audio'}
+                        </button>
+                      </div>
+                    ) : null}
+                    {scene.audioUrl ? (
+                      <audio controls preload="metadata" src={scene.audioUrl} aria-label={`Scene ${index + 1} audio preview`} />
+                    ) : null}
                     {scene.visualPrompt ? <small>Visual prompt: {scene.visualPrompt}</small> : null}
                     {active.videoMode === 'hybrid-face-scenes' ? (
                       <label>Scene {index + 1} type
@@ -1048,8 +1415,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       </>
                     ) : null}
                     <div className="blog-video-scene-actions">
-                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene')) || isFaceFreeScenePendingImageApproval(active, scene)} title={(disabledReason('regenerate-scene') || (isFaceFreeScenePendingImageApproval(active, scene) ? 'Approve this scene image before rendering.' : '')) || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
-                      {(disabledReason('regenerate-scene') || (isFaceFreeScenePendingImageApproval(active, scene) ? 'Approve this scene image before rendering.' : '')) ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene') || 'Approve this scene image before rendering.'}</small> : null}
+                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene')) || isFaceFreeScenePendingImageApproval(active, scene)} title={(disabledReason('regenerate-scene') || scenePendingApprovalReason(active, scene)) || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
+                      {(disabledReason('regenerate-scene') || scenePendingApprovalReason(active, scene)) ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene') || scenePendingApprovalReason(active, scene)}</small> : null}
                       <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Boolean(active.syncLabsTest) || scene.provider === 'sync-labs'} onClick={() => runIsolatedSyncLabsTest(index)}>15-second Sync Labs Test</button>
                       {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: currentPostId, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
                       {scene.provider === 'sync-labs' && scene.submissionNeedsReconciliation ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Reconcile submission</button> : null}

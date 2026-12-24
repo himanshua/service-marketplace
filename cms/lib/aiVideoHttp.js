@@ -3,7 +3,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan } from './aiBlog.js'
-import { findAiVoice } from './aiVoiceCatalog.js'
+import { findAiVoice, publicAiVoiceCatalog } from './aiVoiceCatalog.js'
 import { estimateJobTtsCost, estimateSceneTtsCost } from './aiVoiceCost.js'
 import {
   assertSceneTtsWithinSpendCeiling,
@@ -54,6 +54,7 @@ import {
   createThumbnail,
   downloadR2Object,
   downloadUrl,
+  estimateNarrationDuration,
   getFfmpegPath,
   headR2Object,
   pollSyncLabsGeneration,
@@ -193,6 +194,11 @@ function publicJob(job) {
           visualPrompt: String(scene.visualPrompt || ''),
           visualMediaId: String(visual?.id || scene.visualMedia || ''),
           visualApproved: scene.visualApproved === true,
+          scriptApproved: scene.scriptApproved === true,
+          audioApproved: scene.audioApproved === true,
+          audioDurationSec: Number(scene.audioDurationSec || 0) || 0,
+          audioUrl: scene.audioKey ? `https://media.aheadterra.com/${scene.audioKey}` : '',
+          subtitleUrl: scene.subtitleKey ? `https://media.aheadterra.com/${scene.subtitleKey}` : '',
           visualMediaUrl: String(visual?.url || ''),
           visualMediaMimeType: String(visual?.mimeType || ''),
           visualMediaLabel: String(visual?.altText || visual?.filename || ''),
@@ -1877,6 +1883,52 @@ async function resolveJobVoiceConfig(payload, user, languageKind) {
   }
 }
 
+function resolveExplicitVoiceSelection({
+  provider,
+  model,
+  voiceId,
+  languageKind,
+  env = process.env,
+}) {
+  const normalizedProvider = String(provider || '').trim().toLowerCase()
+  if (normalizedProvider === 'legacy-edge') {
+    return null
+  }
+  const catalog = publicAiVoiceCatalog(env)
+  const providerEntry = catalog.providers.find((item) => item.id === normalizedProvider)
+  if (!providerEntry) {
+    throw Object.assign(new Error('Unsupported TTS provider.'), {
+      code: 'invalid_tts_provider',
+      status: 400,
+    })
+  }
+  if (!providerEntry.configured) {
+    throw Object.assign(new Error(`${providerEntry.displayName} is not configured on the CMS server.`), {
+      code: `${normalizedProvider}_tts_not_configured`,
+      status: 503,
+    })
+  }
+  const normalizedLang = String(languageKind || '').trim().toLowerCase()
+  const verified = findAiVoice(normalizedProvider, String(model || '').trim(), String(voiceId || '').trim(), normalizedLang)
+  if (!verified) {
+    throw Object.assign(new Error('Selected provider, model, voice, and language combination is not supported.'), {
+      code: 'invalid_voice_selection',
+      status: 400,
+    })
+  }
+  return {
+    provider: verified.provider,
+    model: verified.model,
+    voiceId: verified.voiceId,
+    displayName: verified.displayName,
+    languageCode: verified.languageCode,
+    languageKind: verified.languageKind,
+    gender: verified.gender,
+    timingMode: 'approximate',
+    lockedAt: new Date().toISOString(),
+  }
+}
+
 export async function handleAiVideoRequest(request, { getPayload, env = process.env, services = {} }) {
   const syncServices = {
     synthesizeHindiAudio,
@@ -2068,7 +2120,19 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     if (body.action === 'create') {
       const post = await getPost(payload, input.postId)
       const requestedLanguageKind = String(body?.languageKind || '').trim().toLowerCase()
-      const voiceConfig = await resolveJobVoiceConfig(payload, user, requestedLanguageKind)
+      const requestedProvider = String(body?.voiceProvider || '').trim().toLowerCase()
+      let voiceConfig = null
+      if (requestedProvider) {
+        voiceConfig = resolveExplicitVoiceSelection({
+          provider: requestedProvider,
+          model: body?.voiceModel,
+          voiceId: body?.voiceId,
+          languageKind: requestedLanguageKind || 'hindi',
+          env,
+        })
+      } else if (requestedLanguageKind) {
+        voiceConfig = await resolveJobVoiceConfig(payload, user, requestedLanguageKind)
+      }
       const rawBgmId = String(body?.backgroundMusicId || '').trim()
       if (rawBgmId && !/^[a-f0-9]{24}$/i.test(rawBgmId)) {
         return Response.json({ ok: false, reason: 'invalid_background_music' }, { status: 400 })
@@ -2638,6 +2702,67 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'update-job-voice') {
+      assertNoBoundSyncScenes(job)
+      assertGenerationActionAvailable(job, 'updating voice settings', ['draft', 'script-ready', 'failed', 'lip-sync-failed'])
+      if ((job.scenes || []).some((scene) => scene.status === 'rendered')) {
+        return Response.json({
+          ok: false,
+          reason: 'rendered_scenes_exist',
+          message: 'Voice settings cannot be changed after scenes are rendered. Create a new job instead.',
+        }, { status: 409 })
+      }
+      const requestedLanguageKind = String(body?.languageKind || job.languageKind || 'hindi').trim().toLowerCase()
+      const requestedProvider = String(body?.voiceProvider || '').trim().toLowerCase()
+      let nextVoiceConfig = null
+      try {
+        nextVoiceConfig = resolveExplicitVoiceSelection({
+          provider: requestedProvider,
+          model: body?.voiceModel,
+          voiceId: body?.voiceId,
+          languageKind: requestedLanguageKind,
+          env,
+        })
+      } catch (voiceErr) {
+        return Response.json({
+          ok: false,
+          reason: voiceErr?.code || 'invalid_voice_selection',
+          message: voiceErr?.message || 'Invalid voice selection.',
+        }, { status: voiceErr?.status || 400 })
+      }
+      const nextLanguageKind = nextVoiceConfig?.languageKind || (requestedLanguageKind || '')
+      const nextLanguage = nextLanguageKind === 'english' ? 'en' : 'hi'
+      const nextScenes = (job.scenes || []).map((scene) => {
+        const expectedDetails = sceneTtsCacheDetails({ ...job, voiceConfig: nextVoiceConfig }, scene, env)
+        const cacheMatches = Boolean(
+          expectedDetails
+          && scene?.ttsCacheKey
+          && scene.ttsCacheKey === expectedDetails.cacheKey,
+        )
+        if (cacheMatches) return scene
+        return {
+          ...scene,
+          audioApproved: false,
+          audioKey: '',
+          subtitleKey: '',
+          ttsCacheKey: '',
+          audioDurationSec: 0,
+        }
+      })
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: jobDocId(job),
+        overrideAccess: true,
+        data: {
+          voiceConfig: nextVoiceConfig,
+          languageKind: nextLanguageKind || undefined,
+          language: nextLanguage,
+          scenes: normalizeScenesForPayloadUpdate(nextScenes),
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
     if (body.action === 'update-face-free-options') {
       assertNoBoundSyncScenes(job)
       assertGenerationActionAvailable(job, 'updating face-free scene options', ['draft', 'script-ready', 'failed', 'rendering', 'preview-ready'])
@@ -2683,6 +2808,44 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             nextScene.visualApproved = false
           }
           nextScene.sceneMode = nextMode
+        }
+        if (body?.narration !== undefined) {
+          const nextNarration = String(body.narration || '').trim()
+          if (nextNarration.length < 2) {
+            return Response.json({
+              ok: false,
+              reason: 'invalid_scene_script',
+              message: 'Scene script narration cannot be empty.',
+            }, { status: 400 })
+          }
+          if (nextNarration !== String(nextScene.narration || '').trim()) {
+            nextScene.narration = nextNarration
+            nextScene.estimatedDuration = estimateNarrationDuration(nextNarration)
+            nextScene.scriptApproved = false
+            nextScene.audioApproved = false
+            nextScene.audioKey = ''
+            nextScene.subtitleKey = ''
+            nextScene.ttsCacheKey = ''
+            nextScene.audioDurationSec = 0
+            if (nextScene.status === 'rendered') {
+              nextScene.status = 'pending'
+              nextScene.videoKey = ''
+            }
+          }
+        }
+        if (body?.scriptApproved !== undefined) {
+          nextScene.scriptApproved = Boolean(body.scriptApproved)
+        }
+        if (body?.audioApproved !== undefined) {
+          const nextAudioApproved = Boolean(body.audioApproved)
+          if (nextAudioApproved && !nextScene.audioKey) {
+            return Response.json({
+              ok: false,
+              reason: 'scene_audio_required',
+              message: 'Generate or reuse scene audio before approving it.',
+            }, { status: 400 })
+          }
+          nextScene.audioApproved = nextAudioApproved
         }
         if (body?.visualApproved !== undefined) {
           const nextApproved = Boolean(body.visualApproved)
@@ -3218,6 +3381,35 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({ ok: true, cached: true, job: publicJob(job) })
       }
       const sceneTtsAuth = await authorizeAndReserveSceneTts(payload, job, index, user, body, env, syncServices)
+      if (sceneTtsAuth.reusableSpeech) {
+        const nextScenes = [...(job.scenes || [])]
+        nextScenes[index] = {
+          ...nextScenes[index],
+          audioKey: sceneTtsAuth.reusableSpeech.audioKey,
+          subtitleKey: sceneTtsAuth.reusableSpeech.subtitleKey,
+          ttsCacheKey: sceneTtsAuth.reusableSpeech.ttsCacheKey,
+          ttsTimingMode: sceneTtsAuth.reusableSpeech.ttsTimingMode,
+          audioApproved: false,
+          error: '',
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: jobDocId(job),
+          overrideAccess: true,
+          data: {
+            scenes: normalizeScenesForPayloadUpdate(nextScenes),
+            lastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          cached: true,
+          audioKey: sceneTtsAuth.reusableSpeech.audioKey,
+          subtitleKey: sceneTtsAuth.reusableSpeech.subtitleKey,
+          ttsCacheKey: sceneTtsAuth.reusableSpeech.ttsCacheKey,
+          job: publicJob(job),
+        })
+      }
       const previousSceneStatus = targetScene.status || 'pending'
       const previousJobStatus = job.status
       const model = payload?.db?.collections?.['ai-video-jobs']
@@ -3280,6 +3472,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             subtitleKey: subtitleUpload.key,
             ttsCacheKey: speech.ttsCacheKey || sceneTtsAuth.cacheKey || '',
             ttsTimingMode: speech.timingMode || '',
+            audioDurationSec: Number(speech.durationSeconds || 0) || 0,
             cached: false,
           }
         }, `aheadterra-scene-audio-${index}-`)
@@ -3291,6 +3484,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           subtitleKey: speechMeta.subtitleKey,
           ttsCacheKey: speechMeta.ttsCacheKey,
           ttsTimingMode: speechMeta.ttsTimingMode,
+          ...(speechMeta.audioDurationSec ? { audioDurationSec: speechMeta.audioDurationSec } : {}),
+          audioApproved: false,
           status: previousSceneStatus === 'rendered' ? 'rendered' : 'pending',
           error: '',
         }
@@ -3363,6 +3558,22 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const targetScene = job.scenes[index]
       const isFaceFreeScene = job.videoMode === 'face-free-scenes'
         || (job.videoMode === 'hybrid-face-scenes' && (targetScene?.sceneMode || 'face-free') !== 'avatar-lipsync')
+      if (isFaceFreeScene && targetScene?.scriptApproved !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'scene_script_approval_required',
+          message: 'Approve the scene script before rendering this face-free scene.',
+          job: publicJob(job),
+        }, { status: 409 })
+      }
+      if (isFaceFreeScene && targetScene?.audioApproved !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'scene_audio_approval_required',
+          message: 'Approve the scene audio before rendering this face-free scene.',
+          job: publicJob(job),
+        }, { status: 409 })
+      }
       if (isFaceFreeScene && targetScene?.visualApproved !== true) {
         return Response.json({
           ok: false,
@@ -3542,12 +3753,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const subtitleRows = []
         let offset = 0
         for (const scene of job.scenes) {
-          subtitleRows.push(...String(scene.narration || '').split(/(?<=[।!?])\s+/).filter(Boolean).map((part, sentenceIndex) => {
-            const duration = Math.max(1800, Math.round(Number(scene.estimatedDuration || 15) * 1000 / Math.max(1, scene.narration.split(/(?<=[।!?])\s+/).filter(Boolean).length)))
+          const sceneDur = Number(scene.audioDurationSec || scene.estimatedDuration || 15)
+          const parts = String(scene.narration || '').split(/(?<=[।!?])\s+/).filter(Boolean)
+          subtitleRows.push(...parts.map((part, sentenceIndex) => {
+            const duration = Math.max(1800, Math.round(sceneDur * 1000 / Math.max(1, parts.length)))
             const start = offset + sentenceIndex * duration
             return { part, start, end: start + duration }
           }))
-          offset += Number(scene.estimatedDuration || 15) * 1000
+          offset += sceneDur * 1000
         }
         const subtitle = path.join(directory, 'captions.hi.srt')
         await writeFile(subtitle, buildSrt(subtitleRows))

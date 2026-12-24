@@ -1135,6 +1135,8 @@ test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo doc
         visualPrompt: 'Mars planet in space',
         visualMedia: '507f1f77bcf86cd799439066',
         visualApproved: true,
+        scriptApproved: true,
+        audioApproved: true,
         estimatedDuration: 10,
         status: 'pending',
       }],
