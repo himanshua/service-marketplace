@@ -1910,3 +1910,93 @@ test('reserveCloudflareImageSlot advances past Payload ValidationError on duplic
   assert.equal(slot.slot, 1)
   assert.equal(createdKeys[0], 'cf-ai-img-slot:2026-12-24:1')
 })
+
+test('generate-scene-images distinguishes R2 HeadObject failure vs public delivery 404 without attaching broken visual', async () => {
+  const pngBuffer = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')
+  const makeReq = () => new Request('http://localhost:3100/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-jwt' },
+    body: JSON.stringify({
+      action: 'generate-scene-images',
+      postId: 'post-1',
+      jobId: '6b2d282889259fbd27a06623',
+      sceneIndex: 0,
+      videoFormat: 'long',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 600,
+    }),
+  })
+  const job = {
+    id: '6b2d282889259fbd27a06623',
+    postId: 'post-1',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 600,
+    status: 'script-ready',
+    scenes: [{ index: 0, heading: 'Aries', narration: 'Aries cosmic energy', visualPrompt: 'Aries', status: 'pending' }],
+  }
+  const payload = {
+    find: async ({ collection }) => (collection === 'ai-video-jobs' ? { docs: [job] } : { docs: [] }),
+    findByID: async () => job,
+    create: async ({ collection, data }) => (
+      collection === 'public-media'
+        ? { id: 'pm-1', url: 'https://media.aheadterra.com/aheadterra/media/public/u1/scene.png', ...data }
+        : { id: 'lock-1', ...data }
+    ),
+    delete: async () => ({}),
+    update: async ({ data }) => ({ ...job, ...data }),
+  }
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    // 1. R2 HeadObject fails
+    const r2FailRes = await handleAiVideoRequest(makeReq(), {
+      getPayload: async () => payload,
+      env: { AHEADTERRA_API_URL: 'https://aheadterra.example', CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ slot: 0, neuronsReserved: 105, release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({ buffer: pngBuffer, mimeType: 'image/png', filename: 'scene.png', width: 1024, height: 576, estimatedNeurons: 105 }),
+        headR2Object: async () => { throw new Error('NotFound') },
+      },
+    })
+    const r2FailBody = await r2FailRes.json()
+    assert.equal(r2FailBody.generatedCount, 0)
+    assert.equal(r2FailBody.sceneErrors[0].reason, 'r2_storage_verification_failed')
+    assert.equal(r2FailBody.job.scenes[0].visualMediaId, '')
+
+    // 2. R2 HeadObject succeeds, public URL returns 404
+    const cdnFailRes = await handleAiVideoRequest(makeReq(), {
+      getPayload: async () => payload,
+      env: { AHEADTERRA_API_URL: 'https://aheadterra.example', CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ slot: 0, neuronsReserved: 105, release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({ buffer: pngBuffer, mimeType: 'image/png', filename: 'scene.png', width: 1024, height: 576, estimatedNeurons: 105 }),
+        headR2Object: async () => ({ ContentLength: pngBuffer.length }),
+        fetchImpl: async () => new Response(null, { status: 404 }),
+      },
+    })
+    const cdnFailBody = await cdnFailRes.json()
+    assert.equal(cdnFailBody.generatedCount, 0)
+    assert.equal(cdnFailBody.sceneErrors[0].reason, 'r2_public_delivery_failed')
+    assert.equal(cdnFailBody.job.scenes[0].visualMediaId, '')
+
+    // 3. Both succeed
+    const okRes = await handleAiVideoRequest(makeReq(), {
+      getPayload: async () => payload,
+      env: { AHEADTERRA_API_URL: 'https://aheadterra.example', CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ slot: 0, neuronsReserved: 105, release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({ buffer: pngBuffer, mimeType: 'image/png', filename: 'scene.png', width: 1024, height: 576, estimatedNeurons: 105 }),
+        headR2Object: async () => ({ ContentLength: pngBuffer.length }),
+        fetchImpl: async () => new Response(null, { status: 200 }),
+      },
+    })
+    const okBody = await okRes.json()
+    assert.equal(okBody.ok, true)
+    assert.equal(okBody.generatedCount, 1)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

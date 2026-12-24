@@ -1837,9 +1837,12 @@ async function createPublicMediaWithR2Fallback({
   mimeType,
   filename,
   uploadPublicMediaToR2,
+  headR2ObjectFn = headR2Object,
+  fetchImpl = fetch,
 }) {
+  let createdMedia
   try {
-    return await payload.create({
+    createdMedia = await payload.create({
       collection: 'public-media',
       user,
       overrideAccess: true,
@@ -1853,7 +1856,7 @@ async function createPublicMediaWithR2Fallback({
     if (!uploaded?.key || !uploaded?.url) {
       throw primaryErr
     }
-    return payload.create({
+    createdMedia = await payload.create({
       collection: 'public-media',
       user,
       overrideAccess: true,
@@ -1867,6 +1870,27 @@ async function createPublicMediaWithR2Fallback({
       },
     })
   }
+
+  const verifiedUrl = publicSceneVisualUrl(createdMedia)
+  if (verifiedUrl.startsWith('https://media.aheadterra.com/')) {
+    const objectKey = verifiedUrl.slice('https://media.aheadterra.com/'.length)
+    try {
+      await headR2ObjectFn(objectKey)
+    } catch (r2Err) {
+      throw Object.assign(
+        new Error(`R2 HeadObject failed for key ${objectKey}: ${r2Err?.message || 'object not found in R2'}`),
+        { code: 'r2_storage_verification_failed', status: 502 },
+      )
+    }
+    const headRes = await fetchImpl(verifiedUrl, { method: 'HEAD' }).catch(() => null)
+    if (!headRes || !headRes.ok) {
+      throw Object.assign(
+        new Error(`R2 object exists at ${objectKey}, but public delivery at ${verifiedUrl} returned HTTP ${headRes?.status || 'network_error'} (public URL, prefix, or R2 domain configuration problem).`),
+        { code: 'r2_public_delivery_failed', status: 502 },
+      )
+    }
+  }
+  return createdMedia
 }
 
 async function resolveJobVoiceConfig(payload, user, languageKind) {
@@ -3318,6 +3342,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 mimeType: generated.mimeType,
                 filename: generated.filename,
                 uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
+                headR2ObjectFn: syncServices.headR2Object,
+                fetchImpl: syncServices.fetchImpl,
               })
               chosenMediaId = String(createdMedia.id)
               sourceCounts.cloudflare += 1
