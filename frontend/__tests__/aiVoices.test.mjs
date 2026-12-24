@@ -517,8 +517,10 @@ test('BlogVideoManager mounted React DOM test renders cached-audio message on ca
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
       .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
     const doc = createMinimalDom()
@@ -676,8 +678,10 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
       .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
     const doc = createMinimalDom()
@@ -756,7 +760,13 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
       }
       if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
       if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
-      if (u.includes('website-content/media')) return new Response(JSON.stringify({ docs: [{ id: 'm1', filename: 'planet.jpg', mimeType: 'image/jpeg', altText: 'Planet' }, { id: 'm2', filename: 'cosmos.mp4', mimeType: 'video/mp4', altText: 'Cosmos' }] }), { status: 200 })
+      if (u.includes('website-content/media')) return new Response(JSON.stringify({
+        docs: [
+          { id: 'm1', filename: 'planet.jpg', mimeType: 'image/jpeg', altText: 'Planet', siteKey: 'blog-ai-scene' },
+          { id: 'm2', filename: 'cosmos.mp4', mimeType: 'video/mp4', altText: 'Cosmos', siteKey: 'blog-ai-scene' },
+          { id: 'p1', filename: 'ganesha.png', mimeType: 'image/png', altText: 'Ganesha Print', siteKey: 'print' },
+        ],
+      }), { status: 200 })
       return new Response(JSON.stringify({ ok: true }), { status: 200 })
     }
 
@@ -776,6 +786,11 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
     assert.ok(modeOptions.includes('Face-free scenes'))
     assert.ok(modeOptions.includes('Face + Scenes (Hybrid)'))
     assert.ok(modeOptions.some((t) => t.includes('Cosmos (MP4)')))
+    assert.equal(modeOptions.some((t) => t.includes('Ganesha Print')), false, 'Print media must be excluded from scene visual selector')
+    const avatarSelect = findDomNodes(container, (n) => n.tagName === 'OPTION' && n.textContent.includes('Use post author avatar'))[0]?.parentNode
+    assert.ok(avatarSelect, 'Avatar / Default Visual selector should exist')
+    const avatarOptions = findDomNodes(avatarSelect, (n) => n.tagName === 'OPTION').map((n) => n.textContent)
+    assert.equal(avatarOptions.some((t) => t.includes('Planet')), false, 'Scene media must not appear in Avatar / Default Visual selector')
 
     const autoImgBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate Scene Images')[0]
     assert.equal(autoImgBtn, undefined, 'Generate Scene Images button hidden when all scenes already have visualMediaId')
@@ -845,8 +860,10 @@ test('BlogVideoManager renders Generate Scene Images button, scene previews, sou
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
       .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
     const doc = createMinimalDom()

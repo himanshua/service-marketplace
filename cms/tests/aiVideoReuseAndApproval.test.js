@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { buildApproximateSubtitleCues, validateAudioFile, verifyAudioVisualSync } from '../lib/aiVideo.js'
+import { cloudflareImageReadiness } from '../lib/cloudflareSceneImages.js'
 import { pcm16ToWav } from '../lib/aiVoiceProviders.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { voiceAuditionCacheKey, voiceAuditionScriptHash } from '../lib/aiVoiceAudition.js'
@@ -712,6 +713,102 @@ test('TTS provider/model/voice selection validates catalog, persists Sarvam/Gemi
     assert.equal(approvedProtected.status, 400)
     assert.equal((await approvedProtected.json()).reason, 'approved_output_immutable')
     assert.equal(jobsMap.get(OLD_JOB_ID).voiceConfig.provider, 'gemini')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Phase A: Cloudflare readiness, clientRequestId deduplication, and original Aries job/asset preservation', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const readiness = cloudflareImageReadiness({
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'false',
+      CLOUDFLARE_ACCOUNT_ID: 'acct-1',
+      CLOUDFLARE_API_TOKEN: 'secret-token-value',
+    })
+    assert.equal(readiness.enabled, false)
+    assert.equal(readiness.accountConfigured, true)
+    assert.equal(readiness.tokenConfigured, true)
+    assert.equal(JSON.stringify(readiness).includes('secret-token-value'), false)
+
+    const ARIES_JOB_ID = '6b2c289dc2158a650cc4a18b'
+    const ARIES_ASSET_ID = '6b2cfa57bbf55c300a2dea41'
+    const jobsMap = new Map([
+      [ARIES_JOB_ID, {
+        id: ARIES_JOB_ID,
+        _id: ARIES_JOB_ID,
+        post: TEST_POST_ID,
+        ownerId: 'admin-1',
+        status: 'approved',
+        approved: true,
+        outputKey: 'aheadterra/video/public/6b6ce3e7-ba01-4d07-ad95-8eece5cb148a/video.mp4',
+        approvedOutputKey: 'aheadterra/video/public/6b6ce3e7-ba01-4d07-ad95-8eece5cb148a/video.mp4',
+        videoAsset: ARIES_ASSET_ID,
+        scenes: [],
+      }],
+    ])
+    let seq = 1
+    const payload = {
+      ...createMockPayload(jobsMap, new Map()),
+      async find({ collection, where }) {
+        if (collection === 'ai-video-jobs') {
+          const andConds = where?.and || []
+          const reqCond = andConds.find((c) => c?.clientRequestId?.equals)
+          if (reqCond) {
+            const docs = [...jobsMap.values()].filter((d) => d.clientRequestId === reqCond.clientRequestId.equals)
+            return { docs }
+          }
+          return { docs: [...jobsMap.values()] }
+        }
+        return { docs: [] }
+      },
+      async create({ collection, data }) {
+        if (collection === 'ai-video-jobs') {
+          const id = `507f1f77bcf86cd79943920${seq++}`
+          const doc = { id, _id: id, ...data }
+          jobsMap.set(id, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+    }
+
+    const first = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create',
+        postId: TEST_POST_ID,
+        clientRequestId: 'dedupe-req-1',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(first.status, 201)
+    const firstBody = await first.json()
+
+    const duplicate = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create',
+        postId: TEST_POST_ID,
+        clientRequestId: 'dedupe-req-1',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(duplicate.status, 200)
+    const dupBody = await duplicate.json()
+    assert.equal(dupBody.deduplicated, true)
+    assert.equal(dupBody.job.id, firstBody.job.id)
+    assert.equal(jobsMap.get(ARIES_JOB_ID).approved, true)
+    assert.equal(jobsMap.get(ARIES_JOB_ID).videoAsset, ARIES_ASSET_ID)
   } finally {
     global.fetch = originalFetch
   }

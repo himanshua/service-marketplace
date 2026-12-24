@@ -1,0 +1,198 @@
+"use client"
+
+import { useState } from 'react'
+import { filterCatalogModels, filterCatalogVoices, listCatalogProviders } from '../../../lib/blogVoiceStudioState'
+
+const WRITER_PRESETS = {
+  vlog: {
+    label: 'Open AI Vlog Writer',
+    title: 'AI Vlog Writer',
+    description: 'Detailed vlog-style video (16:9 default, configurable duration).',
+    defaultFormat: 'long',
+    defaultDuration: 600,
+    durations: [300, 480, 600, 900, 1200],
+  },
+  short: {
+    label: 'Open AI Short Writer',
+    title: 'AI Short Writer',
+    description: 'Vertical Shorts & Reels (9:16 default, configurable duration).',
+    defaultFormat: 'short',
+    defaultDuration: 60,
+    durations: [45, 60, 90],
+  },
+  long: {
+    label: 'Open AI Long Writer',
+    title: 'AI Long Writer',
+    description: 'Long-form YouTube documentary & explainer (16:9 default, configurable duration).',
+    defaultFormat: 'long',
+    defaultDuration: 600,
+    durations: [300, 480, 600, 900, 1200],
+  },
+}
+
+export default function AiVideoWriterModal({
+  writerKind,
+  selectedPost,
+  voiceCatalog,
+  working,
+  onClose,
+  onGenerate,
+}) {
+  const preset = WRITER_PRESETS[writerKind] || WRITER_PRESETS.short
+  const [topic, setTopic] = useState(selectedPost?.title || '')
+  const [videoFormat, setVideoFormat] = useState(preset.defaultFormat)
+  const [durationSeconds, setDurationSeconds] = useState(preset.defaultDuration)
+  const [languageKind, setLanguageKind] = useState(selectedPost?.language === 'en' ? 'english' : 'hindi')
+  const [voiceProvider, setVoiceProvider] = useState('gemini')
+  const [voiceModel, setVoiceModel] = useState('gemini-3.8-flash-tts')
+  const [voiceId, setVoiceId] = useState('Achernar')
+
+  const durations = videoFormat === 'short' ? [45, 60, 90] : [300, 480, 600, 900, 1200]
+  const providers = listCatalogProviders(voiceCatalog)
+  const models = filterCatalogModels(voiceCatalog, voiceProvider)
+  const voices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind })
+
+  return (
+    <div className="blog-video-writer-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-video-writer-title">
+      <section className="blog-video-writer-card">
+        <header>
+          <div>
+            <strong id="ai-video-writer-title">{preset.title}</strong>
+            <span>{preset.description}</span>
+          </div>
+          <button type="button" disabled={Boolean(working)} onClick={onClose}>Close</button>
+        </header>
+        <div className="blog-video-writer-body">
+          <p className="blog-video-settings-copy">
+            Target Blog Post: <strong>{selectedPost?.title || 'Select a Blog Post first'}</strong>
+          </p>
+          <label>
+            Topic / Focus
+            <input
+              type="text"
+              aria-label="Video topic"
+              value={topic}
+              onChange={(event) => setTopic(event.target.value)}
+              placeholder="Enter video topic or focus…"
+            />
+          </label>
+          <label>
+            Format
+            <select
+              aria-label="Writer video format"
+              value={videoFormat}
+              onChange={(event) => {
+                const nextFmt = event.target.value
+                setVideoFormat(nextFmt)
+                setDurationSeconds(nextFmt === 'short' ? 60 : 600)
+              }}
+            >
+              <option value="short">Short — 9:16</option>
+              <option value="long">Long — 16:9</option>
+            </select>
+          </label>
+          <label>
+            Duration
+            <select aria-label="Writer duration" value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>
+              {durations.map((d) => (
+                <option key={d} value={d}>{d < 120 ? `${d} seconds` : `${d / 60} minutes`}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Language
+            <select
+              aria-label="Writer language"
+              value={languageKind}
+              onChange={(event) => {
+                const nextLang = event.target.value
+                const nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: nextLang })
+                setLanguageKind(nextLang)
+                setVoiceId((voiceProvider === 'gemini' ? nextVoices.find((v) => v.voiceId === 'Achernar') : nextVoices[0])?.voiceId || nextVoices[0]?.voiceId || '')
+              }}
+            >
+              <option value="hindi">Hindi (hi-IN)</option>
+              <option value="english">English (en-IN)</option>
+              {voiceProvider === 'sarvam' ? <option value="hinglish">Hinglish (hi-IN)</option> : null}
+            </select>
+          </label>
+          <label>
+            TTS Provider
+            <select
+              aria-label="Writer TTS Provider"
+              value={voiceProvider}
+              onChange={(event) => {
+                const nextProv = event.target.value
+                const nextModels = filterCatalogModels(voiceCatalog, nextProv)
+                const nextModel = nextProv === 'gemini' ? (nextModels.find((m) => m.id === 'gemini-3.8-flash-tts')?.id || nextModels[0]?.id || '') : (nextModels[0]?.id || '')
+                const nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: nextProv, modelFilter: nextModel, languageKind })
+                setVoiceProvider(nextProv)
+                setVoiceModel(nextModel)
+                setVoiceId((nextProv === 'gemini' ? nextVoices.find((v) => v.voiceId === 'Achernar') : nextVoices[0])?.voiceId || nextVoices[0]?.voiceId || '')
+              }}
+            >
+              {providers.map((prov) => (
+                <option key={prov.id} value={prov.id} disabled={!prov.configured}>
+                  {prov.displayName}{!prov.configured ? ` (${prov.disabledReason})` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            TTS Model
+            <select
+              aria-label="Writer TTS Model"
+              value={voiceModel}
+              onChange={(event) => {
+                const nextModel = event.target.value
+                const nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: nextModel, languageKind })
+                setVoiceModel(nextModel)
+                setVoiceId((voiceProvider === 'gemini' ? nextVoices.find((v) => v.voiceId === 'Achernar') : nextVoices[0])?.voiceId || nextVoices[0]?.voiceId || '')
+              }}
+            >
+              {models.map((mod) => (
+                <option key={mod.id} value={mod.id}>{mod.displayName || mod.id}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Voice
+            <select aria-label="Writer TTS Voice" value={voiceId} onChange={(event) => setVoiceId(event.target.value)}>
+              {voices.map((v) => (
+                <option key={v.key} value={v.voiceId}>{v.displayName} ({v.gender})</option>
+              ))}
+            </select>
+          </label>
+          <div className="blog-video-scene-actions">
+            <button
+              type="button"
+              disabled={Boolean(working) || !selectedPost?.id}
+              onClick={() => onGenerate({
+                writerKind,
+                topic,
+                videoFormat,
+                durationSeconds,
+                languageKind,
+                voiceProvider,
+                voiceModel,
+                voiceId,
+              })}
+            >
+              Generate Draft Script &amp; Scenes
+            </button>
+            <button type="button" disabled={Boolean(working)} onClick={onClose}>Cancel</button>
+          </div>
+        </div>
+      </section>
+      <style jsx>{`
+        .blog-video-writer-overlay{position:fixed;inset:0;z-index:10100;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.72)}
+        .blog-video-writer-card{width:min(540px,100%);max-height:90vh;overflow:auto;border-radius:14px;background:#fff;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.35);display:grid;gap:12px}
+        .blog-video-writer-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #dbe3ee;padding-bottom:10px}
+        .blog-video-writer-card header strong,.blog-video-writer-card header span{display:block}
+        .blog-video-writer-card header span{font-size:12px;color:#64748b;margin-top:2px}
+        .blog-video-writer-body{display:grid;gap:10px}
+        .blog-video-writer-body input,.blog-video-writer-body select{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;padding:8px;background:#fff}
+      `}</style>
+    </div>
+  )
+}

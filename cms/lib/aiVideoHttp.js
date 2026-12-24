@@ -18,6 +18,7 @@ import {
 import { isVideoSceneTtsEnabled } from './aiVoiceProviders.js'
 import {
   buildSceneVisualPrompt,
+  cloudflareImageReadiness,
   generateCloudflareSceneImage,
   isCloudflareSceneImagesEnabled,
   reserveCloudflareImageSlot,
@@ -2113,12 +2114,31 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         ok: true,
         jobs: result.docs.map(publicJob),
         syncLabsQuota: syncLabsQuotaFromJobs(quotaJobs),
+        cloudflareReadiness: cloudflareImageReadiness(env),
       })
     }
 
     const input = safePostBody(body)
     if (body.action === 'create') {
       const post = await getPost(payload, input.postId)
+      const clientRequestId = String(body?.clientRequestId || '').trim().slice(0, 128)
+      if (clientRequestId) {
+        const existing = await payload.find({
+          collection: 'ai-video-jobs',
+          depth: 0,
+          limit: 1,
+          where: {
+            and: [
+              { post: { equals: post.id } },
+              { clientRequestId: { equals: clientRequestId } },
+            ],
+          },
+          overrideAccess: true,
+        }).catch(() => ({ docs: [] }))
+        if (existing?.docs?.[0]) {
+          return Response.json({ ok: true, deduplicated: true, job: publicJob(existing.docs[0]) }, { status: 200 })
+        }
+      }
       const requestedLanguageKind = String(body?.languageKind || '').trim().toLowerCase()
       const requestedProvider = String(body?.voiceProvider || '').trim().toLowerCase()
       let voiceConfig = null
@@ -2158,6 +2178,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           language: requestedLanguageKind === 'english' ? 'en' : 'hi',
           ...(requestedLanguageKind ? { languageKind: requestedLanguageKind } : {}),
           ...(voiceConfig ? { voiceConfig } : {}),
+          ...(clientRequestId ? { clientRequestId } : {}),
           status: 'draft',
         },
       })

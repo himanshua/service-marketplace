@@ -122,6 +122,16 @@ export async function reserveCloudflareImageSlot(payload, videoFormat, env = pro
   )
 }
 
+export function cloudflareImageReadiness(env = process.env) {
+  return {
+    enabled: isCloudflareSceneImagesEnabled(env),
+    accountConfigured: Boolean(cloudflareAccountId(env)),
+    tokenConfigured: Boolean(String(env.CLOUDFLARE_AI_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '').trim()),
+    model: CLOUDFLARE_FLUX_KLEIN_4B_MODEL,
+    dailyNeuronCap: cloudflareDailyNeuronLimit(env),
+  }
+}
+
 export async function generateCloudflareSceneImage({
   prompt,
   videoFormat = 'short',
@@ -136,7 +146,7 @@ export async function generateCloudflareSceneImage({
     })
   }
   const accountId = cloudflareAccountId(env)
-  const apiToken = String(env.CLOUDFLARE_AI_API_TOKEN || '').trim()
+  const apiToken = String(env.CLOUDFLARE_AI_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '').trim()
   if (!accountId || !apiToken) {
     throw Object.assign(new Error('Cloudflare Workers AI credentials are not configured.'), {
       code: 'cloudflare_ai_not_configured',

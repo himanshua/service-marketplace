@@ -147,8 +147,10 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
       .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
     const doc = createMinimalDom()
@@ -254,6 +256,13 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     const createBtnBefore = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Create New Video')[0]
     assert.ok(createBtnBefore, 'Expected Create New Video button')
     assert.equal(createBtnBefore.disabled, true, 'Create New Video must be disabled until a Blog Post is selected')
+    assert.ok(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Open AI Vlog Writer')[0])
+    assert.ok(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Open AI Short Writer')[0])
+    assert.ok(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Open AI Long Writer')[0])
+    const writerSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
+    assert.match(writerSrc, /vlog:\s*\{[\s\S]*defaultFormat:\s*'long'/)
+    assert.match(writerSrc, /short:\s*\{[\s\S]*defaultFormat:\s*'short'/)
+    assert.match(writerSrc, /long:\s*\{[\s\S]*defaultFormat:\s*'long'/)
 
     const headerBannerBefore = findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Selected Blog Post')[0]
     assert.match(headerBannerBefore.textContent, /No Blog Post selected/)
@@ -335,8 +344,10 @@ test('BlogVideoManager central Studio searches and paginates across later Blog P
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
       .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
     const doc = createMinimalDom()

@@ -11,6 +11,7 @@ import {
   resolveSceneTtsApprovalToken,
 } from '../../../lib/blogVideoSceneTts'
 import { filterCatalogModels, filterCatalogVoices, listCatalogProviders } from '../../../lib/blogVoiceStudioState'
+import AiVideoWriterModal from './AiVideoWriterModal'
 import BlogVoiceStudio from './BlogVoiceStudio'
 
 const FALLBACK_VOICE_CATALOG = {
@@ -132,6 +133,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [editingSceneScript, setEditingSceneScript] = useState(null)
+  const [activeWriter, setActiveWriter] = useState('')
+  const [cloudflareReadiness, setCloudflareReadiness] = useState(null)
   const avatarInput = useRef(null)
   const queuePauseRef = useRef(false)
 
@@ -201,10 +204,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         setPostTotalPages(Number(blogList.totalPages || 1))
       }
       setSyncLabsQuota(video.syncLabsQuota || null)
+      setCloudflareReadiness(video.cloudflareReadiness || null)
       setYoutubeConnection(youtube.connection || { connected: false, verified: false })
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
-      setMedia((images.docs || []).filter((item) => item.siteKey !== 'vlog'))
+      setMedia(images.docs || [])
     }).catch((loadError) => setError(loadError.message))
   }, [post?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -364,13 +368,18 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   }, [active?.id, active?.updatedAt, active?.scenes, working]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const createJob = async () => {
+    if (working) return
     if (!selectedPost?.id) {
       setError('Select an existing Blog Post before creating a new video.')
       return
     }
+    const clientRequestId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const payload = await perform('Create video job', {
       action: 'create',
       postId: selectedPost.id,
+      clientRequestId,
       videoFormat,
       videoMode,
       burnSubtitles,
@@ -381,6 +390,45 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       ...(voiceLanguageKind ? { languageKind: voiceLanguageKind } : {}),
     })
     if (payload?.job) updateActive(payload.job)
+  }
+
+  const runAiVideoWriter = async ({ writerKind, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid }) => {
+    if (working || !selectedPost?.id) return
+    const clientRequestId = `writer-${writerKind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const created = await perform(`Create ${writerKind} video job`, {
+      action: 'create',
+      postId: selectedPost.id,
+      clientRequestId,
+      videoFormat: fmt,
+      videoMode: 'face-free-scenes',
+      burnSubtitles: true,
+      durationSeconds: dur,
+      voiceProvider: prov,
+      voiceModel: mod,
+      voiceId: vid,
+      languageKind: lang,
+    })
+    if (!created?.job) return
+    setActiveWriter('')
+    const scripted = await perform('Generate AI script', {
+      action: 'script',
+      postId: selectedPost.id,
+      jobId: created.job.id,
+      videoFormat: fmt,
+      videoMode: 'face-free-scenes',
+      durationSeconds: dur,
+    })
+    if (scripted?.job?.script) {
+      await perform('Prepare scenes', {
+        action: 'save-script',
+        postId: selectedPost.id,
+        jobId: created.job.id,
+        script: scripted.job.script,
+        videoFormat: fmt,
+        videoMode: 'face-free-scenes',
+        durationSeconds: dur,
+      })
+    }
   }
 
   const uploadPersonalAvatar = async (event) => {
@@ -974,7 +1022,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
             ) : (
               <label>Voice language<select value={voiceLanguageKind} onChange={(event) => setVoiceLanguageKind(event.target.value)}><option value="">Legacy Hindi (Edge default)</option><option value="hindi">Hindi (Saved Voice)</option><option value="english">English (Saved Voice)</option><option value="hinglish">Hinglish (Saved Voice)</option></select></label>
             )}
-            <label>Avatar / Default Visual<select value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">{videoMode === 'face-free-scenes' ? 'Choose per scene (or optional fallback)' : 'Use post author avatar or featured image'}</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
+            <label>Avatar / Default Visual<select aria-label="Avatar / Default Visual" value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">{videoMode === 'face-free-scenes' ? 'Choose per scene (or optional fallback)' : 'Use post author avatar or featured image'}</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.filter((item) => item.siteKey === 'vlog').map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
             {(videoMode === 'face-free-scenes' || videoMode === 'hybrid-face-scenes') ? (
               <>
                 <label className="blog-video-inline-check"><input type="checkbox" checked={burnSubtitles} onChange={(event) => setBurnSubtitles(event.target.checked)} /> Burn subtitles into scenes</label>
@@ -983,6 +1031,16 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
               </>
             ) : null}
             <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={createJob}>Create New Video</button>
+            <div className="blog-video-writer-launchers">
+              <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={() => setActiveWriter('vlog')}>Open AI Vlog Writer</button>
+              <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={() => setActiveWriter('short')}>Open AI Short Writer</button>
+              <button type="button" disabled={Boolean(working) || !selectedPost?.id} onClick={() => setActiveWriter('long')}>Open AI Long Writer</button>
+            </div>
+            {cloudflareReadiness ? (
+              <p className="blog-video-settings-copy" role="status">
+                Cloudflare AI Images: {cloudflareReadiness.enabled ? 'Enabled' : 'Disabled'} · Token: {cloudflareReadiness.tokenConfigured ? 'Configured' : 'Missing'} · Cap: {cloudflareReadiness.dailyNeuronCap} Neurons/day
+              </p>
+            ) : null}
             <h2>{selectedPost ? 'Jobs for Selected Post' : 'All Video Jobs'}</h2>
             {selectedPost && jobs.some((job) => job.postId === selectedPost.id) ? (
               <p className="blog-video-settings-copy">This post already has video job(s) below. Select one or click Create New Video to add another.</p>
@@ -1366,7 +1424,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             <option value="">Select verified visual or auto-generate</option>
                             {media.filter((item) => {
                               const mime = String(item.mimeType || '')
-                              return mime.startsWith('image/') || mime === 'video/mp4'
+                              return item.siteKey === 'blog-ai-scene' && (mime.startsWith('image/') || mime === 'video/mp4')
                             }).map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}{item.mimeType === 'video/mp4' ? ' (MP4)' : ''}</option>)}
                           </select>
                         </label>
@@ -1438,6 +1496,16 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
           </main>
         </div>
       </section>
+      {activeWriter ? (
+        <AiVideoWriterModal
+          writerKind={activeWriter}
+          selectedPost={selectedPost}
+          voiceCatalog={voiceCatalog}
+          working={working}
+          onClose={() => setActiveWriter('')}
+          onGenerate={runAiVideoWriter}
+        />
+      ) : null}
       <style jsx>{`
         .blog-video-overlay{position:fixed;inset:0;z-index:10090;display:grid;place-items:center;padding:12px;background:rgba(8,24,48,.82)}
         .blog-video-shell{width:min(1260px,100%);max-height:calc(100vh - 24px);overflow:auto;border-radius:16px;background:#fff;color:#172033;box-shadow:0 30px 90px rgba(0,0,0,.35)}
