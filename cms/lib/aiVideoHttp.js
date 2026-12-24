@@ -1872,23 +1872,38 @@ async function createPublicMediaWithR2Fallback({
   }
 
   const verifiedUrl = publicSceneVisualUrl(createdMedia)
+  const r2Verification = {
+    bucket: String(process.env.R2_BUCKET || 'aheadterra-media'),
+    objectKey: '',
+    r2UploadStatus: 'ok',
+    headObjectStatus: 'skipped',
+    publicUrl: verifiedUrl,
+    publicHeadStatus: null,
+  }
   if (verifiedUrl.startsWith('https://media.aheadterra.com/')) {
     const objectKey = verifiedUrl.slice('https://media.aheadterra.com/'.length)
+    r2Verification.objectKey = objectKey
     try {
       await headR2ObjectFn(objectKey)
+      r2Verification.headObjectStatus = 'ok'
     } catch (r2Err) {
+      r2Verification.headObjectStatus = `failed: ${r2Err?.message || 'object not found in R2'}`
       throw Object.assign(
         new Error(`R2 HeadObject failed for key ${objectKey}: ${r2Err?.message || 'object not found in R2'}`),
-        { code: 'r2_storage_verification_failed', status: 502 },
+        { code: 'r2_storage_verification_failed', status: 502, r2Verification },
       )
     }
     const headRes = await fetchImpl(verifiedUrl, { method: 'HEAD' }).catch(() => null)
+    r2Verification.publicHeadStatus = headRes ? headRes.status : 'network_error'
     if (!headRes || !headRes.ok) {
       throw Object.assign(
         new Error(`R2 object exists at ${objectKey}, but public delivery at ${verifiedUrl} returned HTTP ${headRes?.status || 'network_error'} (public URL, prefix, or R2 domain configuration problem).`),
-        { code: 'r2_public_delivery_failed', status: 502 },
+        { code: 'r2_public_delivery_failed', status: 502, r2Verification },
       )
     }
+  }
+  if (createdMedia && typeof createdMedia === 'object') {
+    createdMedia._r2Verification = r2Verification
   }
   return createdMedia
 }
@@ -3041,6 +3056,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
 
         const replaceExisting = Boolean(body?.replaceExisting) && targetIndex !== null
+        const bypassCache = Boolean(body?.bypassCache)
+        const sceneDiagnostics = []
         for (let i = 0; i < scenes.length; i += 1) {
           if (targetIndex !== null && i !== targetIndex) continue
           const sc = scenes[i]
@@ -3067,8 +3084,32 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             wikimedia: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
           }
 
+          const diag = {
+            sceneIndex: i,
+            requestId: randomUUID(),
+            status: 'failed',
+            cacheStatus: bypassCache ? 'BYPASSED' : 'MISS',
+            cacheKey: searchQuery,
+            provider: '',
+            model: '',
+            imageBytesReceived: false,
+            byteSize: 0,
+            mimeType: '',
+            publicMediaId: '',
+            filename: '',
+            r2Bucket: String(env.R2_BUCKET || 'aheadterra-media'),
+            r2ObjectKey: '',
+            r2UploadStatus: 'not_started',
+            r2UploadError: '',
+            headObjectStatus: 'not_run',
+            publicUrl: '',
+            publicHeadStatus: null,
+            finalVisualMediaUrl: '',
+            errorCode: '',
+            errorMessage: '',
+          }
           // 1. Cached PublicMedia reuse (strict relevance + orientation + duration + dedupe)
-          const cachedReuse = allowSkipCache
+          const cachedReuse = (allowSkipCache || bypassCache)
             ? null
             : await findReusableCachedVisual({
               payload,
@@ -3080,6 +3121,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           if (cachedReuse?.id || cachedReuse?._id) {
             chosenMediaId = String(cachedReuse.id || cachedReuse._id)
             sourceCounts.cache += 1
+            diag.status = 'success'
+            diag.cacheStatus = 'HIT'
+            diag.provider = String(cachedReuse.sourceProvider || 'cache')
+            diag.publicMediaId = chosenMediaId
+            diag.filename = String(cachedReuse.filename || '')
+            diag.mimeType = String(cachedReuse.mimeType || '')
+            diag.publicUrl = publicSceneVisualUrl(cachedReuse)
+            diag.finalVisualMediaUrl = diag.publicUrl
           }
 
           // 2. NASA Images & Video Library (no API key)
@@ -3322,6 +3371,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 env,
                 fetchImpl: syncServices.fetchImpl || fetch,
               })
+              diag.provider = 'cloudflare-ai'
+              diag.model = generated.model || '@cf/black-forest-labs/flux-2-klein-4b'
+              diag.imageBytesReceived = Boolean(generated.buffer?.length)
+              diag.byteSize = Number(generated.buffer?.length || 0)
+              diag.mimeType = String(generated.mimeType || '')
+              diag.filename = String(generated.filename || '')
               const createdMedia = await createPublicMediaWithR2Fallback({
                 payload,
                 user,
@@ -3348,19 +3403,44 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               chosenMediaId = String(createdMedia.id)
               sourceCounts.cloudflare += 1
               totalNeuronsEstimated += Number(generated.estimatedNeurons || 0)
+              diag.status = 'success'
+              diag.publicMediaId = chosenMediaId
+              diag.filename = String(createdMedia.filename || diag.filename)
+              diag.r2Bucket = createdMedia._r2Verification?.bucket || diag.r2Bucket
+              diag.r2ObjectKey = createdMedia._r2Verification?.objectKey || ''
+              diag.r2UploadStatus = createdMedia._r2Verification?.r2UploadStatus || 'ok'
+              diag.headObjectStatus = createdMedia._r2Verification?.headObjectStatus || 'ok'
+              diag.publicUrl = createdMedia._r2Verification?.publicUrl || publicSceneVisualUrl(createdMedia)
+              diag.publicHeadStatus = createdMedia._r2Verification?.publicHeadStatus ?? null
+              diag.finalVisualMediaUrl = diag.publicUrl
+              sceneDiagnostics.push(diag)
             } catch (err) {
               if (slot) await slot.release()
+              diag.errorCode = String(err?.code || 'cloudflare_image_failed')
+              diag.errorMessage = String(err?.message || 'Cloudflare image generation failed.')
+              if (err?.r2Verification) {
+                diag.r2Bucket = err.r2Verification.bucket || diag.r2Bucket
+                diag.r2ObjectKey = err.r2Verification.objectKey || diag.r2ObjectKey
+                diag.r2UploadStatus = err.r2Verification.r2UploadStatus || 'failed'
+                diag.headObjectStatus = err.r2Verification.headObjectStatus || diag.headObjectStatus
+                diag.publicUrl = err.r2Verification.publicUrl || diag.publicUrl
+                diag.publicHeadStatus = err.r2Verification.publicHeadStatus ?? diag.publicHeadStatus
+              } else if (diag.imageBytesReceived) {
+                diag.r2UploadStatus = 'failed'
+                diag.r2UploadError = diag.errorMessage
+              }
+              sceneDiagnostics.push(diag)
               sceneErrors.push({
                 sceneIndex: i,
-                reason: err?.code || 'cloudflare_image_failed',
-                message: err?.message || 'Cloudflare image generation failed.',
+                reason: diag.errorCode,
+                message: diag.errorMessage,
               })
             }
           }
 
           // 6. Verified existing PublicMedia fallback (NEVER job.avatar, and never after Cloudflare FLUX failed for this scene)
           const cloudflareFailedForScene = sceneErrors.some((e) => e.sceneIndex === i)
-          if (!chosenMediaId && !allowDisableFallback && !cloudflareFailedForScene) {
+          if (!chosenMediaId && !allowDisableFallback && !bypassCache && !cloudflareFailedForScene) {
             const fallbackReuse = await findReusableCachedVisual({
               payload,
               query: '',
@@ -3392,6 +3472,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             continue
           }
 
+          if (chosenMediaId && !sceneDiagnostics.some((d) => d.sceneIndex === i)) {
+            sceneDiagnostics.push(diag)
+          }
           usedMediaIds.add(chosenMediaId)
           scenes[i] = { ...sc, visualPrompt: prompt, visualMedia: chosenMediaId, visualApproved: false }
           job = await payload.update({
@@ -3438,6 +3521,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           sourceCounts,
           totalNeuronsEstimated,
           sceneErrors,
+          sceneDiagnostics,
           job: publicJob(job),
         })
       } finally {

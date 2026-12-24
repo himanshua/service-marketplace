@@ -130,6 +130,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [syncLabsQuota, setSyncLabsQuota] = useState(null)
   const [sceneTtsApproval, setSceneTtsApproval] = useState(null)
   const [sceneImageErrors, setSceneImageErrors] = useState([])
+  const [sceneImageDiagnostics, setSceneImageDiagnostics] = useState({})
+  const [copiedDiagScene, setCopiedDiagScene] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [editingSceneScript, setEditingSceneScript] = useState(null)
@@ -152,6 +154,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     const payload = await response.json().catch(() => ({}))
     if (!response.ok || !payload?.ok) {
       const operationError = new Error(payload?.message || ERROR_MESSAGES[payload?.reason] || payload?.reason || 'Video operation failed.')
+      operationError.payload = payload
       if (payload?.job) operationError.job = payload.job
       if (payload?.connection) operationError.connection = payload.connection
       throw operationError
@@ -321,6 +324,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     } catch (operationError) {
       if (operationError.job) updateActive(operationError.job)
       if (operationError.connection) setYoutubeConnection(operationError.connection)
+      if (Array.isArray(operationError.payload?.sceneDiagnostics)) {
+        setSceneImageDiagnostics((prev) => {
+          const next = { ...prev }
+          for (const item of operationError.payload.sceneDiagnostics) {
+            if (Number.isInteger(item?.sceneIndex)) next[item.sceneIndex] = item
+          }
+          return next
+        })
+      }
       setError(operationError.message)
       setActionFeedback((items) => ({ ...items, [actionKey]: { state: 'error', message: operationError.message } }))
       return null
@@ -535,19 +547,30 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     })
   }
 
-  const generateSceneImages = async (sceneIndex = null, replaceExisting = false) => {
+  const generateSceneImages = async (sceneIndex = null, replaceExisting = false, bypassCache = false) => {
     if (!active) return
     setSceneImageErrors([])
     const payload = await perform(
-      sceneIndex !== null ? `Find visual for Scene ${sceneIndex + 1}` : 'Generate Scene Images',
+      sceneIndex !== null
+        ? (bypassCache ? `Generate fresh visual for Scene ${sceneIndex + 1}` : `Find visual for Scene ${sceneIndex + 1}`)
+        : 'Generate Scene Images',
       {
         action: 'generate-scene-images',
         postId: currentPostId,
         jobId: active.id,
-        ...(sceneIndex !== null ? { sceneIndex, replaceExisting } : {}),
+        ...(sceneIndex !== null ? { sceneIndex, replaceExisting, ...(bypassCache ? { bypassCache: true } : {}) } : {}),
       },
     )
     if (!payload) return
+    if (Array.isArray(payload.sceneDiagnostics)) {
+      setSceneImageDiagnostics((prev) => {
+        const next = { ...prev }
+        for (const item of payload.sceneDiagnostics) {
+          if (Number.isInteger(item?.sceneIndex)) next[item.sceneIndex] = item
+        }
+        return next
+      })
+    }
     const errors = Array.isArray(payload.sceneErrors) ? payload.sceneErrors : []
     setSceneImageErrors(errors)
     const counts = payload.sourceCounts && typeof payload.sourceCounts === 'object'
@@ -1442,6 +1465,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         </label>
                         <div className="blog-video-scene-actions">
                           <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
+                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, true, true)}>Generate Fresh Image (Bypass Cache)</button>
                           <button
                             type="button"
                             disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}
@@ -1481,6 +1505,39 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                               ) : null}
                             </div>
                           </div>
+                        ) : null}
+                        {sceneImageDiagnostics[index] ? (
+                          <details className="blog-video-scene-diagnostics" open>
+                            <summary>Scene {index + 1} Image Generation Diagnostics ({sceneImageDiagnostics[index].status} · Cache: {sceneImageDiagnostics[index].cacheStatus})</summary>
+                            <div style={{ fontSize: '12px', lineHeight: '1.5', padding: '8px 0' }}>
+                              <div><strong>Status:</strong> {sceneImageDiagnostics[index].status} | <strong>Cache:</strong> {sceneImageDiagnostics[index].cacheStatus} {sceneImageDiagnostics[index].cacheKey ? `(${sceneImageDiagnostics[index].cacheKey})` : ''}</div>
+                              <div><strong>Provider / Model:</strong> {sceneImageDiagnostics[index].provider || '—'} / {sceneImageDiagnostics[index].model || '—'}</div>
+                              <div><strong>Request ID:</strong> {sceneImageDiagnostics[index].requestId || '—'}</div>
+                              <div><strong>Image Bytes:</strong> {sceneImageDiagnostics[index].imageBytesReceived ? `Yes (${sceneImageDiagnostics[index].byteSize} bytes, ${sceneImageDiagnostics[index].mimeType})` : 'No'}</div>
+                              <div><strong>PublicMedia:</strong> {sceneImageDiagnostics[index].publicMediaId || '—'} ({sceneImageDiagnostics[index].filename || '—'})</div>
+                              <div><strong>R2 Bucket / Key:</strong> {sceneImageDiagnostics[index].r2Bucket || '—'} / {sceneImageDiagnostics[index].r2ObjectKey || '—'}</div>
+                              <div><strong>R2 Upload:</strong> {sceneImageDiagnostics[index].r2UploadStatus}{sceneImageDiagnostics[index].r2UploadError ? ` (${sceneImageDiagnostics[index].r2UploadError})` : ''} | <strong>HeadObject:</strong> {sceneImageDiagnostics[index].headObjectStatus}</div>
+                              <div><strong>Public URL:</strong> {sceneImageDiagnostics[index].publicUrl || '—'} (HTTP HEAD: {sceneImageDiagnostics[index].publicHeadStatus ?? '—'})</div>
+                              <div><strong>Final API visualMediaUrl:</strong> {sceneImageDiagnostics[index].finalVisualMediaUrl || '—'}</div>
+                              {sceneImageDiagnostics[index].errorCode || sceneImageDiagnostics[index].errorMessage ? (
+                                <div style={{ color: '#b91c1c' }}><strong>Error:</strong> [{sceneImageDiagnostics[index].errorCode}] {sceneImageDiagnostics[index].errorMessage}</div>
+                              ) : null}
+                              <div style={{ marginTop: '6px' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(JSON.stringify(sceneImageDiagnostics[index], null, 2))
+                                    setCopiedDiagScene(index)
+                                  }}
+                                >
+                                  {copiedDiagScene === index ? 'Copied JSON' : 'Copy Diagnostics JSON'}
+                                </button>
+                              </div>
+                              <pre style={{ maxHeight: '220px', overflow: 'auto', marginTop: '6px', background: '#f8fafc', padding: '8px', borderRadius: '4px' }}>
+                                {JSON.stringify(sceneImageDiagnostics[index], null, 2)}
+                              </pre>
+                            </div>
+                          </details>
                         ) : null}
                       </>
                     ) : null}

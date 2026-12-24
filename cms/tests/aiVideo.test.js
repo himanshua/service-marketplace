@@ -1996,6 +1996,63 @@ test('generate-scene-images distinguishes R2 HeadObject failure vs public delive
     const okBody = await okRes.json()
     assert.equal(okBody.ok, true)
     assert.equal(okBody.generatedCount, 1)
+    assert.equal(okBody.sceneDiagnostics[0].status, 'success')
+    assert.equal(okBody.sceneDiagnostics[0].r2ObjectKey, 'aheadterra/media/public/u1/scene.png')
+    assert.equal(okBody.sceneDiagnostics[0].headObjectStatus, 'ok')
+    assert.equal(okBody.sceneDiagnostics[0].publicHeadStatus, 200)
+
+    // 4. bypassCache skips cached PublicMedia and forces fresh FLUX generation
+    const bypassReq = new Request('http://localhost:3100/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-jwt' },
+      body: JSON.stringify({
+        action: 'generate-scene-images',
+        postId: 'post-1',
+        jobId: '6b2d282889259fbd27a06623',
+        sceneIndex: 0,
+        replaceExisting: true,
+        bypassCache: true,
+        videoFormat: 'long',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 600,
+      }),
+    })
+    const cachedPayload = {
+      ...payload,
+      find: async ({ collection }) => {
+        if (collection === 'ai-video-jobs') return { docs: [job] }
+        if (collection === 'public-media') {
+          return {
+            docs: [{
+              id: 'old-cached-pm',
+              url: 'https://media.aheadterra.com/old-broken.jpg',
+              mimeType: 'image/jpeg',
+              width: 1024,
+              height: 576,
+              siteKey: 'blog-ai-scene',
+              sourceProvider: 'cloudflare-ai',
+            }],
+          }
+        }
+        return { docs: [] }
+      },
+    }
+    const bypassRes = await handleAiVideoRequest(bypassReq, {
+      getPayload: async () => cachedPayload,
+      env: { AHEADTERRA_API_URL: 'https://aheadterra.example', CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ slot: 0, neuronsReserved: 105, release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({ buffer: pngBuffer, mimeType: 'image/png', filename: 'fresh.png', width: 1024, height: 576, estimatedNeurons: 105 }),
+        headR2Object: async () => ({ ContentLength: pngBuffer.length }),
+        fetchImpl: async () => new Response(null, { status: 200 }),
+      },
+    })
+    const bypassBody = await bypassRes.json()
+    assert.equal(bypassBody.ok, true)
+    assert.equal(bypassBody.sourceCounts.cache, 0)
+    assert.equal(bypassBody.sourceCounts.cloudflare, 1)
+    assert.equal(bypassBody.sceneDiagnostics[0].cacheStatus, 'BYPASSED')
+    assert.equal(bypassBody.sceneDiagnostics[0].publicMediaId, 'pm-1')
   } finally {
     global.fetch = originalFetch
   }
