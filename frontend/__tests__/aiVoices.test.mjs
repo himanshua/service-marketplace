@@ -1174,3 +1174,23 @@ test('BlogVideoManager shows Generate Audio when scene audio is missing and Rege
     'BlogVideoManager should render Generate Audio when audioKey and audioUrl are missing, and Regenerate Audio when audio exists',
   )
 })
+
+
+test('BlogVideoManager decouples generate-scene-audio TTS approval from render-scene image approval', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+  const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+  assert.ok(
+    source.includes("ensureSceneTtsReady(sceneIndex, 'generate-scene-audio')"),
+    'generateSceneAudio should request TTS approval with actionKind generate-scene-audio',
+  )
+  assert.ok(
+    source.includes("if (sceneTtsApproval.actionKind === 'generate-scene-audio') return generateSceneAudio(sceneTtsApproval.sceneIndex)"),
+    'TTS approval confirmation should route generate-scene-audio back to generateSceneAudio',
+  )
+  assert.ok(
+    source.includes('isFaceFreeScenePendingImageApproval(active, active.scenes?.[sceneIndex])'),
+    'renderSingleScene should still require scene image approval',
+  )
+})

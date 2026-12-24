@@ -520,7 +520,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
 
   const generateSceneAudio = async (sceneIndex) => {
     if (!active) return
-    const auth = await ensureSceneTtsReady(sceneIndex, 'render-scene')
+    const auth = await ensureSceneTtsReady(sceneIndex, 'generate-scene-audio')
     if (!auth.ready) return
     setSceneTtsApproval(null)
     await perform(`Generate Scene ${sceneIndex + 1} Audio`, {
@@ -1269,6 +1269,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         onClick={() => {
                           if (sceneTtsApproval.actionKind === 'sync-labs-test-submit') return runIsolatedSyncLabsTest(sceneTtsApproval.sceneIndex)
                           if (sceneTtsApproval.actionKind === 'sync-labs-submit') return runSyncLabsTest(sceneTtsApproval.sceneIndex)
+                          if (sceneTtsApproval.actionKind === 'generate-scene-audio') return generateSceneAudio(sceneTtsApproval.sceneIndex)
                           return renderSingleScene(sceneTtsApproval.sceneIndex)
                         }}
                       >
