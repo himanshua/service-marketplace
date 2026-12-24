@@ -300,6 +300,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   }
 
   const updateActive = (job) => {
+    console.debug('[BlogVideoManager] updateActive', {
+      id: job?.id,
+      title: job?.title,
+      scene0MediaId: job?.scenes?.[0]?.visualMediaId,
+      scene0Url: job?.scenes?.[0]?.visualMediaUrl,
+    })
     setActive(job)
     setScript(job.script || '')
     setSceneTtsApproval(null)
@@ -1494,6 +1500,17 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         </div>
                         {scene.visualMediaUrl ? (
                           <div className="blog-video-scene-visual-preview">
+                            {(() => {
+                              if (index === 0) {
+                                console.debug('[BlogVideoManager] render scene 0 preview', {
+                                  activeId: active?.id,
+                                  activeTitle: active?.title,
+                                  visualMediaId: scene?.visualMediaId,
+                                  visualMediaUrl: scene?.visualMediaUrl,
+                                })
+                              }
+                              return null
+                            })()}
                             {scene.visualMediaMimeType === 'video/mp4' || /\.mp4(\?|$)/i.test(scene.visualMediaUrl) ? (
                               <video controls preload="metadata" src={scene.visualMediaUrl} />
                             ) : (
