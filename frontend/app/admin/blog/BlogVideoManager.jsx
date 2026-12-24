@@ -35,6 +35,8 @@ const ERROR_MESSAGES = {
   scene_tts_spend_ceiling_exceeded: 'Estimated scene TTS cost exceeds the configured safety spending ceiling.',
   scene_tts_rate_limit_exceeded: 'Scene TTS call limit reached for the current safety window.',
   provider_calls_disabled: 'Scene TTS provider calls are currently disabled by server configuration.',
+  scene_visual_approval_required: 'Approve each face-free scene image before rendering.',
+  scene_visual_required: 'Select or generate a scene image before approving it.',
 }
 
 export default function BlogVideoManager({ post, onClose }) {
@@ -248,14 +250,25 @@ export default function BlogVideoManager({ post, onClose }) {
     return provider ? String(provider) : ''
   }
 
-  const generateSceneImages = async () => {
+  const isFaceFreeScenePendingImageApproval = (job, scene) => {
+    if (!job || !scene) return false
+    const isFaceFree = job.videoMode === 'face-free-scenes'
+      || (job.videoMode === 'hybrid-face-scenes' && (scene.sceneMode || 'face-free') !== 'avatar-lipsync')
+    return isFaceFree && scene.visualApproved !== true
+  }
+
+  const generateSceneImages = async (sceneIndex = null, replaceExisting = false) => {
     if (!active) return
     setSceneImageErrors([])
-    const payload = await perform('Generate Scene Images', {
-      action: 'generate-scene-images',
-      postId: post.id,
-      jobId: active.id,
-    })
+    const payload = await perform(
+      sceneIndex !== null ? `Find visual for Scene ${sceneIndex + 1}` : 'Generate Scene Images',
+      {
+        action: 'generate-scene-images',
+        postId: post.id,
+        jobId: active.id,
+        ...(sceneIndex !== null ? { sceneIndex, replaceExisting } : {}),
+      },
+    )
     if (!payload) return
     const errors = Array.isArray(payload.sceneErrors) ? payload.sceneErrors : []
     setSceneImageErrors(errors)
@@ -334,6 +347,10 @@ export default function BlogVideoManager({ post, onClose }) {
 
   const renderSingleScene = async (sceneIndex) => {
     if (!active) return
+    if (isFaceFreeScenePendingImageApproval(active, active.scenes?.[sceneIndex])) {
+      setError(`Approve Scene ${sceneIndex + 1} image before rendering.`)
+      return
+    }
     const auth = await ensureSceneTtsReady(sceneIndex, 'render-scene')
     if (!auth.ready) return
     setSceneTtsApproval(null)
@@ -351,6 +368,10 @@ export default function BlogVideoManager({ post, onClose }) {
 
   const runSceneQueue = async (seedJob = active) => {
     if (!seedJob?.scenes?.length) return
+    if (seedJob.scenes.some((scene) => scene.status !== 'rendered' && isFaceFreeScenePendingImageApproval(seedJob, scene))) {
+      setError('Approve each face-free scene image before rendering.')
+      return
+    }
     queuePauseRef.current = false
     setQueueState('running')
     let current = seedJob
@@ -416,6 +437,10 @@ export default function BlogVideoManager({ post, onClose }) {
       avatarId,
     })
     if (!saved?.job) return
+    if (saved.job.scenes?.some((scene) => scene.status !== 'rendered' && isFaceFreeScenePendingImageApproval(saved.job, scene))) {
+      setStatus('Scenes saved. Select, preview, and approve each face-free scene image before rendering.')
+      return
+    }
     await runSceneQueue(saved.job)
   }
 
@@ -528,9 +553,21 @@ export default function BlogVideoManager({ post, onClose }) {
     if (action === 'youtube-verify') return youtubeConnection.hasConnection || youtubeConnection.connected
       ? ''
       : 'Connect the YouTube channel first.'
-    if (action === 'regenerate-scene') return ['uploading', 'rendering'].includes(active.status)
-      ? `Cannot regenerate a scene while the job is ${active.status}.`
-      : (active.outputUrl ? 'Create a separate job to generate a replacement output.' : '')
+    if (action === 'render-pending-scenes') {
+      if ((active.scenes || []).some((scene) => scene.status !== 'rendered' && isFaceFreeScenePendingImageApproval(active, scene))) {
+        return 'Approve each face-free scene image before rendering.'
+      }
+      return ''
+    }
+    if (action === 'regenerate-scene') {
+      if (['uploading', 'rendering'].includes(active.status)) {
+        return `Cannot regenerate a scene while the job is ${active.status}.`
+      }
+      if (active.outputUrl) {
+        return 'Create a separate job to generate a replacement output.'
+      }
+      return ''
+    }
     return ''
   }
 
@@ -615,7 +652,7 @@ export default function BlogVideoManager({ post, onClose }) {
                   </div>
                   {['face-free-scenes', 'hybrid-face-scenes'].includes(active.videoMode) && (active.scenes || []).some((scene) => !scene.visualMediaId && !(active.videoMode === 'hybrid-face-scenes' && scene.sceneMode === 'avatar-lipsync')) ? (
                     <div className="blog-video-action-control">
-                      <button type="button" disabled={Boolean(working) || active.approved} onClick={generateSceneImages}>Generate Scene Images</button>
+                      <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages()}>Generate Scene Images</button>
                       {feedback('generate-scene-images')}
                     </div>
                   ) : null}
@@ -633,7 +670,10 @@ export default function BlogVideoManager({ post, onClose }) {
                       {queueState === 'running' ? (
                         <button type="button" onClick={pauseSceneQueue}>Pause queue</button>
                       ) : (
-                        <button type="button" disabled={Boolean(working)} onClick={() => runSceneQueue(active)}>{queueState === 'paused' ? 'Resume queue' : 'Render pending scenes'}</button>
+                        <>
+                          <button type="button" disabled={Boolean(working) || Boolean(disabledReason('render-pending-scenes'))} title={disabledReason('render-pending-scenes') || undefined} onClick={() => runSceneQueue(active)}>{queueState === 'paused' ? 'Resume queue' : 'Render pending scenes'}</button>
+                          {disabledReason('render-pending-scenes') ? <small className="blog-video-disabled-reason">{disabledReason('render-pending-scenes')}</small> : null}
+                        </>
                       )}
                     </div>
                   ) : null}
@@ -788,6 +828,22 @@ export default function BlogVideoManager({ post, onClose }) {
                             }).map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}{item.mimeType === 'video/mp4' ? ' (MP4)' : ''}</option>)}
                           </select>
                         </label>
+                        <div className="blog-video-scene-actions">
+                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
+                          <button
+                            type="button"
+                            disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}
+                            onClick={() => perform(`Approve scene ${index + 1} image`, {
+                              action: 'update-face-free-options',
+                              postId: post.id,
+                              jobId: active.id,
+                              sceneIndex: index,
+                              visualApproved: true,
+                            })}
+                          >
+                            {scene.visualApproved ? 'Image Approved' : 'Approve Image'}
+                          </button>
+                        </div>
                         {scene.visualMediaUrl ? (
                           <div className="blog-video-scene-visual-preview">
                             {scene.visualMediaMimeType === 'video/mp4' || /\.mp4(\?|$)/i.test(scene.visualMediaUrl) ? (
@@ -817,8 +873,8 @@ export default function BlogVideoManager({ post, onClose }) {
                       </>
                     ) : null}
                     <div className="blog-video-scene-actions">
-                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene'))} title={disabledReason('regenerate-scene') || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
-                      {disabledReason('regenerate-scene') ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene')}</small> : null}
+                      <button type="button" disabled={Boolean(disabledReason('regenerate-scene')) || isFaceFreeScenePendingImageApproval(active, scene)} title={(disabledReason('regenerate-scene') || (isFaceFreeScenePendingImageApproval(active, scene) ? 'Approve this scene image before rendering.' : '')) || undefined} onClick={() => renderSingleScene(index)}>Regenerate</button>
+                      {(disabledReason('regenerate-scene') || (isFaceFreeScenePendingImageApproval(active, scene) ? 'Approve this scene image before rendering.' : '')) ? <small className="blog-video-disabled-reason">{disabledReason('regenerate-scene') || 'Approve this scene image before rendering.'}</small> : null}
                       <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed || Boolean(active.syncLabsTest) || scene.provider === 'sync-labs'} onClick={() => runIsolatedSyncLabsTest(index)}>15-second Sync Labs Test</button>
                       {scene.provider === 'sync-labs' && scene.providerGenerationId && ['PENDING', 'PROCESSING', 'SUBMISSION_UNKNOWN'].includes(scene.providerStatus) ? <button type="button" disabled={Boolean(working)} onClick={() => perform(`Poll Sync Labs scene ${index + 1}`, { action: 'sync-labs-poll', postId: post.id, jobId: active.id, sceneIndex: index, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Poll now</button> : null}
                       {scene.provider === 'sync-labs' && scene.submissionNeedsReconciliation ? <button type="button" disabled={Boolean(working) || !syncQuotaConfirmed} onClick={() => runSyncLabsTest(index)}>Reconcile submission</button> : null}

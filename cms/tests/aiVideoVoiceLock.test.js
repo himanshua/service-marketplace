@@ -1134,6 +1134,7 @@ test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo doc
         narration: 'मेष राशि 2027 का राशिफल।',
         visualPrompt: 'Mars planet in space',
         visualMedia: '507f1f77bcf86cd799439066',
+        visualApproved: true,
         estimatedDuration: 10,
         status: 'pending',
       }],

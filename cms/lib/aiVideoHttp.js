@@ -192,6 +192,7 @@ function publicJob(job) {
           sceneMode: scene.sceneMode || 'face-free',
           visualPrompt: String(scene.visualPrompt || ''),
           visualMediaId: String(visual?.id || scene.visualMedia || ''),
+          visualApproved: scene.visualApproved === true,
           visualMediaUrl: String(visual?.url || ''),
           visualMediaMimeType: String(visual?.mimeType || ''),
           visualMediaLabel: String(visual?.altText || visual?.filename || ''),
@@ -578,6 +579,53 @@ function hasCachedSceneSpeech(job, scene, env = process.env) {
   )
 }
 
+async function findReusableCachedSceneSpeech(payload, job, scene, env = process.env, services = {}) {
+  const details = sceneTtsCacheDetails(job, scene, env)
+  if (!details) return null
+  const postId = String(job?.post?.id || job?.post || '')
+  if (!postId || typeof payload?.find !== 'function') return null
+  const currentJobId = String(job?.id || job?._id || '')
+  const existingJobs = await payload.find({
+    collection: 'ai-video-jobs',
+    depth: 0,
+    limit: 25,
+    sort: '-updatedAt',
+    where: { post: { equals: postId } },
+    overrideAccess: true,
+  }).catch(() => ({ docs: [] }))
+  const checkR2 = services?.headR2Object || headR2Object
+  for (const doc of existingJobs?.docs || []) {
+    const docId = String(doc?.id || doc?._id || '')
+    if (docId && docId === currentJobId) continue
+    for (const candidate of doc?.scenes || []) {
+      if (
+        candidate?.ttsCacheKey !== details.cacheKey
+        || !candidate?.audioKey
+        || !candidate?.subtitleKey
+      ) {
+        continue
+      }
+      try {
+        const audioHead = await checkR2(candidate.audioKey, env)
+        const subtitleHead = await checkR2(candidate.subtitleKey, env)
+        if (!audioHead || !subtitleHead) continue
+        return {
+          cached: true,
+          cacheKey: details.cacheKey,
+          audioKey: String(candidate.audioKey),
+          subtitleKey: String(candidate.subtitleKey),
+          ttsCacheKey: details.cacheKey,
+          ttsTimingMode: String(candidate.ttsTimingMode || details.voiceConfig?.timingMode || ''),
+          sourceJobId: docId,
+        }
+      } catch {
+        continue
+      }
+    }
+  }
+  return null
+}
+
 async function authorizeAndReserveSceneTts(payload, job, sceneIndex, user, body, env, services) {
   const scene = job?.scenes?.[sceneIndex]
   const details = sceneTtsCacheDetails(job, scene, env)
@@ -586,6 +634,15 @@ async function authorizeAndReserveSceneTts(payload, job, sceneIndex, user, body,
   }
   if (hasCachedSceneSpeech(job, scene, env)) {
     return { cached: true, cacheKey: details.cacheKey, releaseSlot: async () => {} }
+  }
+  const crossJobCached = await findReusableCachedSceneSpeech(payload, job, scene, env, services)
+  if (crossJobCached) {
+    return {
+      cached: true,
+      cacheKey: crossJobCached.cacheKey,
+      reusableSpeech: crossJobCached,
+      releaseSlot: async () => {},
+    }
   }
   if (services?.synthesizeJobSceneAudio === synthesizeJobSceneAudio && !isVideoSceneTtsEnabled(env)) {
     throw Object.assign(new Error('AI video scene TTS is disabled by server configuration.'), {
@@ -2279,9 +2336,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       assertSceneTtsWithinSpendCeiling(sceneEstimate, env)
       const expected = buildSceneTtsApprovalContract({ user, job, scene, estimate: sceneEstimate, env })
       const approval = createVoiceAuditionApproval(expected, env)
+      const isCached = hasCachedSceneSpeech(job, scene, env)
+        || Boolean(await findReusableCachedSceneSpeech(payload, job, scene, env, syncServices))
       return Response.json({
         ok: true,
-        cached: hasCachedSceneSpeech(job, scene, env),
+        cached: isCached,
         sceneEstimate,
         jobEstimate,
         approval: {
@@ -2609,14 +2668,32 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           if (visualId && !/^[a-f0-9]{24}$/i.test(visualId)) {
             return Response.json({ ok: false, reason: 'invalid_scene_visual' }, { status: 400 })
           }
+          const prevVisualId = String(nextScene.visualMedia?.id || nextScene.visualMedia || '')
           nextScene.visualMedia = visualId || null
+          if (visualId !== prevVisualId) {
+            nextScene.visualApproved = false
+          }
         }
         if (body?.sceneMode !== undefined) {
           const nextMode = String(body.sceneMode || '').trim()
           if (!['face-free', 'avatar-lipsync'].includes(nextMode)) {
             return Response.json({ ok: false, reason: 'invalid_scene_mode' }, { status: 400 })
           }
+          if (nextMode !== String(nextScene.sceneMode || 'face-free')) {
+            nextScene.visualApproved = false
+          }
           nextScene.sceneMode = nextMode
+        }
+        if (body?.visualApproved !== undefined) {
+          const nextApproved = Boolean(body.visualApproved)
+          if (nextApproved && !nextScene.visualMedia) {
+            return Response.json({
+              ok: false,
+              reason: 'scene_visual_required',
+              message: 'Select or generate a scene image before approving it.',
+            }, { status: 400 })
+          }
+          nextScene.visualApproved = nextApproved
         }
         scenes[idx] = nextScene
         data.scenes = scenes
@@ -2716,11 +2793,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           return res?.docs?.[0] || null
         }
 
+        const replaceExisting = Boolean(body?.replaceExisting) && targetIndex !== null
         for (let i = 0; i < scenes.length; i += 1) {
           if (targetIndex !== null && i !== targetIndex) continue
           const sc = scenes[i]
           const isHybridLipSync = job.videoMode === 'hybrid-face-scenes' && sc.sceneMode === 'avatar-lipsync'
-          if (isHybridLipSync || sc.visualMedia) {
+          if (isHybridLipSync || (sc.visualMedia && !replaceExisting)) {
             skippedCount += 1
             continue
           }
@@ -3065,7 +3143,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           usedMediaIds.add(chosenMediaId)
-          scenes[i] = { ...sc, visualPrompt: prompt, visualMedia: chosenMediaId }
+          scenes[i] = { ...sc, visualPrompt: prompt, visualMedia: chosenMediaId, visualApproved: false }
           job = await payload.update({
             collection: 'ai-video-jobs',
             id: job.id,
@@ -3282,6 +3360,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           job: publicJob(job),
         }, { status: 409 })
       }
+      const targetScene = job.scenes[index]
+      const isFaceFreeScene = job.videoMode === 'face-free-scenes'
+        || (job.videoMode === 'hybrid-face-scenes' && (targetScene?.sceneMode || 'face-free') !== 'avatar-lipsync')
+      if (isFaceFreeScene && targetScene?.visualApproved !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'scene_visual_approval_required',
+          message: 'Approve the scene image before rendering this face-free scene.',
+          job: publicJob(job),
+        }, { status: 409 })
+      }
       const sceneTtsAuth = await authorizeAndReserveSceneTts(payload, job, index, user, body, env, syncServices)
       const renderingScenes = (job.scenes || []).map((scene, sceneIndex) => (
         sceneIndex === index ? { ...scene, status: 'rendering', error: '' } : scene
@@ -3331,6 +3420,22 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             approvedOutputKey: null,
             lastError: '',
           },
+        })
+      }
+      if (sceneTtsAuth.reusableSpeech) {
+        const reused = {
+          audioKey: sceneTtsAuth.reusableSpeech.audioKey,
+          subtitleKey: sceneTtsAuth.reusableSpeech.subtitleKey,
+          ttsCacheKey: sceneTtsAuth.reusableSpeech.ttsCacheKey,
+          ttsTimingMode: sceneTtsAuth.reusableSpeech.ttsTimingMode,
+        }
+        const nextScenes = [...(job.scenes || [])]
+        nextScenes[index] = { ...nextScenes[index], ...reused }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: jobDocId(job),
+          overrideAccess: true,
+          data: { scenes: normalizeScenesForPayloadUpdate(nextScenes) },
         })
       }
       let cachedSceneSpeech = null

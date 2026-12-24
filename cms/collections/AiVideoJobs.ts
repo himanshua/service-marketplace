@@ -108,6 +108,11 @@ export const AiVideoJobs: CollectionConfig = {
           filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'] } },
         },
         {
+          name: 'visualApproved',
+          type: 'checkbox',
+          defaultValue: false,
+        },
+        {
           name: 'status',
           type: 'select',
           required: true,

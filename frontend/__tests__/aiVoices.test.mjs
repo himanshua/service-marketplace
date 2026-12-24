@@ -675,8 +675,8 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
               backgroundMusicVolume: 0.1,
               durationSeconds: 300,
               scenes: [
-                { order: 0, heading: 'Scene 1', narration: 'Done already.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s0.mp4', visualMediaId: 'm1' },
-                { order: 1, heading: 'Scene 2', narration: 'Pending scene.', estimatedDuration: 15, status: 'pending', visualMediaId: 'm2' },
+                { order: 0, heading: 'Scene 1', narration: 'Done already.', estimatedDuration: 15, status: 'rendered', videoKey: 'ai-video/s0.mp4', visualMediaId: 'm1', visualApproved: true },
+                { order: 1, heading: 'Scene 2', narration: 'Pending scene.', estimatedDuration: 15, status: 'pending', visualMediaId: 'm2', visualApproved: true },
               ],
               status: 'rendering',
               actions: { generateScript: false, generateScenes: false, approve: false, publish: false, saveToLibrary: false, createVideoPost: false, uploadToYouTube: false },
@@ -732,6 +732,11 @@ test('BlogVideoManager face-free-scenes UI exposes optional BGM (OFF by default)
 
     const autoImgBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate Scene Images')[0]
     assert.equal(autoImgBtn, undefined, 'Generate Scene Images button hidden when all scenes already have visualMediaId')
+
+    const findVisualBtns = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Find/Generate Visual')
+    assert.equal(findVisualBtns.length, 2, 'Expected per-scene Find/Generate Visual buttons')
+    const approvedBtns = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Image Approved')
+    assert.equal(approvedBtns.length, 2, 'Expected Image Approved state when visualApproved is true')
 
     const queueBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Render pending scenes')[0]
     assert.ok(queueBtn, 'Expected Render pending scenes button to be mounted')
