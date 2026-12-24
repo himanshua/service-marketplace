@@ -1511,6 +1511,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
           selectedPost={selectedPost}
           voiceCatalog={voiceCatalog}
           working={working}
+          error={error}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

@@ -2165,13 +2165,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const backgroundMusicVolume = Number.isFinite(rawBgmVol) ? Math.max(0, Math.min(0.5, rawBgmVol)) : 0.1
       const fallbackAvatar = input.videoMode === 'face-free-scenes'
         ? (input.avatarId || undefined)
-        : (input.avatarId || post.author?.avatar?.id || post.author?.avatar || post.featuredImage?.id || post.featuredImage || undefined)
+        : (input.avatarId || post?.author?.avatar?.id || post?.author?.avatar || post?.featuredImage?.id || post?.featuredImage || undefined)
+      const baseTitle = post?.title || briefTopic.slice(0, 120) || 'AI Video'
       const job = await payload.create({
         collection: 'ai-video-jobs',
         overrideAccess: true,
         data: {
-          title: `${post.title} — ${input.videoFormat === 'short' ? 'Short' : 'Long'} video`,
-          post: post.id,
+          title: `${baseTitle} — ${input.videoFormat === 'short' ? 'Short' : 'Long'} video`,
+          ...(post?.id ? { post: post.id } : {}),
           videoFormat: input.videoFormat,
           videoMode: input.videoMode,
           burnSubtitles: body?.burnSubtitles === false ? false : true,

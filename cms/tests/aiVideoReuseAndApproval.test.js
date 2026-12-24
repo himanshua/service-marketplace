@@ -809,7 +809,39 @@ test('Phase A: Cloudflare readiness, clientRequestId deduplication, and original
     assert.equal(dupBody.job.id, firstBody.job.id)
     assert.equal(jobsMap.get(ARIES_JOB_ID).approved, true)
     assert.equal(jobsMap.get(ARIES_JOB_ID).videoAsset, ARIES_ASSET_ID)
+
+    const standaloneRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create',
+        topic: 'Aries 2027 Standalone Brief',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload })
+    const standaloneBody = await standaloneRes.json()
+    assert.equal(standaloneRes.status, 201, JSON.stringify(standaloneBody))
+    assert.equal(standaloneBody.ok, true)
+    assert.equal(standaloneBody.job.title, 'Aries 2027 Standalone Brief — Short video')
+
+    const missingRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload })
+    assert.equal(missingRes.status, 400)
+    const missingBody = await missingRes.json()
+    assert.equal(missingBody.ok, false)
+    assert.equal(missingBody.reason, 'missing_topic_or_post')
   } finally {
     global.fetch = originalFetch
   }
 })
+

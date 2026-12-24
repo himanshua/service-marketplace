@@ -35,6 +35,7 @@ export default function AiVideoWriterModal({
   selectedPost,
   voiceCatalog,
   working,
+  error,
   onClose,
   onGenerate,
 }) {
@@ -208,6 +209,7 @@ export default function AiVideoWriterModal({
               ))}
             </select>
           </label>
+          {error ? <p className="blog-video-error" role="alert">{error}</p> : null}
           <div className="blog-video-scene-actions">
             <button
               type="button"
