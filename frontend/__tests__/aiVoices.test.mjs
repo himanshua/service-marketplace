@@ -1162,3 +1162,15 @@ test('BlogVideoManager writer launcher buttons open AiVideoWriterModal with corr
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+
+test('BlogVideoManager shows Generate Audio when scene audio is missing and Regenerate Audio when audio exists', async () => {
+  const fs = await import('node:fs')
+  const path = await import('node:path')
+  const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+  const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+  assert.ok(
+    source.includes("scene.audioKey || scene.audioUrl ? 'Regenerate Audio' : 'Generate Audio'"),
+    'BlogVideoManager should render Generate Audio when audioKey and audioUrl are missing, and Regenerate Audio when audio exists',
+  )
+})

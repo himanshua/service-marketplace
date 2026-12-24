@@ -1378,7 +1378,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         >
                           {scene.scriptApproved ? 'Script Approved' : 'Approve Script'}
                         </button>
-                        <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>Regenerate Audio</button>
+                        <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>
+                          {scene.audioKey || scene.audioUrl ? 'Regenerate Audio' : 'Generate Audio'}
+                        </button>
                         <button
                           type="button"
                           disabled={Boolean(working) || active.approved || !scene.audioKey || Boolean(scene.audioApproved)}
