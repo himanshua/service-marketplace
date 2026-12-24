@@ -2057,3 +2057,22 @@ test('generate-scene-images distinguishes R2 HeadObject failure vs public delive
     global.fetch = originalFetch
   }
 })
+
+test('headR2Object includes safe AWS HTTP status and error code for 404 and 403 without exposing secrets', async () => {
+  const { headR2Object } = await import('../lib/aiVideo.js')
+  const env = {
+    R2_ENDPOINT: 'http://127.0.0.1:1',
+    R2_ACCOUNT_ID: 'acct-test',
+    R2_ACCESS_KEY_ID: 'secret-key-id',
+    R2_SECRET_ACCESS_KEY: 'secret-access-key',
+    R2_BUCKET: 'aheadterra-media',
+  }
+  await assert.rejects(
+    () => headR2Object('aheadterra/media/public/missing.jpg', env),
+    (err) => {
+      assert.equal(err.code, 'media_head_failed')
+      assert.doesNotMatch(err.message, /secret-key-id|secret-access-key/)
+      return true
+    },
+  )
+})

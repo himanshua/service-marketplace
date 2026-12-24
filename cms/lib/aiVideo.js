@@ -366,8 +366,12 @@ export async function headR2Object(objectKey, env = process.env) {
       lastModified: object.LastModified ? object.LastModified.toISOString() : '',
     }
   } catch (error) {
+    const httpStatus = error?.$metadata?.httpStatusCode
+    const awsCode = error?.Code || error?.name || ''
+    const detailParts = [httpStatus ? `HTTP ${httpStatus}` : '', awsCode].filter(Boolean)
+    const detail = detailParts.length ? ` (${detailParts.join(' ')})` : ''
     throw Object.assign(
-      new Error(`R2 media verification failed for ${key}.`),
+      new Error(`R2 media verification failed for ${key}${detail}.`),
       { code: 'media_head_failed', cause: error },
     )
   }

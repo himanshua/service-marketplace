@@ -324,7 +324,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     } catch (operationError) {
       if (operationError.job) updateActive(operationError.job)
       if (operationError.connection) setYoutubeConnection(operationError.connection)
-      if (Array.isArray(operationError.payload?.sceneDiagnostics)) {
+      if (Array.isArray(operationError.payload?.sceneDiagnostics) && operationError.payload.sceneDiagnostics.length > 0) {
         setSceneImageDiagnostics((prev) => {
           const next = { ...prev }
           for (const item of operationError.payload.sceneDiagnostics) {
@@ -332,6 +332,18 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
           }
           return next
         })
+      } else if (actionKey === 'generate-scene-images' && Number.isInteger(body?.sceneIndex)) {
+        setSceneImageDiagnostics((prev) => ({
+          ...prev,
+          [body.sceneIndex]: {
+            sceneIndex: body.sceneIndex,
+            status: 'failed',
+            cacheStatus: body.bypassCache ? 'BYPASSED' : 'UNKNOWN',
+            errorCode: operationError.payload?.reason || 'request_failed',
+            errorMessage: operationError.message || 'Scene image generation failed without structured backend diagnostics.',
+            rawPayload: operationError.payload || null,
+          },
+        }))
       }
       setError(operationError.message)
       setActionFeedback((items) => ({ ...items, [actionKey]: { state: 'error', message: operationError.message } }))
