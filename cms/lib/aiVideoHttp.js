@@ -3315,8 +3315,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             }
           }
 
-          // 6. Verified existing PublicMedia fallback (NEVER job.avatar)
-          if (!chosenMediaId && !allowDisableFallback) {
+          // 6. Verified existing PublicMedia fallback (NEVER job.avatar, and never after Cloudflare FLUX failed for this scene)
+          const cloudflareFailedForScene = sceneErrors.some((e) => e.sceneIndex === i)
+          if (!chosenMediaId && !allowDisableFallback && !cloudflareFailedForScene) {
             const fallbackReuse = await findReusableCachedVisual({
               payload,
               query: '',

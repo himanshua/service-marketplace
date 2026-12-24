@@ -189,9 +189,15 @@ export async function generateCloudflareSceneImage({
 
   if (!response.ok) {
     const status = response.status === 429 ? 429 : 502
-    throw Object.assign(new Error(`Cloudflare Workers AI returned HTTP ${response.status}.`), {
+    const errBody = await response.json().catch(() => null)
+    const firstErr = Array.isArray(errBody?.errors) ? errBody.errors[0] : null
+    const cfCode = firstErr?.code !== undefined ? ` [${firstErr.code}]` : ''
+    const cfMsg = firstErr?.message ? `: ${String(firstErr.message).slice(0, 240)}` : ''
+    throw Object.assign(new Error(`Cloudflare Workers AI returned HTTP ${response.status}${cfCode}${cfMsg}`), {
       code: response.status === 429 ? 'cloudflare_daily_quota_exceeded' : 'cloudflare_ai_failed',
       status,
+      cloudflareStatus: response.status,
+      cloudflareCode: firstErr?.code ?? null,
     })
   }
 

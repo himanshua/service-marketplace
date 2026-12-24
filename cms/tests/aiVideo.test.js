@@ -1671,3 +1671,119 @@ test('Sync Labs submission blocks missing keys and payment/quota errors, and pol
     global.fetch = originalFetch
   }
 })
+
+test('generateCloudflareSceneImage surfaces Cloudflare JSON error code and message without exposing secrets', async () => {
+  const { generateCloudflareSceneImage } = await import('../lib/cloudflareSceneImages.js')
+  await assert.rejects(
+    () => generateCloudflareSceneImage({
+      prompt: 'Aries cosmic temple',
+      videoFormat: 'long',
+      env: {
+        CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+        CLOUDFLARE_ACCOUNT_ID: 'acct-test',
+        CLOUDFLARE_API_TOKEN: 'super-secret-token-value',
+      },
+      fetchImpl: async () => new Response(JSON.stringify({
+        success: false,
+        errors: [{ code: 10000, message: 'Authentication error' }],
+      }), {
+        status: 403,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    }),
+    (err) => {
+      assert.equal(err.code, 'cloudflare_ai_failed')
+      assert.equal(err.cloudflareStatus, 403)
+      assert.equal(err.cloudflareCode, 10000)
+      assert.match(err.message, /HTTP 403 \[10000\]: Authentication error/)
+      assert.doesNotMatch(err.message, /super-secret-token-value/)
+      return true
+    },
+  )
+})
+
+test('generate-scene-images suppresses PublicMedia fallback when Cloudflare FLUX fails for a scene', async () => {
+  const job = {
+    id: '6b2d282889259fbd27a06623',
+    postId: 'post-1',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 600,
+    status: 'script-ready',
+    scenes: [
+      { index: 0, heading: 'Aries', narration: 'Aries cosmic energy', visualPrompt: 'Aries cosmic temple', status: 'pending' },
+    ],
+  }
+  const payload = {
+    find: async ({ collection }) => {
+      if (collection === 'ai-video-jobs') return { docs: [job] }
+      if (collection === 'public-media') {
+        return {
+          docs: [{
+            id: 'fallback-media-1',
+            url: 'https://media.aheadterra.com/fallback.jpg',
+            mimeType: 'image/jpeg',
+            width: 1920,
+            height: 1080,
+            siteKey: 'blog-ai-scene',
+            sourceProvider: 'nasa',
+          }],
+        }
+      }
+      return { docs: [] }
+    },
+    findByID: async () => job,
+    create: async ({ data }) => ({ id: 'lock-1', ...data }),
+    delete: async () => ({}),
+    update: async ({ data }) => ({ ...job, ...data }),
+  }
+  const req = new Request('http://localhost:3100/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-jwt' },
+    body: JSON.stringify({
+      action: 'generate-scene-images',
+      postId: 'post-1',
+      jobId: '6b2d282889259fbd27a06623',
+      sceneIndex: 0,
+      videoFormat: 'long',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 600,
+    }),
+  })
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const res = await handleAiVideoRequest(req, {
+      getPayload: async () => payload,
+      env: {
+        AHEADTERRA_API_URL: 'https://aheadterra.example',
+        CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+        CLOUDFLARE_ACCOUNT_ID: 'acct-test',
+        CLOUDFLARE_API_TOKEN: 'cf-token',
+      },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ slot: 0, neuronsReserved: 105, release: async () => {} }),
+        generateCloudflareSceneImage: async () => {
+          throw Object.assign(new Error('Cloudflare Workers AI returned HTTP 403 [10000]: Authentication error'), {
+            code: 'cloudflare_ai_failed',
+            status: 502,
+          })
+        },
+      },
+    })
+    const body = await res.json()
+    assert.equal(res.status, 503, JSON.stringify(body))
+    assert.equal(body.ok, false)
+    assert.equal(body.reason, 'cloudflare_ai_failed')
+    assert.equal(body.generatedCount, 0)
+    assert.equal(body.sourceCounts.fallback, 0)
+    assert.equal(body.sceneErrors.length, 1)
+    assert.equal(body.sceneErrors[0].sceneIndex, 0)
+    assert.equal(body.sceneErrors[0].reason, 'cloudflare_ai_failed')
+    assert.match(body.sceneErrors[0].message, /HTTP 403 \[10000\]: Authentication error/)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
