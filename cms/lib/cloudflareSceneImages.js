@@ -111,7 +111,11 @@ export async function reserveCloudflareImageSlot(payload, videoFormat, env = pro
       }
     } catch (error) {
       const msg = String(error?.message || '')
-      if (error?.code === 11000 || /duplicate key|E11000|unique/i.test(msg)) continue
+      const isDuplicateLockKey = error?.code === 11000
+        || /duplicate key|E11000|unique/i.test(msg)
+        || (error?.name === 'ValidationError' && /lockKey/i.test(msg))
+        || (Array.isArray(error?.data?.errors) && error.data.errors.some((e) => e?.path === 'lockKey'))
+      if (isDuplicateLockKey) continue
       throw error
     }
   }

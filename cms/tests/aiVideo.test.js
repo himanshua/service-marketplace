@@ -1866,3 +1866,47 @@ test('publicJob normalizes private R2 S3 visualMediaUrl to media.aheadterra.com 
     'https://media.aheadterra.com/aheadterra/public-media/scene-2.png',
   )
 })
+
+test('generate-scene-images never selects job.avatar as a scene visual', async () => {
+  const { publicJob } = await import('../lib/aiVideoHttp.js')
+  const job = publicJob({
+    id: '6b2d282889259fbd27a06623',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    status: 'script-ready',
+    avatar: {
+      id: 'avatar-1',
+      url: 'https://aheadterra.com/images/Himanshu-Tiwari.png',
+    },
+    scenes: [
+      {
+        index: 0,
+        heading: 'Aries',
+        narration: 'Aries cosmic energy',
+        status: 'pending',
+      },
+    ],
+  })
+  assert.equal(job.scenes[0].visualMediaUrl, '')
+  assert.equal(job.scenes[0].visualMediaId, '')
+})
+
+test('reserveCloudflareImageSlot advances past Payload ValidationError on duplicate lockKey', async () => {
+  const { reserveCloudflareImageSlot } = await import('../lib/cloudflareSceneImages.js')
+  const createdKeys = []
+  const payload = {
+    create: async ({ data }) => {
+      if (data.lockKey.endsWith(':0')) {
+        const err = new Error('The following field is invalid: lockKey')
+        err.name = 'ValidationError'
+        err.data = { errors: [{ path: 'lockKey', message: 'Value must be unique' }] }
+        throw err
+      }
+      createdKeys.push(data.lockKey)
+      return { id: 'slot-1', ...data }
+    },
+  }
+  const slot = await reserveCloudflareImageSlot(payload, 'long', { CLOUDFLARE_DAILY_NEURON_LIMIT: '9000' }, Date.UTC(2026, 11, 24, 18, 0, 0))
+  assert.equal(slot.slot, 1)
+  assert.equal(createdKeys[0], 'cf-ai-img-slot:2026-12-24:1')
+})
