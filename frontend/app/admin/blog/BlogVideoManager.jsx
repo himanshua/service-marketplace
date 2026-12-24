@@ -392,12 +392,14 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     if (payload?.job) updateActive(payload.job)
   }
 
-  const runAiVideoWriter = async ({ writerKind, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid }) => {
-    if (working || !selectedPost?.id) return
+  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid }) => {
+    const cleanTopic = String(topic || '').trim()
+    if (working || (!selectedPost?.id && !cleanTopic)) return
     const clientRequestId = `writer-${writerKind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const created = await perform(`Create ${writerKind} video job`, {
       action: 'create',
-      postId: selectedPost.id,
+      ...(selectedPost?.id ? { postId: selectedPost.id } : {}),
+      ...(cleanTopic ? { topic: cleanTopic } : {}),
       clientRequestId,
       videoFormat: fmt,
       videoMode: 'face-free-scenes',
@@ -412,8 +414,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     setActiveWriter('')
     const scripted = await perform('Generate AI script', {
       action: 'script',
-      postId: selectedPost.id,
+      ...(selectedPost?.id ? { postId: selectedPost.id } : {}),
       jobId: created.job.id,
+      writerKind,
+      topic: cleanTopic,
+      tone,
+      targetAudience,
+      keyPoints,
+      callToAction,
+      languageKind: lang,
       videoFormat: fmt,
       videoMode: 'face-free-scenes',
       durationSeconds: dur,

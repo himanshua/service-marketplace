@@ -40,6 +40,10 @@ export default function AiVideoWriterModal({
 }) {
   const preset = WRITER_PRESETS[writerKind] || WRITER_PRESETS.short
   const [topic, setTopic] = useState(selectedPost?.title || '')
+  const [tone, setTone] = useState('Conversational')
+  const [targetAudience, setTargetAudience] = useState('')
+  const [keyPoints, setKeyPoints] = useState('')
+  const [callToAction, setCallToAction] = useState('Subscribe')
   const [videoFormat, setVideoFormat] = useState(preset.defaultFormat)
   const [durationSeconds, setDurationSeconds] = useState(preset.defaultDuration)
   const [languageKind, setLanguageKind] = useState(selectedPost?.language === 'en' ? 'english' : 'hindi')
@@ -64,17 +68,58 @@ export default function AiVideoWriterModal({
         </header>
         <div className="blog-video-writer-body">
           <p className="blog-video-settings-copy">
-            Target Blog Post: <strong>{selectedPost?.title || 'Select a Blog Post first'}</strong>
+            Target Blog Post (optional): <strong>{selectedPost?.title || 'None — standalone video from brief'}</strong>
           </p>
           <label>
-            Topic / Focus
+            Topic or Brief {selectedPost?.id ? '(optional additional direction)' : '(required)'}
             <input
               type="text"
               aria-label="Video topic"
               value={topic}
               onChange={(event) => setTopic(event.target.value)}
-              placeholder="Enter video topic or focus…"
+              placeholder={selectedPost?.id ? 'Optional direction or angle for this post…' : 'Enter video topic or brief…'}
             />
+          </label>
+          <label>
+            Tone
+            <select aria-label="Writer tone" value={tone} onChange={(event) => setTone(event.target.value)}>
+              <option value="Professional">Professional</option>
+              <option value="Friendly">Friendly</option>
+              <option value="Conversational">Conversational</option>
+              <option value="Inspirational">Inspirational</option>
+              <option value="Educational">Educational</option>
+              <option value="Dramatic">Dramatic</option>
+            </select>
+          </label>
+          <label>
+            Target Audience (optional)
+            <input
+              type="text"
+              aria-label="Target audience"
+              value={targetAudience}
+              onChange={(event) => setTargetAudience(event.target.value)}
+              placeholder="e.g., Vedic astrology beginners, spiritual seekers…"
+            />
+          </label>
+          <label>
+            Key Points to Cover (optional)
+            <textarea
+              aria-label="Key points to cover"
+              rows={3}
+              value={keyPoints}
+              onChange={(event) => setKeyPoints(event.target.value)}
+              placeholder="List key points, facts, or takeaways (one per line)…"
+            />
+          </label>
+          <label>
+            Call to Action (optional)
+            <select aria-label="Call to action" value={callToAction} onChange={(event) => setCallToAction(event.target.value)}>
+              <option value="Subscribe">Subscribe</option>
+              <option value="Follow">Follow</option>
+              <option value="Visit Website">Visit Website</option>
+              <option value="Contact">Contact</option>
+              <option value="None">None</option>
+            </select>
           </label>
           <label>
             Format
@@ -166,10 +211,14 @@ export default function AiVideoWriterModal({
           <div className="blog-video-scene-actions">
             <button
               type="button"
-              disabled={Boolean(working) || !selectedPost?.id}
+              disabled={Boolean(working) || (!selectedPost?.id && !String(topic || '').trim())}
               onClick={() => onGenerate({
                 writerKind,
                 topic,
+                tone,
+                targetAudience,
+                keyPoints,
+                callToAction,
                 videoFormat,
                 durationSeconds,
                 languageKind,

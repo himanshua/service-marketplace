@@ -2120,7 +2120,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
     const input = safePostBody(body)
     if (body.action === 'create') {
-      const post = await getPost(payload, input.postId)
+      const briefTopic = String(body?.topic || '').replace(/\s+/g, ' ').trim().slice(0, 500)
+      const post = input.postId ? await getPost(payload, input.postId) : null
+      if (!post && !briefTopic) {
+        return Response.json({ ok: false, reason: 'missing_topic_or_post', message: 'Provide a Topic / Brief or select a Blog Post.' }, { status: 400 })
+      }
       const clientRequestId = String(body?.clientRequestId || '').trim().slice(0, 128)
       if (clientRequestId) {
         const existing = await payload.find({
@@ -2129,7 +2133,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           limit: 1,
           where: {
             and: [
-              { post: { equals: post.id } },
+              ...(post ? [{ post: { equals: post.id } }] : []),
               { clientRequestId: { equals: clientRequestId } },
             ],
           },
@@ -2281,8 +2285,25 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     if (body.action === 'script') {
       assertNoBoundSyncScenes(job)
       assertGenerationActionAvailable(job, 'generating a script')
-      const post = await getPost(payload, String(job.post?.id || job.post))
-      const article = `${post.title}\n\n${post.excerpt}\n\n${textFromLexical(post.content)}`
+      const postId = job.post ? String(job.post?.id || job.post) : ''
+      const post = postId ? await getPost(payload, postId) : null
+      const briefParts = [
+        body?.writerKind ? `Writer Type: ${String(body.writerKind).trim()}` : '',
+        body?.topic ? `Topic / Brief: ${String(body.topic).trim().slice(0, 500)}` : '',
+        body?.tone ? `Tone: ${String(body.tone).trim().slice(0, 80)}` : '',
+        body?.targetAudience ? `Target Audience: ${String(body.targetAudience).trim().slice(0, 200)}` : '',
+        body?.keyPoints ? `Key Points to Cover:\n${String(body.keyPoints).trim().slice(0, 1200)}` : '',
+        body?.callToAction && body.callToAction !== 'None' ? `Call to Action: ${String(body.callToAction).trim().slice(0, 120)}` : '',
+        body?.languageKind ? `Language: ${String(body.languageKind).trim().slice(0, 40)}` : '',
+      ].filter(Boolean)
+      const briefText = briefParts.join('\n')
+      const postArticle = post ? `${post.title}\n\n${post.excerpt}\n\n${textFromLexical(post.content)}` : ''
+      const article = postArticle && briefText
+        ? `${postArticle}\n\nAdditional Video Brief Direction:\n${briefText}`
+        : (postArticle || briefText)
+      if (!article.trim()) {
+        return Response.json({ ok: false, reason: 'missing_topic_or_post', message: 'Provide a Topic / Brief or select a Blog Post.' }, { status: 400 })
+      }
       const claimed = await claimJobTransition(payload, job, {
         status: String(job.status),
         outputKey: { $in: [null, ''] },
