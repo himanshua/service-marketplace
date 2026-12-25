@@ -507,10 +507,12 @@ function blogPublishFixture() {
     status: 'published',
     publishedAt: '2025-01-01T00:00:00.000Z',
     title: 'Associated post',
+    featuredImage: '507f1f77bcf86cd799439029',
     videos: [],
   }
   const jobs = new Map()
   const videoAssets = new Map()
+  const createdPosts = []
   const model = {
     findOneAndUpdate: async (filter, update) => {
       const duplicate = post.videos.some((video) => video.jobId === filter['videos.jobId']?.$ne)
@@ -564,18 +566,20 @@ function blogPublishFixture() {
         return asset
       }
       if (collection === 'posts') {
-        return {
+        const created = {
           id: `draft-${videoAssets.size + 1}`,
           status: 'draft',
           slug: data.slug,
           title: data.title,
           ...data,
         }
+        createdPosts.push(created)
+        return created
       }
       throw new Error(`Unexpected create for ${collection}`)
     },
   }
-  return { post, jobs, payload, videoAssets }
+  return { post, jobs, payload, videoAssets, createdPosts }
 }
 
 function publishRequest(jobId, postId = '507f1f77bcf86cd799439030') {
@@ -756,7 +760,7 @@ test('approved jobs materialize one reusable Video Library asset and one indepen
   const originalFetch = global.fetch
   global.fetch = authorizedVideoFetch()
   try {
-    const { post, jobs, payload, videoAssets } = blogPublishFixture()
+    const { post, jobs, payload, videoAssets, createdPosts } = blogPublishFixture()
     const id = '507f1f77bcf86cd799439035'
     jobs.set(id, {
       id,
@@ -772,7 +776,12 @@ test('approved jobs materialize one reusable Video Library asset and one indepen
       thumbnailUrl: 'https://media.aheadterra.com/aheadterra/video/public/library/thumb.jpg',
       durationSeconds: 60,
       videoFormat: 'short',
-      scenes: [],
+      scenes: [{
+        visualMedia: {
+          id: '507f1f77bcf86cd799439037',
+          mimeType: 'image/jpeg',
+        },
+      }],
     })
     const saveRequest = () => new Request('https://cms.test/api/cms-auth/ai-blog-video', {
       method: 'POST',
@@ -811,6 +820,65 @@ test('approved jobs materialize one reusable Video Library asset and one indepen
     assert.equal(body.post.status, 'draft')
     assert.equal(body.asset.independentPost, body.post.id)
     assert.match(body.post.slug, /independent-video-post-video/)
+    assert.equal(firstAsset.sourcePost, post.id)
+    assert.equal(createdPosts[0].featuredImage, post.featuredImage)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('approved postless jobs create a new draft Post using scene image and authenticated author', async () => {
+  const originalFetch = global.fetch
+  global.fetch = authorizedVideoFetch()
+  try {
+    const { jobs, payload, videoAssets, createdPosts } = blogPublishFixture()
+    const id = '507f1f77bcf86cd799439038'
+    jobs.set(id, {
+      id,
+      post: null,
+      title: 'Standalone Aries video',
+      description: 'A standalone video post.',
+      language: 'hi',
+      status: 'approved',
+      approved: true,
+      approvedOutputKey: 'aheadterra/video/public/standalone/video.mp4',
+      outputKey: 'aheadterra/video/public/standalone/video.mp4',
+      outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/standalone/video.mp4',
+      durationSeconds: 60,
+      videoFormat: 'short',
+      scenes: [{
+        visualMedia: {
+          id: '507f1f77bcf86cd799439039',
+          mimeType: 'image/jpeg',
+        },
+      }],
+    })
+    const response = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-token' },
+      body: JSON.stringify({
+        action: 'create-video-post',
+        jobId: id,
+        postId: '',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload, env: {} })
+
+    assert.equal(response.status, 201)
+    const body = await response.json()
+    const createdPost = createdPosts[0]
+    const asset = [...videoAssets.values()][0]
+    assert.equal(body.post.status, 'draft')
+    assert.equal(asset.sourcePost, undefined)
+    assert.equal(createdPost.featuredImage, '507f1f77bcf86cd799439039')
+    assert.equal(createdPost.title, 'Standalone Aries video')
+    assert.equal(createdPost.language, 'hi')
+    assert.equal(createdPost.author.displayName, 'admin')
+    assert.equal(createdPost.author.identityId, 'admin-1')
+    assert.equal(createdPost.author.identityEmail, 'admin@aheadterra.com')
+    assert.equal(createdPost.independentVideoAsset, asset.id)
   } finally {
     global.fetch = originalFetch
   }

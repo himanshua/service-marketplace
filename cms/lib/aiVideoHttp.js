@@ -1308,6 +1308,26 @@ async function getPost(payload, postId) {
   return post
 }
 
+async function optionalSourcePost(payload, job) {
+  const postId = String(job.post?.id || job.post || '').trim()
+  return postId ? getPost(payload, postId) : null
+}
+
+function validImageRelationshipId(media) {
+  if (!media || typeof media !== 'object' || !String(media.mimeType || '').startsWith('image/')) return ''
+  return String(media.id || media._id || '').trim()
+}
+
+function independentVideoFeaturedImage(job, sourcePost) {
+  const sourceImage = sourcePost?.featuredImage?.id || sourcePost?.featuredImage
+  if (sourceImage) return sourceImage
+  for (const scene of job.scenes || []) {
+    const imageId = validImageRelationshipId(scene?.visualMedia)
+    if (imageId) return imageId
+  }
+  return validImageRelationshipId(job.avatar)
+}
+
 async function ensureVideoAsset(payload, job, user) {
   if (!isCurrentVideoApproved(job) || !job.outputKey || !job.outputUrl) {
     throw Object.assign(new Error('Approve the current video output before saving it to the Video Library.'), {
@@ -1328,16 +1348,16 @@ async function ensureVideoAsset(payload, job, user) {
     overrideAccess: true,
   })
   if (existing.docs?.[0]) return existing.docs[0]
-  const sourcePost = await getPost(payload, String(job.post?.id || job.post || ''))
+  const sourcePost = await optionalSourcePost(payload, job)
   return payload.create({
     collection: 'video-assets',
     depth: 0,
     overrideAccess: true,
     data: {
-      title: String(job.title || sourcePost.title || 'AheadTerra video'),
-      description: String(job.description || sourcePost.excerpt || ''),
+      title: String(job.title || sourcePost?.title || 'AheadTerra video'),
+      description: String(job.description || sourcePost?.excerpt || ''),
       sourceJob: job.id,
-      sourcePost: sourcePost.id,
+      ...(sourcePost?.id ? { sourcePost: sourcePost.id } : {}),
       assetKey,
       outputKey: String(job.outputKey),
       url: String(job.outputUrl),
@@ -1385,7 +1405,7 @@ async function createIndependentVideoPost(payload, job, asset, user) {
       overrideAccess: true,
     })
   }
-  const sourcePost = await getPost(payload, String(job.post?.id || job.post || ''))
+  const sourcePost = await optionalSourcePost(payload, job)
   const existing = await payload.find({
     collection: 'posts',
     depth: 0,
@@ -1394,7 +1414,7 @@ async function createIndependentVideoPost(payload, job, asset, user) {
     overrideAccess: true,
   })
   if (existing.docs?.[0]) return existing.docs[0]
-  const baseSlug = normalizeBlogSlug(`${job.title || sourcePost.title || 'AheadTerra'} video`)
+  const baseSlug = normalizeBlogSlug(`${job.title || sourcePost?.title || 'AheadTerra'} video`)
   let slug = baseSlug
   for (let suffix = 2; suffix <= 99; suffix += 1) {
     const duplicate = await payload.find({
@@ -1408,25 +1428,40 @@ async function createIndependentVideoPost(payload, job, asset, user) {
     slug = `${baseSlug}-${suffix}`
   }
   const excerpt = String(job.description || `Watch ${job.title || 'this AheadTerra video'}.`).slice(0, 320)
+  const featuredImage = independentVideoFeaturedImage(job, sourcePost)
+  if (!featuredImage) {
+    throw Object.assign(new Error('A valid scene image or existing source post image is required for the video Post.'), {
+      code: 'featured_image_required',
+    })
+  }
+  const author = sourcePost
+    ? {
+        displayName: sourcePost.author?.displayName || 'AheadTerra',
+        bio: sourcePost.author?.bio || '',
+        avatar: sourcePost.author?.avatar?.id || sourcePost.author?.avatar || null,
+      }
+    : {
+        displayName: String(user?.name || user?.email?.split('@')[0] || 'AheadTerra').trim() || 'AheadTerra',
+        bio: '',
+        avatar: null,
+        ...(user?.id ? { identityId: String(user.id) } : {}),
+        ...(user?.email ? { identityEmail: String(user.email) } : {}),
+      }
   const created = await payload.create({
     collection: 'posts',
     depth: 0,
     overrideAccess: true,
     data: {
       siteKey: 'aheadterra',
-      language: String(job.language || sourcePost.language || 'hi'),
-      title: String(job.title || sourcePost.title || 'AheadTerra video').slice(0, 180),
+      language: String(job.language || sourcePost?.language || 'hi'),
+      title: String(job.title || sourcePost?.title || 'AheadTerra video').slice(0, 180),
       slug,
       excerpt,
-      featuredImage: sourcePost.featuredImage?.id || sourcePost.featuredImage,
+      featuredImage,
       content: lexicalVideoDraft(excerpt),
-      author: {
-        displayName: sourcePost.author?.displayName || 'AheadTerra',
-        bio: sourcePost.author?.bio || '',
-        avatar: sourcePost.author?.avatar?.id || sourcePost.author?.avatar || null,
-      },
-      categories: sourcePost.categories || [],
-      tags: sourcePost.tags || [],
+      author,
+      categories: sourcePost?.categories || [],
+      tags: sourcePost?.tags || [],
       status: 'draft',
       readerFeatures: { commentsEnabled: false, whatsappContactEnabled: false },
       independentVideoAsset: asset.id,
