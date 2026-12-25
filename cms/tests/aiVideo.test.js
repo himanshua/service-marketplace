@@ -2089,14 +2089,17 @@ test('generate-scene-images falls back to direct R2 upload when initial HeadObje
     scenes: [{ index: 0, heading: 'Aries', narration: 'Aries cosmic energy', visualPrompt: 'Aries', status: 'pending' }],
   }
   let updatedMediaData = null
+  let createdMediaData = null
   const payload = {
     find: async ({ collection }) => (collection === 'ai-video-jobs' ? { docs: [job] } : { docs: [] }),
     findByID: async () => job,
-    create: async ({ collection, data }) => (
-      collection === 'public-media'
-        ? { id: 'pm-direct-1', url: 'https://media.aheadterra.com/aheadterra/media/public/missing.png', ...data }
-        : { id: 'lock-1', ...data }
-    ),
+    create: async ({ collection, data }) => {
+      if (collection === 'public-media') {
+        createdMediaData = data
+        return { id: 'pm-direct-1', url: 'https://media.aheadterra.com/aheadterra/media/public/missing.png', ...data }
+      }
+      return { id: 'lock-1', ...data }
+    },
     delete: async () => ({}),
     update: async ({ collection, data }) => {
       if (collection === 'public-media') {
@@ -2139,9 +2142,9 @@ test('generate-scene-images falls back to direct R2 upload when initial HeadObje
           return { key, contentLength: pngBuffer.length }
         },
         uploadPublicMediaR2Object: async () => ({
-          key: 'aheadterra/media/public/direct-1/scene.png',
-          url: 'https://media.aheadterra.com/aheadterra/media/public/direct-1/scene.png',
-          filename: 'scene.png',
+          key: 'aheadterra/media/public/scene-1798142334341-0ee8f589.jpg',
+          url: 'https://media.aheadterra.com/aheadterra/media/public/scene-1798142334341-0ee8f589.jpg',
+          filename: 'scene-1798142334341-0ee8f589.jpg',
         }),
         fetchImpl: async () => new Response(null, { status: 200 }),
       },
@@ -2150,9 +2153,11 @@ test('generate-scene-images falls back to direct R2 upload when initial HeadObje
     assert.equal(body.ok, true)
     assert.equal(body.generatedCount, 1)
     assert.equal(headCalls, 2)
-    assert.equal(updatedMediaData.url, 'https://media.aheadterra.com/aheadterra/media/public/direct-1/scene.png')
+    assert.equal(createdMediaData._objectKey, '')
+    assert.equal(updatedMediaData._objectKey, '')
+    assert.equal(updatedMediaData.url, 'https://media.aheadterra.com/aheadterra/media/public/scene-1798142334341-0ee8f589.jpg')
     assert.equal(body.sceneDiagnostics[0].r2UploadStatus, 'direct_fallback_ok')
-    assert.equal(body.sceneDiagnostics[0].r2ObjectKey, 'aheadterra/media/public/direct-1/scene.png')
+    assert.equal(body.sceneDiagnostics[0].r2ObjectKey, 'aheadterra/media/public/scene-1798142334341-0ee8f589.jpg')
   } finally {
     global.fetch = originalFetch
   }

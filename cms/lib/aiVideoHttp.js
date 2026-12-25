@@ -1703,6 +1703,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
           ...(runtime.user ? { user: runtime.user } : {}),
           overrideAccess: true,
           data: {
+            _objectKey: '',
             altText: String(scene.heading || job.title || 'AI scene visual').slice(0, 180),
             caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
             siteKey: 'blog-ai-scene',
@@ -1852,7 +1853,7 @@ async function createPublicMediaWithR2Fallback({
       collection: 'public-media',
       user,
       overrideAccess: true,
-      data,
+      data: { ...data, _objectKey: '' },
       file: { data: buffer, mimetype: mimeType, name: filename, size: buffer.length },
     })
   } catch (primaryErr) {
@@ -1869,6 +1870,7 @@ async function createPublicMediaWithR2Fallback({
       context: { skipCloudStorage: true },
       data: {
         ...data,
+        _objectKey: '',
         filename: uploaded.filename,
         mimeType,
         filesize: buffer.length,
@@ -1937,6 +1939,7 @@ async function createPublicMediaWithR2Fallback({
             filename: directUpload.filename || filename,
             mimeType,
             filesize: buffer.length,
+            _objectKey: '',
             url: verifiedUrl,
           },
         })
