@@ -37,9 +37,10 @@ test('voice catalogs separate Hindi, English and Hinglish with official voice me
   const catalog = aiVoiceCatalog()
   const gemini = catalog.providers.find((provider) => provider.id === 'gemini')
   const sarvam = catalog.providers.find((provider) => provider.id === 'sarvam')
-  assert.equal(gemini.voices.length, 240)
-  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'hindi').length, 120)
-  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'english').length, 120)
+  assert.equal(gemini.voices.length, 300)
+  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'hindi').length, 150)
+  assert.equal(gemini.voices.filter((voice) => voice.languageKind === 'english').length, 150)
+  assert.ok(findAiVoice('gemini', 'gemini-3.8-flash-lite-tts', 'Achernar', 'hindi'))
   assert.ok(findAiVoice('gemini', 'gemini-3.8-flash-tts', 'Achernar', 'hindi'))
   assert.ok(gemini.voices.every((voice) => ['male', 'female'].includes(voice.gender)))
   assert.ok(gemini.voices.every((voice) => voice.verification === 'official-catalog'))
@@ -72,6 +73,7 @@ test('voice capability catalog reports key presence as booleans without values',
 
 test('voice audition estimates are deterministic and fail on invalid quantities', () => {
   const gemini = estimateGeminiTtsCost({
+    model: 'gemini-3.8-flash-tts',
     characterCount: 500,
     audioSeconds: 30,
     accountTier: 'paid',
@@ -79,7 +81,7 @@ test('voice audition estimates are deterministic and fail on invalid quantities'
   assert.equal(gemini.provider, 'gemini')
   assert.equal(gemini.estimatedTextTokens, 125)
   assert.equal(gemini.estimatedAudioTokens, 750)
-  assert.equal(gemini.referencePaidUsd, 0.007563)
+  assert.equal(gemini.referencePaidUsd, 0.006813)
   assert.equal(gemini.requiresPaidApproval, true)
 
   const sarvam = estimateSarvamTtsCost({ characterCount: 500 })
@@ -1412,6 +1414,7 @@ test('cleanupExpiredVoiceAuditions deletes expired ai-voice-audition-slot locks 
 test('gemini-3.8-flash-tts catalog, cost estimate (<$0.05 for 60s Hindi scene), and v1beta/interactions WAV synthesis', async () => {
   const catalog = aiVoiceCatalog()
   const gemini = catalog.providers.find((provider) => provider.id === 'gemini')
+  assert.equal(gemini.models[0].id, 'gemini-3.8-flash-lite-tts')
   const model38 = gemini.models.find((m) => m.id === 'gemini-3.8-flash-tts')
   assert.ok(model38)
   assert.equal(model38.status, 'ga')
@@ -1555,21 +1558,21 @@ test('gemini-3.8-flash-tts parser supports nested outputs[].content[], steps[], 
 })
 
 
-test('GEMINI_FREE_TTS_ONLY=true uses GEMINI_FREE_TTS_API_KEY and fails closed without falling back to GEMINI_API_KEY', async () => {
+test('Gemini TTS routes Flash-Lite to Free and explicit other models to Paid without fallback', async () => {
   const { synthesizeVoiceAudition } = await import('../lib/aiVoiceProviders.js')
   const { publicAiVoiceCatalog } = await import('../lib/aiVoiceCatalog.js')
 
-  const missingCatalog = publicAiVoiceCatalog({ GEMINI_FREE_TTS_ONLY: 'true', GEMINI_API_KEY: 'paid-key' })
-  assert.equal(missingCatalog.providers.find((p) => p.id === 'gemini')?.configured, false)
+  const freeMissingCatalog = publicAiVoiceCatalog({ GEMINI_API_KEY: 'paid-key' })
+  assert.equal(freeMissingCatalog.providers.find((p) => p.id === 'gemini')?.configured, true)
 
   await assert.rejects(
     () => synthesizeVoiceAudition({
       provider: 'gemini',
-      model: 'gemini-3.8-flash-tts',
+      model: 'gemini-3.8-flash-lite-tts',
       voiceId: 'Achernar',
       languageCode: 'hi-IN',
       script: 'मेष राशि 2027',
-      env: { AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VOICE_AUDITIONS_ENABLED: 'true', GEMINI_FREE_TTS_ONLY: 'true', GEMINI_API_KEY: 'paid-key' },
+      env: { AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VOICE_AUDITIONS_ENABLED: 'true', GEMINI_API_KEY: 'paid-key' },
       fetchImpl: async () => {
         throw new Error('fetch should not be called when GEMINI_FREE_TTS_API_KEY is missing')
       },
@@ -1581,11 +1584,11 @@ test('GEMINI_FREE_TTS_ONLY=true uses GEMINI_FREE_TTS_API_KEY and fails closed wi
   const pcm = Buffer.alloc(4800)
   const wavRes = await synthesizeVoiceAudition({
     provider: 'gemini',
-    model: 'gemini-3.8-flash-tts',
+    model: 'gemini-3.8-flash-lite-tts',
     voiceId: 'Achernar',
     languageCode: 'hi-IN',
     script: 'मेष राशि 2027',
-    env: { AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VOICE_AUDITIONS_ENABLED: 'true', GEMINI_FREE_TTS_ONLY: 'true', GEMINI_FREE_TTS_API_KEY: 'free-key', GEMINI_API_KEY: 'paid-key' },
+    env: { AI_VOICE_PROVIDER_CALLS_ENABLED: 'true', AI_VOICE_AUDITIONS_ENABLED: 'true', GEMINI_FREE_TTS_API_KEY: 'free-key', GEMINI_API_KEY: 'paid-key' },
     fetchImpl: async (_url, init) => {
       usedHeaderKey = init?.headers?.['x-goog-api-key'] || ''
       return new Response(JSON.stringify({
@@ -1595,4 +1598,51 @@ test('GEMINI_FREE_TTS_ONLY=true uses GEMINI_FREE_TTS_API_KEY and fails closed wi
   })
   assert.equal(usedHeaderKey, 'free-key')
   assert.equal(wavRes.mimeType, 'audio/wav')
+
+  let explicitPaidKey = ''
+  await synthesizeVoiceAudition({
+    provider: 'gemini',
+    model: 'gemini-3.8-flash-tts',
+    voiceId: 'Achernar',
+    languageCode: 'hi-IN',
+    script: 'मेष राशि 2027',
+    allowProviderCall: true,
+    env: { GEMINI_FREE_TTS_API_KEY: 'free-key', GEMINI_API_KEY: 'paid-key' },
+    fetchImpl: async (_url, init) => {
+      explicitPaidKey = init?.headers?.['x-goog-api-key'] || ''
+      return new Response(JSON.stringify({
+        outputs: [{ content: [{ type: 'audio', mime_type: 'audio/L16;rate=24000', data: pcm.toString('base64') }] }],
+      }), { status: 200 })
+    },
+  })
+  assert.equal(explicitPaidKey, 'paid-key')
+})
+
+test('Gemini Free TTS returns clear quota/access errors without trying the Paid key', async () => {
+  const { synthesizeVoiceAudition } = await import('../lib/aiVoiceProviders.js')
+  const cases = [
+    [{ error: { status: 'RESOURCE_EXHAUSTED', message: 'quota exhausted' } }, 429, 'gemini_free_quota_exhausted'],
+    [{ error: { status: 'PERMISSION_DENIED', message: 'access denied' } }, 403, 'gemini_free_access_denied'],
+  ]
+  for (const [payload, status, code] of cases) {
+    let attempts = 0
+    await assert.rejects(
+      () => synthesizeVoiceAudition({
+        provider: 'gemini',
+        model: 'gemini-3.8-flash-lite-tts',
+        voiceId: 'Achernar',
+        languageCode: 'hi-IN',
+        script: 'मेष राशि 2027',
+        allowProviderCall: true,
+        env: { GEMINI_FREE_TTS_API_KEY: 'free-key', GEMINI_API_KEY: 'paid-key' },
+        fetchImpl: async (_url, init) => {
+          attempts += 1
+          assert.equal(init.headers['x-goog-api-key'], 'free-key')
+          return new Response(JSON.stringify(payload), { status })
+        },
+      }),
+      (error) => error?.code === code,
+    )
+    assert.equal(attempts, 1)
+  }
 })

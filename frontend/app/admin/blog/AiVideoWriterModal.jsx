@@ -49,7 +49,7 @@ export default function AiVideoWriterModal({
   const [durationSeconds, setDurationSeconds] = useState(preset.defaultDuration)
   const [languageKind, setLanguageKind] = useState(selectedPost?.language === 'en' ? 'english' : 'hindi')
   const [voiceProvider, setVoiceProvider] = useState('gemini')
-  const [voiceModel, setVoiceModel] = useState('gemini-3.8-flash-tts')
+  const [voiceModel, setVoiceModel] = useState('gemini-3.8-flash-lite-tts')
   const [voiceId, setVoiceId] = useState('Achernar')
 
   const durations = videoFormat === 'short' ? [45, 60, 90] : [300, 480, 600, 900, 1200]
@@ -170,7 +170,7 @@ export default function AiVideoWriterModal({
               onChange={(event) => {
                 const nextProv = event.target.value
                 const nextModels = filterCatalogModels(voiceCatalog, nextProv)
-                const nextModel = nextProv === 'gemini' ? (nextModels.find((m) => m.id === 'gemini-3.8-flash-tts')?.id || nextModels[0]?.id || '') : (nextModels[0]?.id || '')
+                const nextModel = nextProv === 'gemini' ? (nextModels.find((m) => m.id === 'gemini-3.8-flash-lite-tts')?.id || nextModels[0]?.id || '') : (nextModels[0]?.id || '')
                 const nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: nextProv, modelFilter: nextModel, languageKind })
                 setVoiceProvider(nextProv)
                 setVoiceModel(nextModel)

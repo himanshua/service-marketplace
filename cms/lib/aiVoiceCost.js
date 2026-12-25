@@ -1,5 +1,6 @@
 const GEMINI_AUDIO_TOKENS_PER_SECOND = 25
 const GEMINI_RATES_USD_PER_MILLION = {
+  'gemini-3.8-flash-lite-tts': { text: 0, audio: 0 },
   'gemini-3.8-flash-tts': { text: 0.5, audio: 9.0 },
   'gemini-2.5-flash-tts': { text: 0.5, audio: 10 },
   'gemini-2.5-flash-lite-preview-tts': { text: 0.5, audio: 10 },
@@ -20,7 +21,7 @@ function roundedCurrency(value) {
 }
 
 export function estimateGeminiTtsCost({
-  model = 'gemini-2.5-flash-tts',
+  model = 'gemini-3.8-flash-lite-tts',
   characterCount,
   audioSeconds,
   accountTier = 'unknown',
@@ -32,7 +33,8 @@ export function estimateGeminiTtsCost({
   const estimatedAudioTokens = Math.ceil(seconds * GEMINI_AUDIO_TOKENS_PER_SECOND)
   const referenceInputUsd = estimatedTextTokens / 1_000_000 * rates.text
   const referenceAudioUsd = estimatedAudioTokens / 1_000_000 * rates.audio
-  const billable = accountTier === 'paid' || accountTier === 'unknown'
+  const freeModel = model === 'gemini-3.8-flash-lite-tts'
+  const billable = !freeModel && (accountTier === 'paid' || accountTier === 'unknown')
   return {
     provider: 'gemini',
     model,
@@ -41,8 +43,10 @@ export function estimateGeminiTtsCost({
     audioSeconds: seconds,
     estimatedTextTokens,
     estimatedAudioTokens,
-    freeTierState: accountTier,
-    freeTierNote: 'Google AI Studio free-tier TTS availability is project-specific; never assumed.',
+    freeTierState: freeModel ? 'free-key' : accountTier,
+    freeTierNote: freeModel
+      ? 'Uses only the configured Gemini Free-tier key; paid fallback is never attempted.'
+      : 'Explicit Paid Gemini selection; billed through the configured Paid key.',
     referencePaidUsd: roundedCurrency(referenceInputUsd + referenceAudioUsd),
     estimatedChargeUsd: billable ? roundedCurrency(referenceInputUsd + referenceAudioUsd) : 0,
     requiresPaidApproval: billable,

@@ -626,6 +626,23 @@ test('TTS provider/model/voice selection validates catalog, persists Sarvam/Gemi
     assert.equal(gemJob.voiceConfig.model, 'gemini-3.8-flash-tts')
     assert.equal(gemJob.voiceConfig.voiceId, 'Achernar')
 
+    const implicitJobRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'create',
+        postId: TEST_POST_ID,
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        languageKind: 'hindi',
+      }),
+    }), { getPayload: async () => payload, env })
+    assert.equal(implicitJobRes.status, 201)
+    const implicitJob = (await implicitJobRes.json()).job
+    assert.equal(implicitJob.voiceConfig.model, 'gemini-3.8-flash-lite-tts')
+    assert.equal(implicitJob.voiceConfig.voiceId, 'Achernar')
+
     // Seed cached audio on gemJob.scenes[0]
     jobsMap.get(gemJob.id).scenes = [{
       order: 0,

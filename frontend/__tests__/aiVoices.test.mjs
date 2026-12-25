@@ -198,10 +198,12 @@ test('Voice Studio filters providers, models, and voices and marks unconfigured 
         displayName: 'Google Gemini TTS',
         configured: true,
         models: [
+          { id: 'gemini-3.8-flash-lite-tts', displayName: 'Gemini 3.8 Flash-Lite TTS (Free)' },
           { id: 'gemini-3.8-flash-tts', displayName: 'Gemini 3.8 Flash TTS' },
           { id: 'gemini-2.5-flash-tts', displayName: 'Gemini 2.5 Flash TTS' },
         ],
         voices: [
+          { provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
           { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
           { provider: 'gemini', model: 'gemini-2.5-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
         ],
@@ -225,16 +227,16 @@ test('Voice Studio filters providers, models, and voices and marks unconfigured 
   assert.match(providers[1].disabledReason, /not configured/i)
 
   const gemModels = filterCatalogModels(catalog, 'gemini')
-  assert.deepEqual(gemModels.map((m) => m.id), ['gemini-3.8-flash-tts', 'gemini-2.5-flash-tts'])
+  assert.deepEqual(gemModels.map((m) => m.id), ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-tts'])
 
   const filtered = filterCatalogVoices(catalog, {
     providerFilter: 'gemini',
-    modelFilter: 'gemini-3.8-flash-tts',
+    modelFilter: 'gemini-3.8-flash-lite-tts',
     languageKind: 'hindi',
   })
   assert.equal(filtered.length, 1)
   assert.equal(filtered[0].voiceId, 'Achernar')
-  assert.equal(filtered[0].model, 'gemini-3.8-flash-tts')
+  assert.equal(filtered[0].model, 'gemini-3.8-flash-lite-tts')
 })
 
 test('BlogVoiceStudio UI exposes Hindi/English/Hinglish, gender filter, cost approval, and no auto-fallback', () => {

@@ -130,17 +130,18 @@ async function callGeminiTts({
   fetchImpl,
   timeoutMs,
 }) {
-  const freeTtsOnly = String(env.GEMINI_FREE_TTS_ONLY || '').trim().toLowerCase() === 'true'
-  const apiKey = freeTtsOnly
+  const normalizedModel = String(model || '').trim()
+  const accountTier = normalizedModel === 'gemini-3.8-flash-lite-tts' ? 'free' : 'paid'
+  const apiKey = accountTier === 'free'
     ? String(env.GEMINI_FREE_TTS_API_KEY || '').trim()
     : String(env.GEMINI_API_KEY || '').trim()
   if (!apiKey) {
-    throw Object.assign(new Error(freeTtsOnly ? 'Gemini Free-tier TTS API key is not configured.' : 'Gemini TTS API key is not configured.'), {
+    throw Object.assign(new Error(accountTier === 'free' ? 'Gemini Free-tier TTS API key is not configured.' : 'Gemini Paid TTS API key is not configured.'), {
       code: 'gemini_tts_not_configured',
       status: 503,
     })
   }
-  const useInteractionsApi = /^gemini-3\.8-/i.test(String(model || '').trim())
+  const useInteractionsApi = /^gemini-3\.8-/i.test(normalizedModel)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   let response
@@ -217,8 +218,24 @@ async function callGeminiTts({
 
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
+    const providerCode = String(payload?.error?.status || '').trim()
+    const providerMessage = String(payload?.error?.message || '').trim()
+    const quotaExhausted = response.status === 429 || providerCode === 'RESOURCE_EXHAUSTED'
+    const accessDenied = response.status === 401 || response.status === 403
+    if (accountTier === 'free' && quotaExhausted) {
+      throw Object.assign(
+        new Error('Gemini Free TTS quota is exhausted. No Paid key was used.'),
+        { code: 'gemini_free_quota_exhausted', status: 429 },
+      )
+    }
+    if (accountTier === 'free' && accessDenied) {
+      throw Object.assign(
+        new Error('Gemini Free TTS access was denied for the configured Free key. No Paid key was used.'),
+        { code: 'gemini_free_access_denied', status: response.status },
+      )
+    }
     throw Object.assign(
-      new Error(payload?.error?.message || `Gemini TTS failed with status ${response.status}.`),
+      new Error(providerMessage || `Gemini TTS failed with status ${response.status}.`),
       { code: 'gemini_tts_failed', status: response.status >= 400 && response.status < 500 ? 400 : 502 },
     )
   }

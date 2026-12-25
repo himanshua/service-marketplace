@@ -21,15 +21,18 @@ const FALLBACK_VOICE_CATALOG = {
       displayName: 'Google Gemini TTS',
       configured: true,
       models: [
-        { id: 'gemini-3.8-flash-tts', displayName: 'Gemini 3.8 Flash TTS' },
-        { id: 'gemini-2.5-flash-tts', displayName: 'Gemini 2.5 Flash TTS' },
-        { id: 'gemini-2.5-pro-tts', displayName: 'Gemini 2.5 Pro TTS' },
+        { id: 'gemini-3.8-flash-lite-tts', displayName: 'Gemini 3.8 Flash-Lite TTS (Free)' },
+        { id: 'gemini-3.8-flash-tts', displayName: 'Gemini 3.8 Flash TTS (Paid)' },
+        { id: 'gemini-2.5-flash-tts', displayName: 'Gemini 2.5 Flash TTS (Paid)' },
+        { id: 'gemini-2.5-pro-tts', displayName: 'Gemini 2.5 Pro TTS (Paid)' },
       ],
       languages: [
         { code: 'hi-IN', kind: 'hindi' },
         { code: 'en-IN', kind: 'english' },
       ],
       voices: [
+        { provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
+        { provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'en-IN', languageKind: 'english', gender: 'female' },
         { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
         { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'en-IN', languageKind: 'english', gender: 'female' },
         { provider: 'gemini', model: 'gemini-2.5-flash-tts', voiceId: 'Achernar', displayName: 'Achernar', languageCode: 'hi-IN', languageKind: 'hindi', gender: 'female' },
@@ -113,7 +116,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [voiceId, setVoiceId] = useState('')
   const [voiceLanguageKind, setVoiceLanguageKind] = useState('')
   const [jobVoiceProvider, setJobVoiceProvider] = useState('gemini')
-  const [jobVoiceModel, setJobVoiceModel] = useState('gemini-3.8-flash-tts')
+  const [jobVoiceModel, setJobVoiceModel] = useState('gemini-3.8-flash-lite-tts')
   const [jobVoiceLanguageKind, setJobVoiceLanguageKind] = useState('hindi')
   const [jobVoiceId, setJobVoiceId] = useState('Achernar')
   const [avatarId, setAvatarId] = useState('')
@@ -981,7 +984,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
               setVideoMode(nextMode)
               if (nextMode === 'face-free-scenes' && !voiceProvider) {
                 setVoiceProvider('gemini')
-                setVoiceModel('gemini-3.8-flash-tts')
+                setVoiceModel('gemini-3.8-flash-lite-tts')
                 setVoiceLanguageKind('hindi')
                 setVoiceId('Achernar')
               }
@@ -1001,7 +1004,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     return
                   }
                   const models = filterCatalogModels(voiceCatalog, nextProv)
-                  const nextModel = nextProv === 'gemini' ? (models.find((m) => m.id === 'gemini-3.8-flash-tts')?.id || models[0]?.id || '') : (models[0]?.id || '')
+                  const nextModel = nextProv === 'gemini' ? (models.find((m) => m.id === 'gemini-3.8-flash-lite-tts')?.id || models[0]?.id || '') : (models[0]?.id || '')
                   const nextLang = voiceLanguageKind || 'hindi'
                   const voices = filterCatalogVoices(voiceCatalog, { providerFilter: nextProv, modelFilter: nextModel, languageKind: nextLang })
                   const nextVoice = (nextProv === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]
@@ -1200,7 +1203,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                               return
                             }
                             const models = filterCatalogModels(voiceCatalog, nextProv)
-                            const nextModel = nextProv === 'gemini' ? (models.find((m) => m.id === 'gemini-3.8-flash-tts')?.id || models[0]?.id || '') : (models[0]?.id || '')
+                            const nextModel = nextProv === 'gemini' ? (models.find((m) => m.id === 'gemini-3.8-flash-lite-tts')?.id || models[0]?.id || '') : (models[0]?.id || '')
                             const nextLang = jobVoiceLanguageKind || 'hindi'
                             const voices = filterCatalogVoices(voiceCatalog, { providerFilter: nextProv, modelFilter: nextModel, languageKind: nextLang })
                             const nextVoice = (nextProv === 'gemini' ? voices.find((v) => v.voiceId === 'Achernar') : voices[0]) || voices[0]

@@ -33,28 +33,39 @@ const GEMINI_VOICES = [
 
 const GEMINI_MODELS = [
   {
+    id: 'gemini-3.8-flash-lite-tts',
+    status: 'ga',
+    accountTier: 'free',
+    displayName: 'Gemini 3.8 Flash-Lite TTS (Free)',
+    notes: 'Fast v1beta Interactions TTS narration using the configured Free-tier Gemini key; Hindi (hi-IN) supported.',
+  },
+  {
     id: 'gemini-3.8-flash-tts',
     status: 'ga',
+    accountTier: 'paid',
     displayName: 'Gemini 3.8 Flash TTS',
-    notes: 'Studio-grade v1beta Interactions TTS narration; Hindi (hi-IN) supported.',
+    notes: 'Studio-grade v1beta Interactions TTS narration; explicit Paid selection required.',
   },
   {
     id: 'gemini-2.5-flash-tts',
     status: 'ga',
-    displayName: 'Gemini 2.5 Flash TTS',
-    notes: 'Low-latency controllable narration; free-tier availability is project-specific.',
+    accountTier: 'paid',
+    displayName: 'Gemini 2.5 Flash TTS (Paid)',
+    notes: 'Low-latency controllable narration; explicit Paid selection required.',
   },
   {
     id: 'gemini-2.5-flash-lite-preview-tts',
     status: 'preview',
-    displayName: 'Gemini 2.5 Flash Lite TTS Preview',
-    notes: 'Single-speaker preview model; not selected automatically.',
+    accountTier: 'paid',
+    displayName: 'Gemini 2.5 Flash Lite TTS Preview (Paid)',
+    notes: 'Single-speaker preview model; explicit Paid selection required.',
   },
   {
     id: 'gemini-2.5-pro-tts',
     status: 'ga',
-    displayName: 'Gemini 2.5 Pro TTS',
-    notes: 'High-control long-form model; paid Cloud/Vertex usage.',
+    accountTier: 'paid',
+    displayName: 'Gemini 2.5 Pro TTS (Paid)',
+    notes: 'High-control long-form model; explicit Paid selection required.',
   },
 ]
 
@@ -310,11 +321,7 @@ export function publicAiVoiceCatalog(env = process.env) {
     providers: catalog.providers.map((provider) => ({
       ...provider,
       configured: provider.id === 'gemini'
-        ? Boolean(String(
-          (String(env.GEMINI_FREE_TTS_ONLY || '').trim().toLowerCase() === 'true'
-            ? env.GEMINI_FREE_TTS_API_KEY
-            : env.GEMINI_API_KEY) || '',
-        ).trim())
+        ? Boolean(String(env.GEMINI_FREE_TTS_API_KEY || env.GEMINI_API_KEY || '').trim())
         : provider.id === 'sarvam'
           ? Boolean(String(env.SARVAM_API_KEY || '').trim())
           : false,

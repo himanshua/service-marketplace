@@ -71,7 +71,7 @@ function createVideoMockPayload({ preferredVoices = {} } = {}) {
   }
 }
 
-test('create locks saved Hindi, English, and Hinglish voice preferences onto AI Video jobs and rejects missing/invalid preferences', async () => {
+test('create defaults Hindi and English jobs to Free Flash-Lite despite saved Paid preferences, while preserving Hinglish preferences', async () => {
   const originalFetch = global.fetch
   try {
     global.fetch = async () => new Response(JSON.stringify({
@@ -80,15 +80,15 @@ test('create locks saved Hindi, English, and Hinglish voice preferences onto AI 
 
     const payload = createVideoMockPayload({
       preferredVoices: {
-        hindi: { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'roopa_hi_narration', languageKind: 'hindi' },
+        hindi: { provider: 'gemini', model: 'gemini-3.8-flash-tts', voiceId: 'Achernar', languageKind: 'hindi' },
         english: { provider: 'gemini', model: 'gemini-2.5-flash-tts', voiceId: 'Charon', languageKind: 'english' },
         hinglish: { provider: 'sarvam', model: 'bulbul:v4-flash', voiceId: 'simran_enhi_customer', languageKind: 'hinglish' },
       },
     })
 
     for (const [languageKind, expectedVoiceId, expectedProvider] of [
-      ['hindi', 'roopa_hi_narration', 'sarvam'],
-      ['english', 'Charon', 'gemini'],
+      ['hindi', 'Achernar', 'gemini-3.8-flash-lite-tts'],
+      ['english', 'Achernar', 'gemini-3.8-flash-lite-tts'],
       ['hinglish', 'simran_enhi_customer', 'sarvam'],
     ]) {
       const res = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
@@ -107,7 +107,10 @@ test('create locks saved Hindi, English, and Hinglish voice preferences onto AI 
       const body = await res.json()
       assert.equal(body.job.languageKind, languageKind)
       assert.equal(body.job.voiceConfig.voiceId, expectedVoiceId)
-      assert.equal(body.job.voiceConfig.provider, expectedProvider)
+      assert.equal(expectedProvider === 'sarvam'
+        ? body.job.voiceConfig.provider
+        : body.job.voiceConfig.model, expectedProvider)
+      if (expectedProvider !== 'sarvam') assert.equal(body.job.voiceConfig.provider, 'gemini')
       assert.equal(body.job.voiceConfig.timingMode, 'approximate')
     }
 
@@ -126,7 +129,7 @@ test('create locks saved Hindi, English, and Hinglish voice preferences onto AI 
     assert.equal(legacyRes.status, 201)
     assert.equal((await legacyRes.json()).job.voiceConfig, null)
 
-    // Missing preference fails with 400 voice_preference_missing
+    // Missing Hindi preference is ignored for the Free Flash-Lite default.
     const emptyPayload = createVideoMockPayload({ preferredVoices: {} })
     const missingRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
       method: 'POST',
@@ -140,8 +143,10 @@ test('create locks saved Hindi, English, and Hinglish voice preferences onto AI 
         languageKind: 'hindi',
       }),
     }), { getPayload: async () => emptyPayload })
-    assert.equal(missingRes.status, 400)
-    assert.equal((await missingRes.json()).reason, 'voice_preference_missing')
+    assert.equal(missingRes.status, 201)
+    const defaulted = await missingRes.json()
+    assert.equal(defaulted.job.voiceConfig.model, 'gemini-3.8-flash-lite-tts')
+    assert.equal(defaulted.job.voiceConfig.voiceId, 'Achernar')
   } finally {
     global.fetch = originalFetch
   }
@@ -1040,7 +1045,7 @@ test('render-scene rejects expired approval token before provider execution and 
   }
 })
 
-test('request-scene-tts-approval respects GEMINI_TTS_MODEL=gemini-3.8-flash-tts override on locked gemini job', async () => {
+test('request-scene-tts-approval preserves a locked Gemini job model despite GEMINI_TTS_MODEL', async () => {
   const originalFetch = global.fetch
   try {
     global.fetch = async () => new Response(JSON.stringify({
@@ -1091,19 +1096,19 @@ test('request-scene-tts-approval respects GEMINI_TTS_MODEL=gemini-3.8-flash-tts 
     assert.equal(res.status, 200)
     const data = await res.json()
     assert.equal(data.ok, true)
-    assert.equal(data.sceneEstimate.model, 'gemini-3.8-flash-tts')
-    assert.equal(data.sceneEstimate.estimatedChargeUsd, 0.013576)
+    assert.equal(data.sceneEstimate.model, 'gemini-2.5-flash-tts')
+    assert.equal(data.sceneEstimate.estimatedChargeUsd, 0.015076)
     assert.ok(data.sceneEstimate.estimatedChargeUsd < 0.05)
     assert.equal(data.approval.requestHash, voiceAuditionRequestHash({
       userId: 'admin-gem',
       provider: 'gemini',
-      model: 'gemini-3.8-flash-tts',
+      model: 'gemini-2.5-flash-tts',
       voiceId: 'Achernar',
       languageCode: 'hi-IN',
       languageKind: 'hindi',
       gender: 'female',
       scriptHash: voiceAuditionScriptHash(narration),
-      estimatedCostUsd: 0.013576,
+      estimatedCostUsd: 0.015076,
       estimatedCostInr: 0,
     }))
   } finally {
@@ -1258,7 +1263,7 @@ test('render-scene normalizes _id when findOneAndUpdate returns a lean Mongo doc
   }
 })
 
-test('generate-scene-audio synthesizes Gemini 3.8 TTS audio + SRT only (no FFmpeg/render), enforces flags/cap/approval, and caches', async () => {
+test('generate-scene-audio preserves locked Gemini model (no FFmpeg/render), enforces flags/cap/approval, and caches', async () => {
   const originalFetch = global.fetch
   try {
     global.fetch = async () => new Response(JSON.stringify({
@@ -1377,7 +1382,7 @@ test('generate-scene-audio synthesizes Gemini 3.8 TTS audio + SRT only (no FFmpe
     const services = {
       synthesizeJobSceneAudio: async (_text, outPath, opts) => {
         synthCalls += 1
-        assert.equal(opts.voiceConfig.model, 'gemini-3.8-flash-tts')
+        assert.equal(opts.voiceConfig.model, 'gemini-2.5-flash-tts')
         assert.equal(opts.voiceConfig.voiceId, 'Achernar')
         await writeFile(outPath, Buffer.from('RIFFwav'))
         return { audioPath: outPath, cues: [{ part: 'मेष', start: 0, end: 1000 }], timingMode: 'approximate', mimeType: 'audio/wav' }

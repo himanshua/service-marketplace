@@ -546,21 +546,8 @@ return Boolean(
 )
 }
 
-const GEMINI_TTS_MODEL_OVERRIDES = new Set([
-  'gemini-3.8-flash-tts',
-  'gemini-2.5-flash-tts',
-  'gemini-2.5-flash-lite-preview-tts',
-  'gemini-2.5-pro-tts',
-])
-
 function effectiveJobVoiceConfig(voiceConfig, env = process.env) {
-  if (!voiceConfig?.provider) return voiceConfig || null
-  if (voiceConfig.provider !== 'gemini') return voiceConfig
-  const override = String(env?.GEMINI_TTS_MODEL || '').trim()
-  if (override && GEMINI_TTS_MODEL_OVERRIDES.has(override)) {
-    return { ...voiceConfig, model: override }
-  }
-  return voiceConfig
+  return voiceConfig || null
 }
 
 function sceneTtsCacheDetails(job, scene, env = process.env) {
@@ -2009,6 +1996,30 @@ async function resolveJobVoiceConfig(payload, user, languageKind) {
   if (!['hindi', 'english', 'hinglish'].includes(languageKind)) {
     throw Object.assign(new Error('Unsupported voice language kind.'), { code: 'invalid_language_kind' })
   }
+  if (languageKind !== 'hinglish') {
+    const defaultVoice = findAiVoice(
+      'gemini',
+      'gemini-3.8-flash-lite-tts',
+      'Achernar',
+      languageKind,
+    )
+    if (!defaultVoice) {
+      throw Object.assign(new Error('The default Free Gemini TTS voice is not available.'), {
+        code: 'invalid_voice_selection',
+      })
+    }
+    return {
+      provider: defaultVoice.provider,
+      model: defaultVoice.model,
+      voiceId: defaultVoice.voiceId,
+      displayName: defaultVoice.displayName,
+      languageCode: defaultVoice.languageCode,
+      languageKind: defaultVoice.languageKind,
+      gender: defaultVoice.gender,
+      timingMode: 'approximate',
+      lockedAt: new Date().toISOString(),
+    }
+  }
   const settings = await loadVlogSettings(payload, user)
   const saved = settings?.preferredVoices?.[languageKind]
   if (!saved?.provider || !saved?.model || !saved?.voiceId) {
@@ -2068,6 +2079,18 @@ function resolveExplicitVoiceSelection({
       code: 'invalid_voice_selection',
       status: 400,
     })
+  }
+  if (verified.provider === 'gemini') {
+    const usesFreeTier = verified.model === 'gemini-3.8-flash-lite-tts'
+    const selectedKey = usesFreeTier ? env.GEMINI_FREE_TTS_API_KEY : env.GEMINI_API_KEY
+    if (!String(selectedKey || '').trim()) {
+      throw Object.assign(
+        new Error(usesFreeTier
+          ? 'Gemini Free-tier TTS API key is not configured.'
+          : 'This Paid Gemini model requires the configured Paid TTS key.'),
+        { code: usesFreeTier ? 'gemini_free_tts_not_configured' : 'gemini_paid_tts_not_configured', status: 503 },
+      )
+    }
   }
   return {
     provider: verified.provider,
