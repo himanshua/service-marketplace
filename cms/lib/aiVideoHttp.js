@@ -161,18 +161,21 @@ function sanitizeRejectionStats(stats) {
 function publicSceneVisualUrl(visual) {
   const raw = String(visual?.url || '').trim()
   if (!raw) return ''
+  const normalizedSceneKey = (key) => String(key || '').replace(
+    /^(aheadterra\/media\/public\/)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(scene-[^/]+)$/i,
+    '$1$2',
+  )
   try {
     const parsed = new URL(raw)
     const host = parsed.hostname.toLowerCase()
     if (host === 'media.aheadterra.com') {
-      const uuidSceneMatch = parsed.pathname.match(/^\/aheadterra\/media\/public\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(scene-[^/]+)$/i)
-      if (uuidSceneMatch) {
-        return `https://media.aheadterra.com/aheadterra/media/public/${uuidSceneMatch[1]}`
-      }
+      const key = normalizedSceneKey(parsed.pathname.replace(/^\/+/, ''))
+      if (key !== parsed.pathname.replace(/^\/+/, '')) return `https://media.aheadterra.com/${key}`
     }
     if (host === 'r2.cloudflarestorage.com' || host.endsWith('.r2.cloudflarestorage.com')) {
       const parts = parsed.pathname.replace(/^\/+/, '').split('/').filter(Boolean)
-      const key = parts.length >= 2 ? parts.slice(1).join('/') : parts.join('/')
+      const rawKey = parts.length >= 2 ? parts.slice(1).join('/') : parts.join('/')
+      const key = normalizedSceneKey(rawKey)
       if (key) return `https://media.aheadterra.com/${key}`
     }
   } catch {
