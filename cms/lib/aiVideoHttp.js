@@ -2470,6 +2470,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         body?.targetAudience ? `Target Audience: ${String(body.targetAudience).trim().slice(0, 200)}` : '',
         body?.keyPoints ? `Key Points to Cover:\n${String(body.keyPoints).trim().slice(0, 1200)}` : '',
         body?.callToAction && body.callToAction !== 'None' ? `Call to Action: ${String(body.callToAction).trim().slice(0, 120)}` : '',
+        body?.introHook ? `Required Introduction / Hook:\n${String(body.introHook).trim().slice(0, 1000)}` : '',
+        body?.sectionPlan ? `Required Section Plan:\n${String(body.sectionPlan).trim().slice(0, 3000)}` : '',
+        Number.isInteger(Number(body?.targetSceneCount)) ? `Target Scene Count: ${Math.max(6, Math.min(40, Number(body.targetSceneCount)))}` : '',
+        body?.visualStyle ? `Visual Style Direction: ${String(body.visualStyle).trim().slice(0, 500)}` : '',
+        body?.conclusion ? `Required Conclusion / Takeaway:\n${String(body.conclusion).trim().slice(0, 1000)}` : '',
         body?.languageKind ? `Language: ${String(body.languageKind).trim().slice(0, 40)}` : '',
       ].filter(Boolean)
       const briefText = briefParts.join('\n')
@@ -2493,6 +2498,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           article,
           videoFormat: job.videoFormat,
           durationSeconds: job.durationSeconds,
+          writerKind: String(body?.writerKind || '').trim(),
+          languageKind: String(body?.languageKind || job.languageKind || 'hindi').trim(),
         }, { env })
         const spec = videoSpec(job.videoFormat, job.durationSeconds)
         const scenes = splitVideoScenes(generated.output.script, spec, generated.output.scenes.map((scene) => scene.heading), { videoMode: job.videoMode })

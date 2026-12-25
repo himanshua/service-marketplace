@@ -11,6 +11,7 @@ import { handleAiBlogRequest } from '../lib/aiBlogHttp.js'
 import {
   aiDraftToPost,
   generateAiBlogContent,
+  generateAiVideoPlan,
   generateAiPageContent,
   normalizeAiBlogOutput,
   normalizeAiPageOutput,
@@ -45,6 +46,58 @@ const generatedDraft = {
     },
   },
 }
+
+test('long video writer requests detailed English structure and preserves scene visual prompts', async () => {
+  const paragraph = Array.from({ length: 75 }, (_, index) => `word${index}`).join(' ')
+  const scenes = Array.from({ length: 6 }, (_, index) => ({
+    heading: `Section ${index + 1}`,
+    narration: paragraph,
+    visualPrompt: `Educational scene visual ${index + 1}`,
+  }))
+  let requestBody
+  const result = await generateAiVideoPlan({
+    article: 'Verified source article',
+    videoFormat: 'long',
+    durationSeconds: 300,
+    writerKind: 'long',
+    languageKind: 'english',
+  }, {
+    env: {
+      AI_BLOG_API_KEY: 'test-key',
+      AI_BLOG_API_URL: 'https://ai.example.test/chat',
+      AI_BLOG_MODEL: 'test-model',
+    },
+    fetchImpl: async (_url, options) => {
+      requestBody = JSON.parse(options.body)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                title: 'Detailed English long-form plan',
+                description: 'A detailed English explanation.',
+                tags: ['English', 'Astrology'],
+                thumbnailPrompt: 'Long-form educational thumbnail',
+                scenes,
+              }),
+            },
+          }],
+        }),
+      }
+    },
+  })
+
+  const messages = requestBody.messages.map((message) => message.content)
+  assert.match(messages[0], /genuinely long-form plan/)
+  assert.match(messages[1], /"writerKind":"long"/)
+  assert.match(messages[1], /"language":"English"/)
+  assert.match(messages[1], /"naturalTransitions":true/)
+  assert.match(messages[1], /"sceneWiseVisualSuggestions":true/)
+  assert.equal(result.output.scenes.length, 6)
+  assert.ok(result.output.scenes.every((scene) => scene.visualPrompt))
+})
 
 test('AI blog input and provider output are bounded and validated', async () => {
   const input = validateAiBlogInput({

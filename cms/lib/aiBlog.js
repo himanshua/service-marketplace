@@ -398,6 +398,9 @@ export async function generateAiPageContent(input, { fetchImpl = fetch, env = pr
 
 export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = process.env } = {}) {
   const videoFormat = input.videoFormat === 'long' ? 'long' : 'short'
+  const writerKind = input.writerKind === 'long' ? 'long' : input.writerKind === 'vlog' ? 'vlog' : 'short'
+  const languageKind = input.languageKind === 'english' ? 'english' : 'hindi'
+  const outputLanguage = languageKind === 'english' ? 'English' : 'Hindi'
   const durationSeconds = Math.max(
     videoFormat === 'long' ? 300 : 45,
     Math.min(videoFormat === 'long' ? 1200 : 90, Number(input.durationSeconds) || (videoFormat === 'long' ? 600 : 60)),
@@ -440,7 +443,9 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
           'Do not pad or repeat content merely to reach duration. If the article cannot support the requested duration, use the useful details it actually supports and fail rather than adding filler.',
           'Every scene must add a distinct idea. Use natural spoken Hindi suitable for captions and narration.',
           'For Shorts, keep the narration concise and end with a clear short call to action.',
-          'For long videos, include an opening title, logical content sections and a closing call to action. Do not repeat the intro in every scene.',
+          writerKind === 'long'
+            ? 'For this Long Writer request, create a genuinely long-form plan: a detailed opening hook and context, multiple clearly named sections, natural scene-to-scene transitions, scene-specific visual suggestions, a synthesis/conclusion, and a clear final takeaway. Each scene must contain substantive detailed narration rather than short list items.'
+            : 'For this request, use the selected short/vlog format with a clear beginning, middle and conclusion.',
           'Return JSON only.',
         ].join(' '),
       },
@@ -451,7 +456,16 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
           videoFormat,
           durationSeconds,
           approximateWordTarget: targetWords,
-          language: 'Hindi',
+          writerKind,
+          language: outputLanguage,
+          longFormRequirements: writerKind === 'long' ? {
+            detailedIntroduction: true,
+            structuredSections: true,
+            naturalTransitions: true,
+            sceneWiseVisualSuggestions: true,
+            detailedNarration: true,
+            conclusionAndTakeaway: true,
+          } : null,
           schema: {
             title: videoFormat === 'short' ? 'YouTube Shorts title without invented facts' : 'long YouTube video title',
             description: 'Hindi description with article source preserved, max 4500 characters',
@@ -459,7 +473,7 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
             thumbnailPrompt: 'safe descriptive thumbnail prompt',
             scenes: [{
               heading: 'section heading',
-              narration: 'natural Hindi narration, 300 words maximum per scene for practical processing',
+              narration: `natural detailed ${outputLanguage} narration, 300 words maximum per scene for practical processing`,
               visualPrompt: 'concise English visual prompt for AI scene image generation (no text, no watermark)',
             }],
           },

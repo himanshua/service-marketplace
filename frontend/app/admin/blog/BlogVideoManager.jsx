@@ -419,7 +419,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     if (payload?.job) updateActive(payload.job)
   }
 
-  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid }) => {
+  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, introHook, sectionPlan, targetSceneCount, visualStyle, conclusion, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid }) => {
     const cleanTopic = String(topic || '').trim()
     if (working || (!selectedPost?.id && !cleanTopic)) return
     const clientRequestId = `writer-${writerKind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -449,6 +449,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       targetAudience,
       keyPoints,
       callToAction,
+      ...(writerKind === 'long' ? { introHook, sectionPlan, targetSceneCount, visualStyle, conclusion } : {}),
       languageKind: lang,
       videoFormat: fmt,
       videoMode: 'face-free-scenes',
@@ -1114,7 +1115,32 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
             </div>
           </aside>
           <main>
-            {!active ? <p>Select or create a video job.</p> : (
+            {!active ? (
+              <section className="blog-video-empty-state" aria-label="AI video next action">
+                <p className="blog-video-empty-kicker">Start with AI</p>
+                <h2>Create a Short with the AI Writer</h2>
+                <p>Open the existing AI Short Writer to turn a brief into a new 9:16 video workflow. You do not need to select or create a video job first.</p>
+                <div className="blog-video-empty-actions">
+                  <button
+                    className="blog-video-primary-action"
+                    type="button"
+                    disabled={Boolean(working)}
+                    onClick={() => setActiveWriter('short')}
+                  >
+                    Open AI Short Writer
+                  </button>
+                  <button
+                    className="blog-video-long-action"
+                    type="button"
+                    disabled={Boolean(working)}
+                    onClick={() => setActiveWriter('long')}
+                  >
+                    Open AI Long Writer
+                  </button>
+                </div>
+                <small>Or select an existing job from the left to continue its workflow.</small>
+              </section>
+            ) : (
               <>
                 <div className="blog-video-actions">
                   <div className="blog-video-action-control">
@@ -1606,6 +1632,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #dbe3ee;background:#fff;padding:14px 18px}header strong,header span{display:block}header span{margin-top:3px;color:#64748b;font-size:12px}.blog-video-selected-post{margin-top:6px;padding:6px 10px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff}.blog-video-selected-post strong{color:#0c4a6e;font-size:13px}.blog-video-selected-post span{color:#0369a1;font-size:12px;font-weight:700}.blog-video-post-confirm{display:grid;gap:3px;padding:8px 10px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff;font-size:12px}.blog-video-post-confirm strong{color:#0c4a6e}.blog-video-post-confirm small{color:#0369a1;font-weight:700}
         button{border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;cursor:pointer}
         .blog-video-grid{display:grid;grid-template-columns:300px minmax(0,1fr)}aside{display:grid;align-content:start;gap:10px;border-right:1px solid #dbe3ee;background:#f8fafc;padding:18px}main{min-width:0;padding:18px}
+        .blog-video-empty-state{display:grid;justify-items:start;gap:10px;max-width:640px;margin:24px auto;padding:28px;border:1px solid #7dd3fc;border-radius:16px;background:#f0f9ff}.blog-video-empty-state h2{margin:0;color:#0c4a6e;font-size:24px}.blog-video-empty-state p{margin:0;color:#475569;line-height:1.55}.blog-video-empty-kicker{color:#0369a1!important;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.blog-video-empty-actions{display:flex;flex-wrap:wrap;gap:10px}.blog-video-primary-action{border-color:#0369a1;background:#0369a1;color:#fff;padding:12px 18px;font-size:15px;font-weight:800}.blog-video-primary-action:hover{background:#075985}.blog-video-long-action{border-color:#475569;background:#fff;color:#172033;padding:12px 18px;font-size:15px;font-weight:800}.blog-video-empty-state small{color:#64748b;font-size:12px}
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}

@@ -45,6 +45,11 @@ export default function AiVideoWriterModal({
   const [targetAudience, setTargetAudience] = useState('')
   const [keyPoints, setKeyPoints] = useState('')
   const [callToAction, setCallToAction] = useState('Subscribe')
+  const [introHook, setIntroHook] = useState('')
+  const [sectionPlan, setSectionPlan] = useState('')
+  const [visualStyle, setVisualStyle] = useState('Cinematic educational visuals with clear scene-to-scene continuity')
+  const [conclusion, setConclusion] = useState('')
+  const [targetSceneCount, setTargetSceneCount] = useState(12)
   const [videoFormat, setVideoFormat] = useState(preset.defaultFormat)
   const [durationSeconds, setDurationSeconds] = useState(preset.defaultDuration)
   const [languageKind, setLanguageKind] = useState(selectedPost?.language === 'en' ? 'english' : 'hindi')
@@ -112,6 +117,55 @@ export default function AiVideoWriterModal({
               placeholder="List key points, facts, or takeaways (one per line)…"
             />
           </label>
+          {writerKind === 'long' ? (
+            <>
+              <label>
+                Detailed Introduction &amp; Hook (optional)
+                <textarea
+                  aria-label="Long writer introduction and hook"
+                  rows={3}
+                  value={introHook}
+                  onChange={(event) => setIntroHook(event.target.value)}
+                  placeholder="Specify the opening question, misconception, stakes, or hook…"
+                />
+              </label>
+              <label>
+                Section / Scene Plan (optional)
+                <textarea
+                  aria-label="Long writer section plan"
+                  rows={5}
+                  value={sectionPlan}
+                  onChange={(event) => setSectionPlan(event.target.value)}
+                  placeholder="One section or scene goal per line; the writer will add natural transitions…"
+                />
+              </label>
+              <label>
+                Target Scene Count
+                <select aria-label="Long writer target scene count" value={targetSceneCount} onChange={(event) => setTargetSceneCount(Number(event.target.value))}>
+                  {[6, 8, 10, 12, 16, 20, 24, 30, 40].map((count) => <option key={count} value={count}>{count} structured scenes</option>)}
+                </select>
+              </label>
+              <label>
+                Visual Direction
+                <input
+                  type="text"
+                  aria-label="Long writer visual direction"
+                  value={visualStyle}
+                  onChange={(event) => setVisualStyle(event.target.value)}
+                />
+              </label>
+              <label>
+                Conclusion / Final Takeaway (optional)
+                <textarea
+                  aria-label="Long writer conclusion"
+                  rows={3}
+                  value={conclusion}
+                  onChange={(event) => setConclusion(event.target.value)}
+                  placeholder="State the final message, synthesis, or closing takeaway…"
+                />
+              </label>
+            </>
+          ) : null}
           <label>
             Call to Action (optional)
             <select aria-label="Call to action" value={callToAction} onChange={(event) => setCallToAction(event.target.value)}>
@@ -221,6 +275,7 @@ export default function AiVideoWriterModal({
                 targetAudience,
                 keyPoints,
                 callToAction,
+                ...(writerKind === 'long' ? { introHook, sectionPlan, targetSceneCount, visualStyle, conclusion } : {}),
                 videoFormat,
                 durationSeconds,
                 languageKind,
