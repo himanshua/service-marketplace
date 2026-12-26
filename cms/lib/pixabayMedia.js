@@ -23,13 +23,13 @@ export function isTrustedPixabayCdnUrl(rawUrl) {
 }
 
 export function buildPixabaySearchQuery({ heading = '', narration = '', existingPrompt = '' } = {}) {
-  const raw = String(existingPrompt || heading || narration || 'cosmos stars nature')
+  const raw = String(`${heading || ''} ${narration || ''} ${existingPrompt || ''}`.trim() || 'educational documentary subject')
     .replace(/\b(vertical|9:16|16:9|portrait|widescreen|cinematic|no text|no watermark|no human face|illustration)\b/gi, ' ')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  const tokens = raw.split(' ').filter((w) => w.length >= 3).slice(0, 6)
-  return (tokens.join(' ') || 'cosmos stars').slice(0, 100)
+  const tokens = raw.split(' ').filter((w) => w.length >= 3).slice(0, 8)
+  return (tokens.join(' ') || 'educational documentary subject').slice(0, 100)
 }
 
 function selectPixabayVideoVariant(hit, videoFormat) {
@@ -324,6 +324,41 @@ export async function downloadPixabayVideo({
   return { buffer, mimeType: 'video/mp4', filename }
 }
 
+function escapeRegex(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const ZODIAC_IDENTITIES = [
+  ['aries', 'mesh', 'मेष', 'ram'],
+  ['taurus', 'vrish', 'वृषभ', 'bull'],
+  ['gemini', 'mithun', 'मिथुन'],
+  ['cancer', 'kark', 'कर्क'],
+  ['leo', 'singh', 'सिंह', 'lion'],
+  ['virgo', 'kanya', 'कन्या'],
+  ['libra', 'tula', 'तुला'],
+  ['scorpio', 'vrishchik', 'वृश्चिक'],
+  ['sagittarius', 'dhanu', 'धनु'],
+  ['capricorn', 'makar', 'मकर'],
+  ['aquarius', 'kumbh', 'कुंभ'],
+  ['pisces', 'meen', 'मीन'],
+]
+
+function zodiacIdentity(value) {
+  const text = String(value || '').toLowerCase()
+  let identity = ''
+  let firstMatch = Number.POSITIVE_INFINITY
+  for (const aliases of ZODIAC_IDENTITIES) {
+    for (const alias of aliases) {
+      const index = text.indexOf(alias.toLowerCase())
+      if (index >= 0 && index < firstMatch) {
+        identity = aliases[0]
+        firstMatch = index
+      }
+    }
+  }
+  return identity
+}
+
 export async function findReusableCachedVisual({
   payload,
   query,
@@ -338,10 +373,16 @@ export async function findReusableCachedVisual({
     where: { siteKey: { equals: 'blog-ai-scene' } },
     overrideAccess: true,
   }).catch(() => ({ docs: [] }))
-  const keywords = String(query || '').toLowerCase().split(/\s+/).filter((w) => w.length >= 3)
+  const rawTokens = String(query || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []
+  const keywords = [...new Set(rawTokens)]
+  const requestedZodiac = zodiacIdentity(query)
+  const requiredMatches = keywords.length >= 2 ? 2 : keywords.length
   for (const doc of result.docs || []) {
     const id = String(doc.id || doc._id || '')
     if (!id || usedMediaIds.has(id)) continue
+    const hay = `${doc.altText || ''} ${doc.caption || ''} ${doc.description || ''}`.toLowerCase()
+    const mediaZodiac = zodiacIdentity(hay)
+    if (mediaZodiac && mediaZodiac !== requestedZodiac) continue
     const w = Number(doc.sourceWidth || 0)
     const h = Number(doc.sourceHeight || 0)
     if (w > 0 && h > 0) {
@@ -350,8 +391,14 @@ export async function findReusableCachedVisual({
     }
     const dur = Number(doc.sourceDurationSeconds || 0)
     if (String(doc.mimeType || '') === 'video/mp4' && dur > 0 && dur < minDurationSeconds) continue
-    const hay = `${doc.altText || ''} ${doc.caption || ''} ${doc.description || ''}`.toLowerCase()
-    if (keywords.length && !keywords.some((kw) => hay.includes(kw))) continue
+    if (requiredMatches > 0) {
+      let matchCount = 0
+      for (const kw of keywords) {
+        const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(kw)}([^\\p{L}\\p{N}]|$)`, 'u')
+        if (re.test(hay)) matchCount += 1
+      }
+      if (matchCount < requiredMatches) continue
+    }
     return doc
   }
   return null

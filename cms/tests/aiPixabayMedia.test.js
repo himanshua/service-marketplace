@@ -23,6 +23,11 @@ test('Pixabay stock integration is disabled by default and validates CDN host/re
   assert.equal(isTrustedPixabayCdnUrl('https://player.vimeo.com/external/1.mp4'), false)
   assert.equal(isTrustedPixabayCdnUrl('http://cdn.pixabay.com/video/1.mp4'), false)
   assert.equal(isTrustedPixabayCdnUrl('https://127.0.0.1/video.mp4'), false)
+  assert.match(buildPixabaySearchQuery({
+    heading: 'Fallback Test Hit2 Scene',
+    narration: 'First scene.',
+    existingPrompt: 'nebula',
+  }), /nebula/)
 
   await assert.rejects(
     () => searchPixabayVideos({ query: 'cosmos', env: {} }),
@@ -106,6 +111,25 @@ test('Pixabay search caches queries for 24h and findReusableCachedVisual enforce
     usedMediaIds: new Set(['m-used']),
   })
   assert.equal(match?.id, 'm-good')
+  const crossTopic = await findReusableCachedVisual({
+    payload: {
+      async find() {
+        return {
+          docs: [{
+            id: 'm-aries',
+            siteKey: 'blog-ai-scene',
+            mimeType: 'image/jpeg',
+            altText: 'Aries ram career planning',
+            caption: 'Aries professional career',
+          }],
+        }
+      },
+    },
+    query: 'Taurus 2027 career support Aries ram',
+    videoFormat: 'short',
+    usedMediaIds: new Set(),
+  })
+  assert.equal(crossTopic, null)
   assert.match(buildPixabaySearchQuery({ existingPrompt: 'Vertical 9:16 Aries ram golden nebula no text' }), /Aries ram golden nebula/i)
 })
 
@@ -148,6 +172,12 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
           const ext = where?.sourceExternalId?.equals
           const docs = [...mediaDocs.values()].filter((d) => (!ext || d.sourceExternalId === ext))
           return { docs }
+        }
+        if (collection === 'media-reconciliation-locks') {
+          const lockKey = where?.lockKey?.equals
+          return {
+            docs: [...locks.values()].filter((item) => !lockKey || item.lockKey === lockKey),
+          }
         }
         return { docs: [] }
       },
@@ -192,10 +222,12 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
       CLOUDFLARE_AI_API_TOKEN: 'cf-tok',
       CLOUDFLARE_DAILY_NEURON_LIMIT: '9000',
     }
-    const fetchImpl = async (url) => {
-      const u = String(url)
+    const fetchImpl = async (input) => {
+      const u = input instanceof Request ? input.url : String(input)
       if (u.startsWith('https://pixabay.com/api/videos/')) {
-        if (u.includes('aries')) return new Response(JSON.stringify({ hits: [] }), { status: 200 })
+        if (!new URL(u).searchParams.get('q')?.toLowerCase().includes('cosmos')) {
+          return new Response(JSON.stringify({ hits: [] }), { status: 200 })
+        }
         return new Response(JSON.stringify({
           hits: [{
             id: 901,
@@ -213,7 +245,15 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
       if (u.includes('@cf/black-forest-labs/flux-2-klein-4b')) {
         return new Response(TINY_PNG, { status: 200, headers: { 'content-type': 'image/png' } })
       }
+      if (u.startsWith('https://media.aheadterra.com/')) {
+        return new Response(null, { status: 200 })
+      }
       throw new Error(`Unexpected URL: ${u}`)
+    }
+    const services = {
+      cloudflareIndexVerified: true,
+      fetchImpl,
+      headR2Object: async (key) => ({ key, contentLength: TINY_PNG.length }),
     }
 
     // Concurrent lock prevents duplicate job execution
@@ -222,7 +262,7 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
       method: 'POST',
       headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'generate-scene-images', postId, jobId }),
-    }), { getPayload: async () => payload, env, services: { fetchImpl } })
+    }), { getPayload: async () => payload, env, services })
     assert.equal(busyRes.status, 409)
     locks.delete(`ai-video-visuals:${jobId}`)
 
@@ -230,11 +270,11 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
       method: 'POST',
       headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'generate-scene-images', postId, jobId }),
-    }), { getPayload: async () => payload, env, services: { fetchImpl } })
+    }), { getPayload: async () => payload, env, services })
     assert.equal(res.status, 200)
     const body = await res.json()
-    assert.equal(body.generatedCount, 2)
-    assert.deepEqual(body.sourceCounts, { cache: 0, nasa: 0, wikimedia: 0, pixabay: 1, cloudflare: 1 })
+    assert.equal(body.generatedCount, 2, JSON.stringify(body))
+    assert.deepEqual(body.sourceCounts, { cache: 0, nasa: 0, wikimedia: 0, pixabay: 1, cloudflare: 1, fallback: 0 })
     assert.equal(mediaDocs.get(body.job.scenes[0].visualMediaId).sourceExternalId, 'pixabay:video:901')
     assert.equal(mediaDocs.get(body.job.scenes[1].visualMediaId).sourceProvider, 'cloudflare-ai')
   } finally {

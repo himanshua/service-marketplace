@@ -561,17 +561,14 @@ export async function generateCloudflareSceneImage({
   form.append('height', String(height))
   let response
   try {
-    response = await fetchImpl(
-      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${CLOUDFLARE_FLUX_KLEIN_4B_MODEL}`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-        },
-        body: form,
-        signal: controller.signal,
-      },
-    )
+    const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${CLOUDFLARE_FLUX_KLEIN_4B_MODEL}`
+    const providerRequest = new Request(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiToken}` },
+      body: form,
+      signal: controller.signal,
+    })
+    response = await fetchImpl(providerRequest)
   } catch (error) {
     throw Object.assign(new Error('Cloudflare Workers AI image request failed.'), {
       code: error?.name === 'AbortError' ? 'cloudflare_ai_timeout' : 'cloudflare_ai_network_error',
@@ -583,10 +580,28 @@ export async function generateCloudflareSceneImage({
 
   if (!response.ok) {
     const status = response.status === 429 ? 429 : 502
-    const errBody = await response.json().catch(() => null)
+    const responseText = await response.text().catch(() => '')
+    let errBody = null
+    try {
+      errBody = responseText ? JSON.parse(responseText) : null
+    } catch {
+      errBody = null
+    }
     const firstErr = Array.isArray(errBody?.errors) ? errBody.errors[0] : null
     const cfCode = firstErr?.code !== undefined ? ` [${firstErr.code}]` : ''
-    const cfMsg = firstErr?.message ? `: ${String(firstErr.message).slice(0, 240)}` : ''
+    const providerMessage = Array.isArray(errBody?.errors)
+      ? errBody.errors
+        .slice(0, 3)
+        .map((item) => String(item?.message || '').trim())
+        .filter(Boolean)
+        .join('; ')
+      : String(errBody?.message || responseText || '').trim()
+    const cfMsg = providerMessage
+      ? `: ${providerMessage
+        .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+        .replace(/((?:api[_-]?token|access[_-]?token|authorization)\s*[:=]\s*)["']?[^"'\s,}]+/gi, '$1[redacted]')
+        .slice(0, 360)}`
+      : ''
     throw Object.assign(new Error(`Cloudflare Workers AI returned HTTP ${response.status}${cfCode}${cfMsg}`), {
       code: response.status === 429 ? 'cloudflare_daily_quota_exceeded' : 'cloudflare_ai_failed',
       status,

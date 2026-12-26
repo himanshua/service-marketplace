@@ -518,11 +518,16 @@ test('generate-scene-images generates 9:16 images via FLUX.2 Klein 4B, skips exi
       CLOUDFLARE_AI_API_TOKEN: 'cf-tok-test',
       CLOUDFLARE_DAILY_NEURON_LIMIT: '9000',
     }
-    const cfFetch = async (url, init) => {
-      if (String(url).startsWith('https://media.aheadterra.com/')) {
+    const cfFetch = async (input, init) => {
+      const request = input instanceof Request ? input : null
+      const url = request?.url || String(input)
+      if (url.startsWith('https://media.aheadterra.com/')) {
         return new Response(null, { status: 200 })
       }
-      cfCalls.push({ url, body: init.body })
+      const body = request
+        ? await request.clone().formData()
+        : init?.body
+      cfCalls.push({ url, body })
       return new Response(TINY_PNG, { status: 200, headers: { 'Content-Type': 'image/png' } })
     }
 

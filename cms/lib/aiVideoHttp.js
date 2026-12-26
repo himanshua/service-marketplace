@@ -403,6 +403,21 @@ function visualTimelineSignature(timeline) {
 
 function supportingVisualCandidates(job) {
   const byId = new Map()
+  for (const [index, candidate] of (job?.primaryThumbnailCandidates || []).entries()) {
+    const media = candidate?.backgroundMedia && typeof candidate.backgroundMedia === 'object'
+      ? candidate.backgroundMedia
+      : null
+    const id = String(media?.id || media?._id || candidate?.backgroundMedia || '').trim()
+    if (!id || byId.has(id) || !String(media?.mimeType || '').startsWith('image/')) continue
+    byId.set(id, {
+      id,
+      url: publicSceneVisualUrl(media),
+      mimeType: String(media.mimeType || ''),
+      altText: String(media.altText || candidate?.headline || `Image candidate ${index + 1}`),
+      filename: String(media.filename || ''),
+      sceneHeading: String(candidate?.headline || `Image candidate ${index + 1}`),
+    })
+  }
   for (const scene of job?.scenes || []) {
     const media = scene?.visualMedia && typeof scene.visualMedia === 'object' ? scene.visualMedia : null
     const id = String(media?.id || media?._id || scene?.visualMedia || '').trim()
@@ -3442,16 +3457,30 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         await releaseCloudflareImageRequest(payload, requestClaim)
         throw error
       }
-      const candidates = [...existing]
+      if (requestedIndex === null && !requestClaim.duplicate) {
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            primaryThumbnailCandidates: [],
+            primaryThumbnail: null,
+            primaryThumbnailHeadline: '',
+            primaryThumbnailApproved: false,
+            primaryThumbnailApprovedAt: null,
+            visualTimelineApproved: false,
+            visualTimelineApprovedAt: null,
+            visualTimelineApprovalSignature: '',
+          },
+        })
+      }
+      const candidates = requestedIndex === null && !requestClaim.duplicate ? [] : [...existing]
       let reservationIndex = 0
       let started = false
       try {
         for (let index = 0; index < concepts.length; index += 1) {
           if (requestedIndex !== null && index !== requestedIndex) continue
-          const concept = {
-            ...concepts[index],
-            ...(index < existing.length && existing[index]?.headline ? { headline: existing[index].headline } : {}),
-          }
+          const concept = concepts[index]
           const reservation = requestClaim?.duplicate ? null : reservations[reservationIndex++]
           started = true
           const result = await createPrimaryThumbnailCandidate({
@@ -3477,6 +3506,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
+        depth: 1,
         overrideAccess: true,
         data: {
           primaryThumbnailCandidates: normalizePrimaryCandidates(candidates).slice(0, 3),
@@ -3562,8 +3592,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const selected = Array.isArray(body?.visualMediaIds)
         ? [...new Set(body.visualMediaIds.map((id) => String(id || '').trim()).filter(Boolean))]
         : []
-      if (selected.length > 2) {
-        return Response.json({ ok: false, reason: 'supporting_visual_limit', message: 'Select zero, one, or two supporting visuals.' }, { status: 400 })
+      if (selected.length > 3) {
+        return Response.json({ ok: false, reason: 'supporting_visual_limit', message: 'Select zero, one, two, or three supporting visuals.' }, { status: 400 })
       }
       const visualTimeline = []
       const totalDuration = Number(job.durationSeconds || 0) || 1
@@ -3784,6 +3814,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (targetIndex !== null && (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= scenes.length)) {
         return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
       }
+      const bypassCache = Boolean(body?.bypassCache)
+      const replaceExisting = (Boolean(body?.replaceExisting) || bypassCache) && targetIndex !== null
 
       const acquireLock = async (lockKey, ttlMs = 120_000) => {
         const ownerToken = `${user.id}:${randomUUID()}`
@@ -3835,6 +3867,32 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       }
 
       try {
+        if (bypassCache && targetIndex !== null) {
+          const scene = scenes[targetIndex]
+          const prompt = buildSceneVisualPrompt({
+            heading: `${job.title || ''} ${scene.heading || ''}`.trim(),
+            narration: scene.narration,
+            videoFormat: job.videoFormat,
+            existingPrompt: '',
+          })
+          scenes[targetIndex] = {
+            ...scene,
+            visualPrompt: prompt,
+            visualMedia: null,
+            visualApproved: false,
+          }
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            data: {
+              scenes,
+              visualTimelineApproved: false,
+              visualTimelineApprovedAt: null,
+              visualTimelineApprovalSignature: '',
+            },
+          })
+        }
         const usedMediaIds = new Set(scenes.map((s) => String(s.visualMedia?.id || s.visualMedia || '')).filter(Boolean))
         let generatedCount = 0
         let skippedCount = 0
@@ -3856,8 +3914,6 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           return res?.docs?.[0] || null
         }
 
-        const replaceExisting = Boolean(body?.replaceExisting) && targetIndex !== null
-        const bypassCache = Boolean(body?.bypassCache)
         const sceneDiagnostics = []
         for (let i = 0; i < scenes.length; i += 1) {
           if (targetIndex !== null && i !== targetIndex) continue
@@ -3894,15 +3950,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           const prompt = buildSceneVisualPrompt({
-            heading: sc.heading,
+            heading: `${job.title || ''} ${sc.heading || ''}`.trim(),
             narration: sc.narration,
             videoFormat: job.videoFormat,
-            existingPrompt: sc.visualPrompt,
+            existingPrompt: bypassCache ? '' : sc.visualPrompt,
           })
           const searchQuery = buildPixabaySearchQuery({
-            heading: sc.heading,
+            heading: `${job.title || ''} ${sc.heading || ''}`.trim(),
             narration: sc.narration,
-            existingPrompt: sc.visualPrompt,
+            existingPrompt: bypassCache ? '' : sc.visualPrompt,
           })
           let chosenMediaId = ''
           let sceneCloudflareClaim = null
@@ -3959,7 +4015,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           // 2. NASA Images & Video Library (no API key)
-          if (!chosenMediaId && isNasaMediaEnabled(env)) {
+          if (!chosenMediaId && !bypassCache && isNasaMediaEnabled(env)) {
             providerDiagnostics.nasa.searchAttempted = true
             let nasaHits = []
             try {
@@ -4039,7 +4095,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           // 3. Wikimedia Commons (no API key, exact CC0/PD/CC BY allowlist)
-          if (!chosenMediaId && isWikimediaMediaEnabled(env)) {
+          if (!chosenMediaId && !bypassCache && isWikimediaMediaEnabled(env)) {
             providerDiagnostics.wikimedia.searchAttempted = true
             let wikiHits = []
             try {
@@ -4120,7 +4176,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           // 4. Pixabay (optional)
-          if (!chosenMediaId && isPixabayStockEnabled(env)) {
+          if (!chosenMediaId && !bypassCache && isPixabayStockEnabled(env)) {
             let hits = []
             try {
               hits = await (syncServices.searchPixabayVideos || searchPixabayVideos)({
@@ -4252,7 +4308,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 payload,
                 user,
                 data: {
-                  altText: String(sc.heading || job.title || `Scene ${i + 1}`).slice(0, 180),
+                  altText: `${String(job.title || '').trim()} ${String(sc.heading || `Scene ${i + 1}`).trim()}`.trim().slice(0, 180),
                   caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
                   siteKey: 'blog-ai-scene',
                   sourceProvider: 'cloudflare-ai',
@@ -4322,6 +4378,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
 
           if (!chosenMediaId) {
+            if (bypassCache && !isCloudflareSceneImagesEnabled(env)) {
+              const message = 'Cloudflare fresh image generation is disabled by server configuration.'
+              diag.errorCode = 'cloudflare_images_disabled'
+              diag.errorMessage = message
+              sceneDiagnostics.push(diag)
+              sceneErrors.push({ sceneIndex: i, reason: diag.errorCode, message })
+            }
             const existingIdx = sceneErrors.findIndex((e) => e.sceneIndex === i)
             if (existingIdx >= 0) {
               sceneErrors[existingIdx] = { ...sceneErrors[existingIdx], diagnostics: providerDiagnostics }

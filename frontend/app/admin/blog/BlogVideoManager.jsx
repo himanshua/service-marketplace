@@ -1436,6 +1436,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       onClick={() => {
                         const estimate = Number(cloudflareReadiness?.primaryThreeCandidateNeurons || 313)
                         if (!window.confirm(`Generate 3 Cloudflare primary thumbnail candidates for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
+                        updateActive({
+                          ...active,
+                          primaryThumbnailCandidates: [],
+                          primaryThumbnail: null,
+                          primaryThumbnailId: '',
+                          primaryThumbnailUrl: '',
+                          primaryThumbnailApproved: false,
+                          primaryThumbnailApprovedAt: '',
+                        })
                         perform('Generate 3 primary thumbnails', {
                           action: 'generate-primary-thumbnails',
                           postId: currentPostId,
@@ -1518,7 +1527,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                   ) : null}
                   <div className="blog-video-supporting-picker">
                     <strong>Supporting Video Images</strong>
-                    <span>Select none, one, or two. One image covers the full video; two images divide the video into equal first/second halves.</span>
+                    <span>Select one, two, or all three job-specific candidates. Selected images divide the video evenly.</span>
                     <div className="blog-video-supporting-options">
                       {(active.supportingVisualCandidates || []).map((item) => {
                         const checked = supportingVisualIds.includes(String(item.id))
@@ -1526,9 +1535,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           <input
                             type="checkbox"
                             checked={checked}
-                            disabled={Boolean(working) || active.approved || (!checked && supportingVisualIds.length >= 2)}
+                            disabled={Boolean(working) || active.approved || (!checked && supportingVisualIds.length >= 3)}
                             onChange={(event) => setSupportingVisualIds((ids) => event.target.checked
-                              ? [...ids, String(item.id)].slice(0, 2)
+                              ? [...ids, String(item.id)].slice(0, 3)
                               : ids.filter((id) => id !== String(item.id)))}
                           />
                           <span>{item.sceneHeading || item.altText || item.filename}</span>
@@ -1542,7 +1551,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       jobId: active.id,
                       visualMediaIds: supportingVisualIds,
                     })}>Save Visual Timeline</button>
-                    <small>{supportingVisualIds.length === 0 ? 'No supporting image: existing per-scene visuals remain.' : supportingVisualIds.length === 1 ? `100% of video: 0–${active.durationSeconds || 0}s` : `First 50%: image 1 · second 50%: image 2 (${(Number(active.durationSeconds || 0) / 2).toFixed(1)}s each)`}</small>
+                    <small>{supportingVisualIds.length === 0
+                      ? 'No supporting image: existing per-scene visuals remain.'
+                      : `${Math.round(100 / supportingVisualIds.length)}% of video per selected image (${(Number(active.durationSeconds || 0) / supportingVisualIds.length).toFixed(1)}s each)`}</small>
                     <div className="blog-video-timeline-preview" aria-label="Supporting visual arrangement preview">
                       <strong>Final visual arrangement</strong>
                       {supportingVisualIds.length === 0 ? (

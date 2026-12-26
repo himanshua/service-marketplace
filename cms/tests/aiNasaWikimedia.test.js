@@ -332,6 +332,8 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
   }
 
   const services = {
+    headR2Object: async (key) => ({ key, contentLength: VALID_MP4.length }),
+    fetchImpl: async () => new Response(null, { status: 200 }),
     searchNasaMedia: async ({ query }) => {
       if (/mars/i.test(query)) {
         return [{
@@ -390,8 +392,8 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
     body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
   })
   const res = await handleAiVideoRequest(req, { getPayload: async () => payload, env, services })
-  assert.equal(res.status, 200)
   const data = await res.json()
+  assert.equal(res.status, 200, JSON.stringify(data))
   assert.equal(data.ok, true)
   assert.equal(data.skippedCount, 1)
   assert.equal(data.generatedCount, 2)
@@ -432,7 +434,16 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
   }
 
   // Verify job.avatar is NEVER used in face-free scenes even when visualMedia is missing
-  jobDoc.scenes.push({ order: 3, heading: 'Missing Visual Scene', narration: 'No visual.', estimatedDuration: 8, status: 'pending' })
+  jobDoc.scenes.push({
+    order: 3,
+    heading: 'Missing Visual Scene',
+    narration: 'No visual.',
+    estimatedDuration: 8,
+    status: 'pending',
+    scriptApproved: true,
+    audioApproved: true,
+    visualApproved: true,
+  })
   const missingReq = new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
@@ -446,6 +457,9 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
 
   // Verify render-scene handoff for populated face-free scene (never passing job.avatar)
   jobDoc.scenes.pop()
+  jobDoc.scenes[1].scriptApproved = true
+  jobDoc.scenes[1].audioApproved = true
+  jobDoc.scenes[1].visualApproved = true
   const renderReq = new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
@@ -466,7 +480,7 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
   }
 })
 
-test('generate-scene-images handles per-hit Pixabay download failure and non-quota Cloudflare failure without aborting scenes', async () => {
+test('generate-scene-images handles provider failures without attaching an unrelated fallback image', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
@@ -495,7 +509,7 @@ test('generate-scene-images handles per-hit Pixabay download failure and non-quo
         { order: 1, heading: 'CF Fail Scene', narration: 'Second scene.', estimatedDuration: 10, visualPrompt: 'zodiac', status: 'pending' },
       ],
     }
-    const locks = new Set()
+    const locks = new Map()
     let cfReleased = false
     const payload = {
       findByID: async ({ collection, id, depth = 0 }) => {
@@ -522,13 +536,20 @@ test('generate-scene-images handles per-hit Pixabay download failure and non-quo
           if (!where?.or) return { docs: mediaDocs }
           return { docs: [] }
         }
+        if (collection === 'media-reconciliation-locks') {
+          const lockKey = where?.lockKey?.equals
+          return {
+            docs: [...locks.values()].filter((item) => !lockKey || item.lockKey === lockKey),
+          }
+        }
         return { docs: [] }
       },
       create: async ({ collection, data, file }) => {
         if (collection === 'media-reconciliation-locks') {
           if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
-          locks.add(data.lockKey)
-          return { id: `lock-${data.lockKey}` }
+          const doc = { id: `lock-${data.lockKey}`, ...data }
+          locks.set(data.lockKey, doc)
+          return doc
         }
         if (collection === 'public-media') {
           const doc = {
@@ -544,13 +565,23 @@ test('generate-scene-images handles per-hit Pixabay download failure and non-quo
         return { id: 'c1', ...data }
       },
       delete: async ({ collection, id }) => {
-        if (collection === 'media-reconciliation-locks') locks.delete(String(id).replace(/^lock-/, ''))
+        if (collection === 'media-reconciliation-locks') {
+          for (const [key, doc] of locks) {
+            if (doc.id === id) locks.delete(key)
+          }
+        }
         return {}
       },
       update: async ({ collection, id, data }) => {
         if (collection === 'ai-video-jobs' && id === jobDoc.id) {
           Object.assign(jobDoc, data)
           return { ...jobDoc }
+        }
+        if (collection === 'media-reconciliation-locks') {
+          const doc = [...locks.values()].find((item) => item.id === id)
+          if (!doc) throw new Error(`Missing lock ${id}`)
+          Object.assign(doc, data)
+          return doc
         }
         return {}
       },
@@ -565,6 +596,7 @@ test('generate-scene-images handles per-hit Pixabay download failure and non-quo
       CLOUDFLARE_ACCOUNT_ID: 'cf-acc',
     }
     const services = {
+      cloudflareIndexVerified: true,
       searchPixabayVideos: async ({ query }) => {
         if (/nebula/i.test(query)) {
           return [
@@ -593,14 +625,14 @@ test('generate-scene-images handles per-hit Pixabay download failure and non-quo
       body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
     })
     const res = await handleAiVideoRequest(req, { getPayload: async () => payload, env, services })
-    assert.equal(res.status, 200)
+    assert.equal(res.status, 200, JSON.stringify(await res.clone().json()))
     const body = await res.json()
     assert.equal(body.ok, true)
     assert.equal(body.sourceCounts.pixabay, 1)
-    assert.equal(cfReleased, true)
+    assert.equal(cfReleased, false, 'uncertain timeout retains quota')
     assert.ok(body.sceneErrors.some((e) => e.sceneIndex === 1 && e.reason === 'cloudflare_image_timeout'))
     assert.equal(body.job.scenes[0].visualMediaId, 'media-px-2')
-    assert.equal(body.job.scenes[1].visualMediaId, 'media-verified-fallback')
+    assert.equal(body.job.scenes[1].visualMediaId, '')
   } finally {
     global.fetch = originalFetch
   }
@@ -621,7 +653,8 @@ test('Mars planet in space produces clean search query without AI prompt tokens,
     videoFormat: 'short',
     existingPrompt: '',
   })
-  assert.ok(cfPrompt.startsWith('Symbolic cinematic illustration representing: Mars planet in space'))
+  assert.ok(cfPrompt.startsWith('Scene subject: Mars planet in space'))
+  assert.match(cfPrompt, /Narration to depict:/)
 
   const cacheDocs = new Map()
   const payload = {
@@ -822,6 +855,8 @@ test('generate-scene-images records sanitized NASA/Wikimedia diagnostics on sear
       },
     }
     const services2 = {
+      headR2Object: async (key) => ({ key, contentLength: TINY_PNG.length }),
+      fetchImpl: async () => new Response(null, { status: 200 }),
       searchNasaMedia: async () => ([
         { nasaId: 'MARS_BAD', title: 'Mars 1', mediaType: 'image', sourceExternalId: 'nasa:MARS_BAD', sourceUrl: 'https://images.nasa.gov/details/MARS_BAD', sourceAuthor: 'JPL', sourceLicense: 'NASA Public Domain (No Endorsement)', creditText: 'JPL' },
         { nasaId: 'MARS_OK', title: 'Mars 2', mediaType: 'image', sourceExternalId: 'nasa:MARS_OK', sourceUrl: 'https://images.nasa.gov/details/MARS_OK', sourceAuthor: 'JPL', sourceLicense: 'NASA Public Domain (No Endorsement)', creditText: 'JPL' },
@@ -1212,6 +1247,8 @@ test('generate-scene-images falls back to direct R2 PublicMedia upload with skip
       getPayload: async () => payload,
       env: { PAYLOAD_SECRET: 'test-secret', NASA_MEDIA_ENABLED: 'true', WIKIMEDIA_MEDIA_ENABLED: 'false' },
       services: {
+        headR2Object: async (key) => ({ key, contentLength: 4 }),
+        fetchImpl: async () => new Response(null, { status: 200 }),
         searchNasaMedia: async () => ([{
           nasaId: 'PIA_JUP_1',
           title: 'Jupiter Portrait',
