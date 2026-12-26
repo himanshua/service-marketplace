@@ -824,26 +824,117 @@ export async function combineScenes(scenePaths, outputPath, spec) {
   return outputPath
 }
 
+export function buildSceneAwareVisualSegments({
+  totalDurationSeconds,
+  globalVisualPaths,
+  sceneDurations,
+  sceneVisualSequences = [],
+}) {
+  const totalDuration = Number(totalDurationSeconds)
+  const globalPaths = (globalVisualPaths || []).filter(Boolean)
+  const durations = Array.isArray(sceneDurations) ? sceneDurations.map(Number) : []
+  if (!Number.isFinite(totalDuration) || totalDuration <= 0 || !globalPaths.length || !durations.length) {
+    throw Object.assign(new Error('A positive duration, scene durations, and global visual timeline are required.'), {
+      code: 'visual_timeline_invalid',
+    })
+  }
+  if (durations.some((duration) => !Number.isFinite(duration) || duration <= 0)) {
+    throw Object.assign(new Error('Every scene must have a verified positive duration.'), {
+      code: 'visual_timeline_invalid',
+    })
+  }
+
+  const globalSegmentDuration = totalDuration / globalPaths.length
+  const segments = []
+  let sceneStart = 0
+  for (let sceneIndex = 0; sceneIndex < durations.length && sceneStart < totalDuration; sceneIndex += 1) {
+    const sceneEnd = sceneIndex === durations.length - 1
+      ? totalDuration
+      : Math.min(totalDuration, sceneStart + durations[sceneIndex])
+    const sceneDuration = sceneEnd - sceneStart
+    const sequence = sceneVisualSequences[sceneIndex]
+    if (sequence !== undefined && sequence !== null) {
+      if (!Array.isArray(sequence) || sequence.length !== 3 || sequence.some((visualPath) => !visualPath)) {
+        throw Object.assign(new Error(`Scene ${sceneIndex + 1} must have exactly three ordered visual paths.`), {
+          code: 'visual_timeline_invalid',
+        })
+      }
+      const segmentDuration = sceneDuration / 3
+      for (const visualPath of sequence) {
+        segments.push({ visualPath, durationSeconds: segmentDuration })
+      }
+    } else {
+      for (let globalIndex = 0; globalIndex < globalPaths.length; globalIndex += 1) {
+        const globalStart = globalIndex * globalSegmentDuration
+        const globalEnd = globalIndex === globalPaths.length - 1
+          ? totalDuration
+          : (globalIndex + 1) * globalSegmentDuration
+        const overlap = Math.min(sceneEnd, globalEnd) - Math.max(sceneStart, globalStart)
+        if (overlap > 0) {
+          segments.push({ visualPath: globalPaths[globalIndex], durationSeconds: overlap })
+        }
+      }
+    }
+    sceneStart = sceneEnd
+  }
+
+  if (sceneStart < totalDuration && segments.length) {
+    segments.push({
+      visualPath: globalPaths[globalPaths.length - 1],
+      durationSeconds: totalDuration - sceneStart,
+    })
+  }
+  if (!segments.length) {
+    throw Object.assign(new Error('The visual timeline contains no renderable segments.'), {
+      code: 'visual_timeline_invalid',
+    })
+  }
+  const durationBeforeLast = segments.slice(0, -1).reduce((sum, segment) => sum + segment.durationSeconds, 0)
+  segments[segments.length - 1].durationSeconds = totalDuration - durationBeforeLast
+  return segments
+}
+
 export async function renderVisualTimelineVideo({
   visualPaths,
+  visualSegments,
   audioSourcePath,
   subtitlePath = '',
   outputPath,
   spec,
 }) {
-  const paths = (visualPaths || []).filter(Boolean)
-  if (!paths.length) throw Object.assign(new Error('At least one supporting visual is required.'), { code: 'visual_timeline_empty' })
   const duration = await probeMediaDuration(audioSourcePath)
+  const paths = (visualPaths || []).filter(Boolean)
+  const segments = Array.isArray(visualSegments)
+    ? visualSegments.map((segment) => ({
+        visualPath: String(segment?.visualPath || ''),
+        durationSeconds: Number(segment?.durationSeconds),
+      }))
+    : paths.map((visualPath) => ({ visualPath, durationSeconds: duration / paths.length }))
+  if (!segments.length) throw Object.assign(new Error('At least one supporting visual is required.'), { code: 'visual_timeline_empty' })
+  if (segments.some((segment) => (
+    !segment.visualPath || !Number.isFinite(segment.durationSeconds) || segment.durationSeconds <= 0
+  ))) {
+    throw Object.assign(new Error('Every visual timeline segment needs a path and positive duration.'), {
+      code: 'visual_timeline_invalid',
+    })
+  }
+  const requestedDuration = segments.reduce((sum, segment) => sum + segment.durationSeconds, 0)
+  if (Math.abs(requestedDuration - duration) > 0.05) {
+    throw Object.assign(new Error('Visual timeline segment durations must match the audio duration.'), {
+      code: 'visual_timeline_duration_mismatch',
+    })
+  }
+  const durationBeforeLast = segments.slice(0, -1).reduce((sum, segment) => sum + segment.durationSeconds, 0)
+  segments[segments.length - 1].durationSeconds = duration - durationBeforeLast
   const directory = path.dirname(outputPath)
   const segmentPaths = []
-  const segmentDuration = duration / paths.length
-  for (let index = 0; index < paths.length; index += 1) {
+  for (let index = 0; index < segments.length; index += 1) {
     const segmentPath = path.join(directory, `visual-timeline-${index}.mp4`)
     await run(getFfmpegPath(), [
       '-y',
       '-loop', '1',
-      '-t', segmentDuration.toFixed(3),
-      '-i', paths[index],
+      '-t', segments[index].durationSeconds.toFixed(6),
+      '-i', segments[index].visualPath,
       '-vf', `${videoFilter(spec)},fps=24`,
       '-an',
       '-c:v', 'libx264',

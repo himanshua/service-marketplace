@@ -46,6 +46,7 @@ import {
 import {
   assertSyncLabsOutputAvailable,
   buildSrt,
+  buildSceneAwareVisualSegments,
   combineScenes,
   createThumbnail,
   downloadR2Object,
@@ -230,6 +231,22 @@ export function publicJob(job) {
               visualMediaMimeType: String(candidateVisual?.mimeType || ''),
             }
           }),
+          selectedVisualCandidates: (scene.selectedVisualCandidates || []).map((selected) => {
+            const candidateId = String(selected.candidateId || '')
+            const candidate = (scene.visualCandidates || []).find((item) => (
+              String(item.candidateId || '') === candidateId
+            ))
+            const candidateVisual = selected.visualMedia && typeof selected.visualMedia === 'object'
+              ? selected.visualMedia
+              : candidate?.visualMedia && typeof candidate.visualMedia === 'object'
+                ? candidate.visualMedia
+                : null
+            return {
+              candidateId,
+              visualMediaId: String(candidateVisual?.id || selected.visualMedia?.id || selected.visualMedia || candidate?.visualMedia?.id || ''),
+              visualMediaUrl: publicSceneVisualUrl(candidateVisual),
+            }
+          }),
           visualApproved: scene.visualApproved === true,
           scriptApproved: scene.scriptApproved === true,
           audioApproved: scene.audioApproved === true,
@@ -321,15 +338,31 @@ function isBsonObjectId(value) {
 
 function normalizeSceneForPayloadUpdate(scene) {
   if (!scene || typeof scene !== 'object') return scene
-  if (!('visualMedia' in scene)) return { ...scene }
-  return {
-    ...scene,
-    visualMedia: normalizeRelationshipId(scene.visualMedia),
+  const normalized = { ...scene }
+  if ('visualMedia' in scene) {
+    normalized.visualMedia = normalizeRelationshipId(scene.visualMedia)
   }
+  if (Array.isArray(scene.selectedVisualCandidates)) {
+    normalized.selectedVisualCandidates = scene.selectedVisualCandidates.map((candidate) => ({
+      ...candidate,
+      visualMedia: normalizeRelationshipId(candidate.visualMedia),
+    }))
+  }
+  return normalized
 }
 
 function normalizeScenesForPayloadUpdate(scenes) {
   return Array.isArray(scenes) ? scenes.map(normalizeSceneForPayloadUpdate) : scenes
+}
+
+function invalidateSceneVisualRender(scene) {
+  return {
+    ...scene,
+    status: 'pending',
+    videoKey: '',
+    renderedAt: null,
+    error: '',
+  }
 }
 
 function jobDocId(job) {
@@ -1920,6 +1953,61 @@ export function visualMediaForTimelineScene(job, sceneIndex) {
   return item?.visualMedia?.id || item?.visualMedia || null
 }
 
+async function selectedSceneVisualAssets(payload, scene) {
+  const selected = Array.isArray(scene?.selectedVisualCandidates) ? scene.selectedVisualCandidates : []
+  if (!selected.length) return []
+  if (selected.length !== 3) {
+    throw Object.assign(new Error('A scene visual sequence must contain exactly three candidates.'), {
+      code: 'scene_visual_sequence_invalid',
+      status: 409,
+    })
+  }
+  const selectedById = new Map(selected.map((item) => [String(item.candidateId || ''), item]))
+  const orderedCandidates = (scene.visualCandidates || []).filter((candidate) => (
+    selectedById.has(String(candidate.candidateId || ''))
+  ))
+  if (selectedById.size !== 3 || orderedCandidates.length !== 3) {
+    throw Object.assign(new Error('A selected scene visual candidate is no longer available.'), {
+      code: 'scene_visual_sequence_invalid',
+      status: 409,
+    })
+  }
+
+  const assets = []
+  const seenMediaIds = new Set()
+  for (const candidate of orderedCandidates) {
+    const candidateId = String(candidate.candidateId || '')
+    const selectedMedia = selectedById.get(candidateId)?.visualMedia
+    const selectedMediaId = String(normalizeRelationshipId(selectedMedia) || '').trim()
+    const candidateMediaId = String(normalizeRelationshipId(candidate.visualMedia) || '').trim()
+    if (!selectedMediaId || selectedMediaId !== candidateMediaId || seenMediaIds.has(selectedMediaId)) {
+      throw Object.assign(new Error('Selected scene visual candidates do not match their source media.'), {
+        code: 'scene_visual_sequence_invalid',
+        status: 409,
+      })
+    }
+    seenMediaIds.add(selectedMediaId)
+    const selectedAsset = selectedMedia && typeof selectedMedia === 'object' && selectedMedia.mimeType
+      ? selectedMedia
+      : candidate.visualMedia && typeof candidate.visualMedia === 'object' && candidate.visualMedia.mimeType
+        ? candidate.visualMedia
+        : await payload.findByID({
+            collection: 'public-media',
+            id: selectedMediaId,
+            depth: 0,
+            overrideAccess: true,
+          })
+    if (!selectedAsset || !String(selectedAsset.mimeType || '').startsWith('image/')) {
+      throw Object.assign(new Error('Every selected scene sequence candidate must be an available image.'), {
+        code: 'scene_visual_sequence_invalid',
+        status: 409,
+      })
+    }
+    assets.push(selectedAsset)
+  }
+  return assets
+}
+
 async function processScene(payload, job, sceneIndex, environment = process.env, services = {}) {
   const runtime = {
     synthesizeHindiAudio,
@@ -1930,6 +2018,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
     renderLipSyncScene,
     renderAnimeScene,
     renderFaceFreeScene,
+    renderVisualTimelineVideo,
     ...services,
   }
   if (!job.scenes?.[sceneIndex]) throw Object.assign(new Error('Scene not found.'), { code: 'scene_not_found' })
@@ -1940,6 +2029,10 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
   const isHybridAvatarScene = job.videoMode === 'hybrid-face-scenes' && scene.sceneMode === 'avatar-lipsync'
   const usesFaceFreeVisual = job.videoMode === 'face-free-scenes' || (job.videoMode === 'hybrid-face-scenes' && !isHybridAvatarScene)
   const usesLipSync = job.videoMode === 'full-face-lipsync' || isHybridAvatarScene
+  const selectedSequenceAssets = usesFaceFreeVisual
+    ? await selectedSceneVisualAssets(payload, scene)
+    : []
+  const renderSceneSequence = selectedSequenceAssets.length === 3 && !(job.visualTimeline || []).length
   let visualAsset = null
   if (usesFaceFreeVisual) {
     const timelineVisual = visualMediaForTimelineScene(job, sceneIndex)
@@ -2038,6 +2131,27 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
         outputPath,
         spec,
       })
+      if (renderSceneSequence) {
+        const sequencePaths = []
+        for (let index = 0; index < selectedSequenceAssets.length; index += 1) {
+          const asset = selectedSequenceAssets[index]
+          const extension = asset.mimeType === 'image/png'
+            ? 'png'
+            : asset.mimeType === 'image/webp'
+              ? 'webp'
+              : 'jpg'
+          const candidatePath = path.join(directory, `scene-${sceneIndex}-candidate-${index + 1}.${extension}`)
+          await runtime.downloadAvatarMedia(asset, candidatePath, environment, runtime)
+          sequencePaths.push(candidatePath)
+        }
+        render = await runtime.renderVisualTimelineVideo({
+          visualPaths: sequencePaths,
+          audioSourcePath: outputPath,
+          subtitlePath: job.burnSubtitles !== false && subtitleKey ? subtitlePath : '',
+          outputPath,
+          spec,
+        })
+      }
     } else {
       render = await runtime.renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
     }
@@ -3644,7 +3758,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'update-face-free-options') {
-      if (body?.visualCandidateId !== undefined && body?.visualApproved === true) {
+      if ((body?.visualCandidateId !== undefined || body?.visualCandidateIds !== undefined) && body?.visualApproved === true) {
         return Response.json({
           ok: false,
           reason: 'scene_candidate_selection_and_approval_must_be_separate',
@@ -3674,6 +3788,56 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         const scenes = [...(job.scenes || [])]
         const nextScene = { ...scenes[idx] }
+        if (nextScene.status === 'rendering' && (
+          body?.visualCandidateIds !== undefined
+          || body?.visualCandidateId !== undefined
+          || body?.visualMediaId !== undefined
+          || body?.sceneMode !== undefined
+        )) {
+          return Response.json({ ok: false, reason: 'scene_render_in_progress' }, { status: 409 })
+        }
+        if (body?.visualCandidateIds !== undefined) {
+          if (body?.visualCandidateId !== undefined || body?.visualMediaId !== undefined) {
+            return Response.json({ ok: false, reason: 'conflicting_scene_visual_selection' }, { status: 400 })
+          }
+          if (!Array.isArray(body.visualCandidateIds) || body.visualCandidateIds.length !== 3) {
+            return Response.json({ ok: false, reason: 'invalid_scene_visual_sequence' }, { status: 400 })
+          }
+          const submittedIds = body.visualCandidateIds.map((id) => String(id || '').trim())
+          if (submittedIds.some((id) => !id) || new Set(submittedIds).size !== 3) {
+            return Response.json({ ok: false, reason: 'invalid_scene_visual_sequence' }, { status: 400 })
+          }
+          const candidateById = new Map((nextScene.visualCandidates || []).map((candidate) => [
+            String(candidate.candidateId || ''),
+            candidate,
+          ]))
+          const orderedCandidates = (nextScene.visualCandidates || []).filter((candidate) => (
+            submittedIds.includes(String(candidate.candidateId || ''))
+          ))
+          if (orderedCandidates.length !== 3 || submittedIds.some((id) => !candidateById.has(id))) {
+            return Response.json({ ok: false, reason: 'scene_visual_candidate_not_owned' }, { status: 409 })
+          }
+          const selected = orderedCandidates.map((candidate) => {
+            const mediaId = String(candidate.visualMedia?.id || candidate.visualMedia || '').trim()
+            return { candidateId: String(candidate.candidateId), visualMedia: mediaId }
+          })
+          if (selected.some((item) => !/^[a-f0-9]{24}$/i.test(item.visualMedia))
+            || new Set(selected.map((item) => item.visualMedia)).size !== 3) {
+            return Response.json({ ok: false, reason: 'invalid_scene_visual_candidate' }, { status: 400 })
+          }
+          const previousIds = (nextScene.selectedVisualCandidates || []).map((item) => String(item.candidateId || ''))
+          const selectionChanged = previousIds.length !== selected.length
+            || selected.some((item, index) => previousIds[index] !== item.candidateId
+              || String(normalizeRelationshipId(nextScene.selectedVisualCandidates?.[index]?.visualMedia) || '') !== item.visualMedia)
+          nextScene.selectedVisualCandidates = selected
+          nextScene.visualMedia = selected[0].visualMedia
+          const firstCandidate = orderedCandidates[0]
+          nextScene.visualPrompt = String(firstCandidate.visualPrompt || nextScene.visualPrompt || '')
+          if (selectionChanged) {
+            nextScene.visualApproved = false
+            Object.assign(nextScene, invalidateSceneVisualRender(nextScene))
+          }
+        }
         if (body?.visualCandidateId !== undefined) {
           if (body?.visualMediaId !== undefined) {
             return Response.json({ ok: false, reason: 'conflicting_scene_visual_selection' }, { status: 400 })
@@ -3691,9 +3855,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
           const prevVisualId = String(nextScene.visualMedia?.id || nextScene.visualMedia || '')
           nextScene.visualMedia = candidateVisualId
+          const hadSequence = Array.isArray(nextScene.selectedVisualCandidates) && nextScene.selectedVisualCandidates.length > 0
+          nextScene.selectedVisualCandidates = []
           nextScene.visualPrompt = String(candidate.visualPrompt || nextScene.visualPrompt || '')
-          if (candidateVisualId !== prevVisualId) {
+          if (candidateVisualId !== prevVisualId || hadSequence) {
             nextScene.visualApproved = false
+            Object.assign(nextScene, invalidateSceneVisualRender(nextScene))
           }
         }
         if (body?.visualMediaId !== undefined) {
@@ -3703,8 +3870,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
           const prevVisualId = String(nextScene.visualMedia?.id || nextScene.visualMedia || '')
           nextScene.visualMedia = visualId || null
-          if (visualId !== prevVisualId) {
+          const hadSequence = Array.isArray(nextScene.selectedVisualCandidates) && nextScene.selectedVisualCandidates.length > 0
+          nextScene.selectedVisualCandidates = []
+          if (visualId !== prevVisualId || hadSequence) {
             nextScene.visualApproved = false
+            Object.assign(nextScene, invalidateSceneVisualRender(nextScene))
           }
         }
         if (body?.sceneMode !== undefined) {
@@ -3714,6 +3884,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           }
           if (nextMode !== String(nextScene.sceneMode || 'face-free')) {
             nextScene.visualApproved = false
+            if (nextMode === 'avatar-lipsync') {
+              nextScene.selectedVisualCandidates = []
+            }
+            Object.assign(nextScene, invalidateSceneVisualRender(nextScene))
           }
           nextScene.sceneMode = nextMode
         }
@@ -3768,7 +3942,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         scenes[idx] = nextScene
         data.scenes = scenes
-        if (body?.visualCandidateId !== undefined || body?.visualMediaId !== undefined || body?.sceneMode !== undefined) {
+        if (body?.visualCandidateIds !== undefined || body?.visualCandidateId !== undefined || body?.visualMediaId !== undefined || body?.sceneMode !== undefined) {
           data.visualTimelineApproved = false
           data.visualTimelineApprovedAt = null
           data.visualTimelineApprovalSignature = ''
@@ -3967,13 +4141,28 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             })
           }
 
-          scenes[targetIndex] = { ...scene, visualCandidates }
+          const hadSelectedSequence = Array.isArray(scene.selectedVisualCandidates)
+            && scene.selectedVisualCandidates.length > 0
+          const updatedScene = { ...scene, visualCandidates }
+          if (hadSelectedSequence) {
+            updatedScene.selectedVisualCandidates = []
+            updatedScene.visualApproved = false
+            Object.assign(updatedScene, invalidateSceneVisualRender(updatedScene))
+          }
+          scenes[targetIndex] = updatedScene
           job = await payload.update({
             collection: 'ai-video-jobs',
             id: job.id,
             overrideAccess: true,
             depth: 1,
-            data: { scenes },
+            data: {
+              scenes,
+              ...(hadSelectedSequence ? {
+                visualTimelineApproved: false,
+                visualTimelineApprovedAt: null,
+                visualTimelineApprovalSignature: '',
+              } : {}),
+            },
           })
           return Response.json({
             ok: true,
@@ -4657,13 +4846,59 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             await downloadAvatarMedia(media, localVisual, env)
             timelineVisuals.push(localVisual)
           }
-          await renderVisualTimelineVideo({
-            visualPaths: timelineVisuals,
-            audioSourcePath: output,
-            subtitlePath: subtitle,
-            outputPath: output,
-            spec,
-          })
+          const sceneSequences = []
+          let hasSceneSequence = false
+          for (let sceneIndex = 0; sceneIndex < job.scenes.length; sceneIndex += 1) {
+            const scene = job.scenes[sceneIndex]
+            const supportsSceneVisuals = job.videoMode === 'face-free-scenes'
+              || (job.videoMode === 'hybrid-face-scenes' && scene.sceneMode !== 'avatar-lipsync')
+            const assets = supportsSceneVisuals
+              ? await selectedSceneVisualAssets(payload, scene)
+              : []
+            if (assets.length !== 3) {
+              sceneSequences.push(null)
+              continue
+            }
+            hasSceneSequence = true
+            const paths = []
+            for (let candidateIndex = 0; candidateIndex < assets.length; candidateIndex += 1) {
+              const asset = assets[candidateIndex]
+              const extension = asset.mimeType === 'image/png'
+                ? 'png'
+                : asset.mimeType === 'image/webp'
+                  ? 'webp'
+                  : 'jpg'
+              const localVisual = path.join(directory, `timeline-scene-${sceneIndex}-candidate-${candidateIndex + 1}.${extension}`)
+              await downloadAvatarMedia(asset, localVisual, env)
+              paths.push(localVisual)
+            }
+            sceneSequences.push(paths)
+          }
+          if (hasSceneSequence) {
+            const sceneDurations = await Promise.all(localScenes.map((scenePath) => probeMediaDuration(scenePath)))
+            const totalDuration = await probeMediaDuration(output)
+            const visualSegments = buildSceneAwareVisualSegments({
+              totalDurationSeconds: totalDuration,
+              globalVisualPaths: timelineVisuals,
+              sceneDurations,
+              sceneVisualSequences: sceneSequences,
+            })
+            await renderVisualTimelineVideo({
+              visualSegments,
+              audioSourcePath: output,
+              subtitlePath: subtitle,
+              outputPath: output,
+              spec,
+            })
+          } else {
+            await renderVisualTimelineVideo({
+              visualPaths: timelineVisuals,
+              audioSourcePath: output,
+              subtitlePath: subtitle,
+              outputPath: output,
+              spec,
+            })
+          }
         }
         const uploadedVideo = await uploadVideoArtifact(output, 'video/mp4')
         const uploadedSubtitle = await uploadVideoArtifact(subtitle, 'application/x-subrip')

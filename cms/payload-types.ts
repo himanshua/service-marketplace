@@ -1084,6 +1084,13 @@ export interface AiVideoJob {
               id?: string | null;
             }[]
           | null;
+        selectedVisualCandidates?:
+          | {
+              candidateId: string;
+              visualMedia: string | PublicMedia;
+              id?: string | null;
+            }[]
+          | null;
         status: 'pending' | 'audio-ready' | 'rendering' | 'rendered' | 'failed';
         provider?: string | null;
         providerGenerationId?: string | null;
@@ -2044,6 +2051,13 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
               candidateId?: T;
               visualMedia?: T;
               visualPrompt?: T;
+              id?: T;
+            };
+        selectedVisualCandidates?:
+          | T
+          | {
+              candidateId?: T;
+              visualMedia?: T;
               id?: T;
             };
         status?: T;

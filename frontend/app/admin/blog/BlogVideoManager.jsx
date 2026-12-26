@@ -1730,17 +1730,47 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                               visualApproved: true,
                             })}
                           >
-                            {scene.visualApproved ? 'Image Approved' : 'Approve Image'}
+                            {scene.visualApproved
+                              ? (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
+                                  ? '3-Image Sequence Approved'
+                                  : 'Image Approved')
+                              : (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
+                                  ? 'Approve 3-Image Sequence'
+                                  : 'Approve Image')}
                           </button>
                         </div>
                         {Array.isArray(scene.visualCandidates) && scene.visualCandidates.length > 0 ? (
                           <div className="blog-video-scene-candidates" aria-label={`Scene ${index + 1} visual candidates`}>
                             <strong>Fresh 16:9 candidates</strong>
+                            {scene.visualCandidates.length === 3 ? (
+                              <button
+                                type="button"
+                                aria-label={`Use all 3 candidates for Scene ${index + 1} in order`}
+                                aria-pressed={Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3}
+                                disabled={Boolean(working) || active.approved || (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3)}
+                                onClick={() => perform(`Select all 3 visuals for Scene ${index + 1}`, {
+                                  action: 'update-face-free-options',
+                                  postId: currentPostId,
+                                  jobId: active.id,
+                                  sceneIndex: index,
+                                  visualCandidateIds: scene.visualCandidates.map((candidate) => candidate.candidateId),
+                                })}
+                              >
+                                {Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
+                                  ? 'All 3 selected in order'
+                                  : 'Use all 3 in this scene (1 -> 2 -> 3)'}
+                              </button>
+                            ) : null}
                             <div className="blog-video-thumbnail-grid">
                               {scene.visualCandidates.map((candidate, candidateIndex) => {
                                 const fallbackMedia = media.find((item) => item.id === candidate.visualMediaId)
                                 const candidateUrl = candidate.visualMediaUrl || fallbackMedia?.url || ''
-                                const selected = scene.visualMediaId === candidate.visualMediaId
+                                const hasSelectedSequence = Array.isArray(scene.selectedVisualCandidates)
+                                  && scene.selectedVisualCandidates.length === 3
+                                const inSelectedSequence = hasSelectedSequence && scene.selectedVisualCandidates.some(
+                                  (item) => item.candidateId === candidate.candidateId,
+                                )
+                                const selected = !hasSelectedSequence && scene.visualMediaId === candidate.visualMediaId
                                 return (
                                   <article key={candidate.candidateId || candidate.visualMediaId || candidateIndex}>
                                     {candidateUrl ? (
@@ -1750,6 +1780,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                                       />
                                     ) : null}
                                     <small>Candidate {candidateIndex + 1} · Cloudflare FLUX.2 Klein 4B · 16:9</small>
+                                    {inSelectedSequence ? <small>Sequence position {candidateIndex + 1} of 3</small> : null}
                                     <button
                                       type="button"
                                       aria-pressed={selected}

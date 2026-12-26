@@ -158,6 +158,16 @@ export const AiVideoJobs: CollectionConfig = {
           access: { update: adminOnly },
         },
         {
+          name: 'selectedVisualCandidates',
+          type: 'array',
+          maxRows: 3,
+          fields: [
+            { name: 'candidateId', type: 'text', required: true, maxLength: 80 },
+            { name: 'visualMedia', type: 'relationship', relationTo: 'public-media', required: true },
+          ],
+          access: { update: adminOnly },
+        },
+        {
           name: 'visualApproved',
           type: 'checkbox',
           defaultValue: false,

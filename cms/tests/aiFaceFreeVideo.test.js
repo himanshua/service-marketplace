@@ -142,6 +142,12 @@ test('face-free-scenes job supports per-scene visuals, no default BGM, retry pre
     const postId = '507f1f77bcf86cd799439011'
     const imgId = '507f1f77bcf86cd799439012'
     const mp4Id = '507f1f77bcf86cd799439013'
+    const sequenceMedia = [14, 15, 16].map((suffix, index) => ({
+      id: `507f1f77bcf86cd7994390${String(suffix).padStart(2, '0')}`,
+      filename: `candidate-${index + 1}.png`,
+      mimeType: 'image/png',
+      url: `https://media.aheadterra.com/candidate-${index + 1}.png`,
+    }))
     const jobs = new Map()
     let seq = 1
     const payload = {
@@ -149,6 +155,7 @@ test('face-free-scenes job supports per-scene visuals, no default BGM, retry pre
         if (collection === 'posts' && id === postId) return { id: postId, title: 'Cosmic Horoscope', slug: 'cosmic', content: {}, author: {} }
         if (collection === 'public-media' && id === imgId) return { id: imgId, filename: 'planet.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/planet.jpg', altText: 'Planet' }
         if (collection === 'public-media' && id === mp4Id) return { id: mp4Id, filename: 'galaxy.mp4', mimeType: 'video/mp4', url: 'https://media.aheadterra.com/galaxy.mp4', altText: 'Galaxy' }
+        if (collection === 'public-media') return sequenceMedia.find((item) => item.id === id) || null
         if (collection === 'ai-video-jobs') return jobs.get(id) || null
         return null
       },
@@ -189,12 +196,32 @@ test('face-free-scenes job supports per-scene visuals, no default BGM, retry pre
     const jobId = created.job.id
     const job = jobs.get(jobId)
     job.scenes = [
-      { order: 0, heading: 'Scene 1', narration: 'First cosmic scene narration.', estimatedDuration: 15, status: 'pending', visualMedia: imgId, visualApproved: true, scriptApproved: true, audioApproved: true },
+      {
+        order: 0,
+        heading: 'Scene 1',
+        narration: 'First cosmic scene narration.',
+        estimatedDuration: 15,
+        status: 'pending',
+        visualMedia: sequenceMedia[0].id,
+        visualCandidates: sequenceMedia.map((media, index) => ({
+          candidateId: `scene-candidate-${index + 1}`,
+          visualMedia: media.id,
+        })),
+        selectedVisualCandidates: sequenceMedia.map((media, index) => ({
+          candidateId: `scene-candidate-${index + 1}`,
+          visualMedia: media.id,
+        })),
+        visualApproved: true,
+        scriptApproved: true,
+        audioApproved: true,
+      },
       { order: 1, heading: 'Scene 2', narration: 'Second galaxy scene narration.', estimatedDuration: 15, status: 'pending', visualMedia: mp4Id, visualApproved: true, scriptApproved: true, audioApproved: true },
     ]
+    job.visualTimeline = []
     job.status = 'script-ready'
 
     const renderedCalls = []
+    const timelineCalls = []
     let failSecond = true
     const services = {
       downloadAvatarMedia: async (_asset, outPath) => { await import('node:fs/promises').then((fs) => fs.writeFile(outPath, Buffer.from('stub'))) },
@@ -212,6 +239,11 @@ test('face-free-scenes job supports per-scene visuals, no default BGM, retry pre
         await import('node:fs/promises').then((fs) => fs.writeFile(opts.outputPath, Buffer.from('mp4')))
         return { bytes: 1234 }
       },
+      renderVisualTimelineVideo: async (opts) => {
+        timelineCalls.push(opts)
+        await import('node:fs/promises').then((fs) => fs.writeFile(opts.outputPath, Buffer.from('timeline-mp4')))
+        return { bytes: 5678 }
+      },
     }
 
     const r0 = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
@@ -221,6 +253,13 @@ test('face-free-scenes job supports per-scene visuals, no default BGM, retry pre
     }), { getPayload: async () => payload, services })
     const r0Body = await r0.clone().text()
     assert.equal(r0.status, 200, r0Body)
+    assert.equal(timelineCalls.length, 1, 'A selected scene sequence should render after the base scene clip')
+    assert.deepEqual(timelineCalls[0].visualPaths.map((file) => path.basename(file)), [
+      'scene-0-candidate-1.png',
+      'scene-0-candidate-2.png',
+      'scene-0-candidate-3.png',
+    ])
+    assert.equal(timelineCalls[0].audioSourcePath, timelineCalls[0].outputPath, 'The rendered scene audio remains the sequence audio source')
 
     const r1Fail = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
       method: 'POST',

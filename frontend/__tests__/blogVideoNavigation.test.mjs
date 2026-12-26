@@ -296,6 +296,9 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.match(writerSrc, /aria-label="Long writer visual direction"/)
     assert.match(writerSrc, /aria-label="Long writer conclusion"/)
     assert.match(managerSrc, /Primary YouTube Thumbnail/)
+
+    assert.match(managerSrc, /visualCandidateIds: scene\.visualCandidates\.map/)
+    assert.match(managerSrc, /All 3 selected in order/)
     assert.match(managerSrc, /Generate 3 primary thumbnails/)
     assert.match(managerSrc, /Supporting Video Images/)
     assert.match(managerSrc, /active\.supportingVisualCandidates/)
@@ -376,6 +379,23 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.equal(sceneCandidateSelectionBodies.length, 1)
     assert.equal(sceneCandidateSelectionBodies[0].sceneIndex, 0)
     assert.equal(sceneCandidateSelectionBodies[0].visualCandidateId, 'scene-candidate-2')
+
+    const selectAllSceneCandidates = findDomNodes(
+      sceneCandidateGrid,
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Use all 3 in this scene (1 -> 2 -> 3)',
+    )[0]
+    assert.ok(selectAllSceneCandidates, 'Expected one action to select the complete ordered scene sequence')
+    await act(async () => {
+      const propsKey = Object.keys(selectAllSceneCandidates).find((key) => key.startsWith('__reactProps$'))
+      await selectAllSceneCandidates[propsKey].onClick()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    assert.equal(sceneCandidateSelectionBodies.length, 2)
+    assert.deepEqual(sceneCandidateSelectionBodies[1].visualCandidateIds, [
+      'scene-candidate-1',
+      'scene-candidate-2',
+      'scene-candidate-3',
+    ])
 
     await act(async () => { root.unmount() })
   } finally {

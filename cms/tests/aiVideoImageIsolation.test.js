@@ -36,6 +36,11 @@ function createPayload(job, seedMedia = [], findCalls = {}) {
         visualMedia: media.get(String(candidate.visualMedia?.id || candidate.visualMedia))
           || candidate.visualMedia,
       })),
+      selectedVisualCandidates: (scene.selectedVisualCandidates || []).map((candidate) => ({
+        ...candidate,
+        visualMedia: media.get(String(candidate.visualMedia?.id || candidate.visualMedia))
+          || candidate.visualMedia,
+      })),
     })),
   })
 
@@ -555,6 +560,101 @@ test('scene candidate selection and approval cannot be combined in one request',
     assert.equal(body.reason, 'scene_candidate_selection_and_approval_must_be_separate')
     assert.equal(job.scenes[0].visualMedia, undefined, 'Rejected requests must not select the candidate')
     assert.equal(job.scenes[0].visualApproved, false, 'Rejected requests must not approve the candidate')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('scene selection persists all three owned candidate IDs and image URLs in candidate order', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-scene-sequence', email: 'admin@example.test', role: 'useradmin' },
+  }), { status: 200 })
+  const candidateMedia = [101, 102, 103].map((suffix, index) => ({
+    id: mediaId(suffix),
+    mimeType: 'image/png',
+    altText: `Scene candidate ${index + 1}`,
+    url: `https://media.aheadterra.com/scene-sequence-${index + 1}.png`,
+  }))
+  const candidates = candidateMedia.map((visualMedia, index) => ({
+    candidateId: `scene-sequence-${index + 1}`,
+    visualMedia: visualMedia.id,
+    visualPrompt: `Candidate ${index + 1}`,
+  }))
+  const job = {
+    id: '507f1f77bcf86cd7994390a1',
+    title: 'Scene sequence selection',
+    status: 'script-ready',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 90,
+    visualTimeline: [],
+    visualTimelineWorkflowVersion: 2,
+    visualTimelineApproved: true,
+    visualTimelineApprovalSignature: 'v1:none',
+    scenes: [{
+      order: 0,
+      heading: 'Scene 1',
+      narration: 'Three images are selected in order.',
+      visualMedia: candidateMedia[0].id,
+      visualCandidates: candidates,
+      selectedVisualCandidates: [],
+      visualApproved: true,
+      status: 'rendered',
+      videoKey: 'old-scene-render.mp4',
+      renderedAt: '2026-12-26T12:00:00.000Z',
+    }],
+  }
+  const { payload } = createPayload(job, candidateMedia)
+
+  try {
+    const response = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 0,
+      visualCandidateIds: ['scene-sequence-3', 'scene-sequence-1', 'scene-sequence-2'],
+    }), { getPayload: async () => payload, env: {} })
+    const body = await response.json()
+
+    assert.equal(response.status, 200, JSON.stringify(body))
+    assert.deepEqual(
+      body.job.scenes[0].selectedVisualCandidates.map((candidate) => candidate.candidateId),
+      ['scene-sequence-1', 'scene-sequence-2', 'scene-sequence-3'],
+    )
+    assert.deepEqual(
+      body.job.scenes[0].selectedVisualCandidates.map((candidate) => candidate.visualMediaId),
+      candidateMedia.map((media) => media.id),
+    )
+    assert.deepEqual(
+      body.job.scenes[0].selectedVisualCandidates.map((candidate) => candidate.visualMediaUrl),
+      candidateMedia.map((media) => media.url),
+    )
+    assert.equal(body.job.scenes[0].visualMediaId, candidateMedia[0].id)
+    assert.equal(body.job.scenes[0].visualApproved, false)
+    assert.equal(body.job.scenes[0].status, 'pending', 'Changing the selected sequence invalidates the old scene render')
+    assert.equal(body.job.scenes[0].videoKey, '')
+    assert.equal(body.job.visualTimelineApproved, false)
+
+    const combinedApproval = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 0,
+      visualCandidateIds: ['scene-sequence-1', 'scene-sequence-2', 'scene-sequence-3'],
+      visualApproved: true,
+    }), { getPayload: async () => payload, env: {} })
+    assert.equal(combinedApproval.status, 400, 'Sequence selection and approval remain separate requests')
+    assert.equal(job.scenes[0].selectedVisualCandidates.length, 3)
+
+    const singleSelection = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 0,
+      visualCandidateId: 'scene-sequence-2',
+    }), { getPayload: async () => payload, env: {} })
+    const singleBody = await singleSelection.json()
+    assert.equal(singleSelection.status, 200, JSON.stringify(singleBody))
+    assert.deepEqual(singleBody.job.scenes[0].selectedVisualCandidates, [])
+    assert.equal(singleBody.job.scenes[0].visualMediaId, candidateMedia[1].id)
   } finally {
     global.fetch = originalFetch
   }
