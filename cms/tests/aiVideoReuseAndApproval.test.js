@@ -597,6 +597,7 @@ test('Phase 2B: script/audio/image approvals gate render-scene and editing narra
       [MEDIA_1_ID, { id: MEDIA_1_ID, filename: 'mars.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars.jpg' }],
     ])
     const payload = createMockPayload(jobsMap, mediaMap)
+    payload.auth = async () => ({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@aheadterra.com' } })
     const services = {}
 
     // 1. Script not approved -> 409 scene_script_approval_required
@@ -949,3 +950,78 @@ test('Phase A: Cloudflare readiness, clientRequestId deduplication, and original
   }
 })
 
+
+test('create-replacement-job creates an unapproved script-ready job reusing existing scene assets while preserving approved_output_immutable on original', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const APPROVED_JOB_ID = '507f1f77bcf86cd799439099'
+    const jobsMap = new Map([
+      [APPROVED_JOB_ID, {
+        id: APPROVED_JOB_ID,
+        title: 'Aries 2027 — Short video',
+        post: '507f1f77bcf86cd799439011',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        script: 'Aries forecast script',
+        scriptApproved: true,
+        approved: true,
+        outputKey: 'aheadterra/video/public/approved.mp4',
+        outputUrl: 'https://media.aheadterra.com/approved.mp4',
+        scenes: [{
+          heading: 'Scene 1',
+          narration: 'Mars energizes Aries.',
+          visualPrompt: 'Mars planet in night sky',
+          sceneMode: 'face-free',
+          durationSeconds: 15,
+          visualMedia: MEDIA_1_ID,
+          status: 'rendered',
+        }],
+      }],
+    ])
+    const mediaMap = new Map([
+      [MEDIA_1_ID, { id: MEDIA_1_ID, filename: 'mars.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars.jpg' }],
+    ])
+    let seq = 1
+    const payload = {
+      ...createMockPayload(jobsMap, mediaMap),
+      async create({ collection, data }) {
+        if (collection === 'ai-video-jobs') {
+          const id = `507f1f77bcf86cd79943930${seq++}`
+          const doc = { id, _id: id, ...data }
+          jobsMap.set(id, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+    }
+
+    const createRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'create-replacement-job', jobId: APPROVED_JOB_ID }),
+    }), { getPayload: async () => payload })
+    assert.equal(createRes.status, 201, `Unexpected status ${createRes.status}: ${await createRes.clone().text()}`)
+    const createBody = await createRes.json()
+    assert.equal(createBody.ok, true)
+    assert.notEqual(createBody.job.id, APPROVED_JOB_ID)
+    assert.equal(createBody.job.approved, false)
+    assert.equal(createBody.job.status, 'script-ready')
+    assert.equal(createBody.job.scenes[0].visualMediaId, MEDIA_1_ID)
+    assert.equal(createBody.job.scenes[0].status, 'pending')
+
+    // Original approved job remains immutable
+    const origGenRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'generate-scene-images', jobId: APPROVED_JOB_ID, sceneIndex: 0, replaceExisting: true, bypassCache: true }),
+    }), { getPayload: async () => payload })
+    assert.equal(origGenRes.status, 400)
+    assert.equal((await origGenRes.json()).reason, 'approved_output_immutable')
+  } finally {
+    global.fetch = originalFetch
+  }
+})

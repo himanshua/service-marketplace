@@ -2873,6 +2873,57 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     let job = await payload.findByID({ collection: 'ai-video-jobs', id: jobId, depth: 1, overrideAccess: true })
     if (!job) return Response.json({ ok: false, reason: 'job_not_found' }, { status: 404 })
 
+    if (body.action === 'create-replacement-job') {
+      const postId = normalizeRelationshipId(job.post)
+      const bgmId = normalizeRelationshipId(job.backgroundMusic)
+      const avatarId = normalizeRelationshipId(job.avatar)
+      const clonedScenes = Array.isArray(job.scenes)
+        ? job.scenes.map((scene) => {
+            const mediaId = normalizeRelationshipId(scene?.visualMedia)
+            return {
+              heading: String(scene?.heading || ''),
+              narration: String(scene?.narration || ''),
+              visualPrompt: String(scene?.visualPrompt || ''),
+              sceneMode: scene?.sceneMode || 'face-free',
+              durationSeconds: Number(scene?.durationSeconds) || 0,
+              ...(mediaId ? { visualMedia: mediaId, imageApproved: true } : { imageApproved: false }),
+              status: 'pending',
+            }
+          })
+        : []
+      const clonedTimeline = normalizeVisualTimeline(job.visualTimeline)
+      const baseTitle = String(job.title || 'AI Video').replace(/\s*\(Replacement\)\s*$/i, '').trim()
+      const replacementJob = await payload.create({
+        collection: 'ai-video-jobs',
+        overrideAccess: true,
+        data: {
+          title: `${baseTitle} (Replacement)`,
+          ...(postId ? { post: postId } : {}),
+          videoFormat: job.videoFormat === 'long' ? 'long' : 'short',
+          videoMode: job.videoMode || 'face-free-scenes',
+          burnSubtitles: job.burnSubtitles === false ? false : true,
+          ...(bgmId ? { backgroundMusic: bgmId } : {}),
+          backgroundMusicVolume: Number.isFinite(Number(job.backgroundMusicVolume)) ? Number(job.backgroundMusicVolume) : 0.1,
+          durationSeconds: Number(job.durationSeconds) || 60,
+          ...(avatarId ? { avatar: avatarId } : {}),
+          language: job.language === 'en' ? 'en' : 'hi',
+          ...(job.languageKind ? { languageKind: job.languageKind } : {}),
+          ...(job.voiceConfig ? { voiceConfig: job.voiceConfig } : {}),
+          script: String(job.script || ''),
+          description: String(job.description || ''),
+          tags: Array.isArray(job.tags) ? job.tags : [],
+          scriptApproved: Boolean(job.script && job.scriptApproved),
+          ...(job.scriptApproved ? { scriptApprovedAt: job.scriptApprovedAt || new Date().toISOString() } : {}),
+          scenes: clonedScenes,
+          visualTimeline: clonedTimeline,
+          visualTimelineWorkflowVersion: 2,
+          visualTimelineApproved: false,
+          status: clonedScenes.length ? 'script-ready' : 'draft',
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(replacementJob) }, { status: 201 })
+    }
+
     if (body.action === 'recover-legacy-finalized') {
       const postId = String(job.post?.id || job.post || '')
       const model = payload?.db?.collections?.['ai-video-jobs']

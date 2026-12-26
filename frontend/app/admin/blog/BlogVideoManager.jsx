@@ -1270,6 +1270,23 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       {feedback('generate-scene-images')}
                     </div>
                   ) : null}
+                  {Boolean(active.approved || active.outputUrl || active.outputKey) ? (
+                    <div className="blog-video-action-control">
+                      <button
+                        type="button"
+                        disabled={Boolean(working)}
+                        onClick={() => run('create-replacement-job', { jobId: active.id }, 'Created a separate replacement job preserving the original approved output.', (payload) => {
+                          if (payload?.job) {
+                            setJobs((prev) => [payload.job, ...prev])
+                            setActive(payload.job)
+                          }
+                        })}
+                      >
+                        Create Replacement Job
+                      </button>
+                      {feedback('create-replacement-job')}
+                    </div>
+                  ) : null}
                   {sceneImageErrors.length > 0 ? (
                     <ul className="blog-video-scene-errors">
                       {sceneImageErrors.map((item) => (
