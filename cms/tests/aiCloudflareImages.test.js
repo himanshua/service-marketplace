@@ -15,6 +15,7 @@ import {
 } from '../lib/cloudflareSceneImages.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { ensureMediaReconciliationLockIndex } from '../lib/mediaReconciliationLockIndex.js'
+import { AiVideoJobs } from '../collections/AiVideoJobs.ts'
 
 const verifiedLockIndexModel = () => ({
   collection: {
@@ -72,6 +73,31 @@ test('Cloudflare request claims fail closed when the MongoDB unique lockKey inde
     }),
     (error) => error?.code === 'cloudflare_unique_index_missing',
   )
+})
+
+test('scene image request visualPrompt fits the Payload Scenes field limit', () => {
+  const scenesField = AiVideoJobs.fields.find((field) => field.name === 'scenes')
+  assert.ok(scenesField && 'fields' in scenesField)
+  const visualPromptField = scenesField.fields.find((field) => field.name === 'visualPrompt')
+  assert.ok(visualPromptField && 'maxLength' in visualPromptField)
+
+  const visualPrompt = buildSceneVisualPrompt({
+    heading: 'Career growth and financial stability '.repeat(8),
+    narration: 'A practical scene illustrates the situation and its outcome. '.repeat(20),
+    existingPrompt: 'Use a clear, detailed editorial composition. '.repeat(12),
+    videoFormat: 'short',
+  })
+  const payload = {
+    scenes: [{
+      order: 0,
+      heading: 'Career',
+      narration: 'A practical scene illustrates the situation and its outcome.',
+      visualPrompt,
+    }],
+  }
+
+  assert.ok(payload.scenes[0].visualPrompt.length > 500)
+  assert.ok(payload.scenes[0].visualPrompt.length <= visualPromptField.maxLength)
 })
 
 test('lock index migration creates and verifies an exact unique lockKey_1 index idempotently', async () => {

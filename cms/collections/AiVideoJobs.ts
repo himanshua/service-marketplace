@@ -130,7 +130,7 @@ export const AiVideoJobs: CollectionConfig = {
         { name: 'heading', type: 'text', required: true, maxLength: 180 },
         { name: 'narration', type: 'textarea', required: true, maxLength: 5000 },
         { name: 'estimatedDuration', type: 'number', min: 1, max: 180 },
-        { name: 'visualPrompt', type: 'text', maxLength: 500 },
+        { name: 'visualPrompt', type: 'text', maxLength: 1100 },
         {
           name: 'sceneMode',
           type: 'select',
