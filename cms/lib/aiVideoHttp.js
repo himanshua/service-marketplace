@@ -4257,27 +4257,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             })
           }
 
-          const hadSelectedSequence = Array.isArray(scene.selectedVisualCandidates)
-            && scene.selectedVisualCandidates.length > 0
-          const updatedScene = { ...scene, visualCandidates }
-          if (hadSelectedSequence) {
-            updatedScene.selectedVisualCandidates = []
-            updatedScene.visualApproved = false
-            Object.assign(updatedScene, invalidateSceneVisualRender(updatedScene))
-          }
-          scenes[targetIndex] = updatedScene
+          // Preserve any existing approved visualMedia / selectedVisualCandidates / timeline approval unchanged;
+          // store the fresh 3 candidates in visualCandidates as a separate set until explicitly selected.
+          scenes[targetIndex] = { ...scene, visualCandidates }
           job = await payload.update({
             collection: 'ai-video-jobs',
             id: job.id,
             overrideAccess: true,
             depth: 1,
             data: {
-              scenes,
-              ...(hadSelectedSequence ? {
-                visualTimelineApproved: false,
-                visualTimelineApprovedAt: null,
-                visualTimelineApprovalSignature: '',
-              } : {}),
+              scenes: normalizeScenesForPayloadUpdate(scenes),
             },
           })
           return Response.json({

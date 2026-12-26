@@ -1838,12 +1838,16 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         {Array.isArray(scene.visualCandidates) && scene.visualCandidates.length > 0 ? (
                           <div className="blog-video-scene-candidates" aria-label={`Scene ${index + 1} visual candidates`}>
                             <strong>Fresh 9:16 candidates</strong>
-                            {scene.visualCandidates.length === 3 ? (
+                            {scene.visualCandidates.length === 3 ? (() => {
+                              const currentCandidatesSelected = Array.isArray(scene.selectedVisualCandidates)
+                                && scene.selectedVisualCandidates.length === 3
+                                && scene.visualCandidates.every((candidate, idx) => scene.selectedVisualCandidates[idx]?.candidateId === candidate.candidateId)
+                              return (
                               <button
                                 type="button"
                                 aria-label={`Use all 3 candidates for Scene ${index + 1} in order`}
-                                aria-pressed={Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3}
-                                disabled={Boolean(working) || active.approved || (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3)}
+                                aria-pressed={currentCandidatesSelected}
+                                disabled={Boolean(working) || active.approved || currentCandidatesSelected}
                                 onClick={() => perform(`Select all 3 visuals for Scene ${index + 1}`, {
                                   action: 'update-face-free-options',
                                   postId: currentPostId,
@@ -1852,11 +1856,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                                   visualCandidateIds: scene.visualCandidates.map((candidate) => candidate.candidateId),
                                 })}
                               >
-                                {Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
+                                {currentCandidatesSelected
                                   ? 'All 3 selected in order'
                                   : 'Use all 3 in this scene (1 -> 2 -> 3)'}
                               </button>
-                            ) : null}
+                              )
+                            })() : null}
                             <div className="blog-video-thumbnail-grid">
                               {scene.visualCandidates.map((candidate, candidateIndex) => {
                                 const fallbackMedia = media.find((item) => item.id === candidate.visualMediaId)

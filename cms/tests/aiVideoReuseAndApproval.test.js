@@ -1085,3 +1085,152 @@ test('create-replacement-job creates an unapproved script-ready job reusing exis
     global.fetch = originalFetch
   }
 })
+
+test('generate-scene-images generateCandidates normalizes populated depth-1 relationships and preserves approved 3-image sequence', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439111'
+    const populatedMedia1 = { id: MEDIA_1_ID, filename: 'old1.png', mimeType: 'image/png', url: 'https://media.aheadterra.com/old1.png' }
+    const populatedMedia2 = { id: MEDIA_2_ID, filename: 'old2.png', mimeType: 'image/png', url: 'https://media.aheadterra.com/old2.png' }
+    const populatedMedia3 = { id: MEDIA_3_ID, filename: 'old3.png', mimeType: 'image/png', url: 'https://media.aheadterra.com/old3.png' }
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        title: 'Aries 2027 (Replacement)',
+        post: '507f1f77bcf86cd799439011',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        visualTimelineApproved: true,
+        visualTimelineApprovalSignature: 'sig-existing',
+        scenes: [{
+          order: 1,
+          heading: 'Scene 1',
+          narration: 'Mars energizes Aries.',
+          sceneMode: 'face-free',
+          visualMedia: populatedMedia1,
+          visualCandidates: [
+            { candidateId: 'old-c1', visualMedia: populatedMedia1, visualPrompt: 'old 1' },
+            { candidateId: 'old-c2', visualMedia: populatedMedia2, visualPrompt: 'old 2' },
+            { candidateId: 'old-c3', visualMedia: populatedMedia3, visualPrompt: 'old 3' },
+          ],
+          selectedVisualCandidates: [
+            { candidateId: 'old-c1', visualMedia: populatedMedia1 },
+            { candidateId: 'old-c2', visualMedia: populatedMedia2 },
+            { candidateId: 'old-c3', visualMedia: populatedMedia3 },
+          ],
+          visualApproved: true,
+          status: 'pending',
+        }],
+      }],
+    ])
+    const mediaMap = new Map([
+      [MEDIA_1_ID, populatedMedia1],
+      [MEDIA_2_ID, populatedMedia2],
+      [MEDIA_3_ID, populatedMedia3],
+    ])
+    let mediaSeq = 1
+    let lastUpdateData = null
+    const payload = {
+      ...createMockPayload(jobsMap, mediaMap),
+      async create({ collection, data }) {
+        if (collection === 'public-media') {
+          const id = `507f1f77bcf86cd79943940${mediaSeq++}`
+          const doc = { id, _id: id, ...data, url: `https://media.aheadterra.com/fresh-${mediaSeq}.png` }
+          mediaMap.set(id, doc)
+          return doc
+        }
+        throw new Error(`Unexpected create: ${collection}`)
+      },
+      async update({ collection, id, data }) {
+        if (collection === 'ai-video-jobs') {
+          // Simulate Payload rejecting populated relationship objects
+          for (const scene of data.scenes || []) {
+            if (scene.visualMedia && typeof scene.visualMedia === 'object') {
+              throw new Error('The following field is invalid: Scenes 1 > Visual Media')
+            }
+            for (const cand of scene.selectedVisualCandidates || []) {
+              if (cand.visualMedia && typeof cand.visualMedia === 'object') {
+                throw new Error('The following field is invalid: Scenes 1 > Selected Visual Candidates > Visual Media')
+              }
+            }
+          }
+          lastUpdateData = data
+          const updated = { ...jobsMap.get(id), ...data }
+          jobsMap.set(id, updated)
+          return updated
+        }
+        throw new Error(`Unexpected update: ${collection}`)
+      },
+    }
+
+    let genCount = 0
+    const res = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'generate-scene-images',
+        jobId: JOB_ID,
+        sceneIndex: 0,
+        replaceExisting: true,
+        bypassCache: true,
+        generateCandidates: true,
+      }),
+    }), {
+      getPayload: async () => payload,
+      env: {
+        CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+        CLOUDFLARE_ACCOUNT_ID: 'acct-test',
+        CLOUDFLARE_API_TOKEN: 'tok-test',
+        R2_BUCKET: 'aheadterra-media',
+        R2_PUBLIC_BASE_URL: 'https://media.aheadterra.com',
+      },
+      services: {
+        reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({
+          buffer: Buffer.from('fake-png-bytes'),
+          mimeType: 'image/png',
+          filename: `fresh-${++genCount}.png`,
+          width: 1080,
+          height: 1920,
+          model: '@cf/black-forest-labs/flux-2-klein-4b',
+          estimatedNeurons: 100,
+        }),
+        uploadPublicMediaR2Object: async ({ filename }) => ({
+          bucket: 'aheadterra-media',
+          objectKey: `aheadterra/media/public/${filename}`,
+          publicUrl: `https://media.aheadterra.com/${filename}`,
+          r2UploadStatus: 'ok',
+        }),
+        headR2Object: async () => ({ exists: true, status: 200 }),
+      },
+    })
+
+    assert.equal(res.status, 200, `Unexpected status ${res.status}: ${await res.clone().text()}`)
+    const body = await res.json()
+    assert.equal(body.ok, true)
+    assert.equal(body.candidateCount, 3)
+    assert.equal(genCount, 3)
+    // Existing approved sequence & timeline approval remain completely unchanged
+    const updatedScene = lastUpdateData.scenes[0]
+    assert.equal(updatedScene.visualMedia, MEDIA_1_ID)
+    assert.equal(updatedScene.visualApproved, true)
+    assert.deepEqual(
+      updatedScene.selectedVisualCandidates.map((c) => c.candidateId),
+      ['old-c1', 'old-c2', 'old-c3'],
+    )
+    assert.equal(updatedScene.visualCandidates.length, 3)
+    assert.equal(
+      updatedScene.visualCandidates.some((c) => ['old-c1', 'old-c2', 'old-c3'].includes(c.candidateId)),
+      false,
+    )
+    assert.equal(jobsMap.get(JOB_ID).visualTimelineApproved, true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
