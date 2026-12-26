@@ -618,6 +618,16 @@ test('scene selection persists all three owned candidate IDs and image URLs in c
 
     assert.equal(response.status, 200, JSON.stringify(body))
     assert.deepEqual(
+      job.scenes[0].visualCandidates.map((candidate) => candidate.visualMedia),
+      candidateMedia.map((media) => media.id),
+      'Payload receives relationship IDs rather than populated media documents',
+    )
+    assert.deepEqual(
+      job.scenes[0].visualCandidates.map((candidate) => candidate.candidateId),
+      ['scene-sequence-1', 'scene-sequence-2', 'scene-sequence-3'],
+      'Saving the selected sequence preserves all candidates in source order',
+    )
+    assert.deepEqual(
       body.job.scenes[0].selectedVisualCandidates.map((candidate) => candidate.candidateId),
       ['scene-sequence-1', 'scene-sequence-2', 'scene-sequence-3'],
     )

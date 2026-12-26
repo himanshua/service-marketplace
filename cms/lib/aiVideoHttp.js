@@ -342,6 +342,12 @@ function normalizeSceneForPayloadUpdate(scene) {
   if ('visualMedia' in scene) {
     normalized.visualMedia = normalizeRelationshipId(scene.visualMedia)
   }
+  if (Array.isArray(scene.visualCandidates)) {
+    normalized.visualCandidates = scene.visualCandidates.map((candidate) => ({
+      ...candidate,
+      visualMedia: normalizeRelationshipId(candidate.visualMedia),
+    }))
+  }
   if (Array.isArray(scene.selectedVisualCandidates)) {
     normalized.selectedVisualCandidates = scene.selectedVisualCandidates.map((candidate) => ({
       ...candidate,
@@ -3941,7 +3947,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           nextScene.visualApproved = nextApproved
         }
         scenes[idx] = nextScene
-        data.scenes = scenes
+        data.scenes = normalizeScenesForPayloadUpdate(scenes)
         if (body?.visualCandidateIds !== undefined || body?.visualCandidateId !== undefined || body?.visualMediaId !== undefined || body?.sceneMode !== undefined) {
           data.visualTimelineApproved = false
           data.visualTimelineApprovedAt = null
