@@ -504,9 +504,7 @@ export async function synthesizeJobSceneAudio(
 }
 
 function videoFilter(spec) {
-  return spec.videoFormat === 'short'
-    ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height},format=yuv420p`
-    : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,format=yuv420p`
+  return `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,format=yuv420p`
 }
 
 function ffmpegFilterPath(filePath) {
@@ -1019,6 +1017,27 @@ export function youtubeUploadConfig(env = process.env) {
   }
 }
 
+async function completeYouTubeUpload({ videoId, accessToken, thumbnailPath = '', fetchImpl = fetch }) {
+  const url = `https://youtu.be/${videoId}`
+  if (!thumbnailPath) return { videoId, url, thumbnailVerified: false }
+  try {
+    await uploadAndVerifyYouTubeThumbnail({
+      videoId,
+      thumbnailPath,
+      accessToken,
+      fetchImpl,
+    })
+    return { videoId, url, thumbnailVerified: true }
+  } catch (error) {
+    throw Object.assign(new Error(`Video uploaded, but the custom thumbnail could not be completed: ${error.message}`), {
+      code: 'youtube_thumbnail_failed',
+      status: 502,
+      videoId,
+      url,
+    })
+  }
+}
+
 export async function uploadToYouTube(job, videoPath, env = process.env) {
   if (!job.approved || !job.outputKey || job.approvedOutputKey !== job.outputKey || job.youtubeVideoId) {
     throw Object.assign(new Error(job.youtubeVideoId ? 'Video was already uploaded.' : 'Approve the video before uploading.'), { code: 'upload_not_allowed' })
@@ -1075,7 +1094,14 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
   if (statusResponse.ok) {
     const completed = await statusResponse.json().catch(() => ({}))
     const videoId = String(completed.id || '')
-    if (videoId) return { videoId, url: `https://youtu.be/${videoId}` }
+    if (videoId) {
+      return completeYouTubeUpload({
+        videoId,
+        accessToken: token,
+        thumbnailPath: String(job.thumbnailUploadPath || '').trim(),
+        fetchImpl: fetch,
+      })
+    }
   }
   if (statusResponse.status === 308) {
     const range = statusResponse.headers.get('range') || ''
@@ -1115,7 +1141,45 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
     await file.close()
   }
   if (!videoId) throw Object.assign(new Error('YouTube did not return a video ID.'), { code: 'youtube_upload_failed' })
-  return { videoId, url: `https://youtu.be/${videoId}` }
+  return completeYouTubeUpload({
+    videoId,
+    accessToken: token,
+    thumbnailPath: String(job.thumbnailUploadPath || '').trim(),
+    fetchImpl: fetch,
+  })
+}
+
+export async function uploadAndVerifyYouTubeThumbnail({
+  videoId,
+  thumbnailPath,
+  accessToken,
+  fetchImpl = fetch,
+}) {
+  const thumbnailBuffer = await readFile(thumbnailPath)
+  const thumbnailResponse = await fetchImpl(
+    `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'image/jpeg',
+      },
+      body: thumbnailBuffer,
+    },
+  )
+  if (!thumbnailResponse.ok) {
+    throw new Error(`YouTube thumbnail upload returned HTTP ${thumbnailResponse.status}.`)
+  }
+  const verificationResponse = await fetchImpl(
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=${encodeURIComponent(videoId)}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
+  const verification = await verificationResponse.json().catch(() => ({}))
+  const item = verification?.items?.[0]
+  if (!verificationResponse.ok || !item?.snippet?.thumbnails) {
+    throw new Error('YouTube thumbnail verification did not return thumbnail metadata.')
+  }
+  return { videoId, thumbnails: item.snippet.thumbnails }
 }
 
 export async function withVideoWorkspace(work, prefix = 'aheadterra-video-') {

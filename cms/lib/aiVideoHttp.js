@@ -76,6 +76,11 @@ import {
 } from './aiVideo.js'
 
 const sceneImageJobsInFlight = new Set()
+const FRESH_SCENE_CANDIDATE_SPEC = Object.freeze({
+  videoFormat: 'short',
+  width: 1080,
+  height: 1920,
+})
 
 function acquireSceneImageInFlightGuard(jobId) {
   const key = String(jobId || '')
@@ -3982,6 +3987,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (generateCandidates && targetIndex === null) {
         return Response.json({ ok: false, reason: 'scene_required_for_candidate_generation' }, { status: 400 })
       }
+      if (generateCandidates && job.videoFormat === 'long') {
+        return Response.json({
+          ok: false,
+          reason: 'fresh_candidates_require_short_job',
+          message: 'Fresh 9:16 scene candidates require a Short (vertical) video job. Existing Long jobs remain 16:9.',
+        }, { status: 409 })
+      }
       if (generateCandidates && job.videoMode === 'hybrid-face-scenes' && scenes[targetIndex]?.sceneMode === 'avatar-lipsync') {
         return Response.json({ ok: false, reason: 'scene_mode_not_supported_for_candidates' }, { status: 400 })
       }
@@ -4012,13 +4024,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const basePrompt = buildSceneVisualPrompt({
             heading: `${job.title || ''} ${scene.heading || ''}`.trim(),
             narration: scene.narration,
-            videoFormat: 'long',
+            videoFormat: FRESH_SCENE_CANDIDATE_SPEC.videoFormat,
             existingPrompt: '',
           })
           const compositionVariants = [
-            'wide establishing composition emphasizing the subject and setting',
-            'balanced medium composition centered on the scene action',
-            'dynamic three-quarter composition with alternate subject placement and foreground depth',
+            'portrait establishing composition with the full subject and essential setting inside centered vertical safe margins',
+            'portrait medium composition with the subject and key action centered, leaving safe space above and below',
+            'portrait three-quarter composition with alternate subject placement while keeping all important subjects and objects in frame',
           ]
           const candidatePrompts = compositionVariants.map((variant, index) => (
             `Composition ${index + 1}: ${variant}. ${basePrompt}`.slice(0, 500)
@@ -4030,16 +4042,21 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const generatedImages = []
           try {
             for (let index = 0; index < 3; index += 1) {
-              slots.push(await reserveSlot(payload, 'long', env, Date.now(), 1280, 720))
+              slots.push(await reserveSlot(
+                payload,
+                FRESH_SCENE_CANDIDATE_SPEC.videoFormat,
+                env,
+                Date.now(),
+                FRESH_SCENE_CANDIDATE_SPEC.width,
+                FRESH_SCENE_CANDIDATE_SPEC.height,
+              ))
             }
             for (let index = 0; index < 3; index += 1) {
               providerAttempts.add(index)
               try {
                 const generated = await generateImage({
                   prompt: candidatePrompts[index],
-                  videoFormat: 'long',
-                  width: 1280,
-                  height: 720,
+                  ...FRESH_SCENE_CANDIDATE_SPEC,
                   env,
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
@@ -4101,14 +4118,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               user,
               data: {
                 altText: `${String(job.title || '').trim()} ${String(scene.heading || `Scene ${targetIndex + 1}`).trim()} candidate ${index + 1}`.trim().slice(0, 180),
-                caption: `AI-generated 16:9 scene candidate ${index + 1} (Cloudflare FLUX.2 Klein 4B): ${candidatePrompts[index]}`.slice(0, 400),
+                caption: `AI-generated 9:16 scene candidate ${index + 1} (Cloudflare FLUX.2 Klein 4B): ${candidatePrompts[index]}`.slice(0, 400),
                 siteKey: 'blog-ai-scene',
                 sourceProvider: 'cloudflare-ai',
                 sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
                 sourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
                 sourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
-                sourceWidth: generated.width || 1280,
-                sourceHeight: generated.height || 720,
+                sourceWidth: generated.width || FRESH_SCENE_CANDIDATE_SPEC.width,
+                sourceHeight: generated.height || FRESH_SCENE_CANDIDATE_SPEC.height,
                 uploadedById: String(user.id),
                 uploadedByEmail: String(user.email || ''),
               },
