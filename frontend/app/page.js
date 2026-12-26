@@ -8,6 +8,7 @@ import MarriagePredictionProcessSection from "./components/MarriagePredictionPro
 import { HomeRow } from "./components/HomeRow";
 import HomeRowShareMenu from "./components/HomeRowShareMenu";
 import { headers } from "next/headers";
+import CmsPublicImage from "./components/CmsPublicImage";
 
 const isEnvEnabled = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
@@ -421,19 +422,19 @@ const FIVERR_TESTIMONIALS = [
   {
     quote:
       "Very clear and practical reading. I finally understood the timing behind my career shift and what action to take first.",
-    byline: "Verified Fiverr Client • Career Reading",
+    byline: "Verified Fiverr Client â€¢ Career Reading",
     href: "https://www.fiverr.com/himanshutiwari/predict-your-future-using-vedic-astrology-jyotish?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
   },
   {
     quote:
       "The relationship guidance was honest and specific. It matched my situation and helped me avoid a rushed decision.",
-    byline: "Verified Fiverr Client • Relationship Reading",
+    byline: "Verified Fiverr Client â€¢ Relationship Reading",
     href: "https://www.fiverr.com/himanshutiwari/predict-relationship-that-is-far-more-precious-than-jewels?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
   },
   {
     quote:
       "Quick response and precise answer to my one urgent question. The prediction window and next step were spot on.",
-    byline: "Verified Fiverr Client • Horary Reading",
+    byline: "Verified Fiverr Client â€¢ Horary Reading",
     href: "https://www.fiverr.com/himanshutiwari/answer-one-question-using-horary-astrology?ref_ctx_id=b29d488097dc4b30a5e4c0b65597ca52&pckg_id=1&source=seller_page",
   },
 ];
@@ -1122,7 +1123,6 @@ export default async function Home({ searchParams }) {
       slug: "home-playlist-video",
       image: `https://i.ytimg.com/vi/${playlistYoutubeVideoId}/hqdefault.jpg`,
       title: "Featured Playlist Astrology Video by Himanshu",
-      rowUrl: "https://aheadterra.com/#home-youtube-slideshow",
     },
   ];
 
@@ -1510,7 +1510,7 @@ export default async function Home({ searchParams }) {
           <div className="home-hero-welcome-row" style={{ gridColumn: "1 / -1", marginBottom: 0, position: "relative", zIndex: 2 }}>
             <HeroWelcomeChip />
           </div>
-          <article className="home-hero-copy" style={{ minWidth: 0 }}>
+          <article data-cms-section="hero" className="home-hero-copy" style={{ minWidth: 0 }}>
             <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
               <div style={{ width: "min(100%, 360px)" }}>
                 <HomeRowShareMenu
@@ -1529,6 +1529,7 @@ export default async function Home({ searchParams }) {
               </span>
             </div>
             <h1
+              data-cms-field="title"
               style={{
                 margin: "0 0 12px",
                 fontSize: "clamp(24px, 3vw, 38px)",
@@ -1543,10 +1544,7 @@ export default async function Home({ searchParams }) {
             >
               Ex, Soulmate, or New Love: Know Your Next Love Step
             </h1>
-            <div style={{ position: "relative", margin: "0 0 8px", padding: "1px 0" }}>
-              <LoveStepHeroSlider />
-            </div>
-            <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.55 }}>
+            <p data-cms-field="subtitle" style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.55 }}>
               Vedic marriage and relationship guidance for serious relationship decisions, ex clarity, and your next love step. 15+ years, 5,000+ chart readings,
               {" "}
               <a href="https://aheadterra.com/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
@@ -1614,6 +1612,7 @@ export default async function Home({ searchParams }) {
               className="home-hero-points"
               style={{
                 display: "grid",
+                display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
                 gap: 12,
               }}
@@ -1635,7 +1634,7 @@ export default async function Home({ searchParams }) {
               <article style={infoCardStyle}>
                 <h2 style={{ margin: "0 0 4px", color: HOME_THEME.textStrong, fontSize: 15 }}>The Plan</h2>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.55 }}>
-                  Here's how: Book reading → I analyze D1 (Lagna)/D1 (Chandra)/D9 + transits → You get timeline + action steps within
+                  Here's how: Book reading â†’ I analyze D1 (Lagna)/D1 (Chandra)/D9 + transits â†’ You get timeline + action steps within
                   48 hours.
                 </p>
               </article>
@@ -1673,7 +1672,7 @@ export default async function Home({ searchParams }) {
                   understanding hidden life patterns.
                 </p>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
-                  <strong style={{ color: HOME_THEME.textStrong }}>Wealth:</strong> Partner selection directly impacts
+                                                                                  <strong style={{ color: HOME_THEME.textStrong }}>Wealth:</strong> Partner selection directly impacts
                   financial stability and long-term family security.
                 </p>
                 <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12.5, lineHeight: 1.55 }}>
@@ -1881,878 +1880,171 @@ export default async function Home({ searchParams }) {
         </div>
       </section>
 
-      <style>{`
-        .home-success-report-card {
-          transition: transform 180ms ease, box-shadow 180ms ease;
-        }
-
-        .home-success-report-link {
-          position: relative;
-          isolation: isolate;
-        }
-
-        .home-success-report-fallback {
-          position: absolute;
-          inset: 0;
-          z-index: 1;
-          display: block;
-        }
-
-        .home-success-report-hotspot {
-          position: absolute;
-          display: block;
-          z-index: 3;
-          border-radius: 14px;
-          background: transparent;
-          cursor: pointer;
-          touch-action: manipulation;
-        }
-
-        .home-success-report-hotspot:focus-visible {
-          outline: 3px solid rgba(59, 130, 246, 0.95);
-          outline-offset: 2px;
-        }
-
-        .home-success-report-strip-replacement {
-          position: absolute;
-          left: 3.8%;
-          top: 64.5%;
-          width: 44.5%;
-          height: 5.4%;
-          z-index: 2;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.38rem;
-          padding: 0 0.7rem;
-          border-radius: 10px;
-          border: 1.5px solid rgba(52, 130, 255, 0.55);
-          background: linear-gradient(135deg, #0a2a5e 0%, #163880 50%, #0a2a5e 100%);
-          color: #ffffff;
-          font-size: clamp(9px, 1.2vw, 12.5px);
-          font-weight: 700;
-          text-align: center;
-          line-height: 1.2;
-          letter-spacing: 0.01em;
-          pointer-events: none;
-          box-shadow: 0 2px 8px rgba(0, 80, 200, 0.35);
-        }
-
-        .home-success-report-hotspot-paypal {
-          left: 4.0%;
-          top: 37.4%;
-          width: 63.5%;
-          height: 9.8%;
-        }
-
-        .home-success-report-hotspot-razorpay {
-          left: 4.0%;
-          top: 54.7%;
-          width: 63.5%;
-          height: 9.8%;
-        }
-
-        .home-success-report-hotspot-whatsapp {
-          left: 4.0%;
-          top: 64.7%;
-          width: 67.0%;
-          height: 7.1%;
-        }
-
-        .home-success-report-hotspot-website {
-          left: 3.6%;
-          top: 86.8%;
-          width: 72.0%;
-          height: 8.5%;
-          z-index: 4;
-        }
-
-        .home-success-report-overlay {
-          position: absolute;
-          inset: 0;
-          z-index: 2;
-          display: grid;
-          place-items: end start;
-          padding: 14px;
-          background: linear-gradient(180deg, rgba(2, 6, 23, 0.02) 0%, rgba(2, 6, 23, 0.18) 100%);
-          opacity: 0;
-          transition: opacity 180ms ease;
-          pointer-events: none;
-        }
-
-        .home-success-report-overlay-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 14px;
-          border-radius: 999px;
-          background: rgba(15, 23, 42, 0.88);
-          color: #ffffff;
-          font-size: 13px;
-          font-weight: 800;
-          letter-spacing: 0.01em;
-          box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
-          backdrop-filter: blur(10px);
-        }
-
-        .home-success-report-card:hover,
-        .home-success-report-card:focus-within {
-          transform: translateY(-2px);
-          box-shadow: 0 16px 30px rgba(17, 24, 39, 0.14);
-        }
-
-        .home-success-report-card:hover .home-success-report-overlay,
-        .home-success-report-card:focus-within .home-success-report-overlay {
-          opacity: 1;
-        }
-
-        @media (max-width: 767px) {
-          .home-success-report-overlay {
-            opacity: 1;
-          }
-
-          .home-success-report-strip-replacement {
-            left: 4.0%;
-            top: 64.1%;
-            width: 44.8%;
-            height: 5.7%;
-            font-size: 9px;
-            padding: 0 0.5rem;
-          }
-
-          .home-success-report-hotspot-paypal {
-            left: 4.0%;
-            top: 37.0%;
-            width: 64.0%;
-            height: 10.2%;
-          }
-
-          .home-success-report-hotspot-razorpay {
-            left: 4.0%;
-            top: 54.3%;
-            width: 64.0%;
-            height: 10.2%;
-          }
-
-          .home-success-report-hotspot-whatsapp {
-            left: 4.0%;
-            top: 64.2%;
-            width: 67.5%;
-            height: 7.4%;
-          }
-
-          .home-success-report-hotspot-website {
-            left: 3.8%;
-            top: 86.4%;
-            width: 73.0%;
-            height: 9.0%;
-          }
-
-        }
-      `}</style>
-
       <section
-        id="home-youtube-slideshow"
+        id="nine-planets-section"
         style={{
-          margin: "0 0 14px",
-          padding: "14px",
-          borderRadius: 18,
-          background:
-            "linear-gradient(140deg, rgba(255,255,255,0.98) 0%, rgba(239,246,255,0.98) 48%, rgba(236,253,245,0.98) 100%)",
-          border: "1px solid #dbeafe",
-          boxShadow: "0 18px 36px rgba(15, 23, 42, 0.08)",
+          margin: "0 0 18px",
+          borderRadius: 14,
+          overflow: "hidden",
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
         }}
       >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(0, 1fr)",
-            gap: 14,
-            alignItems: "stretch",
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-              <div style={{ width: "min(100%, 360px)" }}>
-                <HomeRowShareMenu
-                  rowId="home-youtube-slideshow"
-                  title="YouTube Video Slideshow"
-                  targets={youtubeSlideshowShareTargets}
-                  shareLabel="Share"
-                />
-              </div>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-              <span style={{ ...chipStyle, background: "#eff6ff", borderColor: "#bfdbfe", color: "#1d4ed8" }}>
-                Watch before booking
-              </span>
-              <span style={{ ...chipStyle, background: "#ffffff" }}>
-                YouTube link in action panel
-              </span>
-            </div>
-            <h2
-              style={{
-                margin: "0 0 8px",
-                color: HOME_THEME.textStrong,
-                fontSize: "clamp(20px, 2.4vw, 28px)",
-                lineHeight: 1.2,
-                fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-              }}
-            >
-              How Himanshu recognized Trump's strong chart in 2017
-            </h2>
-            <p style={{ margin: "0 0 12px", color: HOME_THEME.textBody, fontSize: 15, lineHeight: 1.65, maxWidth: 640 }}>
-              Nearly 10 years ago, in 2017, Himanshu identified that Trump's chart was strong.
-              Watch this English video from your channel first, then decide whether to book a full reading.
-            </p>
-            <div
-              style={{
-                marginTop: 14,
-                padding: "12px",
-                borderRadius: 14,
-                border: "1px solid #bfdbfe",
-                background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-              }}
-            >
-              <h2
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
+          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Key Jyotisha Topics</h2>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+            Explore high-intent Jyotisha themes and top keywords people search before booking.
+          </p>
+        </div>
+
+        <div style={{ padding: "12px 14px", display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {keyJyotishaQuickLinks.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                className="at-chip-link"
                 style={{
-                  margin: "0 0 8px",
-                  color: HOME_THEME.textStrong,
-                  fontSize: "clamp(18px, 2.1vw, 24px)",
-                  lineHeight: 1.2,
-                  fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
+                  textDecoration: "none",
+                  border: "1px solid #bae6fd",
+                  borderRadius: 8,
+                  padding: "6px 10px",
+                  color: "#0c4a6e",
+                  fontWeight: 800,
+                  fontSize: 15,
+                  background: "#f0f9ff",
                 }}
               >
-                YouTube Video Slideshow
-              </h2>
-              <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-                Watch these three videos in the same slideshow style, then continue to the booking steps.
-              </p>
-              <HomeVideoCarousel
-                label="YouTube video slideshow"
-                items={[
-                  {
-                    kind: "iframe",
-                    src: featuredYoutubeEmbedHref,
-                    title: "Himanshu Tiwari YouTube video",
-                    caption: "How Himanshu recognized Trump's strong chart in 2017",
-                    detail: "English channel clip from 2017 explaining chart strength and reasoning.",
-                  },
-                  {
-                    kind: "iframe",
-                    src: welcomeYoutubeEmbedHref,
-                    title: "How to Order Your Reading",
-                    caption: "How to Order Your Reading",
-                    detail: "Step-by-step booking guide so you can submit details correctly on the first try.",
-                  },
-                  {
-                    kind: "iframe",
-                    src: playlistYoutubeEmbedHref,
-                    title: "Added YouTube Playlist Video",
-                    caption: "Featured YouTube Playlist Video",
-                    detail: "Added from your YouTube playlist link for the slideshow sequence.",
-                  },
-                ]}
-              />
-              <p style={{ margin: "8px 0 0", color: HOME_THEME.textMuted, fontSize: 12.5 }}>
-                If the player looks blank on your device, open the video directly on YouTube.
-              </p>
-            </div>
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          <aside
-            style={{
-              display: "grid",
-              gap: 12,
-              alignContent: "start",
-              minWidth: 0,
-            }}
-          >
-            <div
-              style={{
-                background: "rgba(255,255,255,0.82)",
-                border: "1px solid #dbeafe",
-                borderRadius: 14,
-                padding: "12px 13px",
-              }}
-            >
-              <h3 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 15 }}>Why this video helps</h3>
-              <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                Watch this first to see how Himanshu reads a chart and explains his logic.
-              </p>
-              <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13.5, lineHeight: 1.6 }}>
-                If this style feels right for you, booking the full reading becomes an easy next step.
-              </p>
-            </div>
-
-            <div
-              style={{
-                background: "rgba(15, 23, 42, 0.96)",
-                border: "1px solid rgba(191, 219, 254, 0.35)",
-                borderRadius: 14,
-                padding: "12px 13px",
-              }}
-            >
-              <h3 style={{ margin: "0 0 8px", color: "#f8fafc", fontSize: 15 }}>Best next step after watching</h3>
-              <p style={{ margin: "0 0 10px", color: "#cbd5e1", fontSize: 13.5, lineHeight: 1.6 }}>
-                If the way he explains resonates with you, go straight to your marriage and relationship clarity reading and get a structured D1 (Lagna)/D1 (Chandra)/D9 review.
-              </p>
-              <div style={{ display: "grid", gap: 8 }}>
-                <a
-                  href={buildPlanFormHref("marriage-blueprint")}
-                  className="at-cta-btn at-cta-primary"
-                  style={{
-                    display: "inline-flex",
-                    justifyContent: "center",
-                    textDecoration: "none",
-                    background: "#0f9d58",
-                    color: "#fff",
-                    fontWeight: 700,
-                    fontSize: 14,
-                    padding: "11px 14px",
-                    borderRadius: 12,
-                  }}
-                >
-                  Book the reading after watching
-                </a>
-                <a
-                  href={featuredYoutubeWatchHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    display: "inline-flex",
-                    justifyContent: "center",
-                    textDecoration: "none",
-                    background: "#ffffff",
-                    color: HOME_THEME.textStrong,
-                    fontWeight: 700,
-                    fontSize: 14,
-                    padding: "11px 14px",
-                    borderRadius: 12,
-                    border: "1px solid #dbeafe",
-                  }}
-                >
-                  Open on YouTube
-                </a>
-              </div>
-            </div>
-
-          </aside>
+          <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, overflow: "hidden" }}>
+            {keyJyotishaTopics.map((topic) => (
+              <HomeRow
+                key={topic.title}
+                imgSrc={topic.imageUrl}
+                imgAlt={topic.imageAlt}
+                leftColWidth={170}
+                minHeight={165}
+                imgStyle={{ height: 120, maxHeight: 120, objectFit: "cover", borderRadius: 8 }}
+                leftContent={
+                  <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>
+                }
+              >
+                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>{topic.title}</p>
+                <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{topic.description}</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {topic.keywords.map((item) => (
+                    <a
+                      key={item.href + item.label}
+                      href={item.href}
+                      className="at-chip-link at-chip-link-soft"
+                      style={{
+                        textDecoration: "none",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 999,
+                        padding: "5px 9px",
+                        color: "#1e3a8a",
+                        fontWeight: 700,
+                        fontSize: 12,
+                        background: "#f8fafc",
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </div>
+              </HomeRow>
+            ))}
+          </div>
         </div>
       </section>
 
       <section
-        id="home-himanshu-intro"
         style={{
-          margin: "0 0 14px",
-          padding: "14px",
-          borderRadius: 16,
-          background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-          border: "1px solid #dbeafe",
-          boxShadow: "0 10px 22px rgba(15, 23, 42, 0.06)",
+          margin: "0 0 18px",
+          borderRadius: 14,
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
+          overflow: "hidden",
         }}
       >
-        <div style={{ maxWidth: 960, margin: "0 auto" }}>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
-            <div style={{ width: "min(100%, 360px)" }}>
-              <HomeRowShareMenu
-                rowId="home-himanshu-intro"
-                title="Welcome: Himanshu Introduction"
-                targets={introVideoShareTargets}
-                shareLabel="Share"
-              />
-            </div>
-          </div>
-          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: "clamp(20px, 2.2vw, 28px)" }}>
-            Welcome: Himanshu Introduction
-          </h2>
-          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 14.5, lineHeight: 1.65 }}>
-            New here? Start with this short introduction from Himanshu, then continue to the booking steps.
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
+          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
+          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
+            Explore high-intent pages people commonly review before booking a consultation.
           </p>
-          <HomeVideoCarousel
-            videos={[
-              {
-                src: himanshuIntroVideoSrc,
-                caption: "Himanshu Introduction",
-                detail: "Quick personal introduction before you move to package selection.",
-              },
-              {
-                src: himanshuIntroVideoAltSrc,
-                caption: "Intro Video 2",
-                detail: "Second short intro with extra context for first-time visitors.",
-              },
-            ]}
-          />
         </div>
+
+        <HomeRow leftColWidth={200} minHeight={160} leftContent={<strong style={{ color: "#0f172a" }}>Popular Search Topics</strong>}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
+            {popularSearchLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="at-chip-link at-chip-link-wide"
+                style={{
+                  textDecoration: "none",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 10,
+                  padding: "8px 10px",
+                  color: "#1e3a8a",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  background: "#f8fafc",
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </HomeRow>
       </section>
 
       <section
         style={{
-          margin: "0 0 14px",
-          padding: "12px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(145deg, rgba(15, 23, 42, 0.96) 0%, rgba(14, 116, 144, 0.9) 52%, rgba(2, 132, 199, 0.85) 100%)",
-          border: "1px solid rgba(255, 255, 255, 0.26)",
-          boxShadow: "0 16px 30px rgba(15, 23, 42, 0.2)",
+          margin: "0 0 20px",
+          borderRadius: 14,
+          border: "1px solid #dbe4f0",
+          boxShadow: HOME_THEME.shadow,
+          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
+          overflow: "hidden",
         }}
       >
-        <h2
-          style={{
-            margin: "0 0 10px",
-            color: "#fef3c7",
-            fontSize: "clamp(18px, 2.2vw, 24px)",
-            lineHeight: 1.25,
-            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          }}
-        >
-          What Clients Say After Their Relationship Clarity Reading
-        </h2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 10,
-          }}
-        >
-          <article
-            style={{
-              background: "rgba(15, 23, 42, 0.45)",
-              border: "1px solid rgba(226, 232, 240, 0.24)",
-              borderRadius: 12,
-              padding: "10px 11px",
-            }}
-          >
-            <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "He said May 2024. I got engaged May 12th. I showed my parents the report and they stopped pushing me into the wrong match." <strong style={{ color: "#fef3c7" }}>- Priya R., Mumbai | *****</strong>
-            </p>
-          </article>
-
-          <article
-            style={{
-              background: "rgba(15, 23, 42, 0.45)",
-              border: "1px solid rgba(226, 232, 240, 0.24)",
-              borderRadius: 12,
-              padding: "10px 11px",
-            }}
-          >
-            <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "Finally understood why past relationships failed. The D1 (Chandra) + D9 analysis showed me exactly what to look for in a partner." <strong style={{ color: "#fef3c7" }}>- Sarah K., Dubai | *****</strong>
-            </p>
-          </article>
-
-          <article
-            style={{
-              background: "rgba(15, 23, 42, 0.45)",
-              border: "1px solid rgba(226, 232, 240, 0.24)",
-              borderRadius: 12,
-              padding: "10px 11px",
-            }}
-          >
-            <p style={{ margin: 0, color: "#f8fafc", fontSize: 13, lineHeight: 1.6 }}>
-              "Clear, honest, no sugarcoating. He told me the delay and what to do about it. That's what I needed." <strong style={{ color: "#fef3c7" }}>- Anjali M., London | *****</strong>
-            </p>
-          </article>
+        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
+          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
         </div>
+
+        {visibleFaq.map((item, idx) => (
+          <HomeRow
+            key={item.q}
+            leftColWidth={200}
+            minHeight={140}
+            leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>{`FAQ ${idx + 1}`}</strong>}
+          >
+            <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
+          </HomeRow>
+        ))}
       </section>
 
-      <MarriagePredictionProcessSection
+      <BuildWithUsSection
         whatsappBaseUrl={whatsappBaseUrl}
         contactEmail="himanshu@aheadterra.com"
-        initialSelectedPlanId={initialSelectedPlanId}
+        contactPhone="+91 9336254564"
       />
 
       <section
         style={{
-          margin: "0 0 14px",
+          margin: "14px 0 8px",
           padding: "12px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%), radial-gradient(circle at 12% 0%, rgba(191, 219, 254, 0.34) 0%, rgba(191, 219, 254, 0) 50%)",
-          border: "1px solid #dbe1ea",
-          boxShadow: "0 16px 36px rgba(15, 23, 42, 0.1)",
-          overflow: "hidden",
-        }}
-      >
-        <p
-          style={{
-            margin: "0 0 6px",
-            color: "#0f766e",
-            fontWeight: 800,
-            fontSize: 12,
-            letterSpacing: 0.3,
-          }}
-        >
-          SECTION 4: Brand Positioning (Character Type)
-        </p>
-        <h2
-          style={{
-            margin: "0 0 12px",
-            color: "#0b1f3a",
-            fontSize: "clamp(20px, 2.4vw, 28px)",
-            lineHeight: 1.25,
-            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          }}
-        >
-          Why Clients with Complicated Relationship Situations Trust Me
-        </h2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: 12,
-            alignItems: "stretch",
-          }}
-        >
-          <figure
-            style={{
-              margin: 0,
-              borderRadius: 14,
-              overflow: "hidden",
-              border: "1px solid #cbd5e1",
-              background: "#fff",
-              boxShadow: "0 10px 22px rgba(15, 23, 42, 0.14)",
-              display: "grid",
-              minHeight: "clamp(220px, 40vw, 300px)",
-              position: "relative",
-            }}
-          >
-            <span
-              style={{
-                position: "absolute",
-                top: 8,
-                left: 8,
-                zIndex: 1,
-                background: "rgba(15, 23, 42, 0.74)",
-                color: "#f8fafc",
-                border: "1px solid rgba(148, 163, 184, 0.45)",
-                borderRadius: 999,
-                padding: "4px 8px",
-                fontSize: 11,
-                fontWeight: 800,
-                letterSpacing: 0.2,
-              }}
-            >
-              AheadTerra Office Hoarding
-            </span>
-            <img
-              src="/images/aheadterra.jpeg"
-              alt="AheadTerra office hoarding image"
-              loading="lazy"
-              style={{
-                width: "100%",
-                height: "100%",
-                minHeight: "clamp(220px, 40vw, 300px)",
-                objectFit: "cover",
-                objectPosition: "center 68%",
-                display: "block",
-              }}
-            />
-            <figcaption
-              style={{
-                margin: 0,
-                padding: "8px 10px",
-                fontSize: 12,
-                color: "#334155",
-                background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
-                borderTop: "1px solid #dbeafe",
-                fontWeight: 700,
-              }}
-            >
-              Real world presence: this is my large AheadTerra office hoarding.
-            </figcaption>
-          </figure>
-
-          <div style={{ display: "grid", gap: 8 }}>
-            <article
-              style={{
-                background: "#fff",
-                border: "1px solid #cbd5e1",
-                borderRadius: 12,
-                padding: "10px 11px",
-              }}
-            >
-              <h3 style={{ margin: "0 0 5px", color: "#1e3a8a", fontSize: 15 }}>
-                1. The Magician (Predicting the Future & Uncovering Hidden Truths)
-              </h3>
-              <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-                15 Years, Zero Fluff. I don&apos;t sugarcoat. If the chart shows a delay, I tell you why and what to do. I&apos;ve analyzed 5,000+ charts and I see the patterns most astrologers miss.
-              </p>
-            </article>
-
-            <article
-              style={{
-                background: "#fff",
-                border: "1px solid #cbd5e1",
-                borderRadius: 12,
-                padding: "10px 11px",
-              }}
-            >
-              <h3 style={{ margin: "0 0 5px", color: "#0f766e", fontSize: 15 }}>
-                2. The Peacemaker (Deep Network & Family Values)
-              </h3>
-              <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-                Relationship-Specialized. 80% of my work is relationship timing and commitment guidance. I understand family pressure because I&apos;m a family man, married with 2 daughters. I know exactly what is at stake.
-              </p>
-            </article>
-
-            <article
-              style={{
-                background: "#fff",
-                border: "1px solid #cbd5e1",
-                borderRadius: 12,
-                padding: "10px 11px",
-              }}
-            >
-              <h3 style={{ margin: "0 0 5px", color: "#7c2d12", fontSize: 15 }}>
-                3. The Magician (Cause & Effect Mastery)
-              </h3>
-              <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-                <a href="/d1-lagna-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Lagna)</a>
-                {" / "}
-                <a href="/d1-rashi-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D1 (Chandra)</a>
-                {" / "}
-                <a href="/d9-navamsa-chart" style={{ color: "#1d4ed8", fontWeight: 700 }}>D9 (Navamsa)</a>
-                {" specialist. Most apps use basic sun signs. I analyze 10 distinct divisional charts plus live transits. This is surgery, not a fortune cookie."}
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="pricing-value-ladder"
-        style={{
-          margin: "0 0 14px",
-          padding: "12px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(140deg, rgba(250, 245, 255, 0.96) 0%, rgba(240, 249, 255, 0.98) 52%, rgba(239, 246, 255, 0.98) 100%)",
-          border: "1px solid #dbe1ea",
-          boxShadow: "0 16px 34px rgba(15, 23, 42, 0.1)",
-          overflow: "hidden",
-        }}
-      >
-        <p
-          style={{
-            margin: "0 0 6px",
-            color: "#7c3aed",
-            fontWeight: 800,
-            fontSize: 12,
-            letterSpacing: 0.3,
-          }}
-        >
-          SECTION 5: Pricing (Value Ladder)
-        </p>
-        <h2
-          style={{
-            margin: "0 0 10px",
-            color: "#0b1f3a",
-            fontSize: "clamp(20px, 2.4vw, 28px)",
-            lineHeight: 1.25,
-            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          }}
-        >
-          Choose Your Reading Package
-        </h2>
-
-        <div
-          style={{
-            border: "1px solid #cbd5e1",
-            borderRadius: 14,
-            background: "#ffffff",
-            overflowX: "auto",
-            overflowY: "hidden",
-          }}
-        >
-          <div
-            style={{
-              display: "grid",
-              minWidth: 760,
-              gridTemplateColumns: "minmax(145px, 1.2fr) minmax(80px, 0.6fr) minmax(130px, 1fr) minmax(210px, 1.6fr) minmax(170px, 1.2fr)",
-              gap: 0,
-              background: "linear-gradient(90deg, #0f172a 0%, #1e293b 100%)",
-              color: "#f8fafc",
-              fontSize: 12,
-              fontWeight: 800,
-            }}
-          >
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Package</div>
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Price</div>
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>Best For</div>
-            <div style={{ padding: "9px 10px", borderRight: "1px solid rgba(148, 163, 184, 0.35)" }}>What&apos;s Included</div>
-            <div style={{ padding: "9px 10px" }}>NESB Alignment</div>
-          </div>
-
-          <div
-            style={{
-              display: "grid",
-              minWidth: 760,
-              gridTemplateColumns: "minmax(145px, 1.2fr) minmax(80px, 0.6fr) minmax(130px, 1fr) minmax(210px, 1.6fr) minmax(170px, 1.2fr)",
-              fontSize: 12,
-              color: "#1f2937",
-            }}
-          >
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#1d4ed8" }}>
-              Quick Clarity
-              <span style={{ display: "block", marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
-                Select in Section 3 form
-              </span>
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$21</div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
-              One urgent question
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              20-min analysis, D1 (Lagna)/D1 (Chandra)/D9 basics, clear yes/no answer
-            </div>
-            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#0f766e" }}>
-              Easy (Fast) and Safe (Low commitment)
-            </div>
-
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#0f766e" }}>
-              Marriage Blueprint (Most Popular)
-              <span style={{ display: "block", marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
-                Select in Section 3 form
-              </span>
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$51</div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
-              Timing + compatibility
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              Full 7th house analysis, 3-year timeline, partner traits, precise action steps
-            </div>
-            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#7c3aed" }}>
-              New (Specialized) and Big (Life-changing timing)
-            </div>
-
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800, color: "#7c2d12" }}>
-              Complete Roadmap
-              <span style={{ display: "block", marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
-                Select in Section 3 form
-              </span>
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 800 }}>$101</div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", fontWeight: 700 }}>
-              Marriage + career + family planning
-            </div>
-            <div style={{ padding: "10px", borderRight: "1px solid #e2e8f0", borderTop: "1px solid #e2e8f0", lineHeight: 1.5 }}>
-              D1-D10 charts, comprehensive 5-year forecast, follow-up included
-            </div>
-            <div style={{ padding: "10px", borderTop: "1px solid #e2e8f0", fontWeight: 700, color: "#1d4ed8" }}>
-              Big (Total clarity) and Safe (Follow-up support)
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="objection-crusher"
-        style={{
-          margin: "0 0 14px",
-          padding: "12px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(155deg, rgba(255, 252, 235, 0.98) 0%, rgba(254, 249, 195, 0.72) 45%, rgba(255, 255, 255, 0.98) 100%)",
-          border: "1px solid #facc15",
-          boxShadow: "0 14px 28px rgba(120, 53, 15, 0.12)",
-          overflow: "hidden",
-        }}
-      >
-        <p
-          style={{
-            margin: "0 0 6px",
-            color: "#b45309",
-            fontWeight: 800,
-            fontSize: 12,
-            letterSpacing: 0.3,
-          }}
-        >
-          SECTION 6: Doubt Clearance (Build Confidence)
-        </p>
-        <h2
-          style={{
-            margin: "0 0 12px",
-            color: "#1f2937",
-            fontSize: "clamp(20px, 2.2vw, 27px)",
-            lineHeight: 1.24,
-            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          }}
-        >
-          But I&apos;m Skeptical About Astrology...
-        </h2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: 10,
-          }}
-        >
-          <article
-            style={{
-              background: "#ffffff",
-              border: "1px solid #fef08a",
-              borderRadius: 12,
-              padding: "10px 11px",
-            }}
-          >
-            <h3 style={{ margin: "0 0 6px", color: "#92400e", fontSize: 15 }}>
-              How is this different from horoscope apps?
-            </h3>
-            <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-              Apps rely on generic sun signs. I analyze 10 divisional charts alongside live transits. It&apos;s surgery, not a fortune cookie.
-            </p>
-          </article>
-
-          <article
-            style={{
-              background: "#ffffff",
-              border: "1px solid #fef08a",
-              borderRadius: 12,
-              padding: "10px 11px",
-            }}
-          >
-            <h3 style={{ margin: "0 0 6px", color: "#92400e", fontSize: 15 }}>
-              What if the prediction is wrong?
-            </h3>
-            <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-              If the reading doesn&apos;t resonate, I will completely redo it with a different focus area at no charge. You only pay once.
-            </p>
-          </article>
-
-          <article
-            style={{
-              background: "#ffffff",
-              border: "1px solid #fef08a",
-              borderRadius: 12,
-              padding: "10px 11px",
-            }}
-          >
-            <h3 style={{ margin: "0 0 6px", color: "#92400e", fontSize: 15 }}>
-              My family already has an astrologer...
-            </h3>
-            <p style={{ margin: 0, color: "#1f2937", fontSize: 13, lineHeight: 1.55 }}>
-              Great. Get a second opinion. Serious relationship decisions are far too important to guess. Many of my clients come to me after their family astrologer gave them generic advice.
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <section
-        id="cta-next-step"
-        style={{
-          margin: "0 0 16px",
-          padding: "12px",
-          borderRadius: 16,
-          background:
-            "linear-gradient(135deg, rgba(239, 246, 255, 0.98) 0%, rgba(224, 242, 254, 0.98) 45%, rgba(255, 255, 255, 0.98) 100%)",
-          border: "1px solid #93c5fd",
-          boxShadow: "0 16px 30px rgba(30, 64, 175, 0.12)",
-          overflow: "hidden",
+          borderRadius: 12,
+          border: "1px solid #dbeafe",
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
         }}
       >
         <p
@@ -2764,115 +2056,79 @@ export default async function Home({ searchParams }) {
             letterSpacing: 0.3,
           }}
         >
-          SECTION 7: Next Step (Secure Booking)
+          SECTION 8: Footer Navigation (Focused)
         </p>
-
-        <h2
-          style={{
-            margin: "0 0 10px",
-            color: "#0f172a",
-            fontSize: "clamp(21px, 2.4vw, 29px)",
-            lineHeight: 1.22,
-            fontFamily: "Playfair Display, Cormorant Garamond, Georgia, serif",
-          }}
-        >
-          Ready? Here&apos;s What Happens Next.
-        </h2>
-
         <div
           style={{
-            background: "#ffffff",
-            border: "1px solid #dbeafe",
-            borderRadius: 14,
-            padding: "11px",
-            marginBottom: 10,
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+            gap: 8,
           }}
         >
-          <p style={{ margin: "0 0 8px", color: "#1e3a8a", fontWeight: 800, fontSize: 13 }}>
-            Minimalist Intake Form Fields
-          </p>
-          <div style={{ display: "grid", gap: 7, color: "#1f2937", fontSize: 13, lineHeight: 1.5 }}>
-            <div><strong>1. Full Name</strong></div>
-            <div><strong>2. Birth Date + Exact Time + City of Birth</strong></div>
-            <div>
-              <strong>3. Your Relationship Question</strong> (max 3 sentences focused on: main concern, desired outcome, and timeline)
-            </div>
-            <div><strong>4. Email + WhatsApp Number</strong></div>
-          </div>
+          <a
+            href="/marriage-prediction-by-date-of-birth"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            Marriage Prediction
+          </a>
+          <a
+            href="/online-astrology-consultation#career-readings"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            Career Readings
+          </a>
+          <a
+            href="/astrobhai"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            About Himanshu
+          </a>
+          <a
+            href="#footer-contact"
+            className="at-chip-link"
+            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
+          >
+            Contact
+          </a>
         </div>
 
         <div
+          id="footer-contact"
           style={{
-            margin: "0 0 10px",
-            padding: "10px 12px",
-            borderRadius: 12,
+            marginTop: 10,
+            padding: "10px 11px",
+            borderRadius: 10,
             border: "1px solid #bfdbfe",
-            background: "linear-gradient(180deg, #ffffff 0%, #eff6ff 100%)",
+            background: "#eff6ff",
           }}
         >
-          <p style={{ margin: "0 0 7px", color: "#1e3a8a", fontWeight: 800, fontSize: 12, letterSpacing: 0.2 }}>
-            Clarity Sutras for Action
+          <p style={{ margin: "0 0 5px", color: "#0f172a", fontSize: 13, fontWeight: 800 }}>
+            Quick Contact
           </p>
-          <div style={{ display: "grid", gap: 6 }}>
-            <p
-              style={{
-                margin: 0,
-                color: "#1e3a8a",
-                fontWeight: 700,
-                fontSize: 15,
-                lineHeight: 1.45,
-                fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
-              }}
+          <p style={{ margin: "0 0 8px", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
+            Need help before booking? Use WhatsApp for the fastest reply or email your question.
+          </p>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <a
+              href={stickyWhatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ textDecoration: "none", border: "1px solid #16a34a", borderRadius: 8, padding: "7px 10px", background: "#16a34a", color: "#fff", fontWeight: 700, fontSize: 12 }}
             >
-              अस्माकं समयो हि सर्वोत्तमः।
-            </p>
-            <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
-              This present moment is the most valuable one. Book your personalized reading now.
-            </p>
-            <p
-              style={{
-                margin: "2px 0 0",
-                color: "#1e3a8a",
-                fontWeight: 700,
-                fontSize: 14,
-                lineHeight: 1.45,
-                fontFamily: "Noto Serif Devanagari, Tiro Devanagari Hindi, serif",
-              }}
+              WhatsApp: +91 9336254564
+            </a>
+            <a
+              href="mailto:himanshu@aheadterra.com"
+              style={{ textDecoration: "none", border: "1px solid #1d4ed8", borderRadius: 8, padding: "7px 10px", background: "#fff", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}
             >
-              शुभस्य शीघ्रम्।
-            </p>
-            <p style={{ margin: 0, color: "#334155", fontSize: 12, lineHeight: 1.45 }}>
-              What is auspicious should begin without delay. Take your first guided step today.
-            </p>
+              Email: himanshu@aheadterra.com
+            </a>
           </div>
         </div>
-
-        <a
-          href={buildPlanFormHref("marriage-blueprint")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 42,
-            padding: "10px 14px",
-            borderRadius: 12,
-            background: "linear-gradient(90deg, #1d4ed8 0%, #0ea5e9 100%)",
-            color: "#ffffff",
-            fontWeight: 800,
-            fontSize: 14,
-            textDecoration: "none",
-            boxShadow: "0 10px 20px rgba(14, 116, 144, 0.25)",
-          }}
-        >
-          Book My Reading ($51)
-        </a>
-
-        <p style={{ margin: "10px 0 0", color: "#0f172a", fontSize: 12, lineHeight: 1.5 }}>
-          Secure payment via trusted gateways. If the reading doesn&apos;t resonate, I&apos;ll redo it with a different focus at no charge.
-        </p>
-        <p style={{ margin: "7px 0 0", color: "#334155", fontSize: 12, lineHeight: 1.55 }}>
-          If your submitted question is unclear, I help you refine it before final interpretation so you get practical guidance, not a generic response.
-        </p>
       </section>
 
       <section
@@ -2922,13 +2178,13 @@ export default async function Home({ searchParams }) {
             >
               START HERE
             </div>
-            <h3 style={{ margin: "0 0 8px", color: "#111827", fontSize: 17, lineHeight: 1.35 }}>
+            <h3 style={{ margin: 0, color: "#111827", fontSize: 17, lineHeight: 1.35 }}>
               One clear form for every marriage question
             </h3>
-            <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>
+            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.45 }}>
               Share your birth details once, ask your main question clearly, and continue through the same 3-step process.
             </p>
-            <p style={{ margin: "0 0 12px", color: "#6b21a8", fontWeight: 700, fontSize: 13, lineHeight: 1.5 }}>
+            <p style={{ margin: 0, color: "#6b21a8", fontWeight: 700, fontSize: 13, lineHeight: 1.5 }}>
               Marriage timing, compatibility, ex-return doubts, soulmate confusion, and next-step clarity now all start from one form only.
             </p>
             <a
@@ -2943,7 +2199,6 @@ export default async function Home({ searchParams }) {
                 fontSize: 14,
                 padding: "10px 14px",
                 borderRadius: 10,
-                alignSelf: "flex-start",
               }}
             >
               Go to the form
@@ -3004,7 +2259,7 @@ export default async function Home({ searchParams }) {
                 style={{
                   position: "absolute",
                   inset: 0,
-                  background: "linear-gradient(180deg, rgba(15,23,42,0.06) 0%, rgba(15,23,42,0.46) 100%)",
+                  background: "linear-gradient(180deg, rgba(15,23,42,0.04) 0%, rgba(15,23,42,0.48) 100%)",
                 }}
               />
             </div>
@@ -3134,7 +2389,8 @@ export default async function Home({ searchParams }) {
                 Choose This Package
               </a>
             </article>
-          )})}
+            );
+          })}
 
           <article
             style={{
@@ -3179,7 +2435,7 @@ export default async function Home({ searchParams }) {
             border: "1px solid #cbd5e1",
           }}
         >
-          <p style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontWeight: 800, fontSize: 14 }}>How it works</p>
+          <p style={{ margin: 0, color: HOME_THEME.textStrong, fontWeight: 800, fontSize: 14 }}>How it works</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 8 }}>
             {howItWorks.map((step, index) => (
               <p key={step} style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.45 }}>
@@ -3248,463 +2504,255 @@ export default async function Home({ searchParams }) {
         </div>
       </section>
 
-      <section
-        id="nine-planets-section"
+      <img
+        className="home-footer-image"
         style={{
-          margin: "0 0 18px",
-          borderRadius: 14,
+          margin: "0 auto",
+          display: "block",
+          maxWidth: 600,
+          width: "100%",
+          height: "auto",
+          borderRadius: 12,
           overflow: "hidden",
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 4px 12px rgba(15, 23, 42, 0.1)",
         }}
-      >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
-          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Key Jyotisha Topics</h2>
-          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-            Explore high-intent Jyotisha themes and top keywords people search before booking.
-          </p>
-        </div>
-
-        <div style={{ padding: "12px 14px", display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {keyJyotishaQuickLinks.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="at-chip-link"
-                style={{
-                  textDecoration: "none",
-                  border: "1px solid #bae6fd",
-                  borderRadius: 8,
-                  padding: "6px 10px",
-                  color: "#0c4a6e",
-                  fontWeight: 800,
-                  fontSize: 15,
-                  background: "#f0f9ff",
-                }}
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-
-          <div style={{ border: "1px solid #e2e8f0", borderRadius: 10, overflow: "hidden" }}>
-            {keyJyotishaTopics.map((topic) => (
-              <HomeRow
-                key={topic.title}
-                imgSrc={topic.imageUrl}
-                imgAlt={topic.imageAlt}
-                leftColWidth={170}
-                minHeight={165}
-                imgStyle={{ height: 120, maxHeight: 120, objectFit: "cover", borderRadius: 8 }}
-                leftContent={
-                  <span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>
-                }
-              >
-                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>{topic.title}</p>
-                <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{topic.description}</p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {topic.keywords.map((item) => (
-                    <a
-                      key={item.href + item.label}
-                      href={item.href}
-                      className="at-chip-link at-chip-link-soft"
-                      style={{
-                        textDecoration: "none",
-                        border: "1px solid #cbd5e1",
-                        borderRadius: 999,
-                        padding: "5px 9px",
-                        color: "#1e3a8a",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        background: "#f8fafc",
-                      }}
-                    >
-                      {item.label}
-                    </a>
-                  ))}
-                </div>
-              </HomeRow>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        style={{
-          margin: "0 0 24px",
-          borderRadius: 16,
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
-          overflow: "hidden",
-        }}
-      >
-        <HomeRow
-          imgSrc="/images/reading.jpg"
-          imgAlt="Online astrology consultation"
-          leftColWidth={280}
-          imgStyle={{ height: 250, maxHeight: 250, objectFit: "cover", borderRadius: 10 }}
-        >
-          <h2 style={{ margin: "0 0 8px", fontSize: 20, lineHeight: 1.3 }}>
-            <a
-              href="https://astro.aheadterra.com/online-astrology-consultation"
-              style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 3 }}
-            >
-              Online Astrology Consultation
-            </a>
-          </h2>
-          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.3 }}>
-            Online Astrology Consultation for Love, Relationship, Career, Finance, and Business Planning
-          </h2>
-          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-            AheadTerra helps you choose the right astrology method for your exact need: Tarot for quick clarity, KP Horary + Numerology for decision-heavy situations, and Vedic deep analysis for long-term planning.
-            If your requirement is specific, submit a custom request such as a 12-month business forecast, promotion timing analysis, marriage and relationship guidance, or relationship decision support.
-          </p>
-          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-            If you are specifically looking for relationship timelines, start with
-            {" "}
-            <a href="https://astro.aheadterra.com/marriage-prediction-by-date-of-birth" style={{ color: "#1e40af", fontWeight: 700 }}>
-              marriage prediction by date of birth
-            </a>
-            {" "}
-            for focused guidance.
-          </p>
-          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, lineHeight: 1.7 }}>
-            Our online consultation flow is straightforward: choose a package, submit birth details and your question, and complete secure checkout. International users can view USD pricing with local-currency estimates. Start here for
-            {" "}
-            <a href="https://astro.aheadterra.com/online-astrology-consultation" style={{ color: "#1e40af", fontWeight: 700 }}>
-              online astrology consultation
-            </a>
-            .
-          </p>
-          <p style={{ margin: 0, color: "#1e40af", fontWeight: 700 }}>
-            Common consultation topics include marriage and relationship timing, career planning, financial decisions, business outlook, and personalized life-path guidance.
-          </p>
-          <p style={{ margin: "10px 0 0", color: HOME_THEME.textBody, lineHeight: 1.6 }}>
-            Quick link:{" "}
-            <a
-              href="https://astro.aheadterra.com/online-astrology-consultation"
-              style={{ color: "#1e40af", fontWeight: 800, textDecoration: "underline", textUnderlineOffset: 2 }}
-            >
-              Online Astrology Consultation
-            </a>
-          </p>
-        </HomeRow>
-      </section>
-
-      <section
-        style={{
-          margin: "0 0 18px",
-          borderRadius: 14,
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
-          <h2 style={{ margin: "0 0 6px", color: HOME_THEME.textStrong, fontSize: 22 }}>Jyotisha Topics</h2>
-          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-            Core Jyotishavidya topic map in HomeRow format with direct links to relevant AheadTerra pages. Use this as a quick directory; detailed 9 Graha content is on the dedicated main page.
-          </p>
-        </div>
-
-        <HomeRow
-          id="jyotisha-topics-row"
-          imgSrc="/images/jyotisha-topics.jpg"
-          imgAlt="Jyotisha study topics"
-          leftColWidth={240}
-          minHeight={230}
-          imgStyle={{ height: 190, maxHeight: 190, objectFit: "cover", borderRadius: 8 }}
-          shareTargets={jyotishaTopicRows.map((topic, index) => ({
-            key: `jyotisha-topic-${index + 1}`,
-            label: topic.title,
-            image: topic.imageUrl,
-            title: topic.title,
-            description: topic.subtitle,
-          }))}
-          leftContent={<span style={{ fontSize: 11, color: "#475569", fontWeight: 700 }}>Jyotisha Topic</span>}
-        >
-          <p style={{ margin: "0 0 8px", color: "#0f172a", fontWeight: 800, fontSize: 18 }}>Jyotisha Topics</p>
-          <p style={{ margin: "0 0 10px", color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.6 }}>
-            Structured learning map for core Jyotishavidya topics with direct links.
-          </p>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 8 }}>
-            {jyotishaTopicRows.map((topic) => (
-              <div key={topic.title} style={{ border: "1px solid #dbe4f0", borderRadius: 10, padding: "8px 9px", background: "#f8fbff" }}>
-                <p style={{ margin: "0 0 4px", color: "#475569", fontSize: 11, fontWeight: 700 }}>Jyotisha Topic</p>
-                <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{topic.title}</p>
-                <p style={{ margin: "0 0 8px", color: HOME_THEME.textBody, fontSize: 12, lineHeight: 1.5 }}>{topic.subtitle}</p>
-                <a
-                  href={topic.href}
-                  style={{
-                    display: "inline-block",
-                    textDecoration: "none",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 999,
-                    padding: "5px 9px",
-                    color: "#1e3a8a",
-                    fontWeight: 700,
-                    fontSize: 11,
-                    background: "#ffffff",
-                  }}
-                >
-                  {topic.linkLabel}
-                </a>
-              </div>
-            ))}
-          </div>
-        </HomeRow>
-      </section>
-
-      <section
-        style={{
-          margin: "0 0 18px",
-          borderRadius: 14,
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
-          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Popular Search Topics</h2>
-          <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.6 }}>
-            Explore high-intent pages people commonly review before booking a consultation.
-          </p>
-        </div>
-
-        <HomeRow leftColWidth={200} minHeight={160} leftContent={<strong style={{ color: "#0f172a" }}>Popular Search Topics</strong>}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 8 }}>
-            {popularSearchLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="at-chip-link at-chip-link-wide"
-                style={{
-                  textDecoration: "none",
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 10,
-                  padding: "8px 10px",
-                  color: "#1e3a8a",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  background: "#f8fafc",
-                }}
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
-        </HomeRow>
-      </section>
-
-      <section
-        style={{
-          margin: "0 0 20px",
-          borderRadius: 14,
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "linear-gradient(180deg, #ffffff 0%, #f7fbff 100%)",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ padding: "12px 14px", borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #e0f2fe 0%, #ecfeff 100%)" }}>
-          <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 20 }}>Frequently Asked Questions Before Booking</h2>
-        </div>
-
-        {visibleFaq.map((item, idx) => (
-          <HomeRow
-            key={item.q}
-            leftColWidth={200}
-            minHeight={140}
-            leftContent={<strong style={{ color: "#0f172a", fontSize: 14 }}>{`FAQ ${idx + 1}`}</strong>}
-          >
-            <p style={{ margin: "0 0 4px", color: "#0f172a", fontWeight: 800, fontSize: 14 }}>{item.q}</p>
-            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 13, lineHeight: 1.55 }}>{item.a}</p>
-          </HomeRow>
-        ))}
-      </section>
-
-      <BuildWithUsSection
-        whatsappBaseUrl={whatsappBaseUrl}
-        contactEmail="himanshu@aheadterra.com"
-        contactPhone="+91 9336254564"
+        src="/images/footer-image.jpg"
+        alt="Astrology consultation services by AheadTerra"
+        width={600}
+        height={315}
       />
 
-      <section
+      <footer
         style={{
-          margin: "14px 0 8px",
+          marginTop: 14,
           padding: "12px",
-          borderRadius: 12,
+          borderRadius: 16,
           border: "1px solid #dbeafe",
-          background: "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
+          background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
         }}
       >
-        <p
-          style={{
-            margin: "0 0 6px",
-            color: "#1d4ed8",
-            fontWeight: 800,
-            fontSize: 12,
-            letterSpacing: 0.3,
-          }}
-        >
-          SECTION 8: Footer Navigation (Focused)
-        </p>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-            gap: 8,
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 14,
+            alignItems: "start",
           }}
         >
-          <a
-            href="/marriage-prediction-by-date-of-birth"
-            className="at-chip-link"
-            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
-          >
-            Marriage Prediction
-          </a>
-          <a
-            href="/online-astrology-consultation#career-readings"
-            className="at-chip-link"
-            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
-          >
-            Career Readings
-          </a>
-          <a
-            href="/astrobhai"
-            className="at-chip-link"
-            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
-          >
-            About Himanshu
-          </a>
-          <a
-            href="#footer-contact"
-            className="at-chip-link"
-            style={{ textDecoration: "none", border: "1px solid #cbd5e1", borderRadius: 10, padding: "8px 10px", color: "#1e3a8a", fontWeight: 700, fontSize: 13, background: "#ffffff" }}
-          >
-            Contact
-          </a>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <a
+              href="/"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                textDecoration: "none",
+                color: "#0f172a",
+                fontWeight: 800,
+                fontSize: 16,
+              }}
+            >
+              <img
+                src="/images/logo.svg"
+                alt="AheadTerra logo"
+                style={{
+                  width: 40,
+                  height: 40,
+                  objectFit: "contain",
+                  display: "block",
+                }}
+              />
+              AheadTerra
+            </a>
+            <p style={{ margin: 0, color: "#334155", fontSize: 13, lineHeight: 1.6 }}>
+              Personalized astrology consultations for love, marriage, and life guidance. Serving clients worldwide.
+            </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <a
+                href={buildWaLink("Hi, I have a question about your astrology services.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 12px",
+                  borderRadius: 999,
+                  background: "#0f766e",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  boxShadow: "0 4px 10px rgba(15, 23, 42, 0.1)",
+                }}
+              >
+                <img
+                  src="/images/whatsapp-icon.svg"
+                  alt="WhatsApp icon"
+                  style={{
+                    width: 20,
+                    height: 20,
+                    objectFit: "contain",
+                    display: "block",
+                  }}
+                />
+                Chat with us on WhatsApp
+              </a>
+              <a
+                href="mailto:himanshu@aheadterra.com"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 12px",
+                  borderRadius: 999,
+                  background: "#1d4ed8",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  boxShadow: "0 4px 10px rgba(15, 23, 42, 0.1)",
+                }}
+              >
+                <img
+                  src="/images/email-icon.svg"
+                  alt="Email icon"
+                  style={{
+                    width: 20,
+                    height: 20,
+                    objectFit: "contain",
+                    display: "block",
+                  }}
+                />
+                Email us at himanshu@aheadterra.com
+              </a>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ borderBottom: "1px solid #e2e8f0", paddingBottom: 8 }}>
+              <p style={{ margin: 0, color: "#0f172a", fontWeight: 700, fontSize: 15 }}>
+                Quick Links
+              </p>
+            </div>
+            <div style={{ display: "grid", gap: 6 }}>
+              <a
+                href="/marriage-prediction-by-date-of-birth"
+                style={{
+                  color: "#1e3a8a",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  transition: "color 0.2s",
+                }}
+              >
+                Marriage Prediction by Date of Birth
+              </a>
+              <a
+                href="/online-astrology-consultation#career-readings"
+                style={{
+                  color: "#1e3a8a",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  transition: "color 0.2s",
+                }}
+              >
+                Career Readings
+              </a>
+              <a
+                href="/astrobhai"
+                style={{
+                  color: "#1e3a8a",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  transition: "color 0.2s",
+                }}
+              >
+                About Himanshu
+              </a>
+              <a
+                href="#footer-contact"
+                style={{
+                  color: "#1e3a8a",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  transition: "color 0.2s",
+                }}
+              >
+                Contact
+              </a>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gap: 12 }}>
+            <div style={{ borderBottom: "1px solid #e2e8f0", paddingBottom: 8 }}>
+              <p style={{ margin: 0, color: "#0f172a", fontWeight: 700, fontSize: 15 }}>
+                Legal
+              </p>
+            </div>
+            <div style={{ display: "grid", gap: 6 }}>
+              <a
+                href="/privacy-policy"
+                style={{
+                  color: "#1e3a8a",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  transition: "color 0.2s",
+                }}
+              >
+                Privacy Policy
+              </a>
+              <a
+                href="/terms-of-service"
+                style={{
+                  color: "#1e3a8a",
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: "none",
+                  padding: "6px 0",
+                  borderRadius: 8,
+                  transition: "color 0.2s",
+                }}
+              >
+                Terms of Service
+              </a>
+            </div>
+          </div>
         </div>
 
         <div
-          id="footer-contact"
           style={{
-            marginTop: 10,
-            padding: "10px 11px",
-            borderRadius: 10,
-            border: "1px solid #bfdbfe",
-            background: "#eff6ff",
+            marginTop: 12,
+            paddingTop: 12,
+            borderTop: "1px dashed #cbd5e1",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 10,
+            alignItems: "center",
+            justifyContent: "space-between",
+            color: HOME_THEME.textBody,
+            fontSize: 13,
           }}
         >
-          <p style={{ margin: "0 0 5px", color: "#0f172a", fontSize: 13, fontWeight: 800 }}>
-            Quick Contact
-          </p>
-          <p style={{ margin: "0 0 8px", color: "#334155", fontSize: 12, lineHeight: 1.5 }}>
-            Need help before booking? Use WhatsApp for the fastest reply or email your question.
-          </p>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            <a
-              href={stickyWhatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ textDecoration: "none", border: "1px solid #16a34a", borderRadius: 8, padding: "7px 10px", background: "#16a34a", color: "#fff", fontWeight: 700, fontSize: 12 }}
-            >
-              WhatsApp: +91 9336254564
-            </a>
-            <a
-              href="mailto:himanshu@aheadterra.com"
-              style={{ textDecoration: "none", border: "1px solid #1d4ed8", borderRadius: 8, padding: "7px 10px", background: "#fff", color: "#1d4ed8", fontWeight: 700, fontSize: 12 }}
-            >
-              Email: himanshu@aheadterra.com
-            </a>
-          </div>
+          <strong>Limited daily capacity: 5 paid consultations.</strong>
+          <span>Many clients return for clear guidance and timely responses.</span>
         </div>
-      </section>
-
-      <section
-        style={{
-          margin: "0 0 18px",
-          padding: "16px",
-          borderRadius: 18,
-          border: "1px solid #dbe4f0",
-          boxShadow: HOME_THEME.shadow,
-          background: "linear-gradient(135deg, #fff7ed 0%, #fff 45%, #ecfeff 100%)",
-          overflow: "hidden",
-        }}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ maxWidth: 720 }}>
-            <p style={{ margin: "0 0 6px", color: "#b45309", fontWeight: 800, fontSize: 12, letterSpacing: 0.3 }}>
-              NEW: Print Store Launch
-            </p>
-            <h2 style={{ margin: "0 0 8px", color: HOME_THEME.textStrong, fontSize: 24, lineHeight: 1.2 }}>
-              Browse Ganesha, rose, zodiac, and custom photo prints with frame and no-frame options.
-            </h2>
-            <p style={{ margin: 0, color: HOME_THEME.textBody, fontSize: 14, lineHeight: 1.65 }}>
-              Choose A5, A4, A3, 24 x 12, 24 x 24, 24 x 36, or 24 x 48 sizes with frame / no-frame options. Preview
-              is watermarked and paid file is full-size without watermark.
-            </p>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-            <a
-              href="/print"
-              style={{
-                textDecoration: "none",
-                background: "linear-gradient(135deg, #0f766e 0%, #7c3aed 100%)",
-                color: "#fff",
-                fontWeight: 800,
-                borderRadius: 12,
-                padding: "12px 16px",
-                boxShadow: "0 10px 20px rgba(15, 118, 110, 0.18)",
-              }}
-            >
-              Open Print Store
-            </a>
-            <a
-              href="https://wa.me/919336254564?text=Hi%20I%20want%20to%20order%20a%20print.%20Please%20show%20me%20the%20catalog."
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                textDecoration: "none",
-                background: "#fff",
-                color: "#0f172a",
-                fontWeight: 800,
-                borderRadius: 12,
-                padding: "12px 16px",
-                border: "1px solid #cbd5e1",
-              }}
-            >
-              WhatsApp Catalog
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <p
-        style={{
-          marginTop: 18,
-          padding: "12px 14px",
-          borderRadius: 12,
-          border: "1px solid #f59e0b",
-          background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)",
-          color: "#92400e",
-          fontSize: 14,
-          fontWeight: 800,
-          lineHeight: 1.5,
-          boxShadow: "0 8px 18px rgba(245, 158, 11, 0.14)",
-        }}
-      >
-        GSTIN: 09AIIPT4568L2ZC • Contact: himanshu@aheadterra.com
-      </p>
-
-      <FloatingQuickActions whatsappHref={stickyWhatsappHref} />
+      </footer>
       </div>
     </main>
   );

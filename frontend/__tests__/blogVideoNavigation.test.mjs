@@ -162,6 +162,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     if (!prevNavigatorDesc) {
       Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
     }
+    let confirmCalls = 0
     globalThis.window = {
       document: doc,
       navigator: globalThis.navigator,
@@ -169,6 +170,10 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       Element: doc.MiniNode,
       HTMLIFrameElement: class HTMLIFrameElement {},
       location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      confirm: () => {
+        confirmCalls += 1
+        return true
+      },
       addEventListener() {},
       removeEventListener() {},
     }
@@ -180,7 +185,11 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       { id: 'post-taurus', title: 'Taurus 2027 Forecast', language: 'en' },
     ]
     const createdBodies = []
+    const generatedRequestBodies = []
     const sceneCandidateSelectionBodies = []
+    let resolveCandidateResponse
+    let resolveGenerationStarted
+    const generationStarted = new Promise((resolve) => { resolveGenerationStarted = resolve })
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url)
       if (init.method === 'POST' && init.body) {
@@ -251,6 +260,26 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
           sceneCandidateSelectionBodies.push(parsed)
           return new Response(JSON.stringify({ ok: true }), { status: 200 })
         }
+        if (parsed.action === 'generate-primary-thumbnails') {
+          generatedRequestBodies.push(parsed)
+          if (generatedRequestBodies.length === 1) {
+            return new Promise((resolve) => {
+              resolveCandidateResponse = resolve
+              resolveGenerationStarted()
+            })
+          }
+          if (generatedRequestBodies.length === 3) {
+            return new Promise((_resolve, reject) => {
+              init.signal.addEventListener('abort', () => {
+                reject(Object.assign(new Error('The request timed out.'), { name: 'AbortError' }))
+              }, { once: true })
+            })
+          }
+          return new Response(JSON.stringify({
+            ok: false,
+            message: 'Temporary Cloudflare failure. Retry manually.',
+          }), { status: 503 })
+        }
       }
       if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
       if (u.includes('ai-vlog-settings')) return new Response(JSON.stringify({ ok: true, settings: { personalAvatar: null } }), { status: 200 })
@@ -296,10 +325,12 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.match(writerSrc, /aria-label="Long writer visual direction"/)
     assert.match(writerSrc, /aria-label="Long writer conclusion"/)
     assert.match(managerSrc, /Primary YouTube Thumbnail/)
-
+    assert.match(managerSrc, /action: 'generate-primary-thumbnails'/)
+    assert.match(managerSrc, /Generate 3 Fresh 9:16 Candidates/)
+    assert.match(managerSrc, /scene\.visualCandidates/)
+    assert.match(managerSrc, /visualCandidateId: candidate\.candidateId/)
     assert.match(managerSrc, /visualCandidateIds: scene\.visualCandidates\.map/)
     assert.match(managerSrc, /All 3 selected in order/)
-    assert.match(managerSrc, /Generate 3 primary thumbnails/)
     assert.match(managerSrc, /Supporting Video Images/)
     assert.match(managerSrc, /active\.supportingVisualCandidates/)
     assert.match(managerSrc, /Approve Visual Arrangement/)
@@ -313,7 +344,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.match(managerSrc, /supportingVisualIds\.length >= 3/)
     assert.match(managerSrc, /apply-primary-thumbnail-to-post/)
     assert.match(managerSrc, /Primary YouTube Thumbnail/)
-    assert.match(managerSrc, /Generate 3 primary thumbnails/)
+    assert.match(managerSrc, /Generating 3 images\.\.\./)
     assert.match(managerSrc, /Supporting Video Images/)
     assert.match(managerSrc, /update-visual-timeline/)
     assert.match(managerSrc, /supportingVisualIds\.length >= 3/)
@@ -396,6 +427,116 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       'scene-candidate-2',
       'scene-candidate-3',
     ])
+
+    let generateButton = findDomNodes(
+      container,
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Candidates',
+    )[0]
+    assert.ok(generateButton, 'Expected the manual three-candidate generation button')
+    assert.equal(generateButton.attributes.type, 'button', 'Image generation must not submit a form')
+
+    await act(async () => {
+      const propsKey = Object.keys(generateButton).find((key) => key.startsWith('__reactProps$'))
+      generateButton[propsKey].onClick({ preventDefault() {} })
+      await generationStarted
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    generateButton = findDomNodes(
+      container,
+      (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generating 3 images...'),
+    )[0]
+    assert.ok(generateButton, 'Expected the loading label while generation is active')
+    assert.equal(generateButton.disabled, true)
+    assert.equal(generateButton.attributes['aria-busy'], 'true')
+
+    await act(async () => {
+      const propsKey = Object.keys(generateButton).find((key) => key.startsWith('__reactProps$'))
+      generateButton[propsKey].onClick({ preventDefault() {} })
+      await Promise.resolve()
+    })
+    assert.equal(generatedRequestBodies.length, 1, 'A rerendered click must not duplicate an in-flight request')
+    assert.equal(confirmCalls, 1, 'A duplicate click should be rejected before another confirmation')
+
+    const generatedCandidates = ['editorial', 'outcome', 'documentary'].map((designVariant, index) => ({
+      candidateId: `candidate-${index + 1}`,
+      headline: `Taurus ${index + 1}`,
+      designVariant,
+      compositeMediaId: `media-${index + 1}`,
+      compositeMediaUrl: `https://media.aheadterra.test/candidate-${index + 1}.jpg`,
+    }))
+    resolveCandidateResponse(new Response(JSON.stringify({
+      ok: true,
+      job: {
+        id: 'job-aries-2',
+        postId: 'post-aries',
+        title: 'मेष राशि 2027 — Short video',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        status: 'draft',
+        primaryThumbnailCandidates: generatedCandidates,
+        scenes: [],
+        actions: {},
+      },
+    }), { status: 200 }))
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+
+    let candidateGrid = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-thumbnail-grid')[0]
+    assert.equal(candidateGrid.children.filter((node) => node.tagName === 'ARTICLE').length, 3)
+    generateButton = findDomNodes(
+      container,
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate 3 Candidates',
+    )[0]
+    assert.equal(generateButton.disabled, false, 'The button must be restored after success')
+
+    await act(async () => {
+      const propsKey = Object.keys(generateButton).find((key) => key.startsWith('__reactProps$'))
+      generateButton[propsKey].onClick({ preventDefault() {} })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    assert.equal(generatedRequestBodies.length, 2, 'An intentional click after settlement can retry')
+    assert.equal(confirmCalls, 2)
+    generateButton = findDomNodes(
+      container,
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate 3 Candidates',
+    )[0]
+    assert.equal(generateButton.disabled, false)
+    const generationError = findDomNodes(
+      container,
+      (n) => n.attributes?.role === 'alert' && n.textContent.includes('Temporary Cloudflare failure'),
+    )[0]
+    assert.ok(generationError, 'Expected a clear error after the failed request')
+    candidateGrid = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-thumbnail-grid')[0]
+    assert.equal(candidateGrid.children.filter((node) => node.tagName === 'ARTICLE').length, 3)
+
+    const originalSetTimeout = globalThis.setTimeout
+    globalThis.setTimeout = (callback, delay, ...args) => (
+      originalSetTimeout(callback, delay === 180_000 ? 0 : delay, ...args)
+    )
+    try {
+      await act(async () => {
+        const propsKey = Object.keys(generateButton).find((key) => key.startsWith('__reactProps$'))
+        generateButton[propsKey].onClick({ preventDefault() {} })
+        await new Promise((resolve) => originalSetTimeout(resolve, 20))
+      })
+    } finally {
+      globalThis.setTimeout = originalSetTimeout
+    }
+    assert.equal(generatedRequestBodies.length, 3)
+    generateButton = findDomNodes(
+      container,
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate 3 Candidates',
+    )[0]
+    assert.equal(generateButton.disabled, false, 'The button must be restored after timeout')
+    const timeoutError = findDomNodes(
+      container,
+      (n) => n.attributes?.role === 'alert' && n.textContent.includes('timed out'),
+    )[0]
+    assert.ok(timeoutError, 'Expected a clear timeout message')
+
+    assert.match(managerSrc, /primaryThumbnailRequestsInFlightRef\.current\.has\(jobId\)/)
+    assert.match(managerSrc, /PRIMARY_THUMBNAIL_REQUEST_TIMEOUT_MS/)
+    assert.match(managerSrc, /requestError\.name === 'AbortError'/)
+    assert.match(managerSrc, /primaryThumbnailRequestStates\[String\(active\?\.id \|\| ''\)\]/)
 
     await act(async () => { root.unmount() })
   } finally {
