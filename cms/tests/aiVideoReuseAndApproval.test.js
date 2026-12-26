@@ -971,25 +971,68 @@ test('create-replacement-job creates an unapproved script-ready job reusing exis
         approved: true,
         outputKey: 'aheadterra/video/public/approved.mp4',
         outputUrl: 'https://media.aheadterra.com/approved.mp4',
-        scenes: [{
-          heading: 'Scene 1',
-          narration: 'Mars energizes Aries.',
-          visualPrompt: 'Mars planet in night sky',
-          sceneMode: 'face-free',
-          durationSeconds: 15,
-          visualMedia: MEDIA_1_ID,
-          status: 'rendered',
-        }],
+        scenes: [
+          {
+            // Missing/undefined order matches the real production failure shape
+            heading: 'Scene 1',
+            narration: 'Mars energizes Aries.',
+            estimatedDuration: 20,
+            visualPrompt: 'Mars planet in night sky',
+            sceneMode: 'face-free',
+            visualMedia: MEDIA_1_ID,
+            visualCandidates: [
+              { candidateId: 'cand-1', visualMedia: MEDIA_1_ID, visualPrompt: 'Mars 1' },
+              { candidateId: 'cand-2', visualMedia: MEDIA_2_ID, visualPrompt: 'Mars 2' },
+              { candidateId: 'cand-3', visualMedia: MEDIA_3_ID, visualPrompt: 'Mars 3' },
+            ],
+            selectedVisualCandidates: [
+              { candidateId: 'cand-1', visualMedia: MEDIA_1_ID },
+              { candidateId: 'cand-2', visualMedia: MEDIA_2_ID },
+              { candidateId: 'cand-3', visualMedia: MEDIA_3_ID },
+            ],
+            visualApproved: true,
+            scriptApproved: true,
+            audioApproved: true,
+            audioKey: 'aheadterra/video/public/s1/audio.wav',
+            subtitleKey: 'aheadterra/video/public/s1/subtitles.srt',
+            ttsCacheKey: 'tts-cache-scene-1',
+            audioDurationSec: 18.5,
+            status: 'rendered',
+          },
+          {
+            order: -1,
+            heading: 'Scene 2',
+            narration: 'Aries moves forward.',
+            estimatedDuration: 20,
+            visualPrompt: 'Sunrise over mountains',
+            sceneMode: 'face-free',
+            visualMedia: MEDIA_2_ID,
+            visualApproved: true,
+            status: 'rendered',
+          },
+        ],
       }],
     ])
     const mediaMap = new Map([
-      [MEDIA_1_ID, { id: MEDIA_1_ID, filename: 'mars.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars.jpg' }],
+      [MEDIA_1_ID, { id: MEDIA_1_ID, filename: 'mars1.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars1.jpg' }],
+      [MEDIA_2_ID, { id: MEDIA_2_ID, filename: 'mars2.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars2.jpg' }],
+      [MEDIA_3_ID, { id: MEDIA_3_ID, filename: 'mars3.jpg', mimeType: 'image/jpeg', url: 'https://media.aheadterra.com/mars3.jpg' }],
     ])
     let seq = 1
+    let createdData = null
     const payload = {
       ...createMockPayload(jobsMap, mediaMap),
       async create({ collection, data }) {
         if (collection === 'ai-video-jobs') {
+          if (Array.isArray(data.scenes)) {
+            for (let i = 0; i < data.scenes.length; i += 1) {
+              const s = data.scenes[i]
+              if (typeof s.order !== 'number' || !Number.isFinite(s.order) || s.order < 0) {
+                throw new Error(`The following field is invalid: Scenes ${i + 1} > Order`)
+              }
+            }
+          }
+          createdData = data
           const id = `507f1f77bcf86cd79943930${seq++}`
           const doc = { id, _id: id, ...data }
           jobsMap.set(id, doc)
@@ -1010,8 +1053,25 @@ test('create-replacement-job creates an unapproved script-ready job reusing exis
     assert.notEqual(createBody.job.id, APPROVED_JOB_ID)
     assert.equal(createBody.job.approved, false)
     assert.equal(createBody.job.status, 'script-ready')
+    assert.equal(createdData.scenes[0].order, 1)
+    assert.equal(createdData.scenes[1].order, 2)
+    assert.equal(createdData.scenes[0].estimatedDuration, 20)
+    assert.equal(createdData.scenes[0].audioKey, 'aheadterra/video/public/s1/audio.wav')
+    assert.equal(createdData.scenes[0].subtitleKey, 'aheadterra/video/public/s1/subtitles.srt')
+    assert.equal(createdData.scenes[0].ttsCacheKey, 'tts-cache-scene-1')
+    assert.equal(createdData.scenes[0].audioDurationSec, 18.5)
+    assert.equal(createdData.scenes[0].visualApproved, true)
+    assert.equal(createdData.scenes[0].scriptApproved, true)
+    assert.equal(createdData.scenes[0].audioApproved, true)
+    assert.equal(createdData.scenes[0].visualCandidates.length, 3)
+    assert.deepEqual(
+      createdData.scenes[0].selectedVisualCandidates.map((c) => c.candidateId),
+      ['cand-1', 'cand-2', 'cand-3'],
+    )
     assert.equal(createBody.job.scenes[0].visualMediaId, MEDIA_1_ID)
     assert.equal(createBody.job.scenes[0].status, 'pending')
+    assert.equal(jobsMap.get(APPROVED_JOB_ID).approved, true)
+    assert.equal(jobsMap.get(APPROVED_JOB_ID).outputKey, 'aheadterra/video/public/approved.mp4')
 
     // Original approved job remains immutable
     const origGenRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {

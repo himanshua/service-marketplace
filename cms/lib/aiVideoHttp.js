@@ -2878,15 +2878,57 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const bgmId = normalizeRelationshipId(job.backgroundMusic)
       const avatarId = normalizeRelationshipId(job.avatar)
       const clonedScenes = Array.isArray(job.scenes)
-        ? job.scenes.map((scene) => {
+        ? job.scenes.map((scene, index) => {
             const mediaId = normalizeRelationshipId(scene?.visualMedia)
+            const visualCandidates = Array.isArray(scene?.visualCandidates)
+              ? scene.visualCandidates
+                  .map((candidate) => {
+                    const candidateMediaId = normalizeRelationshipId(candidate?.visualMedia)
+                    if (!candidate?.candidateId || !candidateMediaId) return null
+                    return {
+                      candidateId: String(candidate.candidateId),
+                      visualMedia: candidateMediaId,
+                      ...(candidate.visualPrompt ? { visualPrompt: String(candidate.visualPrompt).slice(0, 500) } : {}),
+                    }
+                  })
+                  .filter(Boolean)
+                  .slice(0, 3)
+              : []
+            const selectedVisualCandidates = Array.isArray(scene?.selectedVisualCandidates)
+              ? scene.selectedVisualCandidates
+                  .map((candidate) => {
+                    const candidateMediaId = normalizeRelationshipId(candidate?.visualMedia)
+                    if (!candidate?.candidateId || !candidateMediaId) return null
+                    return {
+                      candidateId: String(candidate.candidateId),
+                      visualMedia: candidateMediaId,
+                    }
+                  })
+                  .filter(Boolean)
+                  .slice(0, 3)
+              : []
+            const estimatedDuration = Number(scene?.estimatedDuration)
+            const audioDurationSec = Number(scene?.audioDurationSec)
             return {
-              heading: String(scene?.heading || ''),
+              order: index + 1,
+              heading: String(scene?.heading || `Scene ${index + 1}`).slice(0, 180),
               narration: String(scene?.narration || ''),
-              visualPrompt: String(scene?.visualPrompt || ''),
+              ...(Number.isFinite(estimatedDuration) && estimatedDuration >= 1
+                ? { estimatedDuration: Math.min(180, estimatedDuration) }
+                : {}),
+              visualPrompt: String(scene?.visualPrompt || '').slice(0, 1100),
               sceneMode: scene?.sceneMode || 'face-free',
-              durationSeconds: Number(scene?.durationSeconds) || 0,
-              ...(mediaId ? { visualMedia: mediaId, imageApproved: true } : { imageApproved: false }),
+              ...(mediaId ? { visualMedia: mediaId } : {}),
+              ...(visualCandidates.length ? { visualCandidates } : {}),
+              ...(selectedVisualCandidates.length ? { selectedVisualCandidates } : {}),
+              visualApproved: Boolean(mediaId && (scene?.visualApproved !== false)),
+              scriptApproved: Boolean(scene?.scriptApproved),
+              audioApproved: Boolean(scene?.audioKey && scene?.audioApproved),
+              ...(scene?.audioKey ? { audioKey: String(scene.audioKey) } : {}),
+              ...(scene?.subtitleKey ? { subtitleKey: String(scene.subtitleKey) } : {}),
+              ...(scene?.ttsCacheKey ? { ttsCacheKey: String(scene.ttsCacheKey) } : {}),
+              ...(Number.isFinite(audioDurationSec) && audioDurationSec >= 0 ? { audioDurationSec } : {}),
+              ...(scene?.ttsTimingMode ? { ttsTimingMode: String(scene.ttsTimingMode) } : {}),
               status: 'pending',
             }
           })
