@@ -1802,19 +1802,31 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         </label>
                         <div className="blog-video-scene-actions">
                           <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
-                          <button
-                            type="button"
-                            disabled={Boolean(working) || active.approved || active.videoFormat === 'long'}
-                            title={active.videoFormat === 'long' ? 'Fresh 9:16 candidates require a Short (vertical) video job. Existing Long jobs remain 16:9.' : undefined}
-                            onClick={() => generateSceneImages(index, true, true)}
-                          >
-                            Generate 3 Fresh 9:16 Candidates
-                          </button>
-                          {active.videoFormat === 'long' ? (
-                            <small className="blog-video-disabled-reason">
-                              Fresh 9:16 candidates require a Short (vertical) job. Existing Long jobs keep their 16:9 format.
-                            </small>
-                          ) : null}
+                          {(() => {
+                            const hasFinalizedOutput = Boolean(active.approved || active.outputUrl || active.outputKey)
+                            const freshCandidateDisabledReason = hasFinalizedOutput
+                              ? 'This job already has a finalized video output. Click Create Replacement Job to generate fresh 9:16 candidates safely.'
+                              : (active.videoFormat === 'long'
+                                  ? 'Fresh 9:16 candidates require a Short (vertical) job. Existing Long jobs keep their 16:9 format.'
+                                  : '')
+                            return (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={Boolean(working) || hasFinalizedOutput || active.videoFormat === 'long'}
+                                  title={freshCandidateDisabledReason || undefined}
+                                  onClick={() => generateSceneImages(index, true, true)}
+                                >
+                                  Generate 3 Fresh 9:16 Candidates
+                                </button>
+                                {freshCandidateDisabledReason ? (
+                                  <small className="blog-video-disabled-reason">
+                                    {freshCandidateDisabledReason}
+                                  </small>
+                                ) : null}
+                              </>
+                            )
+                          })()}
                           <button
                             type="button"
                             disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}

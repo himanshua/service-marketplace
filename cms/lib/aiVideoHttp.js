@@ -2960,6 +2960,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           visualTimeline: clonedTimeline,
           visualTimelineWorkflowVersion: 2,
           visualTimelineApproved: false,
+          approved: false,
+          approvedAt: null,
+          approvedById: '',
+          outputKey: '',
+          outputUrl: '',
           status: clonedScenes.length ? 'script-ready' : 'draft',
         },
       })
