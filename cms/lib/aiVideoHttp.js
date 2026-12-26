@@ -19,12 +19,10 @@ import { isVideoSceneTtsEnabled } from './aiVoiceProviders.js'
 import {
   buildSceneVisualPrompt,
   claimCloudflareImageRequest,
-  cloudflareImageDimensions,
   cloudflareImageRequestState,
   cloudflareImageReadiness,
   cloudflareImageRequestHash,
   completeCloudflareImageRequest,
-  findPendingCloudflareImageRequest,
   generateCloudflareSceneImage,
   isCloudflareSceneImagesEnabled,
   persistCloudflareImageResult,
@@ -36,22 +34,8 @@ import {
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
 import {
   buildPixabaySearchQuery,
-  downloadPixabayVideo,
   findReusableCachedVisual,
-  isPixabayStockEnabled,
-  searchPixabayVideos,
 } from './pixabayMedia.js'
-import {
-  downloadNasaMediaAsset,
-  isNasaMediaEnabled,
-  resolveNasaAssetDownload,
-  searchNasaMedia,
-} from './nasaMedia.js'
-import {
-  downloadWikimediaMedia,
-  isWikimediaMediaEnabled,
-  searchWikimediaMedia,
-} from './wikimediaMedia.js'
 import { normalizeBlogSlug } from './blog.js'
 import {
   decryptYouTubeToken,
@@ -90,6 +74,20 @@ import {
   withVideoWorkspace,
 } from './aiVideo.js'
 
+const sceneImageJobsInFlight = new Set()
+
+function acquireSceneImageInFlightGuard(jobId) {
+  const key = String(jobId || '')
+  if (!key || sceneImageJobsInFlight.has(key)) return null
+  sceneImageJobsInFlight.add(key)
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    sceneImageJobsInFlight.delete(key)
+  }
+}
+
 const LEGACY_FINALIZED_RECOVERY = {
   jobId: '6b283264cbb947e28563e142',
   postId: '6b280491d691564ccb7d253c',
@@ -124,49 +122,6 @@ function sanitizeJobVoiceConfig(voiceConfig) {
     gender: String(voiceConfig.gender || ''),
     timingMode: String(voiceConfig.timingMode || 'approximate'),
     lockedAt: voiceConfig.lockedAt || '',
-  }
-}
-
-const ALLOWLISTED_MEDIA_DIAGNOSTIC_CODES = new Set([
-  'nasa_rate_limited',
-  'nasa_timeout',
-  'nasa_network_error',
-  'nasa_failed',
-  'nasa_asset_failed',
-  'nasa_asset_unavailable',
-  'nasa_download_failed',
-  'nasa_file_too_large',
-  'wikimedia_rate_limited',
-  'wikimedia_timeout',
-  'wikimedia_network_error',
-  'wikimedia_failed',
-  'wikimedia_download_failed',
-  'wikimedia_file_too_large',
-  'untrusted_media_url',
-  'unsafe_media_redirect',
-])
-
-function classifyMediaProviderError(err, stage = 'download') {
-  const code = String(err?.code || '').trim()
-  if (ALLOWLISTED_MEDIA_DIAGNOSTIC_CODES.has(code)) return code
-  if (stage === 'search') return 'provider_search_failed'
-  if (stage === 'upload') return 'public_media_upload_failed'
-  if (stage === 'download') {
-    const msg = String(err?.message || '')
-    if (/mime|extension|corrupt|unsupported|image|video|size|limit|filename/i.test(msg)) {
-      return 'media_validation_failed'
-    }
-    return 'download_failed'
-  }
-  return 'provider_hit_failed'
-}
-
-function sanitizeRejectionStats(stats) {
-  const safeCount = (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0)
-  return {
-    mimeRejected: safeCount(stats?.mimeRejected),
-    sizeRejected: safeCount(stats?.sizeRejected),
-    licenseRejected: safeCount(stats?.licenseRejected),
   }
 }
 
@@ -477,21 +432,6 @@ function primaryThumbnailRequestClaimInput(job, concept, index, requestGeneratio
     requestGenerationId: String(requestGenerationId || 'initial'),
     width: 1280,
     height: 720,
-  }
-}
-
-function sceneImageRequestClaimInput(job, scene, sceneIndex, prompt) {
-  return {
-    model: '@cf/black-forest-labs/flux-2-klein-4b',
-    jobId: String(job.id || job._id || ''),
-    entityType: 'scene-image',
-    entityId: String(sceneIndex),
-    sceneOrder: Number(scene?.order ?? sceneIndex),
-    heading: String(scene?.heading || ''),
-    narration: String(scene?.narration || ''),
-    prompt: String(prompt || ''),
-    width: cloudflareImageDimensions(job.videoFormat).width,
-    height: cloudflareImageDimensions(job.videoFormat).height,
   }
 }
 
@@ -2251,6 +2191,7 @@ async function createPrimaryThumbnailCandidate({
   }
   let slot = reservation || null
   let providerError = null
+  let providerNotSubmitted = false
   try {
     let generated = recoverCloudflareImageResult(requestClaim)
     if (!generated) {
@@ -2366,7 +2307,9 @@ async function createPrimaryThumbnailCandidate({
       currentState?.recoveredResult
       || Object.keys(currentState?.persistedCandidates || {}).length
     )
-    if (cloudflareReservationWasDefinitelyUnused(error) && !hasRecoverableWork) {
+    const neverSubmitted = !requestClaim?.duplicate && currentState?.state === 'claimed_not_submitted'
+    providerNotSubmitted = neverSubmitted
+    if ((neverSubmitted || cloudflareReservationWasDefinitelyUnused(error)) && !hasRecoverableWork) {
       await releaseCloudflareImageRequest(payload, requestClaim)
     } else if (cloudflareReservationWasDefinitelyUnused(error) && hasRecoverableWork) {
       requestClaim = await updateCloudflareImageRequest(
@@ -2382,7 +2325,7 @@ async function createPrimaryThumbnailCandidate({
     }
     throw error
   } finally {
-    if (providerError && cloudflareReservationWasDefinitelyUnused(providerError)) {
+    if (providerError && (providerNotSubmitted || cloudflareReservationWasDefinitelyUnused(providerError))) {
       if (slot) await slot.release()
     }
   }
@@ -3817,47 +3760,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const bypassCache = Boolean(body?.bypassCache)
       const replaceExisting = (Boolean(body?.replaceExisting) || bypassCache) && targetIndex !== null
 
-      const acquireLock = async (lockKey, ttlMs = 120_000) => {
-        const ownerToken = `${user.id}:${randomUUID()}`
-        const nowDate = new Date()
-        const expiresAt = new Date(nowDate.getTime() + ttlMs)
-        const model = payload?.db?.collections?.['media-reconciliation-locks']
-        let createdDoc = null
-        try {
-          createdDoc = await payload.create({
-            collection: 'media-reconciliation-locks',
-            overrideAccess: true,
-            data: { lockKey, ownerId: ownerToken, expiresAt: expiresAt.toISOString() },
-          })
-        } catch (err) {
-          const msg = String(err?.message || '')
-          if (!(err?.code === 11000 || /duplicate key|E11000|unique/i.test(msg))) throw err
-          if (typeof model?.findOneAndUpdate === 'function') {
-            createdDoc = await model.findOneAndUpdate(
-              { lockKey, expiresAt: { $lte: nowDate } },
-              { $set: { ownerId: ownerToken, expiresAt } },
-              { new: true },
-            ).catch(() => null)
-          }
-          if (!createdDoc) return null
-        }
-        let released = false
-        return async () => {
-          if (released) return
-          released = true
-          if (typeof model?.deleteOne === 'function') {
-            await model.deleteOne({ lockKey, ownerId: ownerToken }).catch(() => {})
-          } else if (createdDoc?.id || createdDoc?._id) {
-            await payload.delete({
-              collection: 'media-reconciliation-locks',
-              id: String(createdDoc.id || createdDoc._id),
-              overrideAccess: true,
-            }).catch(() => {})
-          }
-        }
-      }
-
-      const releaseJobLock = await acquireLock(`ai-video-visuals:${job.id}`, 300_000)
+      const releaseJobLock = acquireSceneImageInFlightGuard(job.id)
       if (!releaseJobLock) {
         return Response.json({
           ok: false,
@@ -3867,84 +3770,20 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       }
 
       try {
-        if (bypassCache && targetIndex !== null) {
-          const scene = scenes[targetIndex]
-          const prompt = buildSceneVisualPrompt({
-            heading: `${job.title || ''} ${scene.heading || ''}`.trim(),
-            narration: scene.narration,
-            videoFormat: job.videoFormat,
-            existingPrompt: '',
-          })
-          scenes[targetIndex] = {
-            ...scene,
-            visualPrompt: prompt,
-            visualMedia: null,
-            visualApproved: false,
-          }
-          job = await payload.update({
-            collection: 'ai-video-jobs',
-            id: job.id,
-            overrideAccess: true,
-            data: {
-              scenes,
-              visualTimelineApproved: false,
-              visualTimelineApprovedAt: null,
-              visualTimelineApprovalSignature: '',
-            },
-          })
-        }
         const usedMediaIds = new Set(scenes.map((s) => String(s.visualMedia?.id || s.visualMedia || '')).filter(Boolean))
         let generatedCount = 0
         let skippedCount = 0
         let totalNeuronsEstimated = 0
         const sourceCounts = { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0, fallback: 0 }
-        const sceneTestModeEnabled = String(env.AI_VIDEO_SCENE_TEST_MODE_ENABLED || '').trim().toLowerCase() === 'true'
-        const allowSkipCache = sceneTestModeEnabled && body?.skipCache === true
-        const allowDisableFallback = sceneTestModeEnabled && body?.disableFallback === true
+        const allowSkipCache = String(env.AI_VIDEO_SCENE_TEST_MODE_ENABLED || '').trim().toLowerCase() === 'true'
+          && body?.skipCache === true
         const sceneErrors = []
-        const attributionLines = new Set()
-
-        const findByExternalId = async (externalId) => {
-          const res = await payload.find({
-            collection: 'public-media',
-            limit: 1,
-            where: { sourceExternalId: { equals: externalId } },
-            overrideAccess: true,
-          }).catch(() => ({ docs: [] }))
-          return res?.docs?.[0] || null
-        }
-
         const sceneDiagnostics = []
         for (let i = 0; i < scenes.length; i += 1) {
           if (targetIndex !== null && i !== targetIndex) continue
           const sc = scenes[i]
           const isHybridLipSync = job.videoMode === 'hybrid-face-scenes' && sc.sceneMode === 'avatar-lipsync'
           if (isHybridLipSync || (sc.visualMedia && !replaceExisting)) {
-            if (!isHybridLipSync && sc.visualMedia && isCloudflareSceneImagesEnabled(env)) {
-              const prompt = buildSceneVisualPrompt({
-                heading: sc.heading,
-                narration: sc.narration,
-                videoFormat: job.videoFormat,
-                existingPrompt: sc.visualPrompt,
-              })
-              const requestInput = sceneImageRequestClaimInput(job, sc, i, prompt)
-              const pendingClaim = await findPendingCloudflareImageRequest(payload, {
-                jobId: requestInput.jobId,
-                entityType: requestInput.entityType,
-                entityId: requestInput.entityId,
-                logicalHash: cloudflareImageRequestHash(requestInput),
-                recoveredPublicMediaId: String(sc.visualMedia?.id || sc.visualMedia || ''),
-                indexVerified: syncServices.cloudflareIndexVerified === true,
-              })
-              const pendingState = cloudflareImageRequestState(pendingClaim)
-              if (
-                pendingClaim
-                && String(pendingState?.recoveredPublicMediaId || '')
-                  === String(sc.visualMedia?.id || sc.visualMedia || '')
-              ) {
-                await completeCloudflareImageRequest(payload, pendingClaim)
-              }
-            }
             skippedCount += 1
             continue
           }
@@ -3961,11 +3800,6 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             existingPrompt: bypassCache ? '' : sc.visualPrompt,
           })
           let chosenMediaId = ''
-          let sceneCloudflareClaim = null
-          const providerDiagnostics = {
-            nasa: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
-            wikimedia: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
-          }
 
           const diag = {
             sceneIndex: i,
@@ -4014,297 +3848,25 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             diag.finalVisualMediaUrl = diag.publicUrl
           }
 
-          // 2. NASA Images & Video Library (no API key)
-          if (!chosenMediaId && !bypassCache && isNasaMediaEnabled(env)) {
-            providerDiagnostics.nasa.searchAttempted = true
-            let nasaHits = []
-            try {
-              nasaHits = await (syncServices.searchNasaMedia || searchNasaMedia)({
-                query: searchQuery,
-                mediaType: 'video,image',
-                payload,
-                env,
-                fetchImpl: syncServices.fetchImpl || fetch,
-              })
-            } catch (err) {
-              if (!['nasa_rate_limited', 'nasa_timeout', 'nasa_network_error', 'nasa_failed'].includes(err?.code)) throw err
-              providerDiagnostics.nasa.lastErrorCode = classifyMediaProviderError(err, 'search')
-            }
-            providerDiagnostics.nasa.acceptedHits = Array.isArray(nasaHits) ? nasaHits.length : 0
-            for (const hit of nasaHits) {
-              const existingDoc = await findByExternalId(hit.sourceExternalId)
-              if (existingDoc) {
-                const existingId = String(existingDoc.id || existingDoc._id)
-                if (!usedMediaIds.has(existingId)) {
-                  chosenMediaId = existingId
-                  sourceCounts.cache += 1
-                  attributionLines.add(hit.creditText)
-                  break
-                }
-                continue
-              }
-              const releaseNasaLock = await acquireLock(`nasa-import:${hit.nasaId}`, 120_000)
-              if (!releaseNasaLock) continue
-              let nasaStage = 'download'
-              try {
-                const resolved = await (syncServices.resolveNasaAssetDownload || resolveNasaAssetDownload)({
-                  nasaId: hit.nasaId,
-                  mediaType: hit.mediaType,
-                  fetchImpl: syncServices.fetchImpl || fetch,
-                })
-                const dl = await (syncServices.downloadNasaMediaAsset || downloadNasaMediaAsset)({
-                  assetUrl: resolved.url,
-                  mimeType: resolved.mimeType,
-                  fetchImpl: syncServices.fetchImpl || fetch,
-                })
-                nasaStage = 'upload'
-                const createdNasa = await createPublicMediaWithR2Fallback({
-                  payload,
-                  user,
-                  data: {
-                    altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
-                    caption: `${searchQuery} (${hit.creditText})`.slice(0, 400),
-                    siteKey: 'blog-ai-scene',
-                    sourceProvider: 'nasa',
-                    sourceExternalId: hit.sourceExternalId,
-                    sourceUrl: hit.sourceUrl,
-                    sourceAuthor: hit.sourceAuthor,
-                    sourceLicense: hit.sourceLicense,
-                    uploadedById: String(user.id),
-                    uploadedByEmail: String(user.email || ''),
-                  },
-                  buffer: dl.buffer,
-                  mimeType: dl.mimeType,
-                  filename: dl.filename,
-                  uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
-                  headR2ObjectFn: syncServices.headR2Object,
-                  fetchImpl: syncServices.fetchImpl,
-                })
-                chosenMediaId = String(createdNasa.id)
-                sourceCounts.nasa += 1
-                attributionLines.add(hit.creditText)
-                break
-              } catch (err) {
-                if (nasaStage === 'upload') providerDiagnostics.nasa.uploadFailures += 1
-                else providerDiagnostics.nasa.downloadFailures += 1
-                providerDiagnostics.nasa.lastErrorCode = classifyMediaProviderError(err, nasaStage)
-              } finally {
-                await releaseNasaLock()
-              }
-            }
-          }
-
-          // 3. Wikimedia Commons (no API key, exact CC0/PD/CC BY allowlist)
-          if (!chosenMediaId && !bypassCache && isWikimediaMediaEnabled(env)) {
-            providerDiagnostics.wikimedia.searchAttempted = true
-            let wikiHits = []
-            try {
-              wikiHits = await (syncServices.searchWikimediaMedia || searchWikimediaMedia)({
-                query: searchQuery,
-                videoFormat: job.videoFormat,
-                payload,
-                env,
-                fetchImpl: syncServices.fetchImpl || fetch,
-              })
-            } catch (err) {
-              if (!['wikimedia_rate_limited', 'wikimedia_timeout', 'wikimedia_network_error', 'wikimedia_failed'].includes(err?.code)) throw err
-              providerDiagnostics.wikimedia.lastErrorCode = classifyMediaProviderError(err, 'search')
-            }
-            providerDiagnostics.wikimedia.acceptedHits = Array.isArray(wikiHits) ? wikiHits.length : 0
-            if (wikiHits?.rejectionStats && typeof wikiHits.rejectionStats === 'object') {
-              providerDiagnostics.wikimedia.rejectionStats = sanitizeRejectionStats(wikiHits.rejectionStats)
-            }
-            for (const hit of wikiHits) {
-              const existingDoc = await findByExternalId(hit.sourceExternalId)
-              if (existingDoc) {
-                const existingId = String(existingDoc.id || existingDoc._id)
-                if (!usedMediaIds.has(existingId)) {
-                  chosenMediaId = existingId
-                  sourceCounts.cache += 1
-                  if (hit.attributionText) attributionLines.add(hit.attributionText)
-                  break
-                }
-                continue
-              }
-              const releaseWikiLock = await acquireLock(`wikimedia-import:${hit.pageId}`, 120_000)
-              if (!releaseWikiLock) continue
-              let wikiStage = 'download'
-              try {
-                const dl = await (syncServices.downloadWikimediaMedia || downloadWikimediaMedia)({
-                  item: hit,
-                  fetchImpl: syncServices.fetchImpl || fetch,
-                  ...(syncServices.transcodeToMp4Fn ? { transcodeToMp4Fn: syncServices.transcodeToMp4Fn } : {}),
-                })
-                wikiStage = 'upload'
-                const createdWiki = await createPublicMediaWithR2Fallback({
-                  payload,
-                  user,
-                  data: {
-                    altText: String(sc.heading || hit.title || job.title || `Scene ${i + 1}`).slice(0, 180),
-                    caption: `${searchQuery} (${dl.metadata.attributionText})`.slice(0, 400),
-                    siteKey: 'blog-ai-scene',
-                    sourceProvider: 'wikimedia',
-                    sourceExternalId: dl.metadata.sourceExternalId,
-                    sourceUrl: dl.metadata.sourceUrl,
-                    sourceAuthor: dl.metadata.sourceAuthor,
-                    sourceLicense: dl.metadata.sourceLicense,
-                    sourceWidth: dl.metadata.sourceWidth || undefined,
-                    sourceHeight: dl.metadata.sourceHeight || undefined,
-                    sourceDurationSeconds: dl.metadata.sourceDurationSeconds || undefined,
-                    uploadedById: String(user.id),
-                    uploadedByEmail: String(user.email || ''),
-                  },
-                  buffer: dl.buffer,
-                  mimeType: dl.mimeType,
-                  filename: dl.filename,
-                  uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
-                  headR2ObjectFn: syncServices.headR2Object,
-                  fetchImpl: syncServices.fetchImpl,
-                })
-                chosenMediaId = String(createdWiki.id)
-                sourceCounts.wikimedia += 1
-                if (dl.metadata.attributionText) attributionLines.add(dl.metadata.attributionText)
-                break
-              } catch (err) {
-                if (wikiStage === 'upload') providerDiagnostics.wikimedia.uploadFailures += 1
-                else providerDiagnostics.wikimedia.downloadFailures += 1
-                providerDiagnostics.wikimedia.lastErrorCode = classifyMediaProviderError(err, wikiStage)
-              } finally {
-                await releaseWikiLock()
-              }
-            }
-          }
-
-          // 4. Pixabay (optional)
-          if (!chosenMediaId && !bypassCache && isPixabayStockEnabled(env)) {
-            let hits = []
-            try {
-              hits = await (syncServices.searchPixabayVideos || searchPixabayVideos)({
-                query: searchQuery,
-                videoFormat: job.videoFormat,
-                payload,
-                env,
-                fetchImpl: syncServices.fetchImpl || fetch,
-              })
-            } catch (err) {
-              if (!['pixabay_rate_limited', 'pixabay_timeout', 'pixabay_network_error', 'pixabay_failed'].includes(err?.code)) throw err
-            }
-            let pixabayLastError = null
-            for (const hit of hits) {
-              const existingDoc = await findByExternalId(hit.externalId)
-              if (existingDoc) {
-                const existingId = String(existingDoc.id || existingDoc._id)
-                if (!usedMediaIds.has(existingId)) {
-                  chosenMediaId = existingId
-                  sourceCounts.cache += 1
-                  break
-                }
-                continue
-              }
-              const releaseAssetLock = await acquireLock(`pixabay-import:${hit.id}`, 120_000)
-              if (!releaseAssetLock) continue
-              try {
-                const dl = await (syncServices.downloadPixabayVideo || downloadPixabayVideo)({
-                  videoUrl: hit.url,
-                  fetchImpl: syncServices.fetchImpl || fetch,
-                })
-                const createdPixabay = await payload.create({
-                  collection: 'public-media',
-                  user,
-                  overrideAccess: true,
-                  data: {
-                    altText: String(sc.heading || hit.tags || job.title || `Scene ${i + 1}`).slice(0, 180),
-                    caption: `${searchQuery} (${hit.tags || 'Pixabay'})`.slice(0, 400),
-                    siteKey: 'blog-ai-scene',
-                    sourceProvider: 'pixabay',
-                    sourceExternalId: hit.externalId,
-                    sourceUrl: hit.pageUrl || '',
-                    sourceAuthor: hit.author || 'Pixabay Creator',
-                    sourceLicense: 'Pixabay Content License',
-                    sourceWidth: hit.width || undefined,
-                    sourceHeight: hit.height || undefined,
-                    sourceDurationSeconds: hit.durationSeconds || undefined,
-                    uploadedById: String(user.id),
-                    uploadedByEmail: String(user.email || ''),
-                  },
-                  file: { data: dl.buffer, mimetype: dl.mimeType, name: dl.filename, size: dl.buffer.length },
-                })
-                chosenMediaId = String(createdPixabay.id)
-                sourceCounts.pixabay += 1
-                break
-              } catch (err) {
-                pixabayLastError = err
-              } finally {
-                await releaseAssetLock()
-              }
-            }
-            if (!chosenMediaId && pixabayLastError) {
-              sceneErrors.push({
-                sceneIndex: i,
-                reason: pixabayLastError?.code || 'pixabay_download_failed',
-                message: pixabayLastError?.message || 'Pixabay video download failed.',
-              })
-            }
-          }
-
-          // 5. Optional Cloudflare FLUX.2 Klein 4B (OFF by default, strict Free-tier cap)
+          // Optional Cloudflare FLUX.2 Klein 4B (OFF by default, strict Free-tier cap)
           if (!chosenMediaId && isCloudflareSceneImagesEnabled(env)) {
             let slot = null
-            let requestClaim = null
+            let generated = null
             try {
-              const requestInput = sceneImageRequestClaimInput(job, sc, i, prompt)
-              const logicalHash = cloudflareImageRequestHash(requestInput)
-              requestClaim = await claimCloudflareImageRequest(payload, {
-                jobId: requestInput.jobId,
-                entityType: requestInput.entityType,
-                entityId: requestInput.entityId,
-                requestHash: cloudflareImageRequestHash({
-                  ...requestInput,
-                  requestGenerationId: String(body?.cloudflareRequestId || 'initial'),
-                }),
-                logicalHash,
-                indexVerified: syncServices.cloudflareIndexVerified === true,
-                requestDetails: {
-                  model: requestInput.model,
-                  width: requestInput.width,
-                  height: requestInput.height,
-                },
+              slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
+              generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
+                prompt,
+                videoFormat: job.videoFormat,
+                env,
+                fetchImpl: syncServices.fetchImpl || fetch,
               })
-              sceneCloudflareClaim = requestClaim
-              assertCloudflareClaimResumable(requestClaim)
-              const claimState = cloudflareImageRequestState(requestClaim)
-              let createdMedia = claimState.recoveredPublicMediaId
-                ? await payload.findByID({
-                    collection: 'public-media',
-                    id: String(claimState.recoveredPublicMediaId),
-                    depth: 0,
-                    overrideAccess: true,
-                  })
-                : null
-              let generated = recoverCloudflareImageResult(requestClaim)
-              if (!createdMedia && !generated) {
-                if (requestClaim.duplicate) {
-                  throw Object.assign(new Error('The Cloudflare request outcome is unavailable for safe recovery.'), {
-                    code: 'cloudflare_request_duplicate',
-                    status: 409,
-                  })
-                }
-                slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
-                generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
-                  prompt,
-                  videoFormat: job.videoFormat,
-                  env,
-                  fetchImpl: syncServices.fetchImpl || fetch,
-                })
-                requestClaim = await persistCloudflareImageResult(payload, requestClaim, generated)
-              }
               diag.provider = 'cloudflare-ai'
               diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'
               diag.imageBytesReceived = Boolean(generated?.buffer?.length)
               diag.byteSize = Number(generated?.buffer?.length || 0)
-              diag.mimeType = String(generated?.mimeType || createdMedia?.mimeType || '')
-              diag.filename = String(generated?.filename || createdMedia?.filename || '')
-              if (!createdMedia) createdMedia = await createPublicMediaWithR2Fallback({
+              diag.mimeType = String(generated.mimeType || '')
+              diag.filename = String(generated.filename || '')
+              const createdMedia = await createPublicMediaWithR2Fallback({
                 payload,
                 user,
                 data: {
@@ -4327,15 +3889,6 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 headR2ObjectFn: syncServices.headR2Object,
                 fetchImpl: syncServices.fetchImpl,
               })
-              if (!claimState.recoveredPublicMediaId) {
-                requestClaim = await updateCloudflareImageRequest(
-                  payload,
-                  requestClaim,
-                  'media_persisted_pending_job_update',
-                  { recoveredPublicMediaId: createdMedia.id },
-                )
-                sceneCloudflareClaim = requestClaim
-              }
               chosenMediaId = String(createdMedia.id)
               sourceCounts.cloudflare += 1
               totalNeuronsEstimated += Number(generated.estimatedNeurons || 0)
@@ -4353,7 +3906,6 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             } catch (err) {
               if (cloudflareReservationWasDefinitelyUnused(err)) {
                 if (slot) await slot.release()
-                await releaseCloudflareImageRequest(payload, requestClaim)
               }
               diag.errorCode = String(err?.code || 'cloudflare_image_failed')
               diag.errorMessage = String(err?.message || 'Cloudflare image generation failed.')
@@ -4386,19 +3938,21 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               sceneErrors.push({ sceneIndex: i, reason: diag.errorCode, message })
             }
             const existingIdx = sceneErrors.findIndex((e) => e.sceneIndex === i)
-            if (existingIdx >= 0) {
-              sceneErrors[existingIdx] = { ...sceneErrors[existingIdx], diagnostics: providerDiagnostics }
-            } else {
+            if (existingIdx < 0) {
+              const cloudflareDisabled = !isCloudflareSceneImagesEnabled(env)
               sceneErrors.push({
                 sceneIndex: i,
-                reason: isNasaMediaEnabled(env) || isWikimediaMediaEnabled(env) || isPixabayStockEnabled(env) || isCloudflareSceneImagesEnabled(env)
-                  ? 'scene_visual_unavailable'
-                  : 'scene_visual_providers_disabled',
-                message: 'No verified scene visual was available for this scene.',
-                diagnostics: providerDiagnostics,
+                reason: cloudflareDisabled ? 'cloudflare_images_disabled' : 'scene_visual_unavailable',
+                message: cloudflareDisabled
+                  ? 'Cloudflare fresh image generation is disabled by server configuration.'
+                  : 'No verified scene visual was available for this scene.',
               })
             }
-            console.warn('[ai-video] scene visual unavailable', { jobId: job.id, sceneIndex: i, diagnostics: providerDiagnostics })
+            console.warn('[ai-video] scene visual unavailable', {
+              jobId: job.id,
+              sceneIndex: i,
+              errorCode: sceneErrors.find((error) => error.sceneIndex === i)?.reason || 'scene_visual_unavailable',
+            })
             continue
           }
 
@@ -4418,24 +3972,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               visualTimelineApprovalSignature: '',
             },
           })
-          if (sceneCloudflareClaim) {
-            await completeCloudflareImageRequest(payload, sceneCloudflareClaim)
-          }
           generatedCount += 1
-        }
-
-        if (attributionLines.size > 0) {
-          const currentDesc = String(job.description || '').trim()
-          const missingLines = [...attributionLines].filter((line) => !currentDesc.includes(line))
-          if (missingLines.length > 0) {
-            const nextDesc = [currentDesc, ...missingLines].filter(Boolean).join('\n').slice(0, 4500)
-            job = await payload.update({
-              collection: 'ai-video-jobs',
-              id: job.id,
-              overrideAccess: true,
-              data: { description: nextDesc },
-            })
-          }
         }
 
         if (generatedCount === 0 && sceneErrors.length > 0) {

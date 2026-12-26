@@ -261,7 +261,7 @@ test('one manual click creates three isolated Taurus 16:9 candidates selectable 
   }
 })
 
-test('fresh scene replacement uses Cloudflare only and removes stale Aries image when generation fails', async () => {
+test('fresh scene replacement uses Cloudflare only and preserves approved media when generation fails', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'admin-taurus-scene', email: 'admin@example.test', role: 'useradmin' },
@@ -301,7 +301,6 @@ test('fresh scene replacement uses Cloudflare only and removes stale Aries image
       sceneIndex: 0,
       replaceExisting: true,
       bypassCache: true,
-      cloudflareRequestId: 'taurus-scene-fresh',
     }), {
       getPayload: async () => payload,
       env: {
@@ -333,10 +332,10 @@ test('fresh scene replacement uses Cloudflare only and removes stale Aries image
     assert.equal(response.status, 503)
     assert.equal(providerCalls, 1)
     assert.deepEqual(sourceCalls, { nasa: 0, wikimedia: 0, pixabay: 0, cache: 0 })
-    assert.equal(body.job.scenes[0].visualMediaId, '')
-    assert.equal(body.job.scenes[0].visualMediaUrl, '')
-    assert.equal(body.job.scenes[0].visualApproved, false)
-    assert.doesNotMatch(body.job.scenes[0].visualPrompt, /Aries/i)
+    assert.equal(body.job.scenes[0].visualMediaId, oldAries.id)
+    assert.equal(body.job.scenes[0].visualMediaUrl, oldAries.url)
+    assert.equal(body.job.scenes[0].visualApproved, true)
+    assert.match(body.job.scenes[0].visualPrompt, /Aries/i)
     assert.equal(body.sceneErrors[0].reason, 'cloudflare_ai_failed')
     assert.match(body.sceneErrors[0].message, /Payload Json/)
   } finally {
@@ -381,7 +380,6 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
       sceneIndex: 0,
       replaceExisting: true,
       bypassCache: true,
-      cloudflareRequestId: 'taurus-scene-fresh-success',
     }), {
       getPayload: async () => payload,
       env: {
@@ -410,6 +408,90 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
     assert.doesNotMatch(newVisual.altText, /Aries/i)
     assert.equal(body.job.scenes[0].visualApproved, false)
   } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('scene image guard blocks same-job overlap, permits other jobs, and leaves legacy Mongo locks untouched', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-scene-guard', email: 'admin@example.test', role: 'useradmin' },
+  }), { status: 200 })
+
+  const makeJob = (id, title) => ({
+    id,
+    title,
+    status: 'script-ready',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 60,
+    scenes: [{
+      order: 0,
+      heading: 'Scene 1',
+      narration: `${title} and its opportunities.`,
+      status: 'pending',
+    }],
+  })
+  const firstJob = makeJob('507f1f77bcf86cd799439004', 'Taurus')
+  const secondJob = makeJob('507f1f77bcf86cd799439005', 'Gemini')
+  const first = createPayload(firstJob)
+  const second = createPayload(secondJob)
+  const legacyLock = {
+    id: 'legacy-scene-lock',
+    lockKey: `ai-video-visuals:${firstJob.id}`,
+    ownerId: 'stale-worker',
+    expiresAt: new Date(Date.now() - 60_000).toISOString(),
+  }
+  first.locks.set(legacyLock.lockKey, legacyLock)
+  let providerCalls = 0
+  let releaseProvider
+  let resolveBothStarted
+  const providerGate = new Promise((resolve) => { releaseProvider = resolve })
+  const bothStarted = new Promise((resolve) => { resolveBothStarted = resolve })
+  const services = {
+    reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+    generateCloudflareSceneImage: async ({ prompt }) => {
+      providerCalls += 1
+      assert.match(prompt, /Taurus|Gemini/)
+      if (providerCalls === 2) resolveBothStarted()
+      await providerGate
+      return { buffer: TINY_PNG, mimeType: 'image/png', filename: `scene-${providerCalls}.png` }
+    },
+    headR2Object: async () => ({ contentLength: TINY_PNG.length }),
+  }
+  const optionsFor = (payload) => ({
+    getPayload: async () => payload,
+    env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', CLOUDFLARE_DAILY_NEURON_LIMIT: '9000' },
+    services,
+  })
+  const requestFor = (job) => makeRequest({ action: 'generate-scene-images', jobId: job.id })
+
+  let startupTimer
+  try {
+    const firstRequest = handleAiVideoRequest(requestFor(firstJob), optionsFor(first.payload))
+    const secondJobRequest = handleAiVideoRequest(requestFor(secondJob), optionsFor(second.payload))
+    await Promise.race([
+      bothStarted,
+      new Promise((_, reject) => {
+        startupTimer = setTimeout(() => reject(new Error('Different jobs did not reach provider concurrently')), 5_000)
+      }),
+    ])
+    clearTimeout(startupTimer)
+
+    const duplicate = await handleAiVideoRequest(requestFor(firstJob), optionsFor(first.payload))
+    assert.equal(duplicate.status, 409)
+    assert.equal(providerCalls, 2)
+
+    releaseProvider()
+    const [firstResponse, secondResponse] = await Promise.all([firstRequest, secondJobRequest])
+    assert.equal(firstResponse.status, 200)
+    assert.equal(secondResponse.status, 200)
+    assert.equal(providerCalls, 2)
+    assert.deepEqual(first.locks.get(legacyLock.lockKey), legacyLock)
+    assert.equal(second.locks.size, 0)
+  } finally {
+    clearTimeout(startupTimer)
+    releaseProvider()
     global.fetch = originalFetch
   }
 })

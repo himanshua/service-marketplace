@@ -9,9 +9,9 @@ import {
   estimateFluxKlein4bNeurons,
   completeCloudflareImageRequest,
   generateCloudflareSceneImage,
-  findPendingCloudflareImageRequest,
   isCloudflareSceneImagesEnabled,
   reserveCloudflareImageSlot,
+  updateCloudflareImageRequest,
 } from '../lib/cloudflareSceneImages.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import { ensureMediaReconciliationLockIndex } from '../lib/mediaReconciliationLockIndex.js'
@@ -22,6 +22,48 @@ const verifiedLockIndexModel = () => ({
     indexes: async () => [{ name: 'lockKey_1', key: { lockKey: 1 }, unique: true }],
   },
 })
+
+function createCloudflareClaimPayload() {
+  const records = new Map()
+  let sequence = 1
+  const collection = {
+    indexes: async () => [{ name: 'lockKey_1', key: { lockKey: 1 }, unique: true }],
+    async deleteOne({ lockKey, payloadJson }) {
+      const current = records.get(lockKey)
+      if (!current || current.payloadJson !== payloadJson) return { deletedCount: 0 }
+      records.delete(lockKey)
+      return { deletedCount: 1 }
+    },
+  }
+  return {
+    records,
+    db: { collections: { 'media-reconciliation-locks': { collection } } },
+    async create({ data }) {
+      if (records.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+      const record = { id: `claim-${sequence++}`, ...data }
+      records.set(data.lockKey, record)
+      return record
+    },
+    async find({ where }) {
+      const docs = where?.lockKey?.equals
+        ? [records.get(where.lockKey.equals)].filter(Boolean)
+        : [...records.values()].filter((record) => record.ownerId === where?.ownerId?.equals)
+      return { docs }
+    },
+    async update({ id, data }) {
+      const record = [...records.values()].find((item) => item.id === id)
+      if (!record) throw new Error('Cloudflare lock not found')
+      Object.assign(record, data)
+      return record
+    },
+    async delete({ id }) {
+      for (const [key, record] of records) {
+        if (record.id === id) return records.delete(key)
+      }
+      return false
+    },
+  }
+}
 
 // Valid 1x1 PNG buffer (sharp-valid)
 const TINY_PNG = Buffer.from(
@@ -67,8 +109,8 @@ test('Cloudflare request claims fail closed when the MongoDB unique lockKey inde
   await assert.rejects(
     () => claimCloudflareImageRequest(payload, {
       jobId: 'job-index',
-      entityType: 'scene-image',
-      entityId: '0',
+      entityType: 'primary-thumbnail-batch',
+      entityId: 'all',
       requestHash: 'a'.repeat(64),
     }),
     (error) => error?.code === 'cloudflare_unique_index_missing',
@@ -282,8 +324,8 @@ test('Cloudflare request ledger survives process recreation and blocks submitted
   })
   const requestHash = cloudflareImageRequestHash({
     jobId: 'job-1',
-    entityType: 'primary-thumbnail',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     prompt: 'career progress visual',
     width: 1280,
     height: 720,
@@ -291,24 +333,25 @@ test('Cloudflare request ledger survives process recreation and blocks submitted
   const firstProcess = createPayload()
   const claim = await claimCloudflareImageRequest(firstProcess, {
     jobId: 'job-1',
-    entityType: 'primary-thumbnail',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     requestHash,
   })
+  await updateCloudflareImageRequest(firstProcess, claim, 'provider_submission_pending')
   const restartedProcess = createPayload()
   const uncertainDuplicate = await claimCloudflareImageRequest(restartedProcess, {
     jobId: 'job-1',
-    entityType: 'primary-thumbnail',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     requestHash,
   })
   assert.equal(uncertainDuplicate.duplicate, true)
-  assert.equal(JSON.parse(uncertainDuplicate.record.payloadJson).state, 'submitted_pending_provider')
+  assert.equal(JSON.parse(uncertainDuplicate.record.payloadJson).state, 'provider_submission_pending')
   await completeCloudflareImageRequest(restartedProcess, claim)
   const completedDuplicate = await claimCloudflareImageRequest(createPayload(), {
     jobId: 'job-1',
-    entityType: 'primary-thumbnail',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     requestHash,
   })
   assert.equal(completedDuplicate.duplicate, true)
@@ -317,12 +360,12 @@ test('Cloudflare request ledger survives process recreation and blocks submitted
   assert.equal(JSON.parse([...records.values()][0].payloadJson).state, 'completed')
   const changedClaim = await claimCloudflareImageRequest(createPayload(), {
     jobId: 'job-1',
-    entityType: 'primary-thumbnail',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     requestHash: cloudflareImageRequestHash({
       jobId: 'job-1',
-      entityType: 'primary-thumbnail',
-      entityId: '0',
+      entityType: 'primary-thumbnail-batch',
+      entityId: 'all',
       prompt: 'career promotion with a real office team',
       width: 1280,
       height: 720,
@@ -330,6 +373,71 @@ test('Cloudflare request ledger survives process recreation and blocks submitted
   })
   assert.ok(changedClaim.record.id)
   assert.equal(records.size, 3)
+})
+
+test('expired pre-submission Cloudflare claims recover atomically while uncertain submissions stay blocked', async () => {
+  const payload = createCloudflareClaimPayload()
+  const start = Date.parse('2026-12-26T12:00:00.000Z')
+  const logicalHash = cloudflareImageRequestHash({ jobId: 'job-stale', prompt: 'Taurus career image' })
+  const claimFor = (generation, now) => claimCloudflareImageRequest(payload, {
+    jobId: 'job-stale',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
+    logicalHash,
+    requestHash: cloudflareImageRequestHash({ logicalHash, generation }),
+    now,
+    indexVerified: true,
+  })
+
+  const staleClaim = await claimFor('first-click', start)
+  assert.equal(JSON.parse(staleClaim.record.payloadJson).state, 'claimed_not_submitted')
+  assert.equal(new Date(staleClaim.record.expiresAt).getTime(), start + 120_000)
+
+  const recoveredClaim = await claimFor('retry-click', start + 120_001)
+  assert.equal(recoveredClaim.duplicate, false)
+  assert.notEqual(recoveredClaim.record.lockKey, staleClaim.record.lockKey)
+  assert.equal([...payload.records.keys()].filter((key) => key.startsWith('cf-ai-request:')).length, 1)
+  assert.equal([...payload.records.keys()].filter((key) => key.startsWith('cf-ai-active:')).length, 1)
+
+  await updateCloudflareImageRequest(
+    payload,
+    recoveredClaim,
+    'provider_submission_pending',
+    {},
+    start + 120_002,
+  )
+  const uncertainRetry = await claimFor('third-click', start + 600_000)
+  assert.equal(uncertainRetry.duplicate, true)
+  assert.equal(JSON.parse(uncertainRetry.record.payloadJson).state, 'provider_submission_pending')
+  assert.equal([...payload.records.keys()].filter((key) => key.startsWith('cf-ai-request:')).length, 1)
+
+  const legacyPayload = createCloudflareClaimPayload()
+  const legacyClaim = await claimCloudflareImageRequest(legacyPayload, {
+    jobId: 'job-stale',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
+    logicalHash,
+    requestHash: cloudflareImageRequestHash({ logicalHash, generation: 'legacy-click' }),
+    now: start,
+    indexVerified: true,
+  })
+  legacyClaim.record.payloadJson = JSON.stringify({
+    ...JSON.parse(legacyClaim.record.payloadJson),
+    state: 'submitted_pending_provider',
+  })
+  legacyClaim.record.expiresAt = '9999-12-31T23:59:59.999Z'
+  const legacyRetry = await claimCloudflareImageRequest(legacyPayload, {
+    jobId: 'job-stale',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
+    logicalHash,
+    requestHash: cloudflareImageRequestHash({ logicalHash, generation: 'legacy-retry' }),
+    now: start + 10 * 24 * 60 * 60 * 1000,
+    indexVerified: true,
+  })
+  assert.equal(legacyRetry.duplicate, true)
+  assert.equal(JSON.parse(legacyRetry.record.payloadJson).state, 'submitted_pending_provider')
+  assert.equal([...legacyPayload.records.keys()].filter((key) => key.startsWith('cf-ai-request:')).length, 1)
 })
 
 test('Cloudflare request claims atomically serialize distinct request IDs but allow a new completed generation', async () => {
@@ -422,21 +530,33 @@ test('uncertain Cloudflare request claims remain blocking across the UTC day bou
       }
       return false
     },
+    async update({ id, data }) {
+      const record = [...records.values()].find((item) => item.id === id)
+      Object.assign(record, data)
+      return record
+    },
   }
   const logicalHash = cloudflareImageRequestHash({ jobId: 'job-midnight', prompt: 'same exact image' })
   const first = await claimCloudflareImageRequest(payload, {
     jobId: 'job-midnight',
-    entityType: 'scene-image',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     logicalHash,
     requestHash: cloudflareImageRequestHash({ logicalHash, generation: 'before-midnight' }),
     now: Date.parse('2026-12-26T23:59:59.000Z'),
     indexVerified: true,
   })
+  await updateCloudflareImageRequest(
+    payload,
+    first,
+    'provider_submission_pending',
+    {},
+    Date.parse('2026-12-26T23:59:59.500Z'),
+  )
   const retry = await claimCloudflareImageRequest(payload, {
     jobId: 'job-midnight',
-    entityType: 'scene-image',
-    entityId: '0',
+    entityType: 'primary-thumbnail-batch',
+    entityId: 'all',
     logicalHash,
     requestHash: cloudflareImageRequestHash({ logicalHash, generation: 'after-midnight' }),
     now: Date.parse('2026-12-27T00:06:00.000Z'),
@@ -447,15 +567,6 @@ test('uncertain Cloudflare request claims remain blocking across the UTC day bou
   assert.equal(retry.duplicate, true)
   assert.equal([...records.keys()].filter((key) => key.startsWith('cf-ai-request:')).length, 1)
   assert.equal([...records.keys()].filter((key) => key.startsWith('cf-ai-active:')).length, 1)
-  const pending = await findPendingCloudflareImageRequest(payload, {
-    jobId: 'job-midnight',
-    entityType: 'scene-image',
-    entityId: '0',
-    logicalHash,
-    now: Date.parse('2026-12-27T00:06:00.000Z'),
-    indexVerified: true,
-  })
-  assert.equal(pending.record.id, first.record.id)
 })
 
 test('generate-scene-images generates 9:16 images via FLUX.2 Klein 4B, skips existing/lip-sync scenes, and attaches PublicMedia', async () => {
@@ -687,6 +798,16 @@ test('Cloudflare Neuron slot remains after provider success even if R2 upload fa
         }
         return false
       },
+      async update({ collection, id, data }) {
+        if (collection === 'media-reconciliation-locks') {
+          const record = [...locks.values()].find((item) => item.id === id)
+          Object.assign(record, data)
+          return record
+        }
+        const job = jobs.get(id)
+        Object.assign(job, data)
+        return job
+      },
     }
 
     const slot = await reserveCloudflareImageSlot(payload, 'short', { CLOUDFLARE_DAILY_NEURON_LIMIT: '9000' })
@@ -710,7 +831,7 @@ test('Cloudflare Neuron slot remains after provider success even if R2 upload fa
   }
 })
 
-test('uncertain scene-image submissions retain quota and retries cannot call Cloudflare twice', async () => {
+test('uncertain scene-image failures retain quota without persistent request locks or automatic retry', async () => {
   const originalFetch = global.fetch
   try {
     global.fetch = async () => new Response(JSON.stringify({
@@ -777,21 +898,18 @@ test('uncertain scene-image submissions retain quota and retries cannot call Clo
         services: {
           fetchImpl: async () => {
             providerCalls += 1
+            assert.equal([...locks.keys()].some((key) => key.startsWith('cf-ai-request:')), false, label)
             throw failure
           },
         },
       }
-      const first = await handleAiVideoRequest(request(), options)
-      assert.equal(first.status, 503, label)
+      const response = await handleAiVideoRequest(request(), options)
+      assert.equal(response.status, 503, label)
       assert.equal(providerCalls, 1, label)
       assert.equal([...locks.keys()].filter((key) => key.startsWith('cf-ai-img-slot:')).length, 1, label)
-
-      const retryPayload = options.getPayload
-      const restartedOptions = { ...options, getPayload: retryPayload }
-      const retry = await handleAiVideoRequest(request(), restartedOptions)
-      assert.equal(retry.status, 503, label)
-      assert.equal((await retry.json()).reason, 'cloudflare_request_duplicate', label)
-      assert.equal(providerCalls, 1, `${label}: retry must be blocked before provider submission`)
+      assert.equal([...locks.keys()].some((key) => key.startsWith('cf-ai-request:')), false, label)
+      assert.equal([...locks.keys()].some((key) => key.startsWith('cf-ai-active:')), false, label)
+      assert.equal([...locks.keys()].some((key) => key.startsWith('ai-video-visuals:')), false, label)
     }
   } finally {
     global.fetch = originalFetch
@@ -864,125 +982,6 @@ test('definite pre-submission scene-image failure releases its reservation', asy
     })
     assert.equal(response.status, 503)
     assert.equal([...locks.keys()].filter((key) => key.startsWith('cf-ai-img-slot:')).length, 0)
-  } finally {
-    global.fetch = originalFetch
-  }
-})
-
-test('scene image resumes PublicMedia and job persistence from durable Cloudflare bytes', async () => {
-  const originalFetch = global.fetch
-  try {
-    global.fetch = async () => new Response(JSON.stringify({
-      user: { id: 'admin-scene-recover', email: 'admin@example.test', role: 'useradmin' },
-    }), { status: 200 })
-    const job = {
-      id: '507f1f77bcf86cd799439087',
-      post: '507f1f77bcf86cd799439089',
-      title: 'Recover scene image',
-      videoFormat: 'short',
-      videoMode: 'face-free-scenes',
-      status: 'script-ready',
-      durationSeconds: 60,
-      scenes: [{ order: 0, heading: 'Career', narration: 'Promotion and support.', status: 'pending' }],
-    }
-    const locks = new Map()
-    let lockSeq = 1
-    let providerCalls = 0
-    let failPersistence = true
-    let failJobUpdate = false
-    const payload = {
-      db: { collections: { 'media-reconciliation-locks': verifiedLockIndexModel() } },
-      async findByID({ collection, id }) {
-        if (collection === 'ai-video-jobs' && id === job.id) return job
-        return null
-      },
-      async find({ collection, where }) {
-        if (collection !== 'media-reconciliation-locks') return { docs: [] }
-        const records = [...locks.values()].filter((item) => (
-          where?.lockKey?.equals
-            ? item.lockKey === where.lockKey.equals
-            : item.ownerId === where?.ownerId?.equals
-        ))
-        return { docs: records }
-      },
-      async create({ collection, data, file }) {
-        if (collection === 'media-reconciliation-locks') {
-          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
-          const record = { id: `lock-${lockSeq++}`, ...data }
-          locks.set(data.lockKey, record)
-          return record
-        }
-        if (collection === 'public-media') {
-          if (failPersistence) throw new Error('simulated PublicMedia failure')
-          return {
-            id: '507f1f77bcf86cd799439090',
-            ...data,
-            filename: file.name,
-            mimeType: file.mimetype,
-            url: `https://media.aheadterra.com/${file.name}`,
-          }
-        }
-        throw new Error(`Unexpected create: ${collection}`)
-      },
-      async update({ collection, id, data }) {
-        if (collection === 'media-reconciliation-locks') {
-          const record = [...locks.values()].find((item) => item.id === id)
-          Object.assign(record, data)
-          return record
-        }
-        Object.assign(job, data)
-        if (failJobUpdate) {
-          failJobUpdate = false
-          throw new Error('simulated crash after scene job persistence')
-        }
-        return job
-      },
-      async delete({ id }) {
-        for (const [key, record] of locks.entries()) {
-          if (record.id === id) return locks.delete(key)
-        }
-        return false
-      },
-    }
-    const options = {
-      getPayload: async () => payload,
-      env: {
-        CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
-        CLOUDFLARE_DAILY_NEURON_LIMIT: '9000',
-      },
-      services: {
-        reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
-        generateCloudflareSceneImage: async () => {
-          providerCalls += 1
-          return {
-            buffer: TINY_PNG,
-            mimeType: 'image/png',
-            filename: 'recovered-scene.png',
-            width: 576,
-            height: 1024,
-            estimatedNeurons: 104.2,
-          }
-        },
-        headR2Object: async () => ({ contentLength: TINY_PNG.length }),
-        fetchImpl: async () => new Response(null, { status: 200 }),
-      },
-    }
-    const request = (cloudflareRequestId) => new Request('https://cms.test/api/cms-auth/ai-blog-video', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
-      body: JSON.stringify({ action: 'generate-scene-images', jobId: job.id, cloudflareRequestId }),
-    })
-    assert.equal((await handleAiVideoRequest(request('attempt-1'), options)).status, 503)
-    failPersistence = false
-    failJobUpdate = true
-    assert.equal((await handleAiVideoRequest(request('attempt-2'), options)).status, 400)
-    const recovered = await handleAiVideoRequest(request('attempt-3'), options)
-    assert.equal(recovered.status, 200)
-    assert.equal(providerCalls, 1, 'retry resumes durable bytes without another provider call')
-    assert.equal((await recovered.json()).job.scenes[0].visualMediaId, '507f1f77bcf86cd799439090')
-    assert.ok([...locks.values()].some((record) => (
-      JSON.parse(record.payloadJson || '{}').state === 'completed'
-    )))
   } finally {
     global.fetch = originalFetch
   }

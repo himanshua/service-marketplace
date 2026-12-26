@@ -7,6 +7,7 @@ const MINIMUM_OUTPUT_MP = 1
 const MAX_SAFE_FREE_DAILY_NEURONS = 9000
 const DEFAULT_SAFE_FREE_DAILY_NEURONS = 9000
 const DEFAULT_TIMEOUT_MS = 45_000
+const PRE_SUBMISSION_CLAIM_TTL_MS = 120_000
 const DURABLE_CLAIM_EXPIRY = '9999-12-31T23:59:59.999Z'
 
 export function isCloudflareSceneImagesEnabled(env = process.env) {
@@ -135,6 +136,33 @@ async function deleteCloudflareLock(payload, record) {
   return true
 }
 
+function cloudflareClaimExpiry(state, now) {
+  return state === 'claimed_not_submitted'
+    ? new Date(now + PRE_SUBMISSION_CLAIM_TTL_MS).toISOString()
+    : DURABLE_CLAIM_EXPIRY
+}
+
+async function deleteExpiredUnsubmittedClaim(payload, record, activeLockKey, now) {
+  const state = requestState(record)
+  const expiresAt = new Date(record?.expiresAt || '').getTime()
+  const collection = payload?.db?.collections?.['media-reconciliation-locks']?.collection
+  if (
+    state.state !== 'claimed_not_submitted'
+    || !Number.isFinite(expiresAt)
+    || expiresAt > now
+    || typeof collection?.deleteOne !== 'function'
+  ) {
+    return false
+  }
+  const result = await collection.deleteOne({
+    lockKey: record.lockKey,
+    payloadJson: record.payloadJson,
+  })
+  if (Number(result?.deletedCount || 0) !== 1) return false
+  await releaseCloudflareActiveClaim(payload, { record, activeLockKey })
+  return true
+}
+
 export async function claimCloudflareImageRequest(
   payload,
   { jobId, entityType, entityId, requestHash, logicalHash = '', requestDetails = {}, now = Date.now(), indexVerified = false },
@@ -147,12 +175,20 @@ export async function claimCloudflareImageRequest(
   const lockKey = `cf-ai-request:${normalizedHash}`
   const ownerId = `cloudflare:${String(jobId || '')}:${String(entityType || '')}:${String(entityId || '')}`
   const stableLogicalHash = String(logicalHash || normalizedHash).trim()
+  const activeEntityId = entityType === 'primary-thumbnail-batch'
+    ? 'all'
+    : String(entityId || '')
   const activeLockKey = `cf-ai-active:${cloudflareImageRequestHash({
     jobId: String(jobId || ''),
     entityType: String(entityType || ''),
+    entityId: activeEntityId,
   })}`
   let record = await findCloudflareLock(payload, lockKey)
   let createdRequest = false
+
+  if (record && await deleteExpiredUnsubmittedClaim(payload, record, activeLockKey, now)) {
+    record = null
+  }
 
   if (!record) {
     const ownedClaims = await payload.find({
@@ -161,7 +197,12 @@ export async function claimCloudflareImageRequest(
       where: { ownerId: { equals: ownerId } },
       overrideAccess: true,
     })
-    const previousPending = (ownedClaims?.docs || []).find((item) => {
+    const remainingOwnedClaims = []
+    for (const ownedClaim of ownedClaims?.docs || []) {
+      const deleted = await deleteExpiredUnsubmittedClaim(payload, ownedClaim, activeLockKey, now)
+      if (!deleted) remainingOwnedClaims.push(ownedClaim)
+    }
+    const previousPending = remainingOwnedClaims.find((item) => {
       const state = requestState(item)
       return item.lockKey !== lockKey
         && String(item.lockKey || '').startsWith('cf-ai-request:')
@@ -180,8 +221,8 @@ export async function claimCloudflareImageRequest(
             overrideAccess: true,
             data: {
               lockKey: previousActiveLockKey,
-              ownerId: `cloudflare-active:${String(jobId || '')}:${String(entityType || '')}`,
-              expiresAt: DURABLE_CLAIM_EXPIRY,
+              ownerId: `cloudflare-active:${String(jobId || '')}:${String(entityType || '')}:${activeEntityId}`,
+              expiresAt: cloudflareClaimExpiry(previousState.state, now),
               payloadJson: JSON.stringify({
                 state: 'active_request',
                 requestHash: previousRequestHash,
@@ -218,15 +259,16 @@ export async function claimCloudflareImageRequest(
         data: {
           lockKey,
           ownerId,
-          expiresAt: DURABLE_CLAIM_EXPIRY,
+          expiresAt: cloudflareClaimExpiry('claimed_not_submitted', now),
           payloadJson: JSON.stringify({
-            state: 'submitted_pending_provider',
+            state: 'claimed_not_submitted',
             jobId: String(jobId || ''),
             entityType: String(entityType || ''),
             entityId: String(entityId || ''),
             requestHash: normalizedHash,
             logicalHash: stableLogicalHash,
-            submittedAt: new Date(now).toISOString(),
+            activeLockKey,
+            claimedAt: new Date(now).toISOString(),
             ...requestDetails,
           }),
         },
@@ -256,8 +298,8 @@ export async function claimCloudflareImageRequest(
         overrideAccess: true,
         data: {
           lockKey: activeLockKey,
-          ownerId: `cloudflare-active:${String(jobId || '')}:${String(entityType || '')}`,
-          expiresAt: DURABLE_CLAIM_EXPIRY,
+          ownerId: `cloudflare-active:${String(jobId || '')}:${String(entityType || '')}:${activeEntityId}`,
+          expiresAt: cloudflareClaimExpiry(requestState(record).state, now),
           payloadJson: JSON.stringify({
             state: 'active_request',
             requestHash: normalizedHash,
@@ -319,38 +361,30 @@ export function cloudflareImageRequestState(claim) {
   return requestState(claim?.record)
 }
 
-export async function findPendingCloudflareImageRequest(
-  payload,
-  { jobId, entityType, entityId, logicalHash, recoveredPublicMediaId = '', now = Date.now(), indexVerified = false },
-) {
-  if (!indexVerified) await assertCloudflareRequestIndex(payload)
-  const ownerId = `cloudflare:${String(jobId || '')}:${String(entityType || '')}:${String(entityId || '')}`
-  const claims = await payload.find({
-    collection: 'media-reconciliation-locks',
-    limit: 1000,
-    where: { ownerId: { equals: ownerId } },
-    overrideAccess: true,
-  })
-  const record = (claims?.docs || []).find((item) => {
-    const state = requestState(item)
-    const matchesIdentity = recoveredPublicMediaId
-      ? String(state.recoveredPublicMediaId || '') === String(recoveredPublicMediaId)
-      : state.logicalHash === logicalHash
-    return matchesIdentity
-      && state.state !== 'completed'
-      && String(item.lockKey || '').startsWith('cf-ai-request:')
-  })
-  return record ? { record, lockKey: record.lockKey, duplicate: true } : null
-}
-
 export async function updateCloudflareImageRequest(payload, claim, state, details = {}, now = Date.now()) {
   if (!claim?.record?.id) return claim
   const existing = requestState(claim.record)
+  const expiresAt = cloudflareClaimExpiry(state, now)
+  if (state !== 'claimed_not_submitted' && claim.activeLockKey) {
+    const activeRecord = await findCloudflareLock(payload, claim.activeLockKey)
+    if (
+      activeRecord?.id
+      && requestState(activeRecord).requestHash === String(requestState(claim.record).requestHash || '')
+    ) {
+      await payload.update({
+        collection: 'media-reconciliation-locks',
+        id: activeRecord.id,
+        overrideAccess: true,
+        data: { expiresAt },
+      })
+    }
+  }
   const updated = await payload.update({
     collection: 'media-reconciliation-locks',
     id: claim.record.id,
     overrideAccess: true,
     data: {
+      expiresAt,
       payloadJson: JSON.stringify({
         ...existing,
         ...details,

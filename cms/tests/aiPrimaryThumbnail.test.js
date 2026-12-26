@@ -364,6 +364,138 @@ test('primary thumbnail reservations distinguish uncertain and definite failures
   }
 })
 
+test('primary thumbnail releases pre-submission claims and quota but retains both after uncertain submission', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-pre-submit', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200 })
+
+  const job = {
+    id: '507f1f77bcf86cd799439097',
+    title: 'Pre-submission retry',
+    script: 'A complete script with a specific subject.',
+    status: 'script-ready',
+    videoFormat: 'long',
+    scenes: [],
+  }
+  const locks = new Map()
+  const reservations = new Set()
+  let lockSeq = 1
+  let reservationSeq = 1
+  let failSubmissionTransition = true
+  let providerCalls = 0
+  const payload = {
+    db: { collections: { 'media-reconciliation-locks': verifiedLockIndexModel() } },
+    async find({ collection, where }) {
+      if (collection === 'ai-video-jobs') return { docs: [job] }
+      if (collection === 'media-reconciliation-locks') {
+        return {
+          docs: [...locks.values()].filter((item) => (
+            where?.lockKey?.equals
+              ? item.lockKey === where.lockKey.equals
+              : item.ownerId === where?.ownerId?.equals
+          )),
+        }
+      }
+      return { docs: [] }
+    },
+    async findByID({ id }) {
+      return id === job.id ? job : null
+    },
+    async create({ collection, data }) {
+      if (collection !== 'media-reconciliation-locks') throw new Error(`Unexpected create: ${collection}`)
+      if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
+      const record = { id: `lock-${lockSeq++}`, ...data }
+      locks.set(data.lockKey, record)
+      return record
+    },
+    async update({ collection, id, data }) {
+      if (collection === 'media-reconciliation-locks') {
+        const record = [...locks.values()].find((item) => item.id === id)
+        if (failSubmissionTransition && data.payloadJson) {
+          const nextState = JSON.parse(data.payloadJson).state
+          if (nextState === 'provider_submission_pending') {
+            failSubmissionTransition = false
+            throw Object.assign(new Error('claim state update failed'), {
+              code: 'payload_update_failed',
+              status: 503,
+            })
+          }
+        }
+        Object.assign(record, data)
+        return record
+      }
+      Object.assign(job, data)
+      return job
+    },
+    async delete({ id }) {
+      for (const [key, record] of locks) {
+        if (record.id === id) return locks.delete(key)
+      }
+      return false
+    },
+  }
+  const request = (cloudflareRequestId) => new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+    body: JSON.stringify({
+      action: 'generate-primary-thumbnails',
+      jobId: job.id,
+      confirmedEstimatedNeurons: true,
+      cloudflareRequestId,
+    }),
+  })
+  const options = {
+    getPayload: async () => payload,
+    env: { CLOUDFLARE_DAILY_NEURON_LIMIT: '9000' },
+    services: {
+      reserveCloudflareImageSlot: async () => {
+        const reservationId = reservationSeq++
+        reservations.add(reservationId)
+        let released = false
+        return {
+          release: async () => {
+            if (released) return
+            released = true
+            reservations.delete(reservationId)
+          },
+        }
+      },
+      generateCloudflareSceneImage: async () => {
+        providerCalls += 1
+        throw Object.assign(new Error('request timed out'), {
+          name: 'AbortError',
+          code: 'cloudflare_ai_timeout',
+          status: 502,
+        })
+      },
+    },
+  }
+
+  try {
+    const preSubmissionFailure = await handleAiVideoRequest(request('pre-submit'), options)
+    assert.equal(preSubmissionFailure.status, 503)
+    assert.equal(providerCalls, 0)
+    assert.equal(reservations.size, 0, 'pre-submission failure releases all three quota slots')
+    assert.equal([...locks.keys()].filter((key) => key.startsWith('cf-ai-request:')).length, 0)
+    assert.equal([...locks.keys()].filter((key) => key.startsWith('cf-ai-active:')).length, 0)
+
+    const uncertainFailure = await handleAiVideoRequest(request('manual-retry'), options)
+    assert.equal(uncertainFailure.status, 502)
+    assert.equal(providerCalls, 1)
+    assert.equal(reservations.size, 1, 'uncertain provider outcome retains the submitted candidate slot')
+    assert.equal([...locks.keys()].filter((key) => key.startsWith('cf-ai-request:')).length, 1)
+
+    const duplicate = await handleAiVideoRequest(request('another-manual-click'), options)
+    assert.equal(duplicate.status, 409)
+    assert.equal(providerCalls, 1, 'uncertain request blocks another provider submission')
+    assert.equal(reservations.size, 1, 'duplicate click does not reserve additional quota')
+  } finally {
+    for (const id of reservations) reservations.delete(id)
+    global.fetch = originalFetch
+  }
+})
+
 test('concurrent duplicate primary requests persistently block a second provider call', async () => {
   const originalFetch = global.fetch
   try {
@@ -585,7 +717,7 @@ test('primary thumbnail resumes PublicMedia persistence from the durable provide
   }
 })
 
-test('supporting visual API permits only zero, one, or two valid image relationships', async () => {
+test('supporting visual API permits zero through three valid image relationships', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
@@ -595,6 +727,16 @@ test('supporting visual API permits only zero, one, or two valid image relations
     status: 'script-ready',
     videoMode: 'face-free-scenes',
     durationSeconds: 80,
+    primaryThumbnailCandidates: [{
+      candidateId: 'job-owned-candidate-3',
+      headline: 'Supporting candidate',
+      backgroundMedia: {
+        id: '507f1f77bcf86cd799439094',
+        mimeType: 'image/jpeg',
+        filename: 'supporting-candidate.jpg',
+        altText: 'Supporting candidate',
+      },
+    }],
     scenes: [
       {
         order: 0,
@@ -636,23 +778,23 @@ test('supporting visual API permits only zero, one, or two valid image relations
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
       body: JSON.stringify({ action: 'update-visual-timeline', jobId: job.id, visualMediaIds }),
     })
-    const tooMany = await handleAiVideoRequest(request([...mediaIds]), { getPayload: async () => payload, env: {} })
+    const fourthMediaId = '507f1f77bcf86cd799439095'
+    const tooMany = await handleAiVideoRequest(request([...mediaIds, fourthMediaId]), { getPayload: async () => payload, env: {} })
     assert.equal(tooMany.status, 400)
     assert.equal((await tooMany.json()).reason, 'supporting_visual_limit')
 
-    const unrelated = await handleAiVideoRequest(request([
-      '507f1f77bcf86cd799439094',
-    ]), { getPayload: async () => payload, env: {} })
+    const unrelated = await handleAiVideoRequest(request([fourthMediaId]), { getPayload: async () => payload, env: {} })
     assert.equal(unrelated.status, 409)
     assert.equal((await unrelated.json()).reason, 'visual_media_not_owned_by_job')
 
     const split = await handleAiVideoRequest(request([
       '507f1f77bcf86cd799439092',
       '507f1f77bcf86cd799439093',
+      '507f1f77bcf86cd799439094',
     ]), { getPayload: async () => payload, env: {} })
     assert.equal(split.status, 200)
-    assert.deepEqual(job.visualTimeline.map((item) => item.durationSeconds), [40, 40])
-    assert.deepEqual(job.visualTimeline.map((item) => item.order), [0, 1])
+    assert.deepEqual(job.visualTimeline.map((item) => item.durationSeconds), [80 / 3, 80 / 3, 80 / 3])
+    assert.deepEqual(job.visualTimeline.map((item) => item.order), [0, 1, 2])
     assert.equal(job.visualTimelineApproved, false)
 
     const changedPreview = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
@@ -662,7 +804,7 @@ test('supporting visual API permits only zero, one, or two valid image relations
         action: 'approve-visual-timeline',
         jobId: job.id,
         confirmed: true,
-        visualTimeline: job.visualTimeline.map((item, index) => ({ ...item, order: 1 - index })),
+        visualTimeline: job.visualTimeline.slice().reverse().map((item, index) => ({ ...item, order: index })),
       }),
     }), { getPayload: async () => payload, env: {} })
     assert.equal(changedPreview.status, 409)

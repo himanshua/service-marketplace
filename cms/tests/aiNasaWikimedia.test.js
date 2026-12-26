@@ -197,7 +197,7 @@ test('NASA & Wikimedia search/download enforce 24h MongoDB cache, redirect/size 
   assert.equal(imgDl.mimeType, 'image/png')
 })
 
-test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay -> Cloudflare -> fallback, preserves scenes, blocks job.avatar in face-free mode, and hands off to render-scene + finalize', async () => {
+test('generate-scene-images uses Cloudflare only, preserves existing visuals, blocks job.avatar, and hands off to render-scene + finalize', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
@@ -327,62 +327,33 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
   const env = {
     NASA_MEDIA_ENABLED: 'true',
     WIKIMEDIA_MEDIA_ENABLED: 'true',
-    PIXABAY_STOCK_ENABLED: 'false',
-    CLOUDFLARE_SCENE_IMAGES_ENABLED: 'false',
+    PIXABAY_STOCK_ENABLED: 'true',
+    CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
   }
 
+  const externalProviderCalls = []
   const services = {
-    headR2Object: async (key) => ({ key, contentLength: VALID_MP4.length }),
+    headR2Object: async (key) => ({ key, contentLength: TINY_PNG.length }),
     fetchImpl: async () => new Response(null, { status: 200 }),
     searchNasaMedia: async ({ query }) => {
-      if (/mars/i.test(query)) {
-        return [{
-          nasaId: 'PIA_MARS_99',
-          title: 'Mars Orbit',
-          mediaType: 'video',
-          sourceExternalId: 'nasa:PIA_MARS_99',
-          sourceUrl: 'https://images.nasa.gov/details/PIA_MARS_99',
-          sourceAuthor: 'NASA/JPL',
-          sourceLicense: 'NASA Public Domain (No Endorsement)',
-          creditText: 'NASA/JPL (Public Domain)',
-        }]
-      }
-      const err = new Error('NASA temporary outage')
-      err.code = 'nasa_network_error'
-      throw err
+      externalProviderCalls.push(`nasa:${query}`)
+      return []
     },
-    resolveNasaAssetDownload: async () => ({
-      url: 'https://images-assets.nasa.gov/video/PIA_MARS_99/mars.mp4',
-      mimeType: 'video/mp4',
-    }),
-    downloadNasaMediaAsset: async () => ({
-      buffer: VALID_MP4,
-      mimeType: 'video/mp4',
-      filename: 'mars.mp4',
-    }),
-    searchWikimediaMedia: async () => ([{
-      pageId: '777',
-      title: 'File:Temple.png',
-      url: 'https://upload.wikimedia.org/wikipedia/commons/7/Temple.png',
-      filePageUrl: 'https://commons.wikimedia.org/wiki/File:Temple.png',
-      mimeType: 'image/png',
-      isVideo: false,
-      sourceExternalId: 'wikimedia:page:777',
-      sourceAuthor: 'Kiran',
-      sourceLicense: 'CC BY 4.0',
-      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-      attributionText: 'Kiran (CC BY 4.0)',
-    }]),
-    downloadWikimediaMedia: async () => ({
+    searchWikimediaMedia: async () => {
+      externalProviderCalls.push('wikimedia')
+      return []
+    },
+    searchPixabayVideos: async () => {
+      externalProviderCalls.push('pixabay')
+      return []
+    },
+    reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+    generateCloudflareSceneImage: async () => ({
       buffer: TINY_PNG,
       mimeType: 'image/png',
-      filename: 'temple.png',
-      metadata: {
-        sourceAuthor: 'Kiran',
-        sourceLicense: 'CC BY 4.0',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Temple.png',
-        attributionText: 'Kiran (CC BY 4.0)',
-      },
+      filename: 'cloudflare-scene.png',
+      width: 576,
+      height: 1024,
     }),
   }
 
@@ -397,15 +368,12 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
   assert.equal(data.ok, true)
   assert.equal(data.skippedCount, 1)
   assert.equal(data.generatedCount, 2)
-  assert.equal(data.sourceCounts.nasa, 1)
-  assert.equal(data.sourceCounts.wikimedia, 1)
+  assert.deepEqual(data.sourceCounts, { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 2, fallback: 0 })
+  assert.deepEqual(externalProviderCalls, [])
   assert.equal(data.job.scenes[0].visualMediaId, 'media-existing-1')
-  assert.equal(data.job.scenes[1].visualSourceProvider, 'nasa')
-  assert.equal(data.job.scenes[1].visualSourceLicense, 'NASA Public Domain (No Endorsement)')
-  assert.equal(data.job.scenes[2].visualSourceProvider, 'wikimedia')
-  assert.equal(data.job.scenes[2].visualSourceAuthor, 'Kiran')
-  assert.ok(jobDoc.description.includes('NASA/JPL (Public Domain)'))
-  assert.ok(jobDoc.description.includes('Kiran (CC BY 4.0)'))
+  assert.equal(data.job.scenes[1].visualSourceProvider, 'cloudflare-ai')
+  assert.equal(data.job.scenes[2].visualSourceProvider, 'cloudflare-ai')
+  assert.equal(jobDoc.description, 'Initial description')
 
   let renderedVisualPath = ''
   let avatarDownloadCalled = false
@@ -480,7 +448,7 @@ test('generate-scene-images orchestrates Cached -> NASA -> Wikimedia -> Pixabay 
   }
 })
 
-test('generate-scene-images handles provider failures without attaching an unrelated fallback image', async () => {
+test('generate-scene-images does not use external providers when Cloudflare fails', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
@@ -586,9 +554,10 @@ test('generate-scene-images handles provider failures without attaching an unrel
         return {}
       },
     }
+    const externalProviderCalls = []
     const env = {
-      NASA_MEDIA_ENABLED: 'false',
-      WIKIMEDIA_MEDIA_ENABLED: 'false',
+      NASA_MEDIA_ENABLED: 'true',
+      WIKIMEDIA_MEDIA_ENABLED: 'true',
       PIXABAY_STOCK_ENABLED: 'true',
       PIXABAY_API_KEY: 'px-key',
       CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
@@ -598,19 +567,16 @@ test('generate-scene-images handles provider failures without attaching an unrel
     const services = {
       cloudflareIndexVerified: true,
       searchPixabayVideos: async ({ query }) => {
-        if (/nebula/i.test(query)) {
-          return [
-            { id: 1, externalId: 'pixabay:video:1', url: 'https://cdn.pixabay.com/1.mp4', tags: 'bad', author: 'A' },
-            { id: 2, externalId: 'pixabay:video:2', url: 'https://cdn.pixabay.com/2.mp4', tags: 'good', author: 'B' },
-          ]
-        }
-        return [{ id: 3, externalId: 'pixabay:video:3', url: 'https://cdn.pixabay.com/3.mp4', tags: 'bad2', author: 'C' }]
+        externalProviderCalls.push(`pixabay:${query}`)
+        return []
       },
-      downloadPixabayVideo: async ({ videoUrl }) => {
-        if (videoUrl.includes('1.mp4') || videoUrl.includes('3.mp4')) {
-          throw Object.assign(new Error('Pixabay download failed'), { code: 'pixabay_download_failed' })
-        }
-        return { buffer: VALID_MP4, mimeType: 'video/mp4', filename: '2.mp4' }
+      searchNasaMedia: async () => {
+        externalProviderCalls.push('nasa')
+        return []
+      },
+      searchWikimediaMedia: async () => {
+        externalProviderCalls.push('wikimedia')
+        return []
       },
       reserveCloudflareImageSlot: async () => ({
         release: async () => { cfReleased = true },
@@ -625,13 +591,14 @@ test('generate-scene-images handles provider failures without attaching an unrel
       body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
     })
     const res = await handleAiVideoRequest(req, { getPayload: async () => payload, env, services })
-    assert.equal(res.status, 200, JSON.stringify(await res.clone().json()))
+    assert.equal(res.status, 503, JSON.stringify(await res.clone().json()))
     const body = await res.json()
-    assert.equal(body.ok, true)
-    assert.equal(body.sourceCounts.pixabay, 1)
+    assert.equal(body.ok, false)
+    assert.deepEqual(body.sourceCounts, { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0, fallback: 0 })
+    assert.deepEqual(externalProviderCalls, [])
     assert.equal(cfReleased, false, 'uncertain timeout retains quota')
-    assert.ok(body.sceneErrors.some((e) => e.sceneIndex === 1 && e.reason === 'cloudflare_image_timeout'))
-    assert.equal(body.job.scenes[0].visualMediaId, 'media-px-2')
+    assert.ok(body.sceneErrors.every((e) => e.reason === 'cloudflare_image_timeout'))
+    assert.equal(body.job.scenes[0].visualMediaId, '')
     assert.equal(body.job.scenes[1].visualMediaId, '')
   } finally {
     global.fetch = originalFetch
@@ -762,7 +729,7 @@ test('Mars planet in space produces clean search query without AI prompt tokens,
   assert.equal(wikiCalls, 2)
 })
 
-test('generate-scene-images records sanitized NASA/Wikimedia diagnostics on search, download, and upload failures and continues candidate fallback', async () => {
+test('scene-image route ignores NASA and Wikimedia flags when Cloudflare is disabled', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
@@ -804,23 +771,25 @@ test('generate-scene-images records sanitized NASA/Wikimedia diagnostics on sear
         return { ...jobDoc }
       },
     }
-    const env = { NASA_MEDIA_ENABLED: 'true', WIKIMEDIA_MEDIA_ENABLED: 'true' }
+    const externalProviderCalls = []
+    const env = {
+      NASA_MEDIA_ENABLED: 'true',
+      WIKIMEDIA_MEDIA_ENABLED: 'true',
+      PIXABAY_STOCK_ENABLED: 'true',
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'false',
+    }
     const services = {
       searchNasaMedia: async () => {
-        throw Object.assign(new Error('NASA timed out at https://secret-url.test'), { code: 'nasa_timeout' })
+        externalProviderCalls.push('nasa')
+        return []
       },
-      searchWikimediaMedia: async () => ([
-        { pageId: '1', title: 'File:BadDl.jpg', mimeType: 'image/jpeg', isVideo: false, sourceExternalId: 'wikimedia:page:1', sourceAuthor: 'A', sourceLicense: 'CC0 1.0', filePageUrl: 'https://commons.wikimedia.org/wiki/File:1' },
-        { pageId: '2', title: 'File:BadUp.jpg', mimeType: 'image/jpeg', isVideo: false, sourceExternalId: 'wikimedia:page:2', sourceAuthor: 'B', sourceLicense: 'CC0 1.0', filePageUrl: 'https://commons.wikimedia.org/wiki/File:2' },
-      ]),
-      downloadWikimediaMedia: async ({ item }) => {
-        if (item.pageId === '1') throw new Error('MIME type and file extension do not match.')
-        return {
-          buffer: TINY_PNG,
-          mimeType: 'image/png',
-          filename: 'good.png',
-          metadata: { sourceExternalId: item.sourceExternalId, sourceUrl: item.filePageUrl, sourceAuthor: item.sourceAuthor, sourceLicense: item.sourceLicense, attributionText: 'B (CC0 1.0)' },
-        }
+      searchWikimediaMedia: async () => {
+        externalProviderCalls.push('wikimedia')
+        return []
+      },
+      searchPixabayVideos: async () => {
+        externalProviderCalls.push('pixabay')
+        return []
       },
     }
     const res = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
@@ -831,51 +800,8 @@ test('generate-scene-images records sanitized NASA/Wikimedia diagnostics on sear
     assert.equal(res.status, 503)
     const body = await res.json()
     assert.equal(body.sceneErrors.length, 1)
-    const diag = body.sceneErrors[0].diagnostics
-    assert.equal(diag.nasa.searchAttempted, true)
-    assert.equal(diag.nasa.lastErrorCode, 'nasa_timeout')
-    assert.equal(diag.wikimedia.searchAttempted, true)
-    assert.equal(diag.wikimedia.acceptedHits, 2)
-    assert.equal(diag.wikimedia.downloadFailures, 1)
-    assert.equal(diag.wikimedia.uploadFailures, 1)
-    assert.equal(diag.wikimedia.lastErrorCode, 'public_media_upload_failed')
-    assert.ok(!JSON.stringify(diag).includes('secret-token-xyz'))
-    assert.ok(!JSON.stringify(diag).includes('https://'))
-
-    // Now test NASA hit-1 download failure -> continues to NASA hit-2 -> succeeds
-    const payload2 = {
-      ...payload,
-      create: async ({ collection, data, file }) => {
-        if (collection === 'media-reconciliation-locks') {
-          if (locks.has(data.lockKey)) throw Object.assign(new Error('E11000'), { code: 11000 })
-          locks.add(data.lockKey)
-          return { id: `lock-${data.lockKey}` }
-        }
-        return { id: 'media-nasa-hit2', filename: file?.name, mimeType: file?.mimetype, url: 'https://media.aheadterra.com/mars2.jpg', ...data }
-      },
-    }
-    const services2 = {
-      headR2Object: async (key) => ({ key, contentLength: TINY_PNG.length }),
-      fetchImpl: async () => new Response(null, { status: 200 }),
-      searchNasaMedia: async () => ([
-        { nasaId: 'MARS_BAD', title: 'Mars 1', mediaType: 'image', sourceExternalId: 'nasa:MARS_BAD', sourceUrl: 'https://images.nasa.gov/details/MARS_BAD', sourceAuthor: 'JPL', sourceLicense: 'NASA Public Domain (No Endorsement)', creditText: 'JPL' },
-        { nasaId: 'MARS_OK', title: 'Mars 2', mediaType: 'image', sourceExternalId: 'nasa:MARS_OK', sourceUrl: 'https://images.nasa.gov/details/MARS_OK', sourceAuthor: 'JPL', sourceLicense: 'NASA Public Domain (No Endorsement)', creditText: 'JPL' },
-      ]),
-      resolveNasaAssetDownload: async ({ nasaId }) => ({ url: `https://images-assets.nasa.gov/image/${nasaId}/${nasaId}.jpg`, mimeType: 'image/jpeg' }),
-      downloadNasaMediaAsset: async ({ assetUrl }) => {
-        if (assetUrl.includes('MARS_BAD')) throw Object.assign(new Error('bad'), { code: 'nasa_download_failed' })
-        return { buffer: TINY_PNG, mimeType: 'image/jpeg', filename: 'mars2.jpg' }
-      },
-    }
-    const res2 = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
-      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
-    }), { getPayload: async () => payload2, env, services: services2 })
-    assert.equal(res2.status, 200)
-    const body2 = await res2.json()
-    assert.equal(body2.sourceCounts.nasa, 1)
-    assert.equal(body2.job.scenes[0].visualMediaId, 'media-nasa-hit2')
+    assert.equal(body.sceneErrors[0].reason, 'cloudflare_images_disabled')
+    assert.deepEqual(externalProviderCalls, [])
   } finally {
     global.fetch = originalFetch
   }
@@ -964,7 +890,7 @@ test('Wikimedia normalizes CC-BY-4.0 & CC0 with LicenseUrl, uses gsrlimit=25, an
   assert.deepEqual(wikiRes.rejectionStats, { mimeRejected: 1, sizeRejected: 1, licenseRejected: 1 })
 })
 
-test('strict CC LicenseUrl checks reject spoofing/creds/HTTP, NASA download handles PNG, and rejectionStats propagate safely', async () => {
+test('strict CC LicenseUrl checks reject spoofing/creds/HTTP and NASA download handles PNG', async () => {
   for (const badUrl of [
     'http://creativecommons.org/publicdomain/zero/1.0/',
     'https://user:pass@creativecommons.org/publicdomain/zero/1.0/',
@@ -997,52 +923,6 @@ test('strict CC LicenseUrl checks reject spoofing/creds/HTTP, NASA download hand
   })
   assert.equal(pngDl.mimeType, 'image/png')
   assert.ok(pngDl.filename.endsWith('.png'))
-
-  const originalFetch = global.fetch
-  global.fetch = async () => new Response(JSON.stringify({
-    user: { id: 'u1', email: 'admin@aheadterra.com', role: 'useradmin' },
-  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-  try {
-    const jobDoc = {
-      id: '507f1f77bcf86cd799439055',
-      post: { id: '507f1f77bcf86cd799439011', title: 'Stats Test' },
-      title: 'Stats Test',
-      videoFormat: 'short',
-      videoMode: 'face-free-scenes',
-      durationSeconds: 60,
-      status: 'script-ready',
-      scenes: [{ order: 0, heading: 'Mars', narration: 'Mars.', estimatedDuration: 10, status: 'pending' }],
-    }
-    const payload = {
-      findByID: async ({ collection, id }) => (collection === 'ai-video-jobs' && id === jobDoc.id ? { ...jobDoc, scenes: jobDoc.scenes.map((s) => ({ ...s })) } : null),
-      find: async () => ({ docs: [] }),
-      create: async ({ data }) => ({ id: data.lockKey, ...data }),
-      delete: async () => ({}),
-    }
-    const malformedHits = []
-    Object.defineProperty(malformedHits, 'rejectionStats', {
-      value: { mimeRejected: -3, sizeRejected: 'bad', licenseRejected: 4 },
-      enumerable: false,
-    })
-    const res = await handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-video', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ok' },
-      body: JSON.stringify({ action: 'generate-scene-images', jobId: jobDoc.id }),
-    }), {
-      getPayload: async () => payload,
-      env: { NASA_MEDIA_ENABLED: 'false', WIKIMEDIA_MEDIA_ENABLED: 'true' },
-      services: { searchWikimediaMedia: async () => malformedHits },
-    })
-    assert.equal(res.status, 503)
-    const body = await res.json()
-    assert.deepEqual(body.sceneErrors[0].diagnostics.wikimedia.rejectionStats, {
-      mimeRejected: 0,
-      sizeRejected: 0,
-      licenseRejected: 4,
-    })
-  } finally {
-    global.fetch = originalFetch
-  }
 })
 
 test('beginMediaUploadReceipt requires authenticated uploader identity and failMediaUploadReceipt marks failed', async () => {
@@ -1178,7 +1058,7 @@ test('Real Payload PublicMedia + MediaUploadReceipts integration creates receipt
   }
 })
 
-test('generate-scene-images falls back to direct R2 PublicMedia upload with skipCloudStorage when file upload fails', async () => {
+test('Cloudflare scene images fall back to direct R2 PublicMedia upload when file upload fails', async () => {
   const originalFetch = global.fetch
   const createdMediaDocs = []
   let r2FallbackCalls = 0
@@ -1245,30 +1125,33 @@ test('generate-scene-images falls back to direct R2 PublicMedia upload with skip
 
     const res = await handleAiVideoRequest(req, {
       getPayload: async () => payload,
-      env: { PAYLOAD_SECRET: 'test-secret', NASA_MEDIA_ENABLED: 'true', WIKIMEDIA_MEDIA_ENABLED: 'false' },
+      env: {
+        PAYLOAD_SECRET: 'test-secret',
+        NASA_MEDIA_ENABLED: 'true',
+        WIKIMEDIA_MEDIA_ENABLED: 'true',
+        PIXABAY_STOCK_ENABLED: 'true',
+        CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+        CLOUDFLARE_DAILY_NEURON_LIMIT: '9000',
+      },
       services: {
+        reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+        generateCloudflareSceneImage: async () => ({
+          buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+          mimeType: 'image/jpeg',
+          filename: 'cloudflare-scene.jpg',
+          width: 576,
+          height: 1024,
+        }),
         headR2Object: async (key) => ({ key, contentLength: 4 }),
         fetchImpl: async () => new Response(null, { status: 200 }),
-        searchNasaMedia: async () => ([{
-          nasaId: 'PIA_JUP_1',
-          title: 'Jupiter Portrait',
-          mediaType: 'image',
-          sourceExternalId: 'nasa:PIA_JUP_1',
-          sourceUrl: 'https://images.nasa.gov/details/PIA_JUP_1',
-          sourceAuthor: 'NASA/JPL',
-          sourceLicense: 'Public Domain (NASA)',
-          creditText: 'NASA/JPL',
-        }]),
-        resolveNasaAssetDownload: async () => ({ url: 'https://images-assets.nasa.gov/image/PIA_JUP_1/PIA_JUP_1~medium.jpg', mimeType: 'image/jpeg' }),
-        downloadNasaMediaAsset: async () => ({ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]), mimeType: 'image/jpeg', filename: 'PIA_JUP_1.jpg' }),
         uploadPublicMediaR2Object: async ({ buffer, filename, contentType }) => {
           r2FallbackCalls += 1
           assert.equal(contentType, 'image/jpeg')
           assert.ok(buffer.length > 0)
           return {
-            filename: 'PIA_JUP_1-abc12345.jpg',
-            key: 'aheadterra/media/public/PIA_JUP_1-abc12345.jpg',
-            url: 'https://media.aheadterra.com/aheadterra/media/public/PIA_JUP_1-abc12345.jpg',
+            filename: 'cloudflare-scene-abc12345.jpg',
+            key: 'aheadterra/media/public/cloudflare-scene-abc12345.jpg',
+            url: 'https://media.aheadterra.com/aheadterra/media/public/cloudflare-scene-abc12345.jpg',
           }
         },
       },
@@ -1278,10 +1161,9 @@ test('generate-scene-images falls back to direct R2 PublicMedia upload with skip
     assert.equal(res.status, 200, JSON.stringify(body))
     assert.equal(r2FallbackCalls, 1)
     assert.equal(createdMediaDocs.length, 1)
-    assert.equal(createdMediaDocs[0].url, 'https://media.aheadterra.com/aheadterra/media/public/PIA_JUP_1-abc12345.jpg')
-    assert.equal(createdMediaDocs[0].sourceProvider, 'nasa')
-    assert.equal(createdMediaDocs[0].sourceLicense, 'Public Domain (NASA)')
-    assert.equal(createdMediaDocs[0].sourceUrl, 'https://images.nasa.gov/details/PIA_JUP_1')
+    assert.equal(createdMediaDocs[0].url, 'https://media.aheadterra.com/aheadterra/media/public/cloudflare-scene-abc12345.jpg')
+    assert.equal(createdMediaDocs[0].sourceProvider, 'cloudflare-ai')
+    assert.equal(createdMediaDocs[0].sourceLicense, 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)')
     assert.equal(jobDoc.scenes[0].visualMedia, '507f1f77bcf86cd799439045')
   } finally {
     global.fetch = originalFetch

@@ -133,7 +133,7 @@ test('Pixabay search caches queries for 24h and findReusableCachedVisual enforce
   assert.match(buildPixabaySearchQuery({ existingPrompt: 'Vertical 9:16 Aries ram golden nebula no text' }), /Aries ram golden nebula/i)
 })
 
-test('generate-scene-images uses Pixabay first, enforces job/asset locks, and falls back to Cloudflare FLUX.2 Klein 4B on empty/rate-limit', async () => {
+test('generate-scene-images uses Cloudflare only even when Pixabay is enabled', async () => {
   const originalFetch = global.fetch
   try {
     global.fetch = async () => new Response(JSON.stringify({
@@ -222,9 +222,12 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
       CLOUDFLARE_AI_API_TOKEN: 'cf-tok',
       CLOUDFLARE_DAILY_NEURON_LIMIT: '9000',
     }
+    let cloudflareCalls = 0
+    let pixabaySearches = 0
     const fetchImpl = async (input) => {
       const u = input instanceof Request ? input.url : String(input)
       if (u.startsWith('https://pixabay.com/api/videos/')) {
+        pixabaySearches += 1
         if (!new URL(u).searchParams.get('q')?.toLowerCase().includes('cosmos')) {
           return new Response(JSON.stringify({ hits: [] }), { status: 200 })
         }
@@ -243,6 +246,7 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
         return new Response(VALID_MP4, { status: 200, headers: { 'content-length': String(VALID_MP4.length) } })
       }
       if (u.includes('@cf/black-forest-labs/flux-2-klein-4b')) {
+        cloudflareCalls += 1
         return new Response(TINY_PNG, { status: 200, headers: { 'content-type': 'image/png' } })
       }
       if (u.startsWith('https://media.aheadterra.com/')) {
@@ -254,17 +258,10 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
       cloudflareIndexVerified: true,
       fetchImpl,
       headR2Object: async (key) => ({ key, contentLength: TINY_PNG.length }),
+      searchPixabayVideos: async () => {
+        throw new Error('Pixabay search must not be called by scene generation')
+      },
     }
-
-    // Concurrent lock prevents duplicate job execution
-    locks.set(`ai-video-visuals:${jobId}`, { id: 'lock-busy', lockKey: `ai-video-visuals:${jobId}` })
-    const busyRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'generate-scene-images', postId, jobId }),
-    }), { getPayload: async () => payload, env, services })
-    assert.equal(busyRes.status, 409)
-    locks.delete(`ai-video-visuals:${jobId}`)
 
     const res = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
       method: 'POST',
@@ -274,15 +271,18 @@ test('generate-scene-images uses Pixabay first, enforces job/asset locks, and fa
     assert.equal(res.status, 200)
     const body = await res.json()
     assert.equal(body.generatedCount, 2, JSON.stringify(body))
-    assert.deepEqual(body.sourceCounts, { cache: 0, nasa: 0, wikimedia: 0, pixabay: 1, cloudflare: 1, fallback: 0 })
-    assert.equal(mediaDocs.get(body.job.scenes[0].visualMediaId).sourceExternalId, 'pixabay:video:901')
+    assert.deepEqual(body.sourceCounts, { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 2, fallback: 0 })
+    assert.equal(pixabaySearches, 0)
+    assert.equal(cloudflareCalls, 2)
+    assert.equal(mediaDocs.get(body.job.scenes[0].visualMediaId).sourceProvider, 'cloudflare-ai')
     assert.equal(mediaDocs.get(body.job.scenes[1].visualMediaId).sourceProvider, 'cloudflare-ai')
+    assert.equal([...locks.keys()].some((key) => key.startsWith('ai-video-visuals:')), false)
   } finally {
     global.fetch = originalFetch
   }
 })
 
-test('shared MongoDB 24h Pixabay cache deduplicates concurrent cache misses and stale job locks reclaim atomically', async () => {
+test('shared MongoDB 24h Pixabay cache deduplicates concurrent cache misses', async () => {
   const originalFetch = global.fetch
   try {
     global.fetch = async () => new Response(JSON.stringify({
@@ -365,35 +365,6 @@ test('shared MongoDB 24h Pixabay cache deduplicates concurrent cache misses and 
     assert.equal(r1[0].externalId, 'pixabay:video:555')
     assert.equal(r2[0].externalId, 'pixabay:video:555')
 
-    // Stale job lock reclamation test
-    const postId = '507f1f77bcf86cd799439091'
-    const jobId = '507f1f77bcf86cd799439092'
-    lockDocs.set(`ai-video-visuals:${jobId}`, {
-      id: 'stale-lock-1',
-      lockKey: `ai-video-visuals:${jobId}`,
-      ownerId: 'crashed-worker',
-      expiresAt: new Date(Date.now() - 60_000).toISOString(),
-    })
-    const jobs = new Map([[jobId, {
-      id: jobId,
-      _id: jobId,
-      post: postId,
-      title: 'Stale Lock Recovery',
-      videoFormat: 'short',
-      videoMode: 'face-free-scenes',
-      durationSeconds: 60,
-      status: 'script-ready',
-      scenes: [{ order: 0, heading: 'S1', narration: 'Done.', visualMedia: '507f1f77bcf86cd799439099', status: 'pending' }],
-    }]])
-    sharedPayload.findByID = async ({ collection, id }) => (collection === 'ai-video-jobs' ? jobs.get(id) : null)
-
-    const reclaimRes = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'generate-scene-images', postId, jobId }),
-    }), { getPayload: async () => sharedPayload, env })
-    assert.equal(reclaimRes.status, 200)
-    assert.equal(lockDocs.has(`ai-video-visuals:${jobId}`), false, 'Reclaimed lock must be cleanly released')
   } finally {
     global.fetch = originalFetch
   }
