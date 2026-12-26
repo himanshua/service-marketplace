@@ -1,10 +1,13 @@
 import { validateIncomingMedia } from './mediaValidation.js'
+import { createHash } from 'node:crypto'
 
 export const CLOUDFLARE_FLUX_KLEIN_4B_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
-const NEURONS_PER_512_OUTPUT_TILE = 26.05
+const NEURONS_PER_OUTPUT_MP = 104.2
+const MINIMUM_OUTPUT_MP = 1
 const MAX_SAFE_FREE_DAILY_NEURONS = 9000
 const DEFAULT_SAFE_FREE_DAILY_NEURONS = 9000
 const DEFAULT_TIMEOUT_MS = 45_000
+const DURABLE_CLAIM_EXPIRY = '9999-12-31T23:59:59.999Z'
 
 export function isCloudflareSceneImagesEnabled(env = process.env) {
   return String(env.CLOUDFLARE_SCENE_IMAGES_ENABLED || '').trim().toLowerCase() === 'true'
@@ -26,28 +29,398 @@ export function cloudflareImageDimensions(videoFormat) {
     : { width: 576, height: 1024 }
 }
 
-export function estimateFluxKlein4bNeurons(videoFormat) {
-  const { width, height } = cloudflareImageDimensions(videoFormat)
-  const tiles = Math.ceil(width / 512) * Math.ceil(height / 512)
-  return Math.ceil(tiles * NEURONS_PER_512_OUTPUT_TILE)
+export function estimateFluxKlein4bNeurons(videoFormat, requestedWidth, requestedHeight) {
+  const dimensions = cloudflareImageDimensions(videoFormat)
+  const width = Number(requestedWidth) || dimensions.width
+  const height = Number(requestedHeight) || dimensions.height
+  const megapixels = Math.max(MINIMUM_OUTPUT_MP, (width * height) / (1024 * 1024))
+  return Math.round(megapixels * NEURONS_PER_OUTPUT_MP * 100) / 100
 }
 
 export function buildSceneVisualPrompt({ heading = '', narration = '', videoFormat = 'short', existingPrompt = '' } = {}) {
   const cleanExisting = String(existingPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 400)
   const framing = videoFormat === 'long'
-    ? 'cinematic widescreen 16:9 composition, atmospheric lighting, no text, no watermark, no human face'
-    : 'vertical 9:16 portrait composition, atmospheric lighting, no text, no watermark, no human face'
-  if (cleanExisting) return `${cleanExisting}, ${framing}`.slice(0, 500)
-  const topic = String(heading || narration || 'cosmic stars and spiritual temple atmosphere')
+    ? 'cinematic widescreen 16:9 composition, professional lighting, no text, no watermark'
+    : 'vertical 9:16 portrait composition, professional lighting, no text, no watermark'
+  const narrationSubject = String(narration || '')
+    .replace(/[^\p{L}\p{N}\s,.-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 520)
+  const headingSubject = String(heading || '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  if (cleanExisting || narrationSubject || headingSubject) {
+    return [
+      headingSubject ? `Scene subject: ${headingSubject}` : '',
+      narrationSubject ? `Narration to depict: ${narrationSubject}` : '',
+      cleanExisting ? `Visual direction: ${cleanExisting}` : '',
+      'Prioritize the actual action, people, objects, environment and outcome in the narration; use astrology or celestial imagery only when explicitly required by the scene.',
+      framing,
+    ].filter(Boolean).join('. ').slice(0, 1100)
+  }
+  const topic = String(heading || narration || 'a relevant documentary subject and environment')
     .replace(/[^\p{L}\p{N}\s,.-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 240)
-  return `Symbolic cinematic illustration representing: ${topic}, ${framing}`.slice(0, 500)
+  return `Scene-specific documentary illustration representing: ${topic}, ${framing}`.slice(0, 1100)
 }
 
 function utcDayKey(now = Date.now()) {
   return new Date(now).toISOString().slice(0, 10)
+}
+
+const verifiedCloudflareIndexModels = new WeakSet()
+
+export async function assertCloudflareRequestIndex(payload) {
+  const model = payload?.db?.collections?.['media-reconciliation-locks']
+  if (!model || !model.collection || typeof model.collection.indexes !== 'function') {
+    throw Object.assign(
+      new Error('Cloudflare request claims are unavailable because MongoDB unique-index enforcement cannot be verified.'),
+      { code: 'cloudflare_unique_index_unavailable', status: 503 },
+    )
+  }
+  if (verifiedCloudflareIndexModels.has(model)) return true
+  const indexes = await model.collection.indexes()
+  const lockKeyIndex = indexes.find((index) => (
+    index?.unique === true
+    && index?.key?.lockKey === 1
+  ))
+  if (!lockKeyIndex) {
+    throw Object.assign(
+      new Error('Cloudflare request claims require the unique MongoDB lockKey_1 index. Run cms db:index:cloudflare-locks first.'),
+      { code: 'cloudflare_unique_index_missing', status: 503 },
+    )
+  }
+  verifiedCloudflareIndexModels.add(model)
+  return true
+}
+
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(',')}}`
+  }
+  return JSON.stringify(value)
+}
+
+export function cloudflareImageRequestHash(value) {
+  return createHash('sha256').update(stableJson(value)).digest('hex')
+}
+
+function isDuplicateLockError(error) {
+  const message = String(error?.message || '')
+  return error?.code === 11000
+    || /duplicate key|E11000|unique/i.test(message)
+    || (error?.name === 'ValidationError' && /lockKey/i.test(message))
+    || (Array.isArray(error?.data?.errors) && error.data.errors.some((item) => item?.path === 'lockKey'))
+}
+
+async function findCloudflareLock(payload, lockKey) {
+  const result = await payload.find({
+    collection: 'media-reconciliation-locks',
+    limit: 1,
+    where: { lockKey: { equals: lockKey } },
+    overrideAccess: true,
+  })
+  return result?.docs?.[0] || null
+}
+
+async function deleteCloudflareLock(payload, record) {
+  if (!record?.id) return false
+  await payload.delete({
+    collection: 'media-reconciliation-locks',
+    id: record.id,
+    overrideAccess: true,
+  }).catch(() => false)
+  return true
+}
+
+export async function claimCloudflareImageRequest(
+  payload,
+  { jobId, entityType, entityId, requestHash, logicalHash = '', requestDetails = {}, now = Date.now(), indexVerified = false },
+) {
+  if (!indexVerified) await assertCloudflareRequestIndex(payload)
+  const normalizedHash = String(requestHash || '').trim()
+  if (!normalizedHash || !/^[a-f0-9]{64}$/i.test(normalizedHash)) {
+    throw Object.assign(new Error('A valid Cloudflare request hash is required.'), { code: 'cloudflare_request_hash_invalid' })
+  }
+  const lockKey = `cf-ai-request:${normalizedHash}`
+  const ownerId = `cloudflare:${String(jobId || '')}:${String(entityType || '')}:${String(entityId || '')}`
+  const stableLogicalHash = String(logicalHash || normalizedHash).trim()
+  const activeLockKey = `cf-ai-active:${cloudflareImageRequestHash({
+    jobId: String(jobId || ''),
+    entityType: String(entityType || ''),
+  })}`
+  let record = await findCloudflareLock(payload, lockKey)
+  let createdRequest = false
+
+  if (!record) {
+    const ownedClaims = await payload.find({
+      collection: 'media-reconciliation-locks',
+      limit: 1000,
+      where: { ownerId: { equals: ownerId } },
+      overrideAccess: true,
+    })
+    const previousPending = (ownedClaims?.docs || []).find((item) => {
+      const state = requestState(item)
+      return item.lockKey !== lockKey
+        && String(item.lockKey || '').startsWith('cf-ai-request:')
+        && state.logicalHash === stableLogicalHash
+        && state.state !== 'completed'
+    })
+    if (previousPending) {
+      const previousState = requestState(previousPending)
+      const previousRequestHash = String(previousState.requestHash || '')
+      const previousActiveLockKey = activeLockKey
+      const previousActive = await findCloudflareLock(payload, previousActiveLockKey)
+      if (!previousActive) {
+        try {
+          await payload.create({
+            collection: 'media-reconciliation-locks',
+            overrideAccess: true,
+            data: {
+              lockKey: previousActiveLockKey,
+              ownerId: `cloudflare-active:${String(jobId || '')}:${String(entityType || '')}`,
+              expiresAt: DURABLE_CLAIM_EXPIRY,
+              payloadJson: JSON.stringify({
+                state: 'active_request',
+                requestHash: previousRequestHash,
+                requestLockKey: previousPending.lockKey,
+                logicalHash: stableLogicalHash,
+                submittedAt: new Date(now).toISOString(),
+              }),
+            },
+          })
+        } catch (error) {
+          if (!isDuplicateLockError(error)) throw error
+          const racedActive = await findCloudflareLock(payload, previousActiveLockKey)
+          if (requestState(racedActive).requestHash !== previousRequestHash) {
+            throw Object.assign(new Error('Another Cloudflare image request for this job and workflow is still in progress.'), {
+              code: 'cloudflare_request_duplicate',
+              status: 409,
+              lockKey: previousActiveLockKey,
+            })
+          }
+        }
+      }
+      return {
+        record: previousPending,
+        lockKey: previousPending.lockKey,
+        activeLockKey: previousActiveLockKey,
+        duplicate: true,
+      }
+    }
+
+    try {
+      record = await payload.create({
+        collection: 'media-reconciliation-locks',
+        overrideAccess: true,
+        data: {
+          lockKey,
+          ownerId,
+          expiresAt: DURABLE_CLAIM_EXPIRY,
+          payloadJson: JSON.stringify({
+            state: 'submitted_pending_provider',
+            jobId: String(jobId || ''),
+            entityType: String(entityType || ''),
+            entityId: String(entityId || ''),
+            requestHash: normalizedHash,
+            logicalHash: stableLogicalHash,
+            submittedAt: new Date(now).toISOString(),
+            ...requestDetails,
+          }),
+        },
+      })
+      createdRequest = true
+    } catch (error) {
+      if (!isDuplicateLockError(error)) throw error
+      record = await findCloudflareLock(payload, lockKey)
+      if (!record) {
+        throw Object.assign(new Error('The Cloudflare request claim exists but its durable state cannot be read.'), {
+          code: 'cloudflare_request_state_unavailable',
+          status: 503,
+          lockKey,
+        })
+      }
+    }
+  }
+
+  if (requestState(record).state === 'completed') {
+    return { record, lockKey, activeLockKey, duplicate: true }
+  }
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await payload.create({
+        collection: 'media-reconciliation-locks',
+        overrideAccess: true,
+        data: {
+          lockKey: activeLockKey,
+          ownerId: `cloudflare-active:${String(jobId || '')}:${String(entityType || '')}`,
+          expiresAt: DURABLE_CLAIM_EXPIRY,
+          payloadJson: JSON.stringify({
+            state: 'active_request',
+            requestHash: normalizedHash,
+            requestLockKey: lockKey,
+            logicalHash: stableLogicalHash,
+            submittedAt: new Date(now).toISOString(),
+          }),
+        },
+      })
+      return { record, lockKey, activeLockKey, duplicate: !createdRequest }
+    } catch (error) {
+      if (!isDuplicateLockError(error)) {
+        if (createdRequest) await deleteCloudflareLock(payload, record)
+        throw error
+      }
+      const activeRecord = await findCloudflareLock(payload, activeLockKey)
+      if (!activeRecord) {
+        throw Object.assign(new Error('The active Cloudflare request claim cannot be read safely.'), {
+          code: 'cloudflare_request_state_unavailable',
+          status: 503,
+          lockKey: activeLockKey,
+        })
+      }
+      const activeState = requestState(activeRecord)
+      if (activeState.requestHash === normalizedHash) {
+        return { record, lockKey, activeLockKey, duplicate: !createdRequest }
+      }
+      const activeRequest = await findCloudflareLock(payload, String(activeState.requestLockKey || ''))
+      if (!activeRequest || requestState(activeRequest).state === 'completed') {
+        await deleteCloudflareLock(payload, activeRecord)
+        continue
+      }
+      if (createdRequest) await deleteCloudflareLock(payload, record)
+      throw Object.assign(new Error('Another Cloudflare image request for this job and workflow is still in progress.'), {
+        code: 'cloudflare_request_duplicate',
+        status: 409,
+        lockKey: activeLockKey,
+      })
+    }
+  }
+
+  if (createdRequest) await deleteCloudflareLock(payload, record)
+  throw Object.assign(new Error('The active Cloudflare request claim could not be acquired safely.'), {
+    code: 'cloudflare_request_state_unavailable',
+    status: 503,
+    lockKey: activeLockKey,
+  })
+}
+
+function requestState(record) {
+  try {
+    return JSON.parse(String(record?.payloadJson || '{}'))
+  } catch {
+    return {}
+  }
+}
+
+export function cloudflareImageRequestState(claim) {
+  return requestState(claim?.record)
+}
+
+export async function findPendingCloudflareImageRequest(
+  payload,
+  { jobId, entityType, entityId, logicalHash, recoveredPublicMediaId = '', now = Date.now(), indexVerified = false },
+) {
+  if (!indexVerified) await assertCloudflareRequestIndex(payload)
+  const ownerId = `cloudflare:${String(jobId || '')}:${String(entityType || '')}:${String(entityId || '')}`
+  const claims = await payload.find({
+    collection: 'media-reconciliation-locks',
+    limit: 1000,
+    where: { ownerId: { equals: ownerId } },
+    overrideAccess: true,
+  })
+  const record = (claims?.docs || []).find((item) => {
+    const state = requestState(item)
+    const matchesIdentity = recoveredPublicMediaId
+      ? String(state.recoveredPublicMediaId || '') === String(recoveredPublicMediaId)
+      : state.logicalHash === logicalHash
+    return matchesIdentity
+      && state.state !== 'completed'
+      && String(item.lockKey || '').startsWith('cf-ai-request:')
+  })
+  return record ? { record, lockKey: record.lockKey, duplicate: true } : null
+}
+
+export async function updateCloudflareImageRequest(payload, claim, state, details = {}, now = Date.now()) {
+  if (!claim?.record?.id) return claim
+  const existing = requestState(claim.record)
+  const updated = await payload.update({
+    collection: 'media-reconciliation-locks',
+    id: claim.record.id,
+    overrideAccess: true,
+    data: {
+      payloadJson: JSON.stringify({
+        ...existing,
+        ...details,
+        state,
+        updatedAt: new Date(now).toISOString(),
+        ...(state === 'completed' ? { completedAt: new Date(now).toISOString() } : {}),
+      }),
+    },
+  })
+  claim.record = { ...claim.record, ...updated, id: claim.record.id }
+  return claim
+}
+
+export async function persistCloudflareImageResult(payload, claim, generated, details = {}, now = Date.now()) {
+  const buffer = Buffer.from(generated?.buffer || [])
+  if (!buffer.length || buffer.length > 8 * 1024 * 1024) {
+    throw Object.assign(
+      new Error('Cloudflare image result cannot be durably recovered because it is empty or exceeds 8 MiB.'),
+      { code: 'cloudflare_result_recovery_unavailable', status: 503 },
+    )
+  }
+  return updateCloudflareImageRequest(payload, claim, 'provider_succeeded_pending_persistence', {
+    ...details,
+    recoveredResult: {
+      base64: buffer.toString('base64'),
+      mimeType: String(generated.mimeType || 'image/jpeg'),
+      filename: String(generated.filename || ''),
+      width: Number(generated.width || 0),
+      height: Number(generated.height || 0),
+      model: String(generated.model || CLOUDFLARE_FLUX_KLEIN_4B_MODEL),
+      estimatedNeurons: Number(generated.estimatedNeurons || 0),
+    },
+  }, now)
+}
+
+export function recoverCloudflareImageResult(claim) {
+  const recovered = requestState(claim?.record)?.recoveredResult
+  if (!recovered?.base64) return null
+  return {
+    buffer: Buffer.from(String(recovered.base64), 'base64'),
+    mimeType: String(recovered.mimeType || 'image/jpeg'),
+    filename: String(recovered.filename || ''),
+    width: Number(recovered.width || 0),
+    height: Number(recovered.height || 0),
+    model: String(recovered.model || CLOUDFLARE_FLUX_KLEIN_4B_MODEL),
+    estimatedNeurons: Number(recovered.estimatedNeurons || 0),
+  }
+}
+
+export async function completeCloudflareImageRequest(payload, claim, now = Date.now()) {
+  await updateCloudflareImageRequest(payload, claim, 'completed', {}, now)
+  await releaseCloudflareActiveClaim(payload, claim)
+  return claim
+}
+
+export async function releaseCloudflareImageRequest(payload, claim) {
+  if (!claim?.record?.id) return false
+  await deleteCloudflareLock(payload, claim.record)
+  await releaseCloudflareActiveClaim(payload, claim)
+  return true
+}
+
+async function releaseCloudflareActiveClaim(payload, claim) {
+  if (!claim?.activeLockKey) return false
+  const activeRecord = await findCloudflareLock(payload, claim.activeLockKey)
+  if (!activeRecord) return false
+  const activeState = requestState(activeRecord)
+  const requestHash = String(requestState(claim.record).requestHash || '')
+  if (activeState.requestHash !== requestHash) return false
+  return deleteCloudflareLock(payload, activeRecord)
 }
 
 export async function cleanupExpiredCloudflareImageSlots(payload, now = Date.now()) {
@@ -63,8 +436,15 @@ export async function cleanupExpiredCloudflareImageSlots(payload, now = Date.now
   return 0
 }
 
-export async function reserveCloudflareImageSlot(payload, videoFormat, env = process.env, now = Date.now()) {
-  const neuronsPerImage = estimateFluxKlein4bNeurons(videoFormat)
+export async function reserveCloudflareImageSlot(
+  payload,
+  videoFormat,
+  env = process.env,
+  now = Date.now(),
+  requestedWidth,
+  requestedHeight,
+) {
+  const neuronsPerImage = Math.ceil(estimateFluxKlein4bNeurons(videoFormat, requestedWidth, requestedHeight))
   const dailyLimit = cloudflareDailyNeuronLimit(env)
   const maxSlots = Math.floor(dailyLimit / neuronsPerImage)
   if (maxSlots < 1) {
@@ -127,18 +507,23 @@ export async function reserveCloudflareImageSlot(payload, videoFormat, env = pro
 }
 
 export function cloudflareImageReadiness(env = process.env) {
+  const primaryCandidateNeurons = estimateFluxKlein4bNeurons('long', 1280, 720)
   return {
     enabled: isCloudflareSceneImagesEnabled(env),
     accountConfigured: Boolean(cloudflareAccountId(env)),
     tokenConfigured: Boolean(String(env.CLOUDFLARE_AI_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '').trim()),
     model: CLOUDFLARE_FLUX_KLEIN_4B_MODEL,
     dailyNeuronCap: cloudflareDailyNeuronLimit(env),
+    primaryCandidateNeurons,
+    primaryThreeCandidateNeurons: primaryCandidateNeurons * 3,
   }
 }
 
 export async function generateCloudflareSceneImage({
   prompt,
   videoFormat = 'short',
+  width: requestedWidth,
+  height: requestedHeight,
   env = process.env,
   fetchImpl = fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -157,7 +542,9 @@ export async function generateCloudflareSceneImage({
       status: 503,
     })
   }
-  const { width, height } = cloudflareImageDimensions(videoFormat)
+  const dimensions = cloudflareImageDimensions(videoFormat)
+  const width = Number(requestedWidth) || dimensions.width
+  const height = Number(requestedHeight) || dimensions.height
   const cleanPrompt = String(prompt || '').trim().slice(0, 500)
   if (!cleanPrompt) {
     throw Object.assign(new Error('A visual prompt is required for scene image generation.'), {
@@ -233,6 +620,6 @@ export async function generateCloudflareSceneImage({
     width,
     height,
     model: CLOUDFLARE_FLUX_KLEIN_4B_MODEL,
-    estimatedNeurons: estimateFluxKlein4bNeurons(videoFormat),
+    estimatedNeurons: estimateFluxKlein4bNeurons(videoFormat, width, height),
   }
 }

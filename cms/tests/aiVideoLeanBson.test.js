@@ -14,6 +14,7 @@ import { AiVideoJobs } from '../collections/AiVideoJobs.ts'
 import { AiVoiceAuditionReceipts } from '../collections/AiVoiceAuditionReceipts.ts'
 import { MediaReconciliationLocks } from '../collections/MediaReconciliationLocks.ts'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+import { claimCloudflareImageRequest, cloudflareImageRequestHash } from '../lib/cloudflareSceneImages.js'
 
 test('real Payload + MongoMemoryServer render-scene normalizes BSON ObjectId visualMedia from lean findOneAndUpdate', { timeout: 60_000 }, async () => {
   const originalFetch = global.fetch
@@ -48,6 +49,66 @@ test('real Payload + MongoMemoryServer render-scene normalizes BSON ObjectId vis
       sharp,
     })
     payload = await getPayload({ config })
+    await payload.db.collections['media-reconciliation-locks'].createIndexes()
+    const lockIndexes = await payload.db.collections['media-reconciliation-locks'].collection.indexes()
+    assert.ok(lockIndexes.some((index) => index?.name === 'lockKey_1' && index?.unique === true))
+    const requestHash = cloudflareImageRequestHash({
+      jobId: 'concurrent-job',
+      entityType: 'scene-image',
+      entityId: '0',
+      prompt: 'career visual',
+    })
+    const claims = await Promise.all([
+      claimCloudflareImageRequest(payload, {
+        jobId: 'concurrent-job',
+        entityType: 'scene-image',
+        entityId: '0',
+        requestHash,
+      }),
+      claimCloudflareImageRequest(payload, {
+        jobId: 'concurrent-job',
+        entityType: 'scene-image',
+        entityId: '0',
+        requestHash,
+      }),
+    ])
+    assert.equal(claims.filter((claim) => claim.duplicate === false).length, 1)
+    assert.equal(claims.filter((claim) => claim.duplicate === true).length, 1)
+
+    const legacyId = '507f1f77bcf86cd799439077'
+    await payload.db.collections['ai-video-jobs'].collection.insertOne({
+      _id: new (await import('mongoose')).Types.ObjectId(legacyId),
+      title: 'Legacy no-version job',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      language: 'hi',
+      status: 'preview-ready',
+      scenes: [],
+      visualTimeline: [],
+      createdAt: new Date('2026-12-24T12:00:00.000Z'),
+      updatedAt: new Date('2026-12-24T12:00:00.000Z'),
+    })
+    const hydratedLegacy = await payload.findByID({
+      collection: 'ai-video-jobs',
+      id: legacyId,
+      depth: 0,
+      overrideAccess: true,
+    })
+    assert.equal(hydratedLegacy.visualTimelineWorkflowVersion, undefined)
+    const legacyFinalize = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'finalize',
+        jobId: legacyId,
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+      }),
+    }), { getPayload: async () => payload, env: {} })
+    assert.equal(legacyFinalize.status, 409)
+    assert.equal((await legacyFinalize.json()).reason, 'visual_timeline_approval_required')
 
     const mediaDoc = await payload.create({
       collection: 'public-media',
@@ -62,7 +123,6 @@ test('real Payload + MongoMemoryServer render-scene normalizes BSON ObjectId vis
         url: 'https://media.aheadterra.com/nasa-mars.jpg',
       },
     })
-
     const postDoc = await payload.create({
       collection: 'posts',
       overrideAccess: true,
@@ -162,7 +222,7 @@ test('real Payload + MongoMemoryServer render-scene normalizes BSON ObjectId vis
   } finally {
     global.fetch = originalFetch
     if (prevR2Bucket !== undefined) process.env.R2_BUCKET = prevR2Bucket
-    await payload?.db?.destroy?.().catch(() => {})
+    await payload?.destroy?.().catch(() => {})
     await mongod.stop()
   }
 })

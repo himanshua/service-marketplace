@@ -70,13 +70,18 @@ function createMockPayload(jobsMap, mediaMap) {
       }
       return data
     },
-    async create({ collection, data }) {
+    async create({ collection, data, file }) {
       if (collection === 'media-reconciliation-locks') {
         return { id: 'lock-1', ...data }
       }
       if (collection === 'public-media') {
         const id = MEDIA_3_ID
-        const doc = { id, _id: id, ...data }
+        const doc = {
+          id,
+          _id: id,
+          ...data,
+          ...(file ? { filename: file.name, mimeType: file.mimetype, filesize: file.size } : {}),
+        }
         mediaMap.set(id, doc)
         return doc
       }
@@ -383,6 +388,16 @@ test('image approval gates face-free render-scene and resets when scene visual c
   const payload = createMockPayload(jobsMap, mediaMap)
   const services = {
     authenticateAdmin: async () => ({ id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' }),
+    cloudflareIndexVerified: true,
+    reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+    generateCloudflareSceneImage: async () => ({
+      buffer: Buffer.from('mock-image'),
+      mimeType: 'image/jpeg',
+      filename: 'replacement.jpg',
+      width: 576,
+      height: 1024,
+      estimatedNeurons: 104.2,
+    }),
   }
 
   // 1. Blocked before image approval
@@ -390,7 +405,11 @@ test('image approval gates face-free render-scene and resets when scene visual c
     method: 'POST',
     headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'render-scene', jobId: NEW_JOB_ID, sceneIndex: 0 }),
-  }), { getPayload: async () => payload, services })
+  }), {
+    getPayload: async () => payload,
+    env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+    services,
+  })
   assert.equal(blockedRes.status, 409)
   assert.equal((await blockedRes.json()).reason, 'scene_visual_approval_required')
 
@@ -399,7 +418,11 @@ test('image approval gates face-free render-scene and resets when scene visual c
     method: 'POST',
     headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'update-face-free-options', jobId: NEW_JOB_ID, sceneIndex: 0, visualApproved: true }),
-  }), { getPayload: async () => payload, services })
+  }), {
+    getPayload: async () => payload,
+    env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+    services,
+  })
   assert.equal(approveRes.status, 200)
   assert.equal((await approveRes.json()).job.scenes[0].visualApproved, true)
 
@@ -426,9 +449,13 @@ test('image approval gates face-free render-scene and resets when scene visual c
     method: 'POST',
     headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'generate-scene-images', jobId: NEW_JOB_ID, sceneIndex: 0, replaceExisting: true }),
-  }), { getPayload: async () => payload, services })
-  assert.equal(genReplaceRes.status, 200)
+  }), {
+    getPayload: async () => payload,
+    env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+    services,
+  })
   const genReplaceBody = await genReplaceRes.json()
+  assert.equal(genReplaceRes.status, 200, JSON.stringify(genReplaceBody))
   assert.equal(genReplaceBody.generatedCount, 1)
   assert.equal(genReplaceBody.job.scenes[0].visualApproved, false)
   } finally {
@@ -474,6 +501,66 @@ test('Phase 2B: verifyAudioVisualSync detects premature visuals and overlapping/
   })
   assert.equal(overlap.ok, false)
   assert.ok(overlap.issues.includes('subtitle_overlap'))
+})
+
+test('render-scene never generates a missing image automatically', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-manual-images', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  try {
+    const job = {
+      id: NEW_JOB_ID,
+      _id: NEW_JOB_ID,
+      post: TEST_POST_ID,
+      ownerId: 'admin-manual-images',
+      title: 'Manual image generation',
+      videoFormat: 'long',
+      videoMode: 'face-free-scenes',
+      status: 'script-ready',
+      durationSeconds: 60,
+      scenes: [{
+        order: 0,
+        heading: 'Career',
+        narration: 'Professional planning and growth.',
+        estimatedDuration: 20,
+        visualApproved: true,
+        scriptApproved: true,
+        audioApproved: true,
+        status: 'pending',
+      }],
+    }
+    let providerCalls = 0
+    const payload = {
+      async findByID({ collection, id }) {
+        return collection === 'ai-video-jobs' && id === NEW_JOB_ID ? job : null
+      },
+      async update({ data }) {
+        Object.assign(job, data)
+        return job
+      },
+    }
+    const response = await handleAiVideoRequest(new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'render-scene', jobId: NEW_JOB_ID, sceneIndex: 0 }),
+    }), {
+      getPayload: async () => payload,
+      env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' },
+      services: {
+        generateCloudflareSceneImage: async () => {
+          providerCalls += 1
+          throw new Error('The image provider must not be called by render-scene.')
+        },
+      },
+    })
+    const body = await response.json()
+    assert.equal(response.status, 502)
+    assert.equal(body.reason, 'scene_visual_required')
+    assert.equal(providerCalls, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
 })
 
 test('Phase 2B: script/audio/image approvals gate render-scene and editing narration invalidates approvals', async () => {

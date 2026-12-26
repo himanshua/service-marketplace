@@ -140,6 +140,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [editingSceneScript, setEditingSceneScript] = useState(null)
   const [activeWriter, setActiveWriter] = useState('')
   const [cloudflareReadiness, setCloudflareReadiness] = useState(null)
+  const [primaryHeadlineDrafts, setPrimaryHeadlineDrafts] = useState({})
+  const [supportingVisualIds, setSupportingVisualIds] = useState([])
   const avatarInput = useRef(null)
   const queuePauseRef = useRef(false)
 
@@ -307,6 +309,10 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     setScript(job.script || '')
     setSceneTtsApproval(null)
     setSceneImageErrors([])
+    setPrimaryHeadlineDrafts(Object.fromEntries(
+      (job.primaryThumbnailCandidates || []).map((candidate, index) => [index, candidate.headline || '']),
+    ))
+    setSupportingVisualIds((job.visualTimeline || []).map((item) => item.visualMediaId || item.visualMedia || '').filter(Boolean))
     syncJobVoiceDraft(job)
     setJobs((items) => [job, ...items.filter((item) => item.id !== job.id)])
   }
@@ -546,6 +552,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     return `Approve scene ${missing.join(', ')} before rendering.`
   }
 
+  const visualTimelineDraftIsSaved = (job = active, ids = supportingVisualIds) => {
+    const saved = (job?.visualTimeline || [])
+      .slice()
+      .sort((a, b) => Number(a.order) - Number(b.order))
+      .map((item) => String(item.visualMediaId || item.visualMedia || ''))
+      .filter(Boolean)
+    return JSON.stringify(saved) === JSON.stringify((ids || []).map(String))
+  }
+
   const generateSceneAudio = async (sceneIndex) => {
     if (!active) return
     const auth = await ensureSceneTtsReady(sceneIndex, 'generate-scene-audio')
@@ -572,6 +587,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         : 'Generate Scene Images',
       {
         action: 'generate-scene-images',
+        cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
         postId: currentPostId,
         jobId: active.id,
         ...(sceneIndex !== null ? { sceneIndex, replaceExisting, ...(bypassCache ? { bypassCache: true } : {}) } : {}),
@@ -679,12 +695,22 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       videoFormat: active.videoFormat,
       videoMode: active.videoMode,
       durationSeconds: active.durationSeconds,
+      cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
       ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
     })
   }
 
   const runSceneQueue = async (seedJob = active) => {
     if (!seedJob?.scenes?.length) return
+    if (!visualTimelineDraftIsSaved(seedJob)) {
+      setError('Save the current supporting-image selection before rendering.')
+      return
+    }
+    if (!seedJob.visualTimelineApproved) {
+      setError('Approve the exact supporting-image timeline before rendering the final MP4.')
+      setStatus('Review the 0, 1 or 2-image arrangement below, then approve it before rendering.')
+      return
+    }
     if (seedJob.scenes.some((scene) => scene.status !== 'rendered' && isFaceFreeScenePendingImageApproval(seedJob, scene))) {
       setError('Approve each face-free scene image before rendering.')
       return
@@ -713,6 +739,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         videoFormat: current.videoFormat,
         videoMode: current.videoMode,
         durationSeconds: current.durationSeconds,
+        cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
         avatarId,
       })
       if (!rendered?.job) {
@@ -871,6 +898,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       ? ''
       : 'Connect the YouTube channel first.'
     if (action === 'render-pending-scenes') {
+      if (!visualTimelineDraftIsSaved(active)) {
+        return 'Save the current supporting-image selection before rendering.'
+      }
+      if (!active.visualTimelineApproved) {
+        return 'Approve the exact visual arrangement before rendering the final MP4.'
+      }
       if ((active.scenes || []).some((scene) => scene.status !== 'rendered' && isFaceFreeScenePendingImageApproval(active, scene))) {
         return 'Approve each face-free scene image before rendering.'
       }
@@ -1086,7 +1119,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
             </div>
             {cloudflareReadiness ? (
               <p className="blog-video-settings-copy" role="status">
-                Cloudflare AI Images: {cloudflareReadiness.enabled ? 'Enabled' : 'Disabled'} · Token: {cloudflareReadiness.tokenConfigured ? 'Configured' : 'Missing'} · Cap: {cloudflareReadiness.dailyNeuronCap} Neurons/day
+                Cloudflare AI Images: {cloudflareReadiness.enabled ? 'Enabled' : 'Disabled'} · Token: {cloudflareReadiness.tokenConfigured ? 'Configured' : 'Missing'} · 3 thumbnails ≈ {cloudflareReadiness.primaryThreeCandidateNeurons || 313} Neurons · Free-only cap: {cloudflareReadiness.dailyNeuronCap} Neurons/day
               </p>
             ) : null}
             <h2>{selectedPost ? 'Jobs for Selected Post' : 'All Video Jobs'}</h2>
@@ -1391,6 +1424,168 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     </article>
                   ) : null}
                 </section>
+                <section className="blog-video-visual-workflow" aria-label="Primary thumbnail and supporting images">
+                  <div className="blog-video-visual-heading">
+                    <div>
+                      <strong>Primary YouTube Thumbnail</strong>
+                      <span>Choose exactly one approved 16:9 cover. Text is composited by AheadTerra, so the editable headline remains accurate.</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={Boolean(working) || active.approved}
+                      onClick={() => {
+                        const estimate = Number(cloudflareReadiness?.primaryThreeCandidateNeurons || 313)
+                        if (!window.confirm(`Generate 3 Cloudflare primary thumbnail candidates for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
+                        perform('Generate 3 primary thumbnails', {
+                          action: 'generate-primary-thumbnails',
+                          postId: currentPostId,
+                          jobId: active.id,
+                          confirmedEstimatedNeurons: true,
+                          cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+                        })
+                      }}
+                    >
+                      {(active.primaryThumbnailCandidates || []).length ? 'Regenerate 3 Candidates' : 'Generate 3 Candidates'}
+                    </button>
+                  </div>
+                  <div className="blog-video-thumbnail-grid">
+                    {(active.primaryThumbnailCandidates || []).map((candidate, index) => (
+                      <article key={candidate.candidateId || index} className={candidate.compositeMediaId === active.primaryThumbnailId ? 'selected' : ''}>
+                        {candidate.compositeMediaUrl ? <img src={candidate.compositeMediaUrl} alt={candidate.headline || `Thumbnail candidate ${index + 1}`} /> : null}
+                        <label>Editable headline
+                          <input
+                            type="text"
+                            maxLength={80}
+                            value={primaryHeadlineDrafts[index] ?? candidate.headline ?? ''}
+                            disabled={Boolean(working) || active.approved}
+                            onChange={(event) => setPrimaryHeadlineDrafts((drafts) => ({ ...drafts, [index]: event.target.value }))}
+                          />
+                        </label>
+                        <small>{candidate.designVariant || `Candidate ${index + 1}`}</small>
+                        <div className="blog-video-scene-actions">
+                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => {
+                            const estimate = Number(cloudflareReadiness?.primaryCandidateNeurons || 105)
+                            if (!window.confirm(`Regenerate this Cloudflare thumbnail candidate for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
+                            perform(`Regenerate thumbnail ${index + 1}`, {
+                              action: 'regenerate-primary-thumbnail',
+                              postId: currentPostId,
+                              jobId: active.id,
+                              candidateIndex: index,
+                              confirmedEstimatedNeurons: true,
+                              cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+                            })
+                          }}>Regenerate</button>
+                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => perform(`Update thumbnail ${index + 1} headline`, {
+                            action: 'update-primary-thumbnail',
+                            postId: currentPostId,
+                            jobId: active.id,
+                            candidateIndex: index,
+                            headline: primaryHeadlineDrafts[index] ?? candidate.headline ?? '',
+                          })}>Apply Headline</button>
+                          <button type="button" disabled={Boolean(working) || active.approved || !candidate.compositeMediaId} onClick={() => perform(`Approve primary thumbnail ${index + 1}`, {
+                            action: 'approve-primary-thumbnail',
+                            postId: currentPostId,
+                            jobId: active.id,
+                            candidateIndex: index,
+                          })}>{candidate.compositeMediaId === active.primaryThumbnailId && active.primaryThumbnailApproved ? 'Primary Approved' : 'Use as Primary'}</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  {active.primaryThumbnailUrl ? (
+                    <div className="blog-video-primary-preview">
+                      <strong>Approved primary preview</strong>
+                      <img src={active.primaryThumbnailUrl} alt={active.primaryThumbnailHeadline || 'Approved primary thumbnail'} />
+                      {(active.postId || active.independentVideoPostId) ? (
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || !active.primaryThumbnailApproved}
+                          onClick={() => {
+                            const targetPostId = active.postId || active.independentVideoPostId
+                            if (!window.confirm('Replace this Blog Post Featured Image and Open Graph image with the approved primary thumbnail?')) return
+                            perform('Apply primary thumbnail to Blog Post', {
+                              action: 'apply-primary-thumbnail-to-post',
+                              jobId: active.id,
+                              postId: targetPostId,
+                              confirmed: true,
+                            })
+                          }}
+                        >
+                          Apply to Blog Featured + OG Image
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <div className="blog-video-supporting-picker">
+                    <strong>Supporting Video Images</strong>
+                    <span>Select none, one, or two. One image covers the full video; two images divide the video into equal first/second halves.</span>
+                    <div className="blog-video-supporting-options">
+                      {(active.supportingVisualCandidates || []).map((item) => {
+                        const checked = supportingVisualIds.includes(String(item.id))
+                        return <label key={item.id}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={Boolean(working) || active.approved || (!checked && supportingVisualIds.length >= 2)}
+                            onChange={(event) => setSupportingVisualIds((ids) => event.target.checked
+                              ? [...ids, String(item.id)].slice(0, 2)
+                              : ids.filter((id) => id !== String(item.id)))}
+                          />
+                          <span>{item.sceneHeading || item.altText || item.filename}</span>
+                        </label>
+                      })}
+                      {!(active.supportingVisualCandidates || []).length ? <small>No job-specific scene images are available yet. Generate or select scene visuals first.</small> : null}
+                    </div>
+                    <button type="button" disabled={Boolean(working) || active.approved} onClick={() => perform('Save supporting visual timeline', {
+                      action: 'update-visual-timeline',
+                      postId: currentPostId,
+                      jobId: active.id,
+                      visualMediaIds: supportingVisualIds,
+                    })}>Save Visual Timeline</button>
+                    <small>{supportingVisualIds.length === 0 ? 'No supporting image: existing per-scene visuals remain.' : supportingVisualIds.length === 1 ? `100% of video: 0–${active.durationSeconds || 0}s` : `First 50%: image 1 · second 50%: image 2 (${(Number(active.durationSeconds || 0) / 2).toFixed(1)}s each)`}</small>
+                    <div className="blog-video-timeline-preview" aria-label="Supporting visual arrangement preview">
+                      <strong>Final visual arrangement</strong>
+                      {supportingVisualIds.length === 0 ? (
+                        <span>0 selected supporting images · keep the individually approved per-scene visuals.</span>
+                      ) : supportingVisualIds.map((id, index) => {
+                        const candidate = (active.supportingVisualCandidates || []).find((item) => String(item.id) === String(id))
+                        const duration = Number(active.durationSeconds || 0) / supportingVisualIds.length
+                        return <div key={id}>
+                          <span>#{index + 1}</span>
+                          {candidate?.url ? <img src={candidate.url} alt={candidate.altText || `Supporting visual ${index + 1}`} /> : null}
+                          <span>{candidate?.sceneHeading || candidate?.altText || id}</span>
+                          <small>{index * duration}s–{(index + 1) * duration}s</small>
+                        </div>
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={Boolean(working) || active.approved || !visualTimelineDraftIsSaved(active) || active.visualTimelineApproved}
+                      onClick={() => {
+                        const duration = Number(active.durationSeconds || 0)
+                        const visualTimeline = supportingVisualIds.map((visualMedia, order) => ({
+                          order,
+                          visualMedia,
+                          durationSeconds: supportingVisualIds.length ? (supportingVisualIds.length === 1 ? duration : duration / supportingVisualIds.length) : 0,
+                        }))
+                        if (!window.confirm('Approve this exact image order and duration for the final MP4?')) return
+                        perform('Approve supporting visual timeline', {
+                          action: 'approve-visual-timeline',
+                          postId: currentPostId,
+                          jobId: active.id,
+                          confirmed: true,
+                          visualTimeline,
+                        })
+                      }}
+                    >
+                      {!visualTimelineDraftIsSaved(active)
+                        ? 'Save Arrangement First'
+                        : active.visualTimelineApproved
+                          ? 'Visual Arrangement Approved'
+                          : 'Approve Visual Arrangement'}
+                    </button>
+                  </div>
+                </section>
                 <div className="blog-video-scenes">
                   {(active.scenes || []).map((scene, index) => <article key={`${scene.order}-${index}`}>
                     <strong>{scene.heading}</strong>
@@ -1637,8 +1832,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
         .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
+        .blog-video-visual-workflow{display:grid;gap:14px;margin:14px 0;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;padding:16px}.blog-video-visual-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.blog-video-visual-heading strong,.blog-video-visual-heading span{display:block}.blog-video-visual-heading span{max-width:640px;margin-top:4px;color:#64748b;font-size:12px}.blog-video-thumbnail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.blog-video-thumbnail-grid article{display:grid;align-content:start;gap:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;padding:10px}.blog-video-thumbnail-grid article.selected{border-color:#0369a1;box-shadow:0 0 0 2px #bae6fd}.blog-video-thumbnail-grid img,.blog-video-primary-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.blog-video-thumbnail-grid small{color:#64748b}.blog-video-primary-preview{display:grid;gap:8px;max-width:640px}.blog-video-supporting-picker{display:grid;gap:8px;border-top:1px solid #cbd5e1;padding-top:12px}.blog-video-supporting-picker>span,.blog-video-supporting-picker>small{color:#64748b;font-size:12px}.blog-video-supporting-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.blog-video-supporting-options label{grid-template-columns:auto 1fr;align-items:center;font-weight:600;font-size:12px}.blog-video-timeline-preview{display:grid;gap:6px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;padding:10px}.blog-video-timeline-preview>div{display:grid;grid-template-columns:24px 88px 1fr auto;align-items:center;gap:8px;font-size:12px}.blog-video-timeline-preview img{width:88px;height:50px;object-fit:cover;border-radius:5px}.blog-video-primary-preview button{justify-self:start}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-youtube .blog-video-disabled-reason,.blog-video-youtube .blog-video-action-message{grid-column:1/-1}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
-        @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}}
+        @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}.blog-video-thumbnail-grid{grid-template-columns:1fr}.blog-video-visual-heading{display:grid}.blog-video-supporting-options{grid-template-columns:1fr}.blog-video-timeline-preview>div{grid-template-columns:24px 72px 1fr}}
       `}</style>
     </div>
   )

@@ -13,6 +13,12 @@ export const AiVideoJobs: CollectionConfig = {
   },
   fields: [
     { name: 'title', type: 'text', required: true, maxLength: 180 },
+    {
+      name: 'visualTimelineWorkflowVersion',
+      type: 'number',
+      min: 1,
+      admin: { readOnly: true, hidden: true },
+    },
     { name: 'clientRequestId', type: 'text', maxLength: 128, index: true, admin: { readOnly: true, hidden: true } },
     { name: 'post', type: 'relationship', relationTo: 'posts', required: false, index: true },
     {
@@ -84,6 +90,38 @@ export const AiVideoJobs: CollectionConfig = {
     { name: 'description', type: 'textarea', maxLength: 5000 },
     { name: 'tags', type: 'array', maxRows: 30, fields: [{ name: 'tag', type: 'text', required: true, maxLength: 80 }] },
     { name: 'thumbnailPrompt', type: 'textarea', maxLength: 1000 },
+    {
+      name: 'primaryThumbnailCandidates',
+      type: 'array',
+      maxRows: 3,
+      fields: [
+        { name: 'candidateId', type: 'text', required: true, maxLength: 80 },
+        { name: 'headline', type: 'text', required: true, maxLength: 80 },
+        { name: 'visualPrompt', type: 'textarea', required: true, maxLength: 1600 },
+        { name: 'designVariant', type: 'text', maxLength: 60 },
+        { name: 'backgroundMedia', type: 'relationship', relationTo: 'public-media' },
+        { name: 'compositeMedia', type: 'relationship', relationTo: 'public-media' },
+        { name: 'generatedAt', type: 'date' },
+      ],
+      access: { update: adminOnly },
+    },
+    { name: 'primaryThumbnail', type: 'relationship', relationTo: 'public-media', admin: { readOnly: true } },
+    { name: 'primaryThumbnailHeadline', type: 'text', maxLength: 80, admin: { readOnly: true } },
+    { name: 'primaryThumbnailApproved', type: 'checkbox', defaultValue: false, admin: { readOnly: true } },
+    { name: 'primaryThumbnailApprovedAt', type: 'date', admin: { readOnly: true } },
+    {
+      name: 'visualTimeline',
+      type: 'array',
+      fields: [
+        { name: 'order', type: 'number', required: true, min: 0 },
+        { name: 'visualMedia', type: 'relationship', relationTo: 'public-media', required: true },
+        { name: 'durationSeconds', type: 'number', required: true, min: 1, max: 1200 },
+        { name: 'sceneIndex', type: 'number', min: 0 },
+      ],
+    },
+    { name: 'visualTimelineApproved', type: 'checkbox', defaultValue: false, admin: { readOnly: true } },
+    { name: 'visualTimelineApprovedAt', type: 'date', admin: { readOnly: true } },
+    { name: 'visualTimelineApprovalSignature', type: 'text', maxLength: 1200, admin: { readOnly: true } },
     {
       name: 'scenes',
       type: 'array',

@@ -18,11 +18,22 @@ import {
 import { isVideoSceneTtsEnabled } from './aiVoiceProviders.js'
 import {
   buildSceneVisualPrompt,
+  claimCloudflareImageRequest,
+  cloudflareImageDimensions,
+  cloudflareImageRequestState,
   cloudflareImageReadiness,
+  cloudflareImageRequestHash,
+  completeCloudflareImageRequest,
+  findPendingCloudflareImageRequest,
   generateCloudflareSceneImage,
   isCloudflareSceneImagesEnabled,
+  persistCloudflareImageResult,
+  recoverCloudflareImageResult,
+  releaseCloudflareImageRequest,
   reserveCloudflareImageSlot,
+  updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
+import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
 import {
   buildPixabaySearchQuery,
   downloadPixabayVideo,
@@ -62,6 +73,7 @@ import {
   probeMediaDuration,
   renderAnimeScene,
   renderFaceFreeScene,
+  renderVisualTimelineVideo,
   renderLipSyncScene,
   splitVideoScenes,
   submitSyncLabsGeneration,
@@ -187,6 +199,7 @@ function publicSceneVisualUrl(visual) {
 export function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
+  const primaryThumbnail = job.primaryThumbnail && typeof job.primaryThumbnail === 'object' ? job.primaryThumbnail : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
   const generationBusy = ['rendering', 'uploading'].includes(job.status)
   const generationEditable = !approved && !generationBusy && ['draft', 'script-ready', 'failed', 'lip-sync-failed'].includes(job.status)
@@ -207,6 +220,36 @@ export function publicJob(job) {
     avatarKind: avatar?.siteKey === 'vlog' ? 'personal-avatar' : 'media-avatar',
     avatarLabel: avatar?.siteKey === 'vlog' ? 'My Personal Avatar' : String(avatar?.altText || avatar?.filename || ''),
     script: job.script || '',
+    primaryThumbnailCandidates: (job.primaryThumbnailCandidates || []).map((candidate) => {
+      const background = candidate.backgroundMedia && typeof candidate.backgroundMedia === 'object' ? candidate.backgroundMedia : null
+      const composite = candidate.compositeMedia && typeof candidate.compositeMedia === 'object' ? candidate.compositeMedia : null
+      return {
+        ...candidate,
+        backgroundMediaId: String(background?.id || candidate.backgroundMedia || ''),
+        backgroundMediaUrl: publicSceneVisualUrl(background),
+        compositeMediaId: String(composite?.id || candidate.compositeMedia || ''),
+        compositeMediaUrl: publicSceneVisualUrl(composite),
+      }
+    }),
+    primaryThumbnailId: String(primaryThumbnail?.id || job.primaryThumbnail || ''),
+    primaryThumbnailUrl: publicSceneVisualUrl(primaryThumbnail),
+    primaryThumbnailHeadline: String(job.primaryThumbnailHeadline || ''),
+    primaryThumbnailApproved: job.primaryThumbnailApproved === true,
+    primaryThumbnailApprovedAt: job.primaryThumbnailApprovedAt || '',
+    visualTimeline: (job.visualTimeline || []).map((item) => {
+      const visual = item.visualMedia && typeof item.visualMedia === 'object' ? item.visualMedia : null
+      return {
+        ...item,
+        visualMediaId: String(visual?.id || item.visualMedia || ''),
+        visualMediaUrl: publicSceneVisualUrl(visual),
+      }
+    }),
+    supportingVisualCandidates: supportingVisualCandidates(job),
+    visualTimelineApproved: visualTimelineApprovalIsCurrent(job),
+    visualTimelineApprovedAt: visualTimelineApprovalIsCurrent(job) ? (job.visualTimelineApprovedAt || '') : '',
+    visualTimelineApprovalSignature: visualTimelineApprovalIsCurrent(job)
+      ? String(job.visualTimelineApprovalSignature || '')
+      : '',
     scenes: (job.scenes || []).map((scene) => {
       const visual = scene.visualMedia && typeof scene.visualMedia === 'object' ? scene.visualMedia : null
       const includeFaceFreeFields = job.videoMode === 'face-free-scenes' || job.videoMode === 'hybrid-face-scenes'
@@ -338,6 +381,185 @@ function withNormalizedJobId(job) {
     ))
   }
   return next
+}
+
+function normalizeVisualTimeline(timeline) {
+  return (Array.isArray(timeline) ? timeline : [])
+    .map((item) => ({
+      order: Number(item?.order),
+      visualMedia: normalizeRelationshipId(item?.visualMedia),
+      durationSeconds: Number(item?.durationSeconds),
+    }))
+    .sort((a, b) => a.order - b.order)
+}
+
+function visualTimelineSignature(timeline) {
+  const normalized = normalizeVisualTimeline(timeline)
+  if (!normalized.length) return 'v1:none'
+  return `v1:${normalized.map((item) => (
+    `${item.order}:${item.visualMedia}:${Number(item.durationSeconds).toFixed(3)}`
+  )).join('|')}`
+}
+
+function supportingVisualCandidates(job) {
+  const byId = new Map()
+  for (const scene of job?.scenes || []) {
+    const media = scene?.visualMedia && typeof scene.visualMedia === 'object' ? scene.visualMedia : null
+    const id = String(media?.id || media?._id || scene?.visualMedia || '').trim()
+    if (!id || byId.has(id) || !String(media?.mimeType || '').startsWith('image/')) continue
+    byId.set(id, {
+      id,
+      url: publicSceneVisualUrl(media),
+      mimeType: String(media.mimeType || ''),
+      altText: String(media.altText || scene?.heading || ''),
+      filename: String(media.filename || ''),
+      sceneHeading: String(scene?.heading || ''),
+    })
+  }
+  return [...byId.values()]
+}
+
+function visualTimelineApprovalIsCurrent(job) {
+  const ownedIds = new Set(supportingVisualCandidates(job).map((item) => item.id))
+  const timeline = normalizeVisualTimeline(job?.visualTimeline)
+  return Number(job?.visualTimelineWorkflowVersion) === 2
+    && job?.visualTimelineApproved === true
+    && timeline.every((item) => !item.visualMedia || ownedIds.has(item.visualMedia))
+    && String(job.visualTimelineApprovalSignature || '') === visualTimelineSignature(job.visualTimeline)
+}
+
+function visualTimelineApprovalAllowsFinalization(job) {
+  return visualTimelineApprovalIsCurrent(job)
+}
+
+function cloudflareReservationWasDefinitelyUnused(error) {
+  const code = String(error?.code || '')
+  if ([
+    'cloudflare_images_disabled',
+    'cloudflare_ai_not_configured',
+    'invalid_visual_prompt',
+    'cloudflare_daily_quota_exceeded',
+  ].includes(code)) {
+    return true
+  }
+  const cloudflareStatus = Number(error?.cloudflareStatus || 0)
+  return code === 'cloudflare_ai_failed'
+    && cloudflareStatus >= 400
+    && cloudflareStatus < 500
+    && cloudflareStatus !== 408
+    && cloudflareStatus !== 499
+}
+
+function primaryThumbnailRequestClaimInput(job, concept, index, requestGenerationId = '') {
+  return {
+    model: '@cf/black-forest-labs/flux-2-klein-4b',
+    jobId: String(job.id || job._id || ''),
+    entityType: 'primary-thumbnail',
+    entityId: String(index),
+    prompt: String(concept.visualPrompt || ''),
+    headline: String(concept.headline || ''),
+    designVariant: String(concept.designVariant || ''),
+    requestGenerationId: String(requestGenerationId || 'initial'),
+    width: 1280,
+    height: 720,
+  }
+}
+
+function sceneImageRequestClaimInput(job, scene, sceneIndex, prompt) {
+  return {
+    model: '@cf/black-forest-labs/flux-2-klein-4b',
+    jobId: String(job.id || job._id || ''),
+    entityType: 'scene-image',
+    entityId: String(sceneIndex),
+    sceneOrder: Number(scene?.order ?? sceneIndex),
+    heading: String(scene?.heading || ''),
+    narration: String(scene?.narration || ''),
+    prompt: String(prompt || ''),
+    width: cloudflareImageDimensions(job.videoFormat).width,
+    height: cloudflareImageDimensions(job.videoFormat).height,
+  }
+}
+
+async function claimPrimaryThumbnailBatch(
+  payload,
+  job,
+  concepts,
+  requestedIndex,
+  requestGenerationId = '',
+  indexVerified = false,
+) {
+  const selected = concepts
+    .map((concept, index) => ({ concept, index }))
+    .filter(({ index }) => requestedIndex === null || index === requestedIndex)
+  const logicalInput = {
+    model: '@cf/black-forest-labs/flux-2-klein-4b',
+    jobId: String(job.id || job._id || ''),
+    entityType: 'primary-thumbnail-batch',
+    selectedCandidates: selected.map(({ concept, index }) => ({
+      index,
+      headline: String(concept.headline || ''),
+      prompt: String(concept.visualPrompt || ''),
+      designVariant: String(concept.designVariant || ''),
+    })),
+    width: 1280,
+    height: 720,
+  }
+  const logicalHash = cloudflareImageRequestHash(logicalInput)
+  const requestHash = cloudflareImageRequestHash({
+    ...logicalInput,
+    requestGenerationId: String(requestGenerationId || 'initial'),
+  })
+  if (requestedIndex !== null) {
+    const batchOwnerId = `cloudflare:${String(job?.id || job?._id || '')}:primary-thumbnail-batch:all`
+    const batchClaims = await payload.find({
+      collection: 'media-reconciliation-locks',
+      limit: 20,
+      where: { ownerId: { equals: batchOwnerId } },
+      overrideAccess: true,
+    })
+    const pendingBatch = (batchClaims?.docs || []).find((record) => {
+      const state = cloudflareImageRequestState({ record })
+      return state.state === 'provider_submission_pending'
+        && state.logicalHash === logicalHash
+        && (!Number.isInteger(state.candidateIndex)
+          || state.candidateIndex === requestedIndex)
+    })
+    if (pendingBatch) {
+      throw Object.assign(
+        new Error('This exact Cloudflare request is already submitted, completed, or awaiting an uncertain outcome.'),
+        { code: 'cloudflare_request_duplicate', status: 409, lockKey: pendingBatch.lockKey },
+      )
+    }
+  }
+  return claimCloudflareImageRequest(payload, {
+    jobId: logicalInput.jobId,
+    entityType: logicalInput.entityType,
+    entityId: requestedIndex === null ? 'all' : String(requestedIndex),
+    requestHash,
+    logicalHash,
+    indexVerified,
+    requestDetails: {
+      model: logicalInput.model,
+      width: logicalInput.width,
+      height: logicalInput.height,
+      promptHash: requestHash,
+    },
+  })
+}
+
+function assertCloudflareClaimResumable(claim) {
+  if (!claim?.duplicate) return claim
+  const state = String(cloudflareImageRequestState(claim)?.state || '')
+  if (![
+    'provider_succeeded_pending_persistence',
+    'media_persisted_pending_job_update',
+  ].includes(state)) {
+    throw Object.assign(
+      new Error('This exact Cloudflare request is already submitted, completed, or awaiting an uncertain outcome.'),
+      { code: 'cloudflare_request_duplicate', status: 409, lockKey: claim.lockKey },
+    )
+  }
+  return claim
 }
 
 export async function claimJobTransition(payload, job, filter, data) {
@@ -1306,6 +1528,9 @@ function validImageRelationshipId(media) {
 }
 
 function independentVideoFeaturedImage(job, sourcePost) {
+  if (job.primaryThumbnailApproved && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+    return String(job.primaryThumbnail?.id || job.primaryThumbnail)
+  }
   const sourceImage = sourcePost?.featuredImage?.id || sourcePost?.featuredImage
   if (sourceImage) return sourceImage
   for (const scene of job.scenes || []) {
@@ -1313,6 +1538,17 @@ function independentVideoFeaturedImage(job, sourcePost) {
     if (imageId) return imageId
   }
   return validImageRelationshipId(job.avatar)
+}
+
+async function approvedPrimaryThumbnailMedia(payload, job) {
+  if (job.primaryThumbnailApproved !== true || (!job.primaryThumbnail?.id && !job.primaryThumbnail)) return null
+  if (typeof job.primaryThumbnail === 'object') return job.primaryThumbnail
+  return payload.findByID({
+    collection: 'public-media',
+    id: String(job.primaryThumbnail),
+    depth: 0,
+    overrideAccess: true,
+  }).catch(() => null)
 }
 
 async function ensureVideoAsset(payload, job, user) {
@@ -1326,6 +1562,11 @@ async function ensureVideoAsset(payload, job, user) {
       code: 'invalid_video_asset_url',
     })
   }
+  if ((job.primaryThumbnailCandidates || []).length && job.primaryThumbnailApproved !== true) {
+    throw Object.assign(new Error('Approve one primary thumbnail before saving this video for publishing.'), {
+      code: 'primary_thumbnail_approval_required',
+    })
+  }
   const assetKey = `${job.id}:${job.outputKey}`
   const existing = await payload.find({
     collection: 'video-assets',
@@ -1334,7 +1575,19 @@ async function ensureVideoAsset(payload, job, user) {
     where: { assetKey: { equals: assetKey } },
     overrideAccess: true,
   })
-  if (existing.docs?.[0]) return existing.docs[0]
+  const primaryMedia = await approvedPrimaryThumbnailMedia(payload, job)
+  if (existing.docs?.[0]) {
+    if (!primaryMedia) return existing.docs[0]
+    return payload.update({
+      collection: 'video-assets',
+      id: existing.docs[0].id,
+      overrideAccess: true,
+      data: {
+        primaryImage: primaryMedia.id,
+        thumbnailUrl: publicSceneVisualUrl(primaryMedia) || String(existing.docs[0].thumbnailUrl || ''),
+      },
+    })
+  }
   const sourcePost = await optionalSourcePost(payload, job)
   return payload.create({
     collection: 'video-assets',
@@ -1349,7 +1602,10 @@ async function ensureVideoAsset(payload, job, user) {
       outputKey: String(job.outputKey),
       url: String(job.outputUrl),
       thumbnailKey: String(job.thumbnailKey || ''),
-      thumbnailUrl: String(job.thumbnailUrl || ''),
+      thumbnailUrl: publicSceneVisualUrl(primaryMedia) || String(job.thumbnailUrl || ''),
+      ...(primaryMedia
+        ? { primaryImage: primaryMedia.id || job.primaryThumbnail }
+        : {}),
       durationSeconds: Number(job.durationSeconds) || 60,
       videoFormat: job.videoFormat === 'long' ? 'long' : 'short',
       language: String(job.language || 'hi'),
@@ -1445,6 +1701,7 @@ async function createIndependentVideoPost(payload, job, asset, user) {
       slug,
       excerpt,
       featuredImage,
+      ...(job.primaryThumbnailApproved ? { seo: { openGraphImage: String(featuredImage) } } : {}),
       content: lexicalVideoDraft(excerpt),
       author,
       categories: sourcePost?.categories || [],
@@ -1678,6 +1935,24 @@ export async function downloadAvatarMedia(avatar, outputPath, env = process.env,
   throw lastError || Object.assign(new Error('Avatar media could not be downloaded.'), { code: 'media_download_failed' })
 }
 
+export function visualMediaForTimelineScene(job, sceneIndex) {
+  const timeline = Array.isArray(job?.visualTimeline)
+    ? [...job.visualTimeline].sort((a, b) => Number(a.order) - Number(b.order))
+    : []
+  if (!timeline.length) return null
+  const scenes = job?.scenes || []
+  if (!Number.isInteger(sceneIndex) || sceneIndex < 0 || sceneIndex >= scenes.length) return null
+  const before = scenes.slice(0, sceneIndex)
+    .reduce((sum, item) => sum + (Number(item.audioDurationSec || item.estimatedDuration || 0) || 0), 0)
+  const midpoint = before + (Number(scenes[sceneIndex]?.audioDurationSec || scenes[sceneIndex]?.estimatedDuration || 0) || 1) / 2
+  let boundary = 0
+  const item = timeline.find((entry) => {
+    boundary += Number(entry.durationSeconds || 0)
+    return midpoint <= boundary
+  }) || timeline[timeline.length - 1]
+  return item?.visualMedia?.id || item?.visualMedia || null
+}
+
 async function processScene(payload, job, sceneIndex, environment = process.env, services = {}) {
   const runtime = {
     synthesizeHindiAudio,
@@ -1700,65 +1975,17 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
   const usesLipSync = job.videoMode === 'full-face-lipsync' || isHybridAvatarScene
   let visualAsset = null
   if (usesFaceFreeVisual) {
-    const rawVisual = scene.visualMedia
+    const timelineVisual = visualMediaForTimelineScene(job, sceneIndex)
+    const rawVisual = timelineVisual || scene.visualMedia
     if (rawVisual && typeof rawVisual === 'object' && (rawVisual.url || rawVisual.filename)) {
       visualAsset = rawVisual
     } else if (rawVisual) {
       const visualId = String(rawVisual?.id || rawVisual)
       visualAsset = await payload.findByID({ collection: 'public-media', id: visualId, depth: 0, overrideAccess: true }).catch(() => null)
     }
-    if (!visualAsset && isCloudflareSceneImagesEnabled(environment)) {
-      const prompt = buildSceneVisualPrompt({
-        heading: scene.heading,
-        narration: scene.narration,
-        videoFormat: job.videoFormat,
-        existingPrompt: scene.visualPrompt,
-      })
-      const slot = await (runtime.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, environment)
-      let createdMedia
-      try {
-        const generated = await (runtime.generateCloudflareSceneImage || generateCloudflareSceneImage)({
-          prompt,
-          videoFormat: job.videoFormat,
-          env: environment,
-          fetchImpl: runtime.fetchImpl || fetch,
-        })
-        createdMedia = await payload.create({
-          collection: 'public-media',
-          ...(runtime.user ? { user: runtime.user } : {}),
-          overrideAccess: true,
-          data: {
-            _objectKey: '',
-            altText: String(scene.heading || job.title || 'AI scene visual').slice(0, 180),
-            caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
-            siteKey: 'blog-ai-scene',
-            sourceProvider: 'cloudflare-ai',
-            sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
-            sourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
-            sourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
-            sourceWidth: generated.width,
-            sourceHeight: generated.height,
-            ...(runtime.user?.id ? { uploadedById: String(runtime.user.id) } : {}),
-            ...(runtime.user?.email ? { uploadedByEmail: String(runtime.user.email) } : {}),
-          },
-          file: {
-            data: generated.buffer,
-            mimetype: generated.mimeType,
-            name: generated.filename,
-            size: generated.buffer.length,
-          },
-        })
-      } catch (err) {
-        await slot.release()
-        throw err
-      }
-      visualAsset = createdMedia
-      if (typeof runtime.onSceneVisualReady === 'function') {
-        await runtime.onSceneVisualReady({ visualMedia: createdMedia.id, visualPrompt: prompt })
-      }
-    }
+
     if (!visualAsset?.url && !visualAsset?.filename && !visualAsset?.id) {
-      throw Object.assign(new Error('Choose or generate a verified PublicMedia image or MP4 for this face-free scene before rendering.'), { code: 'scene_visual_required' })
+      throw Object.assign(new Error('Choose an approved PublicMedia image or MP4 for this face-free scene before rendering.'), { code: 'scene_visual_required' })
     }
   } else {
     visualAsset = await avatarForJob(payload, job)
@@ -1989,6 +2216,183 @@ async function createPublicMediaWithR2Fallback({
     createdMedia._r2Verification = r2Verification
   }
   return createdMedia
+}
+
+async function createPrimaryThumbnailCandidate({
+  payload,
+  user,
+  job,
+  concept,
+  env,
+  services,
+  reservation = null,
+  requestClaim = null,
+  candidateIndex = 0,
+}) {
+  assertCloudflareClaimResumable(requestClaim)
+  const state = cloudflareImageRequestState(requestClaim)
+  if (state?.persistedCandidates?.[candidateIndex]) {
+    return { candidate: state.persistedCandidates[candidateIndex], requestClaim }
+  }
+  let slot = reservation || null
+  let providerError = null
+  try {
+    let generated = recoverCloudflareImageResult(requestClaim)
+    if (!generated) {
+      const nextCandidateIndex = Number.isInteger(state?.nextCandidateIndex)
+        ? state.nextCandidateIndex
+        : 0
+      if (
+        requestClaim?.duplicate
+        && !(state?.state === 'media_persisted_pending_job_update' && nextCandidateIndex === candidateIndex)
+      ) {
+        throw Object.assign(new Error('The Cloudflare request outcome is unavailable for safe recovery.'), {
+          code: 'cloudflare_request_duplicate',
+          status: 409,
+        })
+      }
+      slot = slot || await (services.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(
+        payload,
+        job.videoFormat,
+        env,
+        Date.now(),
+        1280,
+        720,
+      )
+      requestClaim = await updateCloudflareImageRequest(
+        payload,
+        requestClaim,
+        'provider_submission_pending',
+        { candidateIndex, recoveredResult: null },
+      )
+      generated = await (services.generateCloudflareSceneImage || generateCloudflareSceneImage)({
+        prompt: concept.visualPrompt,
+        videoFormat: job.videoFormat,
+        width: 1280,
+        height: 720,
+        env,
+        fetchImpl: services.fetchImpl || fetch,
+      })
+      requestClaim = await persistCloudflareImageResult(payload, requestClaim, generated, { candidateIndex })
+    }
+    const sharedUpload = {
+      uploadPublicMediaToR2: services.uploadPublicMediaR2Object,
+      headR2ObjectFn: services.headR2Object,
+      fetchImpl: services.fetchImpl,
+    }
+    const background = await createPublicMediaWithR2Fallback({
+      payload,
+      user,
+      data: {
+        altText: `Thumbnail background: ${concept.headline}`.slice(0, 180),
+        caption: `Primary thumbnail background (${concept.designVariant}): ${concept.visualPrompt}`.slice(0, 400),
+        siteKey: 'blog-ai-scene',
+        sourceProvider: 'cloudflare-ai',
+        sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
+        sourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
+        uploadedById: String(user.id),
+        uploadedByEmail: String(user.email || ''),
+      },
+      buffer: generated.buffer,
+      mimeType: generated.mimeType,
+      filename: generated.filename,
+      ...sharedUpload,
+    })
+    const composite = await composePrimaryThumbnail({
+      backgroundBuffer: generated.buffer,
+      headline: concept.headline,
+    })
+    const compositeMedia = await createPublicMediaWithR2Fallback({
+      payload,
+      user,
+      data: {
+        altText: concept.headline.slice(0, 180),
+        caption: `Primary thumbnail candidate with server-rendered headline: ${concept.headline}`.slice(0, 400),
+        siteKey: 'blog-ai-scene',
+        sourceProvider: 'aheadterra-thumbnail-compositor',
+        sourceAuthor: 'AheadTerra',
+        sourceLicense: 'Generated for this AI video job',
+        uploadedById: String(user.id),
+        uploadedByEmail: String(user.email || ''),
+      },
+      buffer: composite.buffer,
+      mimeType: composite.mimeType,
+      filename: composite.filename,
+      ...sharedUpload,
+    })
+    const persistedCandidate = {
+      candidateId: concept.candidateId,
+      headline: concept.headline,
+      visualPrompt: concept.visualPrompt,
+      designVariant: concept.designVariant,
+      backgroundMedia: background.id,
+      compositeMedia: compositeMedia.id,
+      generatedAt: new Date().toISOString(),
+    }
+    requestClaim = await updateCloudflareImageRequest(
+      payload,
+      requestClaim,
+      'media_persisted_pending_job_update',
+      {
+        persistedCandidates: {
+          ...(cloudflareImageRequestState(requestClaim)?.persistedCandidates || {}),
+          [candidateIndex]: persistedCandidate,
+        },
+        recoveredResult: null,
+        candidateIndex: null,
+        nextCandidateIndex: candidateIndex + 1,
+      },
+    )
+    return { candidate: persistedCandidate, requestClaim }
+  } catch (error) {
+    providerError = error
+    const currentState = cloudflareImageRequestState(requestClaim)
+    const hasRecoverableWork = Boolean(
+      currentState?.recoveredResult
+      || Object.keys(currentState?.persistedCandidates || {}).length
+    )
+    if (cloudflareReservationWasDefinitelyUnused(error) && !hasRecoverableWork) {
+      await releaseCloudflareImageRequest(payload, requestClaim)
+    } else if (cloudflareReservationWasDefinitelyUnused(error) && hasRecoverableWork) {
+      requestClaim = await updateCloudflareImageRequest(
+        payload,
+        requestClaim,
+        'media_persisted_pending_job_update',
+        {
+          recoveredResult: null,
+          candidateIndex: null,
+          nextCandidateIndex: candidateIndex,
+        },
+      )
+    }
+    throw error
+  } finally {
+    if (providerError && cloudflareReservationWasDefinitelyUnused(providerError)) {
+      if (slot) await slot.release()
+    }
+  }
+}
+
+async function reservePrimaryThumbnailSlots({ payload, job, env, services, count }) {
+  const reserve = services.reserveCloudflareImageSlot || reserveCloudflareImageSlot
+  const slots = []
+  try {
+    for (let index = 0; index < count; index += 1) {
+      slots.push(await reserve(payload, job.videoFormat, env, Date.now(), 1280, 720))
+    }
+    return slots
+  } catch (error) {
+    await Promise.all(slots.map((slot) => slot.release()))
+    throw error
+  }
+}
+
+function normalizePrimaryCandidates(candidates) {
+  return (Array.isArray(candidates) ? candidates : []).map((candidate) => ({
+    ...candidate,
+    backgroundMedia: candidate.backgroundMedia?.id || candidate.backgroundMedia || undefined,
+    compositeMedia: candidate.compositeMedia?.id || candidate.compositeMedia || undefined,
+  }))
 }
 
 async function resolveJobVoiceConfig(payload, user, languageKind) {
@@ -2359,6 +2763,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           ...(requestedLanguageKind ? { languageKind: requestedLanguageKind } : {}),
           ...(voiceConfig ? { voiceConfig } : {}),
           ...(clientRequestId ? { clientRequestId } : {}),
+          visualTimelineWorkflowVersion: 2,
           status: 'draft',
         },
       })
@@ -2988,6 +3393,271 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'generate-primary-thumbnails' || body.action === 'regenerate-primary-thumbnail') {
+      assertGenerationActionAvailable(job, 'generating primary thumbnails', ['draft', 'script-ready', 'failed', 'preview-ready'])
+      if (body?.confirmedEstimatedNeurons !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'primary_thumbnail_cost_confirmation_required',
+          estimatedNeurons: body.action === 'regenerate-primary-thumbnail'
+            ? cloudflareImageReadiness(env).primaryCandidateNeurons
+            : cloudflareImageReadiness(env).primaryThreeCandidateNeurons,
+        }, { status: 409 })
+      }
+      if (!String(job.script || '').trim()) {
+        return Response.json({ ok: false, reason: 'script_required' }, { status: 409 })
+      }
+      const concepts = buildPrimaryThumbnailConcepts({
+        title: job.title,
+        description: job.description,
+        script: job.script,
+        tags: job.tags,
+      })
+      const existing = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      const requestedIndex = body.action === 'regenerate-primary-thumbnail' ? Number(body?.candidateIndex) : null
+      if (requestedIndex !== null && (!Number.isInteger(requestedIndex) || requestedIndex < 0 || requestedIndex >= 3)) {
+        return Response.json({ ok: false, reason: 'invalid_thumbnail_candidate' }, { status: 400 })
+      }
+      let requestClaim = await claimPrimaryThumbnailBatch(
+        payload,
+        job,
+        concepts,
+        requestedIndex,
+        String(body?.cloudflareRequestId || '').trim(),
+        syncServices.cloudflareIndexVerified === true,
+      )
+      const candidateCount = requestedIndex === null ? 3 : 1
+      let reservations = []
+      try {
+        if (!requestClaim.duplicate) {
+          reservations = await reservePrimaryThumbnailSlots({
+            payload,
+            job,
+            env,
+            services: syncServices,
+            count: candidateCount,
+          })
+        }
+      } catch (error) {
+        await releaseCloudflareImageRequest(payload, requestClaim)
+        throw error
+      }
+      const candidates = [...existing]
+      let reservationIndex = 0
+      let started = false
+      try {
+        for (let index = 0; index < concepts.length; index += 1) {
+          if (requestedIndex !== null && index !== requestedIndex) continue
+          const concept = {
+            ...concepts[index],
+            ...(index < existing.length && existing[index]?.headline ? { headline: existing[index].headline } : {}),
+          }
+          const reservation = requestClaim?.duplicate ? null : reservations[reservationIndex++]
+          started = true
+          const result = await createPrimaryThumbnailCandidate({
+            payload,
+            user,
+            job,
+            concept,
+            env,
+            services: syncServices,
+            reservation,
+            requestClaim,
+            candidateIndex: index,
+          })
+          candidates[index] = result.candidate
+          requestClaim = result.requestClaim
+        }
+      } finally {
+        await Promise.all(reservations.slice(reservationIndex).map((slot) => slot.release()))
+        if (!requestClaim.duplicate && !started) {
+          await releaseCloudflareImageRequest(payload, requestClaim)
+        }
+      }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          primaryThumbnailCandidates: normalizePrimaryCandidates(candidates).slice(0, 3),
+          primaryThumbnail: null,
+          primaryThumbnailHeadline: '',
+          primaryThumbnailApproved: false,
+          primaryThumbnailApprovedAt: null,
+        },
+      })
+      await completeCloudflareImageRequest(payload, requestClaim)
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'update-primary-thumbnail') {
+      assertGenerationActionAvailable(job, 'updating the primary thumbnail', ['draft', 'script-ready', 'failed', 'preview-ready'])
+      const index = Number(body?.candidateIndex)
+      const candidates = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      if (!Number.isInteger(index) || index < 0 || index >= candidates.length) {
+        return Response.json({ ok: false, reason: 'invalid_thumbnail_candidate' }, { status: 400 })
+      }
+      const headline = String(body?.headline || '').replace(/\s+/g, ' ').trim()
+      if (!headline || headline.length > 80) {
+        return Response.json({ ok: false, reason: 'thumbnail_headline_invalid' }, { status: 400 })
+      }
+      const backgroundId = String(candidates[index]?.backgroundMedia || '')
+      const background = await payload.findByID({
+        collection: 'public-media',
+        id: backgroundId,
+        depth: 0,
+        overrideAccess: true,
+      }).catch(() => null)
+      if (!background) return Response.json({ ok: false, reason: 'thumbnail_background_not_found' }, { status: 404 })
+      const refreshed = await withVideoWorkspace(async (directory) => {
+        const path = `${directory}/thumbnail-background.img`
+        await downloadAvatarMedia(background, path, env, syncServices)
+        const composite = await composePrimaryThumbnail({ backgroundBuffer: await readFile(path), headline })
+        return createPublicMediaWithR2Fallback({
+          payload,
+          user,
+          data: {
+            altText: headline.slice(0, 180),
+            caption: `Primary thumbnail candidate with server-rendered headline: ${headline}`.slice(0, 400),
+            siteKey: 'blog-ai-scene',
+            sourceProvider: 'aheadterra-thumbnail-compositor',
+            sourceAuthor: 'AheadTerra',
+            sourceLicense: 'Generated for this AI video job',
+            uploadedById: String(user.id),
+            uploadedByEmail: String(user.email || ''),
+          },
+          buffer: composite.buffer,
+          mimeType: composite.mimeType,
+          filename: composite.filename,
+          uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
+          headR2ObjectFn: syncServices.headR2Object,
+          fetchImpl: syncServices.fetchImpl,
+        })
+      }, 'aheadterra-primary-thumbnail-')
+      candidates[index] = { ...candidates[index], headline, compositeMedia: refreshed.id }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          primaryThumbnailCandidates: candidates,
+          primaryThumbnail: null,
+          primaryThumbnailHeadline: '',
+          primaryThumbnailApproved: false,
+          primaryThumbnailApprovedAt: null,
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'update-visual-timeline') {
+      assertNoBoundSyncScenes(job)
+      if ((job.scenes || []).some((scene) => scene.status === 'rendered')) {
+        return Response.json({
+          ok: false,
+          reason: 'rendered_scenes_exist',
+          message: 'Supporting visual timeline must be selected before scene rendering.',
+        }, { status: 409 })
+      }
+      const selected = Array.isArray(body?.visualMediaIds)
+        ? [...new Set(body.visualMediaIds.map((id) => String(id || '').trim()).filter(Boolean))]
+        : []
+      if (selected.length > 2) {
+        return Response.json({ ok: false, reason: 'supporting_visual_limit', message: 'Select zero, one, or two supporting visuals.' }, { status: 400 })
+      }
+      const visualTimeline = []
+      const totalDuration = Number(job.durationSeconds || 0) || 1
+      const ownedCandidateIds = new Set(supportingVisualCandidates(job).map((item) => item.id))
+      for (let index = 0; index < selected.length; index += 1) {
+        const id = selected[index]
+        if (!/^[a-f0-9]{24}$/i.test(id)) return Response.json({ ok: false, reason: 'invalid_visual_media' }, { status: 400 })
+        if (!ownedCandidateIds.has(id)) {
+          return Response.json({
+            ok: false,
+            reason: 'visual_media_not_owned_by_job',
+            message: 'Select supporting visuals only from the current job’s generated or selected scene images.',
+          }, { status: 409 })
+        }
+        const media = await payload.findByID({ collection: 'public-media', id, depth: 0, overrideAccess: true })
+        if (!media || !String(media.mimeType || '').startsWith('image/')) {
+          return Response.json({ ok: false, reason: 'invalid_visual_media' }, { status: 400 })
+        }
+        visualTimeline.push({
+          order: index,
+          visualMedia: id,
+          durationSeconds: selected.length === 1 ? totalDuration : totalDuration / selected.length,
+        })
+      }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          visualTimeline,
+          visualTimelineWorkflowVersion: 2,
+          visualTimelineApproved: false,
+          visualTimelineApprovedAt: null,
+          visualTimelineApprovalSignature: '',
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'approve-visual-timeline') {
+      if (body?.confirmed !== true) {
+        return Response.json({ ok: false, reason: 'visual_timeline_confirmation_required' }, { status: 409 })
+      }
+      if (!Array.isArray(body?.visualTimeline)) {
+        return Response.json({ ok: false, reason: 'visual_timeline_preview_required' }, { status: 400 })
+      }
+      const submitted = normalizeVisualTimeline(body.visualTimeline)
+      const current = normalizeVisualTimeline(job.visualTimeline)
+      if (submitted.length !== current.length || visualTimelineSignature(submitted) !== visualTimelineSignature(current)) {
+        return Response.json({
+          ok: false,
+          reason: 'visual_timeline_changed',
+          message: 'Review the current image order and exact duration before approving.',
+        }, { status: 409 })
+      }
+      const ownedCandidateIds = new Set(supportingVisualCandidates(job).map((item) => item.id))
+      if (current.some((item) => item.visualMedia && !ownedCandidateIds.has(item.visualMedia))) {
+        return Response.json({ ok: false, reason: 'visual_media_not_owned_by_job' }, { status: 409 })
+      }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          visualTimelineWorkflowVersion: 2,
+          visualTimelineApproved: true,
+          visualTimelineApprovedAt: new Date().toISOString(),
+          visualTimelineApprovalSignature: visualTimelineSignature(current),
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'approve-primary-thumbnail') {
+      const index = Number(body?.candidateIndex)
+      const candidates = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      if (!Number.isInteger(index) || index < 0 || index >= candidates.length || !candidates[index]?.compositeMedia) {
+        return Response.json({ ok: false, reason: 'invalid_thumbnail_candidate' }, { status: 400 })
+      }
+      const candidate = candidates[index]
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          primaryThumbnail: candidate.compositeMedia,
+          primaryThumbnailHeadline: String(candidate.headline || ''),
+          primaryThumbnailApproved: true,
+          primaryThumbnailApprovedAt: new Date().toISOString(),
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
     if (body.action === 'update-face-free-options') {
       assertNoBoundSyncScenes(job)
       assertGenerationActionAvailable(job, 'updating face-free scene options', ['draft', 'script-ready', 'failed', 'rendering', 'preview-ready'])
@@ -3085,6 +3755,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         scenes[idx] = nextScene
         data.scenes = scenes
+        if (body?.visualMediaId !== undefined || body?.sceneMode !== undefined) {
+          data.visualTimelineApproved = false
+          data.visualTimelineApprovedAt = null
+          data.visualTimelineApprovalSignature = ''
+        }
       }
       job = await payload.update({
         collection: 'ai-video-jobs',
@@ -3189,6 +3864,31 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const sc = scenes[i]
           const isHybridLipSync = job.videoMode === 'hybrid-face-scenes' && sc.sceneMode === 'avatar-lipsync'
           if (isHybridLipSync || (sc.visualMedia && !replaceExisting)) {
+            if (!isHybridLipSync && sc.visualMedia && isCloudflareSceneImagesEnabled(env)) {
+              const prompt = buildSceneVisualPrompt({
+                heading: sc.heading,
+                narration: sc.narration,
+                videoFormat: job.videoFormat,
+                existingPrompt: sc.visualPrompt,
+              })
+              const requestInput = sceneImageRequestClaimInput(job, sc, i, prompt)
+              const pendingClaim = await findPendingCloudflareImageRequest(payload, {
+                jobId: requestInput.jobId,
+                entityType: requestInput.entityType,
+                entityId: requestInput.entityId,
+                logicalHash: cloudflareImageRequestHash(requestInput),
+                recoveredPublicMediaId: String(sc.visualMedia?.id || sc.visualMedia || ''),
+                indexVerified: syncServices.cloudflareIndexVerified === true,
+              })
+              const pendingState = cloudflareImageRequestState(pendingClaim)
+              if (
+                pendingClaim
+                && String(pendingState?.recoveredPublicMediaId || '')
+                  === String(sc.visualMedia?.id || sc.visualMedia || '')
+              ) {
+                await completeCloudflareImageRequest(payload, pendingClaim)
+              }
+            }
             skippedCount += 1
             continue
           }
@@ -3205,6 +3905,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             existingPrompt: sc.visualPrompt,
           })
           let chosenMediaId = ''
+          let sceneCloudflareClaim = null
           const providerDiagnostics = {
             nasa: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
             wikimedia: { searchAttempted: false, acceptedHits: 0, downloadFailures: 0, uploadFailures: 0, lastErrorCode: '' },
@@ -3320,6 +4021,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   mimeType: dl.mimeType,
                   filename: dl.filename,
                   uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
+                  headR2ObjectFn: syncServices.headR2Object,
+                  fetchImpl: syncServices.fetchImpl,
                 })
                 chosenMediaId = String(createdNasa.id)
                 sourceCounts.nasa += 1
@@ -3399,6 +4102,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   mimeType: dl.mimeType,
                   filename: dl.filename,
                   uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
+                  headR2ObjectFn: syncServices.headR2Object,
+                  fetchImpl: syncServices.fetchImpl,
                 })
                 chosenMediaId = String(createdWiki.id)
                 sourceCounts.wikimedia += 1
@@ -3489,21 +4194,61 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           // 5. Optional Cloudflare FLUX.2 Klein 4B (OFF by default, strict Free-tier cap)
           if (!chosenMediaId && isCloudflareSceneImagesEnabled(env)) {
             let slot = null
+            let requestClaim = null
             try {
-              slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
-              const generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
-                prompt,
-                videoFormat: job.videoFormat,
-                env,
-                fetchImpl: syncServices.fetchImpl || fetch,
+              const requestInput = sceneImageRequestClaimInput(job, sc, i, prompt)
+              const logicalHash = cloudflareImageRequestHash(requestInput)
+              requestClaim = await claimCloudflareImageRequest(payload, {
+                jobId: requestInput.jobId,
+                entityType: requestInput.entityType,
+                entityId: requestInput.entityId,
+                requestHash: cloudflareImageRequestHash({
+                  ...requestInput,
+                  requestGenerationId: String(body?.cloudflareRequestId || 'initial'),
+                }),
+                logicalHash,
+                indexVerified: syncServices.cloudflareIndexVerified === true,
+                requestDetails: {
+                  model: requestInput.model,
+                  width: requestInput.width,
+                  height: requestInput.height,
+                },
               })
+              sceneCloudflareClaim = requestClaim
+              assertCloudflareClaimResumable(requestClaim)
+              const claimState = cloudflareImageRequestState(requestClaim)
+              let createdMedia = claimState.recoveredPublicMediaId
+                ? await payload.findByID({
+                    collection: 'public-media',
+                    id: String(claimState.recoveredPublicMediaId),
+                    depth: 0,
+                    overrideAccess: true,
+                  })
+                : null
+              let generated = recoverCloudflareImageResult(requestClaim)
+              if (!createdMedia && !generated) {
+                if (requestClaim.duplicate) {
+                  throw Object.assign(new Error('The Cloudflare request outcome is unavailable for safe recovery.'), {
+                    code: 'cloudflare_request_duplicate',
+                    status: 409,
+                  })
+                }
+                slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
+                generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
+                  prompt,
+                  videoFormat: job.videoFormat,
+                  env,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                requestClaim = await persistCloudflareImageResult(payload, requestClaim, generated)
+              }
               diag.provider = 'cloudflare-ai'
-              diag.model = generated.model || '@cf/black-forest-labs/flux-2-klein-4b'
-              diag.imageBytesReceived = Boolean(generated.buffer?.length)
-              diag.byteSize = Number(generated.buffer?.length || 0)
-              diag.mimeType = String(generated.mimeType || '')
-              diag.filename = String(generated.filename || '')
-              const createdMedia = await createPublicMediaWithR2Fallback({
+              diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'
+              diag.imageBytesReceived = Boolean(generated?.buffer?.length)
+              diag.byteSize = Number(generated?.buffer?.length || 0)
+              diag.mimeType = String(generated?.mimeType || createdMedia?.mimeType || '')
+              diag.filename = String(generated?.filename || createdMedia?.filename || '')
+              if (!createdMedia) createdMedia = await createPublicMediaWithR2Fallback({
                 payload,
                 user,
                 data: {
@@ -3526,6 +4271,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 headR2ObjectFn: syncServices.headR2Object,
                 fetchImpl: syncServices.fetchImpl,
               })
+              if (!claimState.recoveredPublicMediaId) {
+                requestClaim = await updateCloudflareImageRequest(
+                  payload,
+                  requestClaim,
+                  'media_persisted_pending_job_update',
+                  { recoveredPublicMediaId: createdMedia.id },
+                )
+                sceneCloudflareClaim = requestClaim
+              }
               chosenMediaId = String(createdMedia.id)
               sourceCounts.cloudflare += 1
               totalNeuronsEstimated += Number(generated.estimatedNeurons || 0)
@@ -3541,7 +4295,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               diag.finalVisualMediaUrl = diag.publicUrl
               sceneDiagnostics.push(diag)
             } catch (err) {
-              if (slot) await slot.release()
+              if (cloudflareReservationWasDefinitelyUnused(err)) {
+                if (slot) await slot.release()
+                await releaseCloudflareImageRequest(payload, requestClaim)
+              }
               diag.errorCode = String(err?.code || 'cloudflare_image_failed')
               diag.errorMessage = String(err?.message || 'Cloudflare image generation failed.')
               if (err?.r2Verification) {
@@ -3561,22 +4318,6 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 reason: diag.errorCode,
                 message: diag.errorMessage,
               })
-            }
-          }
-
-          // 6. Verified existing PublicMedia fallback (NEVER job.avatar, and never after Cloudflare FLUX failed for this scene)
-          const cloudflareFailedForScene = sceneErrors.some((e) => e.sceneIndex === i)
-          if (!chosenMediaId && !allowDisableFallback && !bypassCache && !cloudflareFailedForScene) {
-            const fallbackReuse = await findReusableCachedVisual({
-              payload,
-              query: '',
-              videoFormat: job.videoFormat,
-              minDurationSeconds: 1,
-              usedMediaIds,
-            })
-            if (fallbackReuse?.id || fallbackReuse?._id) {
-              chosenMediaId = String(fallbackReuse.id || fallbackReuse._id)
-              sourceCounts.fallback += 1
             }
           }
 
@@ -3607,8 +4348,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             collection: 'ai-video-jobs',
             id: job.id,
             overrideAccess: true,
-            data: { scenes },
+            data: {
+              scenes,
+              visualTimelineApproved: false,
+              visualTimelineApprovedAt: null,
+              visualTimelineApprovalSignature: '',
+            },
           })
+          if (sceneCloudflareClaim) {
+            await completeCloudflareImageRequest(payload, sceneCloudflareClaim)
+          }
           generatedCount += 1
         }
 
@@ -3950,6 +4699,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       try {
         const rendered = await processScene(payload, job, index, env, {
           ...syncServices,
+          cloudflareRequestId: String(body?.cloudflareRequestId || '').trim(),
           user,
           onSceneVisualReady: async (visualMeta) => {
             const nextScenes = [...job.scenes]
@@ -4026,6 +4776,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (job.outputKey) {
         return Response.json({ ok: false, reason: 'preview_already_finalized', message: 'This preview is already finalized. Create a separate job for a replacement.' }, { status: 409 })
       }
+      if (!visualTimelineApprovalAllowsFinalization(job)) {
+        return Response.json({
+          ok: false,
+          reason: 'visual_timeline_approval_required',
+          message: 'Approve the exact supporting-image order and duration before final MP4 rendering.',
+        }, { status: 409 })
+      }
       const claimed = await claimJobTransition(payload, job, {
         status: String(job.status),
         outputKey: { $in: [null, ''] },
@@ -4061,6 +4818,35 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         const subtitle = path.join(directory, 'captions.hi.srt')
         await writeFile(subtitle, buildSrt(subtitleRows))
+        if ((job.visualTimeline || []).length) {
+          const timelineVisuals = []
+          for (let index = 0; index < job.visualTimeline.length; index += 1) {
+            const item = job.visualTimeline[index]
+            const mediaId = String(item.visualMedia?.id || item.visualMedia || '')
+            const media = await payload.findByID({
+              collection: 'public-media',
+              id: mediaId,
+              depth: 0,
+              overrideAccess: true,
+            })
+            if (!media || !String(media.mimeType || '').startsWith('image/')) {
+              throw Object.assign(new Error('A selected supporting visual is unavailable.'), {
+                code: 'visual_timeline_invalid',
+                status: 409,
+              })
+            }
+            const localVisual = path.join(directory, `timeline-visual-${index}.img`)
+            await downloadAvatarMedia(media, localVisual, env)
+            timelineVisuals.push(localVisual)
+          }
+          await renderVisualTimelineVideo({
+            visualPaths: timelineVisuals,
+            audioSourcePath: output,
+            subtitlePath: subtitle,
+            outputPath: output,
+            spec,
+          })
+        }
         const uploadedVideo = await uploadVideoArtifact(output, 'video/mp4')
         const uploadedSubtitle = await uploadVideoArtifact(subtitle, 'application/x-subrip')
         const thumbnail = path.join(directory, 'thumbnail.jpg')
@@ -4093,6 +4879,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (job.status !== 'preview-ready' || !job.outputUrl || !job.outputKey) {
         return Response.json({ ok: false, reason: 'preview_required' }, { status: 409 })
       }
+      if (!visualTimelineApprovalAllowsFinalization(job)) {
+        return Response.json({
+          ok: false,
+          reason: 'visual_timeline_approval_required',
+          message: 'Approve the exact supporting-image order and duration before approving the final preview.',
+        }, { status: 409 })
+      }
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
@@ -4124,6 +4917,47 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         },
       })
       return Response.json({ ok: true, job: publicJob(job), video: published.video })
+    }
+
+    if (body.action === 'apply-primary-thumbnail-to-post') {
+      if (job.primaryThumbnailApproved !== true || (!job.primaryThumbnail?.id && !job.primaryThumbnail)) {
+        return Response.json({ ok: false, reason: 'primary_thumbnail_approval_required' }, { status: 409 })
+      }
+      const postId = String(body?.postId || job.post?.id || job.post || '').trim()
+      const boundPostId = String(job.post?.id || job.post || job.independentVideoPost?.id || job.independentVideoPost || '').trim()
+      if (boundPostId && postId !== boundPostId) {
+        return Response.json({ ok: false, reason: 'post_mismatch' }, { status: 409 })
+      }
+      if (!/^[a-f0-9]{24}$/i.test(postId)) {
+        return Response.json({ ok: false, reason: 'invalid_post' }, { status: 400 })
+      }
+      if (body?.confirmed !== true) {
+        return Response.json({ ok: false, reason: 'thumbnail_overwrite_confirmation_required' }, { status: 409 })
+      }
+      const post = await payload.findByID({ collection: 'posts', id: postId, depth: 0, overrideAccess: true })
+      if (!post) return Response.json({ ok: false, reason: 'post_not_found' }, { status: 404 })
+      const primaryId = String(job.primaryThumbnail?.id || job.primaryThumbnail)
+      const updatedPost = await payload.update({
+        collection: 'posts',
+        id: postId,
+        overrideAccess: true,
+        data: {
+          featuredImage: primaryId,
+          seo: {
+            ...(post.seo || {}),
+            openGraphImage: primaryId,
+          },
+        },
+      })
+      return Response.json({
+        ok: true,
+        job: publicJob(job),
+        post: {
+          id: String(updatedPost.id || updatedPost._id),
+          featuredImage: primaryId,
+          openGraphImage: primaryId,
+        },
+      })
     }
 
     if (body.action === 'set-youtube-url') {
@@ -4189,6 +5023,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     if (body.action === 'upload') {
       if (job.youtubeVideoId) return Response.json({ ok: false, reason: 'already_uploaded' }, { status: 409 })
       if (!isCurrentVideoApproved(job) || !job.outputUrl) return Response.json({ ok: false, reason: 'approval_required' }, { status: 409 })
+      if ((job.primaryThumbnailCandidates || []).length && job.primaryThumbnailApproved !== true) {
+        return Response.json({ ok: false, reason: 'primary_thumbnail_approval_required' }, { status: 409 })
+      }
       if (job.status === 'uploading') return Response.json({ ok: false, reason: 'youtube_upload_in_progress', message: 'This video upload is already in progress.' }, { status: 409 })
       const claimed = await claimJobTransition(payload, job, {
         status: { $ne: 'uploading' },
@@ -4218,8 +5055,20 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const file = path.join(directory, 'video.mp4')
           if (!job.outputKey) throw Object.assign(new Error('Final video object is unavailable.'), { code: 'media_download_failed' })
           await downloadR2Object(job.outputKey, file, env)
+          let thumbnailUploadPath = ''
+          if (job.primaryThumbnailApproved && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+            const primaryId = String(job.primaryThumbnail?.id || job.primaryThumbnail)
+            const primary = typeof job.primaryThumbnail === 'object'
+              ? job.primaryThumbnail
+              : await payload.findByID({ collection: 'public-media', id: primaryId, depth: 0, overrideAccess: true })
+            if (primary) {
+              thumbnailUploadPath = path.join(directory, 'primary-thumbnail.jpg')
+              await downloadAvatarMedia(primary, thumbnailUploadPath, env, syncServices)
+            }
+          }
           return uploadToYouTube({
             ...job,
+            thumbnailUploadPath,
             onUploadSession: async (uploadSessionUri) => {
               await payload.update({
                 collection: 'ai-video-jobs',
@@ -4244,6 +5093,27 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         })
         return Response.json({ ok: true, job: publicJob(job) })
       } catch (error) {
+        if (error.code === 'youtube_thumbnail_failed' && error.videoId) {
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            data: {
+              status: 'published',
+              youtubeVideoId: String(error.videoId),
+              youtubeUrl: String(error.url),
+              uploadedAt: new Date().toISOString(),
+              lastError: `${error.code}: ${error.message}`,
+            },
+          })
+          return Response.json({
+            ok: false,
+            videoUploaded: true,
+            reason: error.code,
+            message: error.message,
+            job: publicJob(job),
+          }, { status: 502 })
+        }
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
