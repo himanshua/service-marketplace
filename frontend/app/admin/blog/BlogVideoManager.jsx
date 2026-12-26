@@ -1275,12 +1275,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       <button
                         type="button"
                         disabled={Boolean(working)}
-                        onClick={() => run('create-replacement-job', { jobId: active.id }, 'Created a separate replacement job preserving the original approved output.', (payload) => {
-                          if (payload?.job) {
-                            setJobs((prev) => [payload.job, ...prev])
-                            setActive(payload.job)
-                          }
-                        })}
+                        onClick={() => perform('Create Replacement Job', { action: 'create-replacement-job', jobId: active.id })}
                       >
                         Create Replacement Job
                       </button>
