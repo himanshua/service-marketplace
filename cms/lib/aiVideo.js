@@ -824,6 +824,62 @@ export async function combineScenes(scenePaths, outputPath, spec) {
   return outputPath
 }
 
+export async function renderVisualTimelineVideo({
+  visualPaths,
+  audioSourcePath,
+  subtitlePath = '',
+  outputPath,
+  spec,
+}) {
+  const paths = (visualPaths || []).filter(Boolean)
+  if (!paths.length) throw Object.assign(new Error('At least one supporting visual is required.'), { code: 'visual_timeline_empty' })
+  const duration = await probeMediaDuration(audioSourcePath)
+  const directory = path.dirname(outputPath)
+  const segmentPaths = []
+  const segmentDuration = duration / paths.length
+  for (let index = 0; index < paths.length; index += 1) {
+    const segmentPath = path.join(directory, `visual-timeline-${index}.mp4`)
+    await run(getFfmpegPath(), [
+      '-y',
+      '-loop', '1',
+      '-t', segmentDuration.toFixed(3),
+      '-i', paths[index],
+      '-vf', `${videoFilter(spec)},fps=24`,
+      '-an',
+      '-c:v', 'libx264',
+      '-preset', 'ultrafast',
+      '-crf', '23',
+      '-movflags', '+faststart',
+      segmentPath,
+    ])
+    segmentPaths.push(segmentPath)
+  }
+  let visualSource = segmentPaths[0]
+  if (segmentPaths.length > 1) {
+    visualSource = path.join(directory, 'visual-timeline-concat.mp4')
+    await combineScenes(segmentPaths, visualSource, spec)
+  }
+  const tempOutput = `${outputPath}.timeline.mp4`
+  const subtitleFilter = subtitlePath ? `,subtitles='${ffmpegFilterPath(subtitlePath)}'` : ''
+  await run(getFfmpegPath(), [
+    '-y',
+    '-i', visualSource,
+    '-i', audioSourcePath,
+    '-vf', `format=yuv420p${subtitleFilter}`,
+    '-map', '0:v:0',
+    '-map', '1:a:0',
+    '-t', duration.toFixed(3),
+    '-c:v', 'libx264',
+    '-preset', 'ultrafast',
+    '-crf', '23',
+    '-c:a', 'copy',
+    '-movflags', '+faststart',
+    tempOutput,
+  ])
+  await readFile(tempOutput).then((buffer) => writeFile(outputPath, buffer))
+  return probeMedia(outputPath)
+}
+
 export async function createThumbnail(videoPath, outputPath) {
   await run(getFfmpegPath(), [
     '-y', '-ss', '1', '-i', videoPath,
