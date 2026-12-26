@@ -583,14 +583,18 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     setSceneImageErrors([])
     const payload = await perform(
       sceneIndex !== null
-        ? (bypassCache ? `Generate fresh visual for Scene ${sceneIndex + 1}` : `Find visual for Scene ${sceneIndex + 1}`)
+        ? (bypassCache ? `Generate 3 fresh 16:9 candidates for Scene ${sceneIndex + 1}` : `Find visual for Scene ${sceneIndex + 1}`)
         : 'Generate Scene Images',
       {
         action: 'generate-scene-images',
         cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
         postId: currentPostId,
         jobId: active.id,
-        ...(sceneIndex !== null ? { sceneIndex, replaceExisting, ...(bypassCache ? { bypassCache: true } : {}) } : {}),
+        ...(sceneIndex !== null ? {
+          sceneIndex,
+          replaceExisting,
+          ...(bypassCache ? { bypassCache: true, generateCandidates: true } : {}),
+        } : {}),
       },
     )
     if (!payload) return
@@ -612,7 +616,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         .join(', ')
       : ''
     const summaryParts = [
-      `Generated ${Number(payload.generatedCount || 0)} scene visual(s)`,
+      Number(payload.candidateCount) === 3
+        ? `Generated 3 fresh 16:9 candidates for Scene ${(Number(sceneIndex) || 0) + 1}`
+        : `Generated ${Number(payload.generatedCount || 0)} scene visual(s)`,
       Number(payload.skippedCount || 0) > 0 ? `${Number(payload.skippedCount)} preserved` : '',
       counts ? `Sources (${counts})` : '',
       errors.length > 0 ? `${errors.length} scene(s) failed` : '',
@@ -1712,7 +1718,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         </label>
                         <div className="blog-video-scene-actions">
                           <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
-                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, true, true)}>Generate Fresh Image (Bypass Cache)</button>
+                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, true, true)}>Generate 3 Fresh 16:9 Candidates</button>
                           <button
                             type="button"
                             disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}
@@ -1727,6 +1733,43 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             {scene.visualApproved ? 'Image Approved' : 'Approve Image'}
                           </button>
                         </div>
+                        {Array.isArray(scene.visualCandidates) && scene.visualCandidates.length > 0 ? (
+                          <div className="blog-video-scene-candidates" aria-label={`Scene ${index + 1} visual candidates`}>
+                            <strong>Fresh 16:9 candidates</strong>
+                            <div className="blog-video-thumbnail-grid">
+                              {scene.visualCandidates.map((candidate, candidateIndex) => {
+                                const fallbackMedia = media.find((item) => item.id === candidate.visualMediaId)
+                                const candidateUrl = candidate.visualMediaUrl || fallbackMedia?.url || ''
+                                const selected = scene.visualMediaId === candidate.visualMediaId
+                                return (
+                                  <article key={candidate.candidateId || candidate.visualMediaId || candidateIndex}>
+                                    {candidateUrl ? (
+                                      <img
+                                        src={candidateUrl}
+                                        alt={`Scene ${index + 1} candidate ${candidateIndex + 1}`}
+                                      />
+                                    ) : null}
+                                    <small>Candidate {candidateIndex + 1} · Cloudflare FLUX.2 Klein 4B · 16:9</small>
+                                    <button
+                                      type="button"
+                                      aria-pressed={selected}
+                                      disabled={Boolean(working) || active.approved || selected}
+                                      onClick={() => perform(`Select Scene ${index + 1} candidate ${candidateIndex + 1}`, {
+                                        action: 'update-face-free-options',
+                                        postId: currentPostId,
+                                        jobId: active.id,
+                                        sceneIndex: index,
+                                        visualCandidateId: candidate.candidateId,
+                                      })}
+                                    >
+                                      {selected ? 'Selected for Scene' : 'Select for Scene'}
+                                    </button>
+                                  </article>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
                         {scene.visualMediaUrl ? (
                           <div className="blog-video-scene-visual-preview">
                             {scene.visualMediaMimeType === 'video/mp4' || /\.mp4(\?|$)/i.test(scene.visualMediaUrl) ? (

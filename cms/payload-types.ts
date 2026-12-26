@@ -1076,6 +1076,14 @@ export interface AiVideoJob {
         visualPrompt?: string | null;
         sceneMode?: ('face-free' | 'avatar-lipsync') | null;
         visualMedia?: (string | null) | PublicMedia;
+        visualCandidates?:
+          | {
+              candidateId: string;
+              visualMedia: string | PublicMedia;
+              visualPrompt?: string | null;
+              id?: string | null;
+            }[]
+          | null;
         status: 'pending' | 'audio-ready' | 'rendering' | 'rendered' | 'failed';
         provider?: string | null;
         providerGenerationId?: string | null;
@@ -2030,6 +2038,14 @@ export interface AiVideoJobsSelect<T extends boolean = true> {
         visualPrompt?: T;
         sceneMode?: T;
         visualMedia?: T;
+        visualCandidates?:
+          | T
+          | {
+              candidateId?: T;
+              visualMedia?: T;
+              visualPrompt?: T;
+              id?: T;
+            };
         status?: T;
         provider?: T;
         providerGenerationId?: T;

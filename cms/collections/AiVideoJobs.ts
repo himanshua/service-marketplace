@@ -147,6 +147,17 @@ export const AiVideoJobs: CollectionConfig = {
           filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'] } },
         },
         {
+          name: 'visualCandidates',
+          type: 'array',
+          maxRows: 3,
+          fields: [
+            { name: 'candidateId', type: 'text', required: true, maxLength: 80 },
+            { name: 'visualMedia', type: 'relationship', relationTo: 'public-media', required: true },
+            { name: 'visualPrompt', type: 'textarea', maxLength: 500 },
+          ],
+          access: { update: adminOnly },
+        },
+        {
           name: 'visualApproved',
           type: 'checkbox',
           defaultValue: false,

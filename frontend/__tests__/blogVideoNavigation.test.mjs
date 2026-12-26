@@ -180,6 +180,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       { id: 'post-taurus', title: 'Taurus 2027 Forecast', language: 'en' },
     ]
     const createdBodies = []
+    const sceneCandidateSelectionBodies = []
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url)
       if (init.method === 'POST' && init.body) {
@@ -225,13 +226,30 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
               postId: parsed.postId,
               title: 'मेष राशि 2027 — Short video',
               videoFormat: parsed.videoFormat,
-              videoMode: parsed.videoMode,
+              videoMode: 'face-free-scenes',
               status: 'draft',
               updatedAt: '2026-12-24T12:00:00.000Z',
-              scenes: [],
+              scenes: [{
+                order: 0,
+                heading: 'Career opportunities',
+                narration: 'A practical career opportunity appears.',
+                sceneMode: 'face-free',
+                visualMediaId: 'scene-current',
+                visualMediaUrl: 'https://media.aheadterra.test/scene-current.jpg',
+                visualApproved: false,
+                visualCandidates: [1, 2, 3].map((candidateIndex) => ({
+                  candidateId: `scene-candidate-${candidateIndex}`,
+                  visualMediaId: `scene-media-${candidateIndex}`,
+                  visualMediaUrl: `https://media.aheadterra.test/scene-candidate-${candidateIndex}.jpg`,
+                })),
+              }],
               actions: { generateScript: true, generateScenes: false },
             },
           }), { status: 201 })
+        }
+        if (parsed.action === 'update-face-free-options') {
+          sceneCandidateSelectionBodies.push(parsed)
+          return new Response(JSON.stringify({ ok: true }), { status: 200 })
         }
       }
       if (u.includes('youtube/status')) return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
@@ -334,6 +352,30 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     })
     assert.equal(createdBodies.length, 1)
     assert.equal(createdBodies[0].postId, 'post-aries')
+
+    const sceneCandidateGrid = findDomNodes(
+      container,
+      (n) => n.attributes?.class === 'blog-video-scene-candidates',
+    )[0]
+    assert.ok(sceneCandidateGrid, 'Expected per-scene candidate controls')
+    const sceneCandidateCards = findDomNodes(
+      sceneCandidateGrid,
+      (n) => n.tagName === 'ARTICLE',
+    )
+    assert.equal(sceneCandidateCards.length, 3, 'All three per-scene candidates should be displayed')
+    const selectSceneCandidate = findDomNodes(
+      sceneCandidateGrid,
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Select for Scene',
+    )[1]
+    assert.ok(selectSceneCandidate)
+    await act(async () => {
+      const propsKey = Object.keys(selectSceneCandidate).find((key) => key.startsWith('__reactProps$'))
+      await selectSceneCandidate[propsKey].onClick()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    assert.equal(sceneCandidateSelectionBodies.length, 1)
+    assert.equal(sceneCandidateSelectionBodies[0].sceneIndex, 0)
+    assert.equal(sceneCandidateSelectionBodies[0].visualCandidateId, 'scene-candidate-2')
 
     await act(async () => { root.unmount() })
   } finally {

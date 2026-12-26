@@ -218,6 +218,18 @@ export function publicJob(job) {
           sceneMode: scene.sceneMode || 'face-free',
           visualPrompt: String(scene.visualPrompt || ''),
           visualMediaId: String(visual?.id || scene.visualMedia || ''),
+          visualCandidates: (scene.visualCandidates || []).map((candidate) => {
+            const candidateVisual = candidate.visualMedia && typeof candidate.visualMedia === 'object'
+              ? candidate.visualMedia
+              : null
+            return {
+              ...candidate,
+              visualMediaId: String(candidateVisual?.id || candidate.visualMedia || ''),
+              visualMediaUrl: publicSceneVisualUrl(candidateVisual),
+              visualMediaLabel: String(candidateVisual?.altText || candidateVisual?.filename || ''),
+              visualMediaMimeType: String(candidateVisual?.mimeType || ''),
+            }
+          }),
           visualApproved: scene.visualApproved === true,
           scriptApproved: scene.scriptApproved === true,
           audioApproved: scene.audioApproved === true,
@@ -3632,6 +3644,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'update-face-free-options') {
+      if (body?.visualCandidateId !== undefined && body?.visualApproved === true) {
+        return Response.json({
+          ok: false,
+          reason: 'scene_candidate_selection_and_approval_must_be_separate',
+        }, { status: 400 })
+      }
       assertNoBoundSyncScenes(job)
       assertGenerationActionAvailable(job, 'updating face-free scene options', ['draft', 'script-ready', 'failed', 'rendering', 'preview-ready'])
       const data = {}
@@ -3656,6 +3674,28 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         const scenes = [...(job.scenes || [])]
         const nextScene = { ...scenes[idx] }
+        if (body?.visualCandidateId !== undefined) {
+          if (body?.visualMediaId !== undefined) {
+            return Response.json({ ok: false, reason: 'conflicting_scene_visual_selection' }, { status: 400 })
+          }
+          const candidateId = String(body.visualCandidateId || '').trim()
+          const candidate = (nextScene.visualCandidates || []).find((item) => (
+            String(item.candidateId || '') === candidateId
+          ))
+          if (!candidateId || !candidate) {
+            return Response.json({ ok: false, reason: 'scene_visual_candidate_not_owned' }, { status: 409 })
+          }
+          const candidateVisualId = String(candidate.visualMedia?.id || candidate.visualMedia || '').trim()
+          if (!/^[a-f0-9]{24}$/i.test(candidateVisualId)) {
+            return Response.json({ ok: false, reason: 'invalid_scene_visual_candidate' }, { status: 400 })
+          }
+          const prevVisualId = String(nextScene.visualMedia?.id || nextScene.visualMedia || '')
+          nextScene.visualMedia = candidateVisualId
+          nextScene.visualPrompt = String(candidate.visualPrompt || nextScene.visualPrompt || '')
+          if (candidateVisualId !== prevVisualId) {
+            nextScene.visualApproved = false
+          }
+        }
         if (body?.visualMediaId !== undefined) {
           const visualId = String(body.visualMediaId || '').trim()
           if (visualId && !/^[a-f0-9]{24}$/i.test(visualId)) {
@@ -3728,7 +3768,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         scenes[idx] = nextScene
         data.scenes = scenes
-        if (body?.visualMediaId !== undefined || body?.sceneMode !== undefined) {
+        if (body?.visualCandidateId !== undefined || body?.visualMediaId !== undefined || body?.sceneMode !== undefined) {
           data.visualTimelineApproved = false
           data.visualTimelineApprovedAt = null
           data.visualTimelineApprovalSignature = ''
@@ -3738,6 +3778,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         collection: 'ai-video-jobs',
         id: job.id,
         overrideAccess: true,
+        depth: 1,
         data,
       })
       return Response.json({ ok: true, job: publicJob(job) })
@@ -3757,6 +3798,20 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (targetIndex !== null && (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= scenes.length)) {
         return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
       }
+      const generateCandidates = body?.generateCandidates === true
+      if (generateCandidates && targetIndex === null) {
+        return Response.json({ ok: false, reason: 'scene_required_for_candidate_generation' }, { status: 400 })
+      }
+      if (generateCandidates && job.videoMode === 'hybrid-face-scenes' && scenes[targetIndex]?.sceneMode === 'avatar-lipsync') {
+        return Response.json({ ok: false, reason: 'scene_mode_not_supported_for_candidates' }, { status: 400 })
+      }
+      if (generateCandidates && !isCloudflareSceneImagesEnabled(env)) {
+        return Response.json({
+          ok: false,
+          reason: 'cloudflare_images_disabled',
+          message: 'Cloudflare fresh image generation is disabled by server configuration.',
+        }, { status: 503 })
+      }
       const bypassCache = Boolean(body?.bypassCache)
       const replaceExisting = (Boolean(body?.replaceExisting) || bypassCache) && targetIndex !== null
 
@@ -3770,6 +3825,169 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       }
 
       try {
+        if (generateCandidates) {
+          const sourceCounts = { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0, fallback: 0 }
+          let totalNeuronsEstimated = 0
+          const scene = scenes[targetIndex]
+          const basePrompt = buildSceneVisualPrompt({
+            heading: `${job.title || ''} ${scene.heading || ''}`.trim(),
+            narration: scene.narration,
+            videoFormat: 'long',
+            existingPrompt: '',
+          })
+          const compositionVariants = [
+            'wide establishing composition emphasizing the subject and setting',
+            'balanced medium composition centered on the scene action',
+            'dynamic three-quarter composition with alternate subject placement and foreground depth',
+          ]
+          const candidatePrompts = compositionVariants.map((variant, index) => (
+            `Composition ${index + 1}: ${variant}. ${basePrompt}`.slice(0, 500)
+          ))
+          const reserveSlot = syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot
+          const generateImage = syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage
+          const slots = []
+          const providerAttempts = new Set()
+          const generatedImages = []
+          try {
+            for (let index = 0; index < 3; index += 1) {
+              slots.push(await reserveSlot(payload, 'long', env, Date.now(), 1280, 720))
+            }
+            for (let index = 0; index < 3; index += 1) {
+              providerAttempts.add(index)
+              try {
+                const generated = await generateImage({
+                  prompt: candidatePrompts[index],
+                  videoFormat: 'long',
+                  width: 1280,
+                  height: 720,
+                  env,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                generatedImages.push(generated)
+                sourceCounts.cloudflare += 1
+                totalNeuronsEstimated += Number(generated.estimatedNeurons || 0)
+              } catch (error) {
+                if (cloudflareReservationWasDefinitelyUnused(error)) {
+                  await slots[index].release()
+                }
+                throw error
+              }
+            }
+          } catch (error) {
+            const reason = String(error?.code || 'cloudflare_image_failed')
+            const message = String(error?.message || 'Cloudflare image generation failed.')
+            const failedCandidateIndex = providerAttempts.size > 0 ? providerAttempts.size - 1 : null
+            return Response.json({
+              ok: false,
+              reason,
+              message,
+              generatedCount: 0,
+              candidateCount: 0,
+              skippedCount: 0,
+              sourceCounts,
+              totalNeuronsEstimated,
+              sceneErrors: [{ sceneIndex: targetIndex, reason, message }],
+              sceneDiagnostics: [{
+                sceneIndex: targetIndex,
+                candidateIndex: failedCandidateIndex,
+                requestId: randomUUID(),
+                status: 'failed',
+                cacheStatus: 'BYPASSED',
+                provider: 'cloudflare-ai',
+                model: '@cf/black-forest-labs/flux-2-klein-4b',
+                imageBytesReceived: false,
+                errorCode: reason,
+                errorMessage: message,
+              }],
+              job: publicJob(job),
+            }, {
+              status: reason === 'cloudflare_daily_quota_exceeded'
+                ? 429
+                : (Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : 503),
+            })
+          } finally {
+            for (let index = 0; index < slots.length; index += 1) {
+              if (!providerAttempts.has(index)) await slots[index].release()
+            }
+          }
+
+          const sceneDiagnostics = []
+          const visualCandidates = []
+          for (let index = 0; index < generatedImages.length; index += 1) {
+            const generated = generatedImages[index]
+            const candidateId = randomUUID()
+            const createdMedia = await createPublicMediaWithR2Fallback({
+              payload,
+              user,
+              data: {
+                altText: `${String(job.title || '').trim()} ${String(scene.heading || `Scene ${targetIndex + 1}`).trim()} candidate ${index + 1}`.trim().slice(0, 180),
+                caption: `AI-generated 16:9 scene candidate ${index + 1} (Cloudflare FLUX.2 Klein 4B): ${candidatePrompts[index]}`.slice(0, 400),
+                siteKey: 'blog-ai-scene',
+                sourceProvider: 'cloudflare-ai',
+                sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
+                sourceLicense: 'Cloudflare Workers AI Terms (FLUX.2 Klein 4B)',
+                sourceUrl: 'https://developers.cloudflare.com/workers-ai/models/flux-2-klein-4b/',
+                sourceWidth: generated.width || 1280,
+                sourceHeight: generated.height || 720,
+                uploadedById: String(user.id),
+                uploadedByEmail: String(user.email || ''),
+              },
+              buffer: generated.buffer,
+              mimeType: generated.mimeType,
+              filename: generated.filename,
+              uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
+              headR2ObjectFn: syncServices.headR2Object,
+              fetchImpl: syncServices.fetchImpl,
+            })
+            visualCandidates.push({
+              candidateId,
+              visualMedia: String(createdMedia.id),
+              visualPrompt: candidatePrompts[index],
+            })
+            sceneDiagnostics.push({
+              sceneIndex: targetIndex,
+              candidateIndex: index,
+              requestId: randomUUID(),
+              status: 'success',
+              cacheStatus: 'BYPASSED',
+              provider: 'cloudflare-ai',
+              model: generated.model || '@cf/black-forest-labs/flux-2-klein-4b',
+              imageBytesReceived: Boolean(generated?.buffer?.length),
+              byteSize: Number(generated?.buffer?.length || 0),
+              mimeType: String(generated.mimeType || ''),
+              publicMediaId: String(createdMedia.id),
+              filename: String(createdMedia.filename || generated.filename || ''),
+              r2Bucket: createdMedia._r2Verification?.bucket || String(env.R2_BUCKET || 'aheadterra-media'),
+              r2ObjectKey: createdMedia._r2Verification?.objectKey || '',
+              r2UploadStatus: createdMedia._r2Verification?.r2UploadStatus || 'ok',
+              headObjectStatus: createdMedia._r2Verification?.headObjectStatus || 'ok',
+              publicUrl: createdMedia._r2Verification?.publicUrl || publicSceneVisualUrl(createdMedia),
+              publicHeadStatus: createdMedia._r2Verification?.publicHeadStatus ?? null,
+              finalVisualMediaUrl: createdMedia._r2Verification?.publicUrl || publicSceneVisualUrl(createdMedia),
+            })
+          }
+
+          scenes[targetIndex] = { ...scene, visualCandidates }
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            depth: 1,
+            data: { scenes },
+          })
+          return Response.json({
+            ok: true,
+            generatedCount: 1,
+            candidateCount: visualCandidates.length,
+            skippedCount: 0,
+            sourceCounts,
+            totalNeuronsEstimated,
+            sceneErrors: [],
+            sceneDiagnostics,
+            job: publicJob(job),
+          })
+        }
+
         const usedMediaIds = new Set(scenes.map((s) => String(s.visualMedia?.id || s.visualMedia || '')).filter(Boolean))
         let generatedCount = 0
         let skippedCount = 0

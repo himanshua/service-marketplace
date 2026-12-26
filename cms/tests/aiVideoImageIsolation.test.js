@@ -31,6 +31,11 @@ function createPayload(job, seedMedia = [], findCalls = {}) {
       ...scene,
       visualMedia: media.get(String(scene.visualMedia?.id || scene.visualMedia))
         || scene.visualMedia,
+      visualCandidates: (scene.visualCandidates || []).map((candidate) => ({
+        ...candidate,
+        visualMedia: media.get(String(candidate.visualMedia?.id || candidate.visualMedia))
+          || candidate.visualMedia,
+      })),
     })),
   })
 
@@ -261,7 +266,7 @@ test('one manual click creates three isolated Taurus 16:9 candidates selectable 
   }
 })
 
-test('fresh scene replacement uses Cloudflare only and preserves approved media when generation fails', async () => {
+test('uncertain fresh-scene failure retains its quota slot and preserves approved media without retry', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'admin-taurus-scene', email: 'admin@example.test', role: 'useradmin' },
@@ -293,6 +298,8 @@ test('fresh scene replacement uses Cloudflare only and preserves approved media 
   const sourceCalls = { nasa: 0, wikimedia: 0, pixabay: 0, cache: 0 }
   const { payload } = createPayload(job, [oldAries], sourceCalls)
   let providerCalls = 0
+  let reservationCalls = 0
+  let reservationReleases = 0
 
   try {
     const response = await handleAiVideoRequest(makeRequest({
@@ -301,6 +308,7 @@ test('fresh scene replacement uses Cloudflare only and preserves approved media 
       sceneIndex: 0,
       replaceExisting: true,
       bypassCache: true,
+      generateCandidates: true,
     }), {
       getPayload: async () => payload,
       env: {
@@ -312,14 +320,20 @@ test('fresh scene replacement uses Cloudflare only and preserves approved media 
       },
       services: {
         cloudflareIndexVerified: true,
-        reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+        reserveCloudflareImageSlot: async (_payload, format, _env, _now, width, height) => {
+          reservationCalls += 1
+          assert.equal(format, 'long')
+          assert.equal(width, 1280)
+          assert.equal(height, 720)
+          return { release: async () => { reservationReleases += 1 } }
+        },
         generateCloudflareSceneImage: async ({ prompt }) => {
           providerCalls += 1
           assert.match(prompt, /Taurus 2027/i)
           assert.doesNotMatch(prompt, /Aries/i)
           throw Object.assign(
-            new Error('Cloudflare Workers AI returned HTTP 400: The following field is invalid: Payload Json'),
-            { code: 'cloudflare_ai_failed', status: 502, cloudflareStatus: 400 },
+            new Error('Cloudflare Workers AI request timed out after submission'),
+            { code: 'cloudflare_ai_failed', status: 502, cloudflareStatus: 504 },
           )
         },
         searchNasaMedia: async () => { sourceCalls.nasa += 1; return [] },
@@ -329,21 +343,23 @@ test('fresh scene replacement uses Cloudflare only and preserves approved media 
     })
 
     const body = await response.json()
-    assert.equal(response.status, 503)
+    assert.equal(response.status, 502)
     assert.equal(providerCalls, 1)
+    assert.equal(reservationCalls, 3)
+    assert.equal(reservationReleases, 2, 'Unsubmitted reservations are released without retrying the failed submission')
     assert.deepEqual(sourceCalls, { nasa: 0, wikimedia: 0, pixabay: 0, cache: 0 })
     assert.equal(body.job.scenes[0].visualMediaId, oldAries.id)
     assert.equal(body.job.scenes[0].visualMediaUrl, oldAries.url)
     assert.equal(body.job.scenes[0].visualApproved, true)
     assert.match(body.job.scenes[0].visualPrompt, /Aries/i)
     assert.equal(body.sceneErrors[0].reason, 'cloudflare_ai_failed')
-    assert.match(body.sceneErrors[0].message, /Payload Json/)
+    assert.match(body.sceneErrors[0].message, /timed out/)
   } finally {
     global.fetch = originalFetch
   }
 })
 
-test('successful fresh scene replacement stores Taurus metadata instead of the prior Aries image', async () => {
+test('fresh scene replacement stores three isolated 16:9 candidates for manual selection and approval', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'admin-taurus-scene-success', email: 'admin@example.test', role: 'useradmin' },
@@ -353,6 +369,12 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
     mimeType: 'image/jpeg',
     altText: 'Aries ram constellation',
     url: 'https://media.aheadterra.com/aries-scene-old.jpg',
+  }
+  const secondSceneMedia = {
+    id: mediaId(94),
+    mimeType: 'image/jpeg',
+    altText: 'Unrelated scene visual',
+    url: 'https://media.aheadterra.com/unrelated-scene.jpg',
   }
   const job = {
     id: '507f1f77bcf86cd799439003',
@@ -369,9 +391,19 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
       visualMedia: oldAries,
       visualApproved: true,
       status: 'pending',
+    }, {
+      order: 1,
+      heading: 'Scene 2',
+      narration: 'A separate scene remains unchanged.',
+      visualMedia: secondSceneMedia,
+      visualApproved: true,
+      status: 'pending',
     }],
   }
-  const { payload, media } = createPayload(job, [oldAries])
+  const { payload, media } = createPayload(job, [oldAries, secondSceneMedia])
+  const providerPrompts = []
+  let reservationCalls = 0
+  let reservationReleases = 0
 
   try {
     const response = await handleAiVideoRequest(makeRequest({
@@ -380,6 +412,7 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
       sceneIndex: 0,
       replaceExisting: true,
       bypassCache: true,
+      generateCandidates: true,
     }), {
       getPayload: async () => payload,
       env: {
@@ -388,11 +421,28 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
       },
       services: {
         cloudflareIndexVerified: true,
-        reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
-        generateCloudflareSceneImage: async ({ prompt }) => {
+        reserveCloudflareImageSlot: async (_payload, format, _env, _now, width, height) => {
+          reservationCalls += 1
+          assert.equal(format, 'long')
+          assert.equal(width, 1280)
+          assert.equal(height, 720)
+          return { release: async () => { reservationReleases += 1 } }
+        },
+        generateCloudflareSceneImage: async ({ prompt, videoFormat, width, height }) => {
+          providerPrompts.push(prompt)
+          assert.equal(videoFormat, 'long')
+          assert.equal(width, 1280)
+          assert.equal(height, 720)
           assert.match(prompt, /Taurus 2027/i)
           assert.doesNotMatch(prompt, /Aries/i)
-          return { buffer: TINY_PNG, mimeType: 'image/png', filename: 'taurus-fresh.png' }
+          return {
+            buffer: Buffer.concat([TINY_PNG, Buffer.from([providerPrompts.length])]),
+            mimeType: 'image/png',
+            filename: `taurus-fresh-${providerPrompts.length}.png`,
+            width,
+            height,
+            estimatedNeurons: 105,
+          }
         },
         headR2Object: async () => ({ contentLength: TINY_PNG.length }),
       },
@@ -401,12 +451,110 @@ test('successful fresh scene replacement stores Taurus metadata instead of the p
     const body = await response.json()
     assert.equal(response.status, 200, JSON.stringify(body))
     assert.equal(body.generatedCount, 1)
-    const newVisualId = body.job.scenes[0].visualMediaId
-    assert.notEqual(newVisualId, oldAries.id)
-    const newVisual = media.get(newVisualId)
-    assert.match(newVisual.altText, /Taurus 2027/i)
-    assert.doesNotMatch(newVisual.altText, /Aries/i)
-    assert.equal(body.job.scenes[0].visualApproved, false)
+    assert.equal(body.candidateCount, 3)
+    assert.equal(body.sourceCounts.cloudflare, 3)
+    assert.equal(body.totalNeuronsEstimated, 315)
+    assert.equal(providerPrompts.length, 3)
+    assert.equal(new Set(providerPrompts).size, 3, 'Composition prompts are distinct')
+    assert.equal(reservationCalls, 3)
+    assert.equal(reservationReleases, 0, 'Successful provider reservations remain accounted')
+
+    const candidates = body.job.scenes[0].visualCandidates
+    assert.equal(candidates.length, 3)
+    assert.equal(new Set(candidates.map((candidate) => candidate.visualMediaId)).size, 3)
+    for (const candidate of candidates) {
+      const newVisual = media.get(candidate.visualMediaId)
+      assert.match(newVisual.altText, /Taurus 2027/i)
+      assert.doesNotMatch(newVisual.altText, /Aries/i)
+      assert.equal(newVisual.sourceWidth, 1280)
+      assert.equal(newVisual.sourceHeight, 720)
+      assert.equal(candidate.visualMediaUrl, newVisual.url)
+    }
+    assert.equal(body.job.scenes[0].visualMediaId, oldAries.id, 'Fresh candidates do not silently select one')
+    assert.equal(body.job.scenes[0].visualApproved, true, 'An existing approval is preserved until selection')
+    assert.equal(body.job.scenes[1].visualMediaId, secondSceneMedia.id)
+    assert.equal(body.job.scenes[1].visualCandidates.length, 0, 'Candidates are attached only to the requested scene')
+
+    const foreignSceneSelection = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 1,
+      visualCandidateId: candidates[0].candidateId,
+    }), { getPayload: async () => payload, env: {} })
+    assert.equal(foreignSceneSelection.status, 409, 'A candidate cannot be selected for another scene')
+
+    const selectionResponse = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 0,
+      visualCandidateId: candidates[1].candidateId,
+    }), { getPayload: async () => payload, env: {} })
+    const selectionBody = await selectionResponse.json()
+    assert.equal(selectionResponse.status, 200, JSON.stringify(selectionBody))
+    assert.equal(selectionBody.job.scenes[0].visualMediaId, candidates[1].visualMediaId)
+    assert.equal(selectionBody.job.scenes[0].visualApproved, false, 'Changing the selected image clears approval')
+
+    const approvalResponse = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 0,
+      visualApproved: true,
+    }), { getPayload: async () => payload, env: {} })
+    const approvalBody = await approvalResponse.json()
+    assert.equal(approvalResponse.status, 200, JSON.stringify(approvalBody))
+    assert.equal(approvalBody.job.scenes[0].visualApproved, true, 'Approval remains a separate explicit action')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('scene candidate selection and approval cannot be combined in one request', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-candidate-approval', email: 'admin@example.test', role: 'useradmin' },
+  }), { status: 200 })
+  const candidateMedia = {
+    id: mediaId(95),
+    mimeType: 'image/png',
+    altText: 'Scene candidate',
+    url: 'https://media.aheadterra.com/scene-candidate.png',
+  }
+  const job = {
+    id: '507f1f77bcf86cd799439005',
+    title: 'Taurus 2027',
+    status: 'script-ready',
+    videoFormat: 'long',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 90,
+    scenes: [{
+      order: 0,
+      heading: 'Scene 1',
+      narration: 'Taurus receives practical career support.',
+      visualCandidates: [{
+        candidateId: 'candidate-taurus-1',
+        visualMedia: candidateMedia.id,
+        visualPrompt: 'Composition 1: a wide setting.',
+      }],
+      visualApproved: false,
+      status: 'pending',
+    }],
+  }
+  const { payload } = createPayload(job, [candidateMedia])
+
+  try {
+    const response = await handleAiVideoRequest(makeRequest({
+      action: 'update-face-free-options',
+      jobId: job.id,
+      sceneIndex: 0,
+      visualCandidateId: 'candidate-taurus-1',
+      visualApproved: true,
+    }), { getPayload: async () => payload, env: {} })
+    const body = await response.json()
+
+    assert.equal(response.status, 400)
+    assert.equal(body.reason, 'scene_candidate_selection_and_approval_must_be_separate')
+    assert.equal(job.scenes[0].visualMedia, undefined, 'Rejected requests must not select the candidate')
+    assert.equal(job.scenes[0].visualApproved, false, 'Rejected requests must not approve the candidate')
   } finally {
     global.fetch = originalFetch
   }
