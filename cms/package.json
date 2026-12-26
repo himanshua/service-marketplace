@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3100",
     "dev:memory": "node scripts/dev-with-mongo.mjs",
+    "db:index:cloudflare-locks": "node scripts/ensure-media-reconciliation-lock-index.mjs",
     "test": "node --test tests/*.test.js",
     "build": "next build --no-lint",
     "start": "next start -p 3100"
@@ -20,6 +21,7 @@
     "ffmpeg-static": "^5.2.0",
     "googleapis": "^121.0.0",
     "graphql": "^16.8.1",
+    "mongodb": "6.20.0",
     "next": "15.4.11",
     "node-edge-tts": "^1.2.12",
     "payload": "3.96.0",

@@ -9,6 +9,7 @@ export const MediaReconciliationLocks: CollectionConfig = {
   admin: {
     hidden: true,
   },
+  indexes: [{ fields: ['lockKey'], unique: true }],
   access: {
     admin: ({ req }: any) => req.user?.role === 'useradmin',
     read: ({ req }: any) => req.user?.role === 'useradmin',
@@ -17,7 +18,7 @@ export const MediaReconciliationLocks: CollectionConfig = {
     delete: ({ req }: any) => req.user?.role === 'useradmin',
   },
   fields: [
-    { name: 'lockKey', type: 'text', required: true, unique: true },
+    { name: 'lockKey', type: 'text', required: true },
     { name: 'ownerId', type: 'text', required: true },
     { name: 'expiresAt', type: 'date', required: true },
     { name: 'payloadJson', type: 'text', admin: { hidden: true } },
