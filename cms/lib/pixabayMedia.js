@@ -349,14 +349,31 @@ function zodiacIdentity(value) {
   let firstMatch = Number.POSITIVE_INFINITY
   for (const aliases of ZODIAC_IDENTITIES) {
     for (const alias of aliases) {
-      const index = text.indexOf(alias.toLowerCase())
-      if (index >= 0 && index < firstMatch) {
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(alias.toLowerCase())}([^\\p{L}\\p{N}]|$)`, 'u')
+      const match = re.exec(text)
+      if (match && match.index < firstMatch) {
         identity = aliases[0]
-        firstMatch = index
+        firstMatch = match.index
       }
     }
   }
   return identity
+}
+
+export { zodiacIdentity }
+
+export function isCrossZodiacOrPlanetMismatch(requestedText, candidateText) {
+  const requestedZodiac = zodiacIdentity(requestedText)
+  const mediaZodiac = zodiacIdentity(candidateText)
+  if (mediaZodiac && mediaZodiac !== requestedZodiac) return true
+  const reqLower = String(requestedText || '').toLowerCase()
+  const hayLower = String(candidateText || '').toLowerCase()
+  const marsMedia = /(^|[^\p{L}\p{N}])(mars|mangal|मंगल)([^\p{L}\p{N}]|$)/u.test(hayLower)
+  const marsRequested = /(^|[^\p{L}\p{N}])(mars|mangal|मंगल)([^\p{L}\p{N}]|$)/u.test(reqLower)
+  if (marsMedia && !marsRequested && requestedZodiac && requestedZodiac !== 'aries' && requestedZodiac !== 'scorpio') {
+    return true
+  }
+  return false
 }
 
 export async function findReusableCachedVisual({
@@ -375,14 +392,12 @@ export async function findReusableCachedVisual({
   }).catch(() => ({ docs: [] }))
   const rawTokens = String(query || '').toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []
   const keywords = [...new Set(rawTokens)]
-  const requestedZodiac = zodiacIdentity(query)
   const requiredMatches = keywords.length >= 2 ? 2 : keywords.length
   for (const doc of result.docs || []) {
     const id = String(doc.id || doc._id || '')
     if (!id || usedMediaIds.has(id)) continue
     const hay = `${doc.altText || ''} ${doc.caption || ''} ${doc.description || ''}`.toLowerCase()
-    const mediaZodiac = zodiacIdentity(hay)
-    if (mediaZodiac && mediaZodiac !== requestedZodiac) continue
+    if (isCrossZodiacOrPlanetMismatch(query, hay)) continue
     const w = Number(doc.sourceWidth || 0)
     const h = Number(doc.sourceHeight || 0)
     if (w > 0 && h > 0) {

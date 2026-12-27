@@ -1132,9 +1132,153 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Find/Generate Visual').length, 0)
     const bulkPanel = findDomNodes(container, (n) => n.attributes?.['aria-label'] === '3-Scene Bulk Actions')[0]
     assert.ok(bulkPanel, 'Expected 3-Scene Bulk Actions panel')
-    for (const label of ['All Scripts Approved', 'All Audio Generated', 'Approve All Audio', 'Find/Generate All Visuals', 'Approve All Images', 'Render Complete Video']) {
+    for (const label of ['All Scripts Approved', 'All Audio Generated', 'Approve All Audio', 'Find/Generate All Visuals', 'Generate 3 Fresh 9:16 Candidates (All 3 Scenes)', 'Approve All Images', 'Render Complete Video']) {
       assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes(label))[0], `Expected global control: ${label}`)
     }
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0, 'Must not render repeated per-scene Generate 3 Fresh 9:16 Candidates button')
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and renders all 7 global bulk controls without per-scene candidate buttons', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-mithun-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+
+    const rewriteImports = (code) => code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
+
+    const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
+    fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      confirm: () => true,
+      alert() {},
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    const mithunJob = {
+      id: '6b3118bb7a65716f39537eae',
+      title: 'Mithun Rashi 2027 Rashifal: Guru Aur Shani Ka Gochar',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 180,
+      status: 'script-ready',
+      approved: false,
+      supportingVisualCandidates: [],
+      visualTimeline: [],
+      scenes: [
+        { order: 1, heading: 'Paragraph 1', narration: 'Mithun rashi ke liye Guru shubh hai.', overlayText: '', status: 'pending', sceneMode: 'face-free', visualMediaId: '', scriptApproved: true, audioApproved: false, visualApproved: false, visualCandidates: [] },
+        { order: 2, heading: 'Paragraph 2', narration: 'Shani ka gochar samajhdari mangta hai.', overlayText: '', status: 'pending', sceneMode: 'face-free', visualMediaId: '', scriptApproved: false, audioApproved: false, visualApproved: false, visualCandidates: [] },
+        { order: 3, heading: 'Paragraph 3', narration: '2027 mein pragati ke sanket hain.', overlayText: '', status: 'pending', sceneMode: 'face-free', visualMediaId: '', scriptApproved: false, audioApproved: false, visualApproved: false, visualCandidates: [] },
+      ],
+    }
+
+    const mediaDocs = [
+      { id: 'm-vrishabh', siteKey: 'blog-ai-scene', mimeType: 'image/png', altText: 'वृषभ राशि 2027: शनि और गुरु गोचर का प्रभाव candidate 1' },
+      { id: 'm-mesh', siteKey: 'blog-ai-scene', mimeType: 'image/png', altText: 'मेष राशि 2027 की शुरुआत' },
+      { id: 'm-mars', siteKey: 'blog-ai-scene', mimeType: 'image/png', altText: 'Mars planet in space' },
+      { id: 'm-mithun', siteKey: 'blog-ai-scene', mimeType: 'image/png', altText: 'Mithun Rashi 2027 cosmic sky' },
+      { id: 'm-neutral', siteKey: 'blog-ai-scene', mimeType: 'image/png', altText: 'Scene 1 cosmic light' },
+    ]
+
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('/api/admin/blog/videos')) {
+        const body = init.body ? JSON.parse(init.body) : {}
+        if (body.action === 'list') return new Response(JSON.stringify({ ok: true, jobs: [mithunJob], syncLabsQuota: null }), { status: 200 })
+        if (body.action === 'vlog-settings') return new Response(JSON.stringify({ ok: true, avatar: null }), { status: 200 })
+        if (body.action === 'youtube-status') return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      }
+      if (u.includes('/api/website-content/media')) return new Response(JSON.stringify({ docs: mediaDocs }), { status: 200 })
+      if (u.includes('/api/admin/blog/voices')) return new Response(JSON.stringify({ ok: true, providers: [] }), { status: 200 })
+      return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+    }
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: null, posts: [], onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    const selectJobBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Mithun Rashi 2027'))[0]
+    assert.ok(selectJobBtn)
+    await act(async () => {
+      const k = Object.keys(selectJobBtn).find((key) => key.startsWith('__reactProps$'))
+      selectJobBtn[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const bulkPanel = findDomNodes(container, (n) => n.attributes?.['aria-label'] === '3-Scene Bulk Actions')[0]
+    assert.ok(bulkPanel, 'Expected 3-Scene Bulk Actions panel on live Mithun 2027 job')
+    assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate 3 Fresh 9:16 Candidates (All 3 Scenes)'))[0])
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0)
+
+    const allOptions = findDomNodes(container, (n) => n.tagName === 'OPTION').map((o) => o.textContent)
+    assert.equal(allOptions.some((t) => t.includes('वृषभ राशि')), false, 'Must exclude Vrishabh media from Mithun job')
+    assert.equal(allOptions.some((t) => t.includes('मेष राशि')), false, 'Must exclude Mesh media from Mithun job')
+    assert.equal(allOptions.some((t) => t.includes('Mars planet in space')), false, 'Must exclude Mars media from Mithun job')
+    assert.equal(allOptions.some((t) => t.includes('Mithun Rashi 2027 cosmic sky')), true, 'Must keep matching Mithun media')
+    assert.equal(allOptions.some((t) => t.includes('Scene 1 cosmic light')), true, 'Must keep neutral media')
 
     await act(async () => { root.unmount() })
   } finally {

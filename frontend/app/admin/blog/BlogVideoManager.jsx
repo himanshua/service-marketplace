@@ -58,6 +58,56 @@ const FALLBACK_VOICE_CATALOG = {
   ],
 }
 
+const ZODIAC_MATCH_ALIASES = [
+  ['aries', 'mesh', 'मेष', 'ram'],
+  ['taurus', 'vrish', 'वृषभ', 'bull'],
+  ['gemini', 'mithun', 'मिथुन'],
+  ['cancer', 'kark', 'कर्क'],
+  ['leo', 'singh', 'सिंह', 'lion'],
+  ['virgo', 'kanya', 'कन्या'],
+  ['libra', 'tula', 'तुला'],
+  ['scorpio', 'vrishchik', 'वृश्चिक'],
+  ['sagittarius', 'dhanu', 'धनु'],
+  ['capricorn', 'makar', 'मकर'],
+  ['aquarius', 'kumbh', 'कुंभ'],
+  ['pisces', 'meen', 'मीन'],
+]
+
+function escapeRegexForZodiac(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function detectJobZodiac(value) {
+  const text = String(value || '').toLowerCase()
+  let identity = ''
+  let firstMatch = Number.POSITIVE_INFINITY
+  for (const aliases of ZODIAC_MATCH_ALIASES) {
+    for (const alias of aliases) {
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegexForZodiac(alias.toLowerCase())}([^\\p{L}\\p{N}]|$)`, 'u')
+      const match = re.exec(text)
+      if (match && match.index < firstMatch) {
+        identity = aliases[0]
+        firstMatch = match.index
+      }
+    }
+  }
+  return identity
+}
+
+function mediaMatchesJobZodiac(item, job, sceneVisualMediaId = '') {
+  if (sceneVisualMediaId && String(item?.id || '') === String(sceneVisualMediaId)) return true
+  const jobText = `${job?.title || ''} ${(job?.scenes || []).map((s) => `${s?.heading || ''} ${s?.narration || ''}`).join(' ')}`
+  const requestedZodiac = detectJobZodiac(jobText)
+  if (!requestedZodiac) return true
+  const hay = `${item?.altText || ''} ${item?.caption || ''} ${item?.filename || ''}`.toLowerCase()
+  const mediaZodiac = detectJobZodiac(hay)
+  if (mediaZodiac && mediaZodiac !== requestedZodiac) return false
+  const marsMedia = /(^|[^\p{L}\p{N}])(mars|mangal|मंगल)([^\p{L}\p{N}]|$)/u.test(hay)
+  const marsRequested = /(^|[^\p{L}\p{N}])(mars|mangal|मंगल)([^\p{L}\p{N}]|$)/u.test(jobText.toLowerCase())
+  if (marsMedia && !marsRequested && requestedZodiac !== 'aries' && requestedZodiac !== 'scorpio') return false
+  return true
+}
+
 const DURATIONS = {
   short: [24, 60, 90, 120, 180],
   long: [300, 480, 600, 900, 1200],
@@ -663,7 +713,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const isThreeParagraphJob = (job) => (
     Array.isArray(job?.scenes)
     && job.scenes.length === 3
-    && ['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode)
+    && ['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode || 'face-free-scenes')
   )
 
   const generateAllAudio = async (targetIndices = null) => {
@@ -832,6 +882,27 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         jobId: active.id,
         sceneIndex,
         replaceExisting: false,
+      }),
+    })
+  }
+
+  const generateAllFreshCandidates = (targetIndices = null) => {
+    const scenes = active?.scenes || []
+    const indices = Array.isArray(targetIndices)
+      ? targetIndices
+      : scenes.map((_, idx) => idx)
+    return runBulkSceneAction({
+      key: 'generate-all-fresh-candidates',
+      label: 'Generate 3 Fresh 9:16 Candidates',
+      indices,
+      execute: (sceneIndex) => request({
+        action: 'generate-scene-images',
+        postId: currentPostId,
+        jobId: active.id,
+        sceneIndex,
+        replaceExisting: true,
+        bypassCache: true,
+        generateCandidates: true,
       }),
     })
   }
@@ -1525,6 +1596,14 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           </button>
                           <button
                             type="button"
+                            disabled={busy || hasFinalizedOutput || active.videoFormat === 'long'}
+                            title={hasFinalizedOutput ? 'This job already has a finalized video output. Click Create Replacement Job to generate fresh 9:16 candidates safely.' : (active.videoFormat === 'long' ? 'Fresh 9:16 candidates require a Short (vertical) job.' : undefined)}
+                            onClick={() => generateAllFreshCandidates()}
+                          >
+                            Generate 3 Fresh 9:16 Candidates (All 3 Scenes)
+                          </button>
+                          <button
+                            type="button"
                             disabled={busy || active.approved || !allVisualsReady || allVisualsApproved}
                             title={!allVisualsReady ? 'Generate or select visuals for all 3 scenes first.' : undefined}
                             onClick={() => approveAllImages()}
@@ -1570,7 +1649,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                               ? () => approveAllAudio([idx])
                               : bulkActionState.key === 'generate-all-visuals'
                                 ? () => generateAllVisuals([idx])
-                                : () => approveAllImages([idx])
+                                : bulkActionState.key === 'generate-all-fresh-candidates'
+                                  ? () => generateAllFreshCandidates([idx])
+                                  : () => approveAllImages([idx])
                           return (
                             <div key={`bulk-act-err-${bulkActionState.key}-${idx}`} className="blog-video-bulk-retry">
                               <small className="blog-video-action-message error" role="alert">
@@ -2131,7 +2212,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             <option value="">Select verified visual or auto-generate</option>
                             {media.filter((item) => {
                               const mime = String(item.mimeType || '')
-                              return item.siteKey === 'blog-ai-scene' && (mime.startsWith('image/') || mime === 'video/mp4')
+                              return item.siteKey === 'blog-ai-scene'
+                                && (mime.startsWith('image/') || mime === 'video/mp4')
+                                && mediaMatchesJobZodiac(item, active, scene.visualMediaId)
                             }).map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}{item.mimeType === 'video/mp4' ? ' (MP4)' : ''}</option>)}
                           </select>
                         </label>
@@ -2139,7 +2222,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           {!isThreeParagraphJob(active) ? (
                             <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
                           ) : null}
-                          {(() => {
+                          {!isThreeParagraphJob(active) ? (() => {
                             const hasFinalizedOutput = Boolean(active.approved || active.outputUrl || active.outputKey)
                             const freshCandidateDisabledReason = hasFinalizedOutput
                               ? 'This job already has a finalized video output. Click Create Replacement Job to generate fresh 9:16 candidates safely.'
@@ -2163,7 +2246,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                                 ) : null}
                               </>
                             )
-                          })()}
+                          })() : null}
                           {!isThreeParagraphJob(active) ? (
                             <button
                               type="button"

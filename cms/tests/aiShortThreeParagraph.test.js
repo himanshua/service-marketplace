@@ -597,3 +597,14 @@ test('180-second safe expansion validates ~123 words/scene, rejects under-length
     (err) => err.code === 'insufficient_source_for_duration' && err.status === 400,
   )
 })
+
+test('isCrossZodiacOrPlanetMismatch rejects Vrishabh, Mesh, and Mars on Mithun/Gemini jobs and avoids substring false positives', async () => {
+  const { isCrossZodiacOrPlanetMismatch, zodiacIdentity } = await import('../lib/pixabayMedia.js')
+  assert.equal(zodiacIdentity('Mithun Rashi 2027 Rashifal: Guru Aur Shani Ka Gochar'), 'gemini')
+  assert.equal(zodiacIdentity('Clean frame diagram for cosmic energy'), '')
+  assert.equal(isCrossZodiacOrPlanetMismatch('Mithun Rashi 2027 Guru Shani', 'वृषभ राशि 2027 शनि गोचर'), true)
+  assert.equal(isCrossZodiacOrPlanetMismatch('Mithun Rashi 2027 Guru Shani', 'मेष राशि 2027 की शुरुआत'), true)
+  assert.equal(isCrossZodiacOrPlanetMismatch('Mithun Rashi 2027 Guru Shani', 'Mars planet in space'), true)
+  assert.equal(isCrossZodiacOrPlanetMismatch('Mithun Rashi 2027 Guru Shani', 'Mithun Rashi 2027 cosmic sky'), false)
+  assert.equal(isCrossZodiacOrPlanetMismatch('Aries 2027 forecast', 'Mars planet in space'), false)
+})
