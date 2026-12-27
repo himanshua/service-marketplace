@@ -30,6 +30,29 @@ const WRITER_PRESETS = {
   },
 }
 
+function parseShortPreviewSegments(rawInput) {
+  const text = String(rawInput || '').trim()
+  if (!text) return []
+  return text
+    .split(/(?<!\d)\.(?!\d)|।/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((segment, index) => {
+      const matches = [...segment.matchAll(/\[([^\]]+)\]/g)]
+      const overlayText = matches.map((m) => m[1].replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').slice(0, 80)
+      const cleanText = segment
+        .replace(/\[[^\]]*\]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([,.;!?।])/g, '$1')
+        .trim()
+      return {
+        order: index + 1,
+        narration: cleanText ? (/[.!?।]$/.test(cleanText) ? cleanText : `${cleanText}.`) : '',
+        overlayText,
+      }
+    })
+}
+
 export default function AiVideoWriterModal({
   writerKind,
   selectedPost,
@@ -61,6 +84,9 @@ export default function AiVideoWriterModal({
   const providers = listCatalogProviders(voiceCatalog)
   const models = filterCatalogModels(voiceCatalog, voiceProvider)
   const voices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind })
+  const shortSegments = writerKind === 'short' ? parseShortPreviewSegments(topic) : []
+  const threeParagraphMode = writerKind === 'short' && shortSegments.length === 3
+  const shortTopicInvalid = writerKind === 'short' && !selectedPost?.id && shortSegments.length !== 3
 
   return (
     <div className="blog-video-writer-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-video-writer-title">
@@ -78,14 +104,44 @@ export default function AiVideoWriterModal({
           </p>
           <label>
             Topic or Brief {selectedPost?.id ? '(optional additional direction)' : '(required)'}
-            <input
-              type="text"
-              aria-label="Video topic"
-              value={topic}
-              onChange={(event) => setTopic(event.target.value)}
-              placeholder={selectedPost?.id ? 'Optional direction or angle for this post…' : 'Enter video topic or brief…'}
-            />
+            {writerKind === 'short' ? (
+              <textarea
+                aria-label="Video topic"
+                rows={4}
+                value={topic}
+                onChange={(event) => setTopic(event.target.value)}
+                placeholder={'Enter 3 full-stop-separated sentences. Optional [OVERLAY TEXT] per sentence.\nExample: Jupiter brings new opportunities in your career [NEW OPPORTUNITIES]. Your financial situation may improve through careful decisions [FINANCIAL GROWTH]. Family support brings happiness and stability [FAMILY HAPPINESS].'}
+              />
+            ) : (
+              <input
+                type="text"
+                aria-label="Video topic"
+                value={topic}
+                onChange={(event) => setTopic(event.target.value)}
+                placeholder={selectedPost?.id ? 'Optional direction or angle for this post…' : 'Enter video topic or brief…'}
+              />
+            )}
           </label>
+          {writerKind === 'short' && shortSegments.length > 0 ? (
+            <div className="blog-video-short-preview" aria-label="Short 3-paragraph preview">
+              <strong>3-Paragraph Scene Mapping ({shortSegments.length}/3)</strong>
+              {shortSegments.length !== 3 ? (
+                <small className="blog-video-error">
+                  Enter exactly 3 full-stop-separated sentences for the 3-paragraph Short workflow.
+                </small>
+              ) : (
+                <ol>
+                  {shortSegments.map((seg) => (
+                    <li key={seg.order}>
+                      <div><strong>Paragraph {seg.order} → Image {seg.order}</strong></div>
+                      <div>{seg.narration}</div>
+                      {seg.overlayText ? <small>Overlay text: <strong>{seg.overlayText}</strong></small> : <small>No bracket overlay text</small>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          ) : null}
           <label>
             Tone
             <select aria-label="Writer tone" value={tone} onChange={(event) => setTone(event.target.value)}>
@@ -267,7 +323,7 @@ export default function AiVideoWriterModal({
           <div className="blog-video-scene-actions">
             <button
               type="button"
-              disabled={Boolean(working) || (!selectedPost?.id && !String(topic || '').trim())}
+              disabled={Boolean(working) || (!selectedPost?.id && !String(topic || '').trim()) || shortTopicInvalid}
               onClick={() => onGenerate({
                 writerKind,
                 topic,
@@ -275,6 +331,7 @@ export default function AiVideoWriterModal({
                 targetAudience,
                 keyPoints,
                 callToAction,
+                ...(threeParagraphMode ? { threeParagraphMode: true } : {}),
                 ...(writerKind === 'long' ? { introHook, sectionPlan, targetSceneCount, visualStyle, conclusion } : {}),
                 videoFormat,
                 durationSeconds,
@@ -297,7 +354,10 @@ export default function AiVideoWriterModal({
         .blog-video-writer-card header strong,.blog-video-writer-card header span{display:block}
         .blog-video-writer-card header span{font-size:12px;color:#64748b;margin-top:2px}
         .blog-video-writer-body{display:grid;gap:10px}
-        .blog-video-writer-body input,.blog-video-writer-body select{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;padding:8px;background:#fff}
+        .blog-video-writer-body input,.blog-video-writer-body select,.blog-video-writer-body textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;padding:8px;background:#fff;font:inherit}
+        .blog-video-short-preview{border:1px solid #bae6fd;border-radius:10px;background:#f0f9ff;padding:10px;display:grid;gap:6px;font-size:12px}
+        .blog-video-short-preview ol{margin:0;padding-left:18px;display:grid;gap:6px}
+        .blog-video-short-preview small{color:#0369a1}
       `}</style>
     </div>
   )

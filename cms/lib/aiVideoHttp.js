@@ -32,6 +32,7 @@ import {
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
+import { composeSceneTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -223,6 +224,7 @@ export function publicJob(job) {
         ...(includeFaceFreeFields ? {
           sceneMode: scene.sceneMode || 'face-free',
           visualPrompt: String(scene.visualPrompt || ''),
+          overlayText: String(scene.overlayText || ''),
           visualMediaId: String(visual?.id || scene.visualMedia || ''),
           visualCandidates: (scene.visualCandidates || []).map((candidate) => {
             const candidateVisual = candidate.visualMedia && typeof candidate.visualMedia === 'object'
@@ -2917,6 +2919,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 ? { estimatedDuration: Math.min(180, estimatedDuration) }
                 : {}),
               visualPrompt: String(scene?.visualPrompt || '').slice(0, 1100),
+              ...(scene?.overlayText ? { overlayText: String(scene.overlayText).slice(0, 120) } : {}),
               sceneMode: scene?.sceneMode || 'face-free',
               ...(mediaId ? { visualMedia: mediaId } : {}),
               ...(visualCandidates.length ? { visualCandidates } : {}),
@@ -3059,6 +3062,39 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     if (body.action === 'script') {
       assertNoBoundSyncScenes(job)
       assertGenerationActionAvailable(job, 'generating a script')
+      if (String(body?.writerKind || '').trim() === 'short' && body?.threeParagraphMode === true) {
+        const parsed = parseThreeParagraphShortInput(body?.topic)
+        const scenes = parsed.paragraphs.map((paragraph) => ({
+          ...paragraph,
+          visualPrompt: buildSceneVisualPrompt({
+            heading: paragraph.heading,
+            narration: paragraph.narration,
+            videoFormat: job.videoFormat || 'short',
+            existingPrompt: '',
+          }),
+        }))
+        const baseTitle = parsed.paragraphs[0].overlayText
+          ? `${parsed.paragraphs[0].overlayText} — Short video`
+          : (job.title || 'AI Short Video')
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          depth: 1,
+          data: {
+            title: String(baseTitle).slice(0, 180),
+            script: parsed.script,
+            scenes,
+            status: 'script-ready',
+            approved: false,
+            approvedAt: null,
+            approvedById: null,
+            approvedOutputKey: null,
+            lastError: '',
+          },
+        })
+        return Response.json({ ok: true, job: publicJob(job), threeParagraphMode: true })
+      }
       const postId = job.post ? String(job.post?.id || job.post) : ''
       const post = postId ? await getPost(payload, postId) : null
       const briefParts = [
@@ -4343,7 +4379,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             errorMessage: '',
           }
           // 1. Cached PublicMedia reuse (strict relevance + orientation + duration + dedupe)
-          const cachedReuse = (allowSkipCache || bypassCache)
+          // Skip cache reuse when the scene has an explicit bracket overlayText so each paragraph gets its own image + overlay.
+          const hasOverlayText = Boolean(String(sc.overlayText || '').trim())
+          const cachedReuse = (allowSkipCache || bypassCache || hasOverlayText)
             ? null
             : await findReusableCachedVisual({
               payload,
@@ -4377,6 +4415,24 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 env,
                 fetchImpl: syncServices.fetchImpl || fetch,
               })
+              const overlayText = String(sc.overlayText || '').trim()
+              if (overlayText) {
+                const overlaid = await (syncServices.composeSceneTextOverlay || composeSceneTextOverlay)({
+                  imageBuffer: generated.buffer,
+                  overlayText,
+                  width: generated.width,
+                  height: generated.height,
+                })
+                generated = {
+                  ...generated,
+                  buffer: overlaid.buffer,
+                  mimeType: overlaid.mimeType,
+                  filename: overlaid.filename,
+                  width: overlaid.width,
+                  height: overlaid.height,
+                }
+                diag.overlayText = overlayText
+              }
               diag.provider = 'cloudflare-ai'
               diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'
               diag.imageBytesReceived = Boolean(generated?.buffer?.length)
@@ -4388,7 +4444,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 user,
                 data: {
                   altText: `${String(job.title || '').trim()} ${String(sc.heading || `Scene ${i + 1}`).trim()}`.trim().slice(0, 180),
-                  caption: `AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
+                  caption: `${overlayText ? `[${overlayText}] ` : ''}AI-generated image (Cloudflare FLUX.2 Klein 4B): ${prompt}`.slice(0, 400),
                   siteKey: 'blog-ai-scene',
                   sourceProvider: 'cloudflare-ai',
                   sourceAuthor: '@cf/black-forest-labs/flux-2-klein-4b',
@@ -4483,7 +4539,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             id: job.id,
             overrideAccess: true,
             data: {
-              scenes,
+              scenes: normalizeScenesForPayloadUpdate(scenes),
               visualTimelineApproved: false,
               visualTimelineApprovedAt: null,
               visualTimelineApprovalSignature: '',
