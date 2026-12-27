@@ -268,3 +268,123 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
     global.fetch = originalFetch
   }
 })
+
+test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3 scenes without clamping', async () => {
+  const { validateSyncLabsDuration, videoSpec } = await import('../lib/aiVideo.js')
+  const { SHORT_DURATION_OPTIONS, SHORT_SCENE_DURATION_MAP, validateShortDuration } = await import('../lib/shortThreeParagraph.js')
+
+  assert.deepEqual(SHORT_DURATION_OPTIONS, [24, 60, 90, 120, 180])
+  const expectedPairs = [
+    [24, 8],
+    [60, 20],
+    [90, 30],
+    [120, 40],
+    [180, 60],
+  ]
+
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    for (const [total, perScene] of expectedPairs) {
+      assert.equal(SHORT_SCENE_DURATION_MAP[total], perScene)
+      assert.deepEqual(validateShortDuration(total), {
+        totalDurationSeconds: total,
+        perSceneSeconds: perScene,
+      })
+      const spec = videoSpec('short', total)
+      assert.equal(spec.durationSeconds, total, `videoSpec must not clamp ${total}s`)
+      assert.equal(spec.width, 1080)
+      assert.equal(spec.height, 1920)
+      assert.equal(spec.aspect, '9:16')
+
+      const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: total })
+      assert.equal(parsed.totalDurationSeconds, total)
+      assert.equal(parsed.perSceneSeconds, perScene)
+      assert.deepEqual(parsed.paragraphs.map((p) => p.estimatedDuration), [perScene, perScene, perScene])
+
+      const jobsMap = new Map()
+      let seq = 1
+      const payload = {
+        async findByID({ collection, id }) {
+          return collection === 'ai-video-jobs' ? (jobsMap.get(String(id)) || null) : null
+        },
+        async find() { return { docs: [] } },
+        async create({ collection, data }) {
+          if (collection === 'ai-video-jobs') {
+            const id = `507f1f77bcf86cd79943990${seq++}`
+            const doc = { id, _id: id, ...data }
+            jobsMap.set(id, doc)
+            return doc
+          }
+          throw new Error(`Unexpected create: ${collection}`)
+        },
+        async update({ collection, id, data }) {
+          const next = { ...jobsMap.get(String(id)), ...data }
+          jobsMap.set(String(id), next)
+          return next
+        },
+      }
+      const req = (body) => handleAiVideoRequest(
+        new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+        { getPayload: async () => payload },
+      )
+
+      const createRes = await req({
+        action: 'create',
+        topic: EXAMPLE_INPUT,
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: total,
+      })
+      assert.equal(createRes.status, 201)
+      const createBody = await createRes.json()
+      assert.equal(createBody.job.durationSeconds, total)
+
+      const scriptRes = await req({
+        action: 'script',
+        jobId: createBody.job.id,
+        writerKind: 'short',
+        threeParagraphMode: true,
+        topic: EXAMPLE_INPUT,
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: total,
+      })
+      assert.equal(scriptRes.status, 200)
+      const scriptBody = await scriptRes.json()
+      assert.equal(scriptBody.durationSeconds, total)
+      assert.equal(scriptBody.perSceneDurationSeconds, perScene)
+      assert.equal(scriptBody.job.durationSeconds, total)
+      assert.equal(scriptBody.job.scenes.length, 3)
+      assert.deepEqual(
+        scriptBody.job.scenes.map((s) => s.estimatedDuration),
+        [perScene, perScene, perScene],
+      )
+    }
+
+    // Unsupported durations rejected explicitly
+    assert.throws(
+      () => validateShortDuration(15),
+      (err) => err.code === 'invalid_short_duration' && err.status === 400,
+    )
+    assert.throws(
+      () => validateShortDuration(300),
+      (err) => err.code === 'invalid_short_duration' && err.status === 400,
+    )
+
+    // Sync Labs per-request cap remains enforced at 15s
+    assert.throws(() => validateSyncLabsDuration(20))
+    assert.throws(() => validateSyncLabsDuration(30))
+    assert.throws(() => validateSyncLabsDuration(40))
+    assert.throws(() => validateSyncLabsDuration(60))
+  } finally {
+    global.fetch = originalFetch
+  }
+})

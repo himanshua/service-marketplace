@@ -18,7 +18,7 @@ const WRITER_PRESETS = {
     description: 'Vertical Shorts & Reels (9:16 default, configurable duration).',
     defaultFormat: 'short',
     defaultDuration: 60,
-    durations: [45, 60, 90],
+    durations: [24, 60, 90, 120, 180],
   },
   long: {
     label: 'Open AI Long Writer',
@@ -80,13 +80,14 @@ export default function AiVideoWriterModal({
   const [voiceModel, setVoiceModel] = useState('gemini-3.8-flash-lite-tts')
   const [voiceId, setVoiceId] = useState('Achernar')
 
-  const durations = videoFormat === 'short' ? [45, 60, 90] : [300, 480, 600, 900, 1200]
+  const durations = videoFormat === 'short' ? [24, 60, 90, 120, 180] : [300, 480, 600, 900, 1200]
   const providers = listCatalogProviders(voiceCatalog)
   const models = filterCatalogModels(voiceCatalog, voiceProvider)
   const voices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind })
   const shortSegments = writerKind === 'short' ? parseShortPreviewSegments(topic) : []
   const threeParagraphMode = writerKind === 'short' && shortSegments.length === 3
   const shortTopicInvalid = writerKind === 'short' && !selectedPost?.id && shortSegments.length !== 3
+  const perSceneDuration = videoFormat === 'short' ? Math.round(Number(durationSeconds || 60) / 3) : null
 
   return (
     <div className="blog-video-writer-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-video-writer-title">
@@ -133,7 +134,7 @@ export default function AiVideoWriterModal({
                 <ol>
                   {shortSegments.map((seg) => (
                     <li key={seg.order}>
-                      <div><strong>Paragraph {seg.order} → Image {seg.order}</strong></div>
+                      <div><strong>Paragraph {seg.order} → Image {seg.order}{perSceneDuration ? ` · ${perSceneDuration}s` : ''}</strong></div>
                       <div>{seg.narration}</div>
                       {seg.overlayText ? <small>Overlay text: <strong>{seg.overlayText}</strong></small> : <small>No bracket overlay text</small>}
                     </li>
@@ -251,9 +252,18 @@ export default function AiVideoWriterModal({
             Duration
             <select aria-label="Writer duration" value={durationSeconds} onChange={(event) => setDurationSeconds(Number(event.target.value))}>
               {durations.map((d) => (
-                <option key={d} value={d}>{d < 120 ? `${d} seconds` : `${d / 60} minutes`}</option>
+                <option key={d} value={d}>
+                  {videoFormat === 'short'
+                    ? `${d} seconds (${Math.round(d / 3)}s × 3 scenes)`
+                    : (d < 120 ? `${d} seconds` : `${d / 60} minutes`)}
+                </option>
               ))}
             </select>
+            {videoFormat === 'short' ? (
+              <small style={{ color: '#475569', fontSize: 11, fontWeight: 500 }}>
+                All 5 durations (24–180s) are supported for face-free 9:16 Shorts via FFmpeg stitching. Sync Labs lip-sync is limited to 15s per request.
+              </small>
+            ) : null}
           </label>
           <label>
             Language
@@ -319,6 +329,11 @@ export default function AiVideoWriterModal({
               ))}
             </select>
           </label>
+          {shortTopicInvalid && String(topic || '').trim() ? (
+            <p className="blog-video-error" role="alert">
+              Enter exactly 3 full-stop-separated sentences/segments (currently {shortSegments.length}).
+            </p>
+          ) : null}
           {error ? <p className="blog-video-error" role="alert">{error}</p> : null}
           <div className="blog-video-scene-actions">
             <button
@@ -341,7 +356,7 @@ export default function AiVideoWriterModal({
                 voiceId,
               })}
             >
-              Generate Draft Script &amp; Scenes
+              {working ? 'Generating Draft Script & Scenes…' : 'Generate Draft Script & Scenes'}
             </button>
             <button type="button" disabled={Boolean(working)} onClick={onClose}>Cancel</button>
           </div>

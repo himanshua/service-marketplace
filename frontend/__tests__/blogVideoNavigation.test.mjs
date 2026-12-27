@@ -738,3 +738,227 @@ test('BlogVideoManager central Studio searches and paginates across later Blog P
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, keeps modal open on error, and renders 3 ordered scenes with overlay text on success', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-short-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+
+    const rewriteImports = (code) => code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
+
+    const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    const writerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'AiVideoWriterModal.jsx'), 'utf8'), {
+      filename: 'AiVideoWriterModal.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), rewriteImports(writerTransformed.code))
+    fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      confirm: () => true,
+      alert() {},
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    const videoBodies = []
+  let scriptAttempt = 0
+  const THREE_INPUT =
+    'Jupiter brings new opportunities in your career [NEW OPPORTUNITIES]. Your financial situation may improve through careful decisions [FINANCIAL GROWTH]. Family support brings happiness and stability [FAMILY HAPPINESS].'
+
+  const makeJob = (overrides = {}) => ({
+    id: '507f1f77bcf86cd799439777',
+    title: 'AI Short Video',
+    videoFormat: 'short',
+    videoMode: 'face-free-scenes',
+    durationSeconds: 120,
+    status: 'draft',
+    approved: false,
+    scenes: [],
+    supportingVisualCandidates: [],
+    visualTimeline: [],
+    ...overrides,
+  })
+
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url)
+    if (u.includes('/api/admin/blog/videos')) {
+      const body = init.body ? JSON.parse(init.body) : {}
+      videoBodies.push(body)
+      if (body.action === 'list') {
+        return new Response(JSON.stringify({ ok: true, jobs: [], syncLabsQuota: null }), { status: 200 })
+      }
+      if (body.action === 'vlog-settings') {
+        return new Response(JSON.stringify({ ok: true, avatar: null }), { status: 200 })
+      }
+      if (body.action === 'youtube-status') {
+        return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+      }
+      if (body.action === 'create') {
+        return new Response(JSON.stringify({ ok: true, job: makeJob({ durationSeconds: body.durationSeconds }) }), { status: 201 })
+      }
+      if (body.action === 'script') {
+        scriptAttempt += 1
+        if (scriptAttempt === 1) {
+          return new Response(JSON.stringify({
+            ok: false,
+            reason: 'mock_script_error',
+            message: 'Simulated script generation failure',
+          }), { status: 400 })
+        }
+        return new Response(JSON.stringify({
+          ok: true,
+          threeParagraphMode: true,
+          durationSeconds: body.durationSeconds,
+          perSceneDurationSeconds: Math.round(body.durationSeconds / 3),
+          job: makeJob({
+            status: 'script-ready',
+            durationSeconds: body.durationSeconds,
+            script: 'Jupiter brings new opportunities in your career.\n\nYour financial situation may improve through careful decisions.\n\nFamily support brings happiness and stability.',
+            scenes: [
+              { order: 1, heading: 'Paragraph 1: NEW OPPORTUNITIES', narration: 'Jupiter brings new opportunities in your career.', overlayText: 'NEW OPPORTUNITIES', estimatedDuration: 40, status: 'pending', sceneMode: 'face-free' },
+              { order: 2, heading: 'Paragraph 2: FINANCIAL GROWTH', narration: 'Your financial situation may improve through careful decisions.', overlayText: 'FINANCIAL GROWTH', estimatedDuration: 40, status: 'pending', sceneMode: 'face-free' },
+              { order: 3, heading: 'Paragraph 3: FAMILY HAPPINESS', narration: 'Family support brings happiness and stability.', overlayText: 'FAMILY HAPPINESS', estimatedDuration: 40, status: 'pending', sceneMode: 'face-free' },
+            ],
+          }),
+        }), { status: 200 })
+      }
+    }
+    if (u.includes('/api/admin/blog/voices')) {
+      return new Response(JSON.stringify({ ok: true, providers: [] }), { status: 200 })
+    }
+    return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+  }
+
+  let root
+  await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: null, posts: [], onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    // Open AI Short Writer modal
+    const openShortBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Open AI Short Writer')[0]
+    assert.ok(openShortBtn, 'Expected Open AI Short Writer button')
+    await act(async () => {
+      const k = Object.keys(openShortBtn).find((key) => key.startsWith('__reactProps$'))
+      openShortBtn[k].onClick()
+    })
+
+    // Fill 3-sentence topic and select 120s duration
+    const topicArea = findDomNodes(container, (n) => n.tagName === 'TEXTAREA' && n.attributes?.['aria-label'] === 'Video topic')[0]
+    assert.ok(topicArea, 'Expected Video topic textarea in AI Short Writer modal')
+    await act(async () => {
+      const k = Object.keys(topicArea).find((key) => key.startsWith('__reactProps$'))
+      topicArea[k].onChange({ target: { value: THREE_INPUT } })
+    })
+
+    const durationSelect = findDomNodes(container, (n) => n.tagName === 'SELECT' && n.attributes?.['aria-label'] === 'Writer duration')[0]
+    assert.ok(durationSelect, 'Expected Writer duration select')
+    const durationValues = findDomNodes(durationSelect, (n) => n.tagName === 'OPTION').map((n) => n.attributes?.value)
+    assert.deepEqual(durationValues, ['24', '60', '90', '120', '180'])
+    await act(async () => {
+      const k = Object.keys(durationSelect).find((key) => key.startsWith('__reactProps$'))
+      durationSelect[k].onChange({ target: { value: '120' } })
+    })
+
+    // 1. First click -> API error -> modal MUST remain open and show error alert
+    const genBtn1 = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate Draft Script'))[0]
+    assert.ok(genBtn1)
+    assert.equal(genBtn1.disabled, false)
+    await act(async () => {
+      const k = Object.keys(genBtn1).find((key) => key.startsWith('__reactProps$'))
+      await genBtn1[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const scriptReq1 = videoBodies.find((b) => b.action === 'script')
+    assert.ok(scriptReq1, 'Expected script API request on first click')
+    assert.equal(scriptReq1.threeParagraphMode, true)
+    assert.equal(scriptReq1.writerKind, 'short')
+    assert.equal(scriptReq1.durationSeconds, 120)
+
+    const modalStillOpen = findDomNodes(container, (n) => n.attributes?.['aria-labelledby'] === 'ai-video-writer-title')[0]
+    assert.ok(modalStillOpen, 'AI Short Writer modal must stay open when script API fails')
+    assert.match(modalStillOpen.textContent, /Simulated script generation failure/)
+
+    // 2. Second click -> success -> modal closes and renders 3 ordered scenes with overlay text
+    const genBtn2 = findDomNodes(modalStillOpen, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate Draft Script'))[0]
+    await act(async () => {
+      const k = Object.keys(genBtn2).find((key) => key.startsWith('__reactProps$'))
+      await genBtn2[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const dialogAfter2 = findDomNodes(container, (n) => n.attributes?.['aria-labelledby'] === 'ai-video-writer-title')
+    assert.equal(dialogAfter2.length, 0, 'AI Short Writer modal should close after script succeeds')
+    assert.equal(videoBodies.some((b) => b.action === 'save-script'), false, 'Must not call save-script in threeParagraphMode')
+
+    const scenesContainer = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-scenes')[0]
+    assert.ok(scenesContainer, 'Expected rendered scenes container')
+    const sceneArticles = scenesContainer.children.filter((n) => n.tagName === 'ARTICLE')
+    assert.equal(sceneArticles.length, 3)
+    assert.match(sceneArticles[0].textContent, /NEW OPPORTUNITIES/)
+    assert.match(sceneArticles[1].textContent, /FINANCIAL GROWTH/)
+    assert.match(sceneArticles[2].textContent, /FAMILY HAPPINESS/)
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})

@@ -3,6 +3,29 @@ import sharp from 'sharp'
 
 const MAX_OVERLAY_LENGTH = 80
 
+export const SHORT_DURATION_OPTIONS = [24, 60, 90, 120, 180]
+export const SHORT_SCENE_DURATION_MAP = {
+  24: 8,
+  60: 20,
+  90: 30,
+  120: 40,
+  180: 60,
+}
+
+export function validateShortDuration(durationSeconds) {
+  const num = Number(durationSeconds)
+  if (!Number.isFinite(num) || !SHORT_SCENE_DURATION_MAP[num]) {
+    throw Object.assign(
+      new Error(`Unsupported Short duration (${durationSeconds}). Choose one of: ${SHORT_DURATION_OPTIONS.join(', ')} seconds.`),
+      { code: 'invalid_short_duration', status: 400 },
+    )
+  }
+  return {
+    totalDurationSeconds: num,
+    perSceneSeconds: SHORT_SCENE_DURATION_MAP[num],
+  }
+}
+
 function normalizeSpaces(value) {
   return String(value || '').replace(/\s+/g, ' ').trim()
 }
@@ -46,7 +69,7 @@ export function estimateShortSegmentDuration(text) {
   return Math.max(4, Math.min(30, Math.round(words / 2.05) || 4))
 }
 
-export function parseThreeParagraphShortInput(input) {
+export function parseThreeParagraphShortInput(input, options = {}) {
   const rawSegments = splitFullStopSegments(input)
   if (rawSegments.length !== 3) {
     throw Object.assign(
@@ -56,6 +79,8 @@ export function parseThreeParagraphShortInput(input) {
       { code: 'short_three_segments_required', status: 400 },
     )
   }
+  const hasExplicitDuration = options?.durationSeconds !== undefined && options?.durationSeconds !== null && options?.durationSeconds !== ''
+  const durationPlan = hasExplicitDuration ? validateShortDuration(options.durationSeconds) : null
 
   const paragraphs = rawSegments.map((segment, index) => {
     const { cleanText, overlayText } = extractBracketOverlay(segment)
@@ -74,14 +99,19 @@ export function parseThreeParagraphShortInput(input) {
       heading,
       narration,
       overlayText,
-      estimatedDuration: estimateShortSegmentDuration(narration),
+      estimatedDuration: durationPlan ? durationPlan.perSceneSeconds : estimateShortSegmentDuration(narration),
       sceneMode: 'face-free',
       status: 'pending',
     }
   })
 
   const script = paragraphs.map((p) => p.narration).join('\n\n')
-  return { paragraphs, script }
+  return {
+    paragraphs,
+    script,
+    totalDurationSeconds: durationPlan ? durationPlan.totalDurationSeconds : paragraphs.reduce((sum, p) => sum + p.estimatedDuration, 0),
+    perSceneSeconds: durationPlan ? durationPlan.perSceneSeconds : null,
+  }
 }
 
 function wrapOverlayLines(text, maxLineLength = 18) {

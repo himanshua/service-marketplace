@@ -402,8 +402,8 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
   const languageKind = input.languageKind === 'english' ? 'english' : 'hindi'
   const outputLanguage = languageKind === 'english' ? 'English' : 'Hindi'
   const durationSeconds = Math.max(
-    videoFormat === 'long' ? 300 : 45,
-    Math.min(videoFormat === 'long' ? 1200 : 90, Number(input.durationSeconds) || (videoFormat === 'long' ? 600 : 60)),
+    videoFormat === 'long' ? 300 : 24,
+    Math.min(videoFormat === 'long' ? 1200 : 180, Number(input.durationSeconds) || (videoFormat === 'long' ? 600 : 60)),
   )
   const targetWords = Math.round(durationSeconds * 2.05)
   return requestAiProvider({

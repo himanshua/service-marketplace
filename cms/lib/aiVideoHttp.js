@@ -3063,7 +3063,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       assertNoBoundSyncScenes(job)
       assertGenerationActionAvailable(job, 'generating a script')
       if (String(body?.writerKind || '').trim() === 'short' && body?.threeParagraphMode === true) {
-        const parsed = parseThreeParagraphShortInput(body?.topic)
+        const requestedDuration = body?.durationSeconds !== undefined && body?.durationSeconds !== null && body?.durationSeconds !== ''
+          ? Number(body.durationSeconds)
+          : (Number(job.durationSeconds) || 60)
+        const parsed = parseThreeParagraphShortInput(body?.topic, { durationSeconds: requestedDuration })
         const scenes = parsed.paragraphs.map((paragraph) => ({
           ...paragraph,
           visualPrompt: buildSceneVisualPrompt({
@@ -3083,6 +3086,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           depth: 1,
           data: {
             title: String(baseTitle).slice(0, 180),
+            durationSeconds: parsed.totalDurationSeconds,
             script: parsed.script,
             scenes,
             status: 'script-ready',
@@ -3093,7 +3097,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             lastError: '',
           },
         })
-        return Response.json({ ok: true, job: publicJob(job), threeParagraphMode: true })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          threeParagraphMode: true,
+          durationSeconds: parsed.totalDurationSeconds,
+          perSceneDurationSeconds: parsed.perSceneSeconds,
+        })
       }
       const postId = job.post ? String(job.post?.id || job.post) : ''
       const post = postId ? await getPost(payload, postId) : null

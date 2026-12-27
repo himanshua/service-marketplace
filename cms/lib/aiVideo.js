@@ -13,7 +13,7 @@ import { findAiVoice } from './aiVoiceCatalog.js'
 import { isVideoSceneTtsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
 
 const FORMAT_SPECS = {
-  short: { aspect: '9:16', width: 1080, height: 1920, defaultDuration: 60, min: 45, max: 90 },
+  short: { aspect: '9:16', width: 1080, height: 1920, defaultDuration: 60, min: 24, max: 180 },
   long: { aspect: '16:9', width: 1920, height: 1080, defaultDuration: 600, min: 300, max: 1200 },
 }
 

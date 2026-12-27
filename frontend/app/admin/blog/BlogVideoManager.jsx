@@ -59,7 +59,7 @@ const FALLBACK_VOICE_CATALOG = {
 }
 
 const DURATIONS = {
-  short: [45, 60, 90],
+  short: [24, 60, 90, 120, 180],
   long: [300, 480, 600, 900, 1200],
 }
 const PRIMARY_THUMBNAIL_REQUEST_TIMEOUT_MS = 180_000
@@ -516,7 +516,6 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       languageKind: lang,
     })
     if (!created?.job) return
-    setActiveWriter('')
     const scripted = await perform('Generate AI script', {
       action: 'script',
       ...(selectedPost?.id ? { postId: selectedPost.id } : {}),
@@ -534,6 +533,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       videoMode: 'face-free-scenes',
       durationSeconds: dur,
     })
+    if (!scripted?.job) return
+    setActiveWriter('')
     if (scripted?.job?.script && !scripted?.threeParagraphMode && !threeParagraphMode) {
       await perform('Prepare scenes', {
         action: 'save-script',

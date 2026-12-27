@@ -49,7 +49,7 @@ export const AiVideoJobs: CollectionConfig = {
       filterOptions: { mimeType: { in: ['audio/mpeg', 'audio/mp4', 'audio/wav'] } },
     },
     { name: 'backgroundMusicVolume', type: 'number', min: 0, max: 0.5, defaultValue: 0.1 },
-    { name: 'durationSeconds', type: 'number', required: true, min: 45, max: 1200, defaultValue: 60 },
+    { name: 'durationSeconds', type: 'number', required: true, min: 24, max: 1200, defaultValue: 60 },
     {
       name: 'avatar',
       type: 'relationship',
