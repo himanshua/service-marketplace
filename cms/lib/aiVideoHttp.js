@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
-import { generateAiVideoPlan } from './aiBlog.js'
+import { generateAiVideoPlan, generateThreeParagraphShortRewrite } from './aiBlog.js'
 import { findAiVoice, publicAiVoiceCatalog } from './aiVoiceCatalog.js'
 import { estimateJobTtsCost, estimateSceneTtsCost } from './aiVoiceCost.js'
 import {
@@ -3067,18 +3067,33 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           ? Number(body.durationSeconds)
           : (Number(job.durationSeconds) || 60)
         const parsed = parseThreeParagraphShortInput(body?.topic, { durationSeconds: requestedDuration })
-        const scenes = parsed.paragraphs.map((paragraph) => ({
+        const rewriteFn = syncServices.generateThreeParagraphShortRewrite || generateThreeParagraphShortRewrite
+        const rewritten = await rewriteFn({
+          paragraphs: parsed.paragraphs,
+          durationSeconds: parsed.totalDurationSeconds,
+          perSceneSeconds: parsed.perSceneSeconds,
+          languageKind: String(body?.languageKind || job.languageKind || 'hindi').trim(),
+          tone: String(body?.tone || '').trim(),
+          targetAudience: String(body?.targetAudience || '').trim(),
+          callToAction: String(body?.callToAction || '').trim(),
+        }, { env, fetchImpl: syncServices.fetchImpl || fetch })
+        const scenes = rewritten.output.paragraphs.map((paragraph, index) => ({
           ...paragraph,
-          visualPrompt: buildSceneVisualPrompt({
+          order: index + 1,
+          // Always enforce exact original bracket overlay text without AI modification
+          overlayText: parsed.paragraphs[index].overlayText,
+          estimatedDuration: parsed.perSceneSeconds,
+          visualPrompt: paragraph.visualPrompt || buildSceneVisualPrompt({
             heading: paragraph.heading,
             narration: paragraph.narration,
             videoFormat: job.videoFormat || 'short',
             existingPrompt: '',
           }),
         }))
-        const baseTitle = parsed.paragraphs[0].overlayText
-          ? `${parsed.paragraphs[0].overlayText} — Short video`
-          : (job.title || 'AI Short Video')
+        const baseTitle = rewritten.output.title
+          || (parsed.paragraphs[0].overlayText
+            ? `${parsed.paragraphs[0].overlayText} — Short video`
+            : (job.title || 'AI Short Video'))
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -3086,8 +3101,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           depth: 1,
           data: {
             title: String(baseTitle).slice(0, 180),
+            ...(rewritten.output.description ? { description: rewritten.output.description } : {}),
             durationSeconds: parsed.totalDurationSeconds,
-            script: parsed.script,
+            script: rewritten.output.script,
             scenes,
             status: 'script-ready',
             approved: false,
@@ -3101,6 +3117,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           ok: true,
           job: publicJob(job),
           threeParagraphMode: true,
+          aiRewritten: true,
+          model: rewritten.model,
+          generationId: rewritten.id,
           durationSeconds: parsed.totalDurationSeconds,
           perSceneDurationSeconds: parsed.perSceneSeconds,
         })

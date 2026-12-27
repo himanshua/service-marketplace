@@ -483,6 +483,133 @@ export async function generateAiVideoPlan(input, { fetchImpl = fetch, env = proc
   }, { fetchImpl, env })
 }
 
+export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fetch, env = process.env } = {}) {
+  const inputParagraphs = Array.isArray(input?.paragraphs) ? input.paragraphs : []
+  if (inputParagraphs.length !== 3) {
+    throw Object.assign(
+      new Error(`Three-paragraph rewrite requires exactly 3 paragraphs (received ${inputParagraphs.length}).`),
+      { code: 'short_three_segments_required', status: 400 },
+    )
+  }
+  const durationSeconds = Number(input?.durationSeconds) || 60
+  const perSceneSeconds = Number(input?.perSceneSeconds) || Math.round(durationSeconds / 3)
+  const targetWordsPerScene = Math.max(8, Math.round(perSceneSeconds * 2.05))
+  const languageKind = String(input?.languageKind || 'hindi').trim().toLowerCase()
+  const outputLanguage = languageKind === 'english'
+    ? 'English'
+    : languageKind === 'hinglish'
+      ? 'Hinglish (natural Hindi-English mix)'
+      : 'Hindi'
+  const tone = clean(input?.tone, 80) || 'Conversational'
+  const targetAudience = clean(input?.targetAudience, 200)
+  const callToAction = clean(input?.callToAction, 120)
+
+  const minWords = Math.max(4, Math.floor(targetWordsPerScene * 0.4))
+  const maxWords = Math.max(25, Math.ceil(targetWordsPerScene * 1.6))
+
+  return requestAiProvider({
+    input: { ...input, durationSeconds, perSceneSeconds, targetWordsPerScene },
+    maxTokens: 2500,
+    temperature: 0.45,
+    normalize: (raw) => {
+      const rawParagraphs = Array.isArray(raw?.paragraphs) ? raw.paragraphs : []
+      if (rawParagraphs.length !== 3) {
+        throw Object.assign(
+          new Error(`AI rewrite must return exactly 3 paragraphs (received ${rawParagraphs.length}).`),
+          { code: 'invalid_provider_output', status: 502 },
+        )
+      }
+      const paragraphs = inputParagraphs.map((orig, index) => {
+        const candidate = rawParagraphs[index] || {}
+        const rewrittenNarration = clean(
+          String(candidate?.narration || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.;!?।])/g, '$1'),
+          5000,
+        )
+        const wordCount = rewrittenNarration.split(/\s+/).filter(Boolean).length
+        if (!rewrittenNarration) {
+          throw Object.assign(
+            new Error(`AI rewrite returned an empty paragraph for Scene ${index + 1}.`),
+            { code: 'invalid_provider_output', status: 502 },
+          )
+        }
+        if (wordCount < minWords || wordCount > maxWords) {
+          throw Object.assign(
+            new Error(
+              `AI rewrite for Scene ${index + 1} has ${wordCount} words, outside the allowed range (${minWords}-${maxWords} words) for a ${perSceneSeconds}s scene.`,
+            ),
+            { code: 'invalid_provider_output', status: 502 },
+          )
+        }
+        const visualPrompt = clean(
+          String(candidate?.visualPrompt || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' '),
+          400,
+        )
+        return {
+          order: index + 1,
+          heading: orig.heading,
+          narration: rewrittenNarration,
+          // Always preserve the exact extracted [BRACKET TEXT] without AI modification
+          overlayText: String(orig.overlayText || ''),
+          estimatedDuration: perSceneSeconds,
+          visualPrompt,
+          sceneMode: 'face-free',
+          status: 'pending',
+        }
+      })
+      const script = paragraphs.map((p) => p.narration).join('\n\n')
+      return {
+        title: clean(raw?.title, 180),
+        description: clean(raw?.description, 4500),
+        paragraphs,
+        script,
+      }
+    },
+    messages: [
+      {
+        role: 'system',
+        content: [
+          systemPrompt(),
+          'You are a senior Hindi/Hinglish/English short-video script editor for AheadTerra.',
+          'Rewrite the 3 provided rough paragraphs into polished, natural, engaging, professional spoken narration.',
+          'Correct spelling, grammar, sentence flow, and Hinglish/Hindi-English phrasing.',
+          'STRICT FACTUAL PRESERVATION: Keep every original astrological prediction, meaning, fact, planet, sign, and timeframe intact. Never invent new predictions, guarantees, or remove important information.',
+          'Return EXACTLY 3 rewritten paragraphs in the exact original order (order 1, 2, 3).',
+          'Never include square brackets [ ] or overlay text instructions inside the narration.',
+          `Target approximately ${targetWordsPerScene} spoken words per paragraph for a ${perSceneSeconds}-second scene (${durationSeconds} seconds total). Do not pad with filler or truncate meaning.`,
+          'Return JSON only.',
+        ].join(' '),
+      },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          language: outputLanguage,
+          tone,
+          ...(targetAudience ? { targetAudience } : {}),
+          ...(callToAction && callToAction !== 'None' ? { callToAction } : {}),
+          totalDurationSeconds: durationSeconds,
+          perSceneDurationSeconds: perSceneSeconds,
+          targetWordsPerScene,
+          paragraphs: inputParagraphs.map((p, index) => ({
+            order: index + 1,
+            originalText: p.narration,
+          })),
+          schema: {
+            title: 'concise engaging Shorts title without invented facts',
+            description: 'brief accurate description preserving the original topic',
+            paragraphs: [
+              {
+                order: 1,
+                narration: `rewritten polished ${outputLanguage} spoken narration (~${targetWordsPerScene} words, no brackets)`,
+                visualPrompt: 'concise English visual prompt for 9:16 scene image generation (no text, no watermark)',
+              },
+            ],
+          },
+        }),
+      },
+    ],
+  }, { fetchImpl, env })
+}
+
 export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, authorBio, authorAvatar }) {
   const draft = generated?.draft
   if (!draft) throw Object.assign(new Error('Generate an article draft before saving.'), { code: 'invalid_draft' })

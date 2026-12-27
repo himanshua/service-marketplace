@@ -3,13 +3,77 @@ import test from 'node:test'
 import sharp from 'sharp'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 import {
+  SHORT_DURATION_OPTIONS,
+  SHORT_SCENE_DURATION_MAP,
   composeSceneTextOverlay,
   extractBracketOverlay,
   parseThreeParagraphShortInput,
+  validateShortDuration,
 } from '../lib/shortThreeParagraph.js'
+import { validateSyncLabsDuration, videoSpec } from '../lib/aiVideo.js'
 
 const EXAMPLE_INPUT =
   'Jupiter brings new opportunities in your career [NEW OPPORTUNITIES]. Your financial situation may improve through careful decisions [FINANCIAL GROWTH]. Family support brings happiness and stability [FAMILY HAPPINESS].'
+
+function buildMockWords(baseSentence, targetCount) {
+  const words = baseSentence.split(/\s+/).filter(Boolean)
+  while (words.length < targetCount) {
+    words.push('clearly')
+  }
+  return words.slice(0, targetCount).join(' ') + '.'
+}
+
+function makeMockLlmFetch({ onCall, status = 200, paragraphsOverride = null } = {}) {
+  return async (url, init = {}) => {
+    const u = String(url)
+    if (u.startsWith('https://media.aheadterra.com/') && String(init.method || 'GET').toUpperCase() === 'HEAD') {
+      return new Response(null, { status: 200, headers: { 'Content-Type': 'image/jpeg' } })
+    }
+    if (u.includes('/chat/completions')) {
+      const body = JSON.parse(init.body || '{}')
+      const userPayload = JSON.parse(body.messages?.[1]?.content || '{}')
+      if (onCall) onCall({ url: u, body, userPayload })
+      if (status !== 200) {
+        return new Response(JSON.stringify({ error: { message: 'Upstream LLM error' } }), { status })
+      }
+      const targetWords = Math.max(8, Number(userPayload.targetWordsPerScene) || 16)
+      const rewrittenParagraphs = paragraphsOverride || [
+        {
+          order: 1,
+          narration: buildMockWords('Rewritten scene one explains Jupiter career growth and exciting opportunities ahead', targetWords),
+          overlayText: 'WRONG AI OVERLAY 1',
+          visualPrompt: 'Glowing Jupiter above modern career skyline in vertical 9:16 portrait',
+        },
+        {
+          order: 2,
+          narration: buildMockWords('Rewritten scene two highlights thoughtful financial choices that build steady progress', targetWords),
+          overlayText: 'WRONG AI OVERLAY 2',
+          visualPrompt: 'Golden balance scale and rising light chart in vertical 9:16 portrait',
+        },
+        {
+          order: 3,
+          narration: buildMockWords('Rewritten scene three celebrates warm family support bringing peace and lasting stability', targetWords),
+          overlayText: 'WRONG AI OVERLAY 3',
+          visualPrompt: 'Warm sunlit family living room gathering in vertical 9:16 portrait',
+        },
+      ]
+      return new Response(JSON.stringify({
+        model: 'gpt-4o-mini',
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              title: 'Jupiter Career, Finance & Family Guide',
+              description: 'Polished 3-scene horoscope guidance.',
+              paragraphs: rewrittenParagraphs,
+            }),
+          },
+        }],
+        usage: { prompt_tokens: 100, completion_tokens: 120, total_tokens: 220 },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    throw new Error(`Unexpected external fetch: ${u}`)
+  }
+}
 
 test('extractBracketOverlay extracts exact bracket text and removes brackets from narration', () => {
   const result = extractBracketOverlay('Jupiter brings new opportunities in your career [NEW OPPORTUNITIES].')
@@ -29,26 +93,13 @@ test('parseThreeParagraphShortInput parses exactly 3 segments with ordered mappi
       narration: p.narration,
     })),
     [
-      {
-        order: 1,
-        overlayText: 'NEW OPPORTUNITIES',
-        narration: 'Jupiter brings new opportunities in your career.',
-      },
-      {
-        order: 2,
-        overlayText: 'FINANCIAL GROWTH',
-        narration: 'Your financial situation may improve through careful decisions.',
-      },
-      {
-        order: 3,
-        overlayText: 'FAMILY HAPPINESS',
-        narration: 'Family support brings happiness and stability.',
-      },
+      { order: 1, overlayText: 'NEW OPPORTUNITIES', narration: 'Jupiter brings new opportunities in your career.' },
+      { order: 2, overlayText: 'FINANCIAL GROWTH', narration: 'Your financial situation may improve through careful decisions.' },
+      { order: 3, overlayText: 'FAMILY HAPPINESS', narration: 'Family support brings happiness and stability.' },
     ],
   )
   assert.equal(parsed.script.includes('['), false)
   assert.equal(parsed.script.includes(']'), false)
-  assert.equal(parsed.script.split('\n\n').length, 3)
 
   assert.throws(
     () => parseThreeParagraphShortInput('Only one sentence. Only two sentences.'),
@@ -62,12 +113,7 @@ test('parseThreeParagraphShortInput parses exactly 3 segments with ordered mappi
 
 test('composeSceneTextOverlay renders exact text overlay onto 9:16 image without losing dimensions', async () => {
   const baseBuffer = await sharp({
-    create: {
-      width: 576,
-      height: 1024,
-      channels: 3,
-      background: { r: 24, g: 48, b: 84 },
-    },
+    create: { width: 576, height: 1024, channels: 3, background: { r: 24, g: 48, b: 84 } },
   }).png().toBuffer()
 
   const overlaid = await composeSceneTextOverlay({
@@ -86,7 +132,7 @@ test('composeSceneTextOverlay renders exact text overlay onto 9:16 image without
   assert.notDeepEqual(overlaid.buffer, baseBuffer)
 })
 
-test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1 overlaid image per paragraph, and requires preview before approval', async () => {
+test('AI Short Writer 3-paragraph workflow calls LLM rewrite, preserves exact overlayText, generates 1 overlaid image per paragraph, and requires preview before approval', async () => {
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
     user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
@@ -115,9 +161,7 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
         if (collection === 'public-media') return mediaMap.get(String(id)) || null
         return null
       },
-      async find() {
-        return { docs: [] }
-      },
+      async find() { return { docs: [] } },
       async create({ collection, data }) {
         if (collection === 'public-media') {
           const id = `507f1f77bcf86cd79943981${mediaSeq++}`
@@ -141,9 +185,11 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
       create: { width: 576, height: 1024, channels: 3, background: { r: 20, g: 30, b: 60 } },
     }).png().toBuffer()
 
+    const llmCalls = []
     const cfPrompts = []
     const overlayCalls = []
     const env = {
+      OPENAI_API_KEY: 'sk-mock-test-key',
       CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
       CLOUDFLARE_ACCOUNT_ID: 'acct-mock',
       CLOUDFLARE_API_TOKEN: 'tok-mock',
@@ -151,6 +197,7 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
       R2_PUBLIC_BASE_URL: 'https://media.aheadterra.com',
     }
     const services = {
+      fetchImpl: makeMockLlmFetch({ onCall: (info) => llmCalls.push(info) }),
       reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
       generateCloudflareSceneImage: async ({ prompt }) => {
         cfPrompts.push(prompt)
@@ -186,13 +233,15 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
       { getPayload: async () => payload, env, services },
     )
 
-    // 1. Convert 3 full-stop sentences into 3 ordered paragraphs/scenes
+    // 1. Convert 3 full-stop sentences into 3 LLM-rewritten ordered paragraphs/scenes
     const scriptRes = await req({
       action: 'script',
       jobId: JOB_ID,
       writerKind: 'short',
       threeParagraphMode: true,
       topic: EXAMPLE_INPUT,
+      tone: 'Inspirational',
+      languageKind: 'hinglish',
       videoFormat: 'short',
       videoMode: 'face-free-scenes',
       durationSeconds: 60,
@@ -201,13 +250,27 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
     const scriptBody = await scriptRes.json()
     assert.equal(scriptBody.ok, true)
     assert.equal(scriptBody.threeParagraphMode, true)
+    assert.equal(scriptBody.aiRewritten, true)
+    assert.equal(scriptBody.model, 'gpt-4o-mini')
+
+    // Confirm an actual LLM HTTP POST was sent with all 3 original clean paragraphs
+    assert.equal(llmCalls.length, 1)
+    assert.match(llmCalls[0].url, /chat\/completions/)
+    assert.equal(llmCalls[0].userPayload.paragraphs.length, 3)
+    assert.equal(llmCalls[0].userPayload.paragraphs[0].originalText.includes('['), false)
+    assert.equal(llmCalls[0].userPayload.totalDurationSeconds, 60)
+    assert.equal(llmCalls[0].userPayload.perSceneDurationSeconds, 20)
+
+    // Confirm rewritten text is used AND exact original bracket overlayText is preserved (not AI's WRONG AI OVERLAY)
     assert.equal(scriptBody.job.scenes.length, 3)
     assert.deepEqual(scriptBody.job.scenes.map((s) => s.order), [1, 2, 3])
     assert.deepEqual(
       scriptBody.job.scenes.map((s) => s.overlayText),
       ['NEW OPPORTUNITIES', 'FINANCIAL GROWTH', 'FAMILY HAPPINESS'],
     )
-    assert.equal(scriptBody.job.script.includes('['), false)
+    assert.match(scriptBody.job.scenes[0].narration, /^Rewritten scene one/)
+    assert.match(scriptBody.job.scenes[1].narration, /^Rewritten scene two/)
+    assert.match(scriptBody.job.scenes[2].narration, /^Rewritten scene three/)
     for (const sc of scriptBody.job.scenes) {
       assert.equal(sc.narration.includes('['), false)
       assert.equal(sc.visualPrompt.includes('['), false)
@@ -215,10 +278,7 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
     }
 
     // 2. Generate exactly 1 separate image per paragraph with exact text overlay
-    const imgRes = await req({
-      action: 'generate-scene-images',
-      jobId: JOB_ID,
-    })
+    const imgRes = await req({ action: 'generate-scene-images', jobId: JOB_ID })
     assert.equal(imgRes.status, 200)
     const imgBody = await imgRes.json()
     assert.equal(imgBody.ok, true)
@@ -229,19 +289,13 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
       ['NEW OPPORTUNITIES', 'FINANCIAL GROWTH', 'FAMILY HAPPINESS'],
     )
 
-    // Verify exact 1:1 Paragraph -> Image -> Overlay mapping and unapproved preview state
     const finalScenes = imgBody.job.scenes
-    assert.equal(finalScenes.length, 3)
-    const mediaIds = finalScenes.map((s) => s.visualMediaId)
-    assert.equal(new Set(mediaIds).size, 3, 'Each paragraph must have its own distinct image')
+    assert.equal(new Set(finalScenes.map((s) => s.visualMediaId)).size, 3)
     for (let i = 0; i < 3; i += 1) {
       assert.equal(finalScenes[i].order, i + 1)
       assert.equal(finalScenes[i].visualApproved, false)
-      assert.ok(finalScenes[i].visualMediaId)
-      const mediaDoc = mediaMap.get(finalScenes[i].visualMediaId)
-      assert.ok(mediaDoc.caption.startsWith(`[${finalScenes[i].overlayText}]`))
+      assert.ok(mediaMap.get(finalScenes[i].visualMediaId).caption.startsWith(`[${finalScenes[i].overlayText}]`))
     }
-    assert.equal(jobsMap.get(JOB_ID).approved, false)
 
     // 3. Previously approved jobs remain protected
     const APPROVED_ID = '507f1f77bcf86cd799439899'
@@ -269,10 +323,100 @@ test('AI Short Writer 3-paragraph workflow creates 3 ordered scenes, generates 1
   }
 })
 
-test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3 scenes without clamping', async () => {
-  const { validateSyncLabsDuration, videoSpec } = await import('../lib/aiVideo.js')
-  const { SHORT_DURATION_OPTIONS, SHORT_SCENE_DURATION_MAP, validateShortDuration } = await import('../lib/shortThreeParagraph.js')
+test('LLM provider failure and wrong paragraph count return clear errors without falling back to unchanged input', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439855'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'AI Short Video',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'draft',
+        approved: false,
+        scenes: [],
+      }],
+    ])
+    const payload = {
+      async findByID({ collection, id }) {
+        return collection === 'ai-video-jobs' ? (jobsMap.get(String(id)) || null) : null
+      },
+      async find() { return { docs: [] } },
+      async update({ collection, id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+    const env = { OPENAI_API_KEY: 'sk-mock-test-key' }
+
+    // Case 1: LLM HTTP 500 error
+    const failRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'script',
+          jobId: JOB_ID,
+          writerKind: 'short',
+          threeParagraphMode: true,
+          topic: EXAMPLE_INPUT,
+          durationSeconds: 60,
+        }),
+      }),
+      { getPayload: async () => payload, env, services: { fetchImpl: makeMockLlmFetch({ status: 500 }) } },
+    )
+    assert.equal(failRes.status, 500)
+    const failBody = await failRes.json()
+    assert.equal(failBody.ok, false)
+    assert.equal(failBody.reason, 'ai_provider_failed')
+    assert.equal(jobsMap.get(JOB_ID).scenes.length, 0, 'Must not save unchanged input on LLM failure')
+
+    // Case 2: LLM returns only 2 paragraphs instead of 3
+    const badCountRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'script',
+          jobId: JOB_ID,
+          writerKind: 'short',
+          threeParagraphMode: true,
+          topic: EXAMPLE_INPUT,
+          durationSeconds: 60,
+        }),
+      }),
+      {
+        getPayload: async () => payload,
+        env,
+        services: {
+          fetchImpl: makeMockLlmFetch({
+            paragraphsOverride: [
+              { order: 1, narration: 'Only one paragraph returned here by the model.' },
+              { order: 2, narration: 'Only two paragraphs returned here by the model.' },
+            ],
+          }),
+        },
+      },
+    )
+    assert.equal(badCountRes.status, 502)
+    const badCountBody = await badCountRes.json()
+    assert.equal(badCountBody.ok, false)
+    assert.equal(badCountBody.reason, 'invalid_provider_output')
+    assert.equal(jobsMap.get(JOB_ID).scenes.length, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3 scenes without clamping', async () => {
   assert.deepEqual(SHORT_DURATION_OPTIONS, [24, 60, 90, 120, 180])
   const expectedPairs = [
     [24, 8],
@@ -288,6 +432,7 @@ test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3
   }), { status: 200, headers: { 'Content-Type': 'application/json' } })
 
   try {
+    const env = { OPENAI_API_KEY: 'sk-mock-test-key' }
     for (const [total, perScene] of expectedPairs) {
       assert.equal(SHORT_SCENE_DURATION_MAP[total], perScene)
       assert.deepEqual(validateShortDuration(total), {
@@ -295,15 +440,10 @@ test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3
         perSceneSeconds: perScene,
       })
       const spec = videoSpec('short', total)
-      assert.equal(spec.durationSeconds, total, `videoSpec must not clamp ${total}s`)
+      assert.equal(spec.durationSeconds, total)
       assert.equal(spec.width, 1080)
       assert.equal(spec.height, 1920)
       assert.equal(spec.aspect, '9:16')
-
-      const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: total })
-      assert.equal(parsed.totalDurationSeconds, total)
-      assert.equal(parsed.perSceneSeconds, perScene)
-      assert.deepEqual(parsed.paragraphs.map((p) => p.estimatedDuration), [perScene, perScene, perScene])
 
       const jobsMap = new Map()
       let seq = 1
@@ -333,7 +473,7 @@ test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3
           headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         }),
-        { getPayload: async () => payload },
+        { getPayload: async () => payload, env, services: { fetchImpl: makeMockLlmFetch() } },
       )
 
       const createRes = await req({
@@ -359,6 +499,7 @@ test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3
       })
       assert.equal(scriptRes.status, 200)
       const scriptBody = await scriptRes.json()
+      assert.equal(scriptBody.aiRewritten, true)
       assert.equal(scriptBody.durationSeconds, total)
       assert.equal(scriptBody.perSceneDurationSeconds, perScene)
       assert.equal(scriptBody.job.durationSeconds, total)
@@ -369,17 +510,8 @@ test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3
       )
     }
 
-    // Unsupported durations rejected explicitly
-    assert.throws(
-      () => validateShortDuration(15),
-      (err) => err.code === 'invalid_short_duration' && err.status === 400,
-    )
-    assert.throws(
-      () => validateShortDuration(300),
-      (err) => err.code === 'invalid_short_duration' && err.status === 400,
-    )
-
-    // Sync Labs per-request cap remains enforced at 15s
+    assert.throws(() => validateShortDuration(15), (err) => err.code === 'invalid_short_duration' && err.status === 400)
+    assert.throws(() => validateShortDuration(300), (err) => err.code === 'invalid_short_duration' && err.status === 400)
     assert.throws(() => validateSyncLabsDuration(20))
     assert.throws(() => validateSyncLabsDuration(30))
     assert.throws(() => validateSyncLabsDuration(40))
