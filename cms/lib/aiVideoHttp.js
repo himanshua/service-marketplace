@@ -32,7 +32,7 @@ import {
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
-import { composeSceneTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
+import { composeSceneTextOverlay, deriveSceneHeadlineFromNarration, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -4345,6 +4345,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({ ok: false, reason: 'invalid_scene' }, { status: 400 })
       }
       const generateCandidates = body?.generateCandidates === true
+      const isThreeParagraphShort = job.videoFormat === 'short' && scenes.length === 3
+      if (generateCandidates && isThreeParagraphShort) {
+        return Response.json({
+          ok: false,
+          reason: 'three_paragraph_single_image_only',
+          message: '3-paragraph Short jobs generate exactly 1 image per scene (3 images total), not 3 candidates per scene.',
+        }, { status: 409 })
+      }
       if (generateCandidates && targetIndex === null) {
         return Response.json({ ok: false, reason: 'scene_required_for_candidate_generation' }, { status: 400 })
       }
@@ -4573,6 +4581,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             narration: sc.narration,
             videoFormat: job.videoFormat,
             existingPrompt: bypassCache ? '' : sc.visualPrompt,
+            stylePreset: isThreeParagraphShort ? 'youtube-short-daylight' : '',
           })
           const searchQuery = buildPixabaySearchQuery({
             heading: `${job.title || ''} ${sc.heading || ''}`.trim(),
@@ -4643,13 +4652,22 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 fetchImpl: syncServices.fetchImpl || fetch,
               })
               const overlayText = String(sc.overlayText || '').trim()
+                || (isThreeParagraphShort ? deriveSceneHeadlineFromNarration(sc.narration) : '')
+              if (isThreeParagraphShort && !overlayText) {
+                throw Object.assign(
+                  new Error(`Scene ${i + 1} has no Hindi headline or narration text to compose onto the image.`),
+                  { code: 'overlay_text_required', status: 400 },
+                )
+              }
               if (overlayText) {
                 const overlaid = await (syncServices.composeSceneTextOverlay || composeSceneTextOverlay)({
                   imageBuffer: generated.buffer,
                   overlayText,
+                  narration: sc.narration,
                   width: generated.width,
                   height: generated.height,
                 })
+                const appliedOverlay = String(overlaid.overlayText || overlayText).trim()
                 generated = {
                   ...generated,
                   buffer: overlaid.buffer,
@@ -4658,7 +4676,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   width: overlaid.width,
                   height: overlaid.height,
                 }
-                diag.overlayText = overlayText
+                scenes[i] = { ...sc, overlayText: appliedOverlay }
+                diag.overlayText = appliedOverlay
+                diag.overlayLanguage = overlaid.language || ''
+                diag.overlayMode = overlaid.language === 'en-fallback' ? 'english-fallback' : 'composited'
               }
               diag.provider = 'cloudflare-ai'
               diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'
@@ -4760,7 +4781,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             sceneDiagnostics.push(diag)
           }
           usedMediaIds.add(chosenMediaId)
-          scenes[i] = { ...sc, visualPrompt: prompt, visualMedia: chosenMediaId, visualApproved: false }
+          scenes[i] = { ...scenes[i], visualPrompt: prompt, visualMedia: chosenMediaId, visualApproved: false }
           job = await payload.update({
             collection: 'ai-video-jobs',
             id: job.id,

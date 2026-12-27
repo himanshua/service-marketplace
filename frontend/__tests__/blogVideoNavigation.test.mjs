@@ -1123,7 +1123,7 @@ test('3-paragraph job shows single Generate All Audio button, makes one generate
 
     const bulkPanel = findDomNodes(container, (n) => n.attributes?.['aria-label'] === '3-Scene Bulk Actions')[0]
     assert.ok(bulkPanel)
-    for (const label of ['All Scripts Approved', 'All Audio Generated', 'Approve All Audio', 'Find/Generate All Visuals', 'Generate 3 Fresh 9:16 Candidates (All 3 Scenes)', 'Approve All Images', 'Render Complete Video']) {
+    for (const label of ['All Scripts Approved', 'All Audio Generated', 'Approve All Audio', 'Find/Generate All Visuals', 'Generate 3 Fresh 9:16 Images (1 per Scene)', 'Approve All Images', 'Render Complete Video']) {
       assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes(label))[0], `Expected global control: ${label}`)
     }
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0)
@@ -1264,8 +1264,11 @@ test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and re
 
     const bulkPanel = findDomNodes(container, (n) => n.attributes?.['aria-label'] === '3-Scene Bulk Actions')[0]
     assert.ok(bulkPanel, 'Expected 3-Scene Bulk Actions panel on live Mithun 2027 job')
-    assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate 3 Fresh 9:16 Candidates (All 3 Scenes)'))[0])
+    assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate 3 Fresh 9:16 Images (1 per Scene)'))[0])
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0)
+    const mgrSrcCheck = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    assert.match(mgrSrcCheck, /generateCandidates:\s*false,/, '3-paragraph fresh image generation must request 1 image per scene')
+    assert.doesNotMatch(mgrSrcCheck, /skipBakedOverlay:\s*true/, '3-paragraph images must composite exact Hindi headline before approval')
 
     const allOptions = findDomNodes(container, (n) => n.tagName === 'OPTION').map((o) => o.textContent)
     assert.equal(allOptions.some((t) => t.includes('वृषभ राशि')), false, 'Must exclude Vrishabh media from Mithun job')

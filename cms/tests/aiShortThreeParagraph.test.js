@@ -1051,3 +1051,230 @@ test('finalize supports single-pass combinedAudioKey render, preserves subtitleK
     global.fetch = originalFetch
   }
 })
+
+test('3-paragraph Short generates exactly 1 daylight text-bearing image per scene (3 total), rejects generateCandidates=true, and composites each scene headline onto its own image', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439991'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Mithun 2027 3-Scene Short',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        scenes: [
+          { order: 1, heading: 'Career', narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।', overlayText: 'नए अवसर', sceneMode: 'face-free', status: 'pending' },
+          { order: 2, heading: 'Finance', narration: 'धन लाभ के लिए सोच-समझकर निवेश करें।', overlayText: 'धन लाभ', sceneMode: 'face-free', status: 'pending' },
+          { order: 3, heading: 'Family', narration: 'परिवार में सुख-शांति और सहयोग बना रहेगा।', overlayText: '', sceneMode: 'face-free', status: 'pending' },
+        ],
+      }],
+    ])
+    const mediaMap = new Map()
+    let seq = 1
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'public-media') return mediaMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        if (collection === 'public-media') {
+          const id = `media-${seq++}`
+          const doc = { id, _id: id, ...data, url: `https://media.test/${id}.png` }
+          mediaMap.set(id, doc)
+          return doc
+        }
+        return { id: 'rec', ...data }
+      },
+      async update({ collection, id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+
+    const generatedPrompts = []
+    const compositedOverlays = []
+    const fakePng = await sharp({
+      create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+    }).png().toBuffer()
+
+    const services = {
+      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+      generateCloudflareSceneImage: async ({ prompt }) => {
+        generatedPrompts.push(prompt)
+        return {
+          buffer: fakePng,
+          mimeType: 'image/png',
+          filename: `scene-${generatedPrompts.length}.png`,
+          width: 1080,
+          height: 1920,
+          model: '@cf/black-forest-labs/flux-2-klein-4b',
+          estimatedNeurons: 1,
+        }
+      },
+      composeSceneTextOverlay: async ({ overlayText }) => {
+        compositedOverlays.push(overlayText)
+        return {
+          buffer: fakePng,
+          mimeType: 'image/jpeg',
+          filename: `overlay-${compositedOverlays.length}.jpg`,
+          width: 1080,
+          height: 1920,
+        }
+      },
+      uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
+        objectKey: `aheadterra/media/public/${filename}`,
+        bucket: 'aheadterra-media',
+        r2UploadStatus: 'ok',
+        mimeType: mime,
+      }),
+      headR2Object: async () => ({ ok: true, contentLength: fakePng.length }),
+    }
+
+    const env = {
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+      CLOUDFLARE_ACCOUNT_ID: 'mock-acct',
+      CLOUDFLARE_API_TOKEN: 'mock-tok',
+      R2_BUCKET: 'aheadterra-media',
+    }
+    const post = (body) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { getPayload: async () => payload, env, services },
+    )
+
+    // 1. Rejects 3-candidate-per-scene mode on 3-paragraph Short job (0 provider calls)
+    const blocked = await post({
+      action: 'generate-scene-images',
+      jobId: JOB_ID,
+      sceneIndex: 0,
+      replaceExisting: true,
+      bypassCache: true,
+      generateCandidates: true,
+    })
+    assert.equal(blocked.status, 409)
+    assert.equal((await blocked.json()).reason, 'three_paragraph_single_image_only')
+    assert.equal(generatedPrompts.length, 0)
+
+    // 2. Generates exactly 1 daylight image per scene (3 total) with composited Hindi headline
+    for (let sceneIndex = 0; sceneIndex < 3; sceneIndex += 1) {
+      const res = await post({
+        action: 'generate-scene-images',
+        jobId: JOB_ID,
+        sceneIndex,
+        replaceExisting: true,
+        bypassCache: true,
+        generateCandidates: false,
+      })
+      assert.equal(res.status, 200)
+      const body = await res.json()
+      assert.equal(body.ok, true)
+      assert.equal(body.generatedCount, 1)
+    }
+
+    assert.equal(generatedPrompts.length, 3, 'Must make EXACTLY 3 image-generation requests total (not 9)')
+    assert.equal(new Set(generatedPrompts).size, 3, 'Each scene must have its own distinct prompt')
+    for (const p of generatedPrompts) {
+      assert.match(p, /bright daylight sunny natural lighting/i)
+      assert.match(p, /photorealistic real-world photography/i)
+      assert.match(p, /no baked text/i)
+    }
+    assert.equal(compositedOverlays.length, 3, 'Every 3-paragraph image must have its own composited headline before approval')
+    assert.equal(compositedOverlays[0], 'नए अवसर')
+    assert.equal(compositedOverlays[1], 'धन लाभ')
+    assert.match(compositedOverlays[2], /परिवार/, 'Scene 3 missing explicit bracket text should derive its headline from Paragraph 3 only')
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'नए अवसर')
+    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'धन लाभ')
+    assert.match(jobsMap.get(JOB_ID).scenes[2].overlayText, /परिवार/)
+    assert.equal(new Set(jobsMap.get(JOB_ID).scenes.map((s) => String(s.visualMedia))).size, 3)
+
+    // 3. Never silently falls back to a textless image if overlay composition fails
+    const failServices = {
+      ...services,
+      composeSceneTextOverlay: async () => {
+        throw Object.assign(new Error('Overlay composition failed'), { code: 'overlay_composition_failed' })
+      },
+    }
+    const failRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'generate-scene-images',
+          jobId: JOB_ID,
+          sceneIndex: 0,
+          replaceExisting: true,
+          bypassCache: true,
+          generateCandidates: false,
+        }),
+      }),
+      { getPayload: async () => payload, env, services: failServices },
+    )
+    const failBody = await failRes.json()
+    assert.equal(failBody.generatedCount, 0, 'Must NOT save a textless image when Hindi text composition fails')
+    assert.equal(failBody.sceneErrors[0]?.reason, 'overlay_composition_failed')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('composeSceneTextOverlay renders real Hindi headline using bundled NotoSansDevanagari-Bold.ttf and falls back to English headline when font is unavailable', async () => {
+  const baseImg = await sharp({
+    create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+  }).png().toBuffer()
+
+  // 1. Actual Hindi rendering with bundled font
+  const hiResult = await composeSceneTextOverlay({
+    imageBuffer: baseImg,
+    overlayText: 'करियर में नए अवसर',
+    narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।',
+    width: 1080,
+    height: 1920,
+  })
+  assert.equal(hiResult.language, 'hi')
+  assert.match(hiResult.fontUsed, /NotoSansDevanagari-Bold\.ttf$/)
+  assert.equal(hiResult.overlayText, 'करियर में नए अवसर')
+  const hiMeta = await sharp(hiResult.buffer).metadata()
+  assert.equal(hiMeta.width, 1080)
+  assert.equal(hiMeta.height, 1920)
+  assert.ok(hiResult.buffer.length > baseImg.length)
+
+  // Verify bottom card region pixels actually changed from uniform daylight sky
+  const bottomStats = await sharp(hiResult.buffer)
+    .extract({ left: 60, top: 1500, width: 960, height: 300 })
+    .stats()
+  assert.ok(bottomStats.channels[0].stdev > 20, 'Composited Hindi headline card must alter pixel variance')
+
+  // 2. Automatic English fallback when bundled font file is missing
+  const fallbackResult = await composeSceneTextOverlay({
+    imageBuffer: baseImg,
+    overlayText: 'करियर में नए अवसर',
+    narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।',
+    width: 1080,
+    height: 1920,
+    fontPath: 'Z:/does-not-exist/NotoSansDevanagari-Bold.ttf',
+  })
+  assert.equal(fallbackResult.language, 'en-fallback')
+  assert.equal(fallbackResult.overlayText, 'NEW CAREER OPPORTUNITIES')
+  assert.equal(fallbackResult.fallbackReason, 'devanagari_font_missing')
+  const fbMeta = await sharp(fallbackResult.buffer).metadata()
+  assert.equal(fbMeta.width, 1080)
+  assert.equal(fbMeta.height, 1920)
+  const fbStats = await sharp(fallbackResult.buffer)
+    .extract({ left: 60, top: 1500, width: 960, height: 300 })
+    .stats()
+  assert.ok(fbStats.channels[0].stdev > 20, 'Composited English fallback headline card must alter pixel variance')
+})

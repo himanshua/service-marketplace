@@ -906,8 +906,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       ? targetIndices
       : scenes.map((_, idx) => idx)
     return runBulkSceneAction({
-      key: 'generate-all-fresh-candidates',
-      label: 'Generate 3 Fresh 9:16 Candidates',
+      key: 'generate-all-fresh-images',
+      label: 'Generate 3 Fresh 9:16 Images (1 per Scene)',
       indices,
       execute: (sceneIndex) => request({
         action: 'generate-scene-images',
@@ -916,7 +916,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         sceneIndex,
         replaceExisting: true,
         bypassCache: true,
-        generateCandidates: true,
+        generateCandidates: false,
       }),
     })
   }
@@ -1615,10 +1615,10 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           <button
                             type="button"
                             disabled={busy || hasFinalizedOutput || active.videoFormat === 'long'}
-                            title={hasFinalizedOutput ? 'This job already has a finalized video output. Click Create Replacement Job to generate fresh 9:16 candidates safely.' : (active.videoFormat === 'long' ? 'Fresh 9:16 candidates require a Short (vertical) job.' : undefined)}
+                            title={hasFinalizedOutput ? 'This job already has a finalized video output. Click Create Replacement Job to generate fresh 9:16 images safely.' : (active.videoFormat === 'long' ? 'Fresh 9:16 images require a Short (vertical) job.' : undefined)}
                             onClick={() => generateAllFreshCandidates()}
                           >
-                            Generate 3 Fresh 9:16 Candidates (All 3 Scenes)
+                            Generate 3 Fresh 9:16 Images (1 per Scene)
                           </button>
                           <button
                             type="button"
@@ -2140,7 +2140,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                   {(active.scenes || []).map((scene, index) => <article key={`${scene.order}-${index}`}>
                     <strong>{scene.heading}</strong>
                     <span>Scene {index + 1} · {scene.status} · {scene.audioDurationSec ? `${Number(scene.audioDurationSec).toFixed(1)}s audio` : `${scene.estimatedDuration || 0}s est.`} · {scene.provider || 'pending'}{scene.providerStatus ? ` · ${scene.providerStatus}` : ''}{active.voiceConfig?.displayName ? ` · ${active.voiceConfig.displayName}` : ''}</span>
-                    {scene.overlayText ? <span className="blog-video-overlay-badge">Overlay text: <strong>{scene.overlayText}</strong></span> : null}
+                    {scene.overlayText ? <span className="blog-video-overlay-badge">Scene {index + 1} headline text: <strong>{scene.overlayText}</strong></span> : null}
                     {scene.visualMediaUrl ? (
                       <div className="blog-video-scene-image-preview">
                         <img src={scene.visualMediaUrl} alt={`Scene ${index + 1}${scene.overlayText ? ` — ${scene.overlayText}` : ''}`} />
