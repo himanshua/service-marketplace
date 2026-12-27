@@ -1268,7 +1268,9 @@ test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and re
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0)
     const mgrSrcCheck = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
     assert.match(mgrSrcCheck, /generateCandidates:\s*false,/, '3-paragraph fresh image generation must request 1 image per scene')
-    assert.doesNotMatch(mgrSrcCheck, /skipBakedOverlay:\s*true/, '3-paragraph images must composite exact Hindi headline before approval')
+    assert.doesNotMatch(mgrSrcCheck, /skipBakedOverlay:\s*true/, '3-paragraph images must composite exact English headline before approval')
+    assert.match(mgrSrcCheck, /!isThreeParagraphJob\(active\)\s*&&\s*Array\.isArray\(scene\.visualCandidates\)/, '3-paragraph jobs must hide 3-candidate-per-scene gallery')
+    assert.match(mgrSrcCheck, /!isThreeParagraphJob\(active\)\s*&&\s*scene\.visualMediaUrl/, '3-paragraph jobs must hide duplicate visual preview')
 
     const allOptions = findDomNodes(container, (n) => n.tagName === 'OPTION').map((o) => o.textContent)
     assert.equal(allOptions.some((t) => t.includes('वृषभ राशि')), false, 'Must exclude Vrishabh media from Mithun job')

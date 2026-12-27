@@ -32,7 +32,7 @@ import {
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
-import { composeSceneTextOverlay, deriveSceneHeadlineFromNarration, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
+import { composeSceneTextOverlay, deriveEnglishHeadlineFromHindi, deriveSceneHeadlineFromNarration, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -2185,6 +2185,113 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
       duration: render.bytes,
     }
   }, `aheadterra-video-scene-${sceneIndex}-`)
+}
+
+function collectJobMediaIds(job) {
+  const ids = new Set()
+  const add = (val) => {
+    const id = String(val?.id || val?._id || val || '').trim()
+    if (id && id !== '[object Object]') ids.add(id)
+  }
+  add(job?.thumbnailMedia)
+  for (const item of job?.visualTimeline || []) add(item?.visualMedia)
+  for (const cand of job?.primaryThumbnailCandidates || []) add(cand?.backgroundMedia)
+  for (const scene of job?.scenes || []) {
+    add(scene?.visualMedia)
+    for (const c of scene?.visualCandidates || []) add(c?.visualMedia)
+    for (const s of scene?.selectedVisualCandidates || []) add(s?.visualMedia)
+  }
+  return ids
+}
+
+export async function cleanupObsoleteSceneMedia(payload, currentJobId, obsoleteIds = []) {
+  const uniqueIds = [...new Set((obsoleteIds || []).map((id) => String(id || '').trim()).filter(Boolean))]
+  const result = {
+    deletedIds: [],
+    skippedReferenced: [],
+    skippedUnverified: [],
+    deletedCount: 0,
+    skippedReferencedCount: 0,
+    skippedUnverifiedCount: 0,
+  }
+  const finalizeResult = () => ({
+    ...result,
+    deletedCount: result.deletedIds.length,
+    skippedReferencedCount: result.skippedReferenced.length,
+    skippedUnverifiedCount: result.skippedUnverified.length,
+  })
+  if (!uniqueIds.length || typeof payload?.find !== 'function' || typeof payload?.delete !== 'function') {
+    result.skippedUnverified.push(...uniqueIds)
+    return finalizeResult()
+  }
+
+  let otherJobs = []
+  try {
+    const res = await payload.find({
+      collection: 'ai-video-jobs',
+      limit: 500,
+      depth: 0,
+      overrideAccess: true,
+    })
+    otherJobs = (res?.docs || []).filter((doc) => String(doc?.id || doc?._id || '') !== String(currentJobId))
+  } catch {
+    result.skippedUnverified.push(...uniqueIds)
+    return finalizeResult()
+  }
+
+  const referencedElsewhere = new Set()
+  for (const doc of otherJobs) {
+    for (const id of collectJobMediaIds(doc)) referencedElsewhere.add(id)
+  }
+
+  for (const col of ['posts', 'video-assets']) {
+    try {
+      const res = await payload.find({
+        collection: col,
+        limit: 500,
+        depth: 0,
+        overrideAccess: true,
+      })
+      for (const doc of res?.docs || []) {
+        const serialized = JSON.stringify(doc || {})
+        for (const id of uniqueIds) {
+          if (serialized.includes(id)) referencedElsewhere.add(id)
+        }
+      }
+    } catch {
+      // If we cannot verify references in posts / video-assets, never delete.
+      result.skippedUnverified.push(...uniqueIds)
+      return finalizeResult()
+    }
+  }
+
+  for (const mediaId of uniqueIds) {
+    if (referencedElsewhere.has(mediaId)) {
+      result.skippedReferenced.push(mediaId)
+      continue
+    }
+    try {
+      const media = await payload.findByID({
+        collection: 'public-media',
+        id: mediaId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (!media || media.siteKey !== 'blog-ai-scene') {
+        result.skippedReferenced.push(mediaId)
+        continue
+      }
+      await payload.delete({
+        collection: 'public-media',
+        id: mediaId,
+        overrideAccess: true,
+      })
+      result.deletedIds.push(mediaId)
+    } catch {
+      result.skippedUnverified.push(mediaId)
+    }
+  }
+  return finalizeResult()
 }
 
 async function createPublicMediaWithR2Fallback({
@@ -4651,11 +4758,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 env,
                 fetchImpl: syncServices.fetchImpl || fetch,
               })
-              const overlayText = String(sc.overlayText || '').trim()
-                || (isThreeParagraphShort ? deriveSceneHeadlineFromNarration(sc.narration) : '')
-              if (isThreeParagraphShort && !overlayText) {
+              const rawOverlay = String(sc.overlayText || '').trim()
+              const overlayText = isThreeParagraphShort
+                ? (rawOverlay && !/[\u0900-\u097F]/.test(rawOverlay)
+                  ? rawOverlay
+                  : deriveEnglishHeadlineFromHindi(sc.narration, rawOverlay))
+                : (rawOverlay || '')
+              if (isThreeParagraphShort && (!overlayText || /[\u0900-\u097F]/.test(overlayText))) {
                 throw Object.assign(
-                  new Error(`Scene ${i + 1} has no Hindi headline or narration text to compose onto the image.`),
+                  new Error(`Scene ${i + 1} has no valid English headline to compose onto the image.`),
                   { code: 'overlay_text_required', status: 400 },
                 )
               }
@@ -4678,8 +4789,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 }
                 scenes[i] = { ...sc, overlayText: appliedOverlay }
                 diag.overlayText = appliedOverlay
-                diag.overlayLanguage = overlaid.language || ''
-                diag.overlayMode = overlaid.language === 'en-fallback' ? 'english-fallback' : 'composited'
+                diag.overlayLanguage = overlaid.language || 'en'
+                diag.overlayMode = 'composited-english'
               }
               diag.provider = 'cloudflare-ai'
               diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'
@@ -4781,7 +4892,20 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             sceneDiagnostics.push(diag)
           }
           usedMediaIds.add(chosenMediaId)
-          scenes[i] = { ...scenes[i], visualPrompt: prompt, visualMedia: chosenMediaId, visualApproved: false }
+          const obsoleteIds = isThreeParagraphShort
+            ? [
+                normalizeRelationshipId(sc.visualMedia),
+                ...(Array.isArray(sc.visualCandidates) ? sc.visualCandidates.map((c) => normalizeRelationshipId(c?.visualMedia)) : []),
+                ...(Array.isArray(sc.selectedVisualCandidates) ? sc.selectedVisualCandidates.map((c) => normalizeRelationshipId(c?.visualMedia)) : []),
+              ].filter((id) => id && id !== chosenMediaId)
+            : []
+          scenes[i] = {
+            ...scenes[i],
+            visualPrompt: prompt,
+            visualMedia: chosenMediaId,
+            visualApproved: false,
+            ...(isThreeParagraphShort ? { visualCandidates: [], selectedVisualCandidates: [] } : {}),
+          }
           job = await payload.update({
             collection: 'ai-video-jobs',
             id: job.id,
@@ -4793,6 +4917,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               visualTimelineApprovalSignature: '',
             },
           })
+          if (obsoleteIds.length > 0) {
+            diag.cleanup = await cleanupObsoleteSceneMedia(payload, job.id, obsoleteIds)
+          }
           generatedCount += 1
         }
 

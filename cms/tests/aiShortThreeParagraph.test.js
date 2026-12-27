@@ -1188,17 +1188,25 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
     assert.equal(generatedPrompts.length, 3, 'Must make EXACTLY 3 image-generation requests total (not 9)')
     assert.equal(new Set(generatedPrompts).size, 3, 'Each scene must have its own distinct prompt')
     for (const p of generatedPrompts) {
-      assert.match(p, /bright daylight sunny natural lighting/i)
+      assert.match(p, /bright natural daylight and direct sunlight/i)
       assert.match(p, /photorealistic real-world photography/i)
+      assert.match(p, /modern jeans smart casual/i)
+      assert.match(p, /no artificial yellow lighting/i)
+      assert.match(p, /no generic zodiac stock images/i)
       assert.match(p, /no baked text/i)
     }
-    assert.equal(compositedOverlays.length, 3, 'Every 3-paragraph image must have its own composited headline before approval')
-    assert.equal(compositedOverlays[0], 'नए अवसर')
-    assert.equal(compositedOverlays[1], 'धन लाभ')
-    assert.match(compositedOverlays[2], /परिवार/, 'Scene 3 missing explicit bracket text should derive its headline from Paragraph 3 only')
-    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'नए अवसर')
-    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'धन लाभ')
-    assert.match(jobsMap.get(JOB_ID).scenes[2].overlayText, /परिवार/)
+    assert.equal(compositedOverlays.length, 3, 'Every 3-paragraph image must have its own composited English headline before approval')
+    assert.equal(compositedOverlays[0], 'NEW CAREER OPPORTUNITIES')
+    assert.equal(compositedOverlays[1], 'FINANCIAL GROWTH AHEAD')
+    assert.equal(compositedOverlays[2], 'FAMILY HAPPINESS & PEACE')
+    for (const headline of compositedOverlays) {
+      assert.equal(/[\u0900-\u097F]/.test(headline), false, 'Must NOT render Hindi text on generated images')
+    }
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'NEW CAREER OPPORTUNITIES')
+    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'FINANCIAL GROWTH AHEAD')
+    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, 'FAMILY HAPPINESS & PEACE')
+    assert.deepEqual(jobsMap.get(JOB_ID).scenes[0].visualCandidates, [])
+    assert.deepEqual(jobsMap.get(JOB_ID).scenes[0].selectedVisualCandidates, [])
     assert.equal(new Set(jobsMap.get(JOB_ID).scenes.map((s) => String(s.visualMedia))).size, 3)
 
     // 3. Never silently falls back to a textless image if overlay composition fails
@@ -1224,57 +1232,85 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
       { getPayload: async () => payload, env, services: failServices },
     )
     const failBody = await failRes.json()
-    assert.equal(failBody.generatedCount, 0, 'Must NOT save a textless image when Hindi text composition fails')
+    assert.equal(failBody.generatedCount, 0, 'Must NOT save a textless image when English text composition fails')
     assert.equal(failBody.sceneErrors[0]?.reason, 'overlay_composition_failed')
   } finally {
     global.fetch = originalFetch
   }
 })
 
-test('composeSceneTextOverlay renders real Hindi headline using bundled NotoSansDevanagari-Bold.ttf and falls back to English headline when font is unavailable', async () => {
+test('composeSceneTextOverlay always renders readable English headline even when Hindi text is passed, and never outputs Devanagari', async () => {
   const baseImg = await sharp({
     create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
   }).png().toBuffer()
 
-  // 1. Actual Hindi rendering with bundled font
-  const hiResult = await composeSceneTextOverlay({
+  const result = await composeSceneTextOverlay({
     imageBuffer: baseImg,
     overlayText: 'करियर में नए अवसर',
     narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।',
     width: 1080,
     height: 1920,
   })
-  assert.equal(hiResult.language, 'hi')
-  assert.match(hiResult.fontUsed, /NotoSansDevanagari-Bold\.ttf$/)
-  assert.equal(hiResult.overlayText, 'करियर में नए अवसर')
-  const hiMeta = await sharp(hiResult.buffer).metadata()
-  assert.equal(hiMeta.width, 1080)
-  assert.equal(hiMeta.height, 1920)
-  assert.ok(hiResult.buffer.length > baseImg.length)
-
-  // Verify bottom card region pixels actually changed from uniform daylight sky
-  const bottomStats = await sharp(hiResult.buffer)
+  assert.equal(result.language, 'en')
+  assert.equal(result.translatedFromHindi, true)
+  assert.equal(result.overlayText, 'NEW CAREER OPPORTUNITIES')
+  assert.equal(/[\u0900-\u097F]/.test(result.overlayText), false, 'Must NEVER output Devanagari text')
+  const meta = await sharp(result.buffer).metadata()
+  assert.equal(meta.width, 1080)
+  assert.equal(meta.height, 1920)
+  const bottomStats = await sharp(result.buffer)
     .extract({ left: 60, top: 1500, width: 960, height: 300 })
     .stats()
-  assert.ok(bottomStats.channels[0].stdev > 20, 'Composited Hindi headline card must alter pixel variance')
+  assert.ok(bottomStats.channels[0].stdev > 20, 'Composited English headline card must alter pixel variance')
+})
 
-  // 2. Automatic English fallback when bundled font file is missing
-  const fallbackResult = await composeSceneTextOverlay({
-    imageBuffer: baseImg,
-    overlayText: 'करियर में नए अवसर',
-    narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।',
-    width: 1080,
-    height: 1920,
-    fontPath: 'Z:/does-not-exist/NotoSansDevanagari-Bold.ttf',
-  })
-  assert.equal(fallbackResult.language, 'en-fallback')
-  assert.equal(fallbackResult.overlayText, 'NEW CAREER OPPORTUNITIES')
-  assert.equal(fallbackResult.fallbackReason, 'devanagari_font_missing')
-  const fbMeta = await sharp(fallbackResult.buffer).metadata()
-  assert.equal(fbMeta.width, 1080)
-  assert.equal(fbMeta.height, 1920)
-  const fbStats = await sharp(fallbackResult.buffer)
-    .extract({ left: 60, top: 1500, width: 960, height: 300 })
-    .stats()
-  assert.ok(fbStats.channels[0].stdev > 20, 'Composited English fallback headline card must alter pixel variance')
+test('cleanupObsoleteSceneMedia deletes only unreferenced job-specific blog-ai-scene media and preserves shared/referenced media', async () => {
+  const { cleanupObsoleteSceneMedia } = await import('../lib/aiVideoHttp.js')
+  const deleted = []
+  const mediaDocs = new Map([
+    ['old-orphan', { id: 'old-orphan', siteKey: 'blog-ai-scene' }],
+    ['shared-in-other-job', { id: 'shared-in-other-job', siteKey: 'blog-ai-scene' }],
+    ['shared-in-post', { id: 'shared-in-post', siteKey: 'blog-ai-scene' }],
+    ['user-upload', { id: 'user-upload', siteKey: 'blog-upload' }],
+  ])
+  const mockPayload = {
+    async find({ collection }) {
+      if (collection === 'ai-video-jobs') {
+        return {
+          docs: [
+            { id: 'current-job', scenes: [] },
+            { id: 'other-job', scenes: [{ visualMedia: 'shared-in-other-job' }] },
+          ],
+        }
+      }
+      if (collection === 'posts') {
+        return { docs: [{ id: 'post-1', heroImage: 'shared-in-post' }] }
+      }
+      if (collection === 'video-assets') {
+        return { docs: [] }
+      }
+      return { docs: [] }
+    },
+    async findByID({ id }) {
+      return mediaDocs.get(String(id)) || null
+    },
+    async delete({ id }) {
+      deleted.push(String(id))
+      return { id }
+    },
+  }
+
+  const cleanup = await cleanupObsoleteSceneMedia(
+    mockPayload,
+    'current-job',
+    ['old-orphan', 'shared-in-other-job', 'shared-in-post', 'user-upload'],
+  )
+  assert.deepEqual(deleted, ['old-orphan'])
+  assert.deepEqual(cleanup.deletedIds, ['old-orphan'])
+  assert.equal(cleanup.deletedCount, 1)
+  assert.equal(cleanup.skippedReferencedCount, 3)
+  assert.equal(cleanup.skippedUnverifiedCount, 0)
+  assert.equal(cleanup.skippedReferenced.includes('shared-in-other-job'), true)
+  assert.equal(cleanup.skippedReferenced.includes('shared-in-post'), true)
+  assert.equal(cleanup.skippedReferenced.includes('user-upload'), true)
 })

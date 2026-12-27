@@ -2312,7 +2312,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             </button>
                           ) : null}
                         </div>
-                        {Array.isArray(scene.visualCandidates) && scene.visualCandidates.length > 0 ? (
+                        {!isThreeParagraphJob(active) && Array.isArray(scene.visualCandidates) && scene.visualCandidates.length > 0 ? (
                           <div className="blog-video-scene-candidates" aria-label={`Scene ${index + 1} visual candidates`}>
                             <strong>Fresh 9:16 candidates</strong>
                             {scene.visualCandidates.length === 3 ? (() => {
@@ -2379,7 +2379,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             </div>
                           </div>
                         ) : null}
-                        {scene.visualMediaUrl ? (
+                        {!isThreeParagraphJob(active) && scene.visualMediaUrl ? (
                           <div className="blog-video-scene-visual-preview">
                             {scene.visualMediaMimeType === 'video/mp4' || /\.mp4(\?|$)/i.test(scene.visualMediaUrl) ? (
                               <video controls preload="metadata" src={scene.visualMediaUrl} />

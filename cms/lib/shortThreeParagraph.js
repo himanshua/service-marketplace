@@ -27,6 +27,7 @@ const HINDI_THEME_ENGLISH_MAP = [
   [/प्रेम|विवाह|शादी|जीवनसाथी|लव|रिलेशन/i, 'LOVE & RELATIONSHIPS'],
   [/शिक्षा|पढ़ाई|परीक्षा|छात्र|ज्ञान|सफलता/i, 'EDUCATION & SUCCESS'],
   [/यात्रा|विदेश|सफर|घूमने/i, 'TRAVEL & NEW JOURNEYS'],
+  [/मन|चिंता|निर्णय|धैर्य|सोच|सावधानी/i, 'SMART DECISIONS AHEAD'],
   [/बृहस्पति|गुरु|शनि|बुध|शुक्र|सूर्य|चंद्र|मंगल|राहु|केतु|गोचर|राशि/i, 'KEY ASTROLOGY UPDATE'],
 ]
 
@@ -303,65 +304,21 @@ export async function composeSceneTextOverlay({
   narration = '',
   width,
   height,
-  fontPath = '',
 }) {
-  const cleanOverlay = normalizeSpaces(overlayText).slice(0, MAX_OVERLAY_LENGTH)
-  if (!cleanOverlay) {
-    throw Object.assign(new Error('Overlay text is required.'), { code: 'overlay_text_required', status: 400 })
+  const rawOverlay = normalizeSpaces(overlayText).slice(0, MAX_OVERLAY_LENGTH)
+  const hasHindi = DEVANAGARI_RE.test(rawOverlay)
+  const cleanOverlay = (!rawOverlay || hasHindi)
+    ? deriveEnglishHeadlineFromHindi(narration, rawOverlay)
+    : rawOverlay
+  if (!cleanOverlay || DEVANAGARI_RE.test(cleanOverlay)) {
+    throw Object.assign(new Error('A valid English headline is required for image overlay.'), {
+      code: 'overlay_text_required',
+      status: 400,
+    })
   }
   const metadata = await sharp(imageBuffer).metadata()
   const targetWidth = Number(width) || Number(metadata.width) || 576
   const targetHeight = Number(height) || Number(metadata.height) || 1024
-  const needsHindiFont = DEVANAGARI_RE.test(cleanOverlay)
-
-  if (needsHindiFont) {
-    const resolvedFontPath = resolveDevanagariFontPath(fontPath)
-    try {
-      const buffer = await compositeOverlayCard({
-        imageBuffer,
-        text: cleanOverlay,
-        targetWidth,
-        targetHeight,
-        useBundledFont: true,
-        fontPath: resolvedFontPath,
-      })
-      return {
-        buffer,
-        mimeType: 'image/jpeg',
-        filename: `scene-overlay-${Date.now()}-${randomUUID().slice(0, 6)}.jpg`,
-        width: targetWidth,
-        height: targetHeight,
-        overlayText: cleanOverlay,
-        language: 'hi',
-        fontUsed: resolvedFontPath,
-      }
-    } catch (hindiError) {
-      const englishHeadline = deriveEnglishHeadlineFromHindi(narration, cleanOverlay)
-      if (!englishHeadline) {
-        throw Object.assign(
-          new Error(`Hindi overlay rendering failed (${hindiError.message}) and no English fallback headline could be derived.`),
-          { code: 'overlay_composition_failed', status: 500 },
-        )
-      }
-      const buffer = await compositeOverlayCard({
-        imageBuffer,
-        text: englishHeadline,
-        targetWidth,
-        targetHeight,
-        useBundledFont: false,
-      })
-      return {
-        buffer,
-        mimeType: 'image/jpeg',
-        filename: `scene-overlay-en-${Date.now()}-${randomUUID().slice(0, 6)}.jpg`,
-        width: targetWidth,
-        height: targetHeight,
-        overlayText: englishHeadline,
-        language: 'en-fallback',
-        fallbackReason: String(hindiError?.code || hindiError?.message || 'hindi_render_failed'),
-      }
-    }
-  }
 
   const buffer = await compositeOverlayCard({
     imageBuffer,
@@ -378,5 +335,6 @@ export async function composeSceneTextOverlay({
     height: targetHeight,
     overlayText: cleanOverlay,
     language: 'en',
+    translatedFromHindi: hasHindi,
   }
 }

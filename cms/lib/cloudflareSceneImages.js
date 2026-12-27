@@ -42,7 +42,7 @@ export function buildSceneVisualPrompt({ heading = '', narration = '', videoForm
   const cleanExisting = String(existingPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 400)
   const isDaylightShort = stylePreset === 'youtube-short-daylight'
   const framing = isDaylightShort
-    ? 'vertical 9:16 portrait composition suitable for YouTube Shorts, bright daylight sunny natural lighting, photorealistic real-world photography, attractive expressive real human actors or models where relevant to the paragraph with natural poses and relatable situations, vibrant natural colors, high contrast, clean uncluttered bottom area for thumbnail headline, avoid dark night gloomy horror fantasy cartoon artificial-looking people and generic repeated zodiac art, no baked text, no watermark'
+    ? 'vertical 9:16 portrait composition suitable for YouTube Shorts, bright natural daylight and direct sunlight, photorealistic real-world photography, vibrant natural colors and crisp details, attractive youthful adult male and female models with expressive natural faces, stylish well-dressed models wearing modern jeans smart casual and attractive outfits, natural poses and realistic real-world locations relevant to the paragraph, premium engaging YouTube Shorts photography, clean uncluttered bottom area for bold English thumbnail headline, no darkness, no night scenes, no gloomy lighting, no artificial yellow lighting, no cartoon or fantasy visuals, no generic zodiac stock images, no baked text, no watermark'
     : (videoFormat === 'long'
       ? 'cinematic widescreen 16:9 composition, professional lighting, no text, no watermark'
       : 'vertical 9:16 portrait composition, professional lighting, no text, no watermark')
