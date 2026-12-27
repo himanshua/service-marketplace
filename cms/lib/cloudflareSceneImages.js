@@ -42,12 +42,12 @@ export function buildSceneVisualPrompt({ heading = '', narration = '', videoForm
   const cleanExisting = String(existingPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 400)
   const isDaylightShort = stylePreset === 'youtube-short-daylight'
   const framing = isDaylightShort
-    ? 'vertical 9:16 portrait composition suitable for YouTube Shorts, bright natural daylight and direct sunlight, photorealistic real-world photography, vibrant natural colors and crisp details, attractive youthful adult male and female models with expressive natural faces, stylish well-dressed models wearing modern jeans smart casual and attractive outfits, natural poses and realistic real-world locations relevant to the paragraph, premium engaging YouTube Shorts photography, clean uncluttered bottom area for bold English thumbnail headline, no darkness, no night scenes, no gloomy lighting, no artificial yellow lighting, no cartoon or fantasy visuals, no generic zodiac stock images, no baked text, no watermark'
+    ? 'vertical 9:16 premium photorealistic lifestyle photography, attractive adult people with expressive faces and genuine interactions, stylish modern clothing, appealing real-world locations, natural poses, bright natural daylight, soft sunlight, vibrant realistic colors, well-exposed faces, bright open skies, business/finance: modern homes, cars, banks, offices, shops, people (no romantic couples); family/relationship: warm human connection; no dark gloomy dull night or yellow artificial lighting, no empty buildings, random landscapes, lifeless poses, generic stock or zodiac images, no baked text, no watermark'
     : (videoFormat === 'long'
       ? 'cinematic widescreen 16:9 composition, professional lighting, no text, no watermark'
       : 'vertical 9:16 portrait composition, professional lighting, no text, no watermark')
   const narrationSubject = String(narration || '')
-    .replace(/[^\p{L}\p{N}\s,.-]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s,.-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 520)
@@ -62,7 +62,7 @@ export function buildSceneVisualPrompt({ heading = '', narration = '', videoForm
     ].filter(Boolean).join('. ').slice(0, 1100)
   }
   const topic = String(heading || narration || 'a relevant documentary subject and environment')
-    .replace(/[^\p{L}\p{N}\s,.-]/gu, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}\s,.-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 240)

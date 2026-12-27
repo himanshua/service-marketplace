@@ -18,33 +18,126 @@ export function resolveDevanagariFontPath(overridePath = '') {
   return candidates.find((p) => existsSync(p)) || candidates[0]
 }
 
-const HINDI_THEME_ENGLISH_MAP = [
-  [/करियर|नौकरी|पदोन्नति|प्रमोशन|कामकाज|कार्यक्षेत्र|ऑफिस|जॉब/i, 'NEW CAREER OPPORTUNITIES'],
-  [/धन|आर्थिक|निवेश|पैसा|लाभ|आय|संपत्ति|बचत|कर्ज/i, 'FINANCIAL GROWTH AHEAD'],
-  [/परिवार|पारिवारिक|सुख|शांति|माता|पिता|घर|रिश्तों|सहयोग/i, 'FAMILY HAPPINESS & PEACE'],
-  [/व्यापार|बिजनेस|साझेदारी|कारोबार|मुनाफा|ग्राहक/i, 'BUSINESS GROWTH & SUCCESS'],
-  [/स्वास्थ्य|सेहत|ऊर्जा|फिटनेस|बीमारी|तनाव/i, 'HEALTH & POSITIVE ENERGY'],
-  [/प्रेम|विवाह|शादी|जीवनसाथी|लव|रिलेशन/i, 'LOVE & RELATIONSHIPS'],
-  [/शिक्षा|पढ़ाई|परीक्षा|छात्र|ज्ञान|सफलता/i, 'EDUCATION & SUCCESS'],
-  [/यात्रा|विदेश|सफर|घूमने/i, 'TRAVEL & NEW JOURNEYS'],
-  [/मन|चिंता|निर्णय|धैर्य|सोच|सावधानी/i, 'SMART DECISIONS AHEAD'],
-  [/बृहस्पति|गुरु|शनि|बुध|शुक्र|सूर्य|चंद्र|मंगल|राहु|केतु|गोचर|राशि/i, 'KEY ASTROLOGY UPDATE'],
+const PHRASE_TRANSLITERATION_OVERRIDES = [
+  [/^मिथुन\s+राशि$/, 'Mithun Rashi'],
+  [/^धनार्जन\s+के\s+नए\s+द्वार$/, 'Dhan Ke Naye Dwar'],
+  [/व्यापारिक\s+लेन[-\s]?देन/, 'Vyaparik Lenden'],
 ]
 
-export function deriveEnglishHeadlineFromHindi(narration = '', fallbackOverlay = '') {
-  const combined = `${String(narration || '')} ${String(fallbackOverlay || '')}`
-  for (const [pattern, headline] of HINDI_THEME_ENGLISH_MAP) {
-    if (pattern.test(combined)) return headline
+const DEVA_VOWELS = {
+  'अ': 'a', 'आ': 'aa', 'इ': 'i', 'ई': 'ee', 'उ': 'u', 'ऊ': 'oo',
+  'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+}
+
+const DEVA_CONSONANTS = {
+  'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ng',
+  'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'ny',
+  'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
+  'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
+  'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh',
+  'ष': 'sh', 'स': 's', 'ह': 'h',
+  'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ज़': 'z', 'ड़': 'r', 'ढ़': 'rh', 'फ़': 'f',
+  'ज्ञ': 'gy', 'क्ष': 'ksh', 'त्र': 'tr',
+}
+
+const DEVA_MATRAS = {
+  'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u',
+  'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au',
+}
+
+function titleCaseRoman(value) {
+  return normalizeSpaces(value)
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ')
+}
+
+function transliterateDevanagariWord(word) {
+  const chars = [...word]
+  let out = ''
+  for (let i = 0; i < chars.length; i += 1) {
+    const ch = chars[i]
+    const next = chars[i + 1]
+    if (ch === '़') continue
+    if (DEVA_VOWELS[ch]) {
+      out += DEVA_VOWELS[ch]
+      continue
+    }
+    const pair = next === '़' ? `${ch}${next}` : ch
+    const cons = DEVA_CONSONANTS[pair] || DEVA_CONSONANTS[ch]
+    if (cons) {
+      if (next === '़') i += 1
+      const after = chars[i + 1]
+      if (after === '्') {
+        out += cons
+        i += 1
+      } else if (after && DEVA_MATRAS[after]) {
+        out += cons + DEVA_MATRAS[after]
+        i += 1
+      } else if (after === 'ं' || after === 'ँ') {
+        out += cons + 'an'
+        i += 1
+      } else if (after === 'ः') {
+        out += cons + 'ah'
+        i += 1
+      } else if (!after) {
+        // Drop inherent trailing schwa for natural Roman Hindi (e.g. मिथुन -> Mithun, धन -> Dhan)
+        out += cons
+      } else {
+        out += cons + 'a'
+      }
+      continue
+    }
+    if (ch === 'ं' || ch === 'ँ') {
+      out += 'n'
+      continue
+    }
+    if (ch === 'ः') {
+      out += 'h'
+      continue
+    }
+    if (ch === '्' || ch === '।') continue
+    if (DEVA_MATRAS[ch]) {
+      out += DEVA_MATRAS[ch]
+      continue
+    }
+    out += ch
   }
-  const asciiOnly = normalizeSpaces(
-    combined
-      .replace(/[\u0900-\u097F]/g, ' ')
-      .replace(/[^A-Za-z0-9\s&'-]/g, ' '),
+  return out
+}
+
+export function transliterateHindiToRoman(phrase = '') {
+  const clean = normalizeSpaces(
+    String(phrase || '')
+      .replace(/^[\s(\[{]+|[\s)\]}]+$/g, '')
+      .replace(/[.!?।,;]+$/g, ''),
   )
-  if (asciiOnly.length >= 4) {
-    return asciiOnly.split(' ').slice(0, 5).join(' ').toUpperCase().slice(0, MAX_OVERLAY_LENGTH)
+  if (!clean) return ''
+  for (const [pattern, roman] of PHRASE_TRANSLITERATION_OVERRIDES) {
+    if (pattern.test(clean)) return roman
   }
-  return 'KEY MESSAGE FOR YOU'
+  if (!DEVANAGARI_RE.test(clean)) {
+    return titleCaseRoman(clean).slice(0, MAX_OVERLAY_LENGTH)
+  }
+  const romanWords = clean
+    .split(/\s+/)
+    .map((w) => (DEVANAGARI_RE.test(w) ? transliterateDevanagariWord(w) : w))
+    .map((w) => w.replace(/[^A-Za-z0-9'-]/g, ''))
+    .filter(Boolean)
+  return titleCaseRoman(romanWords.join(' ')).slice(0, MAX_OVERLAY_LENGTH)
+}
+
+export function extractBracketHeadlineRoman(narration = '', existingOverlay = '') {
+  const explicit = normalizeSpaces(existingOverlay)
+  if (explicit) {
+    return transliterateHindiToRoman(explicit)
+  }
+  const raw = String(narration || '')
+  const bracketMatch = raw.match(/\[([^\]]+)\]/) || raw.match(/\(([^)]+)\)/)
+  if (!bracketMatch || !bracketMatch[1]) return ''
+  return transliterateHindiToRoman(bracketMatch[1])
 }
 
 export const SHORT_DURATION_OPTIONS = [24, 60, 90, 120, 180]
@@ -301,24 +394,39 @@ async function compositeOverlayCard({
 export async function composeSceneTextOverlay({
   imageBuffer,
   overlayText,
-  narration = '',
   width,
   height,
 }) {
   const rawOverlay = normalizeSpaces(overlayText).slice(0, MAX_OVERLAY_LENGTH)
   const hasHindi = DEVANAGARI_RE.test(rawOverlay)
-  const cleanOverlay = (!rawOverlay || hasHindi)
-    ? deriveEnglishHeadlineFromHindi(narration, rawOverlay)
+  const cleanOverlay = hasHindi
+    ? transliterateHindiToRoman(rawOverlay)
     : rawOverlay
-  if (!cleanOverlay || DEVANAGARI_RE.test(cleanOverlay)) {
-    throw Object.assign(new Error('A valid English headline is required for image overlay.'), {
-      code: 'overlay_text_required',
-      status: 400,
-    })
-  }
   const metadata = await sharp(imageBuffer).metadata()
   const targetWidth = Number(width) || Number(metadata.width) || 576
   const targetHeight = Number(height) || Number(metadata.height) || 1024
+  if (!cleanOverlay) {
+    const cleanBuffer = await sharp(imageBuffer)
+      .resize(targetWidth, targetHeight, { fit: 'cover' })
+      .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+      .toBuffer()
+    return {
+      buffer: cleanBuffer,
+      mimeType: 'image/jpeg',
+      filename: `scene-clean-${Date.now()}-${randomUUID().slice(0, 6)}.jpg`,
+      width: targetWidth,
+      height: targetHeight,
+      overlayText: '',
+      language: 'none',
+      translatedFromHindi: false,
+    }
+  }
+  if (DEVANAGARI_RE.test(cleanOverlay)) {
+    throw Object.assign(new Error('Overlay text could not be transliterated to Roman English.'), {
+      code: 'overlay_transliteration_failed',
+      status: 400,
+    })
+  }
 
   const buffer = await compositeOverlayCard({
     imageBuffer,

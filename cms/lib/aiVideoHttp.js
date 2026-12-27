@@ -32,7 +32,7 @@ import {
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
-import { composeSceneTextOverlay, deriveEnglishHeadlineFromHindi, deriveSceneHeadlineFromNarration, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
+import { composeSceneTextOverlay, extractBracketHeadlineRoman, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -4760,21 +4760,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               })
               const rawOverlay = String(sc.overlayText || '').trim()
               const overlayText = isThreeParagraphShort
-                ? (rawOverlay && !/[\u0900-\u097F]/.test(rawOverlay)
-                  ? rawOverlay
-                  : deriveEnglishHeadlineFromHindi(sc.narration, rawOverlay))
-                : (rawOverlay || '')
-              if (isThreeParagraphShort && (!overlayText || /[\u0900-\u097F]/.test(overlayText))) {
-                throw Object.assign(
-                  new Error(`Scene ${i + 1} has no valid English headline to compose onto the image.`),
-                  { code: 'overlay_text_required', status: 400 },
-                )
-              }
+                ? extractBracketHeadlineRoman(sc.narration, rawOverlay)
+                : rawOverlay
               if (overlayText) {
                 const overlaid = await (syncServices.composeSceneTextOverlay || composeSceneTextOverlay)({
                   imageBuffer: generated.buffer,
                   overlayText,
-                  narration: sc.narration,
                   width: generated.width,
                   height: generated.height,
                 })
@@ -4790,7 +4781,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 scenes[i] = { ...sc, overlayText: appliedOverlay }
                 diag.overlayText = appliedOverlay
                 diag.overlayLanguage = overlaid.language || 'en'
-                diag.overlayMode = 'composited-english'
+                diag.overlayMode = 'composited-roman'
+              } else if (isThreeParagraphShort) {
+                scenes[i] = { ...sc, overlayText: '' }
+                diag.overlayText = ''
+                diag.overlayLanguage = 'none'
+                diag.overlayMode = 'none'
               }
               diag.provider = 'cloudflare-ai'
               diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'

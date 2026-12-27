@@ -7,8 +7,10 @@ import {
   SHORT_DURATION_OPTIONS,
   SHORT_SCENE_DURATION_MAP,
   composeSceneTextOverlay,
+  extractBracketHeadlineRoman,
   extractBracketOverlay,
   parseThreeParagraphShortInput,
+  transliterateHindiToRoman,
   validateShortDuration,
 } from '../lib/shortThreeParagraph.js'
 import { validateSyncLabsDuration, videoSpec } from '../lib/aiVideo.js'
@@ -287,7 +289,7 @@ test('AI Short Writer 3-paragraph workflow calls LLM rewrite, preserves exact ov
     assert.equal(cfPrompts.length, 3)
     assert.deepEqual(
       overlayCalls.map((c) => c.overlayText),
-      ['NEW OPPORTUNITIES', 'FINANCIAL GROWTH', 'FAMILY HAPPINESS'],
+      ['New Opportunities', 'Financial Growth', 'Family Happiness'],
     )
 
     const finalScenes = imgBody.job.scenes
@@ -1071,9 +1073,9 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
         status: 'script-ready',
         approved: false,
         scenes: [
-          { order: 1, heading: 'Career', narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।', overlayText: 'नए अवसर', sceneMode: 'face-free', status: 'pending' },
-          { order: 2, heading: 'Finance', narration: 'धन लाभ के लिए सोच-समझकर निवेश करें।', overlayText: 'धन लाभ', sceneMode: 'face-free', status: 'pending' },
-          { order: 3, heading: 'Family', narration: 'परिवार में सुख-शांति और सहयोग बना रहेगा।', overlayText: '', sceneMode: 'face-free', status: 'pending' },
+          { order: 1, heading: 'P1', narration: 'आज (मिथुन राशि) के जातकों के लिए शुभ दिन है।', overlayText: '', sceneMode: 'face-free', status: 'pending' },
+          { order: 2, heading: 'P2', narration: 'आपके लिए (धनार्जन के नए द्वार) खुलेंगे।', overlayText: '', sceneMode: 'face-free', status: 'pending' },
+          { order: 3, heading: 'P3', narration: 'इस सप्ताह नई योजना बनेगी बिना किसी ब्रैकेट के।', overlayText: '', sceneMode: 'face-free', status: 'pending' },
         ],
       }],
     ])
@@ -1187,24 +1189,30 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
 
     assert.equal(generatedPrompts.length, 3, 'Must make EXACTLY 3 image-generation requests total (not 9)')
     assert.equal(new Set(generatedPrompts).size, 3, 'Each scene must have its own distinct prompt')
+    assert.ok(generatedPrompts[0].includes('मिथुन राशि'), 'Devanagari matras must remain intact in prompt sanitization')
     for (const p of generatedPrompts) {
-      assert.match(p, /bright natural daylight and direct sunlight/i)
-      assert.match(p, /photorealistic real-world photography/i)
-      assert.match(p, /modern jeans smart casual/i)
-      assert.match(p, /no artificial yellow lighting/i)
-      assert.match(p, /no generic zodiac stock images/i)
+      assert.match(p, /premium photorealistic lifestyle photography/i)
+      assert.match(p, /expressive faces and genuine interactions/i)
+      assert.match(p, /stylish modern clothing/i)
+      assert.match(p, /bright natural daylight, soft sunlight/i)
+      assert.match(p, /well-exposed faces/i)
+      assert.match(p, /modern homes, cars, banks, offices, shops/i)
+      assert.match(p, /no romantic couples/i)
+      assert.match(p, /family\/relationship: warm human connection/i)
+      assert.match(p, /no dark gloomy dull night or yellow artificial lighting/i)
+      assert.match(p, /no empty buildings, random landscapes, lifeless poses/i)
       assert.match(p, /no baked text/i)
     }
-    assert.equal(compositedOverlays.length, 3, 'Every 3-paragraph image must have its own composited English headline before approval')
-    assert.equal(compositedOverlays[0], 'NEW CAREER OPPORTUNITIES')
-    assert.equal(compositedOverlays[1], 'FINANCIAL GROWTH AHEAD')
-    assert.equal(compositedOverlays[2], 'FAMILY HAPPINESS & PEACE')
+    assert.equal(compositedOverlays.length, 2, 'Only scenes with bracketed phrases get composited text; Scene 3 has no brackets so NO text')
+    assert.equal(compositedOverlays[0], 'Mithun Rashi')
+    assert.equal(compositedOverlays[1], 'Dhan Ke Naye Dwar')
     for (const headline of compositedOverlays) {
       assert.equal(/[\u0900-\u097F]/.test(headline), false, 'Must NOT render Hindi text on generated images')
+      assert.doesNotMatch(headline, /NEW CAREER OPPORTUNITIES|FINANCIAL GROWTH|FAMILY HAPPINESS|KEY MESSAGE/i, 'Must NOT generate generic AI headlines')
     }
-    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'NEW CAREER OPPORTUNITIES')
-    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'FINANCIAL GROWTH AHEAD')
-    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, 'FAMILY HAPPINESS & PEACE')
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'Mithun Rashi')
+    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'Dhan Ke Naye Dwar')
+    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, '', 'No bracketed phrase -> no text on Scene 3 image')
     assert.deepEqual(jobsMap.get(JOB_ID).scenes[0].visualCandidates, [])
     assert.deepEqual(jobsMap.get(JOB_ID).scenes[0].selectedVisualCandidates, [])
     assert.equal(new Set(jobsMap.get(JOB_ID).scenes.map((s) => String(s.visualMedia))).size, 3)
@@ -1239,29 +1247,49 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
   }
 })
 
-test('composeSceneTextOverlay always renders readable English headline even when Hindi text is passed, and never outputs Devanagari', async () => {
+test('extractBracketHeadlineRoman transliterates Hindi bracket phrases to natural Roman Hindi, never invents generic headlines, and returns empty when brackets are absent', async () => {
+  assert.equal(extractBracketHeadlineRoman('आज (मिथुन राशि) के लिए अच्छा दिन है।'), 'Mithun Rashi')
+  assert.equal(extractBracketHeadlineRoman('आपके लिए (धनार्जन के नए द्वार) खुलेंगे।'), 'Dhan Ke Naye Dwar')
+  assert.equal(
+    extractBracketHeadlineRoman('इस महीने (आप व्यापक स्तर पर व्यापारिक लेन-देन को अंजाम देंगे) और लाभ पाएंगे।'),
+    'Vyaparik Lenden',
+  )
+  assert.equal(extractBracketHeadlineRoman('Career update (NEW OPPORTUNITIES).'), 'New Opportunities')
+  assert.equal(extractBracketHeadlineRoman('इस वाक्य में कोई ब्रैकेट नहीं है।'), '')
+  const genericCheck = transliterateHindiToRoman('शुभ समाचार')
+  assert.equal(/[\u0900-\u097F]/.test(genericCheck), false)
+  assert.doesNotMatch(genericCheck, /NEW CAREER OPPORTUNITIES|KEY MESSAGE/i)
+
   const baseImg = await sharp({
     create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
   }).png().toBuffer()
 
   const result = await composeSceneTextOverlay({
     imageBuffer: baseImg,
-    overlayText: 'करियर में नए अवसर',
-    narration: 'करियर में नए अवसर मिलेंगे और पदोन्नति के योग हैं।',
+    overlayText: 'मिथुन राशि',
     width: 1080,
     height: 1920,
   })
   assert.equal(result.language, 'en')
   assert.equal(result.translatedFromHindi, true)
-  assert.equal(result.overlayText, 'NEW CAREER OPPORTUNITIES')
-  assert.equal(/[\u0900-\u097F]/.test(result.overlayText), false, 'Must NEVER output Devanagari text')
+  assert.equal(result.overlayText, 'Mithun Rashi')
+  assert.equal(/[\u0900-\u097F]/.test(result.overlayText), false)
   const meta = await sharp(result.buffer).metadata()
   assert.equal(meta.width, 1080)
   assert.equal(meta.height, 1920)
   const bottomStats = await sharp(result.buffer)
     .extract({ left: 60, top: 1500, width: 960, height: 300 })
     .stats()
-  assert.ok(bottomStats.channels[0].stdev > 20, 'Composited English headline card must alter pixel variance')
+  assert.ok(bottomStats.channels[0].stdev > 20)
+
+  const noText = await composeSceneTextOverlay({
+    imageBuffer: baseImg,
+    overlayText: '',
+    width: 1080,
+    height: 1920,
+  })
+  assert.equal(noText.language, 'none')
+  assert.equal(noText.overlayText, '')
 })
 
 test('cleanupObsoleteSceneMedia deletes only unreferenced job-specific blog-ai-scene media and preserves shared/referenced media', async () => {
