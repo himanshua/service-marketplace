@@ -4481,7 +4481,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }, { status: 503 })
       }
       const bypassCache = Boolean(body?.bypassCache)
-      const replaceExisting = (Boolean(body?.replaceExisting) || bypassCache) && targetIndex !== null
+      const replaceExisting = Boolean(body?.replaceExisting) || bypassCache
 
       const releaseJobLock = acquireSceneImageInFlightGuard(job.id)
       if (!releaseJobLock) {
@@ -4683,17 +4683,24 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             continue
           }
 
+          const isGeminiJob = /\b(gemini|mithun)\b|मिथुन/i.test(
+            `${job.title || ''} ${(scenes || []).map((s) => `${s.heading || ''} ${s.narration || ''}`).join(' ')}`,
+          )
+          const sceneHeadingForPrompt = isThreeParagraphShort
+            ? String(sc.heading || '').trim()
+            : `${job.title || ''} ${sc.heading || ''}`.trim()
           const prompt = buildSceneVisualPrompt({
-            heading: `${job.title || ''} ${sc.heading || ''}`.trim(),
+            heading: sceneHeadingForPrompt,
             narration: sc.narration,
             videoFormat: job.videoFormat,
-            existingPrompt: bypassCache ? '' : sc.visualPrompt,
+            existingPrompt: (bypassCache || isThreeParagraphShort) ? '' : sc.visualPrompt,
             stylePreset: isThreeParagraphShort ? 'youtube-short-daylight' : '',
+            jobZodiac: isGeminiJob ? 'gemini' : '',
           })
           const searchQuery = buildPixabaySearchQuery({
-            heading: `${job.title || ''} ${sc.heading || ''}`.trim(),
+            heading: sceneHeadingForPrompt,
             narration: sc.narration,
-            existingPrompt: bypassCache ? '' : sc.visualPrompt,
+            existingPrompt: (bypassCache || isThreeParagraphShort) ? '' : sc.visualPrompt,
           })
           let chosenMediaId = ''
 
@@ -4722,9 +4729,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             errorMessage: '',
           }
           // 1. Cached PublicMedia reuse (strict relevance + orientation + duration + dedupe)
-          // Skip cache reuse when the scene has an explicit bracket overlayText so each paragraph gets its own image + overlay.
+          // Skip cache reuse when the scene has an explicit bracket overlayText OR on 3-paragraph Short jobs
+          // so every paragraph gets its own independent fresh image.
           const hasOverlayText = Boolean(String(sc.overlayText || '').trim())
-          const cachedReuse = (allowSkipCache || bypassCache || hasOverlayText)
+          const cachedReuse = (allowSkipCache || bypassCache || hasOverlayText || isThreeParagraphShort)
             ? null
             : await findReusableCachedVisual({
               payload,
@@ -4913,8 +4921,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               visualTimelineApprovalSignature: '',
             },
           })
-          if (obsoleteIds.length > 0) {
+          if (obsoleteIds.length > 0 && body?.deleteObsoleteMedia === true) {
             diag.cleanup = await cleanupObsoleteSceneMedia(payload, job.id, obsoleteIds)
+          } else if (obsoleteIds.length > 0) {
+            diag.cleanup = {
+              deletedIds: [],
+              skippedReferenced: [],
+              skippedUnverified: obsoleteIds,
+              deletedCount: 0,
+              skippedReferencedCount: 0,
+              skippedUnverifiedCount: obsoleteIds.length,
+            }
           }
           generatedCount += 1
         }

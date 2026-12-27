@@ -38,20 +38,31 @@ export function estimateFluxKlein4bNeurons(videoFormat, requestedWidth, requeste
   return Math.round(megapixels * NEURONS_PER_OUTPUT_MP * 100) / 100
 }
 
-export function buildSceneVisualPrompt({ heading = '', narration = '', videoFormat = 'short', existingPrompt = '', stylePreset = '' } = {}) {
-  const cleanExisting = String(existingPrompt || '').replace(/\s+/g, ' ').trim().slice(0, 400)
+export function buildSceneVisualPrompt({ heading = '', narration = '', videoFormat = 'short', existingPrompt = '', stylePreset = '', jobZodiac = '' } = {}) {
+  const isGeminiJob = jobZodiac === 'gemini'
+    || /\b(gemini|mithun)\b|मिथुन/i.test(`${heading} ${narration}`)
+  const stripTaurusTerms = (text) => String(text || '')
+    .replace(/\b(taurus|vrishabh|vrishabha|bull)\b/gi, ' ')
+    .replace(/वृषभ|वृष|सांड/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const rawExisting = isGeminiJob ? stripTaurusTerms(existingPrompt) : String(existingPrompt || '')
+  const cleanExisting = rawExisting.replace(/\s+/g, ' ').trim().slice(0, 400)
   const isDaylightShort = stylePreset === 'youtube-short-daylight'
+  const zodiacGuard = isGeminiJob ? ', avoid Taurus, avoid bull, avoid Vrishabh imagery' : ''
   const framing = isDaylightShort
-    ? 'vertical 9:16 premium photorealistic lifestyle photography, attractive adult people with expressive faces and genuine interactions, stylish modern clothing, appealing real-world locations, natural poses, bright natural daylight, soft sunlight, vibrant realistic colors, well-exposed faces, bright open skies, business/finance: modern homes, cars, banks, offices, shops, people (no romantic couples); family/relationship: warm human connection; no dark gloomy dull night or yellow artificial lighting, no empty buildings, random landscapes, lifeless poses, generic stock or zodiac images, no baked text, no watermark'
+    ? `vertical 9:16 premium photorealistic lifestyle photography, attractive adult people with expressive faces and genuine interactions, stylish modern clothing, appealing real-world locations, natural poses, bright natural daylight, soft sunlight, vibrant realistic colors, well-exposed faces, bright open skies, business/finance: modern homes, cars, banks, offices, shops, people (no romantic couples); family/relationship: warm human connection; no dark gloomy dull night or yellow artificial lighting, no empty buildings, random landscapes, lifeless poses, generic stock or zodiac images${zodiacGuard}, no baked text, no watermark`
     : (videoFormat === 'long'
-      ? 'cinematic widescreen 16:9 composition, professional lighting, no text, no watermark'
-      : 'vertical 9:16 portrait composition, professional lighting, no text, no watermark')
-  const narrationSubject = String(narration || '')
+      ? `cinematic widescreen 16:9 composition, professional lighting${zodiacGuard}, no text, no watermark`
+      : `vertical 9:16 portrait composition, professional lighting${zodiacGuard}, no text, no watermark`)
+  const rawNarration = isGeminiJob ? stripTaurusTerms(narration) : String(narration || '')
+  const narrationSubject = rawNarration
     .replace(/[^\p{L}\p{M}\p{N}\s,.-]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 520)
-  const headingSubject = String(heading || '').replace(/\s+/g, ' ').trim().slice(0, 180)
+  const rawHeading = isGeminiJob ? stripTaurusTerms(heading) : String(heading || '')
+  const headingSubject = rawHeading.replace(/\s+/g, ' ').trim().slice(0, 180)
   if (cleanExisting || narrationSubject || headingSubject) {
     return [
       headingSubject ? `Scene subject: ${headingSubject}` : '',

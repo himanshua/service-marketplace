@@ -1342,3 +1342,193 @@ test('cleanupObsoleteSceneMedia deletes only unreferenced job-specific blog-ai-s
   assert.equal(cleanup.skippedReferenced.includes('shared-in-post'), true)
   assert.equal(cleanup.skippedReferenced.includes('user-upload'), true)
 })
+
+test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Financial Growth Ahead on Scene 2, replaces all 3 images, and does not delete old media', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439995'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Mithun 2027 Gemini Short',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        scenes: [
+          {
+            order: 1,
+            heading: 'Scene 1 Taurus old',
+            narration: 'आज (मिथुन राशि) के लोगों को आत्मविश्वास मिलेगा।',
+            overlayText: '',
+            visualPrompt: 'Golden Taurus bull charging in night sky',
+            visualMedia: 'old-img-1',
+            visualCandidates: [{ candidateId: 'c1', visualMedia: 'old-img-1' }],
+            sceneMode: 'face-free',
+            status: 'pending',
+          },
+          {
+            order: 2,
+            heading: 'Scene 2',
+            narration: 'आपके व्यवसाय में आर्थिक लाभ और नए ग्राहक बढ़ेंगे।',
+            overlayText: 'Financial Growth Ahead',
+            visualPrompt: 'Stale Vrishabh bull coin chart',
+            visualMedia: 'old-img-2',
+            visualCandidates: [{ candidateId: 'c2', visualMedia: 'old-img-2' }],
+            sceneMode: 'face-free',
+            status: 'pending',
+          },
+          {
+            order: 3,
+            heading: 'Scene 3',
+            narration: 'इस माह (आप व्यापक स्तर पर व्यापारिक लेन-देन को अंजाम देंगे) और सफलता पाएंगे।',
+            overlayText: '',
+            visualPrompt: 'Old unrelated bull image',
+            visualMedia: 'old-img-3',
+            visualCandidates: [{ candidateId: 'c3', visualMedia: 'old-img-3' }],
+            sceneMode: 'face-free',
+            status: 'pending',
+          },
+        ],
+      }],
+    ])
+
+    const deletedIds = []
+    const mediaMap = new Map([
+      ['old-img-1', { id: 'old-img-1', siteKey: 'blog-ai-scene' }],
+      ['old-img-2', { id: 'old-img-2', siteKey: 'blog-ai-scene' }],
+      ['old-img-3', { id: 'old-img-3', siteKey: 'blog-ai-scene' }],
+    ])
+    let seq = 1
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'public-media') return mediaMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        if (collection === 'public-media') {
+          const id = `new-img-${seq++}`
+          const doc = { id, _id: id, ...data, url: `https://media.test/${id}.jpg` }
+          mediaMap.set(id, doc)
+          return doc
+        }
+        return { id: 'rec', ...data }
+      },
+      async update({ collection, id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+      async delete({ id }) {
+        deletedIds.push(String(id))
+        return { id }
+      },
+    }
+
+    const prompts = []
+    const overlays = []
+    const fakePng = await sharp({
+      create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+    }).png().toBuffer()
+
+    const services = {
+      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+      generateCloudflareSceneImage: async ({ prompt }) => {
+        prompts.push(prompt)
+        return {
+          buffer: fakePng,
+          mimeType: 'image/png',
+          filename: `gemini-${prompts.length}.png`,
+          width: 1080,
+          height: 1920,
+          model: '@cf/black-forest-labs/flux-2-klein-4b',
+          estimatedNeurons: 1,
+        }
+      },
+      composeSceneTextOverlay: async ({ overlayText }) => {
+        overlays.push(overlayText)
+        return {
+          buffer: fakePng,
+          mimeType: 'image/jpeg',
+          filename: `gemini-overlay-${overlays.length}.jpg`,
+          width: 1080,
+          height: 1920,
+          overlayText,
+          language: 'en',
+        }
+      },
+      uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
+        objectKey: `aheadterra/media/public/${filename}`,
+        bucket: 'aheadterra-media',
+        r2UploadStatus: 'ok',
+        mimeType: mime,
+      }),
+      headR2Object: async () => ({ ok: true, contentLength: fakePng.length }),
+    }
+    const env = {
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+      CLOUDFLARE_ACCOUNT_ID: 'mock-acct',
+      CLOUDFLARE_API_TOKEN: 'mock-tok',
+      R2_BUCKET: 'aheadterra-media',
+    }
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'generate-scene-images',
+          jobId: JOB_ID,
+          replaceExisting: true,
+        }),
+      }),
+      { getPayload: async () => payload, env, services },
+    )
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.generatedCount, 3)
+    assert.equal(prompts.length, 3)
+    assert.equal(new Set(prompts).size, 3)
+
+    // No stale Taurus/bull/Vrishabh visual descriptions or shared job.title leaked
+    for (const p of prompts) {
+      assert.doesNotMatch(p, /Mithun 2027 Gemini Short/i, 'Shared job.title must NOT be included in individual 3-paragraph scene prompts')
+      assert.doesNotMatch(p, /Visual direction:|charging in night sky|coin chart|Old unrelated/i)
+      assert.match(p, /avoid Taurus, avoid bull, avoid Vrishabh imagery/i)
+      assert.match(p, /no baked text/i)
+    }
+
+    // Independent paragraph-to-scene mapping
+    assert.ok(prompts[0].includes('मिथुन राशि'))
+    assert.ok(prompts[1].includes('आर्थिक लाभ'))
+    assert.ok(prompts[2].includes('व्यापारिक लेन-देन'))
+
+    // Exact headlines embedded into image pixels
+    assert.deepEqual(overlays, ['Mithun Rashi', 'Financial Growth Ahead', 'Vyaparik Lenden'])
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'Mithun Rashi')
+    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'Financial Growth Ahead')
+    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, 'Vyaparik Lenden')
+
+    // All 3 old image references replaced and candidates cleared
+    assert.deepEqual(
+      jobsMap.get(JOB_ID).scenes.map((s) => String(s.visualMedia)),
+      ['new-img-1', 'new-img-2', 'new-img-3'],
+    )
+    for (const s of jobsMap.get(JOB_ID).scenes) {
+      assert.deepEqual(s.visualCandidates, [])
+      assert.deepEqual(s.selectedVisualCandidates, [])
+    }
+
+    // Old media must NOT be deleted
+    assert.deepEqual(deletedIds, [])
+  } finally {
+    global.fetch = originalFetch
+  }
+})
