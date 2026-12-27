@@ -810,6 +810,34 @@ export function assertSyncLabsOutputAvailable(outputUrl, expiresAt, now = Date.n
   }
 }
 
+export async function concatAudioFiles(audioPaths, outputPath, { probeDurationFn = probeMediaDuration } = {}) {
+  if (!Array.isArray(audioPaths) || audioPaths.length < 1) {
+    throw Object.assign(new Error('At least one scene audio file is required to combine.'), {
+      code: 'combined_audio_invalid',
+      status: 400,
+    })
+  }
+  const directory = path.dirname(outputPath)
+  const concatPath = path.join(directory, 'audio-concat.txt')
+  await writeFile(
+    concatPath,
+    audioPaths.map((file) => `file '${file.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'),
+  )
+  await run(getFfmpegPath(), [
+    '-y', '-f', 'concat', '-safe', '0', '-i', concatPath,
+    '-c:a', 'pcm_s16le', '-ar', '24000', '-ac', '1',
+    outputPath,
+  ])
+  const durationSeconds = await probeDurationFn(outputPath)
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0.1) {
+    throw Object.assign(new Error('Combined audio file failed duration verification.'), {
+      code: 'combined_audio_invalid',
+      status: 502,
+    })
+  }
+  return { durationSeconds }
+}
+
 export async function combineScenes(scenePaths, outputPath, spec) {
   const directory = path.dirname(outputPath)
   const concatPath = path.join(directory, 'concat.txt')

@@ -608,3 +608,85 @@ test('isCrossZodiacOrPlanetMismatch rejects Vrishabh, Mesh, and Mars on Mithun/G
   assert.equal(isCrossZodiacOrPlanetMismatch('Mithun Rashi 2027 Guru Shani', 'Mithun Rashi 2027 cosmic sky'), false)
   assert.equal(isCrossZodiacOrPlanetMismatch('Aries 2027 forecast', 'Mars planet in space'), false)
 })
+
+test('combine-scene-audio rejects incomplete scenes (Scene 3-only success) and combines Scene 1 -> 2 -> 3 in order', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439955'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Mithun 2027 Short',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        scenes: [
+          { order: 1, heading: 'P1', narration: 'One.', status: 'pending', audioKey: '', audioDurationSec: 0 },
+          { order: 2, heading: 'P2', narration: 'Two.', status: 'pending', audioKey: 'k2-stale', audioDurationSec: 0 },
+          { order: 3, heading: 'P3', narration: 'Three.', status: 'pending', audioKey: 'k3.wav', audioDurationSec: 20 },
+        ],
+      }],
+    ])
+    const payload = {
+      async findByID({ collection, id }) {
+        return collection === 'ai-video-jobs' ? (jobsMap.get(String(id)) || null) : null
+      },
+      async find() { return { docs: [] } },
+      async update({ collection, id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+    const downloadedKeys = []
+    const services = {
+      downloadR2Object: async (key) => { downloadedKeys.push(key) },
+      concatAudioFiles: async (paths) => {
+        assert.equal(paths.length, 3)
+        return { durationSeconds: 60.4 }
+      },
+      uploadVideoArtifact: async () => ({ key: 'aheadterra/video/public/combined-123.wav' }),
+    }
+    const req = (body) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { getPayload: async () => payload, services },
+    )
+
+    // 1. Scene 1 missing + Scene 2 zero duration -> MUST reject with 400 scene_audio_incomplete
+    const incompleteRes = await req({ action: 'combine-scene-audio', jobId: JOB_ID })
+    assert.equal(incompleteRes.status, 400)
+    const incompleteBody = await incompleteRes.json()
+    assert.equal(incompleteBody.reason, 'scene_audio_incomplete')
+    assert.deepEqual(incompleteBody.missingScenes, [1, 2])
+    assert.equal(downloadedKeys.length, 0)
+
+    // 2. All 3 scenes valid -> combines strictly in order 1 -> 2 -> 3
+    jobsMap.get(JOB_ID).scenes = [
+      { order: 1, heading: 'P1', narration: 'One.', status: 'pending', audioKey: 'k1.wav', audioDurationSec: 20.1 },
+      { order: 2, heading: 'P2', narration: 'Two.', status: 'pending', audioKey: 'k2.wav', audioDurationSec: 20.2 },
+      { order: 3, heading: 'P3', narration: 'Three.', status: 'pending', audioKey: 'k3.wav', audioDurationSec: 20.1 },
+    ]
+    const okRes = await req({ action: 'combine-scene-audio', jobId: JOB_ID })
+    assert.equal(okRes.status, 200)
+    const okBody = await okRes.json()
+    assert.equal(okBody.ok, true)
+    assert.deepEqual(downloadedKeys, ['k1.wav', 'k2.wav', 'k3.wav'])
+    assert.deepEqual(okBody.sceneOrder, [1, 2, 3])
+    assert.equal(okBody.combinedAudioDurationSec, 60.4)
+    assert.equal(okBody.combinedAudioKey, 'aheadterra/video/public/combined-123.wav')
+    assert.equal(okBody.job.combinedAudioDurationSec, 60.4)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

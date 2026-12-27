@@ -716,18 +716,23 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     && ['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode || 'face-free-scenes')
   )
 
+  const isValidSceneAudio = (scene) => (
+    Boolean(scene?.audioKey && scene?.audioUrl && Number(scene?.audioDurationSec || 0) > 0)
+  )
+
   const generateAllAudio = async (targetIndices = null) => {
     if (!active || bulkAudioInFlightRef.current || bulkAudioState.running || working || active.approved) return
     const scenes = active.scenes || []
     const indices = Array.isArray(targetIndices)
       ? targetIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < scenes.length)
       : scenes
-          .map((scene, index) => (scene.audioKey || scene.audioUrl ? null : index))
+          .map((scene, index) => (isValidSceneAudio(scene) ? null : index))
           .filter((index) => index !== null)
     if (!indices.length) return
 
     bulkAudioInFlightRef.current = true
     const nextErrors = { ...bulkAudioState.errors }
+    let latestJob = active
     let successCount = 0
     try {
       for (let step = 0; step < indices.length; step += 1) {
@@ -738,10 +743,13 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
           total: indices.length,
           errors: { ...nextErrors },
         })
-        const auth = await ensureSceneTtsReady(sceneIndex, 'generate-scene-audio')
+        const auth = await ensureSceneTtsReady(sceneIndex, 'generate-all-audio')
         if (!auth.ready) {
-          nextErrors[sceneIndex] = `Scene ${sceneIndex + 1}: TTS approval required.`
-          continue
+          // Stop immediately so the TTS approval modal is NOT overwritten by later scenes;
+          // store remaining indices so approval resumes the full bulk run.
+          setSceneTtsApproval((prev) => (prev ? { ...prev, pendingBulkIndices: indices.slice(step) } : prev))
+          setError(`Scene ${sceneIndex + 1} requires TTS approval before generating audio. Approve to continue (${indices.slice(step).length} scene(s) remaining).`)
+          return
         }
         setSceneTtsApproval(null)
         try {
@@ -755,20 +763,47 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
             durationSeconds: active.durationSeconds,
             ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
           })
-          if (res?.job) updateActive(res.job)
+          if (res?.job) {
+            latestJob = res.job
+            updateActive(res.job)
+          }
           delete nextErrors[sceneIndex]
           successCount += 1
         } catch (err) {
-          if (err.job) updateActive(err.job)
+          if (err.job) {
+            latestJob = err.job
+            updateActive(err.job)
+          }
           nextErrors[sceneIndex] = err.message || `Scene ${sceneIndex + 1} audio generation failed.`
         }
       }
+
+      const finalScenes = latestJob?.scenes || []
+      const invalidScenes = finalScenes
+        .map((sc, idx) => (isValidSceneAudio(sc) ? null : idx + 1))
+        .filter((n) => n !== null)
       const failedIndices = Object.keys(nextErrors)
-      if (failedIndices.length > 0) {
-        setError(`Generated audio for ${successCount}/${indices.length} scenes. Failed scenes: ${failedIndices.map((i) => Number(i) + 1).join(', ')}.`)
-      } else {
+      if (failedIndices.length > 0 || invalidScenes.length > 0) {
+        const missingList = invalidScenes.length ? ` Missing/invalid audio for Scene(s): ${invalidScenes.join(', ')}.` : ''
+        setError(`Generated audio for ${successCount}/${indices.length} scenes.${missingList}`)
+        return
+      }
+
+      // All 3 scenes have valid audio — combine into one continuous file in order 1 -> 2 -> 3
+      try {
+        const combined = await request({
+          action: 'combine-scene-audio',
+          postId: currentPostId,
+          jobId: active.id,
+        })
+        if (combined?.job) updateActive(combined.job)
+        if (!combined?.combinedAudioUrl || !(Number(combined?.combinedAudioDurationSec || 0) > 0)) {
+          throw new Error('Combined audio file could not be verified.')
+        }
         setError('')
-        setStatus(`Generated audio for ${successCount}/${indices.length} scenes.`)
+        setStatus(`All ${finalScenes.length} scene audios generated and combined (${Number(combined.combinedAudioDurationSec).toFixed(1)}s total).`)
+      } catch (combineErr) {
+        setError(`All ${finalScenes.length} scene audios generated, but combining failed: ${combineErr.message}`)
       }
     } finally {
       bulkAudioInFlightRef.current = false
@@ -1545,7 +1580,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     const busy = Boolean(working) || bulkAudioState.running || bulkActionState.running
                     const hasFinalizedOutput = Boolean(active.approved || active.outputUrl || active.outputKey)
                     const allScriptsApproved = scenes.every((s) => Boolean(s.scriptApproved))
-                    const allAudioReady = scenes.every((s) => Boolean(s.audioKey || s.audioUrl))
+                    const allAudioReady = scenes.every((s) => isValidSceneAudio(s))
                     const allAudioApproved = scenes.every((s) => Boolean(s.audioApproved))
                     const allVisualsReady = scenes.every((s) => Boolean(s.visualMediaId))
                     const allVisualsApproved = scenes.every((s) => Boolean(s.visualApproved))
@@ -1619,6 +1654,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             Render Complete Video
                           </button>
                         </div>
+                        {active.combinedAudioUrl ? (
+                          <div className="blog-video-combined-audio" aria-label="Combined 3-scene audio preview">
+                            <small>Combined audio (Scene 1 → 2 → 3) · Total duration: <strong>{Number(active.combinedAudioDurationSec || 0).toFixed(1)}s</strong></small>
+                            <audio controls preload="metadata" src={active.combinedAudioUrl} aria-label="Combined 3-scene audio" />
+                          </div>
+                        ) : null}
                         {activeProgress ? (
                           <small className="blog-video-action-message working" role="status">
                             {activeProgress}
@@ -1864,6 +1905,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         onClick={() => {
                           if (sceneTtsApproval.actionKind === 'sync-labs-test-submit') return runIsolatedSyncLabsTest(sceneTtsApproval.sceneIndex)
                           if (sceneTtsApproval.actionKind === 'sync-labs-submit') return runSyncLabsTest(sceneTtsApproval.sceneIndex)
+                          if (sceneTtsApproval.actionKind === 'generate-all-audio') return generateAllAudio(sceneTtsApproval.pendingBulkIndices || [sceneTtsApproval.sceneIndex])
                           if (sceneTtsApproval.actionKind === 'generate-scene-audio') return generateSceneAudio(sceneTtsApproval.sceneIndex)
                           return renderSingleScene(sceneTtsApproval.sceneIndex)
                         }}

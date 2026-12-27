@@ -1038,7 +1038,7 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
       supportingVisualCandidates: [],
       visualTimeline: [],
       scenes: [
-        { order: 1, heading: 'P1', narration: 'One.', status: 'pending', sceneMode: 'face-free', audioKey: 'k1', audioUrl: 'https://media.aheadterra.com/s1.wav', audioApproved: false, scriptApproved: true },
+        { order: 1, heading: 'P1', narration: 'One.', status: 'pending', sceneMode: 'face-free', audioKey: 'k1', audioUrl: 'https://media.aheadterra.com/s1.wav', audioDurationSec: 20, audioApproved: false, scriptApproved: true },
         { order: 2, heading: 'P2', narration: 'Two.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioApproved: false, scriptApproved: true },
         { order: 3, heading: 'P3', narration: 'Three.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioApproved: false, scriptApproved: true },
       ],
@@ -1071,8 +1071,22 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
             ...jobState.scenes[body.sceneIndex],
             audioKey: `k${body.sceneIndex + 1}`,
             audioUrl: `https://media.aheadterra.com/s${body.sceneIndex + 1}.wav`,
+            audioDurationSec: 20,
           }
           return new Response(JSON.stringify({ ok: true, job: { ...jobState, scenes: [...jobState.scenes] } }), { status: 200 })
+        }
+        if (body.action === 'combine-scene-audio') {
+          jobState.combinedAudioKey = 'aheadterra/video/public/combined.wav'
+          jobState.combinedAudioUrl = 'https://media.aheadterra.com/aheadterra/video/public/combined.wav'
+          jobState.combinedAudioDurationSec = 60
+          return new Response(JSON.stringify({
+            ok: true,
+            combinedAudioKey: jobState.combinedAudioKey,
+            combinedAudioUrl: jobState.combinedAudioUrl,
+            combinedAudioDurationSec: 60,
+            sceneOrder: [1, 2, 3],
+            job: { ...jobState, scenes: [...jobState.scenes] },
+          }), { status: 200 })
         }
       }
       if (u.includes('/api/admin/blog/voices')) {
@@ -1125,7 +1139,9 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
 
     assert.deepEqual(audioCalls, [1, 2, 1], 'Retry must only regenerate failed Scene 2')
     const audioPreviews = findDomNodes(container, (n) => n.tagName === 'AUDIO')
-    assert.equal(audioPreviews.length, 3, 'All 3 audio previews must be visible')
+    assert.equal(audioPreviews.length, 4, 'All 3 scene audio previews plus 1 combined audio preview must be visible')
+    assert.ok(findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Combined 3-scene audio preview')[0], 'Combined audio preview must render after all 3 scenes succeed')
+    assert.match(container.textContent, /60\.0s/)
     // Repeated per-scene Approve Script / Approve Audio / Find/Generate Visual / Approve Image buttons are replaced by global panel
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Audio').length, 0)
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Script').length, 0)

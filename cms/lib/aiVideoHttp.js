@@ -49,6 +49,7 @@ import {
   buildSrt,
   buildSceneAwareVisualSegments,
   combineScenes,
+  concatAudioFiles,
   createThumbnail,
   downloadR2Object,
   downloadUrl,
@@ -291,6 +292,9 @@ export function publicJob(job) {
       uploadToYouTube: approved && Boolean(job.outputUrl) && !job.youtubeVideoId && job.status !== 'uploading',
     },
     outputUrl: job.outputUrl || '',
+    combinedAudioKey: String(job.combinedAudioKey || ''),
+    combinedAudioUrl: job.combinedAudioKey ? `https://media.aheadterra.com/${job.combinedAudioKey}` : '',
+    combinedAudioDurationSec: Number(job.combinedAudioDurationSec || 0) || 0,
     thumbnailUrl: job.thumbnailUrl || '',
     sitePublishedAt: job.sitePublishedAt || '',
     sitePublishedPostId: String(job.sitePublishedPostId || ''),
@@ -4604,6 +4608,59 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       } finally {
         await releaseJobLock()
       }
+    }
+
+    if (body.action === 'combine-scene-audio') {
+      const scenes = Array.isArray(job.scenes) ? job.scenes : []
+      if (!scenes.length) {
+        return Response.json({ ok: false, reason: 'scenes_required', message: 'No scenes available to combine audio.' }, { status: 400 })
+      }
+      const missingScenes = scenes
+        .map((sc, idx) => (!sc?.audioKey || !(Number(sc?.audioDurationSec || 0) > 0) ? idx + 1 : null))
+        .filter((n) => n !== null)
+      if (missingScenes.length > 0) {
+        return Response.json({
+          ok: false,
+          reason: 'scene_audio_incomplete',
+          missingScenes,
+          message: `Cannot combine audio: Scene(s) ${missingScenes.join(', ')} are missing valid audio or duration.`,
+          job: publicJob(job),
+        }, { status: 400 })
+      }
+      const combined = await withVideoWorkspace(async (directory) => {
+        const localAudioPaths = []
+        for (let idx = 0; idx < scenes.length; idx += 1) {
+          const targetPath = path.join(directory, `scene-${idx + 1}.wav`)
+          await syncServices.downloadR2Object(scenes[idx].audioKey, targetPath)
+          localAudioPaths.push(targetPath)
+        }
+        const combinedPath = path.join(directory, 'combined-audio.wav')
+        const result = await (syncServices.concatAudioFiles || concatAudioFiles)(localAudioPaths, combinedPath)
+        const upload = await syncServices.uploadVideoArtifact(combinedPath, 'audio/wav')
+        return {
+          key: upload.key,
+          durationSeconds: Math.round(Number(result.durationSeconds || 0) * 100) / 100,
+        }
+      }, 'aheadterra-combine-audio-')
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: jobDocId(job),
+        overrideAccess: true,
+        depth: 1,
+        data: {
+          combinedAudioKey: combined.key,
+          combinedAudioDurationSec: combined.durationSeconds,
+          lastError: '',
+        },
+      })
+      return Response.json({
+        ok: true,
+        combinedAudioKey: combined.key,
+        combinedAudioUrl: `https://media.aheadterra.com/${combined.key}`,
+        combinedAudioDurationSec: combined.durationSeconds,
+        sceneOrder: scenes.map((_, idx) => idx + 1),
+        job: publicJob(job),
+      })
     }
 
     if (body.action === 'generate-scene-audio') {

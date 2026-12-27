@@ -269,6 +269,8 @@ export const AiVideoJobs: CollectionConfig = {
     { name: 'outputKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
     { name: 'outputUrl', type: 'text', maxLength: 1000, admin: { readOnly: true } },
     { name: 'subtitleKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
+    { name: 'combinedAudioKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
+    { name: 'combinedAudioDurationSec', type: 'number', min: 0, admin: { readOnly: true } },
     { name: 'thumbnailKey', type: 'text', maxLength: 500, admin: { readOnly: true } },
     { name: 'thumbnailUrl', type: 'text', maxLength: 1000, admin: { readOnly: true } },
     { name: 'approved', type: 'checkbox', defaultValue: false, admin: { readOnly: true } },
