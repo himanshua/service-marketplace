@@ -135,6 +135,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [sceneTtsApproval, setSceneTtsApproval] = useState(null)
   const [sceneImageErrors, setSceneImageErrors] = useState([])
   const [sceneImageDiagnostics, setSceneImageDiagnostics] = useState({})
+  const [bulkAudioState, setBulkAudioState] = useState({ running: false, current: 0, total: 0, errors: {} })
   const [copiedDiagScene, setCopiedDiagScene] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
@@ -147,6 +148,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const avatarInput = useRef(null)
   const queuePauseRef = useRef(false)
   const primaryThumbnailRequestsInFlightRef = useRef(new Set())
+  const bulkAudioInFlightRef = useRef(false)
   const activeJobRef = useRef(active)
   activeJobRef.current = active
 
@@ -636,11 +638,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   }
 
   const generateSceneAudio = async (sceneIndex) => {
-    if (!active) return
+    if (!active) return { ok: false, error: 'No active video job.' }
     const auth = await ensureSceneTtsReady(sceneIndex, 'generate-scene-audio')
-    if (!auth.ready) return
+    if (!auth.ready) return { ok: false, error: 'TTS approval required before generating audio.' }
     setSceneTtsApproval(null)
-    await perform(`Generate Scene ${sceneIndex + 1} Audio`, {
+    const payload = await perform(`Generate Scene ${sceneIndex + 1} Audio`, {
       action: 'generate-scene-audio',
       postId: currentPostId,
       jobId: active.id,
@@ -650,6 +652,81 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       durationSeconds: active.durationSeconds,
       ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
     })
+    if (!payload) {
+      return { ok: false, error: `Scene ${sceneIndex + 1} audio generation failed.` }
+    }
+    return { ok: true, job: payload.job }
+  }
+
+  const isThreeParagraphJob = (job) => (
+    Array.isArray(job?.scenes)
+    && job.scenes.length === 3
+    && ['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode)
+  )
+
+  const generateAllAudio = async (targetIndices = null) => {
+    if (!active || bulkAudioInFlightRef.current || bulkAudioState.running || working || active.approved) return
+    const scenes = active.scenes || []
+    const indices = Array.isArray(targetIndices)
+      ? targetIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < scenes.length)
+      : scenes
+          .map((scene, index) => (scene.audioKey || scene.audioUrl ? null : index))
+          .filter((index) => index !== null)
+    if (!indices.length) return
+
+    bulkAudioInFlightRef.current = true
+    const nextErrors = { ...bulkAudioState.errors }
+    let successCount = 0
+    try {
+      for (let step = 0; step < indices.length; step += 1) {
+        const sceneIndex = indices[step]
+        setBulkAudioState({
+          running: true,
+          current: step + 1,
+          total: indices.length,
+          errors: { ...nextErrors },
+        })
+        const auth = await ensureSceneTtsReady(sceneIndex, 'generate-scene-audio')
+        if (!auth.ready) {
+          nextErrors[sceneIndex] = `Scene ${sceneIndex + 1}: TTS approval required.`
+          continue
+        }
+        setSceneTtsApproval(null)
+        try {
+          const res = await request({
+            action: 'generate-scene-audio',
+            postId: currentPostId,
+            jobId: active.id,
+            sceneIndex,
+            videoFormat: active.videoFormat,
+            videoMode: active.videoMode,
+            durationSeconds: active.durationSeconds,
+            ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
+          })
+          if (res?.job) updateActive(res.job)
+          delete nextErrors[sceneIndex]
+          successCount += 1
+        } catch (err) {
+          if (err.job) updateActive(err.job)
+          nextErrors[sceneIndex] = err.message || `Scene ${sceneIndex + 1} audio generation failed.`
+        }
+      }
+      const failedIndices = Object.keys(nextErrors)
+      if (failedIndices.length > 0) {
+        setError(`Generated audio for ${successCount}/${indices.length} scenes. Failed scenes: ${failedIndices.map((i) => Number(i) + 1).join(', ')}.`)
+      } else {
+        setError('')
+        setStatus(`Generated audio for ${successCount}/${indices.length} scenes.`)
+      }
+    } finally {
+      bulkAudioInFlightRef.current = false
+      setBulkAudioState({
+        running: false,
+        current: 0,
+        total: 0,
+        errors: nextErrors,
+      })
+    }
   }
 
   const generateSceneImages = async (sceneIndex = null, replaceExisting = false, bypassCache = false) => {
@@ -1266,6 +1343,48 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     <button type="button" disabled={Boolean(disabledReason('save-script'))} title={disabledReason('save-script') || undefined} onClick={saveAndRender}>Generate video scenes</button>
                     {disabledReason('save-script') ? <small className="blog-video-disabled-reason">{disabledReason('save-script')}</small> : feedback('save-script') || feedback('render-scene') || feedback('finalize')}
                   </div>
+                  {isThreeParagraphJob(active) ? (() => {
+                    const missingAudioIndices = (active.scenes || [])
+                      .map((scene, idx) => (scene.audioKey || scene.audioUrl ? null : idx))
+                      .filter((idx) => idx !== null)
+                    const allAudioReady = missingAudioIndices.length === 0
+                    const failedEntries = Object.entries(bulkAudioState.errors || {})
+                    return (
+                      <div className="blog-video-action-control">
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || bulkAudioState.running || active.approved || allAudioReady}
+                          onClick={() => generateAllAudio()}
+                        >
+                          {bulkAudioState.running
+                            ? `Generating audio ${bulkAudioState.current}/${bulkAudioState.total}…`
+                            : (allAudioReady ? 'All Audio Generated' : 'Generate All Audio')}
+                        </button>
+                        {bulkAudioState.running ? (
+                          <small className="blog-video-action-message working" role="status">
+                            Audio progress: {bulkAudioState.current}/{bulkAudioState.total}
+                          </small>
+                        ) : null}
+                        {failedEntries.map(([idxStr, message]) => {
+                          const idx = Number(idxStr)
+                          return (
+                            <div key={`bulk-audio-err-${idx}`}>
+                              <small className="blog-video-action-message error" role="alert">
+                                Scene {idx + 1}: {message}
+                              </small>
+                              <button
+                                type="button"
+                                disabled={Boolean(working) || bulkAudioState.running || active.approved}
+                                onClick={() => generateAllAudio([idx])}
+                              >
+                                Retry Scene {idx + 1} Audio
+                              </button>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )
+                  })() : null}
                   {['face-free-scenes', 'hybrid-face-scenes'].includes(active.videoMode) && (active.scenes || []).some((scene) => !scene.visualMediaId && !(active.videoMode === 'hybrid-face-scenes' && scene.sceneMode === 'avatar-lipsync')) ? (
                     <div className="blog-video-action-control">
                       <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages()}>Generate Scene Images</button>
@@ -1747,9 +1866,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                         >
                           {scene.scriptApproved ? 'Script Approved' : 'Approve Script'}
                         </button>
-                        <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>
-                          {scene.audioKey || scene.audioUrl ? 'Regenerate Audio' : 'Generate Audio'}
-                        </button>
+                        {!isThreeParagraphJob(active) ? (
+                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>
+                            {scene.audioKey || scene.audioUrl ? 'Regenerate Audio' : 'Generate Audio'}
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           disabled={Boolean(working) || active.approved || !scene.audioKey || Boolean(scene.audioApproved)}

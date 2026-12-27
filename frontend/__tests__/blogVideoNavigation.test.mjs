@@ -962,3 +962,183 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('3-paragraph job shows single Generate All Audio button, skips existing audio, handles partial failure, and retries only failed scene', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-bulk-audio-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+
+    const rewriteImports = (code) => code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
+
+    const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
+    fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      confirm: () => true,
+      alert() {},
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    const jobState = {
+      id: '507f1f77bcf86cd799439666',
+      title: 'Three Paragraph Short',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'script-ready',
+      approved: false,
+      supportingVisualCandidates: [],
+      visualTimeline: [],
+      scenes: [
+        { order: 1, heading: 'P1', narration: 'One.', status: 'pending', sceneMode: 'face-free', audioKey: 'k1', audioUrl: 'https://media.aheadterra.com/s1.wav', audioApproved: false, scriptApproved: true },
+        { order: 2, heading: 'P2', narration: 'Two.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioApproved: false, scriptApproved: true },
+        { order: 3, heading: 'P3', narration: 'Three.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioApproved: false, scriptApproved: true },
+      ],
+    }
+
+    const audioCalls = []
+    let scene2Attempts = 0
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('/api/admin/blog/videos')) {
+        const body = init.body ? JSON.parse(init.body) : {}
+        if (body.action === 'list') {
+          return new Response(JSON.stringify({ ok: true, jobs: [jobState], syncLabsQuota: null }), { status: 200 })
+        }
+        if (body.action === 'vlog-settings') {
+          return new Response(JSON.stringify({ ok: true, avatar: null }), { status: 200 })
+        }
+        if (body.action === 'youtube-status') {
+          return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+        }
+        if (body.action === 'generate-scene-audio') {
+          audioCalls.push(body.sceneIndex)
+          if (body.sceneIndex === 1) {
+            scene2Attempts += 1
+            if (scene2Attempts === 1) {
+              return new Response(JSON.stringify({ ok: false, reason: 'tts_timeout', message: 'Mock timeout on scene 2' }), { status: 502 })
+            }
+          }
+          jobState.scenes[body.sceneIndex] = {
+            ...jobState.scenes[body.sceneIndex],
+            audioKey: `k${body.sceneIndex + 1}`,
+            audioUrl: `https://media.aheadterra.com/s${body.sceneIndex + 1}.wav`,
+          }
+          return new Response(JSON.stringify({ ok: true, job: { ...jobState, scenes: [...jobState.scenes] } }), { status: 200 })
+        }
+      }
+      if (u.includes('/api/admin/blog/voices')) {
+        return new Response(JSON.stringify({ ok: true, providers: [] }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+    }
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: null, posts: [], onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    // Select the 3-paragraph job from the list
+    const selectJobBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Three Paragraph Short'))[0]
+    assert.ok(selectJobBtn, 'Expected job item in history list')
+    await act(async () => {
+      const k = Object.keys(selectJobBtn).find((key) => key.startsWith('__reactProps$'))
+      selectJobBtn[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    // Verify single Generate All Audio button and NO repeated per-scene Generate Audio buttons
+    const perSceneGenButtons = findDomNodes(container, (n) => n.tagName === 'BUTTON' && /^(Generate|Regenerate) Audio$/.test(n.textContent.trim()))
+    assert.equal(perSceneGenButtons.length, 0, 'Must hide repeated per-scene Generate Audio buttons on 3-paragraph job')
+    const bulkBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate All Audio')[0]
+    assert.ok(bulkBtn, 'Expected single Generate All Audio button')
+
+    // Immediate same-tick double click -> synchronous useRef lock prevents duplicate calls
+    await act(async () => {
+      const k = Object.keys(bulkBtn).find((key) => key.startsWith('__reactProps$'))
+      await Promise.all([bulkBtn[k].onClick(), bulkBtn[k].onClick()])
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    assert.deepEqual(audioCalls, [1, 2], 'Must skip Scene 1 which already has valid audio and run Scene 2 then Scene 3')
+    assert.match(container.textContent, /Mock timeout on scene 2/)
+    const retryBtn2 = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Retry Scene 2 Audio')[0]
+    assert.ok(retryBtn2, 'Expected Retry Scene 2 Audio button for failed scene')
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Retry Scene 3 Audio').length, 0)
+
+    // Retry only Scene 2 -> succeeds and all 3 audio previews & separate Approve Audio buttons appear
+    await act(async () => {
+      const k = Object.keys(retryBtn2).find((key) => key.startsWith('__reactProps$'))
+      await retryBtn2[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    assert.deepEqual(audioCalls, [1, 2, 1], 'Retry must only regenerate failed Scene 2')
+    const audioPreviews = findDomNodes(container, (n) => n.tagName === 'AUDIO')
+    assert.equal(audioPreviews.length, 3, 'All 3 audio previews must be visible')
+    const approveAudioButtons = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Audio')
+    assert.equal(approveAudioButtons.length, 3, 'Separate Approve Audio control for each scene')
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})
