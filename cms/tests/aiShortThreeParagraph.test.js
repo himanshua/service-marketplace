@@ -1290,6 +1290,21 @@ test('extractBracketHeadlineRoman transliterates Hindi bracket phrases to natura
   })
   assert.equal(noText.language, 'none')
   assert.equal(noText.overlayText, '')
+
+  // Verify bundled NotoSans-Bold.ttf draws visible bright white headline pixels inside the dark panel (never an empty panel)
+  const careerResult = await composeSceneTextOverlay({
+    imageBuffer: baseImg,
+    overlayText: 'New Career Opportunities',
+    width: 1080,
+    height: 1920,
+  })
+  assert.equal(careerResult.language, 'en')
+  assert.equal(careerResult.overlayText, 'New Career Opportunities')
+  const cardInterior = await sharp(careerResult.buffer)
+    .extract({ left: 120, top: 1450, width: 840, height: 240 })
+    .stats()
+  assert.ok(cardInterior.channels[0].max > 220, 'Overlay panel interior must contain visible bright white text pixels')
+  assert.ok(cardInterior.channels[0].stdev > 25, 'Overlay panel must not be blank')
 })
 
 test('cleanupObsoleteSceneMedia deletes only unreferenced job-specific blog-ai-scene media and preserves shared/referenced media', async () => {

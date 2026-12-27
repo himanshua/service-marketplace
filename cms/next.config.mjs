@@ -7,6 +7,7 @@ const nextConfig = {
     '/api/cms-auth/ai-blog-video': [
       './node_modules/ffmpeg-static/ffmpeg',
       './node_modules/ffmpeg-static/ffmpeg.exe',
+      './assets/fonts/**',
     ],
   },
 }

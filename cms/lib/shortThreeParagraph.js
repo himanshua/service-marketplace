@@ -7,6 +7,17 @@ import sharp from 'sharp'
 const MAX_OVERLAY_LENGTH = 80
 const DEVANAGARI_RE = /[\u0900-\u097F]/
 
+export function resolveLatinFontPath(overridePath = '') {
+  if (overridePath) return path.resolve(overridePath)
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  const candidates = [
+    path.resolve(here, '../assets/fonts/NotoSans-Bold.ttf'),
+    path.resolve(process.cwd(), 'assets/fonts/NotoSans-Bold.ttf'),
+    path.resolve(process.cwd(), 'cms/assets/fonts/NotoSans-Bold.ttf'),
+  ]
+  return candidates.find((p) => existsSync(p)) || candidates[0]
+}
+
 export function resolveDevanagariFontPath(overridePath = '') {
   if (overridePath) return path.resolve(overridePath)
   const here = path.dirname(fileURLToPath(import.meta.url))
@@ -297,86 +308,78 @@ async function compositeOverlayCard({
   const scale = targetWidth / (isPortrait ? 576 : 1280)
   const boxMarginX = Math.round(28 * scale)
   const boxWidth = targetWidth - boxMarginX * 2
-  const accentWidth = Math.max(6, Math.round(10 * scale))
+  const accentWidth = Math.max(8, Math.round(12 * scale))
   const padX = Math.round(26 * scale)
-  const padY = Math.round(22 * scale)
+  const padY = Math.round(28 * scale)
   const innerTextWidth = Math.max(120, boxWidth - accentWidth - padX * 2)
   const bottomOffset = Math.round((isPortrait ? 110 : 70) * scale)
 
-  let textLayerBuffer = null
-  let textLayerWidth = 0
-  let textLayerHeight = 0
-
-  if (useBundledFont) {
-    if (!fontPath || !existsSync(fontPath)) {
-      throw Object.assign(new Error('Bundled Devanagari font file is missing.'), {
-        code: 'devanagari_font_missing',
-      })
-    }
-    const fontSize = Math.round((text.length > 36 ? 34 : text.length > 22 ? 40 : 46) * scale)
-    const markup = `<span foreground="#FFFFFF">${xmlEscape(text)}</span>`
-    const rendered = sharp({
-      text: {
-        text: markup,
-        font: `Noto Sans Devanagari Bold ${fontSize}`,
-        fontfile: fontPath,
-        rgba: true,
-        width: innerTextWidth,
-        align: 'left',
-        dpi: 72,
-      },
+  const resolvedFontPath = useBundledFont
+    ? fontPath
+    : resolveLatinFontPath(fontPath)
+  if (!resolvedFontPath || !existsSync(resolvedFontPath)) {
+    throw Object.assign(new Error(`Bundled overlay font file is missing: ${resolvedFontPath}`), {
+      code: 'overlay_font_missing',
+      status: 500,
     })
-    textLayerBuffer = await rendered.png().toBuffer()
-    const textMeta = await sharp(textLayerBuffer).metadata()
-    textLayerWidth = Number(textMeta.width || 0)
-    textLayerHeight = Number(textMeta.height || 0)
-    if (textLayerWidth <= 0 || textLayerHeight <= 0) {
-      throw Object.assign(new Error('Hindi text rendering produced an empty image layer.'), {
-        code: 'devanagari_render_empty',
-      })
-    }
-  } else {
-    const maxLineLength = isPortrait ? 14 : 22
-    const lines = wrapOverlayLines(text, maxLineLength)
-    const fontSize = Math.round((lines.length >= 3 ? 42 : lines.length === 2 ? 48 : 54) * scale)
-    const lineHeight = Math.round(fontSize * 1.14)
-    textLayerHeight = lines.length * lineHeight
-    const textStartY = fontSize
-    const tspans = lines
-      .map((line, index) => (
-        `<tspan x="0" dy="${index === 0 ? 0 : lineHeight}">${xmlEscape(line)}</tspan>`
-      ))
-      .join('')
-    textLayerWidth = innerTextWidth
-    textLayerBuffer = Buffer.from(`
-      <svg width="${textLayerWidth}" height="${textLayerHeight + Math.round(12 * scale)}" viewBox="0 0 ${textLayerWidth} ${textLayerHeight + Math.round(12 * scale)}" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.92"/>
-          </filter>
-        </defs>
-        <text x="0" y="${textStartY}" fill="#ffffff" font-family="DejaVu Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="800" filter="url(#textShadow)">${tspans}</text>
-      </svg>
-    `)
-    textLayerHeight += Math.round(12 * scale)
+  }
+
+  const fontSize = Math.round(
+    (useBundledFont
+      ? (text.length > 36 ? 34 : text.length > 22 ? 40 : 46)
+      : (text.length > 36 ? 36 : text.length > 22 ? 42 : 48)) * scale,
+  )
+  const fontDescriptor = useBundledFont
+    ? `Noto Sans Devanagari Bold ${fontSize}`
+    : `Noto Sans Bold ${fontSize}`
+  const markup = `<span foreground="#FFFFFF">${xmlEscape(text)}</span>`
+  const textLayerBuffer = await sharp({
+    text: {
+      text: markup,
+      font: fontDescriptor,
+      fontfile: resolvedFontPath,
+      rgba: true,
+      width: innerTextWidth,
+      align: 'centre',
+      dpi: 72,
+    },
+  }).png().toBuffer()
+
+  const textMeta = await sharp(textLayerBuffer).metadata()
+  const textLayerWidth = Number(textMeta.width || 0)
+  const textLayerHeight = Number(textMeta.height || 0)
+  if (textLayerWidth <= 0 || textLayerHeight <= 0) {
+    throw Object.assign(new Error('Overlay text rendering produced an empty image layer.'), {
+      code: 'overlay_text_layer_empty',
+      status: 500,
+    })
+  }
+  const textStats = await sharp(textLayerBuffer).stats()
+  const alphaMax = Number(textStats?.channels?.[3]?.max ?? 0)
+  if (alphaMax <= 0) {
+    throw Object.assign(new Error('Overlay text layer contains no visible pixels.'), {
+      code: 'overlay_text_layer_empty',
+      status: 500,
+    })
   }
 
   const boxHeight = textLayerHeight + padY * 2
   const boxTop = Math.max(Math.round(40 * scale), targetHeight - bottomOffset - boxHeight)
-  const textX = boxMarginX + accentWidth + padX
-  const textTop = boxTop + padY
+  const contentLeft = boxMarginX + accentWidth + padX
+  const textLeft = contentLeft + Math.max(0, Math.round((innerTextWidth - textLayerWidth) / 2))
+  const textTop = boxTop + Math.round((boxHeight - textLayerHeight) / 2)
 
   const backdropSvg = Buffer.from(`
     <svg width="${targetWidth}" height="${targetHeight}" viewBox="0 0 ${targetWidth} ${targetHeight}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="bottomShade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#000000" stop-opacity="0"/>
-          <stop offset="0.58" stop-color="#000000" stop-opacity="0.12"/>
+          <stop offset="0.58" stop-color="#000000" stop-opacity="0.16"/>
           <stop offset="1" stop-color="#000000" stop-opacity="0.88"/>
         </linearGradient>
       </defs>
       <rect width="${targetWidth}" height="${targetHeight}" fill="url(#bottomShade)"/>
-      <rect x="${boxMarginX}" y="${boxTop}" width="${boxWidth}" height="${boxHeight}" rx="${Math.round(18 * scale)}" fill="#061526" fill-opacity="0.78"/>
+      <rect x="${boxMarginX}" y="${boxTop}" width="${boxWidth}" height="${boxHeight}" rx="${Math.round(18 * scale)}" fill="#061526" fill-opacity="0.84"/>
       <rect x="${boxMarginX}" y="${boxTop}" width="${accentWidth}" height="${boxHeight}" rx="${Math.round(5 * scale)}" fill="#facc15"/>
     </svg>
   `)
@@ -385,7 +388,7 @@ async function compositeOverlayCard({
     .resize(targetWidth, targetHeight, { fit: 'cover' })
     .composite([
       { input: backdropSvg, top: 0, left: 0 },
-      { input: textLayerBuffer, top: textTop, left: textX },
+      { input: textLayerBuffer, top: textTop, left: textLeft },
     ])
     .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
     .toBuffer()
