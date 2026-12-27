@@ -1,5 +1,12 @@
 const DEFAULT_TIMEOUT_MS = 30_000
-const SARVAM_MAX_REST_CHARACTERS = 2500
+export const SARVAM_MAX_REST_CHARACTERS = 2500
+export const GEMINI_MAX_SINGLE_REQUEST_CHARS = 5000
+
+export function maxSingleRequestTtsChars(provider) {
+  return String(provider || '').trim().toLowerCase() === 'sarvam'
+    ? SARVAM_MAX_REST_CHARACTERS
+    : GEMINI_MAX_SINGLE_REQUEST_CHARS
+}
 
 export function isVoiceProviderCallsEnabled(env = process.env) {
   return String(env.AI_VOICE_PROVIDER_CALLS_ENABLED || '').trim().toLowerCase() === 'true'

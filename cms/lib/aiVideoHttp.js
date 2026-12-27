@@ -15,7 +15,7 @@ import {
   voiceAuditionRequestHash,
   voiceAuditionScriptHash,
 } from './aiVoiceAudition.js'
-import { isVideoSceneTtsEnabled } from './aiVoiceProviders.js'
+import { isVideoSceneTtsEnabled, maxSingleRequestTtsChars } from './aiVoiceProviders.js'
 import {
   buildSceneVisualPrompt,
   claimCloudflareImageRequest,
@@ -61,6 +61,7 @@ import {
   renderAnimeScene,
   renderFaceFreeScene,
   renderVisualTimelineVideo,
+  replaceVideoAudio,
   renderLipSyncScene,
   splitVideoScenes,
   submitSyncLabsGeneration,
@@ -3261,6 +3262,198 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       })
     }
 
+    if (body.action === 'request-full-tts-approval') {
+      const scenes = Array.isArray(job.scenes) ? job.scenes : []
+      if (scenes.length < 1) {
+        return Response.json({ ok: false, reason: 'scenes_required', message: 'No paragraphs available for narration.' }, { status: 400 })
+      }
+      const emptyScenes = scenes.map((sc, idx) => (!String(sc?.narration || '').trim() ? idx + 1 : null)).filter((n) => n !== null)
+      if (emptyScenes.length > 0) {
+        return Response.json({
+          ok: false,
+          reason: 'empty_scene',
+          message: `Paragraph(s) ${emptyScenes.join(', ')} are empty. Add narration before generating audio.`,
+        }, { status: 400 })
+      }
+      const fullNarration = scenes.map((sc) => String(sc?.narration || '').trim()).join('\n\n')
+      const effectiveVoiceConfig = effectiveJobVoiceConfig(job.voiceConfig, env)
+      const providerLimit = maxSingleRequestTtsChars(effectiveVoiceConfig?.provider)
+      if (effectiveVoiceConfig?.provider && fullNarration.length > providerLimit) {
+        return Response.json({
+          ok: false,
+          reason: 'full_narration_too_long',
+          message: `Complete narration (${fullNarration.length} characters) exceeds ${effectiveVoiceConfig.provider}'s single-request limit (${providerLimit} characters). Shorten the script or choose a shorter duration instead of splitting into multiple TTS calls.`,
+        }, { status: 400 })
+      }
+      const accountTier = body?.accountTier || 'unknown'
+      const fullEstimate = estimateSceneTtsCost({
+        voiceConfig: effectiveVoiceConfig || null,
+        narration: fullNarration,
+        estimatedDuration: Number(job.durationSeconds) || 0,
+        accountTier,
+      })
+      if (!effectiveVoiceConfig?.provider) {
+        return Response.json({
+          ok: true,
+          cached: false,
+          paragraphCount: scenes.length,
+          fullNarrationLength: fullNarration.length,
+          fullEstimate,
+          approval: null,
+        })
+      }
+      assertSceneTtsWithinSpendCeiling(fullEstimate, env)
+      const expected = buildSceneTtsApprovalContract({
+        user,
+        job,
+        scene: {
+          order: 0,
+          narration: fullNarration,
+          estimatedDuration: Number(job.durationSeconds) || 0,
+        },
+        estimate: fullEstimate,
+        env,
+      })
+      const approval = createVoiceAuditionApproval(expected, env)
+      return Response.json({
+        ok: true,
+        cached: false,
+        paragraphCount: scenes.length,
+        fullNarrationLength: fullNarration.length,
+        fullEstimate,
+        approval: {
+          ...approval,
+          requestHash: voiceAuditionRequestHash(expected),
+        },
+      })
+    }
+
+    if (body.action === 'generate-full-audio') {
+      assertGenerationActionAvailable(job, 'generating full narration audio', ['script-ready', 'rendering', 'failed', 'lip-sync-failed'])
+      const scenes = Array.isArray(job.scenes) ? job.scenes : []
+      if (scenes.length < 1) {
+        return Response.json({ ok: false, reason: 'scenes_required', message: 'No paragraphs available for narration.' }, { status: 400 })
+      }
+      const emptyScenes = scenes.map((sc, idx) => (!String(sc?.narration || '').trim() ? idx + 1 : null)).filter((n) => n !== null)
+      if (emptyScenes.length > 0) {
+        return Response.json({
+          ok: false,
+          reason: 'empty_scene',
+          message: `Paragraph(s) ${emptyScenes.join(', ')} are empty. Add narration before generating audio.`,
+        }, { status: 400 })
+      }
+      const fullNarration = scenes.map((sc) => String(sc?.narration || '').trim()).join('\n\n')
+      const effectiveVoiceConfig = effectiveJobVoiceConfig(job.voiceConfig, env)
+      const providerLimit = maxSingleRequestTtsChars(effectiveVoiceConfig?.provider)
+      if (effectiveVoiceConfig?.provider && fullNarration.length > providerLimit) {
+        return Response.json({
+          ok: false,
+          reason: 'full_narration_too_long',
+          message: `Complete narration (${fullNarration.length} characters) exceeds ${effectiveVoiceConfig.provider}'s single-request limit (${providerLimit} characters). Shorten the script or choose a shorter duration instead of splitting into multiple TTS calls.`,
+        }, { status: 400 })
+      }
+      if (effectiveVoiceConfig?.provider) {
+        const approvalToken = String(body?.fullTtsApprovalToken || '').trim()
+        if (!approvalToken) {
+          return Response.json({
+            ok: false,
+            reason: 'full_tts_approval_required',
+            message: 'Approve the complete narration TTS cost estimate before generating audio.',
+          }, { status: 409 })
+        }
+        const fullEstimate = estimateSceneTtsCost({
+          voiceConfig: effectiveVoiceConfig,
+          narration: fullNarration,
+          estimatedDuration: Number(job.durationSeconds) || 0,
+          accountTier: body?.accountTier || 'unknown',
+        })
+        assertSceneTtsWithinSpendCeiling(fullEstimate, env)
+        const expected = buildSceneTtsApprovalContract({
+          user,
+          job,
+          scene: {
+            order: 0,
+            narration: fullNarration,
+            estimatedDuration: Number(job.durationSeconds) || 0,
+          },
+          estimate: fullEstimate,
+          env,
+        })
+        await consumeVoiceAuditionApproval({
+          payload,
+          token: approvalToken,
+          expected,
+          env,
+        })
+      }
+
+      const previousStatus = String(job.status || 'script-ready')
+      const claimedFullAudio = await claimJobTransition(payload, job, {
+        status: { $in: ['script-ready', 'failed', 'lip-sync-failed'] },
+      }, { status: 'rendering', lastError: '' })
+      if (!claimedFullAudio) {
+        return Response.json({
+          ok: false,
+          reason: 'full_audio_in_progress',
+          message: 'Another request is already generating complete narration audio for this job.',
+        }, { status: 409 })
+      }
+      job = claimedFullAudio
+
+      let audioMeta
+      try {
+        audioMeta = await withVideoWorkspace(async (directory) => {
+          const audioPath = path.join(directory, 'full-audio.wav')
+          const subtitlePath = path.join(directory, 'full-subtitles.srt')
+          const speech = await synthesizeSceneSpeechForJob(job, fullNarration, audioPath, syncServices, env, null, subtitlePath)
+          await writeFile(subtitlePath, buildSrt(speech.cues))
+          const audioUpload = await syncServices.uploadVideoArtifact(audioPath, speech.mimeType || 'audio/wav')
+          const subtitleUpload = await syncServices.uploadVideoArtifact(subtitlePath, 'application/x-subrip')
+          return {
+            audioKey: audioUpload.key,
+            subtitleKey: subtitleUpload.key,
+            durationSeconds: Math.round(Number(speech.durationSeconds || 0) * 100) / 100,
+          }
+        }, 'aheadterra-full-audio-')
+      } catch (err) {
+        await payload.update({
+          collection: 'ai-video-jobs',
+          id: jobDocId(job),
+          overrideAccess: true,
+          depth: 1,
+          data: {
+            status: previousStatus === 'rendering' ? 'script-ready' : previousStatus,
+            lastError: err?.message || 'Full narration TTS generation failed.',
+          },
+        }).catch(() => {})
+        throw err
+      }
+
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: jobDocId(job),
+        overrideAccess: true,
+        depth: 1,
+        data: {
+          combinedAudioKey: audioMeta.audioKey,
+          combinedAudioDurationSec: audioMeta.durationSeconds,
+          subtitleKey: audioMeta.subtitleKey,
+          status: previousStatus === 'rendering' ? 'script-ready' : previousStatus,
+          lastError: '',
+        },
+      })
+      return Response.json({
+        ok: true,
+        ttsCallCount: 1,
+        paragraphCount: scenes.length,
+        fullNarrationLength: fullNarration.length,
+        combinedAudioKey: audioMeta.audioKey,
+        combinedAudioUrl: `https://media.aheadterra.com/${audioMeta.audioKey}`,
+        combinedAudioDurationSec: audioMeta.durationSeconds,
+        job: publicJob(job),
+      })
+    }
+
     if (body.action === 'request-scene-tts-approval') {
       const index = Number(body?.sceneIndex)
       if (!Number.isInteger(index) || index < 0 || index >= (job.scenes || []).length) {
@@ -4098,7 +4291,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
         if (body?.audioApproved !== undefined) {
           const nextAudioApproved = Boolean(body.audioApproved)
-          if (nextAudioApproved && !nextScene.audioKey) {
+          const hasCombinedAudio = Boolean(job?.combinedAudioKey && Number(job?.combinedAudioDurationSec || 0) > 0)
+          if (nextAudioApproved && !nextScene.audioKey && !hasCombinedAudio) {
             return Response.json({
               ok: false,
               reason: 'scene_audio_required',
@@ -4879,6 +5073,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           job: publicJob(job),
         }, { status: 409 })
       }
+      if (!targetScene?.audioKey && job?.combinedAudioKey && Number(job?.combinedAudioDurationSec || 0) > 0) {
+        return Response.json({
+          ok: false,
+          reason: 'combined_audio_per_scene_render_unsupported',
+          message: 'This job uses a single combined narration audio file. Per-scene TTS rendering is blocked so separate scene audio is not generated.',
+          job: publicJob(job),
+        }, { status: 409 })
+      }
       if (isFaceFreeScene && targetScene?.visualApproved !== true) {
         return Response.json({
           ok: false,
@@ -5031,7 +5233,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'finalize') {
-      assertGenerationActionAvailable(job, 'finalizing the preview', ['rendering', 'preview-ready', 'failed'])
+      const hasCombinedAudio = Boolean(job.combinedAudioKey && Number(job.combinedAudioDurationSec || 0) > 0)
+      const allowedFinalizeStatuses = hasCombinedAudio
+        ? ['script-ready', 'rendering', 'preview-ready', 'failed']
+        : ['rendering', 'preview-ready', 'failed']
+      assertGenerationActionAvailable(job, 'finalizing the preview', allowedFinalizeStatuses)
       if (job.outputKey) {
         return Response.json({ ok: false, reason: 'preview_already_finalized', message: 'This preview is already finalized. Create a separate job for a replacement.' }, { status: 409 })
       }
@@ -5042,6 +5248,35 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           message: 'Approve the exact supporting-image order and duration before final MP4 rendering.',
         }, { status: 409 })
       }
+      const scenesList = Array.isArray(job.scenes) ? job.scenes : []
+      const hasAllRenderedScenes = scenesList.length > 0 && scenesList.every((scene) => scene.status === 'rendered' && scene.videoKey)
+      const singlePassCombinedRender = hasCombinedAudio && scenesList.length > 0 && !hasAllRenderedScenes
+      if (!hasAllRenderedScenes && !singlePassCombinedRender) {
+        return Response.json({ ok: false, reason: 'scenes_incomplete' }, { status: 409 })
+      }
+      if (singlePassCombinedRender) {
+        if (scenesList.some((scene) => scene.scriptApproved !== true)) {
+          return Response.json({
+            ok: false,
+            reason: 'scene_script_approval_required',
+            message: 'Approve all scene scripts before single-pass rendering.',
+          }, { status: 409 })
+        }
+        if (scenesList.some((scene) => scene.audioApproved !== true)) {
+          return Response.json({
+            ok: false,
+            reason: 'scene_audio_approval_required',
+            message: 'Approve the narration audio for all scenes before single-pass rendering.',
+          }, { status: 409 })
+        }
+        if (scenesList.some((scene) => scene.visualApproved !== true || !scene.visualMedia)) {
+          return Response.json({
+            ok: false,
+            reason: 'scene_visual_approval_required',
+            message: 'Select and approve an image for every scene before single-pass rendering.',
+          }, { status: 409 })
+        }
+      }
       const claimed = await claimJobTransition(payload, job, {
         status: String(job.status),
         outputKey: { $in: [null, ''] },
@@ -5050,38 +5285,53 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({ ok: false, reason: 'preview_finalization_in_progress', message: 'Another request is already finalizing this preview.' }, { status: 409 })
       }
       job = claimed
-      if (!(job.scenes || []).length || job.scenes.some((scene) => scene.status !== 'rendered' || !scene.videoKey)) {
-        return Response.json({ ok: false, reason: 'scenes_incomplete' }, { status: 409 })
-      }
       const spec = videoSpec(job.videoFormat, job.durationSeconds)
+      const r2Download = syncServices.downloadR2Object || downloadR2Object
+      const mediaDownload = syncServices.downloadAvatarMedia || downloadAvatarMedia
+      const probeDur = syncServices.probeMediaDuration || probeMediaDuration
+      const runCombineScenes = syncServices.combineScenes || combineScenes
+      const runRenderTimeline = syncServices.renderVisualTimelineVideo || renderVisualTimelineVideo
+      const runReplaceAudio = syncServices.replaceVideoAudio || replaceVideoAudio
+      const runUploadArtifact = syncServices.uploadVideoArtifact || uploadVideoArtifact
+      const runCreateThumbnail = syncServices.createThumbnail || createThumbnail
+      const existingSubtitleKey = hasCombinedAudio ? String(job.subtitleKey || '').trim() : ''
       const finalized = await withVideoWorkspace(async (directory) => {
-        const localScenes = []
-        for (let index = 0; index < job.scenes.length; index += 1) {
-          const local = path.join(directory, `scene-${index}.mp4`)
-          await downloadR2Object(job.scenes[index].videoKey, local, env)
-          localScenes.push(local)
-        }
         const output = path.join(directory, 'video.mp4')
-        await combineScenes(localScenes, output, spec)
-        const subtitleRows = []
-        let offset = 0
-        for (const scene of job.scenes) {
-          const sceneDur = Number(scene.audioDurationSec || scene.estimatedDuration || 15)
-          const parts = String(scene.narration || '').split(/(?<=[।!?])\s+/).filter(Boolean)
-          subtitleRows.push(...parts.map((part, sentenceIndex) => {
-            const duration = Math.max(1800, Math.round(sceneDur * 1000 / Math.max(1, parts.length)))
-            const start = offset + sentenceIndex * duration
-            return { part, start, end: start + duration }
-          }))
-          offset += sceneDur * 1000
+        const fullAudioPath = path.join(directory, 'combined-narration.wav')
+        if (hasCombinedAudio) {
+          await r2Download(job.combinedAudioKey, fullAudioPath, env)
         }
         const subtitle = path.join(directory, 'captions.hi.srt')
-        await writeFile(subtitle, buildSrt(subtitleRows))
-        if ((job.visualTimeline || []).length) {
-          const timelineVisuals = []
-          for (let index = 0; index < job.visualTimeline.length; index += 1) {
-            const item = job.visualTimeline[index]
-            const mediaId = String(item.visualMedia?.id || item.visualMedia || '')
+        if (existingSubtitleKey) {
+          await r2Download(existingSubtitleKey, subtitle, env)
+        } else {
+          const subtitleRows = []
+          const totalTargetSec = hasCombinedAudio
+            ? Number(await probeDur(fullAudioPath) || job.combinedAudioDurationSec || job.durationSeconds || 0)
+            : 0
+          const rawTotalSec = scenesList.reduce((sum, sc) => sum + Number(sc.audioDurationSec || sc.estimatedDuration || 15), 0)
+          let offset = 0
+          for (const scene of scenesList) {
+            const rawDur = Number(scene.audioDurationSec || scene.estimatedDuration || 15)
+            const sceneDur = (hasCombinedAudio && totalTargetSec > 0 && rawTotalSec > 0)
+              ? (rawDur / rawTotalSec) * totalTargetSec
+              : rawDur
+            const parts = String(scene.narration || '').split(/(?<=[।!?])\s+/).filter(Boolean)
+            subtitleRows.push(...parts.map((part, sentenceIndex) => {
+              const duration = Math.max(1800, Math.round(sceneDur * 1000 / Math.max(1, parts.length)))
+              const start = offset + sentenceIndex * duration
+              return { part, start, end: start + duration }
+            }))
+            offset += sceneDur * 1000
+          }
+          await writeFile(subtitle, buildSrt(subtitleRows))
+        }
+
+        if (singlePassCombinedRender) {
+          const sceneVisualPaths = []
+          for (let sceneIndex = 0; sceneIndex < scenesList.length; sceneIndex += 1) {
+            const scene = scenesList[sceneIndex]
+            const mediaId = String(scene.visualMedia?.id || scene.visualMedia || '')
             const media = await payload.findByID({
               collection: 'public-media',
               id: mediaId,
@@ -5089,74 +5339,135 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               overrideAccess: true,
             })
             if (!media || !String(media.mimeType || '').startsWith('image/')) {
-              throw Object.assign(new Error('A selected supporting visual is unavailable.'), {
-                code: 'visual_timeline_invalid',
+              throw Object.assign(new Error(`Selected image for scene ${sceneIndex + 1} is unavailable.`), {
+                code: 'scene_visual_unavailable',
                 status: 409,
               })
             }
-            const localVisual = path.join(directory, `timeline-visual-${index}.img`)
-            await downloadAvatarMedia(media, localVisual, env)
-            timelineVisuals.push(localVisual)
+            const extension = media.mimeType === 'image/png'
+              ? 'png'
+              : media.mimeType === 'image/webp'
+                ? 'webp'
+                : 'jpg'
+            const localVisual = path.join(directory, `single-pass-scene-${sceneIndex + 1}.${extension}`)
+            await mediaDownload(media, localVisual, env)
+            sceneVisualPaths.push(localVisual)
           }
-          const sceneSequences = []
-          let hasSceneSequence = false
-          for (let sceneIndex = 0; sceneIndex < job.scenes.length; sceneIndex += 1) {
-            const scene = job.scenes[sceneIndex]
-            const supportsSceneVisuals = job.videoMode === 'face-free-scenes'
-              || (job.videoMode === 'hybrid-face-scenes' && scene.sceneMode !== 'avatar-lipsync')
-            const assets = supportsSceneVisuals
-              ? await selectedSceneVisualAssets(payload, scene)
-              : []
-            if (assets.length !== 3) {
-              sceneSequences.push(null)
-              continue
-            }
-            hasSceneSequence = true
-            const paths = []
-            for (let candidateIndex = 0; candidateIndex < assets.length; candidateIndex += 1) {
-              const asset = assets[candidateIndex]
-              const extension = asset.mimeType === 'image/png'
-                ? 'png'
-                : asset.mimeType === 'image/webp'
-                  ? 'webp'
-                  : 'jpg'
-              const localVisual = path.join(directory, `timeline-scene-${sceneIndex}-candidate-${candidateIndex + 1}.${extension}`)
-              await downloadAvatarMedia(asset, localVisual, env)
-              paths.push(localVisual)
-            }
-            sceneSequences.push(paths)
+          const totalDuration = await probeDur(fullAudioPath)
+          const rawDurations = scenesList.map((scene) => {
+            const est = Number(scene.estimatedDuration || 0)
+            return Number.isFinite(est) && est > 0 ? est : 1
+          })
+          const rawTotal = rawDurations.reduce((sum, d) => sum + d, 0)
+          const visualSegments = rawDurations.map((d, idx) => ({
+            visualPath: sceneVisualPaths[idx],
+            durationSeconds: rawTotal > 0 ? (d / rawTotal) * totalDuration : (totalDuration / scenesList.length),
+          }))
+          await runRenderTimeline({
+            visualSegments,
+            audioSourcePath: fullAudioPath,
+            subtitlePath: subtitle,
+            outputPath: output,
+            spec,
+          })
+        } else {
+          const localScenes = []
+          for (let index = 0; index < scenesList.length; index += 1) {
+            const local = path.join(directory, `scene-${index}.mp4`)
+            await r2Download(scenesList[index].videoKey, local, env)
+            localScenes.push(local)
           }
-          if (hasSceneSequence) {
-            const sceneDurations = await Promise.all(localScenes.map((scenePath) => probeMediaDuration(scenePath)))
-            const totalDuration = await probeMediaDuration(output)
-            const visualSegments = buildSceneAwareVisualSegments({
-              totalDurationSeconds: totalDuration,
-              globalVisualPaths: timelineVisuals,
-              sceneDurations,
-              sceneVisualSequences: sceneSequences,
-            })
-            await renderVisualTimelineVideo({
-              visualSegments,
-              audioSourcePath: output,
-              subtitlePath: subtitle,
-              outputPath: output,
-              spec,
-            })
-          } else {
-            await renderVisualTimelineVideo({
-              visualPaths: timelineVisuals,
-              audioSourcePath: output,
-              subtitlePath: subtitle,
-              outputPath: output,
-              spec,
-            })
+          await runCombineScenes(localScenes, output, spec)
+          const finalAudioSourcePath = hasCombinedAudio ? fullAudioPath : output
+          if ((job.visualTimeline || []).length) {
+            const timelineVisuals = []
+            for (let index = 0; index < job.visualTimeline.length; index += 1) {
+              const item = job.visualTimeline[index]
+              const mediaId = String(item.visualMedia?.id || item.visualMedia || '')
+              const media = await payload.findByID({
+                collection: 'public-media',
+                id: mediaId,
+                depth: 0,
+                overrideAccess: true,
+              })
+              if (!media || !String(media.mimeType || '').startsWith('image/')) {
+                throw Object.assign(new Error('A selected supporting visual is unavailable.'), {
+                  code: 'visual_timeline_invalid',
+                  status: 409,
+                })
+              }
+              const localVisual = path.join(directory, `timeline-visual-${index}.img`)
+              await mediaDownload(media, localVisual, env)
+              timelineVisuals.push(localVisual)
+            }
+            const sceneSequences = []
+            let hasSceneSequence = false
+            for (let sceneIndex = 0; sceneIndex < scenesList.length; sceneIndex += 1) {
+              const scene = scenesList[sceneIndex]
+              const supportsSceneVisuals = job.videoMode === 'face-free-scenes'
+                || (job.videoMode === 'hybrid-face-scenes' && scene.sceneMode !== 'avatar-lipsync')
+              const assets = supportsSceneVisuals
+                ? await selectedSceneVisualAssets(payload, scene)
+                : []
+              if (assets.length !== 3) {
+                sceneSequences.push(null)
+                continue
+              }
+              hasSceneSequence = true
+              const paths = []
+              for (let candidateIndex = 0; candidateIndex < assets.length; candidateIndex += 1) {
+                const asset = assets[candidateIndex]
+                const extension = asset.mimeType === 'image/png'
+                  ? 'png'
+                  : asset.mimeType === 'image/webp'
+                    ? 'webp'
+                    : 'jpg'
+                const localVisual = path.join(directory, `timeline-scene-${sceneIndex}-candidate-${candidateIndex + 1}.${extension}`)
+                await mediaDownload(asset, localVisual, env)
+                paths.push(localVisual)
+              }
+              sceneSequences.push(paths)
+            }
+            if (hasSceneSequence) {
+              const rawSceneDurations = await Promise.all(localScenes.map((scenePath) => probeDur(scenePath)))
+              const totalDuration = await probeDur(finalAudioSourcePath)
+              const rawTotal = rawSceneDurations.reduce((sum, d) => sum + d, 0)
+              const sceneDurations = (hasCombinedAudio && rawTotal > 0)
+                ? rawSceneDurations.map((d) => (d / rawTotal) * totalDuration)
+                : rawSceneDurations
+              const visualSegments = buildSceneAwareVisualSegments({
+                totalDurationSeconds: totalDuration,
+                globalVisualPaths: timelineVisuals,
+                sceneDurations,
+                sceneVisualSequences: sceneSequences,
+              })
+              await runRenderTimeline({
+                visualSegments,
+                audioSourcePath: finalAudioSourcePath,
+                subtitlePath: subtitle,
+                outputPath: output,
+                spec,
+              })
+            } else {
+              await runRenderTimeline({
+                visualPaths: timelineVisuals,
+                audioSourcePath: finalAudioSourcePath,
+                subtitlePath: subtitle,
+                outputPath: output,
+                spec,
+              })
+            }
+          } else if (hasCombinedAudio) {
+            await runReplaceAudio(output, fullAudioPath, output)
           }
         }
-        const uploadedVideo = await uploadVideoArtifact(output, 'video/mp4')
-        const uploadedSubtitle = await uploadVideoArtifact(subtitle, 'application/x-subrip')
+        const uploadedVideo = await runUploadArtifact(output, 'video/mp4')
+        const uploadedSubtitle = existingSubtitleKey
+          ? { key: existingSubtitleKey }
+          : await runUploadArtifact(subtitle, 'application/x-subrip')
         const thumbnail = path.join(directory, 'thumbnail.jpg')
-        await createThumbnail(output, thumbnail)
-        const uploadedThumbnail = await uploadVideoArtifact(thumbnail, 'image/jpeg')
+        await runCreateThumbnail(output, thumbnail)
+        const uploadedThumbnail = await runUploadArtifact(thumbnail, 'image/jpeg')
         return { uploadedVideo, uploadedSubtitle, uploadedThumbnail }
       })
       job = await payload.update({

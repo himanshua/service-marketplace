@@ -850,6 +850,31 @@ export async function combineScenes(scenePaths, outputPath, spec) {
   return outputPath
 }
 
+export async function replaceVideoAudio(videoPath, audioPath, outputPath) {
+  const tempOutput = outputPath === videoPath
+    ? path.join(path.dirname(outputPath), `muxed-${Date.now()}-${path.basename(outputPath)}`)
+    : outputPath
+  await run(getFfmpegPath(), [
+    '-y',
+    '-i', videoPath,
+    '-i', audioPath,
+    '-map', '0:v:0',
+    '-map', '1:a:0',
+    '-c:v', 'copy',
+    '-c:a', 'aac',
+    '-shortest',
+    '-movflags', '+faststart',
+    tempOutput,
+  ])
+  await probeMedia(tempOutput)
+  if (tempOutput !== outputPath) {
+    const data = await readFile(tempOutput)
+    await writeFile(outputPath, data)
+    await unlink(tempOutput).catch(() => {})
+  }
+  return outputPath
+}
+
 export function buildSceneAwareVisualSegments({
   totalDurationSeconds,
   globalVisualPaths,

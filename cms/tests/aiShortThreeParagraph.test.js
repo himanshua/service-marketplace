@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import sharp from 'sharp'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
@@ -344,11 +345,20 @@ test('LLM provider failure and wrong paragraph count return clear errors without
         scenes: [],
       }],
     ])
+    const receipts = new Set()
     const payload = {
       async findByID({ collection, id }) {
         return collection === 'ai-video-jobs' ? (jobsMap.get(String(id)) || null) : null
       },
       async find() { return { docs: [] } },
+      async create({ data }) {
+        const key = String(data?.receiptKey || data?.approvalId || receipts.size + 1)
+        if (receipts.has(key)) {
+          throw Object.assign(new Error('duplicate key'), { code: 11000 })
+        }
+        receipts.add(key)
+        return { id: key, ...data }
+      },
       async update({ collection, id, data }) {
         const next = { ...jobsMap.get(String(id)), ...data }
         jobsMap.set(String(id), next)
@@ -634,11 +644,20 @@ test('combine-scene-audio rejects incomplete scenes (Scene 3-only success) and c
         ],
       }],
     ])
+    const receipts = new Set()
     const payload = {
       async findByID({ collection, id }) {
         return collection === 'ai-video-jobs' ? (jobsMap.get(String(id)) || null) : null
       },
       async find() { return { docs: [] } },
+      async create({ data }) {
+        const key = String(data?.receiptKey || data?.approvalId || receipts.size + 1)
+        if (receipts.has(key)) {
+          throw Object.assign(new Error('duplicate key'), { code: 11000 })
+        }
+        receipts.add(key)
+        return { id: key, ...data }
+      },
       async update({ collection, id, data }) {
         const next = { ...jobsMap.get(String(id)), ...data }
         jobsMap.set(String(id), next)
@@ -686,6 +705,348 @@ test('combine-scene-audio rejects incomplete scenes (Scene 3-only success) and c
     assert.equal(okBody.combinedAudioDurationSec, 60.4)
     assert.equal(okBody.combinedAudioKey, 'aheadterra/video/public/combined-123.wav')
     assert.equal(okBody.job.combinedAudioDurationSec, 60.4)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('request-full-tts-approval and generate-full-audio make exactly ONE TTS call with all 3 paragraphs in order and enforce provider char limit', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439977'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Mithun 2027 Single TTS',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        voiceConfig: {
+          provider: 'gemini',
+          model: 'gemini-3.8-flash-lite-tts',
+          voiceId: 'Achernar',
+          displayName: 'Achernar',
+          languageCode: 'hi-IN',
+          languageKind: 'hindi',
+        },
+        scenes: [
+          { order: 1, heading: 'P1', narration: 'Paragraph one text.', status: 'pending' },
+          { order: 2, heading: 'P2', narration: 'Paragraph two text.', status: 'pending' },
+          { order: 3, heading: 'P3', narration: 'Paragraph three text.', status: 'pending' },
+        ],
+      }],
+    ])
+    const receipts = new Set()
+    const payload = {
+      async findByID({ collection, id }) {
+        return collection === 'ai-video-jobs' ? (jobsMap.get(String(id)) || null) : null
+      },
+      async find() { return { docs: [] } },
+      async create({ data }) {
+        const key = String(data?.receiptKey || data?.approvalId || receipts.size + 1)
+        if (receipts.has(key)) {
+          throw Object.assign(new Error('duplicate key'), { code: 11000 })
+        }
+        receipts.add(key)
+        return { id: key, ...data }
+      },
+      async update({ collection, id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+    const synthesizedTexts = []
+    const services = {
+      synthesizeJobSceneAudio: async (narration) => {
+        synthesizedTexts.push(narration)
+        return {
+          durationSeconds: 58.6,
+          mimeType: 'audio/wav',
+          cues: [{ start: 0, end: 58600, part: narration }],
+          timingMode: 'approximate',
+        }
+      },
+      uploadVideoArtifact: async (_p, mime) => ({
+        key: mime === 'audio/wav' ? 'aheadterra/video/public/full-one.wav' : 'aheadterra/video/public/full-one.srt',
+      }),
+    }
+    const env = {
+      TTS_AUDITION_APPROVAL_SECRET: 'test-secret-for-full-tts',
+      AI_VIDEO_SCENE_TTS_ENABLED: 'true',
+      GEMINI_FREE_TTS_API_KEY: 'mock-free-key',
+    }
+    const req = (body) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { getPayload: async () => payload, env, services },
+    )
+
+    // 1. ONE cost approval for complete 3-paragraph narration
+    const appRes = await req({ action: 'request-full-tts-approval', jobId: JOB_ID })
+    assert.equal(appRes.status, 200)
+    const appBody = await appRes.json()
+    assert.equal(appBody.ok, true)
+    assert.equal(appBody.paragraphCount, 3)
+    assert.ok(appBody.approval?.token)
+
+    // 2. ONE TTS generation call with Paragraph 1 + Paragraph 2 + Paragraph 3 in exact order
+    const genRes = await req({
+      action: 'generate-full-audio',
+      jobId: JOB_ID,
+      fullTtsApprovalToken: appBody.approval.token,
+    })
+    assert.equal(genRes.status, 200)
+    const genBody = await genRes.json()
+    assert.equal(genBody.ok, true)
+    assert.equal(genBody.ttsCallCount, 1)
+    assert.equal(synthesizedTexts.length, 1, 'Must make EXACTLY ONE TTS request, not 3')
+    assert.equal(synthesizedTexts[0], 'Paragraph one text.\n\nParagraph two text.\n\nParagraph three text.')
+    assert.equal(genBody.combinedAudioDurationSec, 58.6)
+    assert.equal(genBody.combinedAudioKey, 'aheadterra/video/public/full-one.wav')
+
+    // 2b. Approving scene audio succeeds when combinedAudioKey exists (without per-scene audioKey)
+    const approveRes = await req({
+      action: 'update-face-free-options',
+      jobId: JOB_ID,
+      sceneIndex: 0,
+      audioApproved: true,
+    })
+    assert.equal(approveRes.status, 200)
+    assert.equal((await approveRes.json()).ok, true)
+
+    // 2c. Per-scene render refuses to silently trigger per-scene TTS when combinedAudioKey is active
+    jobsMap.get(JOB_ID).scenes[0].scriptApproved = true
+    jobsMap.get(JOB_ID).scenes[0].audioApproved = true
+    jobsMap.get(JOB_ID).scenes[0].visualApproved = true
+    const blockedRenderRes = await req({ action: 'render-scene', jobId: JOB_ID, sceneIndex: 0 })
+    assert.equal(blockedRenderRes.status, 409)
+    assert.equal((await blockedRenderRes.json()).reason, 'combined_audio_per_scene_render_unsupported')
+    assert.equal(synthesizedTexts.length, 1, 'No per-scene TTS call allowed after single full TTS')
+
+    // 3. Rejects honestly when combined narration exceeds provider single-request limit
+    jobsMap.get(JOB_ID).scenes[0].narration = 'a'.repeat(5100)
+    const tooLongRes = await req({ action: 'request-full-tts-approval', jobId: JOB_ID })
+    assert.equal(tooLongRes.status, 400)
+    assert.equal((await tooLongRes.json()).reason, 'full_narration_too_long')
+
+    // 4. Rejects sceneTtsApprovalToken alone (only fullTtsApprovalToken accepted)
+    jobsMap.get(JOB_ID).scenes[0].narration = 'Paragraph one text.'
+    const wrongFieldRes = await req({
+      action: 'generate-full-audio',
+      jobId: JOB_ID,
+      sceneTtsApprovalToken: 'legacy-token',
+    })
+    assert.equal(wrongFieldRes.status, 409)
+    assert.equal((await wrongFieldRes.json()).reason, 'full_tts_approval_required')
+
+    // 5. Concurrent generate-full-audio requests blocked by atomic DB lock
+    const LOCK_JOB_ID = '507f1f77bcf86cd799439978'
+    const lockedJob = {
+      id: LOCK_JOB_ID,
+      _id: LOCK_JOB_ID,
+      title: 'Concurrent Lock Test',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'rendering',
+      approved: false,
+      voiceConfig: null,
+      scenes: [
+        { order: 1, heading: 'P1', narration: 'One.', status: 'pending' },
+        { order: 2, heading: 'P2', narration: 'Two.', status: 'pending' },
+        { order: 3, heading: 'P3', narration: 'Three.', status: 'pending' },
+      ],
+    }
+    const lockPayload = {
+      ...payload,
+      db: {
+        collections: {
+          'ai-video-jobs': {
+            async findOneAndUpdate() {
+              // Simulate another request already holding status='rendering'
+              return null
+            },
+          },
+        },
+      },
+      async findByID({ collection, id }) {
+        return collection === 'ai-video-jobs' && String(id) === LOCK_JOB_ID ? lockedJob : null
+      },
+    }
+    const lockRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate-full-audio', jobId: LOCK_JOB_ID }),
+      }),
+      { getPayload: async () => lockPayload, env, services },
+    )
+    assert.equal(lockRes.status, 409)
+    assert.equal((await lockRes.json()).reason, 'full_audio_in_progress')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('finalize supports single-pass combinedAudioKey render, preserves subtitleKey, and muxes combinedAudioKey when visualTimeline is empty', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const SINGLE_PASS_ID = '507f1f77bcf86cd799439981'
+    const EMPTY_TL_ID = '507f1f77bcf86cd799439982'
+    const mediaMap = new Map([
+      ['img-1', { id: 'img-1', mimeType: 'image/png', url: 'https://media.test/1.png' }],
+      ['img-2', { id: 'img-2', mimeType: 'image/png', url: 'https://media.test/2.png' }],
+      ['img-3', { id: 'img-3', mimeType: 'image/png', url: 'https://media.test/3.png' }],
+    ])
+    const jobsMap = new Map([
+      [SINGLE_PASS_ID, {
+        id: SINGLE_PASS_ID,
+        _id: SINGLE_PASS_ID,
+        title: 'Single-pass combined audio',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        visualTimelineApproved: true,
+        visualTimelineWorkflowVersion: 2,
+        visualTimeline: [],
+        visualTimelineApprovalSignature: 'v1:none',
+        combinedAudioKey: 'aheadterra/video/public/full-one.wav',
+        combinedAudioDurationSec: 58.6,
+        subtitleKey: 'aheadterra/video/public/full-one.srt',
+        scenes: [
+          { order: 1, heading: 'P1', narration: 'One.', estimatedDuration: 20, status: 'pending', scriptApproved: true, audioApproved: true, visualApproved: true, visualMedia: 'img-1' },
+          { order: 2, heading: 'P2', narration: 'Two.', estimatedDuration: 20, status: 'pending', scriptApproved: true, audioApproved: true, visualApproved: true, visualMedia: 'img-2' },
+          { order: 3, heading: 'P3', narration: 'Three.', estimatedDuration: 20, status: 'pending', scriptApproved: true, audioApproved: true, visualApproved: true, visualMedia: 'img-3' },
+        ],
+      }],
+      [EMPTY_TL_ID, {
+        id: EMPTY_TL_ID,
+        _id: EMPTY_TL_ID,
+        title: 'Rendered scenes empty timeline',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'preview-ready',
+        approved: false,
+        visualTimelineApproved: true,
+        visualTimelineWorkflowVersion: 2,
+        visualTimeline: [],
+        visualTimelineApprovalSignature: 'v1:none',
+        combinedAudioKey: 'aheadterra/video/public/full-two.wav',
+        combinedAudioDurationSec: 60,
+        subtitleKey: 'aheadterra/video/public/full-two.srt',
+        scenes: [
+          { order: 1, heading: 'P1', narration: 'One.', estimatedDuration: 20, status: 'rendered', videoKey: 's1.mp4' },
+          { order: 2, heading: 'P2', narration: 'Two.', estimatedDuration: 20, status: 'rendered', videoKey: 's2.mp4' },
+          { order: 3, heading: 'P3', narration: 'Three.', estimatedDuration: 20, status: 'rendered', videoKey: 's3.mp4' },
+        ],
+      }],
+    ])
+
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'public-media') return mediaMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async update({ collection, id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+
+    const calls = {
+      downloadedKeys: [],
+      combineCalled: 0,
+      renderTimelineArgs: null,
+      replaceAudioArgs: null,
+      uploadedMimes: [],
+    }
+    const services = {
+      downloadR2Object: async (key, dest) => {
+        calls.downloadedKeys.push(key)
+        await writeFile(dest, 'mock-bytes')
+      },
+      downloadAvatarMedia: async (media, dest) => {
+        await writeFile(dest, `img:${media.id}`)
+      },
+      probeMediaDuration: async () => 58.6,
+      combineScenes: async (_paths, out) => {
+        calls.combineCalled += 1
+        await writeFile(out, 'combined-mp4')
+      },
+      renderVisualTimelineVideo: async (args) => {
+        calls.renderTimelineArgs = args
+        await writeFile(args.outputPath, 'final-single-pass-mp4')
+      },
+      replaceVideoAudio: async (videoPath, audioPath, out) => {
+        calls.replaceAudioArgs = { videoPath, audioPath, out }
+        await writeFile(out, 'muxed-mp4')
+      },
+      uploadVideoArtifact: async (_p, mime) => {
+        calls.uploadedMimes.push(mime)
+        return {
+          key: mime === 'video/mp4' ? 'out.mp4' : 'out.jpg',
+          url: mime === 'video/mp4' ? 'https://media.test/out.mp4' : 'https://media.test/out.jpg',
+        }
+      },
+      createThumbnail: async (_v, thumb) => {
+        await writeFile(thumb, 'thumb')
+      },
+    }
+
+    const req = (jobId) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'finalize', jobId }),
+      }),
+      { getPayload: async () => payload, env: {}, services },
+    )
+
+    // Case 1: Single-pass render without pre-rendered scene MP4 clips
+    const r1 = await req(SINGLE_PASS_ID)
+    assert.equal(r1.status, 200)
+    assert.equal(calls.combineCalled, 0, 'Must NOT call combineScenes on single-pass render')
+    assert.ok(calls.renderTimelineArgs?.audioSourcePath.endsWith('combined-narration.wav'))
+    assert.equal(calls.renderTimelineArgs.visualSegments.length, 3)
+    assert.ok(calls.renderTimelineArgs.visualSegments[0].visualPath.endsWith('single-pass-scene-1.png'))
+    assert.ok(calls.renderTimelineArgs.visualSegments[1].visualPath.endsWith('single-pass-scene-2.png'))
+    assert.ok(calls.renderTimelineArgs.visualSegments[2].visualPath.endsWith('single-pass-scene-3.png'))
+    const segSum = calls.renderTimelineArgs.visualSegments.reduce((s, seg) => s + seg.durationSeconds, 0)
+    assert.ok(Math.abs(segSum - 58.6) < 0.01)
+    assert.equal(jobsMap.get(SINGLE_PASS_ID).subtitleKey, 'aheadterra/video/public/full-one.srt')
+    assert.equal(calls.uploadedMimes.includes('application/x-subrip'), false, 'Must NOT overwrite full-narration subtitleKey')
+
+    // Case 2: Empty visualTimeline still muxes combinedAudioKey onto final MP4
+    calls.replaceAudioArgs = null
+    calls.downloadedKeys = []
+    calls.uploadedMimes = []
+    const r2 = await req(EMPTY_TL_ID)
+    assert.equal(r2.status, 200)
+    assert.ok(calls.downloadedKeys.includes('aheadterra/video/public/full-two.wav'))
+    assert.ok(calls.replaceAudioArgs?.audioPath.endsWith('combined-narration.wav'))
+    assert.equal(jobsMap.get(EMPTY_TL_ID).subtitleKey, 'aheadterra/video/public/full-two.srt')
+    assert.equal(calls.uploadedMimes.includes('application/x-subrip'), false, 'Must NOT overwrite full-narration subtitleKey')
   } finally {
     global.fetch = originalFetch
   }

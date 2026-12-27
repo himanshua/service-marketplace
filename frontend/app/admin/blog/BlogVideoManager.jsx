@@ -720,99 +720,78 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     Boolean(scene?.audioKey && scene?.audioUrl && Number(scene?.audioDurationSec || 0) > 0)
   )
 
-  const generateAllAudio = async (targetIndices = null) => {
+  const generateAllAudio = async (approvedToken = '') => {
     if (!active || bulkAudioInFlightRef.current || bulkAudioState.running || working || active.approved) return
     const scenes = active.scenes || []
-    const indices = Array.isArray(targetIndices)
-      ? targetIndices.filter((i) => Number.isInteger(i) && i >= 0 && i < scenes.length)
-      : scenes
-          .map((scene, index) => (isValidSceneAudio(scene) ? null : index))
-          .filter((index) => index !== null)
-    if (!indices.length) return
+    if (!scenes.length) return
+    if (!approvedToken && active.combinedAudioUrl && Number(active.combinedAudioDurationSec || 0) > 0) return
 
     bulkAudioInFlightRef.current = true
-    const nextErrors = { ...bulkAudioState.errors }
-    let latestJob = active
-    let successCount = 0
+    setBulkAudioState({
+      running: true,
+      current: 1,
+      total: 1,
+      errors: {},
+    })
     try {
-      for (let step = 0; step < indices.length; step += 1) {
-        const sceneIndex = indices[step]
-        setBulkAudioState({
-          running: true,
-          current: step + 1,
-          total: indices.length,
-          errors: { ...nextErrors },
-        })
-        const auth = await ensureSceneTtsReady(sceneIndex, 'generate-all-audio')
-        if (!auth.ready) {
-          // Stop immediately so the TTS approval modal is NOT overwritten by later scenes;
-          // store remaining indices so approval resumes the full bulk run.
-          setSceneTtsApproval((prev) => (prev ? { ...prev, pendingBulkIndices: indices.slice(step) } : prev))
-          setError(`Scene ${sceneIndex + 1} requires TTS approval before generating audio. Approve to continue (${indices.slice(step).length} scene(s) remaining).`)
-          return
-        }
-        setSceneTtsApproval(null)
-        try {
-          const res = await request({
-            action: 'generate-scene-audio',
-            postId: currentPostId,
-            jobId: active.id,
-            sceneIndex,
-            videoFormat: active.videoFormat,
-            videoMode: active.videoMode,
-            durationSeconds: active.durationSeconds,
-            ...(auth.token ? { sceneTtsApprovalToken: auth.token } : {}),
-          })
-          if (res?.job) {
-            latestJob = res.job
-            updateActive(res.job)
-          }
-          delete nextErrors[sceneIndex]
-          successCount += 1
-        } catch (err) {
-          if (err.job) {
-            latestJob = err.job
-            updateActive(err.job)
-          }
-          nextErrors[sceneIndex] = err.message || `Scene ${sceneIndex + 1} audio generation failed.`
-        }
-      }
-
-      const finalScenes = latestJob?.scenes || []
-      const invalidScenes = finalScenes
-        .map((sc, idx) => (isValidSceneAudio(sc) ? null : idx + 1))
-        .filter((n) => n !== null)
-      const failedIndices = Object.keys(nextErrors)
-      if (failedIndices.length > 0 || invalidScenes.length > 0) {
-        const missingList = invalidScenes.length ? ` Missing/invalid audio for Scene(s): ${invalidScenes.join(', ')}.` : ''
-        setError(`Generated audio for ${successCount}/${indices.length} scenes.${missingList}`)
-        return
-      }
-
-      // All 3 scenes have valid audio — combine into one continuous file in order 1 -> 2 -> 3
-      try {
-        const combined = await request({
-          action: 'combine-scene-audio',
+      let token = approvedToken
+      if (!token && active.voiceConfig?.provider) {
+        const approvalRes = await request({
+          action: 'request-full-tts-approval',
           postId: currentPostId,
           jobId: active.id,
+          videoFormat: active.videoFormat,
+          videoMode: active.videoMode,
+          durationSeconds: active.durationSeconds,
         })
-        if (combined?.job) updateActive(combined.job)
-        if (!combined?.combinedAudioUrl || !(Number(combined?.combinedAudioDurationSec || 0) > 0)) {
-          throw new Error('Combined audio file could not be verified.')
+        if (approvalRes?.approval?.token) {
+          setSceneTtsApproval({
+            isFullNarration: true,
+            actionKind: 'generate-full-audio',
+            paragraphCount: approvalRes.paragraphCount || scenes.length,
+            fullNarrationLength: approvalRes.fullNarrationLength || 0,
+            fullEstimate: approvalRes.fullEstimate,
+            approval: approvalRes.approval,
+            confirmed: false,
+          })
+          setError('')
+          return
         }
-        setError('')
-        setStatus(`All ${finalScenes.length} scene audios generated and combined (${Number(combined.combinedAudioDurationSec).toFixed(1)}s total).`)
-      } catch (combineErr) {
-        setError(`All ${finalScenes.length} scene audios generated, but combining failed: ${combineErr.message}`)
       }
-    } finally {
-      bulkAudioInFlightRef.current = false
+      setSceneTtsApproval(null)
+      const res = await request({
+        action: 'generate-full-audio',
+        postId: currentPostId,
+        jobId: active.id,
+        videoFormat: active.videoFormat,
+        videoMode: active.videoMode,
+        durationSeconds: active.durationSeconds,
+        ...(token ? { fullTtsApprovalToken: token } : {}),
+      })
+      if (res?.job) updateActive(res.job)
+      if (!res?.combinedAudioUrl || !(Number(res?.combinedAudioDurationSec || 0) > 0)) {
+        throw new Error('Complete narration audio could not be verified.')
+      }
+      setError('')
+      setStatus(`Complete ${res.paragraphCount || scenes.length}-paragraph narration generated in 1 TTS call (${Number(res.combinedAudioDurationSec).toFixed(1)}s).`)
+    } catch (err) {
+      if (err?.job) updateActive(err.job)
+      setError(err?.message || 'Complete narration TTS generation failed.')
       setBulkAudioState({
         running: false,
         current: 0,
         total: 0,
-        errors: nextErrors,
+        errors: { 0: err?.message || 'Complete narration TTS generation failed.' },
       })
+      return
+    } finally {
+      bulkAudioInFlightRef.current = false
+      setBulkAudioState((prev) => ({
+        ...prev,
+        running: false,
+        current: 0,
+        total: 0,
+      }))
     }
   }
 
@@ -1106,35 +1085,38 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     queuePauseRef.current = false
     setQueueState('running')
     let current = seedJob
-    if (current.voiceConfig?.provider && current.scenes?.some((scene, idx) => scene.status !== 'rendered' && needsSceneTtsApproval(current, idx))) {
-      setQueueState('idle')
-      await requestSceneTtsApproval(0, 'render-scene')
-      return
-    }
-    for (let index = 0; index < current.scenes.length; index += 1) {
-      if (queuePauseRef.current) {
-        setQueueState('paused')
-        setStatus(`Queue paused before scene ${index + 1}. Completed scenes are preserved.`)
+    const hasCombinedAudio = Boolean(current.combinedAudioUrl && Number(current.combinedAudioDurationSec || 0) > 0)
+    if (!hasCombinedAudio) {
+      if (current.voiceConfig?.provider && current.scenes?.some((scene, idx) => scene.status !== 'rendered' && needsSceneTtsApproval(current, idx))) {
+        setQueueState('idle')
+        await requestSceneTtsApproval(0, 'render-scene')
         return
       }
-      const scene = current.scenes[index]
-      if (scene?.status === 'rendered' && scene?.videoKey) continue
-      const rendered = await perform(`Render scene ${index + 1} of ${current.scenes.length}`, {
-        action: 'render-scene',
-        postId: currentPostId,
-        jobId: current.id,
-        sceneIndex: index,
-        videoFormat: current.videoFormat,
-        videoMode: current.videoMode,
-        durationSeconds: current.durationSeconds,
-        cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
-        avatarId,
-      })
-      if (!rendered?.job) {
-        setQueueState('paused')
-        return
+      for (let index = 0; index < current.scenes.length; index += 1) {
+        if (queuePauseRef.current) {
+          setQueueState('paused')
+          setStatus(`Queue paused before scene ${index + 1}. Completed scenes are preserved.`)
+          return
+        }
+        const scene = current.scenes[index]
+        if (scene?.status === 'rendered' && scene?.videoKey) continue
+        const rendered = await perform(`Render scene ${index + 1} of ${current.scenes.length}`, {
+          action: 'render-scene',
+          postId: currentPostId,
+          jobId: current.id,
+          sceneIndex: index,
+          videoFormat: current.videoFormat,
+          videoMode: current.videoMode,
+          durationSeconds: current.durationSeconds,
+          cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+          avatarId,
+        })
+        if (!rendered?.job) {
+          setQueueState('paused')
+          return
+        }
+        current = rendered.job
       }
-      current = rendered.job
     }
     if (queuePauseRef.current) {
       setQueueState('paused')
@@ -1580,7 +1562,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     const busy = Boolean(working) || bulkAudioState.running || bulkActionState.running
                     const hasFinalizedOutput = Boolean(active.approved || active.outputUrl || active.outputKey)
                     const allScriptsApproved = scenes.every((s) => Boolean(s.scriptApproved))
-                    const allAudioReady = scenes.every((s) => isValidSceneAudio(s))
+                    const hasCombinedAudio = Boolean(active.combinedAudioUrl && Number(active.combinedAudioDurationSec || 0) > 0)
+                    const allAudioReady = hasCombinedAudio || scenes.every((s) => isValidSceneAudio(s))
                     const allAudioApproved = scenes.every((s) => Boolean(s.audioApproved))
                     const allVisualsReady = scenes.every((s) => Boolean(s.visualMediaId))
                     const allVisualsApproved = scenes.every((s) => Boolean(s.visualApproved))
@@ -1675,9 +1658,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                               <button
                                 type="button"
                                 disabled={busy || active.approved}
-                                onClick={() => generateAllAudio([idx])}
+                                onClick={() => generateAllAudio()}
                               >
-                                Retry Scene {idx + 1} Audio
+                                Retry Full Audio
                               </button>
                             </div>
                           )
@@ -1886,23 +1869,39 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                   </section>
                 ) : null}
                 {sceneTtsApproval ? (
-                  <section className="blog-video-sync-test" role="region" aria-label="Scene TTS cost approval">
-                    <strong>Scene {sceneTtsApproval.sceneIndex + 1} TTS Cost Approval ({sceneTtsApproval.actionKind})</strong>
-                    <span>Per-scene estimate: {formatSceneTtsEstimate(sceneTtsApproval.sceneEstimate)}</span>
-                    <span>Per-job estimate: {formatJobTtsEstimate(sceneTtsApproval.jobEstimate)}</span>
+                  <section className="blog-video-sync-test" role="region" aria-label={sceneTtsApproval.isFullNarration ? 'Complete narration TTS cost approval' : 'Scene TTS cost approval'}>
+                    <strong>
+                      {sceneTtsApproval.isFullNarration
+                        ? `Complete ${sceneTtsApproval.paragraphCount || 3}-Paragraph Narration TTS Cost Approval`
+                        : `Scene ${sceneTtsApproval.sceneIndex + 1} TTS Cost Approval (${sceneTtsApproval.actionKind})`}
+                    </strong>
+                    {sceneTtsApproval.isFullNarration ? (
+                      <>
+                        <span>All {sceneTtsApproval.paragraphCount || 3} paragraphs combined into 1 TTS request ({sceneTtsApproval.fullNarrationLength || 0} characters).</span>
+                        <span>Complete narration estimate: {formatSceneTtsEstimate(sceneTtsApproval.fullEstimate)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Per-scene estimate: {formatSceneTtsEstimate(sceneTtsApproval.sceneEstimate)}</span>
+                        <span>Per-job estimate: {formatJobTtsEstimate(sceneTtsApproval.jobEstimate)}</span>
+                      </>
+                    )}
                     <label className="blog-video-sync-confirm">
                       <input
                         type="checkbox"
                         checked={Boolean(sceneTtsApproval.confirmed)}
                         onChange={(event) => setSceneTtsApproval((prev) => (prev ? { ...prev, confirmed: event.target.checked } : prev))}
                       />
-                      I approve this estimated Scene TTS cost and single-use approval token.
+                      {sceneTtsApproval.isFullNarration
+                        ? 'I approve this complete narration TTS cost estimate (single TTS call).'
+                        : 'I approve this estimated Scene TTS cost and single-use approval token.'}
                     </label>
                     <div className="blog-video-scene-actions">
                       <button
                         type="button"
                         disabled={Boolean(working) || !sceneTtsApproval.confirmed}
                         onClick={() => {
+                          if (sceneTtsApproval.isFullNarration) return generateAllAudio(sceneTtsApproval.approval?.token || '')
                           if (sceneTtsApproval.actionKind === 'sync-labs-test-submit') return runIsolatedSyncLabsTest(sceneTtsApproval.sceneIndex)
                           if (sceneTtsApproval.actionKind === 'sync-labs-submit') return runSyncLabsTest(sceneTtsApproval.sceneIndex)
                           if (sceneTtsApproval.actionKind === 'generate-all-audio') return generateAllAudio(sceneTtsApproval.pendingBulkIndices || [sceneTtsApproval.sceneIndex])
@@ -1910,7 +1909,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           return renderSingleScene(sceneTtsApproval.sceneIndex)
                         }}
                       >
-                        Confirm &amp; Run Scene {sceneTtsApproval.sceneIndex + 1}
+                        {sceneTtsApproval.isFullNarration
+                          ? `Confirm & Generate Full Audio (1 TTS Call)`
+                          : `Confirm & Run Scene ${sceneTtsApproval.sceneIndex + 1}`}
                       </button>
                       <button type="button" disabled={Boolean(working)} onClick={() => setSceneTtsApproval(null)}>Cancel</button>
                     </div>

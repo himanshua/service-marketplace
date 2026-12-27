@@ -963,7 +963,7 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
   }
 })
 
-test('3-paragraph job shows single Generate All Audio button, skips existing audio, handles partial failure, and retries only failed scene', async () => {
+test('3-paragraph job shows single Generate All Audio button, makes one generate-full-audio call, handles failure with retry, and displays combined audio preview', async () => {
   const { transformSync } = require('next/dist/build/swc')
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-bulk-audio-dom-'))
   const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
@@ -1038,60 +1038,42 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
       supportingVisualCandidates: [],
       visualTimeline: [],
       scenes: [
-        { order: 1, heading: 'P1', narration: 'One.', status: 'pending', sceneMode: 'face-free', audioKey: 'k1', audioUrl: 'https://media.aheadterra.com/s1.wav', audioDurationSec: 20, audioApproved: false, scriptApproved: true },
-        { order: 2, heading: 'P2', narration: 'Two.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioApproved: false, scriptApproved: true },
-        { order: 3, heading: 'P3', narration: 'Three.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioApproved: false, scriptApproved: true },
+        { order: 1, heading: 'P1', narration: 'One.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioDurationSec: 0, audioApproved: false, scriptApproved: true },
+        { order: 2, heading: 'P2', narration: 'Two.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioDurationSec: 0, audioApproved: false, scriptApproved: true },
+        { order: 3, heading: 'P3', narration: 'Three.', status: 'pending', sceneMode: 'face-free', audioKey: '', audioUrl: '', audioDurationSec: 0, audioApproved: false, scriptApproved: true },
       ],
     }
 
-    const audioCalls = []
-    let scene2Attempts = 0
+    const calledActions = []
+    let fullAttempts = 0
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url)
       if (u.includes('/api/admin/blog/videos')) {
         const body = init.body ? JSON.parse(init.body) : {}
-        if (body.action === 'list') {
-          return new Response(JSON.stringify({ ok: true, jobs: [jobState], syncLabsQuota: null }), { status: 200 })
-        }
-        if (body.action === 'vlog-settings') {
-          return new Response(JSON.stringify({ ok: true, avatar: null }), { status: 200 })
-        }
-        if (body.action === 'youtube-status') {
-          return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
-        }
-        if (body.action === 'generate-scene-audio') {
-          audioCalls.push(body.sceneIndex)
-          if (body.sceneIndex === 1) {
-            scene2Attempts += 1
-            if (scene2Attempts === 1) {
-              return new Response(JSON.stringify({ ok: false, reason: 'tts_timeout', message: 'Mock timeout on scene 2' }), { status: 502 })
-            }
+        calledActions.push(body.action)
+        if (body.action === 'list') return new Response(JSON.stringify({ ok: true, jobs: [jobState], syncLabsQuota: null }), { status: 200 })
+        if (body.action === 'vlog-settings') return new Response(JSON.stringify({ ok: true, avatar: null }), { status: 200 })
+        if (body.action === 'youtube-status') return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+        if (body.action === 'generate-full-audio') {
+          fullAttempts += 1
+          if (fullAttempts === 1) {
+            return new Response(JSON.stringify({ ok: false, reason: 'tts_timeout', message: 'Mock timeout on full narration' }), { status: 502 })
           }
-          jobState.scenes[body.sceneIndex] = {
-            ...jobState.scenes[body.sceneIndex],
-            audioKey: `k${body.sceneIndex + 1}`,
-            audioUrl: `https://media.aheadterra.com/s${body.sceneIndex + 1}.wav`,
-            audioDurationSec: 20,
-          }
-          return new Response(JSON.stringify({ ok: true, job: { ...jobState, scenes: [...jobState.scenes] } }), { status: 200 })
-        }
-        if (body.action === 'combine-scene-audio') {
-          jobState.combinedAudioKey = 'aheadterra/video/public/combined.wav'
-          jobState.combinedAudioUrl = 'https://media.aheadterra.com/aheadterra/video/public/combined.wav'
+          jobState.combinedAudioKey = 'aheadterra/video/public/full.wav'
+          jobState.combinedAudioUrl = 'https://media.aheadterra.com/aheadterra/video/public/full.wav'
           jobState.combinedAudioDurationSec = 60
           return new Response(JSON.stringify({
             ok: true,
+            ttsCallCount: 1,
+            paragraphCount: 3,
             combinedAudioKey: jobState.combinedAudioKey,
             combinedAudioUrl: jobState.combinedAudioUrl,
             combinedAudioDurationSec: 60,
-            sceneOrder: [1, 2, 3],
             job: { ...jobState, scenes: [...jobState.scenes] },
           }), { status: 200 })
         }
       }
-      if (u.includes('/api/admin/blog/voices')) {
-        return new Response(JSON.stringify({ ok: true, providers: [] }), { status: 200 })
-      }
+      if (u.includes('/api/admin/blog/voices')) return new Response(JSON.stringify({ ok: true, providers: [] }), { status: 200 })
       return new Response(JSON.stringify({ docs: [] }), { status: 200 })
     }
 
@@ -1102,56 +1084,52 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
     })
     await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
 
-    // Select the 3-paragraph job from the list
     const selectJobBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Three Paragraph Short'))[0]
-    assert.ok(selectJobBtn, 'Expected job item in history list')
+    assert.ok(selectJobBtn)
     await act(async () => {
       const k = Object.keys(selectJobBtn).find((key) => key.startsWith('__reactProps$'))
       selectJobBtn[k].onClick()
       await new Promise((r) => setTimeout(r, 20))
     })
 
-    // Verify single Generate All Audio button and NO repeated per-scene Generate Audio buttons
-    const perSceneGenButtons = findDomNodes(container, (n) => n.tagName === 'BUTTON' && /^(Generate|Regenerate) Audio$/.test(n.textContent.trim()))
-    assert.equal(perSceneGenButtons.length, 0, 'Must hide repeated per-scene Generate Audio buttons on 3-paragraph job')
+    // No repeated per-scene Generate Audio buttons
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && /^(Generate|Regenerate) Audio$/.test(n.textContent.trim())).length, 0)
     const bulkBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate All Audio')[0]
-    assert.ok(bulkBtn, 'Expected single Generate All Audio button')
+    assert.ok(bulkBtn)
 
-    // Immediate same-tick double click -> synchronous useRef lock prevents duplicate calls
+    // Same-tick double click -> only ONE generate-full-audio call, NEVER per-scene generate-scene-audio
     await act(async () => {
       const k = Object.keys(bulkBtn).find((key) => key.startsWith('__reactProps$'))
       await Promise.all([bulkBtn[k].onClick(), bulkBtn[k].onClick()])
       await new Promise((r) => setTimeout(r, 20))
     })
+    assert.equal(calledActions.filter((a) => a === 'generate-full-audio').length, 1, 'Double click must only trigger one generate-full-audio call')
+    assert.equal(calledActions.includes('generate-scene-audio'), false, 'Must NEVER call per-scene generate-scene-audio')
+    assert.match(container.textContent, /Mock timeout on full narration/)
 
-    assert.deepEqual(audioCalls, [1, 2], 'Must skip Scene 1 which already has valid audio and run Scene 2 then Scene 3')
-    assert.match(container.textContent, /Mock timeout on scene 2/)
-    const retryBtn2 = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Retry Scene 2 Audio')[0]
-    assert.ok(retryBtn2, 'Expected Retry Scene 2 Audio button for failed scene')
-    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Retry Scene 3 Audio').length, 0)
-
-    // Retry only Scene 2 -> succeeds and all 3 audio previews appear
+    // Retry -> succeeds with single combined audio preview + 60.0s duration + all 7 global controls
+    const retryBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Retry Full Audio')[0]
+    assert.ok(retryBtn)
     await act(async () => {
-      const k = Object.keys(retryBtn2).find((key) => key.startsWith('__reactProps$'))
-      await retryBtn2[k].onClick()
+      const k = Object.keys(retryBtn).find((key) => key.startsWith('__reactProps$'))
+      await retryBtn[k].onClick()
       await new Promise((r) => setTimeout(r, 20))
     })
 
-    assert.deepEqual(audioCalls, [1, 2, 1], 'Retry must only regenerate failed Scene 2')
-    const audioPreviews = findDomNodes(container, (n) => n.tagName === 'AUDIO')
-    assert.equal(audioPreviews.length, 4, 'All 3 scene audio previews plus 1 combined audio preview must be visible')
-    assert.ok(findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Combined 3-scene audio preview')[0], 'Combined audio preview must render after all 3 scenes succeed')
+    assert.equal(calledActions.filter((a) => a === 'generate-full-audio').length, 2)
+    assert.equal(calledActions.includes('generate-scene-audio'), false)
+    assert.ok(findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Combined 3-scene audio preview')[0])
     assert.match(container.textContent, /60\.0s/)
-    // Repeated per-scene Approve Script / Approve Audio / Find/Generate Visual / Approve Image buttons are replaced by global panel
-    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Audio').length, 0)
-    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Script').length, 0)
-    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Find/Generate Visual').length, 0)
+
     const bulkPanel = findDomNodes(container, (n) => n.attributes?.['aria-label'] === '3-Scene Bulk Actions')[0]
-    assert.ok(bulkPanel, 'Expected 3-Scene Bulk Actions panel')
+    assert.ok(bulkPanel)
     for (const label of ['All Scripts Approved', 'All Audio Generated', 'Approve All Audio', 'Find/Generate All Visuals', 'Generate 3 Fresh 9:16 Candidates (All 3 Scenes)', 'Approve All Images', 'Render Complete Video']) {
       assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes(label))[0], `Expected global control: ${label}`)
     }
-    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0, 'Must not render repeated per-scene Generate 3 Fresh 9:16 Candidates button')
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Fresh 9:16 Candidates').length, 0)
+
+    const mgrSource = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    assert.match(mgrSource, /const hasCombinedAudio = Boolean\(current\.combinedAudioUrl && Number\(current\.combinedAudioDurationSec \|\| 0\) > 0\)\s*if \(!hasCombinedAudio\) \{/, 'runSceneQueue must skip per-scene TTS approval and render-scene loop when combinedAudioUrl is active')
 
     await act(async () => { root.unmount() })
   } finally {
