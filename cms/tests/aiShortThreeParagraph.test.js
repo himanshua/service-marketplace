@@ -1516,7 +1516,8 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
     for (const p of prompts) {
       assert.doesNotMatch(p, /Mithun 2027 Gemini Short/i, 'Shared job.title must NOT be included in individual 3-paragraph scene prompts')
       assert.doesNotMatch(p, /Visual direction:|charging in night sky|coin chart|Old unrelated/i)
-      assert.match(p, /avoid Taurus, avoid bull, avoid Vrishabh imagery/i)
+      assert.doesNotMatch(p, /\b(taurus|bull|vrishabh)\b/i, 'Must NOT contain Taurus/bull/Vrishabh tokens anywhere, even in negative phrasing')
+      assert.match(p, /two elegant adult human figures side by side symbolizing Gemini twins/i)
       assert.match(p, /no baked text/i)
     }
 

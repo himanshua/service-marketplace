@@ -49,7 +49,9 @@ export function buildSceneVisualPrompt({ heading = '', narration = '', videoForm
   const rawExisting = isGeminiJob ? stripTaurusTerms(existingPrompt) : String(existingPrompt || '')
   const cleanExisting = rawExisting.replace(/\s+/g, ' ').trim().slice(0, 400)
   const isDaylightShort = stylePreset === 'youtube-short-daylight'
-  const zodiacGuard = isGeminiJob ? ', avoid Taurus, avoid bull, avoid Vrishabh imagery' : ''
+  const zodiacGuard = isGeminiJob
+    ? ', two elegant adult human figures side by side symbolizing Gemini twins, serene confident expressions'
+    : ''
   const framing = isDaylightShort
     ? `vertical 9:16 premium photorealistic lifestyle photography, attractive adult people with expressive faces and genuine interactions, stylish modern clothing, appealing real-world locations, natural poses, bright natural daylight, soft sunlight, vibrant realistic colors, well-exposed faces, bright open skies, business/finance: modern homes, cars, banks, offices, shops, people (no romantic couples); family/relationship: warm human connection; no dark gloomy dull night or yellow artificial lighting, no empty buildings, random landscapes, lifeless poses, generic stock or zodiac images${zodiacGuard}, no baked text, no watermark`
     : (videoFormat === 'long'
