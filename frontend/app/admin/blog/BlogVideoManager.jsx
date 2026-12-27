@@ -136,6 +136,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [sceneImageErrors, setSceneImageErrors] = useState([])
   const [sceneImageDiagnostics, setSceneImageDiagnostics] = useState({})
   const [bulkAudioState, setBulkAudioState] = useState({ running: false, current: 0, total: 0, errors: {} })
+  const [bulkActionState, setBulkActionState] = useState({ key: '', running: false, current: 0, total: 0, label: '', errors: {} })
   const [copiedDiagScene, setCopiedDiagScene] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
@@ -149,6 +150,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const queuePauseRef = useRef(false)
   const primaryThumbnailRequestsInFlightRef = useRef(new Set())
   const bulkAudioInFlightRef = useRef(false)
+  const bulkActionInFlightRef = useRef(false)
   const activeJobRef = useRef(active)
   activeJobRef.current = active
 
@@ -727,6 +729,130 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         errors: nextErrors,
       })
     }
+  }
+
+  const runBulkSceneAction = async ({ key, label, indices, execute }) => {
+    if (!active || bulkActionInFlightRef.current || bulkActionState.running || bulkAudioState.running || working || active.approved) return
+    const list = (indices || []).filter((i) => Number.isInteger(i) && i >= 0 && i < (active.scenes || []).length)
+    if (!list.length) return
+    bulkActionInFlightRef.current = true
+    const nextErrors = { ...(bulkActionState.key === key ? bulkActionState.errors : {}) }
+    let successCount = 0
+    try {
+      for (let step = 0; step < list.length; step += 1) {
+        const sceneIndex = list[step]
+        setBulkActionState({
+          key,
+          running: true,
+          current: step + 1,
+          total: list.length,
+          label,
+          errors: { ...nextErrors },
+        })
+        try {
+          const res = await execute(sceneIndex)
+          if (res?.job) updateActive(res.job)
+          delete nextErrors[sceneIndex]
+          successCount += 1
+        } catch (err) {
+          if (err?.job) updateActive(err.job)
+          nextErrors[sceneIndex] = err?.message || `Scene ${sceneIndex + 1} failed.`
+        }
+      }
+      const failedIndices = Object.keys(nextErrors)
+      if (failedIndices.length > 0) {
+        setError(`${label}: completed ${successCount}/${list.length} scenes. Failed scenes: ${failedIndices.map((i) => Number(i) + 1).join(', ')}.`)
+      } else {
+        setError('')
+        setStatus(`${label}: completed ${successCount}/${list.length} scenes.`)
+      }
+    } finally {
+      bulkActionInFlightRef.current = false
+      setBulkActionState({
+        key: Object.keys(nextErrors).length ? key : '',
+        running: false,
+        current: 0,
+        total: 0,
+        label,
+        errors: nextErrors,
+      })
+    }
+  }
+
+  const approveAllScripts = (targetIndices = null) => {
+    const scenes = active?.scenes || []
+    const indices = Array.isArray(targetIndices)
+      ? targetIndices
+      : scenes.map((s, idx) => (s.scriptApproved ? null : idx)).filter((idx) => idx !== null)
+    return runBulkSceneAction({
+      key: 'approve-all-scripts',
+      label: 'Approve All Scripts',
+      indices,
+      execute: (sceneIndex) => request({
+        action: 'update-face-free-options',
+        postId: currentPostId,
+        jobId: active.id,
+        sceneIndex,
+        scriptApproved: true,
+      }),
+    })
+  }
+
+  const approveAllAudio = (targetIndices = null) => {
+    const scenes = active?.scenes || []
+    const indices = Array.isArray(targetIndices)
+      ? targetIndices
+      : scenes.map((s, idx) => (s.audioApproved ? null : idx)).filter((idx) => idx !== null)
+    return runBulkSceneAction({
+      key: 'approve-all-audio',
+      label: 'Approve All Audio',
+      indices,
+      execute: (sceneIndex) => request({
+        action: 'update-face-free-options',
+        postId: currentPostId,
+        jobId: active.id,
+        sceneIndex,
+        audioApproved: true,
+      }),
+    })
+  }
+
+  const generateAllVisuals = (targetIndices = null) => {
+    const scenes = active?.scenes || []
+    const indices = Array.isArray(targetIndices)
+      ? targetIndices
+      : scenes.map((s, idx) => (s.visualMediaId ? null : idx)).filter((idx) => idx !== null)
+    return runBulkSceneAction({
+      key: 'generate-all-visuals',
+      label: 'Find/Generate All Visuals',
+      indices,
+      execute: (sceneIndex) => request({
+        action: 'generate-scene-images',
+        postId: currentPostId,
+        jobId: active.id,
+        sceneIndex,
+        replaceExisting: false,
+      }),
+    })
+  }
+
+  const approveAllImages = (targetIndices = null) => {
+    const scenes = active?.scenes || []
+    const indices = Array.isArray(targetIndices)
+      ? targetIndices
+      : scenes.map((s, idx) => (s.visualApproved ? null : idx)).filter((idx) => idx !== null)
+    return runBulkSceneAction({
+      key: 'approve-all-images',
+      label: 'Approve All Images',
+      indices,
+      execute: (sceneIndex) => request({
+        action: 'update-face-free-options',
+        postId: currentPostId,
+        jobId: active.id,
+        sceneIndex,
+        visualApproved: true,
+      }),
+    })
   }
 
   const generateSceneImages = async (sceneIndex = null, replaceExisting = false, bypassCache = false) => {
@@ -1344,37 +1470,91 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     {disabledReason('save-script') ? <small className="blog-video-disabled-reason">{disabledReason('save-script')}</small> : feedback('save-script') || feedback('render-scene') || feedback('finalize')}
                   </div>
                   {isThreeParagraphJob(active) ? (() => {
-                    const missingAudioIndices = (active.scenes || [])
-                      .map((scene, idx) => (scene.audioKey || scene.audioUrl ? null : idx))
-                      .filter((idx) => idx !== null)
-                    const allAudioReady = missingAudioIndices.length === 0
-                    const failedEntries = Object.entries(bulkAudioState.errors || {})
+                    const scenes = active.scenes || []
+                    const busy = Boolean(working) || bulkAudioState.running || bulkActionState.running
+                    const hasFinalizedOutput = Boolean(active.approved || active.outputUrl || active.outputKey)
+                    const allScriptsApproved = scenes.every((s) => Boolean(s.scriptApproved))
+                    const allAudioReady = scenes.every((s) => Boolean(s.audioKey || s.audioUrl))
+                    const allAudioApproved = scenes.every((s) => Boolean(s.audioApproved))
+                    const allVisualsReady = scenes.every((s) => Boolean(s.visualMediaId))
+                    const allVisualsApproved = scenes.every((s) => Boolean(s.visualApproved))
+                    const audioFailedEntries = Object.entries(bulkAudioState.errors || {})
+                    const actionFailedEntries = Object.entries(bulkActionState.errors || {})
+                    const renderDisabledReason = disabledReason('render-pending-scenes')
+                    const activeProgress = bulkAudioState.running
+                      ? `Generating audio: Scene ${bulkAudioState.current}/${bulkAudioState.total}…`
+                      : (bulkActionState.running
+                          ? `${bulkActionState.label}: Scene ${bulkActionState.current}/${bulkActionState.total}…`
+                          : '')
                     return (
-                      <div className="blog-video-action-control">
-                        <button
-                          type="button"
-                          disabled={Boolean(working) || bulkAudioState.running || active.approved || allAudioReady}
-                          onClick={() => generateAllAudio()}
-                        >
-                          {bulkAudioState.running
-                            ? `Generating audio ${bulkAudioState.current}/${bulkAudioState.total}…`
-                            : (allAudioReady ? 'All Audio Generated' : 'Generate All Audio')}
-                        </button>
-                        {bulkAudioState.running ? (
+                      <section className="blog-video-bulk-panel" aria-label="3-Scene Bulk Actions">
+                        <strong>3-Scene One-Click Controls</strong>
+                        <div className="blog-video-bulk-buttons">
+                          <button
+                            type="button"
+                            disabled={busy || active.approved || allScriptsApproved}
+                            onClick={() => approveAllScripts()}
+                          >
+                            {allScriptsApproved ? 'All Scripts Approved' : 'Approve All Scripts'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || active.approved || !allScriptsApproved || allAudioReady}
+                            title={!allScriptsApproved ? 'Approve all 3 scripts first.' : undefined}
+                            onClick={() => generateAllAudio()}
+                          >
+                            {bulkAudioState.running
+                              ? `Generating audio ${bulkAudioState.current}/${bulkAudioState.total}…`
+                              : (allAudioReady ? 'All Audio Generated' : 'Generate All Audio')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || active.approved || !allAudioReady || allAudioApproved}
+                            title={!allAudioReady ? 'Generate audio for all 3 scenes first.' : undefined}
+                            onClick={() => approveAllAudio()}
+                          >
+                            {allAudioApproved ? 'All Audio Approved' : 'Approve All Audio'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || hasFinalizedOutput || !allScriptsApproved || allVisualsReady}
+                            title={!allScriptsApproved ? 'Approve all 3 scripts first.' : (hasFinalizedOutput ? 'Create a replacement job to generate new visuals.' : undefined)}
+                            onClick={() => generateAllVisuals()}
+                          >
+                            {allVisualsReady ? 'All Visuals Ready' : 'Find/Generate All Visuals'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || active.approved || !allVisualsReady || allVisualsApproved}
+                            title={!allVisualsReady ? 'Generate or select visuals for all 3 scenes first.' : undefined}
+                            onClick={() => approveAllImages()}
+                          >
+                            {allVisualsApproved ? 'All Images Approved' : 'Approve All Images'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || Boolean(renderDisabledReason)}
+                            title={renderDisabledReason || undefined}
+                            onClick={() => runSceneQueue(active)}
+                          >
+                            Render Complete Video
+                          </button>
+                        </div>
+                        {activeProgress ? (
                           <small className="blog-video-action-message working" role="status">
-                            Audio progress: {bulkAudioState.current}/{bulkAudioState.total}
+                            {activeProgress}
                           </small>
                         ) : null}
-                        {failedEntries.map(([idxStr, message]) => {
+                        {audioFailedEntries.map(([idxStr, message]) => {
                           const idx = Number(idxStr)
                           return (
-                            <div key={`bulk-audio-err-${idx}`}>
+                            <div key={`bulk-audio-err-${idx}`} className="blog-video-bulk-retry">
                               <small className="blog-video-action-message error" role="alert">
                                 Scene {idx + 1}: {message}
                               </small>
                               <button
                                 type="button"
-                                disabled={Boolean(working) || bulkAudioState.running || active.approved}
+                                disabled={busy || active.approved}
                                 onClick={() => generateAllAudio([idx])}
                               >
                                 Retry Scene {idx + 1} Audio
@@ -1382,7 +1562,31 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                             </div>
                           )
                         })}
-                      </div>
+                        {actionFailedEntries.map(([idxStr, message]) => {
+                          const idx = Number(idxStr)
+                          const retryFn = bulkActionState.key === 'approve-all-scripts'
+                            ? () => approveAllScripts([idx])
+                            : bulkActionState.key === 'approve-all-audio'
+                              ? () => approveAllAudio([idx])
+                              : bulkActionState.key === 'generate-all-visuals'
+                                ? () => generateAllVisuals([idx])
+                                : () => approveAllImages([idx])
+                          return (
+                            <div key={`bulk-act-err-${bulkActionState.key}-${idx}`} className="blog-video-bulk-retry">
+                              <small className="blog-video-action-message error" role="alert">
+                                Scene {idx + 1}: {message}
+                              </small>
+                              <button
+                                type="button"
+                                disabled={busy || active.approved}
+                                onClick={retryFn}
+                              >
+                                Retry Scene {idx + 1}
+                              </button>
+                            </div>
+                          )
+                        })}
+                      </section>
                     )
                   })() : null}
                   {['face-free-scenes', 'hybrid-face-scenes'].includes(active.videoMode) && (active.scenes || []).some((scene) => !scene.visualMediaId && !(active.videoMode === 'hybrid-face-scenes' && scene.sceneMode === 'avatar-lipsync')) ? (
@@ -1853,37 +2057,39 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     {(active.videoMode === 'face-free-scenes' || (active.videoMode === 'hybrid-face-scenes' && scene.sceneMode !== 'avatar-lipsync')) ? (
                       <div className="blog-video-scene-actions">
                         <button type="button" disabled={Boolean(working) || active.approved} onClick={() => setEditingSceneScript({ index, text: scene.narration || '' })}>Edit Script</button>
-                        <button
-                          type="button"
-                          disabled={Boolean(working) || active.approved || Boolean(scene.scriptApproved)}
-                          onClick={() => perform(`Approve Scene ${index + 1} script`, {
-                            action: 'update-face-free-options',
-                            postId: currentPostId,
-                            jobId: active.id,
-                            sceneIndex: index,
-                            scriptApproved: true,
-                          })}
-                        >
-                          {scene.scriptApproved ? 'Script Approved' : 'Approve Script'}
-                        </button>
                         {!isThreeParagraphJob(active) ? (
-                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>
-                            {scene.audioKey || scene.audioUrl ? 'Regenerate Audio' : 'Generate Audio'}
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              disabled={Boolean(working) || active.approved || Boolean(scene.scriptApproved)}
+                              onClick={() => perform(`Approve Scene ${index + 1} script`, {
+                                action: 'update-face-free-options',
+                                postId: currentPostId,
+                                jobId: active.id,
+                                sceneIndex: index,
+                                scriptApproved: true,
+                              })}
+                            >
+                              {scene.scriptApproved ? 'Script Approved' : 'Approve Script'}
+                            </button>
+                            <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneAudio(index)}>
+                              {scene.audioKey || scene.audioUrl ? 'Regenerate Audio' : 'Generate Audio'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(working) || active.approved || !scene.audioKey || Boolean(scene.audioApproved)}
+                              onClick={() => perform(`Approve Scene ${index + 1} audio`, {
+                                action: 'update-face-free-options',
+                                postId: currentPostId,
+                                jobId: active.id,
+                                sceneIndex: index,
+                                audioApproved: true,
+                              })}
+                            >
+                              {scene.audioApproved ? 'Audio Approved' : 'Approve Audio'}
+                            </button>
+                          </>
                         ) : null}
-                        <button
-                          type="button"
-                          disabled={Boolean(working) || active.approved || !scene.audioKey || Boolean(scene.audioApproved)}
-                          onClick={() => perform(`Approve Scene ${index + 1} audio`, {
-                            action: 'update-face-free-options',
-                            postId: currentPostId,
-                            jobId: active.id,
-                            sceneIndex: index,
-                            audioApproved: true,
-                          })}
-                        >
-                          {scene.audioApproved ? 'Audio Approved' : 'Approve Audio'}
-                        </button>
                       </div>
                     ) : null}
                     {scene.audioUrl ? (
@@ -1930,7 +2136,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           </select>
                         </label>
                         <div className="blog-video-scene-actions">
-                          <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
+                          {!isThreeParagraphJob(active) ? (
+                            <button type="button" disabled={Boolean(working) || active.approved} onClick={() => generateSceneImages(index, Boolean(scene.visualMediaId))}>Find/Generate Visual</button>
+                          ) : null}
                           {(() => {
                             const hasFinalizedOutput = Boolean(active.approved || active.outputUrl || active.outputKey)
                             const freshCandidateDisabledReason = hasFinalizedOutput
@@ -1956,25 +2164,27 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                               </>
                             )
                           })()}
-                          <button
-                            type="button"
-                            disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}
-                            onClick={() => perform(`Approve scene ${index + 1} visuals`, {
-                              action: 'update-face-free-options',
-                              postId: currentPostId,
-                              jobId: active.id,
-                              sceneIndex: index,
-                              visualApproved: true,
-                            })}
-                          >
-                            {scene.visualApproved
-                              ? (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
-                                  ? '3-Image Sequence Approved'
-                                  : 'Image Approved')
-                              : (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
-                                  ? 'Approve 3-Image Sequence'
-                                  : 'Approve Image')}
-                          </button>
+                          {!isThreeParagraphJob(active) ? (
+                            <button
+                              type="button"
+                              disabled={Boolean(working) || active.approved || !scene.visualMediaId || Boolean(scene.visualApproved)}
+                              onClick={() => perform(`Approve scene ${index + 1} visuals`, {
+                                action: 'update-face-free-options',
+                                postId: currentPostId,
+                                jobId: active.id,
+                                sceneIndex: index,
+                                visualApproved: true,
+                              })}
+                            >
+                              {scene.visualApproved
+                                ? (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
+                                    ? '3-Image Sequence Approved'
+                                    : 'Image Approved')
+                                : (Array.isArray(scene.selectedVisualCandidates) && scene.selectedVisualCandidates.length === 3
+                                    ? 'Approve 3-Image Sequence'
+                                    : 'Approve Image')}
+                            </button>
+                          ) : null}
                         </div>
                         {Array.isArray(scene.visualCandidates) && scene.visualCandidates.length > 0 ? (
                           <div className="blog-video-scene-candidates" aria-label={`Scene ${index + 1} visual candidates`}>
@@ -2158,7 +2368,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
-        .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-overlay-badge{color:#0c4a6e!important;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;padding:3px 8px;display:inline-block!important;margin-top:4px;font-size:12px}.blog-video-scene-image-preview{margin:8px 0;max-width:220px}.blog-video-scene-image-preview img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:8px;background:#0f172a}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
+        .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-bulk-panel{width:100%;display:grid;gap:8px;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:10px 12px}.blog-video-bulk-panel>strong{font-size:12px;color:#0c4a6e;text-transform:uppercase;letter-spacing:.05em}.blog-video-bulk-buttons{display:flex;flex-wrap:wrap;gap:8px}.blog-video-bulk-buttons button:disabled{opacity:.55;cursor:not-allowed}.blog-video-bulk-retry{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-overlay-badge{color:#0c4a6e!important;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;padding:3px 8px;display:inline-block!important;margin-top:4px;font-size:12px}.blog-video-scene-image-preview{margin:8px 0;max-width:220px}.blog-video-scene-image-preview img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:8px;background:#0f172a}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
         .blog-video-visual-heading button:disabled{cursor:not-allowed;opacity:.55}.blog-video-generation-spinner{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:blog-video-generation-spin .7s linear infinite}@keyframes blog-video-generation-spin{to{transform:rotate(360deg)}}
         .blog-video-visual-workflow{display:grid;gap:14px;margin:14px 0;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;padding:16px}.blog-video-visual-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.blog-video-visual-heading strong,.blog-video-visual-heading span{display:block}.blog-video-visual-heading span{max-width:640px;margin-top:4px;color:#64748b;font-size:12px}.blog-video-thumbnail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.blog-video-thumbnail-grid article{display:grid;align-content:start;gap:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;padding:10px}.blog-video-thumbnail-grid article.selected{border-color:#0369a1;box-shadow:0 0 0 2px #bae6fd}.blog-video-thumbnail-grid img,.blog-video-primary-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.blog-video-scene-candidates .blog-video-thumbnail-grid img{aspect-ratio:9/16;object-fit:contain;background:#0f172a}.blog-video-thumbnail-grid small{color:#64748b}.blog-video-primary-preview{display:grid;gap:8px;max-width:640px}.blog-video-supporting-picker{display:grid;gap:8px;border-top:1px solid #cbd5e1;padding-top:12px}.blog-video-supporting-picker>span,.blog-video-supporting-picker>small{color:#64748b;font-size:12px}.blog-video-supporting-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.blog-video-supporting-options label{grid-template-columns:auto 1fr;align-items:center;font-weight:600;font-size:12px}.blog-video-timeline-preview{display:grid;gap:6px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;padding:10px}.blog-video-timeline-preview>div{display:grid;grid-template-columns:24px 88px 1fr auto;align-items:center;gap:8px;font-size:12px}.blog-video-timeline-preview img{width:88px;height:50px;object-fit:cover;border-radius:5px}.blog-video-primary-preview button{justify-self:start}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-youtube .blog-video-disabled-reason,.blog-video-youtube .blog-video-action-message{grid-column:1/-1}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}

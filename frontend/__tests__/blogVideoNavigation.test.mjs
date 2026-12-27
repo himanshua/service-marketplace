@@ -1116,7 +1116,7 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
     assert.ok(retryBtn2, 'Expected Retry Scene 2 Audio button for failed scene')
     assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Retry Scene 3 Audio').length, 0)
 
-    // Retry only Scene 2 -> succeeds and all 3 audio previews & separate Approve Audio buttons appear
+    // Retry only Scene 2 -> succeeds and all 3 audio previews appear
     await act(async () => {
       const k = Object.keys(retryBtn2).find((key) => key.startsWith('__reactProps$'))
       await retryBtn2[k].onClick()
@@ -1126,8 +1126,15 @@ test('3-paragraph job shows single Generate All Audio button, skips existing aud
     assert.deepEqual(audioCalls, [1, 2, 1], 'Retry must only regenerate failed Scene 2')
     const audioPreviews = findDomNodes(container, (n) => n.tagName === 'AUDIO')
     assert.equal(audioPreviews.length, 3, 'All 3 audio previews must be visible')
-    const approveAudioButtons = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Audio')
-    assert.equal(approveAudioButtons.length, 3, 'Separate Approve Audio control for each scene')
+    // Repeated per-scene Approve Script / Approve Audio / Find/Generate Visual / Approve Image buttons are replaced by global panel
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Audio').length, 0)
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Approve Script').length, 0)
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Find/Generate Visual').length, 0)
+    const bulkPanel = findDomNodes(container, (n) => n.attributes?.['aria-label'] === '3-Scene Bulk Actions')[0]
+    assert.ok(bulkPanel, 'Expected 3-Scene Bulk Actions panel')
+    for (const label of ['All Scripts Approved', 'All Audio Generated', 'Approve All Audio', 'Find/Generate All Visuals', 'Approve All Images', 'Render Complete Video']) {
+      assert.ok(findDomNodes(bulkPanel, (n) => n.tagName === 'BUTTON' && n.textContent.includes(label))[0], `Expected global control: ${label}`)
+    }
 
     await act(async () => { root.unmount() })
   } finally {
