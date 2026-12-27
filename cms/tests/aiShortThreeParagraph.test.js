@@ -1548,3 +1548,77 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
     global.fetch = originalFetch
   }
 })
+
+test('finalize saves status=failed and includes FFmpeg stderr in lastError on render failure', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439996'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Mithun finalize failure test',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'rendering',
+        approved: false,
+        visualTimelineApproved: true,
+        visualTimelineWorkflowVersion: 2,
+        visualTimeline: [],
+        visualTimelineApprovalSignature: 'v1:none',
+        combinedAudioKey: 'aheadterra/video/public/full-audio.wav',
+        combinedAudioDurationSec: 157.11,
+        subtitleKey: 'aheadterra/video/public/full-audio.srt',
+        scenes: [
+          { order: 1, heading: 'S1', narration: 'One.', estimatedDuration: 20, status: 'pending', scriptApproved: true, audioApproved: true, visualApproved: true, visualMedia: 'm1' },
+          { order: 2, heading: 'S2', narration: 'Two.', estimatedDuration: 20, status: 'pending', scriptApproved: true, audioApproved: true, visualApproved: true, visualMedia: 'm2' },
+          { order: 3, heading: 'S3', narration: 'Three.', estimatedDuration: 20, status: 'pending', scriptApproved: true, audioApproved: true, visualApproved: true, visualMedia: 'm3' },
+        ],
+      }],
+    ])
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'public-media') return { id: String(id), mimeType: 'image/jpeg' }
+        return null
+      },
+      async find() { return { docs: [] } },
+      async update({ id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+    const services = {
+      downloadR2Object: async (_key, dest) => { await writeFile(dest, 'wav-bytes') },
+      downloadAvatarMedia: async (_m, dest) => { await writeFile(dest, 'jpg-bytes') },
+      probeMediaDuration: async () => 157.11,
+      renderVisualTimelineVideo: async () => {
+        throw Object.assign(new Error('FFmpeg failed with code 1.'), {
+          code: 'render_failed',
+          stderr: 'Could not find tag for codec pcm_s16le in stream #1, codec not currently supported in container',
+        })
+      },
+    }
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'finalize', jobId: JOB_ID }),
+      }),
+      { getPayload: async () => payload, env: {}, services },
+    )
+    assert.equal(res.status, 502)
+    const body = await res.json()
+    assert.equal(body.ok, false)
+    assert.equal(jobsMap.get(JOB_ID).status, 'failed')
+    assert.match(jobsMap.get(JOB_ID).lastError, /pcm_s16le/)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

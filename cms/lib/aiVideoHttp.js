@@ -5456,7 +5456,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const runUploadArtifact = syncServices.uploadVideoArtifact || uploadVideoArtifact
       const runCreateThumbnail = syncServices.createThumbnail || createThumbnail
       const existingSubtitleKey = hasCombinedAudio ? String(job.subtitleKey || '').trim() : ''
-      const finalized = await withVideoWorkspace(async (directory) => {
+      let finalized
+      try {
+      finalized = await withVideoWorkspace(async (directory) => {
         const output = path.join(directory, 'video.mp4')
         const fullAudioPath = path.join(directory, 'combined-narration.wav')
         if (hasCombinedAudio) {
@@ -5631,6 +5633,32 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const uploadedThumbnail = await runUploadArtifact(thumbnail, 'image/jpeg')
         return { uploadedVideo, uploadedSubtitle, uploadedThumbnail }
       })
+      } catch (err) {
+        const stderrTail = String(err?.stderr || '').trim().slice(-1500)
+        const baseMessage = `${err?.code || 'render_failed'}: ${err?.message || 'Final render failed.'}`
+        const fullLastError = stderrTail ? `${baseMessage}\n${stderrTail}` : baseMessage
+        console.error('[ai-video] finalize failed', {
+          jobId: job.id,
+          code: err?.code || 'render_failed',
+          message: err?.message || 'Final render failed.',
+          stderrTail,
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            status: 'failed',
+            lastError: fullLastError.slice(0, 2000),
+          },
+        }).catch(() => job)
+        return Response.json({
+          ok: false,
+          reason: err?.code || 'render_failed',
+          message: fullLastError.slice(0, 2000),
+          job: publicJob(job),
+        }, { status: Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 502 })
+      }
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,

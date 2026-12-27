@@ -1014,7 +1014,8 @@ export async function renderVisualTimelineVideo({
     '-c:v', 'libx264',
     '-preset', 'ultrafast',
     '-crf', '23',
-    '-c:a', 'copy',
+    '-c:a', 'aac',
+    '-b:a', '128k',
     '-movflags', '+faststart',
     tempOutput,
   ])
