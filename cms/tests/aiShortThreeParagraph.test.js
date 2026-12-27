@@ -520,3 +520,80 @@ test('all five Short duration values (24, 60, 90, 120, 180) map cleanly across 3
     global.fetch = originalFetch
   }
 })
+
+test('180-second safe expansion validates ~123 words/scene, rejects under-length output, and surfaces insufficient_source_for_duration', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: 180 })
+  const env = { OPENAI_API_KEY: 'sk-mock-test-key' }
+
+  // 1. Valid 180s expansion (~123 words/scene = 369 words total -> ~180s)
+  let capturedSystem = ''
+  const expanded = await generateThreeParagraphShortRewrite(
+    {
+      paragraphs: parsed.paragraphs,
+      durationSeconds: 180,
+      perSceneSeconds: 60,
+      languageKind: 'hinglish',
+    },
+    {
+      env,
+      fetchImpl: makeMockLlmFetch({
+        onCall: ({ body, userPayload }) => {
+          capturedSystem = body.messages?.[0]?.content || ''
+          assert.equal(userPayload.targetWordsPerScene, 123)
+          assert.equal(userPayload.totalTargetWords, 369)
+          assert.equal(userPayload.minWordsPerScene, 98)
+          assert.equal(userPayload.maxWordsPerScene, 148)
+        },
+      }),
+    },
+  )
+  assert.match(capturedSystem, /EXPAND/i)
+  assert.equal(expanded.output.paragraphs.length, 3)
+  assert.equal(expanded.output.totalWords, 369)
+  assert.equal(expanded.output.estimatedTotalSeconds, 180)
+  assert.deepEqual(
+    expanded.output.paragraphs.map((p) => p.overlayText),
+    ['NEW OPPORTUNITIES', 'FINANCIAL GROWTH', 'FAMILY HAPPINESS'],
+  )
+
+  // 2. Under-length output (e.g., 50 words/scene for 60s) -> insufficient_source_for_duration (400)
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(
+      { paragraphs: parsed.paragraphs, durationSeconds: 180, perSceneSeconds: 60, languageKind: 'hinglish' },
+      {
+        env,
+        fetchImpl: makeMockLlmFetch({
+          paragraphsOverride: [
+            { order: 1, narration: buildMockWords('Short paragraph one only slightly rewritten', 50) },
+            { order: 2, narration: buildMockWords('Short paragraph two only slightly rewritten', 50) },
+            { order: 3, narration: buildMockWords('Short paragraph three only slightly rewritten', 50) },
+          ],
+        }),
+      },
+    ),
+    (err) => err.code === 'insufficient_source_for_duration' && err.status === 400,
+  )
+
+  // 3. Explicit insufficientSource signal from LLM -> insufficient_source_for_duration (400)
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(
+      { paragraphs: parsed.paragraphs, durationSeconds: 180, perSceneSeconds: 60, languageKind: 'hinglish' },
+      {
+        env,
+        fetchImpl: async () => new Response(JSON.stringify({
+          model: 'gpt-4o-mini',
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                insufficientSource: true,
+                reason: 'Not enough factual detail to safely expand to 180 seconds.',
+              }),
+            },
+          }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      },
+    ),
+    (err) => err.code === 'insufficient_source_for_duration' && err.status === 400,
+  )
+})

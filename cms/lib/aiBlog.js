@@ -491,9 +491,11 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
       { code: 'short_three_segments_required', status: 400 },
     )
   }
+  const SPEAKING_RATE_WPS = 2.05
   const durationSeconds = Number(input?.durationSeconds) || 60
   const perSceneSeconds = Number(input?.perSceneSeconds) || Math.round(durationSeconds / 3)
-  const targetWordsPerScene = Math.max(8, Math.round(perSceneSeconds * 2.05))
+  const targetWordsPerScene = Math.max(8, Math.round(perSceneSeconds * SPEAKING_RATE_WPS))
+  const totalTargetWords = targetWordsPerScene * 3
   const languageKind = String(input?.languageKind || 'hindi').trim().toLowerCase()
   const outputLanguage = languageKind === 'english'
     ? 'English'
@@ -504,14 +506,21 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
   const targetAudience = clean(input?.targetAudience, 200)
   const callToAction = clean(input?.callToAction, 120)
 
-  const minWords = Math.max(4, Math.floor(targetWordsPerScene * 0.4))
-  const maxWords = Math.max(25, Math.ceil(targetWordsPerScene * 1.6))
+  const minWords = Math.max(8, Math.floor(targetWordsPerScene * 0.8))
+  const maxWords = Math.max(24, Math.ceil(targetWordsPerScene * 1.2))
+  const minTotalSeconds = durationSeconds * 0.85
+  const maxTotalSeconds = durationSeconds * 1.15
 
   return requestAiProvider({
-    input: { ...input, durationSeconds, perSceneSeconds, targetWordsPerScene },
-    maxTokens: 2500,
-    temperature: 0.45,
+    input: { ...input, durationSeconds, perSceneSeconds, targetWordsPerScene, totalTargetWords },
+    maxTokens: durationSeconds >= 120 ? 4000 : 2500,
+    temperature: 0.55,
     normalize: (raw) => {
+      if (raw?.insufficientSource === true) {
+        const reason = clean(raw?.reason, 300)
+          || `Source material is insufficient to safely expand to ${durationSeconds} seconds without inventing astrological facts.`
+        throw Object.assign(new Error(reason), { code: 'insufficient_source_for_duration', status: 400 })
+      }
       const rawParagraphs = Array.isArray(raw?.paragraphs) ? raw.paragraphs : []
       if (rawParagraphs.length !== 3) {
         throw Object.assign(
@@ -519,6 +528,7 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           { code: 'invalid_provider_output', status: 502 },
         )
       }
+      let totalWords = 0
       const paragraphs = inputParagraphs.map((orig, index) => {
         const candidate = rawParagraphs[index] || {}
         const rewrittenNarration = clean(
@@ -526,16 +536,25 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           5000,
         )
         const wordCount = rewrittenNarration.split(/\s+/).filter(Boolean).length
+        totalWords += wordCount
         if (!rewrittenNarration) {
           throw Object.assign(
             new Error(`AI rewrite returned an empty paragraph for Scene ${index + 1}.`),
             { code: 'invalid_provider_output', status: 502 },
           )
         }
-        if (wordCount < minWords || wordCount > maxWords) {
+        if (wordCount < minWords) {
           throw Object.assign(
             new Error(
-              `AI rewrite for Scene ${index + 1} has ${wordCount} words, outside the allowed range (${minWords}-${maxWords} words) for a ${perSceneSeconds}s scene.`,
+              `Source expansion for Scene ${index + 1} is too short (${wordCount} words; expected ${minWords}-${maxWords} words for a ${perSceneSeconds}s scene). Provide richer source details or choose a shorter duration.`,
+            ),
+            { code: 'insufficient_source_for_duration', status: 400 },
+          )
+        }
+        if (wordCount > maxWords) {
+          throw Object.assign(
+            new Error(
+              `AI expansion for Scene ${index + 1} has ${wordCount} words, exceeding the allowed range (${minWords}-${maxWords} words) for a ${perSceneSeconds}s scene.`,
             ),
             { code: 'invalid_provider_output', status: 502 },
           )
@@ -556,12 +575,31 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           status: 'pending',
         }
       })
+      const estimatedTotalSeconds = Math.round((totalWords / SPEAKING_RATE_WPS) * 10) / 10
+      if (estimatedTotalSeconds < minTotalSeconds) {
+        throw Object.assign(
+          new Error(
+            `Expanded narration (~${estimatedTotalSeconds}s, ${totalWords} words) is shorter than required for ${durationSeconds}s (minimum ~${Math.round(minTotalSeconds)}s). Provide more source details or choose a shorter duration.`,
+          ),
+          { code: 'insufficient_source_for_duration', status: 400 },
+        )
+      }
+      if (estimatedTotalSeconds > maxTotalSeconds) {
+        throw Object.assign(
+          new Error(
+            `Expanded narration (~${estimatedTotalSeconds}s, ${totalWords} words) exceeds the target ${durationSeconds}s window (maximum ~${Math.round(maxTotalSeconds)}s).`,
+          ),
+          { code: 'invalid_provider_output', status: 502 },
+        )
+      }
       const script = paragraphs.map((p) => p.narration).join('\n\n')
       return {
         title: clean(raw?.title, 180),
         description: clean(raw?.description, 4500),
         paragraphs,
         script,
+        totalWords,
+        estimatedTotalSeconds,
       }
     },
     messages: [
@@ -570,12 +608,14 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
         content: [
           systemPrompt(),
           'You are a senior Hindi/Hinglish/English short-video script editor for AheadTerra.',
-          'Rewrite the 3 provided rough paragraphs into polished, natural, engaging, professional spoken narration.',
-          'Correct spelling, grammar, sentence flow, and Hinglish/Hindi-English phrasing.',
-          'STRICT FACTUAL PRESERVATION: Keep every original astrological prediction, meaning, fact, planet, sign, and timeframe intact. Never invent new predictions, guarantees, or remove important information.',
-          'Return EXACTLY 3 rewritten paragraphs in the exact original order (order 1, 2, 3).',
+          'EXPAND (do NOT merely rewrite or shorten) the 3 provided rough source paragraphs into rich, natural, engaging, professional spoken narration that fills the selected video duration.',
+          'Fix spelling, grammar, sentence flow, and Hinglish/Hindi-English phrasing.',
+          'How to expand safely: use clear explanatory framing, smooth transitions between ideas, thoughtful listener reflection, and practical mindset context grounded strictly in the provided claims.',
+          'STRICT FACTUAL PRESERVATION: Preserve every original astrological claim, planet, sign, date, timeframe, and meaning. NEVER invent new astrological predictions, planetary transits, dates, remedies, guarantees, or unsupported facts.',
+          `Target approximately ${targetWordsPerScene} spoken words per scene (${perSceneSeconds}s per scene, ~${totalTargetWords} words total for ${durationSeconds}s at ${SPEAKING_RATE_WPS} words/sec). Each scene MUST be between ${minWords} and ${maxWords} words.`,
+          'Return EXACTLY 3 expanded paragraphs in the exact original order (order 1, 2, 3).',
           'Never include square brackets [ ] or overlay text instructions inside the narration.',
-          `Target approximately ${targetWordsPerScene} spoken words per paragraph for a ${perSceneSeconds}-second scene (${durationSeconds} seconds total). Do not pad with filler or truncate meaning.`,
+          `If the source material genuinely cannot be safely expanded to ~${totalTargetWords} words without fabricating new astrological facts or repetitive filler, return JSON {"insufficientSource": true, "reason": "clear explanation"} instead of fabricating.`,
           'Return JSON only.',
         ].join(' '),
       },
@@ -589,6 +629,10 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           totalDurationSeconds: durationSeconds,
           perSceneDurationSeconds: perSceneSeconds,
           targetWordsPerScene,
+          totalTargetWords,
+          minWordsPerScene: minWords,
+          maxWordsPerScene: maxWords,
+          speakingRateWordsPerSecond: SPEAKING_RATE_WPS,
           paragraphs: inputParagraphs.map((p, index) => ({
             order: index + 1,
             originalText: p.narration,
@@ -599,7 +643,7 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
             paragraphs: [
               {
                 order: 1,
-                narration: `rewritten polished ${outputLanguage} spoken narration (~${targetWordsPerScene} words, no brackets)`,
+                narration: `expanded natural ${outputLanguage} spoken narration (${minWords}-${maxWords} words, no brackets, no invented predictions)`,
                 visualPrompt: 'concise English visual prompt for 9:16 scene image generation (no text, no watermark)',
               },
             ],
