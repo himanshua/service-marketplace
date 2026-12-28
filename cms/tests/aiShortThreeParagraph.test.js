@@ -200,24 +200,36 @@ test('AI Short Writer 3-paragraph workflow calls LLM rewrite, preserves exact ov
       R2_PUBLIC_BASE_URL: 'https://media.aheadterra.com',
     }
     const services = {
-      fetchImpl: makeMockLlmFetch({ onCall: (info) => llmCalls.push(info) }),
-      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
-      generateCloudflareSceneImage: async ({ prompt }) => {
-        cfPrompts.push(prompt)
-        return {
-          buffer: basePng,
-          mimeType: 'image/png',
-          filename: `mock-cf-${cfPrompts.length}.png`,
-          width: 576,
-          height: 1024,
-          model: '@cf/black-forest-labs/flux-2-klein-4b',
-          estimatedNeurons: 100,
+      fetchImpl: async (input, init) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          const parsed = JSON.parse(init.body)
+          const idx = cfPrompts.length
+          const sceneLine = [
+            'A modern European glass skyscraper plaza at golden hour with a confident professional walking beside sunlit reflections, candid 35mm DSLR photography, natural warmth, leaving clean empty negative space on the left for clear crisp typography.',
+            'A bright contemporary American coastal terrace overlooking calm ocean water at golden hour with warm sunlight, minimalist seating, and breeze, candid 35mm DSLR photography, keeping clean empty negative space on the left side for framing.',
+            'A warm minimalist Scandinavian home interior bathed in golden hour daylight with a smiling adult family relaxing together near oak furniture, candid 35mm DSLR photography, soft shadows, leaving clean empty negative space on the left.',
+          ][idx] || parsed.messages[1].content
+          return new Response(JSON.stringify({ result: { response: sceneLine } }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
         }
+        if (url.includes('@cf/black-forest-labs/flux-2-klein-4b')) {
+          const form = await input.formData()
+          cfPrompts.push({
+            prompt: form.get('prompt'),
+            width: form.get('width'),
+            height: form.get('height'),
+          })
+          return new Response(basePng, {
+            status: 200,
+            headers: { 'Content-Type': 'image/png' },
+          })
+        }
+        return makeMockLlmFetch({ onCall: (info) => llmCalls.push(info) })(input, init)
       },
-      composeSceneTextOverlay: async ({ imageBuffer, overlayText, width, height }) => {
-        overlayCalls.push({ overlayText, width, height })
-        return composeSceneTextOverlay({ imageBuffer, overlayText, width, height })
-      },
+      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
       uploadPublicMediaR2Object: async ({ filename }) => ({
         bucket: 'aheadterra-media',
         objectKey: `aheadterra/media/public/${filename}`,
@@ -280,17 +292,18 @@ test('AI Short Writer 3-paragraph workflow calls LLM rewrite, preserves exact ov
       assert.equal(sc.visualApproved, false)
     }
 
-    // 2. Generate exactly 1 separate image per paragraph with exact text overlay
+    // 2. Generate exactly 1 separate image per paragraph using Llama 3.1 8B + FLUX.2 Klein 4B FormData (1024x576)
     const imgRes = await req({ action: 'generate-scene-images', jobId: JOB_ID })
     assert.equal(imgRes.status, 200)
     const imgBody = await imgRes.json()
     assert.equal(imgBody.ok, true)
     assert.equal(imgBody.generatedCount, 3)
     assert.equal(cfPrompts.length, 3)
-    assert.deepEqual(
-      overlayCalls.map((c) => c.overlayText),
-      ['New Opportunities', 'Financial Growth', 'Family Happiness'],
-    )
+    assert.equal(cfPrompts[0].width, '1024')
+    assert.equal(cfPrompts[0].height, '576')
+    assert.ok(cfPrompts[0].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "NEW OPPORTUNITIES" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+    assert.ok(cfPrompts[1].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "FINANCIAL GROWTH" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+    assert.ok(cfPrompts[2].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "FAMILY HAPPINESS" with a subtle dark drop shadow, crisp readable thumbnail text.'))
 
     const finalScenes = imgBody.job.scenes
     assert.equal(new Set(finalScenes.map((s) => s.visualMediaId)).size, 3)
@@ -1104,35 +1117,46 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
       },
     }
 
-    const generatedPrompts = []
-    const compositedOverlays = []
+    const llamaCalls = []
+    const fluxCalls = []
     const fakePng = await sharp({
-      create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+      create: { width: 1024, height: 576, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
     }).png().toBuffer()
+
+    const mockScenePrompts = [
+      'A serene European lakeside promenade at golden hour where two stylish adults walk calmly beneath sunlit trees beside calm water under a bright blue sky, wide clean empty negative space on the left for framing.',
+      'A bright contemporary American coastal highway overlooking sparkling ocean waves at golden hour with a modern coupe parked near a scenic overlook, candid photography, wide clean empty negative space on the left side for composition.',
+      'A minimalist sunlit Scandinavian living room interior with warm oak furniture, soft sheer curtains, fresh daylight streaming across hardwood floors, calm hopeful mood, generous clean empty negative space on the left side wall for typography.',
+    ]
 
     const services = {
       reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
-      generateCloudflareSceneImage: async ({ prompt }) => {
-        generatedPrompts.push(prompt)
-        return {
-          buffer: fakePng,
-          mimeType: 'image/png',
-          filename: `scene-${generatedPrompts.length}.png`,
-          width: 1080,
-          height: 1920,
-          model: '@cf/black-forest-labs/flux-2-klein-4b',
-          estimatedNeurons: 1,
+      fetchImpl: async (input, init) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          const parsed = JSON.parse(init.body)
+          llamaCalls.push({ url, parsed, auth: init.headers?.Authorization })
+          const idx = llamaCalls.length - 1
+          return new Response(JSON.stringify({ result: { response: mockScenePrompts[idx] || mockScenePrompts[0] } }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
         }
-      },
-      composeSceneTextOverlay: async ({ overlayText }) => {
-        compositedOverlays.push(overlayText)
-        return {
-          buffer: fakePng,
-          mimeType: 'image/jpeg',
-          filename: `overlay-${compositedOverlays.length}.jpg`,
-          width: 1080,
-          height: 1920,
+        if (url.includes('@cf/black-forest-labs/flux-2-klein-4b')) {
+          const form = await input.formData()
+          fluxCalls.push({
+            url,
+            auth: input.headers.get('Authorization'),
+            prompt: form.get('prompt'),
+            width: form.get('width'),
+            height: form.get('height'),
+          })
+          return new Response(fakePng, {
+            status: 200,
+            headers: { 'Content-Type': 'image/png' },
+          })
         }
+        throw new Error(`Unexpected Cloudflare fetch URL: ${url}`)
       },
       uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
         objectKey: `aheadterra/media/public/${filename}`,
@@ -1169,9 +1193,10 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
     })
     assert.equal(blocked.status, 409)
     assert.equal((await blocked.json()).reason, 'three_paragraph_single_image_only')
-    assert.equal(generatedPrompts.length, 0)
+    assert.equal(llamaCalls.length, 0)
+    assert.equal(fluxCalls.length, 0)
 
-    // 2. Generates exactly 1 daylight image per scene (3 total) with composited Hindi headline
+    // 2. Generates exactly 1 image per scene (3 total) using Llama 3.1 8B + FLUX.2 Klein 4B FormData (1024x576)
     for (let sceneIndex = 0; sceneIndex < 3; sceneIndex += 1) {
       const res = await post({
         action: 'generate-scene-images',
@@ -1187,42 +1212,50 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
       assert.equal(body.generatedCount, 1)
     }
 
-    assert.equal(generatedPrompts.length, 3, 'Must make EXACTLY 3 image-generation requests total (not 9)')
-    assert.equal(new Set(generatedPrompts).size, 3, 'Each scene must have its own distinct prompt')
-    assert.ok(generatedPrompts[0].includes('मिथुन राशि'), 'Devanagari matras must remain intact in prompt sanitization')
-    for (const p of generatedPrompts) {
-      assert.match(p, /premium photorealistic lifestyle photography/i)
-      assert.match(p, /expressive faces and genuine interactions/i)
-      assert.match(p, /stylish modern clothing/i)
-      assert.match(p, /bright natural daylight, soft sunlight/i)
-      assert.match(p, /well-exposed faces/i)
-      assert.match(p, /modern homes, cars, banks, offices, shops/i)
-      assert.match(p, /no romantic couples/i)
-      assert.match(p, /family\/relationship: warm human connection/i)
-      assert.match(p, /no dark gloomy dull night or yellow artificial lighting/i)
-      assert.match(p, /no empty buildings, random landscapes, lifeless poses/i)
-      assert.match(p, /no baked text/i)
+    assert.equal(llamaCalls.length, 3, 'Must call @cf/meta/llama-3.1-8b-instruct once per paragraph')
+    assert.equal(fluxCalls.length, 3, 'Must call @cf/black-forest-labs/flux-2-klein-4b once per paragraph')
+    assert.equal(new Set(fluxCalls.map((c) => c.prompt)).size, 3, 'Each scene must have its own distinct combined prompt')
+
+    // Complete paragraph sent to Llama 3.1 8B with Western/35-word/left-space/no-text instructions
+    assert.equal(llamaCalls[0].parsed.messages[1].content, 'आज (मिथुन राशि) के जातकों के लिए शुभ दिन है।')
+    assert.equal(llamaCalls[1].parsed.messages[1].content, 'आपके लिए (धनार्जन के नए द्वार) खुलेंगे।')
+    assert.equal(llamaCalls[2].parsed.messages[1].content, 'इस सप्ताह नई योजना बनेगी बिना किसी ब्रैकेट के।')
+    for (const call of llamaCalls) {
+      assert.equal(call.auth, 'Bearer mock-tok')
+      assert.match(call.parsed.messages[0].content, /35-word/i)
+      assert.match(call.parsed.messages[0].content, /Western real-world/i)
+      assert.match(call.parsed.messages[0].content, /negative space on the LEFT/i)
+      assert.match(call.parsed.messages[0].content, /No existing text/i)
     }
-    assert.equal(compositedOverlays.length, 2, 'Only scenes with bracketed phrases get composited text; Scene 3 has no brackets so NO text')
-    assert.equal(compositedOverlays[0], 'Mithun Rashi')
-    assert.equal(compositedOverlays[1], 'Dhan Ke Naye Dwar')
-    for (const headline of compositedOverlays) {
-      assert.equal(/[\u0900-\u097F]/.test(headline), false, 'Must NOT render Hindi text on generated images')
-      assert.doesNotMatch(headline, /NEW CAREER OPPORTUNITIES|FINANCIAL GROWTH|FAMILY HAPPINESS|KEY MESSAGE/i, 'Must NOT generate generic AI headlines')
+
+    // FLUX.2 Klein 4B FormData dimensions and exact typography instruction appended separately
+    for (const call of fluxCalls) {
+      assert.equal(call.auth, 'Bearer mock-tok')
+      assert.equal(call.width, '1024')
+      assert.equal(call.height, '576')
     }
-    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'Mithun Rashi')
-    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'Dhan Ke Naye Dwar')
-    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, '', 'No bracketed phrase -> no text on Scene 3 image')
+    assert.equal(
+      fluxCalls[0].prompt,
+      `${mockScenePrompts[0]} In the clean space on the left, large bold metallic gold 3D typography text reading "मिथुन राशि" with a subtle dark drop shadow, crisp readable thumbnail text.`,
+    )
+    assert.equal(
+      fluxCalls[1].prompt,
+      `${mockScenePrompts[1]} In the clean space on the left, large bold metallic gold 3D typography text reading "धनार्जन के नए द्वार" with a subtle dark drop shadow, crisp readable thumbnail text.`,
+    )
+    assert.equal(fluxCalls[2].prompt, mockScenePrompts[2], 'Scene 3 has no parentheses so no typography instruction appended')
+
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'मिथुन राशि')
+    assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'धनार्जन के नए द्वार')
+    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, '', 'No parentheses -> empty overlayText')
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].narration, 'आज (मिथुन राशि) के जातकों के लिए शुभ दिन है।', 'Original narration must remain untouched')
     assert.deepEqual(jobsMap.get(JOB_ID).scenes[0].visualCandidates, [])
     assert.deepEqual(jobsMap.get(JOB_ID).scenes[0].selectedVisualCandidates, [])
     assert.equal(new Set(jobsMap.get(JOB_ID).scenes.map((s) => String(s.visualMedia))).size, 3)
 
-    // 3. Never silently falls back to a textless image if overlay composition fails
+    // 3. Returns clean error when Llama prompt model fails AND redacts Bearer tokens/API keys
     const failServices = {
       ...services,
-      composeSceneTextOverlay: async () => {
-        throw Object.assign(new Error('Overlay composition failed'), { code: 'overlay_composition_failed' })
-      },
+      fetchImpl: async () => new Response('upstream failure Bearer super-secret-tok api_token=hidden-key-123', { status: 500 }),
     }
     const failRes = await handleAiVideoRequest(
       new Request('https://cms.test/api/cms-auth/ai-blog-video', {
@@ -1240,8 +1273,58 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
       { getPayload: async () => payload, env, services: failServices },
     )
     const failBody = await failRes.json()
-    assert.equal(failBody.generatedCount, 0, 'Must NOT save a textless image when English text composition fails')
-    assert.equal(failBody.sceneErrors[0]?.reason, 'overlay_composition_failed')
+    assert.equal(failBody.generatedCount, 0, 'Must NOT save an image when Llama prompt generation fails')
+    assert.equal(failBody.sceneErrors[0]?.reason, 'cloudflare_ai_failed')
+    assert.doesNotMatch(failBody.sceneErrors[0]?.message || '', /super-secret-tok|hidden-key-123/)
+    assert.match(failBody.sceneErrors[0]?.message || '', /Bearer \[redacted\]/)
+    assert.match(failBody.sceneErrors[0]?.message || '', /api_token=\[redacted\]/)
+
+    // 4. Retries once when Llama returns wrong word count, and fails after 2 invalid attempts
+    let retryCalls = 0
+    const retryOkServices = {
+      ...services,
+      fetchImpl: async (input, init) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          retryCalls += 1
+          const text = retryCalls === 1 ? 'too short scene prompt' : mockScenePrompts[0]
+          return new Response(JSON.stringify({ result: { response: text } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        return services.fetchImpl(input, init)
+      },
+    }
+    const retryOkRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate-scene-images', jobId: JOB_ID, sceneIndex: 0, replaceExisting: true, bypassCache: true }),
+      }),
+      { getPayload: async () => payload, env, services: retryOkServices },
+    )
+    assert.equal(retryOkRes.status, 200)
+    assert.equal(retryCalls, 2, 'Must retry exactly once when first Llama prompt is not 35 words')
+
+    let invalidCalls = 0
+    const invalidLenServices = {
+      ...services,
+      fetchImpl: async () => {
+        invalidCalls += 1
+        return new Response(JSON.stringify({ result: { response: 'still way too short' } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      },
+    }
+    const invalidLenRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate-scene-images', jobId: JOB_ID, sceneIndex: 0, replaceExisting: true, bypassCache: true }),
+      }),
+      { getPayload: async () => payload, env, services: invalidLenServices },
+    )
+    const invalidLenBody = await invalidLenRes.json()
+    assert.equal(invalidCalls, 2, 'Must stop after at most 1 retry (2 attempts total)')
+    assert.equal(invalidLenBody.generatedCount, 0)
+    assert.equal(invalidLenBody.sceneErrors[0]?.reason, 'cloudflare_scene_prompt_invalid_length')
+    assert.match(invalidLenBody.sceneErrors[0]?.message || '', /exactly 35 words/)
   } finally {
     global.fetch = originalFetch
   }
@@ -1448,37 +1531,44 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
       },
     }
 
-    const prompts = []
-    const overlays = []
+    const llamaCalls = []
+    const fluxCalls = []
     const fakePng = await sharp({
-      create: { width: 1080, height: 1920, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+      create: { width: 1024, height: 576, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
     }).png().toBuffer()
+
+    const mockScenePrompts = [
+      'A stylish European cafe terrace in bright morning sunlight where two young professionals smile casually over coffee beside modern glass architecture, candid DSLR 35mm realism, warm natural tones, clean empty negative space on the left.',
+      'A sleek contemporary American financial district skyline during warm golden hour with a confident entrepreneur walking near sunlit office windows, candid DSLR 35mm photography, calm mood, leaving clean empty negative space on the left side.',
+      'A bright modern coastal office terrace overlooking calm blue water at golden hour where stylish colleagues review plans happily, candid 35mm DSLR photography, soft glow, clean empty negative space on the left side for typography.',
+    ]
 
     const services = {
       reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
-      generateCloudflareSceneImage: async ({ prompt }) => {
-        prompts.push(prompt)
-        return {
-          buffer: fakePng,
-          mimeType: 'image/png',
-          filename: `gemini-${prompts.length}.png`,
-          width: 1080,
-          height: 1920,
-          model: '@cf/black-forest-labs/flux-2-klein-4b',
-          estimatedNeurons: 1,
+      fetchImpl: async (input, init) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          const parsed = JSON.parse(init.body)
+          llamaCalls.push(parsed.messages[1].content)
+          const idx = llamaCalls.length - 1
+          return new Response(JSON.stringify({ result: { response: mockScenePrompts[idx] } }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
         }
-      },
-      composeSceneTextOverlay: async ({ overlayText }) => {
-        overlays.push(overlayText)
-        return {
-          buffer: fakePng,
-          mimeType: 'image/jpeg',
-          filename: `gemini-overlay-${overlays.length}.jpg`,
-          width: 1080,
-          height: 1920,
-          overlayText,
-          language: 'en',
+        if (url.includes('@cf/black-forest-labs/flux-2-klein-4b')) {
+          const form = await input.formData()
+          fluxCalls.push({
+            prompt: form.get('prompt'),
+            width: form.get('width'),
+            height: form.get('height'),
+          })
+          return new Response(fakePng, {
+            status: 200,
+            headers: { 'Content-Type': 'image/png' },
+          })
         }
+        throw new Error(`Unexpected Cloudflare fetch URL: ${url}`)
       },
       uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
         objectKey: `aheadterra/media/public/${filename}`,
@@ -1509,28 +1599,28 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
     assert.equal(res.status, 200)
     const body = await res.json()
     assert.equal(body.generatedCount, 3)
-    assert.equal(prompts.length, 3)
-    assert.equal(new Set(prompts).size, 3)
-
-    // No stale Taurus/bull/Vrishabh visual descriptions or shared job.title leaked
-    for (const p of prompts) {
-      assert.doesNotMatch(p, /Mithun 2027 Gemini Short/i, 'Shared job.title must NOT be included in individual 3-paragraph scene prompts')
-      assert.doesNotMatch(p, /Visual direction:|charging in night sky|coin chart|Old unrelated/i)
-      assert.doesNotMatch(p, /\b(taurus|bull|vrishabh)\b/i, 'Must NOT contain Taurus/bull/Vrishabh tokens anywhere, even in negative phrasing')
-      assert.match(p, /two elegant adult human figures side by side symbolizing Gemini twins/i)
-      assert.match(p, /no baked text/i)
-    }
+    assert.equal(llamaCalls.length, 3)
+    assert.equal(fluxCalls.length, 3)
+    assert.equal(new Set(fluxCalls.map((c) => c.prompt)).size, 3)
 
     // Independent paragraph-to-scene mapping
-    assert.ok(prompts[0].includes('मिथुन राशि'))
-    assert.ok(prompts[1].includes('आर्थिक लाभ'))
-    assert.ok(prompts[2].includes('व्यापारिक लेन-देन'))
+    assert.ok(llamaCalls[0].includes('मिथुन राशि'))
+    assert.ok(llamaCalls[1].includes('आर्थिक लाभ'))
+    assert.ok(llamaCalls[2].includes('व्यापारिक लेन-देन'))
 
-    // Exact headlines embedded into image pixels
-    assert.deepEqual(overlays, ['Mithun Rashi', 'Financial Growth Ahead', 'Vyaparik Lenden'])
-    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'Mithun Rashi')
+    // FLUX FormData 1024x576 + exact gold 3D typography instruction appended
+    for (const c of fluxCalls) {
+      assert.equal(c.width, '1024')
+      assert.equal(c.height, '576')
+      assert.doesNotMatch(c.prompt, /Mithun 2027 Gemini Short|charging in night sky|coin chart|Old unrelated/i)
+    }
+    assert.ok(fluxCalls[0].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "मिथुन राशि" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+    assert.ok(fluxCalls[1].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "Financial Growth Ahead" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+    assert.ok(fluxCalls[2].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "आप व्यापक स्तर पर व्यापारिक लेन-देन को अंजाम देंगे" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'मिथुन राशि')
     assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'Financial Growth Ahead')
-    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, 'Vyaparik Lenden')
+    assert.equal(jobsMap.get(JOB_ID).scenes[2].overlayText, 'आप व्यापक स्तर पर व्यापारिक लेन-देन को अंजाम देंगे')
 
     // All 3 old image references replaced and candidates cleared
     assert.deepEqual(

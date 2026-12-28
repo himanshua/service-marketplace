@@ -19,10 +19,12 @@ import { isVideoSceneTtsEnabled, maxSingleRequestTtsChars } from './aiVoiceProvi
 import {
   buildSceneVisualPrompt,
   claimCloudflareImageRequest,
+  cloudflareAccountId,
   cloudflareImageRequestState,
   cloudflareImageReadiness,
   cloudflareImageRequestHash,
   completeCloudflareImageRequest,
+  estimateFluxKlein4bNeurons,
   generateCloudflareSceneImage,
   isCloudflareSceneImagesEnabled,
   persistCloudflareImageResult,
@@ -31,8 +33,9 @@ import {
   reserveCloudflareImageSlot,
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
+import { validateIncomingMedia } from './mediaValidation.js'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
-import { composeSceneTextOverlay, extractBracketHeadlineRoman, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
+import { composeSceneTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -84,6 +87,238 @@ const FRESH_SCENE_CANDIDATE_SPEC = Object.freeze({
   width: 1080,
   height: 1920,
 })
+const THREE_PARAGRAPH_PROMPT_MODEL = '@cf/meta/llama-3.1-8b-instruct'
+const THREE_PARAGRAPH_IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
+const THREE_PARAGRAPH_IMAGE_WIDTH = 1024
+const THREE_PARAGRAPH_IMAGE_HEIGHT = 576
+
+function extractParenthesesText(text, fallbackText = '') {
+  const source = String(text || '')
+  const match = source.match(/\(([^()]+)\)/)
+  if (match?.[1]) return match[1].trim()
+  return String(fallbackText || '').trim()
+}
+
+function buildThreeParagraphCombinedPrompt(scenePrompt, bracketText) {
+  const cleanScene = String(scenePrompt || '').trim()
+  const cleanBracket = String(bracketText || '').trim()
+  if (!cleanBracket) return cleanScene
+  return `${cleanScene} In the clean space on the left, large bold metallic gold 3D typography text reading "${cleanBracket}" with a subtle dark drop shadow, crisp readable thumbnail text.`
+}
+
+async function generateThreeParagraphScenePrompt({
+  paragraphText,
+  env = process.env,
+  fetchImpl = fetch,
+  timeoutMs = 45_000,
+}) {
+  const accountId = cloudflareAccountId(env)
+  const apiToken = String(env.CLOUDFLARE_AI_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '').trim()
+  if (!accountId || !apiToken) {
+    throw Object.assign(new Error('Cloudflare Workers AI credentials are not configured.'), {
+      code: 'cloudflare_ai_not_configured',
+      status: 503,
+    })
+  }
+  const cleanParagraph = String(paragraphText || '').trim()
+  if (!cleanParagraph) {
+    throw Object.assign(new Error('Paragraph text is required to generate a scene prompt.'), {
+      code: 'invalid_visual_prompt',
+      status: 400,
+    })
+  }
+  const systemInstruction = [
+    'Return ONLY an exactly 35-word English visual scene prompt describing the mood and meaning of the paragraph.',
+    'Strictly Western real-world environment: modern European/American cityscapes, scenic coastal roads, contemporary minimalist interiors, Western lifestyle/models.',
+    'Candid, photorealistic DSLR photography, 35mm lens realism, natural golden-hour lighting.',
+    'Keep clean, empty negative space on the LEFT for typography.',
+    'No existing text, lettering, logos, watermarks or graphics in the scene.',
+    'Output only the 35-word scene prompt with no quotes, headings, or extra commentary.',
+  ].join(' ')
+
+  const countWords = (value) => String(value || '').trim().split(/\s+/).filter(Boolean).length
+  const redactCfError = (text) => String(text || '')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+    .replace(/((?:api[_-]?token|access[_-]?token|authorization)\s*[:=]\s*)["']?[^"'\s,}]+/gi, '$1[redacted]')
+    .slice(0, 240)
+
+  let lastWordCount = 0
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    let response
+    try {
+      const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${THREE_PARAGRAPH_PROMPT_MODEL}`
+      const userContent = attempt === 0
+        ? cleanParagraph
+        : `${cleanParagraph}\n\nIMPORTANT: Your previous response had ${lastWordCount} words. Rewrite it to contain EXACTLY 35 words. Count carefully.`
+      response = await fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: 'system', content: systemInstruction },
+            { role: 'user', content: userContent },
+          ],
+          max_tokens: 120,
+        }),
+        signal: controller.signal,
+      })
+    } catch (error) {
+      throw Object.assign(new Error('Cloudflare Workers AI scene prompt request failed.'), {
+        code: error?.name === 'AbortError' ? 'cloudflare_ai_timeout' : 'cloudflare_ai_network_error',
+        status: 502,
+      })
+    } finally {
+      clearTimeout(timer)
+    }
+
+    if (!response.ok) {
+      const responseText = await response.text().catch(() => '')
+      const safeDetail = redactCfError(responseText)
+      throw Object.assign(new Error(`Cloudflare Workers AI prompt model returned HTTP ${response.status}${safeDetail ? `: ${safeDetail}` : ''}`), {
+        code: response.status === 429 ? 'cloudflare_daily_quota_exceeded' : 'cloudflare_ai_failed',
+        status: response.status === 429 ? 429 : 502,
+      })
+    }
+
+    const json = await response.json().catch(() => null)
+    const rawPrompt = String(json?.result?.response ?? json?.response ?? '').trim()
+    const cleanedPrompt = rawPrompt.replace(/^["'`]+|["'`]+$/g, '').replace(/\s+/g, ' ').trim()
+    if (!cleanedPrompt) {
+      throw Object.assign(new Error('Cloudflare Workers AI returned an empty scene prompt.'), {
+        code: 'cloudflare_scene_prompt_empty',
+        status: 502,
+      })
+    }
+    lastWordCount = countWords(cleanedPrompt)
+    if (lastWordCount === 35) return cleanedPrompt
+  }
+
+  throw Object.assign(new Error(`Cloudflare Workers AI scene prompt must be exactly 35 words (received ${lastWordCount} words after retry).`), {
+    code: 'cloudflare_scene_prompt_invalid_length',
+    status: 502,
+  })
+}
+
+async function generateThreeParagraphFluxImage({
+  prompt,
+  width = THREE_PARAGRAPH_IMAGE_WIDTH,
+  height = THREE_PARAGRAPH_IMAGE_HEIGHT,
+  env = process.env,
+  fetchImpl = fetch,
+  timeoutMs = 45_000,
+}) {
+  if (!isCloudflareSceneImagesEnabled(env)) {
+    throw Object.assign(new Error('Cloudflare automatic scene image generation is disabled by server configuration.'), {
+      code: 'cloudflare_images_disabled',
+      status: 503,
+    })
+  }
+  const accountId = cloudflareAccountId(env)
+  const apiToken = String(env.CLOUDFLARE_AI_API_TOKEN || env.CLOUDFLARE_API_TOKEN || '').trim()
+  if (!accountId || !apiToken) {
+    throw Object.assign(new Error('Cloudflare Workers AI credentials are not configured.'), {
+      code: 'cloudflare_ai_not_configured',
+      status: 503,
+    })
+  }
+  const cleanPrompt = String(prompt || '').trim()
+  if (!cleanPrompt) {
+    throw Object.assign(new Error('A visual prompt is required for scene image generation.'), {
+      code: 'invalid_visual_prompt',
+      status: 400,
+    })
+  }
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const form = new FormData()
+  form.append('prompt', cleanPrompt)
+  form.append('width', String(width))
+  form.append('height', String(height))
+  let response
+  try {
+    const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${THREE_PARAGRAPH_IMAGE_MODEL}`
+    const providerRequest = new Request(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiToken}` },
+      body: form,
+      signal: controller.signal,
+    })
+    response = await fetchImpl(providerRequest)
+  } catch (error) {
+    throw Object.assign(new Error('Cloudflare Workers AI image request failed.'), {
+      code: error?.name === 'AbortError' ? 'cloudflare_ai_timeout' : 'cloudflare_ai_network_error',
+      status: 502,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) {
+    const status = response.status === 429 ? 429 : 502
+    const responseText = await response.text().catch(() => '')
+    let errBody = null
+    try {
+      errBody = responseText ? JSON.parse(responseText) : null
+    } catch {
+      errBody = null
+    }
+    const firstErr = Array.isArray(errBody?.errors) ? errBody.errors[0] : null
+    const cfCode = firstErr?.code !== undefined ? ` [${firstErr.code}]` : ''
+    const providerMessage = Array.isArray(errBody?.errors)
+      ? errBody.errors
+        .slice(0, 3)
+        .map((item) => String(item?.message || '').trim())
+        .filter(Boolean)
+        .join('; ')
+      : String(errBody?.message || responseText || '').trim()
+    const cfMsg = providerMessage
+      ? `: ${providerMessage
+        .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+        .replace(/((?:api[_-]?token|access[_-]?token|authorization)\s*[:=]\s*)["']?[^"'\s,}]+/gi, '$1[redacted]')
+        .slice(0, 360)}`
+      : ''
+    throw Object.assign(new Error(`Cloudflare Workers AI returned HTTP ${response.status}${cfCode}${cfMsg}`), {
+      code: response.status === 429 ? 'cloudflare_daily_quota_exceeded' : 'cloudflare_ai_failed',
+      status,
+      cloudflareStatus: response.status,
+      cloudflareCode: firstErr?.code ?? null,
+    })
+  }
+
+  const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase()
+  let buffer
+  let mimeType = 'image/png'
+  if (contentType.includes('application/json')) {
+    const json = await response.json().catch(() => null)
+    const b64 = json?.result?.image || json?.image || ''
+    buffer = Buffer.from(String(b64), 'base64')
+    if (buffer[0] === 0xff && buffer[1] === 0xd8) mimeType = 'image/jpeg'
+  } else {
+    buffer = Buffer.from(await response.arrayBuffer())
+    if (contentType.includes('image/jpeg')) mimeType = 'image/jpeg'
+    else if (contentType.includes('image/webp')) mimeType = 'image/webp'
+  }
+
+  const ext = mimeType === 'image/jpeg' ? 'jpg' : mimeType === 'image/webp' ? 'webp' : 'png'
+  const filename = `scene-${Date.now()}.${ext}`
+  await validateIncomingMedia({ filename, mimeType, buffer, size: buffer.length })
+
+  return {
+    buffer,
+    mimeType,
+    filename,
+    width,
+    height,
+    model: THREE_PARAGRAPH_IMAGE_MODEL,
+    estimatedNeurons: estimateFluxKlein4bNeurons('long', width, height),
+  }
+}
 
 function acquireSceneImageInFlightGuard(jobId) {
   const key = String(jobId || '')
@@ -4696,14 +4931,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const sceneHeadingForPrompt = isThreeParagraphShort
             ? String(sc.heading || '').trim()
             : `${job.title || ''} ${sc.heading || ''}`.trim()
-          const prompt = buildSceneVisualPrompt({
-            heading: sceneHeadingForPrompt,
-            narration: sc.narration,
-            videoFormat: job.videoFormat,
-            existingPrompt: (bypassCache || isThreeParagraphShort) ? '' : sc.visualPrompt,
-            stylePreset: isThreeParagraphShort ? 'youtube-short-daylight' : '',
-            jobZodiac: isGeminiJob ? 'gemini' : '',
-          })
+          let prompt = isThreeParagraphShort
+            ? ''
+            : buildSceneVisualPrompt({
+              heading: sceneHeadingForPrompt,
+              narration: sc.narration,
+              videoFormat: job.videoFormat,
+              existingPrompt: bypassCache ? '' : sc.visualPrompt,
+              stylePreset: '',
+              jobZodiac: isGeminiJob ? 'gemini' : '',
+            })
+          let scenePrompt35 = ''
           const searchQuery = buildPixabaySearchQuery({
             heading: sceneHeadingForPrompt,
             narration: sc.narration,
@@ -4766,42 +5004,66 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             let slot = null
             let generated = null
             try {
-              slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
-              generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
-                prompt,
-                videoFormat: job.videoFormat,
-                env,
-                fetchImpl: syncServices.fetchImpl || fetch,
-              })
               const rawOverlay = String(sc.overlayText || '').trim()
               const overlayText = isThreeParagraphShort
-                ? extractBracketHeadlineRoman(sc.narration, rawOverlay)
+                ? extractParenthesesText(sc.narration, rawOverlay)
                 : rawOverlay
-              if (overlayText) {
-                const overlaid = await (syncServices.composeSceneTextOverlay || composeSceneTextOverlay)({
-                  imageBuffer: generated.buffer,
-                  overlayText,
-                  width: generated.width,
-                  height: generated.height,
+              if (isThreeParagraphShort) {
+                scenePrompt35 = await generateThreeParagraphScenePrompt({
+                  paragraphText: sc.narration,
+                  env,
+                  fetchImpl: syncServices.fetchImpl || fetch,
                 })
-                const appliedOverlay = String(overlaid.overlayText || overlayText).trim()
-                generated = {
-                  ...generated,
-                  buffer: overlaid.buffer,
-                  mimeType: overlaid.mimeType,
-                  filename: overlaid.filename,
-                  width: overlaid.width,
-                  height: overlaid.height,
+                prompt = buildThreeParagraphCombinedPrompt(scenePrompt35, overlayText)
+                slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(
+                  payload,
+                  job.videoFormat,
+                  env,
+                  Date.now(),
+                  THREE_PARAGRAPH_IMAGE_WIDTH,
+                  THREE_PARAGRAPH_IMAGE_HEIGHT,
+                )
+                generated = await generateThreeParagraphFluxImage({
+                  prompt,
+                  width: THREE_PARAGRAPH_IMAGE_WIDTH,
+                  height: THREE_PARAGRAPH_IMAGE_HEIGHT,
+                  env,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                scenes[i] = { ...sc, overlayText }
+                diag.overlayText = overlayText
+                diag.overlayMode = overlayText ? 'flux-prompt-typography' : 'none'
+                diag.scenePrompt35 = scenePrompt35
+                diag.promptModel = THREE_PARAGRAPH_PROMPT_MODEL
+              } else {
+                slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
+                generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
+                  prompt,
+                  videoFormat: job.videoFormat,
+                  env,
+                  fetchImpl: syncServices.fetchImpl || fetch,
+                })
+                if (overlayText) {
+                  const overlaid = await (syncServices.composeSceneTextOverlay || composeSceneTextOverlay)({
+                    imageBuffer: generated.buffer,
+                    overlayText,
+                    width: generated.width,
+                    height: generated.height,
+                  })
+                  const appliedOverlay = String(overlaid.overlayText || overlayText).trim()
+                  generated = {
+                    ...generated,
+                    buffer: overlaid.buffer,
+                    mimeType: overlaid.mimeType,
+                    filename: overlaid.filename,
+                    width: overlaid.width,
+                    height: overlaid.height,
+                  }
+                  scenes[i] = { ...sc, overlayText: appliedOverlay }
+                  diag.overlayText = appliedOverlay
+                  diag.overlayLanguage = overlaid.language || 'en'
+                  diag.overlayMode = 'composited-roman'
                 }
-                scenes[i] = { ...sc, overlayText: appliedOverlay }
-                diag.overlayText = appliedOverlay
-                diag.overlayLanguage = overlaid.language || 'en'
-                diag.overlayMode = 'composited-roman'
-              } else if (isThreeParagraphShort) {
-                scenes[i] = { ...sc, overlayText: '' }
-                diag.overlayText = ''
-                diag.overlayLanguage = 'none'
-                diag.overlayMode = 'none'
               }
               diag.provider = 'cloudflare-ai'
               diag.model = generated?.model || '@cf/black-forest-labs/flux-2-klein-4b'
