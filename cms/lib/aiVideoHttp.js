@@ -2920,8 +2920,20 @@ function resolveExplicitVoiceSelection({
       status: 503,
     })
   }
-  const normalizedLang = String(languageKind || '').trim().toLowerCase()
-  const verified = findAiVoice(normalizedProvider, String(model || '').trim(), String(voiceId || '').trim(), normalizedLang)
+  const rawLang = String(languageKind || '').trim().toLowerCase()
+  const normalizedLang = rawLang === 'hi-latn'
+    ? 'hinglish'
+    : rawLang === 'en-in'
+      ? 'english'
+      : rawLang === 'hi-in'
+        ? 'hindi'
+        : rawLang
+  const normalizedModel = String(model || '').trim()
+  const normalizedVoiceId = String(voiceId || '').trim()
+  let verified = findAiVoice(normalizedProvider, normalizedModel, normalizedVoiceId, normalizedLang)
+  if (!verified && normalizedLang === 'hinglish') {
+    verified = findAiVoice(normalizedProvider, normalizedModel, normalizedVoiceId, 'hindi')
+  }
   if (!verified) {
     throw Object.assign(new Error('Selected provider, model, voice, and language combination is not supported.'), {
       code: 'invalid_voice_selection',

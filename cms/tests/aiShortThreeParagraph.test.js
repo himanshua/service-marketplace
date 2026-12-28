@@ -1836,3 +1836,93 @@ test('generateThreeParagraphShortRewrite safely parses wrapped/fenced/trailing-c
     (err) => err?.code === 'invalid_provider_output' && /invalid JSON/i.test(err.message),
   )
 })
+
+test('create accepts Gemini Hinglish (hi-Latn) via Hindi voice fallback and still rejects invalid voice/provider combinations', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    let createdDoc = null
+    const payload = {
+      async find() { return { docs: [] } },
+      async create({ data }) {
+        createdDoc = { id: '507f1f77bcf86cd799439998', _id: '507f1f77bcf86cd799439998', ...data }
+        return createdDoc
+      },
+    }
+    const env = {
+      GEMINI_FREE_TTS_API_KEY: 'mock-gemini-free-key',
+      SARVAM_API_KEY: 'mock-sarvam-key',
+    }
+    const postCreate = (body) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          topic: EXAMPLE_INPUT,
+          videoFormat: 'short',
+          videoMode: 'face-free-scenes',
+          durationSeconds: 60,
+          ...body,
+        }),
+      }),
+      { getPayload: async () => payload, env },
+    )
+
+    // 1. Gemini + Achernar + hi-Latn (Hinglish) succeeds via Hindi voice fallback
+    const okHinglish = await postCreate({
+      voiceProvider: 'gemini',
+      voiceModel: 'gemini-3.8-flash-lite-tts',
+      voiceId: 'Achernar',
+      languageKind: 'hi-Latn',
+    })
+    assert.equal(okHinglish.status, 201)
+    const okBody = await okHinglish.json()
+    assert.equal(okBody.ok, true)
+    assert.equal(createdDoc?.voiceConfig?.provider, 'gemini')
+    assert.equal(createdDoc?.voiceConfig?.model, 'gemini-3.8-flash-lite-tts')
+    assert.equal(createdDoc?.voiceConfig?.voiceId, 'Achernar')
+
+    // 2. Gemini + Hindi and English continue to work
+    const okHindi = await postCreate({
+      voiceProvider: 'gemini',
+      voiceModel: 'gemini-3.8-flash-lite-tts',
+      voiceId: 'Achernar',
+      languageKind: 'hi-IN',
+    })
+    assert.equal(okHindi.status, 201)
+
+    const okEnglish = await postCreate({
+      voiceProvider: 'gemini',
+      voiceModel: 'gemini-3.8-flash-lite-tts',
+      voiceId: 'Achernar',
+      languageKind: 'en-IN',
+    })
+    assert.equal(okEnglish.status, 201)
+
+    // 3. Invalid voiceId for Gemini + Hinglish is still rejected
+    const badVoice = await postCreate({
+      voiceProvider: 'gemini',
+      voiceModel: 'gemini-3.8-flash-lite-tts',
+      voiceId: 'NonExistentVoice',
+      languageKind: 'hi-Latn',
+    })
+    assert.equal(badVoice.status, 400)
+    assert.equal((await badVoice.json()).reason, 'invalid_voice_selection')
+
+    // 4. Unsupported model for Gemini + Hinglish is still rejected
+    const badModel = await postCreate({
+      voiceProvider: 'gemini',
+      voiceModel: 'non-existent-model',
+      voiceId: 'Achernar',
+      languageKind: 'hinglish',
+    })
+    assert.equal(badModel.status, 400)
+    assert.equal((await badModel.json()).reason, 'invalid_voice_selection')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
