@@ -37,10 +37,15 @@ import {
   completeCloudflareImageRequest,
   estimateFluxKlein4bNeurons,
   generateCloudflareSceneImage,
+  inspectPrimaryThumbnailLock,
   isCloudflareSceneImagesEnabled,
   persistCloudflareImageResult,
+  persistCloudflareImageResultWithR2Backup,
+  publicLockRecoverySummary,
+  recoverCloudflareImageFromR2,
   recoverCloudflareImageResult,
   releaseCloudflareImageRequest,
+  releaseStalePrimaryThumbnailLock,
   reserveCloudflareImageSlot,
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
@@ -77,12 +82,14 @@ import {
   downloadUrl,
   estimateNarrationDuration,
   getFfmpegPath,
+  getR2RecoveryObject,
   headR2Object,
   inferRequiresSyntheticMediaDisclosure,
   listYouTubePlaylists,
   normalizeYouTubePrivacyStatus,
   pollSyncLabsGeneration,
   probeMediaDuration,
+  putR2RecoveryObject,
   renderAnimeScene,
   renderFaceFreeScene,
   renderVisualTimelineVideo,
@@ -2863,7 +2870,12 @@ async function createPrimaryThumbnailCandidate({
   let providerError = null
   let providerNotSubmitted = false
   try {
+    const putRecoveryObject = services.putR2RecoveryObject || ((key, obj) => putR2RecoveryObject(key, obj, env))
+    const getRecoveryObject = services.getR2RecoveryObject || ((key) => getR2RecoveryObject(key, env))
     let generated = recoverCloudflareImageResult(requestClaim)
+    if (!generated && (requestClaim?.duplicate || state?.recoveryR2Key)) {
+      generated = await recoverCloudflareImageFromR2(requestClaim, candidateIndex, { getRecoveryObject })
+    }
     if (!generated) {
       const nextCandidateIndex = Number.isInteger(state?.nextCandidateIndex)
         ? state.nextCandidateIndex
@@ -2900,7 +2912,13 @@ async function createPrimaryThumbnailCandidate({
         env,
         fetchImpl: services.fetchImpl || fetch,
       })
-      requestClaim = await persistCloudflareImageResult(payload, requestClaim, generated, { candidateIndex })
+      requestClaim = await persistCloudflareImageResultWithR2Backup(
+        payload,
+        requestClaim,
+        generated,
+        { candidateIndex },
+        { putRecoveryObject },
+      )
     }
     const sharedUpload = {
       uploadPublicMediaToR2: services.uploadPublicMediaR2Object,
@@ -4674,6 +4692,35 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'release-stale-primary-thumbnail-lock') {
+      assertPrimaryThumbnailActionAvailable(job, 'releasing a stale thumbnail lock')
+      const inspection = await inspectPrimaryThumbnailLock(payload, { jobId: job.id })
+      if (!inspection.eligible) {
+        return Response.json({
+          ok: false,
+          reason: inspection.reason || 'stale_thumbnail_lock_not_eligible',
+          message: inspection.message || 'This primary thumbnail lock cannot be cleared safely.',
+          lockRecovery: publicLockRecoverySummary(inspection),
+          job: publicJob(job),
+        }, { status: 409 })
+      }
+      if (body?.confirmReleaseStaleLock !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'stale_thumbnail_lock_confirmation_required',
+          message: 'Confirm clearing this verified stale thumbnail lock. This will not call Cloudflare.',
+          lockRecovery: publicLockRecoverySummary(inspection),
+          job: publicJob(job),
+        }, { status: 409 })
+      }
+      const released = await releaseStalePrimaryThumbnailLock(payload, { jobId: job.id })
+      return Response.json({
+        ok: true,
+        released,
+        job: publicJob(job),
+      })
+    }
+
     if (
       body.action === 'generate-primary-thumbnail'
       || body.action === 'generate-primary-thumbnails'
@@ -4740,14 +4787,29 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             return list
           })[0]
         : buildPrimaryThumbnailConcepts(conceptInput)
-      let requestClaim = await claimPrimaryThumbnailBatch(
-        payload,
-        job,
-        concepts,
-        requestedIndex,
-        String(body?.cloudflareRequestId || '').trim(),
-        syncServices.cloudflareIndexVerified === true,
-      )
+      let requestClaim
+      try {
+        requestClaim = await claimPrimaryThumbnailBatch(
+          payload,
+          job,
+          concepts,
+          requestedIndex,
+          String(body?.cloudflareRequestId || '').trim(),
+          syncServices.cloudflareIndexVerified === true,
+        )
+      } catch (error) {
+        if (error?.code === 'cloudflare_request_duplicate') {
+          const inspection = await inspectPrimaryThumbnailLock(payload, { jobId: job.id }).catch(() => null)
+          return Response.json({
+            ok: false,
+            reason: error.code,
+            message: error.message,
+            ...(inspection ? { lockRecovery: publicLockRecoverySummary(inspection) } : {}),
+            job: publicJob(job),
+          }, { status: 409 })
+        }
+        throw error
+      }
       const candidateCount = requestedIndex === null ? 3 : 1
       let reservations = []
       try {

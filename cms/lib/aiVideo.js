@@ -348,6 +348,43 @@ export async function downloadR2Object(objectKey, outputPath, env = process.env)
   }
 }
 
+export async function putR2RecoveryObject(objectKey, payloadObj, env = process.env) {
+  const storage = r2(env)
+  if (!storage) throw Object.assign(new Error('R2 media storage is not configured.'), { code: 'r2_not_configured' })
+  const key = String(objectKey || '').replace(/^\/+/, '')
+  if (!key) throw Object.assign(new Error('R2 recovery object key is required.'), { code: 'media_upload_failed' })
+  const body = Buffer.from(JSON.stringify(payloadObj), 'utf8')
+  await storage.client.send(new PutObjectCommand({
+    Bucket: storage.bucket,
+    Key: key,
+    Body: body,
+    ContentType: 'application/json',
+    CacheControl: 'no-store',
+  }))
+  return { key, bytes: body.length }
+}
+
+export async function getR2RecoveryObject(objectKey, env = process.env) {
+  const storage = r2(env)
+  if (!storage) return null
+  const key = String(objectKey || '').replace(/^\/+/, '')
+  if (!key) return null
+  try {
+    const object = await storage.client.send(new GetObjectCommand({
+      Bucket: storage.bucket,
+      Key: key,
+    }))
+    if (!object.Body || typeof object.Body.transformToByteArray !== 'function') return null
+    const text = Buffer.from(await object.Body.transformToByteArray()).toString('utf8')
+    return JSON.parse(text)
+  } catch (error) {
+    const s3Code = String(error?.Code || error?.name || '').trim()
+    const status = Number(error?.$metadata?.httpStatusCode || 0)
+    if (s3Code === 'NoSuchKey' || s3Code === 'NotFound' || status === 404) return null
+    throw error
+  }
+}
+
 export async function headR2Object(objectKey, env = process.env) {
   const storage = r2(env)
   if (!storage) throw Object.assign(new Error('R2 media storage is not configured.'), { code: 'r2_not_configured' })

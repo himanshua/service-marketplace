@@ -6,6 +6,15 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from '../lib/primaryThumbnail.js'
 import { handleAiVideoRequest, prependOpeningHookAudioIfNeeded } from '../lib/aiVideoHttp.js'
+import {
+  STALE_THUMBNAIL_LOCK_MIN_AGE_MS,
+  inspectPrimaryThumbnailLock,
+  persistCloudflareImageResultWithR2Backup,
+  primaryThumbnailActiveLockIdentity,
+  primaryThumbnailRecoveryR2Key,
+  recoverCloudflareImageFromR2,
+  releaseStalePrimaryThumbnailLock,
+} from '../lib/cloudflareSceneImages.js'
 
 test('buildPrimaryThumbnailConcepts produces 3 distinct variants incorporating Blog Post title, content, and approved script', () => {
   const concepts = buildPrimaryThumbnailConcepts({
@@ -701,6 +710,470 @@ test('single-image generate-primary-thumbnail clamps prompts <=1600, calls Cloud
     assert.equal(job.primaryThumbnailCandidates[0].compositeMedia, prevCandidate)
     assert.equal(job.primaryThumbnail, prevCandidate)
     assert.equal(job.primaryThumbnailApproved, true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+function makeLockPayload(initialDocs = []) {
+  const docs = initialDocs.map((d, i) => ({ id: d.id || `lock-${i + 1}`, ...d }))
+  const match = (doc, where = {}) => {
+    if (where.lockKey?.equals) return doc.lockKey === where.lockKey.equals
+    if (where.ownerId?.equals) return doc.ownerId === where.ownerId.equals
+    return true
+  }
+  return {
+    docs,
+    db: {
+      collections: {
+        'media-reconciliation-locks': {
+          collection: {
+            indexes: async () => [{ unique: true, key: { lockKey: 1 } }],
+            deleteOne: async (filter) => {
+              const idx = docs.findIndex((d) => d.lockKey === filter.lockKey && d.payloadJson === filter.payloadJson)
+              if (idx < 0) return { deletedCount: 0 }
+              docs.splice(idx, 1)
+              return { deletedCount: 1 }
+            },
+          },
+        },
+      },
+    },
+    async find({ where }) {
+      return { docs: docs.filter((d) => match(d, where)) }
+    },
+    async delete({ id }) {
+      const idx = docs.findIndex((d) => d.id === id)
+      if (idx >= 0) docs.splice(idx, 1)
+      return { id }
+    },
+  }
+}
+
+test('inspectPrimaryThumbnailLock blocks old pending locks (outcome_unknown), recovered results, reconciliation states, and owner mismatches', async () => {
+  const jobId = '6b328b8d28675063002658a3'
+  const id = primaryThumbnailActiveLockIdentity(jobId)
+  const reqKey = 'cf-ai-request:42e7c92742dbdbb807e6eaa40c1d38df629265bf01399857a26002a22dce9930'
+  const now = Date.parse('2026-12-29T00:00:00.000Z')
+  const staleIso = new Date(now - STALE_THUMBNAIL_LOCK_MIN_AGE_MS - 60_000).toISOString()
+  const veryOldIso = new Date(now - 24 * 60 * 60 * 1000).toISOString()
+  const freshIso = new Date(now - 60_000).toISOString()
+
+  // 1. Even a 24h-old provider_submission_pending with recoveredResult: null must NOT be cleared
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: veryOldIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'provider_submission_pending', recoveredResult: null, updatedAt: veryOldIso }) },
+    ])
+    const res = await inspectPrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(res.eligible, false)
+    assert.equal(res.reason, 'outcome_unknown')
+    await assert.rejects(() => releaseStalePrimaryThumbnailLock(payload, { jobId, now }), { code: 'outcome_unknown' })
+    assert.equal(payload.docs.length, 2)
+  }
+
+  // 2. Missing request record must NOT be cleared (outcome_unknown)
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: veryOldIso }) },
+    ])
+    const res = await inspectPrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(res.eligible, false)
+    assert.equal(res.reason, 'outcome_unknown')
+    assert.equal(payload.docs.length, 1)
+  }
+
+  // 3. Recent unsubmitted claim must NOT be cleared
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: freshIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'claimed_not_submitted', updatedAt: freshIso }) },
+    ])
+    const res = await inspectPrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(res.eligible, false)
+    assert.equal(res.reason, 'lock_not_stale_yet')
+    assert.equal(payload.docs.length, 2)
+  }
+
+  // 4. Lock with recoveredResult must NEVER be cleared
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: staleIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'provider_submission_pending', recoveredResult: { base64: 'AAAA' }, updatedAt: staleIso }) },
+    ])
+    const res = await inspectPrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(res.eligible, false)
+    assert.equal(res.reason, 'result_present_reconciliation_required')
+  }
+
+  // 5. Reconciliation state must NEVER be cleared
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: staleIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'provider_succeeded_pending_persistence', updatedAt: staleIso }) },
+    ])
+    const res = await inspectPrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(res.eligible, false)
+    assert.equal(res.reason, 'reconciliation_required')
+  }
+
+  // 6. Owner mismatch must NEVER be cleared
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: 'cloudflare-active:other-job:primary-thumbnail-batch:all', payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: staleIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'provider_submission_pending', recoveredResult: null, updatedAt: staleIso }) },
+    ])
+    const res = await inspectPrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(res.eligible, false)
+    assert.equal(res.reason, 'lock_owner_mismatch')
+  }
+})
+
+test('releaseStalePrimaryThumbnailLock clears only verified non-submission, definitive failure, or completed orphan locks', async () => {
+  const jobId = '6b328b8d28675063002658a3'
+  const id = primaryThumbnailActiveLockIdentity(jobId)
+  const reqKey = 'cf-ai-request:42e7c92742dbdbb807e6eaa40c1d38df629265bf01399857a26002a22dce9930'
+  const now = Date.parse('2026-12-29T00:00:00.000Z')
+  const staleIso = new Date(now - STALE_THUMBNAIL_LOCK_MIN_AGE_MS - 60_000).toISOString()
+
+  // A. Expired claimed_not_submitted (verified non-submission)
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: staleIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'claimed_not_submitted', updatedAt: staleIso }) },
+      { lockKey: 'cf-ai-img-slot:2026-12-29:0', ownerId: 'cloudflare-quota', payloadJson: '{}' },
+      { lockKey: 'cf-ai-active:other', ownerId: 'cloudflare-active:other-job:primary-thumbnail-batch:all', payloadJson: '{}' },
+    ])
+    const result = await releaseStalePrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(result.released, true)
+    assert.equal(result.reason, 'stale_unsubmitted_claim')
+    assert.equal(result.activeDeleted, true)
+    assert.equal(result.requestDeleted, true)
+    assert.deepEqual(payload.docs.map((d) => d.lockKey), ['cf-ai-img-slot:2026-12-29:0', 'cf-ai-active:other'])
+  }
+
+  // B. Definitive provider failure
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: staleIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'provider_failed_definitive', definitiveFailure: true, updatedAt: staleIso }) },
+    ])
+    const result = await releaseStalePrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(result.released, true)
+    assert.equal(result.reason, 'definitive_provider_failure')
+    assert.equal(result.activeDeleted, true)
+    assert.equal(result.requestDeleted, true)
+    assert.equal(payload.docs.length, 0)
+  }
+
+  // C. Completed request with orphaned active lock keeps completed request record
+  {
+    const payload = makeLockPayload([
+      { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: staleIso }) },
+      { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'completed', updatedAt: staleIso }) },
+    ])
+    const result = await releaseStalePrimaryThumbnailLock(payload, { jobId, now })
+    assert.equal(result.released, true)
+    assert.equal(result.reason, 'completed_active_lock_orphan')
+    assert.equal(result.activeDeleted, true)
+    assert.equal(result.requestDeleted, false)
+    assert.deepEqual(payload.docs.map((d) => d.lockKey), [reqKey])
+  }
+})
+
+test('release-stale-primary-thumbnail-lock HTTP action refuses outcome_unknown pending locks and allows confirmed verified recovery', async () => {
+  const jobId = '6b328b8d28675063002658a3'
+  const id = primaryThumbnailActiveLockIdentity(jobId)
+  const reqKey = 'cf-ai-request:42e7c92742dbdbb807e6eaa40c1d38df629265bf01399857a26002a22dce9930'
+  const veryOldIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const lockStore = makeLockPayload([
+    { lockKey: id.activeLockKey, ownerId: id.activeOwnerId, payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, submittedAt: veryOldIso }) },
+    { lockKey: reqKey, ownerId: id.requestOwnerId, payloadJson: JSON.stringify({ state: 'provider_submission_pending', recoveredResult: null, updatedAt: veryOldIso }) },
+  ])
+  const job = {
+    id: jobId,
+    _id: jobId,
+    post: 'post-leo',
+    status: 'approved',
+    videoFormat: 'short',
+    title: 'Singh Rashi 2027',
+    script: 'Singh Rashi 2027 script text.',
+    primaryThumbnailApproved: false,
+    primaryThumbnailCandidates: [],
+    scenes: [],
+  }
+  const payload = {
+    ...lockStore,
+    async auth() {
+      return { user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }
+    },
+    async findByID({ collection }) {
+      if (collection === 'ai-video-jobs') return job
+      return null
+    },
+  }
+  let cfCalls = 0
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const services = {
+      generateCloudflareSceneImage: async () => { cfCalls += 1; throw new Error('Must not call Cloudflare') },
+    }
+    const call = (body) => handleAiVideoRequest(new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+      body: JSON.stringify({ postId: 'post-leo', jobId, ...body }),
+    }), { getPayload: async () => payload, env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' }, services })
+
+    // Even with confirmation, a 24h-old provider_submission_pending lock must stay locked with outcome_unknown
+    const blocked = await call({ action: 'release-stale-primary-thumbnail-lock', confirmReleaseStaleLock: true })
+    assert.equal(blocked.status, 409)
+    const blockedJson = await blocked.json()
+    assert.equal(blockedJson.reason, 'outcome_unknown')
+    assert.equal(blockedJson.lockRecovery.eligible, false)
+    assert.equal(lockStore.docs.length, 2)
+    assert.equal(cfCalls, 0)
+
+    // Switch request record to verified non-submission (expired claimed_not_submitted)
+    lockStore.docs[1].payloadJson = JSON.stringify({ state: 'claimed_not_submitted', updatedAt: veryOldIso })
+
+    // Unconfirmed call returns 409 and keeps both locks
+    const unconfirmed = await call({ action: 'release-stale-primary-thumbnail-lock' })
+    assert.equal(unconfirmed.status, 409)
+    const unconfirmedJson = await unconfirmed.json()
+    assert.equal(unconfirmedJson.reason, 'stale_thumbnail_lock_confirmation_required')
+    assert.equal(unconfirmedJson.lockRecovery.eligible, true)
+    assert.equal(lockStore.docs.length, 2)
+    assert.equal(cfCalls, 0)
+
+    // Confirmed call releases only the verified non-submitted lock pair and never calls Cloudflare
+    const confirmed = await call({ action: 'release-stale-primary-thumbnail-lock', confirmReleaseStaleLock: true })
+    assert.equal(confirmed.status, 200)
+    const confirmedJson = await confirmed.json()
+    assert.equal(confirmedJson.released.released, true)
+    assert.equal(confirmedJson.released.reason, 'stale_unsubmitted_claim')
+    assert.equal(lockStore.docs.length, 0)
+    assert.equal(cfCalls, 0)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('persistCloudflareImageResultWithR2Backup spills image to R2 when MongoDB fails and recovers without a second provider call', async () => {
+  const requestHash = 'a'.repeat(64)
+  const expectedKey = primaryThumbnailRecoveryR2Key(requestHash, 0)
+  const r2Store = new Map()
+  const imageBuffer = await sharp({
+    create: { width: 576, height: 1024, channels: 3, background: { r: 40, g: 80, b: 140 } },
+  }).jpeg({ quality: 80 }).toBuffer()
+  const generated = {
+    buffer: imageBuffer,
+    mimeType: 'image/jpeg',
+    filename: 'leo-short.jpg',
+    width: 576,
+    height: 1024,
+    model: '@cf/black-forest-labs/flux-2-klein-4b',
+    estimatedNeurons: 105,
+  }
+  const claim = {
+    record: {
+      id: 'lock-1',
+      lockKey: `cf-ai-request:${requestHash}`,
+      payloadJson: JSON.stringify({ state: 'provider_submission_pending', requestHash, recoveredResult: null }),
+    },
+    activeLockKey: 'cf-ai-active:test',
+  }
+
+  // Inject failure on BOTH the main recoveredResult write AND the tiny fallback pointer write
+  const failingPayload = {
+    async find() { return { docs: [] } },
+    async update() { throw new Error('Simulated MongoDB validation failure: Payload Json') },
+  }
+
+  await assert.rejects(
+    () => persistCloudflareImageResultWithR2Backup(
+      failingPayload,
+      claim,
+      generated,
+      { candidateIndex: 0 },
+      { putRecoveryObject: async (k, obj) => { r2Store.set(k, obj) } },
+    ),
+    { code: 'cloudflare_persistence_failed_recovered_to_r2' },
+  )
+
+  // Image bytes MUST be durably stored in R2 at the deterministic key
+  assert.equal(r2Store.has(expectedKey), true)
+  const recovered = await recoverCloudflareImageFromR2(claim, 0, {
+    getRecoveryObject: async (k) => r2Store.get(k) || null,
+  })
+  assert.ok(recovered)
+  assert.equal(Buffer.compare(recovered.buffer, imageBuffer), 0)
+  assert.equal(recovered.width, 576)
+  assert.equal(recovered.height, 1024)
+
+  // Absent R2 object (like historic job 6b328b8d28675063002658a3) returns null
+  const missing = await recoverCloudflareImageFromR2(claim, 0, {
+    getRecoveryObject: async () => null,
+  })
+  assert.equal(missing, null)
+})
+
+test('generate-primary-thumbnail resumes from R2 backup after MongoDB persistence failure without calling Cloudflare again', async () => {
+  const JOB_ID = '6b328b8d2867506300265801'
+  const locks = new Map()
+  const mediaMap = new Map()
+  const r2Store = new Map()
+  let mediaSeq = 0
+  let cfCalls = 0
+  let failPersistOnce = true
+
+  const job = {
+    id: JOB_ID,
+    _id: JOB_ID,
+    status: 'approved',
+    videoFormat: 'short',
+    title: 'Singh Rashi 2027 Recovery Test',
+    script: 'Singh Rashi 2027 script for durable recovery test.',
+    primaryThumbnailApproved: false,
+    primaryThumbnailCandidates: [],
+    scenes: [],
+  }
+  const thumbBuffer = await sharp({
+    create: { width: 576, height: 1024, channels: 3, background: { r: 24, g: 56, b: 96 } },
+  }).jpeg({ quality: 82 }).toBuffer()
+
+  const payload = {
+    db: {
+      collections: {
+        'media-reconciliation-locks': {
+          indexes: async () => [{ name: 'lockKey_1', unique: true, key: { lockKey: 1 } }],
+          collection: {
+            indexes: async () => [{ name: 'lockKey_1', unique: true, key: { lockKey: 1 } }],
+            deleteOne: async (filter) => {
+              const cur = locks.get(filter.lockKey)
+              if (cur && (!filter.payloadJson || cur.payloadJson === filter.payloadJson)) {
+                locks.delete(filter.lockKey)
+                return { deletedCount: 1 }
+              }
+              return { deletedCount: 0 }
+            },
+          },
+          findOneAndUpdate: async () => null,
+          deleteOne: async () => ({ deletedCount: 0 }),
+        },
+      },
+    },
+    find: async ({ collection, where }) => {
+      if (collection === 'media-reconciliation-locks') {
+        const all = [...locks.values()]
+        if (where?.lockKey?.equals) return { docs: all.filter((d) => d.lockKey === where.lockKey.equals) }
+        if (where?.ownerId?.equals) return { docs: all.filter((d) => d.ownerId === where.ownerId.equals) }
+        return { docs: all }
+      }
+      return { docs: [] }
+    },
+    findByID: async ({ collection, id }) => {
+      if (collection === 'ai-video-jobs') return { ...job }
+      if (collection === 'public-media') return mediaMap.get(String(id)) || null
+      return null
+    },
+    create: async ({ collection, data }) => {
+      if (collection === 'media-reconciliation-locks') {
+        const doc = { id: `lock-${locks.size + 1}`, ...data }
+        locks.set(data.lockKey, doc)
+        return doc
+      }
+      if (collection === 'public-media') {
+        mediaSeq += 1
+        const doc = { id: `media-${mediaSeq}`, url: `https://media.aheadterra.com/test-${mediaSeq}.jpg`, ...data }
+        mediaMap.set(doc.id, doc)
+        return doc
+      }
+      return { id: `doc-${Date.now()}`, ...data }
+    },
+    update: async ({ collection, id, data }) => {
+      if (collection === 'media-reconciliation-locks') {
+        const found = [...locks.values()].find((d) => d.id === id)
+        if (failPersistOnce && String(data?.payloadJson || '').includes('"recoveredResult":{"base64"')) {
+          failPersistOnce = false
+          throw new Error('The following field is invalid: Payload Json')
+        }
+        if (found) Object.assign(found, data)
+        return found || { id, ...data }
+      }
+      if (collection === 'ai-video-jobs') {
+        Object.assign(job, data)
+        return { ...job }
+      }
+      return { id, ...data }
+    },
+    delete: async ({ collection, id }) => {
+      if (collection === 'media-reconciliation-locks') {
+        for (const [k, v] of locks.entries()) {
+          if (v.id === id) locks.delete(k)
+        }
+      }
+      return { id }
+    },
+  }
+
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const call = (body) => handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ jobId: JOB_ID, ...body }),
+      }),
+      {
+        getPayload: async () => payload,
+        env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', CLOUDFLARE_ACCOUNT_ID: 'acct', CLOUDFLARE_API_TOKEN: 'tok', R2_BUCKET: 'aheadterra-media' },
+        services: {
+          cloudflareIndexVerified: true,
+          reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+          generateCloudflareSceneImage: async () => {
+            cfCalls += 1
+            return { buffer: thumbBuffer, mimeType: 'image/jpeg', filename: 'thumb.jpg', width: 576, height: 1024 }
+          },
+          uploadPublicMediaR2Object: async ({ filename }) => ({ key: `aheadterra/media/public/test/${filename}` }),
+          headR2Object: async () => ({ ok: true }),
+          putR2RecoveryObject: async (k, obj) => { r2Store.set(k, obj) },
+          getR2RecoveryObject: async (k) => r2Store.get(k) || null,
+        },
+      },
+    )
+
+    // Attempt 1: Cloudflare succeeds, MongoDB rejects recoveredResult write -> spills to R2
+    const first = await call({
+      action: 'generate-primary-thumbnail',
+      customPrompt: 'Sunlit Leo royal portrait for recovery test',
+      confirmedEstimatedNeurons: true,
+      cloudflareRequestId: 'req-recover-r2-1',
+    })
+    assert.equal(first.status, 503)
+    const firstJson = await first.json()
+    assert.equal(firstJson.reason, 'cloudflare_persistence_failed_recovered_to_r2')
+    assert.equal(cfCalls, 1)
+    assert.equal(r2Store.size, 1)
+
+    // Attempt 2: Even with a NEW UI cloudflareRequestId, backend matches logicalHash and resumes from R2 without calling Cloudflare again
+    const second = await call({
+      action: 'generate-primary-thumbnail',
+      customPrompt: 'Sunlit Leo royal portrait for recovery test',
+      confirmedEstimatedNeurons: true,
+      cloudflareRequestId: 'req-recover-r2-new-ui-attempt',
+    })
+    const secondJson = await second.clone().json().catch(() => ({}))
+    assert.equal(second.status, 200, JSON.stringify(secondJson))
+    assert.equal(cfCalls, 1, 'Retry MUST NOT call Cloudflare a second time even with a new UI attempt ID')
+    assert.ok(job.primaryThumbnailCandidates[0]?.compositeMedia)
   } finally {
     global.fetch = originalFetch
   }

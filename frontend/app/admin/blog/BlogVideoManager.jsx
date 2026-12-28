@@ -235,6 +235,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const avatarInput = useRef(null)
   const queuePauseRef = useRef(false)
   const primaryThumbnailRequestsInFlightRef = useRef(new Set())
+  const pendingPrimaryThumbnailRequestIdsRef = useRef({})
   const sceneImageUpdateInFlightRef = useRef(new Set())
   const bulkAudioInFlightRef = useRef(false)
   const bulkActionInFlightRef = useRef(false)
@@ -566,6 +567,20 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       }
     }
 
+    const headlineDraft = primaryHeadlineDrafts[0] !== undefined ? String(primaryHeadlineDrafts[0] || '') : undefined
+    const requestSignature = JSON.stringify({
+      prompt: editedPrompt,
+      headline: headlineDraft ?? String(job.primaryThumbnailCandidates?.[0]?.headline || ''),
+    })
+    const existingPending = pendingPrimaryThumbnailRequestIdsRef.current[jobId]
+    const cloudflareRequestId = existingPending?.signature === requestSignature && existingPending?.requestId
+      ? existingPending.requestId
+      : (globalThis.crypto?.randomUUID?.() || String(Date.now()))
+    pendingPrimaryThumbnailRequestIdsRef.current[jobId] = {
+      requestId: cloudflareRequestId,
+      signature: requestSignature,
+    }
+
     try {
       const payload = await request({
         action: 'generate-primary-thumbnail',
@@ -573,10 +588,10 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
         jobId,
         candidateIndex: 0,
         ...(editedPrompt ? { customPrompt: editedPrompt } : {}),
-        ...(primaryHeadlineDrafts[0] !== undefined ? { headline: String(primaryHeadlineDrafts[0] || '') } : {}),
+        ...(headlineDraft !== undefined ? { headline: headlineDraft } : {}),
         confirmedEstimatedNeurons: true,
         ...(confirmReplaceApproved ? { confirmReplaceApproved: true } : {}),
-        cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
+        cloudflareRequestId,
       }, { signal: controller.signal })
 
       const returnedJob = payload.job
@@ -589,6 +604,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
         throw new Error('Thumbnail generation did not return a valid image. Refresh this job before retrying.')
       }
 
+      delete pendingPrimaryThumbnailRequestIdsRef.current[jobId]
       saveReturnedJob(returnedJob)
       setPrimaryPromptDraft(String(candidates[0]?.visualPrompt || editedPrompt))
       setPrimaryThumbnailRequestStates((states) => ({
@@ -602,12 +618,52 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       const message = requestError.name === 'AbortError'
         ? 'Thumbnail generation timed out. Previous thumbnail and approval were preserved.'
         : requestError.message || 'Thumbnail generation failed. Previous thumbnail and approval were preserved.'
+      const lockRecovery = requestError.payload?.lockRecovery || null
       setPrimaryThumbnailRequestStates((states) => ({
         ...states,
-        [jobId]: { status: 'error', message },
+        [jobId]: { status: 'error', message, ...(lockRecovery ? { lockRecovery } : {}) },
       }))
     } finally {
       clearTimeout(timeoutId)
+      primaryThumbnailRequestsInFlightRef.current.delete(jobId)
+    }
+  }
+
+  const releaseStaleThumbnailLock = async () => {
+    const job = active
+    const jobId = String(job?.id || '')
+    if (!jobId || ['uploading', 'rendering'].includes(job.status) || primaryThumbnailRequestsInFlightRef.current.has(jobId)) return
+    const lockRecovery = primaryThumbnailRequestStates[jobId]?.lockRecovery
+    if (!lockRecovery?.eligible) return
+    if (!window.confirm('Clear this verified stale primary thumbnail lock? No Cloudflare request will be sent and no Neurons will be used. You can generate a new thumbnail afterwards.')) return
+
+    primaryThumbnailRequestsInFlightRef.current.add(jobId)
+    setPrimaryThumbnailRequestStates((states) => ({
+      ...states,
+      [jobId]: { status: 'working', message: 'Clearing verified stale thumbnail lock…' },
+    }))
+    try {
+      const payload = await request({
+        action: 'release-stale-primary-thumbnail-lock',
+        postId: currentPostId,
+        jobId,
+        confirmReleaseStaleLock: true,
+      })
+      if (payload?.job && String(payload.job.id || '') === jobId) {
+        updateActive(payload.job)
+      }
+      setPrimaryThumbnailRequestStates((states) => ({
+        ...states,
+        [jobId]: { status: 'success', message: 'Stale thumbnail lock cleared. Click Generate Thumbnail when you are ready.' },
+      }))
+    } catch (requestError) {
+      const message = requestError.message || 'Could not clear the stale thumbnail lock.'
+      const nextRecovery = requestError.payload?.lockRecovery || null
+      setPrimaryThumbnailRequestStates((states) => ({
+        ...states,
+        [jobId]: { status: 'error', message, ...(nextRecovery ? { lockRecovery: nextRecovery } : {}) },
+      }))
+    } finally {
       primaryThumbnailRequestsInFlightRef.current.delete(jobId)
     }
   }
@@ -2409,15 +2465,29 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                     </div>
                   </div>
                   {primaryThumbnailRequestState ? (
-                    <p
+                    <div
                       className={`blog-video-action-message ${primaryThumbnailRequestState.status}`}
                       role={primaryThumbnailRequestState.status === 'error' ? 'alert' : 'status'}
                       aria-live="polite"
                     >
-                      {isGeneratingPrimaryThumbnails
-                        ? <><span className="blog-video-generation-spinner" aria-hidden="true" />{primaryThumbnailRequestState.message || 'Generating thumbnail…'}</>
-                        : primaryThumbnailRequestState.message}
-                    </p>
+                      <p>
+                        {isGeneratingPrimaryThumbnails
+                          ? <><span className="blog-video-generation-spinner" aria-hidden="true" />{primaryThumbnailRequestState.message || 'Generating thumbnail…'}</>
+                          : primaryThumbnailRequestState.message}
+                      </p>
+                      {primaryThumbnailRequestState.status === 'error' && primaryThumbnailRequestState.lockRecovery?.eligible ? (
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || isGeneratingPrimaryThumbnails || ['uploading', 'rendering'].includes(active.status)}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            void releaseStaleThumbnailLock()
+                          }}
+                        >
+                          Clear Stale Thumbnail Lock
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
                   {(() => {
                     const candidate = (active.primaryThumbnailCandidates || [])[0] || null

@@ -9,6 +9,7 @@ const DEFAULT_SAFE_FREE_DAILY_NEURONS = 9000
 const DEFAULT_TIMEOUT_MS = 45_000
 const PRE_SUBMISSION_CLAIM_TTL_MS = 120_000
 const DURABLE_CLAIM_EXPIRY = '9999-12-31T23:59:59.999Z'
+export const STALE_THUMBNAIL_LOCK_MIN_AGE_MS = 10 * 60 * 1000
 
 export function isCloudflareSceneImagesEnabled(env = process.env) {
   return String(env.CLOUDFLARE_SCENE_IMAGES_ENABLED || '').trim().toLowerCase() === 'true'
@@ -450,6 +451,78 @@ export function recoverCloudflareImageResult(claim) {
   }
 }
 
+export function primaryThumbnailRecoveryR2Key(requestHash, candidateIndex = 0) {
+  const normalizedHash = String(requestHash || '').trim().toLowerCase()
+  if (!/^[a-f0-9]{64}$/.test(normalizedHash)) return ''
+  const idx = Number.isInteger(candidateIndex) && candidateIndex >= 0 ? candidateIndex : 0
+  return `aheadterra/media/recovery/primary-thumbnail/${normalizedHash}/candidate-${idx}.json`
+}
+
+export async function persistCloudflareImageResultWithR2Backup(
+  payload,
+  claim,
+  generated,
+  details = {},
+  { putRecoveryObject = null, now = Date.now() } = {},
+) {
+  try {
+    return await persistCloudflareImageResult(payload, claim, generated, details, now)
+  } catch (mongoError) {
+    const buffer = Buffer.from(generated?.buffer || [])
+    const state = requestState(claim?.record)
+    const candidateIndex = Number.isInteger(details?.candidateIndex) ? details.candidateIndex : 0
+    const recoveryR2Key = primaryThumbnailRecoveryR2Key(state?.requestHash, candidateIndex)
+    if (!buffer.length || buffer.length > 8 * 1024 * 1024 || !recoveryR2Key || typeof putRecoveryObject !== 'function') {
+      throw mongoError
+    }
+    const envelope = {
+      base64: buffer.toString('base64'),
+      mimeType: String(generated.mimeType || 'image/jpeg'),
+      filename: String(generated.filename || ''),
+      width: Number(generated.width || 0),
+      height: Number(generated.height || 0),
+      model: String(generated.model || CLOUDFLARE_FLUX_KLEIN_4B_MODEL),
+      estimatedNeurons: Number(generated.estimatedNeurons || 0),
+      candidateIndex,
+      savedAt: new Date(now).toISOString(),
+    }
+    await putRecoveryObject(recoveryR2Key, envelope)
+    await updateCloudflareImageRequest(payload, claim, 'provider_succeeded_pending_persistence', {
+      ...details,
+      recoveryR2Key,
+      recoveredResult: null,
+    }, now).catch(() => null)
+    throw Object.assign(
+      new Error('Cloudflare returned the thumbnail image, but saving to MongoDB failed. The image was saved durably to R2 for retry without calling Cloudflare again.'),
+      {
+        code: 'cloudflare_persistence_failed_recovered_to_r2',
+        status: 503,
+        recoveryR2Key,
+        cause: mongoError,
+      },
+    )
+  }
+}
+
+export async function recoverCloudflareImageFromR2(claim, candidateIndex = 0, { getRecoveryObject = null } = {}) {
+  if (typeof getRecoveryObject !== 'function') return null
+  const state = requestState(claim?.record)
+  const recoveryR2Key = String(state?.recoveryR2Key || '').trim()
+    || primaryThumbnailRecoveryR2Key(state?.requestHash, candidateIndex)
+  if (!recoveryR2Key) return null
+  const recovered = await getRecoveryObject(recoveryR2Key).catch(() => null)
+  if (!recovered?.base64) return null
+  return {
+    buffer: Buffer.from(String(recovered.base64), 'base64'),
+    mimeType: String(recovered.mimeType || 'image/jpeg'),
+    filename: String(recovered.filename || ''),
+    width: Number(recovered.width || 0),
+    height: Number(recovered.height || 0),
+    model: String(recovered.model || CLOUDFLARE_FLUX_KLEIN_4B_MODEL),
+    estimatedNeurons: Number(recovered.estimatedNeurons || 0),
+  }
+}
+
 export async function completeCloudflareImageRequest(payload, claim, now = Date.now()) {
   await updateCloudflareImageRequest(payload, claim, 'completed', {}, now)
   await releaseCloudflareActiveClaim(payload, claim)
@@ -471,6 +544,272 @@ async function releaseCloudflareActiveClaim(payload, claim) {
   const requestHash = String(requestState(claim.record).requestHash || '')
   if (activeState.requestHash !== requestHash) return false
   return deleteCloudflareLock(payload, activeRecord)
+}
+
+function lockTimestampMs(record, parsedState) {
+  const candidates = [
+    parsedState?.updatedAt,
+    parsedState?.submittedAt,
+    parsedState?.claimedAt,
+    record?.updatedAt,
+    record?.createdAt,
+  ]
+  for (const value of candidates) {
+    const ms = new Date(value || '').getTime()
+    if (Number.isFinite(ms)) return ms
+  }
+  return NaN
+}
+
+async function deleteVerifiedLockRecord(payload, record) {
+  if (!record) return false
+  const collection = payload?.db?.collections?.['media-reconciliation-locks']?.collection
+  if (typeof collection?.deleteOne === 'function') {
+    const res = await collection.deleteOne({
+      lockKey: record.lockKey,
+      payloadJson: record.payloadJson,
+    })
+    return Number(res?.deletedCount || 0) === 1
+  }
+  if (!record.id) return false
+  await payload.delete({
+    collection: 'media-reconciliation-locks',
+    id: record.id,
+    overrideAccess: true,
+  })
+  return true
+}
+
+export function primaryThumbnailActiveLockIdentity(jobId) {
+  const normalizedJobId = String(jobId || '').trim()
+  const entityType = 'primary-thumbnail-batch'
+  const activeEntityId = 'all'
+  return {
+    jobId: normalizedJobId,
+    entityType,
+    activeEntityId,
+    activeOwnerId: `cloudflare-active:${normalizedJobId}:${entityType}:${activeEntityId}`,
+    requestOwnerId: `cloudflare:${normalizedJobId}:${entityType}:${activeEntityId}`,
+    activeLockKey: `cf-ai-active:${cloudflareImageRequestHash({
+      jobId: normalizedJobId,
+      entityType,
+      entityId: activeEntityId,
+    })}`,
+  }
+}
+
+export async function inspectPrimaryThumbnailLock(
+  payload,
+  { jobId, now = Date.now(), minStaleAgeMs = STALE_THUMBNAIL_LOCK_MIN_AGE_MS } = {},
+) {
+  const identity = primaryThumbnailActiveLockIdentity(jobId)
+  if (!identity.jobId) {
+    return {
+      hasActiveLock: false,
+      eligible: false,
+      reason: 'invalid_job_id',
+      message: 'A valid video job ID is required.',
+      activeLockKey: '',
+      requestLockKey: '',
+      requestState: '',
+      ageMs: null,
+      minStaleAgeMs,
+      hasRecoveredResult: false,
+      _activeRecord: null,
+      _requestRecord: null,
+    }
+  }
+  const activeRecord = await findCloudflareLock(payload, identity.activeLockKey)
+  if (!activeRecord) {
+    return {
+      hasActiveLock: false,
+      eligible: false,
+      reason: 'no_active_lock',
+      message: 'No active primary thumbnail lock exists for this job.',
+      activeLockKey: identity.activeLockKey,
+      requestLockKey: '',
+      requestState: '',
+      ageMs: null,
+      minStaleAgeMs,
+      hasRecoveredResult: false,
+      _activeRecord: null,
+      _requestRecord: null,
+    }
+  }
+  if (String(activeRecord.ownerId || '') !== identity.activeOwnerId) {
+    return {
+      hasActiveLock: true,
+      eligible: false,
+      reason: 'lock_owner_mismatch',
+      message: 'The active lock owner does not match this job primary-thumbnail workflow and cannot be cleared.',
+      activeLockKey: identity.activeLockKey,
+      requestLockKey: '',
+      requestState: '',
+      ageMs: null,
+      minStaleAgeMs,
+      hasRecoveredResult: false,
+      _activeRecord: activeRecord,
+      _requestRecord: null,
+    }
+  }
+  const activeState = requestState(activeRecord)
+  const requestLockKey = String(activeState.requestLockKey || '')
+  const requestRecord = requestLockKey ? await findCloudflareLock(payload, requestLockKey) : null
+  const reqState = requestRecord ? requestState(requestRecord) : {}
+  const stateName = String(reqState.state || '')
+  const hasRecoveredResult = Boolean(reqState?.recoveredResult?.base64)
+  const refTimestampMs = Math.max(
+    Number.isFinite(lockTimestampMs(activeRecord, activeState)) ? lockTimestampMs(activeRecord, activeState) : -Infinity,
+    Number.isFinite(lockTimestampMs(requestRecord, reqState)) ? lockTimestampMs(requestRecord, reqState) : -Infinity,
+  )
+  const ageMs = Number.isFinite(refTimestampMs) && refTimestampMs > 0 ? Math.max(0, now - refTimestampMs) : NaN
+  const base = {
+    hasActiveLock: true,
+    activeLockKey: identity.activeLockKey,
+    requestLockKey,
+    requestState: stateName,
+    ageMs: Number.isFinite(ageMs) ? ageMs : null,
+    minStaleAgeMs,
+    hasRecoveredResult,
+    _activeRecord: activeRecord,
+    _requestRecord: requestRecord,
+  }
+
+  if (requestRecord && String(requestRecord.ownerId || '') !== identity.requestOwnerId) {
+    return {
+      ...base,
+      eligible: false,
+      reason: 'lock_owner_mismatch',
+      message: 'The referenced request lock owner does not match this job primary-thumbnail workflow and cannot be cleared.',
+    }
+  }
+  if (hasRecoveredResult) {
+    return {
+      ...base,
+      eligible: false,
+      reason: 'result_present_reconciliation_required',
+      message: 'This request already has a recovered image result and must be reconciled instead of clearing the lock.',
+    }
+  }
+  if (['provider_succeeded_pending_persistence', 'media_persisted_pending_job_update'].includes(stateName)) {
+    return {
+      ...base,
+      eligible: false,
+      reason: 'reconciliation_required',
+      message: 'The Cloudflare request may have succeeded and is awaiting reconciliation. Do not clear this lock.',
+    }
+  }
+  if (requestRecord && stateName === 'completed') {
+    return {
+      ...base,
+      eligible: true,
+      reason: 'completed_active_lock_orphan',
+      message: 'The earlier thumbnail request completed, but its active lock remained. It can be safely released.',
+    }
+  }
+  if (!requestRecord) {
+    return {
+      ...base,
+      eligible: false,
+      reason: 'outcome_unknown',
+      message: 'The referenced request record is missing, so the provider outcome is unknown. The lock is kept for safe reconciliation.',
+    }
+  }
+  if (stateName === 'claimed_not_submitted') {
+    if (!Number.isFinite(ageMs) || ageMs < minStaleAgeMs) {
+      return {
+        ...base,
+        eligible: false,
+        reason: 'lock_not_stale_yet',
+        message: 'The unsubmitted thumbnail claim is still recent and cannot be cleared yet.',
+      }
+    }
+    return {
+      ...base,
+      eligible: true,
+      reason: 'stale_unsubmitted_claim',
+      message: 'The claim was never submitted to Cloudflare and has expired. It can be safely released.',
+    }
+  }
+  if (stateName === 'provider_failed_definitive' || reqState?.definitiveFailure === true) {
+    return {
+      ...base,
+      eligible: true,
+      reason: 'definitive_provider_failure',
+      message: 'The earlier thumbnail request recorded a definitive provider failure. It can be safely released.',
+    }
+  }
+  if (stateName === 'provider_submission_pending') {
+    return {
+      ...base,
+      eligible: false,
+      reason: 'outcome_unknown',
+      message: 'The Cloudflare request outcome is unknown (provider_submission_pending with no recovered result or definitive failure). Lock age alone does not prove failure; reconciliation is required.',
+    }
+  }
+  return {
+    ...base,
+    eligible: false,
+    reason: 'unsupported_lock_state',
+    message: `The lock state "${stateName || 'unknown'}" cannot be cleared automatically.`,
+  }
+}
+
+export function publicLockRecoverySummary(inspection) {
+  if (!inspection) return null
+  return {
+    hasActiveLock: Boolean(inspection.hasActiveLock),
+    eligible: Boolean(inspection.eligible),
+    reason: String(inspection.reason || ''),
+    message: String(inspection.message || ''),
+    activeLockKey: String(inspection.activeLockKey || ''),
+    requestLockKey: String(inspection.requestLockKey || ''),
+    requestState: String(inspection.requestState || ''),
+    ageMs: Number.isFinite(inspection.ageMs) ? inspection.ageMs : null,
+    minStaleAgeMs: Number(inspection.minStaleAgeMs || STALE_THUMBNAIL_LOCK_MIN_AGE_MS),
+    hasRecoveredResult: Boolean(inspection.hasRecoveredResult),
+  }
+}
+
+export async function releaseStalePrimaryThumbnailLock(
+  payload,
+  { jobId, now = Date.now(), minStaleAgeMs = STALE_THUMBNAIL_LOCK_MIN_AGE_MS } = {},
+) {
+  const inspection = await inspectPrimaryThumbnailLock(payload, { jobId, now, minStaleAgeMs })
+  if (!inspection.eligible) {
+    throw Object.assign(
+      new Error(inspection.message || 'This primary thumbnail lock cannot be cleared safely.'),
+      {
+        code: inspection.reason || 'stale_thumbnail_lock_not_eligible',
+        status: 409,
+        lockRecovery: publicLockRecoverySummary(inspection),
+      },
+    )
+  }
+  const activeDeleted = await deleteVerifiedLockRecord(payload, inspection._activeRecord)
+  if (!activeDeleted) {
+    throw Object.assign(
+      new Error('The active thumbnail lock changed while attempting recovery. Refresh and try again.'),
+      { code: 'stale_thumbnail_lock_conflict', status: 409 },
+    )
+  }
+  let requestDeleted = false
+  if (
+    inspection._requestRecord
+    && inspection.reason !== 'completed_active_lock_orphan'
+    && !inspection.hasRecoveredResult
+    && (inspection.reason === 'stale_unsubmitted_claim' || inspection.reason === 'definitive_provider_failure')
+  ) {
+    requestDeleted = await deleteVerifiedLockRecord(payload, inspection._requestRecord)
+  }
+  return {
+    released: true,
+    reason: inspection.reason,
+    activeLockKey: inspection.activeLockKey,
+    requestLockKey: inspection.requestLockKey,
+    activeDeleted,
+    requestDeleted,
+  }
 }
 
 export async function cleanupExpiredCloudflareImageSlots(payload, now = Date.now()) {
