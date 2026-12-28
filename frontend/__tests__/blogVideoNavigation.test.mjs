@@ -913,7 +913,7 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
     })
 
     // 1. First click -> API error -> modal MUST remain open and show error alert
-    const genBtn1 = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate Draft Script'))[0]
+    const genBtn1 = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate Hindi Script'))[0]
     assert.ok(genBtn1)
     assert.equal(genBtn1.disabled, false)
     await act(async () => {
@@ -933,7 +933,7 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
     assert.match(modalStillOpen.textContent, /Simulated script generation failure/)
 
     // 2. Second click -> success -> modal closes and renders 3 ordered scenes with overlay text
-    const genBtn2 = findDomNodes(modalStillOpen, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate Draft Script'))[0]
+    const genBtn2 = findDomNodes(modalStillOpen, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generate Hindi Script'))[0]
     await act(async () => {
       const k = Object.keys(genBtn2).find((key) => key.startsWith('__reactProps$'))
       await genBtn2[k].onClick()
@@ -1386,10 +1386,20 @@ test('AiVideoWriterModal Gemini Hinglish voice dropdown falls back to Hindi voic
     const langValues = findDomNodes(langSelect, (n) => n.tagName === 'OPTION').map((o) => o.attributes?.value)
     assert.deepEqual(langValues, ['hindi', 'english', 'hinglish'])
 
+    const initialBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Script'))[0]
+    assert.equal(initialBtn?.textContent?.trim(), 'Generate Hindi Script')
+
+    await act(async () => {
+      const k = Object.keys(langSelect).find((key) => key.startsWith('__reactProps$'))
+      langSelect[k].onChange({ target: { value: 'english' } })
+    })
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Script'))[0]?.textContent?.trim(), 'Generate English Script')
+
     await act(async () => {
       const k = Object.keys(langSelect).find((key) => key.startsWith('__reactProps$'))
       langSelect[k].onChange({ target: { value: 'hinglish' } })
     })
+    assert.equal(findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Script'))[0]?.textContent?.trim(), 'Generate Hinglish Script')
 
     const voiceSelect = findDomNodes(container, (n) => n.tagName === 'SELECT' && n.attributes?.['aria-label'] === 'Writer TTS Voice')[0]
     assert.ok(voiceSelect, 'Expected Writer TTS Voice select')

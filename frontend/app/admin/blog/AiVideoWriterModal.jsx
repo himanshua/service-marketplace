@@ -362,7 +362,15 @@ export default function AiVideoWriterModal({
                 voiceId,
               })}
             >
-              {working ? 'Generating Draft Script & Scenes…' : 'Generate Draft Script & Scenes'}
+              {working
+                ? 'Generating Draft Script & Scenes…'
+                : writerKind === 'short'
+                  ? languageKind === 'english'
+                    ? 'Generate English Script'
+                    : languageKind === 'hinglish'
+                      ? 'Generate Hinglish Script'
+                      : 'Generate Hindi Script'
+                  : 'Generate Draft Script & Scenes'}
             </button>
             <button type="button" disabled={Boolean(working)} onClick={onClose}>Cancel</button>
           </div>
