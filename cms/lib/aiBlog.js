@@ -190,13 +190,74 @@ function pageUserPrompt(input) {
   })
 }
 
-function parseJsonContent(value) {
-  const text = String(value || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
-  try {
-    return JSON.parse(text)
-  } catch {
-    throw Object.assign(new Error('The AI provider returned invalid JSON.'), { code: 'invalid_provider_output' })
+function extractBalancedJsonObject(text) {
+  const start = text.indexOf('{')
+  if (start < 0) return ''
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (let i = start; i < text.length; i += 1) {
+    const ch = text[i]
+    if (inString) {
+      if (escaped) {
+        escaped = false
+      } else if (ch === '\\') {
+        escaped = true
+      } else if (ch === '"') {
+        inString = false
+      }
+      continue
+    }
+    if (ch === '"') {
+      inString = true
+    } else if (ch === '{') {
+      depth += 1
+    } else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return text.slice(start, i + 1)
+    }
   }
+  return ''
+}
+
+function tryJsonParse(candidate) {
+  if (!candidate) return { ok: false, value: null }
+  try {
+    return { ok: true, value: JSON.parse(candidate) }
+  } catch {
+    const withoutTrailingCommas = candidate.replace(/,\s*([}\]])/g, '$1')
+    if (withoutTrailingCommas !== candidate) {
+      try {
+        return { ok: true, value: JSON.parse(withoutTrailingCommas) }
+      } catch {
+        return { ok: false, value: null }
+      }
+    }
+    return { ok: false, value: null }
+  }
+}
+
+function parseJsonContent(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value
+  }
+  const rawText = Array.isArray(value)
+    ? value.map((part) => (typeof part === 'string' ? part : String(part?.text || ''))).join('')
+    : String(value || '')
+  const trimmed = rawText.trim()
+  const unfenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+
+  const candidates = [unfenced]
+  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fencedMatch?.[1]) candidates.push(fencedMatch[1].trim())
+  const balanced = extractBalancedJsonObject(unfenced)
+  if (balanced) candidates.push(balanced)
+
+  for (const candidate of candidates) {
+    const parsed = tryJsonParse(candidate)
+    if (parsed.ok) return parsed.value
+  }
+  throw Object.assign(new Error('The AI provider returned invalid JSON.'), { code: 'invalid_provider_output' })
 }
 
 function providerConfig(env = process.env) {
@@ -360,10 +421,23 @@ async function requestAiProvider({ messages, input, normalize, temperature = 0.6
     const reason = response.status === 429 ? 'ai_rate_limited' : 'ai_provider_failed'
     throw Object.assign(new Error('AI generation failed.'), { code: reason, status: response.status })
   }
+  const choice = payload?.choices?.[0]
+  let parsedContent
+  try {
+    parsedContent = parseJsonContent(choice?.message?.content)
+  } catch (error) {
+    if (choice?.finish_reason === 'length') {
+      throw Object.assign(
+        new Error('The AI provider response was truncated before finishing JSON. Try a shorter duration or retry.'),
+        { code: 'invalid_provider_output', status: 502 },
+      )
+    }
+    throw error
+  }
   return {
     id: randomUUID(),
     model: clean(payload?.model, 120) || config.model,
-    output: normalize(parseJsonContent(payload?.choices?.[0]?.message?.content), input),
+    output: normalize(parsedContent, input),
     usage: {
       inputTokens: Number(payload?.usage?.prompt_tokens || 0),
       outputTokens: Number(payload?.usage?.completion_tokens || 0),

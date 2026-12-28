@@ -1785,3 +1785,54 @@ test('AI Short Writer supports all three language options: Hindi (hi-IN), Englis
     assert.equal(/[\u0900-\u097F]/.test(p.narration), false, 'Hinglish hi-Latn narration must use Roman script only')
   }
 })
+
+test('generateThreeParagraphShortRewrite safely parses wrapped/fenced/trailing-comma/array JSON and surfaces clear errors on truncated or malformed JSON', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const makeWords = (prefix, count) => Array.from({ length: count }, (_, idx) => `${prefix}${idx + 1}`).join(' ')
+  const validPayload = {
+    title: 'Short Test',
+    description: 'Short description',
+    paragraphs: [
+      { order: 1, narration: makeWords('one', 16), visualPrompt: 'Scene one' },
+      { order: 2, narration: makeWords('two', 16), visualPrompt: 'Scene two' },
+      { order: 3, narration: makeWords('three', 16), visualPrompt: 'Scene three' },
+    ],
+  }
+  const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: 24 })
+  const env = { OPENAI_API_KEY: 'mock-openai-key' }
+  const callWithContent = (content, finishReason = 'stop') => generateThreeParagraphShortRewrite(
+    { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hinglish' },
+    {
+      env,
+      fetchImpl: async () => new Response(JSON.stringify({
+        model: 'gemini-2.5-flash',
+        choices: [{ finish_reason: finishReason, message: { content } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    },
+  )
+
+  // 1. Prose wrapping a fenced JSON block
+  const fenced = await callWithContent(`Here is your script:\n\`\`\`json\n${JSON.stringify(validPayload)}\n\`\`\`\nHope this helps!`)
+  assert.equal(fenced.output.paragraphs.length, 3)
+
+  // 2. Prose wrapping a raw JSON object with a trailing comma
+  const withTrailingComma = JSON.stringify(validPayload).replace('"Scene three"}', '"Scene three",}')
+  const proseWrapped = await callWithContent(`Sure, here is the JSON: ${withTrailingComma} Let me know!`)
+  assert.equal(proseWrapped.output.paragraphs.length, 3)
+
+  // 3. Array content parts
+  const arrayParts = await callWithContent([{ type: 'text', text: JSON.stringify(validPayload) }])
+  assert.equal(arrayParts.output.paragraphs.length, 3)
+
+  // 4. Truncated response (finish_reason: 'length') gives actionable message
+  await assert.rejects(
+    () => callWithContent('{"title":"Cut off","paragraphs":[{"order":1,"narration":"abc', 'length'),
+    (err) => err?.code === 'invalid_provider_output' && /truncated/i.test(err.message),
+  )
+
+  // 5. Genuinely malformed non-JSON still fails cleanly
+  await assert.rejects(
+    () => callWithContent('not valid json at all'),
+    (err) => err?.code === 'invalid_provider_output' && /invalid JSON/i.test(err.message),
+  )
+})
