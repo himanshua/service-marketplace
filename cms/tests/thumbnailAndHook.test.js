@@ -1999,3 +1999,101 @@ test('Regression: re-running completed legacy recovery after candidateIndex 0 is
     global.fetch = originalFetch
   }
 })
+
+test('publish-to-blog uses approved primaryThumbnail public CDN URL instead of legacy job.thumbnailUrl and keeps fallback when unapproved', async () => {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const POST_ID = '6b32cdefa5a772166feec23b'
+  const APPROVED_MEDIA_ID = '6b32cce8234e1c620303f1ae'
+  const APPROVED_R2_URL = 'https://b1d0aa9b3c81917a0f74af68f1e38fe2.r2.cloudflarestorage.com/aheadterra-media/aheadterra/media/public/primary-thumbnail-1798491362706-01006e-e26c0d0b.jpg'
+  const EXPECTED_CDN_URL = 'https://media.aheadterra.com/aheadterra/media/public/primary-thumbnail-1798491362706-01006e-e26c0d0b.jpg'
+  const LEGACY_URL = 'https://media.aheadterra.com/aheadterra/video/public/legacy/thumbnail.jpg'
+
+  const runCase = async ({ primaryThumbnailApproved, primaryThumbnail }) => {
+    const post = {
+      id: POST_ID,
+      _id: POST_ID,
+      siteKey: 'aheadterra',
+      status: 'published',
+      publishedAt: '2026-12-28T00:00:00.000Z',
+      title: 'Singh Rashi 2027 Horoscope: Guru Aur Shani Ka Bada Mod',
+      videos: [],
+    }
+    const job = {
+      id: JOB_ID,
+      _id: JOB_ID,
+      post: POST_ID,
+      title: 'Singh Rashi 2027 Horoscope: Guru Aur Shani Ka Bada Mod',
+      status: 'approved',
+      approved: true,
+      outputKey: 'aheadterra/video/public/test/video.mp4',
+      approvedOutputKey: 'aheadterra/video/public/test/video.mp4',
+      outputUrl: 'https://media.aheadterra.com/aheadterra/video/public/test/video.mp4',
+      thumbnailUrl: LEGACY_URL,
+      durationSeconds: 45,
+      primaryThumbnailApproved,
+      primaryThumbnail,
+      primaryThumbnailCandidates: [],
+    }
+    const asset = { id: '6b32cdd0a5a772166feec222', thumbnailUrl: LEGACY_URL }
+    const payload = {
+      db: {
+        collections: {
+          posts: {
+            findOneAndUpdate: async (filter, update) => {
+              if (update?.$push?.videos && !post.videos.some((v) => v.jobId === JOB_ID)) {
+                post.videos.push(update.$push.videos)
+              }
+              return { ...post }
+            },
+          },
+        },
+      },
+      find: async ({ collection }) => (collection === 'video-assets' ? { docs: [asset] } : { docs: [] }),
+      findByID: async ({ collection, id }) => {
+        if (collection === 'ai-video-jobs' && String(id) === JOB_ID) return { ...job }
+        if (collection === 'posts' && String(id) === POST_ID) return { ...post }
+        if (collection === 'public-media' && String(id) === APPROVED_MEDIA_ID) {
+          return { id: APPROVED_MEDIA_ID, url: APPROVED_R2_URL, mimeType: 'image/jpeg' }
+        }
+        return null
+      },
+      update: async ({ collection, data }) => {
+        if (collection === 'video-assets') return { ...asset, ...data }
+        if (collection === 'ai-video-jobs') return { ...job, ...data }
+        return data
+      },
+    }
+    const originalFetch = global.fetch
+    global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+    try {
+      const res = await handleAiVideoRequest(
+        new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'publish-to-blog', postId: POST_ID, jobId: JOB_ID }),
+        }),
+        { getPayload: async () => payload, env: { R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+      )
+      const body = await res.json()
+      assert.equal(res.status, 200, JSON.stringify(body))
+      return { body, post }
+    } finally {
+      global.fetch = originalFetch
+    }
+  }
+
+  // Case 1: approved primaryThumbnail overrides legacy job.thumbnailUrl with public CDN URL
+  const approvedResult = await runCase({ primaryThumbnailApproved: true, primaryThumbnail: APPROVED_MEDIA_ID })
+  assert.equal(approvedResult.post.videos.length, 1)
+  assert.equal(approvedResult.body.video.thumbnailUrl, EXPECTED_CDN_URL)
+  assert.equal(approvedResult.post.videos[0].thumbnailUrl, EXPECTED_CDN_URL)
+  assert.equal(approvedResult.post.videos[0].assetId, '6b32cdd0a5a772166feec222')
+
+  // Case 2: unapproved job keeps legacy job.thumbnailUrl fallback
+  const fallbackResult = await runCase({ primaryThumbnailApproved: false, primaryThumbnail: null })
+  assert.equal(fallbackResult.post.videos.length, 1)
+  assert.equal(fallbackResult.body.video.thumbnailUrl, LEGACY_URL)
+})

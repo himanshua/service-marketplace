@@ -2156,6 +2156,8 @@ async function publishVideoOnPost(payload, job, user) {
     return { post, video: existing, asset }
   }
 
+  const primaryMedia = await approvedPrimaryThumbnailMedia(payload, job)
+  const approvedThumbnailUrl = publicSceneVisualUrl(primaryMedia)
   const publishedAt = new Date().toISOString()
   const video = {
     videoId: randomUUID(),
@@ -2164,7 +2166,7 @@ async function publishVideoOnPost(payload, job, user) {
     title: String(job.title || 'AheadTerra video'),
     url: String(job.outputUrl),
     ...(ytVideoId ? { youtubeVideoId: ytVideoId, youtubeUrl: ytUrl } : {}),
-    thumbnailUrl: String(job.thumbnailUrl || ''),
+    thumbnailUrl: approvedThumbnailUrl || String(job.thumbnailUrl || ''),
     durationSeconds: Number(job.durationSeconds) || undefined,
     publishedAt,
     publishedById: String(user.id),
