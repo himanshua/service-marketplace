@@ -363,3 +363,76 @@ test('4-scene Short job with Opening Hook keeps Scene 1 on 576x1024 + composeThu
     global.fetch = originalFetch
   }
 })
+
+test('primary thumbnail actions remain allowed on approved jobs, block during uploading/rendering, and preserve cost/replace guards', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439997'
+    const job = {
+      id: JOB_ID,
+      title: 'Leo 2027 Approved Short',
+      status: 'approved',
+      approved: true,
+      outputKey: 'master/leo.mp4',
+      outputUrl: 'https://media.aheadterra.com/master/leo.mp4',
+      approvedOutputKey: 'master/leo.mp4',
+      script: 'Singh Rashi 2027 horoscope narration script.',
+      primaryThumbnailApproved: true,
+      primaryThumbnailCandidates: [{
+        candidateId: 'c1',
+        headline: 'Leo 2027',
+        visualPrompt: 'Golden sunlit balcony',
+        designVariant: 'editorial',
+        backgroundMedia: 'bg-1',
+        compositeMedia: 'comp-1',
+      }],
+    }
+    const payload = {
+      findByID: async ({ collection }) => (collection === 'ai-video-jobs' ? { ...job } : null),
+      update: async ({ data }) => Object.assign(job, data),
+    }
+    const call = (body) => handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: JOB_ID, ...body }),
+      }),
+      { getPayload: async () => payload, env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true' }, services: {} },
+    )
+
+    // 1. Approved job still enforces confirmReplaceApproved
+    const noConfirm = await call({ action: 'generate-primary-thumbnails', confirmedEstimatedNeurons: true })
+    assert.equal(noConfirm.status, 409)
+    assert.equal((await noConfirm.json()).reason, 'approved_thumbnail_confirmation_required')
+
+    // 2. Approved job still enforces Neuron cost confirmation
+    const noCost = await call({ action: 'generate-primary-thumbnails', confirmReplaceApproved: true })
+    assert.equal(noCost.status, 409)
+    assert.equal((await noCost.json()).reason, 'primary_thumbnail_cost_confirmation_required')
+
+    // 3. Approved job allows approving an existing candidate without touching MP4/approvedOutputKey
+    const approveRes = await call({ action: 'approve-primary-thumbnail', candidateIndex: 0 })
+    assert.equal(approveRes.status, 200)
+    assert.equal(job.outputKey, 'master/leo.mp4')
+    assert.equal(job.approvedOutputKey, 'master/leo.mp4')
+    assert.equal(job.primaryThumbnailApproved, true)
+
+    // 4. Blocked while uploading
+    job.status = 'uploading'
+    const uploadingRes = await call({ action: 'generate-primary-thumbnails', confirmReplaceApproved: true, confirmedEstimatedNeurons: true })
+    assert.equal(uploadingRes.status, 409)
+    assert.equal((await uploadingRes.json()).reason, 'youtube_upload_in_progress')
+
+    // 5. Blocked while rendering
+    job.status = 'rendering'
+    const renderingRes = await call({ action: 'approve-primary-thumbnail', candidateIndex: 0 })
+    assert.equal(renderingRes.status, 409)
+    assert.equal((await renderingRes.json()).reason, 'video_generation_in_progress')
+  } finally {
+    global.fetch = originalFetch
+  }
+})

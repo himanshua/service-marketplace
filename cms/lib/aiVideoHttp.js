@@ -660,6 +660,15 @@ function assertGenerationActionAvailable(job, action, allowedStatuses = ['draft'
   }
 }
 
+function assertPrimaryThumbnailActionAvailable(job, action) {
+  if (job.status === 'uploading' || job.status === 'rendering') {
+    throw Object.assign(new Error(`The video job is currently ${job.status}. Wait for it to finish before ${action}.`), {
+      code: job.status === 'uploading' ? 'youtube_upload_in_progress' : 'video_generation_in_progress',
+      status: 409,
+    })
+  }
+}
+
 function normalizeRelationshipId(value) {
   if (value === undefined) return undefined
   if (value === null || value === '') return null
@@ -4656,7 +4665,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'generate-primary-thumbnails' || body.action === 'regenerate-primary-thumbnail') {
-      assertGenerationActionAvailable(job, 'generating primary thumbnails', ['draft', 'script-ready', 'failed', 'preview-ready'])
+      assertPrimaryThumbnailActionAvailable(job, 'generating primary thumbnails')
       if (job.primaryThumbnailApproved === true && body?.confirmReplaceApproved !== true) {
         return Response.json({
           ok: false,
@@ -4781,7 +4790,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'update-primary-thumbnail') {
-      assertGenerationActionAvailable(job, 'updating the primary thumbnail', ['draft', 'script-ready', 'failed', 'preview-ready'])
+      assertPrimaryThumbnailActionAvailable(job, 'updating the primary thumbnail')
       const index = Number(body?.candidateIndex)
       const candidates = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
       if (!Number.isInteger(index) || index < 0 || index >= candidates.length) {
@@ -4987,6 +4996,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'approve-primary-thumbnail') {
+      assertPrimaryThumbnailActionAvailable(job, 'approving the primary thumbnail')
       const index = Number(body?.candidateIndex)
       const candidates = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
       if (!Number.isInteger(index) || index < 0 || index >= candidates.length || !candidates[index]?.compositeMedia) {

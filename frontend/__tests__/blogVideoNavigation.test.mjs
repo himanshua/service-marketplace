@@ -1486,6 +1486,9 @@ test('BlogVideoManager generateOpeningHookWithMedia chains hook creation, FLUX v
   assert.match(body, /requestSceneTtsApproval\(0,\s*'generate-scene-audio'\)/)
   assert.match(body, /sceneIndex:\s*0/)
   assert.match(body, /customPrompt:\s*hookPrompt/)
+  assert.match(mgrSrc, /Approved video is locked\. Create a new video job to add or change the 3s Opening Hook\./)
+  assert.match(mgrSrc, /A finalized preview already exists\. Create a new video job to add or change the 3s Opening Hook\./)
+  assert.match(mgrSrc, /disabledReason\('generate-opening-hook'\)/)
 })
 
 test('3-paragraph Short per-scene Image Editor renders editable prompt, Update Image, Reset Description, blocks double-clicks, keeps previous image on error, and updates only selected scene', async () => {
@@ -1735,4 +1738,13 @@ test('public blog page prefers privacy-enhanced YouTube embed and keeps R2 MP4 f
   assert.match(src, /https:\/\/www\.youtube-nocookie\.com\/embed\//)
   assert.match(src, /safeYouTubeId\s*\?/)
   assert.match(src, /<source src=\{video\.url\} type="video\/mp4" \/>/)
+})
+
+test('primary thumbnail controls stay enabled on approved jobs and disable only during uploading/rendering', () => {
+  const src = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  const sectionStart = src.indexOf('aria-label="Primary thumbnail and supporting images"')
+  assert.ok(sectionStart > 0)
+  const section = src.slice(sectionStart, sectionStart + 4200)
+  assert.match(section, /\['uploading', 'rendering'\]\.includes\(active\.status\)/)
+  assert.doesNotMatch(section, /isGeneratingPrimaryThumbnails \|\| active\.approved/)
 })

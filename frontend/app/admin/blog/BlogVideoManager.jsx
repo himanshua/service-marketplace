@@ -1017,7 +1017,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   }
 
   const generateOpeningHookWithMedia = async () => {
-    if (!active || active.approved || working) return
+    if (!active || working) return
+    const hookDisabledReason = disabledReason('generate-opening-hook')
+    if (hookDisabledReason) {
+      setError(hookDisabledReason)
+      return
+    }
     const firstIsHook = /^Opening Hook\b/i.test(String(active.scenes?.[0]?.heading || ''))
     const replaceExistingHook = firstIsHook
       ? window.confirm('An Opening Hook (3s) already exists as Scene 1. Replace it?')
@@ -1479,6 +1484,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       if ((active.scenes || []).some((scene) => scene.status !== 'rendered' && isFaceFreeScenePendingImageApproval(active, scene))) {
         return 'Approve each face-free scene image before rendering.'
       }
+      return ''
+    }
+    if (action === 'generate-opening-hook') {
+      if (active.approved) return 'Approved video is locked. Create a new video job to add or change the 3s Opening Hook.'
+      if (active.outputUrl || active.outputKey) return 'A finalized preview already exists. Create a new video job to add or change the 3s Opening Hook.'
+      if (['rendering', 'uploading', 'published'].includes(active.status)) return `Cannot change the Opening Hook while the job is ${active.status}.`
       return ''
     }
     if (action === 'regenerate-scene') {
@@ -2188,14 +2199,16 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       }}>Save URL</button>
                     </div>
                   ) : null}
-                  <div className="blog-video-settings-actions">
+                  <div className="blog-video-settings-actions" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                     <button
                       type="button"
-                      disabled={Boolean(working) || active.approved}
+                      disabled={Boolean(working) || Boolean(disabledReason('generate-opening-hook'))}
+                      title={disabledReason('generate-opening-hook') || undefined}
                       onClick={generateOpeningHookWithMedia}
                     >
                       {/^Opening Hook\b/i.test(String(active.scenes?.[0]?.heading || '')) ? 'Regenerate 3s Opening Hook' : 'Generate 3s Opening Hook'}
                     </button>
+                    {disabledReason('generate-opening-hook') ? <small className="blog-video-disabled-reason">{disabledReason('generate-opening-hook')}</small> : null}
                   </div>
                   {currentPostId ? (
                     <div className="blog-video-seo-preview" aria-label="YouTube upload metadata preview">
@@ -2348,7 +2361,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                     </div>
                     <button
                       type="button"
-                      disabled={Boolean(working) || isGeneratingPrimaryThumbnails || active.approved}
+                      disabled={Boolean(working) || isGeneratingPrimaryThumbnails || ['uploading', 'rendering'].includes(active.status)}
                       aria-busy={isGeneratingPrimaryThumbnails}
                       onClick={(event) => {
                         event.preventDefault()
@@ -2380,13 +2393,13 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                             type="text"
                             maxLength={80}
                             value={primaryHeadlineDrafts[index] ?? candidate.headline ?? ''}
-                            disabled={Boolean(working) || isGeneratingPrimaryThumbnails || active.approved}
+                            disabled={Boolean(working) || isGeneratingPrimaryThumbnails || ['uploading', 'rendering'].includes(active.status)}
                             onChange={(event) => setPrimaryHeadlineDrafts((drafts) => ({ ...drafts, [index]: event.target.value }))}
                           />
                         </label>
                         <small>{candidate.designVariant || `Candidate ${index + 1}`}</small>
                         <div className="blog-video-scene-actions">
-                          <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || active.approved} onClick={() => {
+                          <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || ['uploading', 'rendering'].includes(active.status)} onClick={() => {
                             const estimate = Number(cloudflareReadiness?.primaryCandidateNeurons || 105)
                             if (!window.confirm(`Regenerate this Cloudflare thumbnail candidate for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
                             const confirmReplaceApproved = active.primaryThumbnailApproved === true
@@ -2403,14 +2416,14 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                               cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
                             })
                           }}>Regenerate</button>
-                          <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || active.approved} onClick={() => perform(`Update thumbnail ${index + 1} headline`, {
+                          <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || ['uploading', 'rendering'].includes(active.status)} onClick={() => perform(`Update thumbnail ${index + 1} headline`, {
                             action: 'update-primary-thumbnail',
                             postId: currentPostId,
                             jobId: active.id,
                             candidateIndex: index,
                             headline: primaryHeadlineDrafts[index] ?? candidate.headline ?? '',
                           })}>Apply Headline</button>
-                          <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || active.approved || !candidate.compositeMediaId} onClick={() => perform(`Approve primary thumbnail ${index + 1}`, {
+                          <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || ['uploading', 'rendering'].includes(active.status) || !candidate.compositeMediaId} onClick={() => perform(`Approve primary thumbnail ${index + 1}`, {
                             action: 'approve-primary-thumbnail',
                             postId: currentPostId,
                             jobId: active.id,
