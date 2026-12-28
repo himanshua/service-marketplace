@@ -1712,3 +1712,11 @@ test('BlogVideoManager YouTube upload settings default to Public, confirm Public
   assert.match(src, /aheadterra_youtube_upload_prefs_v1/)
   assert.match(src, /full-face-lipsync/)
 })
+
+test('public blog page prefers privacy-enhanced YouTube embed and keeps R2 MP4 fallback for older posts', () => {
+  const pagePath = new URL('../app/blog/[slug]/page.js', import.meta.url)
+  const src = fs.readFileSync(pagePath, 'utf8')
+  assert.match(src, /https:\/\/www\.youtube-nocookie\.com\/embed\//)
+  assert.match(src, /safeYouTubeId\s*\?/)
+  assert.match(src, /<source src=\{video\.url\} type="video\/mp4" \/>/)
+})

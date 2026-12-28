@@ -109,6 +109,8 @@ export const Posts: CollectionConfig = {
         { name: 'jobId', type: 'text', required: true, maxLength: 100 },
         { name: 'title', type: 'text', required: true, maxLength: 180 },
         { name: 'url', type: 'text', required: true, maxLength: 1000 },
+        { name: 'youtubeVideoId', type: 'text', maxLength: 100, admin: { readOnly: true } },
+        { name: 'youtubeUrl', type: 'text', maxLength: 500, admin: { readOnly: true } },
         { name: 'thumbnailUrl', type: 'text', maxLength: 1000 },
         { name: 'durationSeconds', type: 'number', min: 1, max: 1200 },
         { name: 'publishedAt', type: 'date', required: true },

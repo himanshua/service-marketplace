@@ -12,7 +12,7 @@ import {
   uploadYouTubeCaptions,
   youtubeMetadata,
 } from '../lib/aiVideo.js'
-import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
+import { handleAiVideoRequest, syncYouTubeVideoToPost } from '../lib/aiVideoHttp.js'
 import { YOUTUBE_SCOPES, encryptYouTubeToken } from '../lib/youtubeOAuth.js'
 
 const TEST_ENV = {
@@ -342,4 +342,72 @@ test('handleAiVideoRequest youtube-playlists and upload endpoints pass settings 
   } finally {
     globalThis.fetch = origFetch
   }
+})
+
+test('syncYouTubeVideoToPost updates existing entry preserving R2 URL, is idempotent, and handles unpublished posts safely', async () => {
+  const postDoc = {
+    _id: '507f1f77bcf86cd799430001',
+    id: '507f1f77bcf86cd799430001',
+    siteKey: 'aheadterra',
+    status: 'published',
+    publishedAt: new Date(Date.now() - 60_000).toISOString(),
+    videos: [{
+      videoId: 'vid-1',
+      jobId: '507f1f77bcf86cd799430002',
+      title: 'Mithun Short',
+      url: 'https://media.aheadterra.com/master/video.mp4',
+    }],
+  }
+  let patchCount = 0
+  const mockPayload = {
+    findByID: async ({ collection }) => collection === 'posts' ? postDoc : null,
+    db: {
+      collections: {
+        posts: {
+          findOneAndUpdate: async (_query, update) => {
+            patchCount += 1
+            if (update?.$set) {
+              postDoc.videos[0].youtubeVideoId = update.$set['videos.$.youtubeVideoId']
+              postDoc.videos[0].youtubeUrl = update.$set['videos.$.youtubeUrl']
+            }
+            return postDoc
+          },
+        },
+      },
+    },
+  }
+  const job = {
+    id: '507f1f77bcf86cd799430002',
+    post: postDoc.id,
+    youtubeVideoId: 'ytSync123',
+    youtubeUrl: 'https://youtu.be/ytSync123',
+    outputUrl: 'https://media.aheadterra.com/master/video.mp4',
+    outputKey: 'master/video.mp4',
+    approved: true,
+    approvedOutputKey: 'master/video.mp4',
+  }
+  const first = await syncYouTubeVideoToPost(mockPayload, job, { id: 'admin-1' })
+  assert.equal(first.synced, true)
+  assert.equal(first.updatedExisting, true)
+  assert.equal(postDoc.videos[0].url, 'https://media.aheadterra.com/master/video.mp4')
+  assert.equal(postDoc.videos[0].youtubeVideoId, 'ytSync123')
+  assert.equal(patchCount, 1)
+
+  // Retry is idempotent
+  const second = await syncYouTubeVideoToPost(mockPayload, job, { id: 'admin-1' })
+  assert.equal(second.synced, true)
+  assert.equal(second.alreadySynced, true)
+  assert.equal(patchCount, 1)
+
+  // Unpublished post skips safely without throwing
+  const draftRes = await syncYouTubeVideoToPost({
+    findByID: async () => ({
+      id: 'draft-1',
+      siteKey: 'aheadterra',
+      status: 'draft',
+      videos: [],
+    }),
+  }, { ...job, post: 'draft-1' }, { id: 'admin-1' })
+  assert.equal(draftRes.synced, false)
+  assert.equal(draftRes.reason, 'blog_post_not_published')
 })

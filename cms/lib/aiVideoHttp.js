@@ -2105,7 +2105,32 @@ async function publishVideoOnPost(payload, job, user) {
   const existing = Array.isArray(post.videos)
     ? post.videos.find((video) => String(video?.jobId || '') === String(job.id))
     : null
-  if (existing) return { post, video: existing, asset }
+  const ytVideoId = String(job.youtubeVideoId || '').trim()
+  const ytUrl = String(job.youtubeUrl || (ytVideoId ? `https://youtu.be/${ytVideoId}` : '')).trim()
+  if (existing) {
+    if (ytVideoId && (!existing.youtubeVideoId || existing.youtubeVideoId !== ytVideoId || existing.youtubeUrl !== ytUrl)) {
+      const patched = await model.findOneAndUpdate(
+        {
+          _id: post._id || post.id,
+          'videos.jobId': String(job.id),
+        },
+        {
+          $set: {
+            'videos.$.youtubeVideoId': ytVideoId,
+            'videos.$.youtubeUrl': ytUrl,
+          },
+        },
+        { new: true, lean: true },
+      )
+      const saved = patched?.videos?.find((item) => String(item?.jobId || '') === String(job.id)) || {
+        ...existing,
+        youtubeVideoId: ytVideoId,
+        youtubeUrl: ytUrl,
+      }
+      return { post: patched || post, video: saved, asset }
+    }
+    return { post, video: existing, asset }
+  }
 
   const publishedAt = new Date().toISOString()
   const video = {
@@ -2114,6 +2139,7 @@ async function publishVideoOnPost(payload, job, user) {
     jobId: String(job.id),
     title: String(job.title || 'AheadTerra video'),
     url: String(job.outputUrl),
+    ...(ytVideoId ? { youtubeVideoId: ytVideoId, youtubeUrl: ytUrl } : {}),
     thumbnailUrl: String(job.thumbnailUrl || ''),
     durationSeconds: Number(job.durationSeconds) || undefined,
     publishedAt,
@@ -2142,6 +2168,49 @@ async function publishVideoOnPost(payload, job, user) {
     post: updated,
     asset,
     video: updated.videos.find((item) => String(item?.jobId || '') === String(job.id)) || video,
+  }
+}
+
+export async function syncYouTubeVideoToPost(payload, job, user) {
+  const postId = normalizeRelationshipId(job?.post)
+  const ytVideoId = String(job?.youtubeVideoId || '').trim()
+  const ytUrl = String(job?.youtubeUrl || (ytVideoId ? `https://youtu.be/${ytVideoId}` : '')).trim()
+  if (!postId || !ytVideoId) {
+    return { synced: false, skipped: true, reason: !postId ? 'no_linked_post' : 'no_youtube_video_id' }
+  }
+  const post = await payload.findByID({ collection: 'posts', id: postId, depth: 0, overrideAccess: true }).catch(() => null)
+  if (!post) return { synced: false, skipped: true, reason: 'post_not_found' }
+  if (post.siteKey !== 'aheadterra') return { synced: false, skipped: true, reason: 'post_site_unsupported' }
+  const model = payload?.db?.collections?.posts
+  const existing = Array.isArray(post.videos)
+    ? post.videos.find((video) => String(video?.jobId || '') === String(job.id))
+    : null
+  if (existing) {
+    if (existing.youtubeVideoId === ytVideoId && existing.youtubeUrl === ytUrl) {
+      return { synced: true, alreadySynced: true, postId: String(post.id || post._id) }
+    }
+    if (!model) {
+      return { synced: false, skipped: true, reason: 'post_video_storage_unavailable' }
+    }
+    await model.findOneAndUpdate(
+      { _id: post._id || post.id, 'videos.jobId': String(job.id) },
+      { $set: { 'videos.$.youtubeVideoId': ytVideoId, 'videos.$.youtubeUrl': ytUrl } },
+      { new: true, lean: true },
+    )
+    return { synced: true, updatedExisting: true, postId: String(post.id || post._id) }
+  }
+  if (post.status !== 'published' || !post.publishedAt || Date.parse(post.publishedAt) > Date.now()) {
+    return { synced: false, skipped: true, reason: 'blog_post_not_published' }
+  }
+  if (!isCurrentVideoApproved(job) || !/^https:\/\/media\.aheadterra\.com\//.test(String(job.outputUrl || ''))) {
+    return { synced: false, skipped: true, reason: 'video_not_publishable' }
+  }
+  const published = await publishVideoOnPost(payload, job, user)
+  return {
+    synced: true,
+    createdEntry: true,
+    postId: String(published.post?.id || published.post?._id || postId),
+    videoId: String(published.video?.videoId || ''),
   }
 }
 
@@ -6741,9 +6810,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             lastError: partialWarnings.join(' | '),
           },
         })
+        let blogSync = { synced: false, skipped: true, reason: 'not_attempted' }
+        try {
+          blogSync = await syncYouTubeVideoToPost(payload, job, user)
+        } catch (syncError) {
+          blogSync = { synced: false, skipped: false, reason: String(syncError?.code || 'blog_sync_failed'), message: String(syncError?.message || 'Could not sync YouTube embed to blog post.') }
+        }
         return Response.json({
           ok: true,
           job: publicJob(job),
+          blogSync,
           uploadSummary: {
             videoId: uploaded.videoId,
             url: uploaded.url,
@@ -6754,6 +6830,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             captionError: uploaded.captionError || '',
             playlistStatus: uploaded.playlistStatus || 'skipped',
             playlistError: uploaded.playlistError || '',
+            blogSyncStatus: blogSync.synced ? 'synced' : (blogSync.reason || 'skipped'),
             relatedVideoNote: 'YouTube Data API v3 does not support setting Shorts Related Video. Open YouTube Studio → Details → Related video to attach it manually.',
           },
         })
@@ -6774,6 +6851,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               lastError: `${error.code}: ${error.message}`,
             },
           })
+          try {
+            await syncYouTubeVideoToPost(payload, job, user)
+          } catch {}
           return Response.json({
             ok: false,
             videoUploaded: true,

@@ -164,21 +164,38 @@ export default async function BlogPostPage({ params, searchParams = {} }) {
           </header>
           {post.videos?.length ? (
             <section className={styles.articleVideos} aria-label="Published videos">
-              {post.videos.map((video) => (
-                <article key={video.id || video.jobId} className={styles.articleVideo}>
-                  <h2>{video.title || 'AheadTerra video'}</h2>
-                  <video
-                    controls
-                    preload="metadata"
-                    poster={video.thumbnailUrl || undefined}
-                    aria-label={video.title || 'Published article video'}
-                  >
-                    <source src={video.url} type="video/mp4" />
-                    Your browser does not support embedded video.
-                  </video>
-                  {video.publishedAt ? <p>Published {dateLabel(video.publishedAt)}</p> : null}
-                </article>
-              ))}
+              {post.videos.map((video) => {
+                const safeYouTubeId = /^[A-Za-z0-9_-]{6,20}$/.test(String(video.youtubeVideoId || '').trim())
+                  ? String(video.youtubeVideoId).trim()
+                  : ''
+                return (
+                  <article key={video.id || video.jobId} className={styles.articleVideo}>
+                    <h2>{video.title || 'AheadTerra video'}</h2>
+                    {safeYouTubeId ? (
+                      <iframe
+                        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(safeYouTubeId)}`}
+                        title={video.title || 'Published YouTube video'}
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allowFullScreen
+                        style={{ width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: 12 }}
+                      />
+                    ) : (
+                      <video
+                        controls
+                        preload="metadata"
+                        poster={video.thumbnailUrl || undefined}
+                        aria-label={video.title || 'Published article video'}
+                      >
+                        <source src={video.url} type="video/mp4" />
+                        Your browser does not support embedded video.
+                      </video>
+                    )}
+                    {video.publishedAt ? <p>Published {dateLabel(video.publishedAt)}</p> : null}
+                  </article>
+                )
+              })}
             </section>
           ) : null}
           <div className={styles.articleBody} dangerouslySetInnerHTML={{ __html: articleBody }} />
