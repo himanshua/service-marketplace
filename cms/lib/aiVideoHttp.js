@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import sharp from 'sharp'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import { generateAiVideoPlan, generateThreeParagraphShortRewrite } from './aiBlog.js'
 import { findAiVoice, publicAiVoiceCatalog } from './aiVoiceCatalog.js'
@@ -89,8 +90,43 @@ const FRESH_SCENE_CANDIDATE_SPEC = Object.freeze({
 })
 const THREE_PARAGRAPH_PROMPT_MODEL = '@cf/meta/llama-3.1-8b-instruct'
 const THREE_PARAGRAPH_IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
-const THREE_PARAGRAPH_IMAGE_WIDTH = 1024
-const THREE_PARAGRAPH_IMAGE_HEIGHT = 576
+const THREE_PARAGRAPH_IMAGE_WIDTH = 576
+const THREE_PARAGRAPH_IMAGE_HEIGHT = 1024
+const PORTRAIT_9_16_RATIO = 9 / 16
+const PORTRAIT_9_16_TOLERANCE = 0.03
+
+function normalizeScenePrompt(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function countPromptWords(value) {
+  const normalized = normalizeScenePrompt(value)
+  return normalized ? normalized.split(/\s+/).filter(Boolean).length : 0
+}
+
+async function assertPortraitNineSixteenImage(buffer) {
+  const meta = await sharp(buffer).metadata().catch(() => null)
+  const actualWidth = Number(meta?.width || 0)
+  const actualHeight = Number(meta?.height || 0)
+  if (!Number.isFinite(actualWidth) || !Number.isFinite(actualHeight) || actualWidth <= 0 || actualHeight <= 0) {
+    throw Object.assign(
+      new Error('Generated scene image dimensions could not be verified; portrait 9:16 is required.'),
+      { code: 'invalid_scene_aspect_ratio', status: 502 },
+    )
+  }
+  const actualRatio = actualWidth / actualHeight
+  if (actualHeight <= actualWidth || Math.abs(actualRatio - PORTRAIT_9_16_RATIO) > PORTRAIT_9_16_TOLERANCE) {
+    throw Object.assign(
+      new Error(`Generated scene image must be portrait 9:16, but received ${actualWidth}x${actualHeight}.`),
+      { code: 'invalid_scene_aspect_ratio', status: 502 },
+    )
+  }
+  return { width: actualWidth, height: actualHeight }
+}
 
 function extractParenthesesText(text, fallbackText = '') {
   const source = String(text || '')
@@ -136,7 +172,6 @@ async function generateThreeParagraphScenePrompt({
     'Output only the 35-word scene prompt with no quotes, headings, or extra commentary.',
   ].join(' ')
 
-  const countWords = (value) => String(value || '').trim().split(/\s+/).filter(Boolean).length
   const redactCfError = (text) => String(text || '')
     .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
     .replace(/((?:api[_-]?token|access[_-]?token|authorization)\s*[:=]\s*)["']?[^"'\s,}]+/gi, '$1[redacted]')
@@ -149,9 +184,11 @@ async function generateThreeParagraphScenePrompt({
     let response
     try {
       const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${THREE_PARAGRAPH_PROMPT_MODEL}`
+      const delta = 35 - lastWordCount
+      const correction = delta > 0 ? `add ${delta} words` : `remove ${Math.abs(delta)} words`
       const userContent = attempt === 0
         ? cleanParagraph
-        : `${cleanParagraph}\n\nIMPORTANT: Your previous response had ${lastWordCount} words. Rewrite it to contain EXACTLY 35 words. Count carefully.`
+        : `${cleanParagraph}\n\nIMPORTANT: Your previous response had ${lastWordCount} words after whitespace normalization. Rewrite it to contain EXACTLY 35 words (${correction}). Count carefully.`
       response = await fetchImpl(url, {
         method: 'POST',
         headers: {
@@ -186,15 +223,14 @@ async function generateThreeParagraphScenePrompt({
     }
 
     const json = await response.json().catch(() => null)
-    const rawPrompt = String(json?.result?.response ?? json?.response ?? '').trim()
-    const cleanedPrompt = rawPrompt.replace(/^["'`]+|["'`]+$/g, '').replace(/\s+/g, ' ').trim()
+    const cleanedPrompt = normalizeScenePrompt(json?.result?.response ?? json?.response ?? '')
     if (!cleanedPrompt) {
       throw Object.assign(new Error('Cloudflare Workers AI returned an empty scene prompt.'), {
         code: 'cloudflare_scene_prompt_empty',
         status: 502,
       })
     }
-    lastWordCount = countWords(cleanedPrompt)
+    lastWordCount = countPromptWords(cleanedPrompt)
     if (lastWordCount === 35) return cleanedPrompt
   }
 
@@ -308,15 +344,16 @@ async function generateThreeParagraphFluxImage({
   const ext = mimeType === 'image/jpeg' ? 'jpg' : mimeType === 'image/webp' ? 'webp' : 'png'
   const filename = `scene-${Date.now()}.${ext}`
   await validateIncomingMedia({ filename, mimeType, buffer, size: buffer.length })
+  const verified = await assertPortraitNineSixteenImage(buffer)
 
   return {
     buffer,
     mimeType,
     filename,
-    width,
-    height,
+    width: verified.width,
+    height: verified.height,
     model: THREE_PARAGRAPH_IMAGE_MODEL,
-    estimatedNeurons: estimateFluxKlein4bNeurons('long', width, height),
+    estimatedNeurons: estimateFluxKlein4bNeurons('short', verified.width, verified.height),
   }
 }
 

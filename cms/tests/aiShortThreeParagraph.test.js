@@ -299,8 +299,8 @@ test('AI Short Writer 3-paragraph workflow calls LLM rewrite, preserves exact ov
     assert.equal(imgBody.ok, true)
     assert.equal(imgBody.generatedCount, 3)
     assert.equal(cfPrompts.length, 3)
-    assert.equal(cfPrompts[0].width, '1024')
-    assert.equal(cfPrompts[0].height, '576')
+    assert.equal(cfPrompts[0].width, '576')
+    assert.equal(cfPrompts[0].height, '1024')
     assert.ok(cfPrompts[0].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "NEW OPPORTUNITIES" with a subtle dark drop shadow, crisp readable thumbnail text.'))
     assert.ok(cfPrompts[1].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "FINANCIAL GROWTH" with a subtle dark drop shadow, crisp readable thumbnail text.'))
     assert.ok(cfPrompts[2].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "FAMILY HAPPINESS" with a subtle dark drop shadow, crisp readable thumbnail text.'))
@@ -1120,7 +1120,7 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
     const llamaCalls = []
     const fluxCalls = []
     const fakePng = await sharp({
-      create: { width: 1024, height: 576, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+      create: { width: 576, height: 1024, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
     }).png().toBuffer()
 
     const mockScenePrompts = [
@@ -1228,11 +1228,11 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
       assert.match(call.parsed.messages[0].content, /No existing text/i)
     }
 
-    // FLUX.2 Klein 4B FormData dimensions and exact typography instruction appended separately
+    // FLUX.2 Klein 4B FormData dimensions (portrait 9:16) and exact typography instruction appended separately
     for (const call of fluxCalls) {
       assert.equal(call.auth, 'Bearer mock-tok')
-      assert.equal(call.width, '1024')
-      assert.equal(call.height, '576')
+      assert.equal(call.width, '576')
+      assert.equal(call.height, '1024')
     }
     assert.equal(
       fluxCalls[0].prompt,
@@ -1325,6 +1325,38 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
     assert.equal(invalidLenBody.generatedCount, 0)
     assert.equal(invalidLenBody.sceneErrors[0]?.reason, 'cloudflare_scene_prompt_invalid_length')
     assert.match(invalidLenBody.sceneErrors[0]?.message || '', /exactly 35 words/)
+
+    // 5. Rejects landscape 16:9 image (1024x576) and never attaches it to the scene
+    const landscapePng = await sharp({
+      create: { width: 1024, height: 576, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+    }).png().toBuffer()
+    const prevScene0Media = jobsMap.get(JOB_ID).scenes[0].visualMedia
+    const landscapeServices = {
+      ...services,
+      fetchImpl: async (input, init) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          return new Response(JSON.stringify({ result: { response: `  "${mockScenePrompts[0]}"  ` } }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        return new Response(landscapePng, { status: 200, headers: { 'Content-Type': 'image/png' } })
+      },
+    }
+    const landscapeRes = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate-scene-images', jobId: JOB_ID, sceneIndex: 0, replaceExisting: true, bypassCache: true }),
+      }),
+      { getPayload: async () => payload, env, services: landscapeServices },
+    )
+    const landscapeBody = await landscapeRes.json()
+    assert.equal(landscapeBody.generatedCount, 0, 'Must reject 16:9 landscape image for 9:16 scene')
+    assert.equal(landscapeBody.sceneErrors[0]?.reason, 'invalid_scene_aspect_ratio')
+    assert.match(landscapeBody.sceneErrors[0]?.message || '', /1024x576/)
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].visualMedia, prevScene0Media, 'Existing scene image must remain untouched')
   } finally {
     global.fetch = originalFetch
   }
@@ -1534,7 +1566,7 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
     const llamaCalls = []
     const fluxCalls = []
     const fakePng = await sharp({
-      create: { width: 1024, height: 576, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
+      create: { width: 576, height: 1024, channels: 4, background: { r: 220, g: 235, b: 250, alpha: 1 } },
     }).png().toBuffer()
 
     const mockScenePrompts = [
@@ -1608,10 +1640,10 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
     assert.ok(llamaCalls[1].includes('आर्थिक लाभ'))
     assert.ok(llamaCalls[2].includes('व्यापारिक लेन-देन'))
 
-    // FLUX FormData 1024x576 + exact gold 3D typography instruction appended
+    // FLUX FormData 576x1024 (portrait 9:16) + exact gold 3D typography instruction appended
     for (const c of fluxCalls) {
-      assert.equal(c.width, '1024')
-      assert.equal(c.height, '576')
+      assert.equal(c.width, '576')
+      assert.equal(c.height, '1024')
       assert.doesNotMatch(c.prompt, /Mithun 2027 Gemini Short|charging in night sky|coin chart|Old unrelated/i)
     }
     assert.ok(fluxCalls[0].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "मिथुन राशि" with a subtle dark drop shadow, crisp readable thumbnail text.'))
