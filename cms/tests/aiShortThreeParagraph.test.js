@@ -2005,3 +2005,39 @@ test('Hinglish (hi-Latn) retries once when Devanagari is detected and rejects if
   assert.equal(hindiOk.output.paragraphs.length, 3)
   assert.equal(/[\u0900-\u097F]/.test(hindiOk.output.paragraphs[0].narration), true)
 })
+
+test('requestAiProvider reports clear safe errors for empty responses and MAX_TOKENS truncation', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: 24 })
+  const env = { OPENAI_API_KEY: 'mock-openai-key' }
+
+  // 1. Empty content with finish_reason: 'safety' -> clear safe empty-response error (not invalid JSON)
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(
+      { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hinglish' },
+      {
+        env,
+        fetchImpl: async () => new Response(JSON.stringify({
+          model: 'gemini-2.5-flash',
+          choices: [{ finish_reason: 'safety', message: { content: '' } }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      },
+    ),
+    (err) => err?.code === 'invalid_provider_output' && /empty response/i.test(err.message) && /safety/i.test(err.message),
+  )
+
+  // 2. Empty content with finish_reason: 'length' -> clear truncation error
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(
+      { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hinglish' },
+      {
+        env,
+        fetchImpl: async () => new Response(JSON.stringify({
+          model: 'gemini-2.5-flash',
+          choices: [{ finish_reason: 'length', message: { content: '' } }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+      },
+    ),
+    (err) => err?.code === 'invalid_provider_output' && /truncated/i.test(err.message),
+  )
+})

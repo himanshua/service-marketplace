@@ -52,20 +52,23 @@ export async function POST(request) {
       .filter((message) => message.role !== 'system')
       .map((message) => message.content)
       .join('\n\n')
-    const request = {
-      contents: userContent,
-      config: {
-        systemInstruction,
-        temperature: 0.6,
-        maxOutputTokens: 5000,
-        responseMimeType: 'application/json',
-      },
+    const baseConfig = {
+      systemInstruction,
+      temperature: 0.6,
+      maxOutputTokens: 5000,
+      responseMimeType: 'application/json',
     }
+    const buildRequest = (modelName) => ({
+      contents: userContent,
+      config: modelName.includes('gemini-2.5-flash')
+        ? { ...baseConfig, thinkingConfig: { thinkingBudget: 0 } }
+        : baseConfig,
+    })
     const requestedModel = clean(body.model, 100) || 'gemini-2.5-flash'
     let result
     let resolvedModel = requestedModel
     try {
-      result = await ai.models.generateContent({ model: requestedModel, ...request })
+      result = await ai.models.generateContent({ model: requestedModel, ...buildRequest(requestedModel) })
     } catch (initialError) {
       if (Number(initialError?.status || initialError?.statusCode || 0) !== 404) throw initialError
       const pager = await ai.models.list({ config: { pageSize: 100 } })
@@ -81,7 +84,7 @@ export async function POST(request) {
       let lastError = initialError
       for (const candidate of candidates) {
         try {
-          result = await ai.models.generateContent({ model: candidate, ...request })
+          result = await ai.models.generateContent({ model: candidate, ...buildRequest(candidate) })
           resolvedModel = candidate
           break
         } catch (candidateError) {
@@ -91,8 +94,17 @@ export async function POST(request) {
       if (!result) throw lastError
     }
     const usage = result.usageMetadata || {}
+    const rawFinishReason = String(result.candidates?.[0]?.finishReason || '').trim().toUpperCase()
+    const finishReason = rawFinishReason === 'MAX_TOKENS'
+      ? 'length'
+      : rawFinishReason
+        ? rawFinishReason.toLowerCase()
+        : undefined
     return NextResponse.json({
-      choices: [{ message: { content: String(result.text || '') } }],
+      choices: [{
+        message: { content: String(result.text || '') },
+        ...(finishReason ? { finish_reason: finishReason } : {}),
+      }],
       model: resolvedModel,
       usage: {
         prompt_tokens: Number(usage.promptTokenCount || 0),

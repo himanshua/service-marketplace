@@ -422,9 +422,26 @@ async function requestAiProvider({ messages, input, normalize, temperature = 0.6
     throw Object.assign(new Error('AI generation failed.'), { code: reason, status: response.status })
   }
   const choice = payload?.choices?.[0]
+  const rawContent = choice?.message?.content
+  const isEmptyContent = rawContent == null
+    || (typeof rawContent === 'string' && !rawContent.trim())
+    || (Array.isArray(rawContent) && !rawContent.some((part) => String(typeof part === 'string' ? part : part?.text || '').trim()))
+  if (isEmptyContent) {
+    if (choice?.finish_reason === 'length') {
+      throw Object.assign(
+        new Error('The AI provider response was truncated before finishing JSON. Try a shorter duration or retry.'),
+        { code: 'invalid_provider_output', status: 502 },
+      )
+    }
+    const safeFinish = clean(choice?.finish_reason, 40)
+    throw Object.assign(
+      new Error(`The AI provider returned an empty response${safeFinish ? ` (finish_reason: ${safeFinish})` : ''}. Please retry.`),
+      { code: 'invalid_provider_output', status: 502 },
+    )
+  }
   let parsedContent
   try {
-    parsedContent = parseJsonContent(choice?.message?.content)
+    parsedContent = parseJsonContent(rawContent)
   } catch (error) {
     if (choice?.finish_reason === 'length') {
       throw Object.assign(

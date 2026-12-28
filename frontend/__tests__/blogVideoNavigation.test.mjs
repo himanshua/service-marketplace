@@ -1419,3 +1419,14 @@ test('AiVideoWriterModal Gemini Hinglish voice dropdown falls back to Hindi voic
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('internal ai-blog proxy forwards Gemini finishReason (MAX_TOKENS -> length) and sets thinkingBudget=0 for gemini-2.5-flash', () => {
+  const routeSrc = fs.readFileSync(
+    new URL('../app/api/internal/ai-blog/route.js', import.meta.url),
+    'utf8',
+  )
+  assert.match(routeSrc, /thinkingConfig:\s*\{\s*thinkingBudget:\s*0\s*\}/)
+  assert.match(routeSrc, /modelName\.includes\('gemini-2\.5-flash'\)/)
+  assert.match(routeSrc, /rawFinishReason === 'MAX_TOKENS'\s*\?\s*'length'/)
+  assert.match(routeSrc, /finish_reason:\s*finishReason/)
+})
