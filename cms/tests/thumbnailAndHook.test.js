@@ -436,3 +436,46 @@ test('primary thumbnail actions remain allowed on approved jobs, block during up
     global.fetch = originalFetch
   }
 })
+
+test('media-reconciliation-locks.payloadJson allows >40k Base64 image payloads and preserves 8 MiB recovery cap', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { persistCloudflareImageResult } = await import('../lib/cloudflareSceneImages.js')
+
+  const schemaSrc = await readFile(new URL('../collections/MediaReconciliationLocks.ts', import.meta.url), 'utf8')
+  const match = schemaSrc.match(/name:\s*'payloadJson'[^}]*maxLength:\s*([\d_]+)/)
+  assert.ok(match, 'Expected explicit maxLength on payloadJson')
+  const maxLength = Number(match[1].replace(/_/g, ''))
+  assert.equal(maxLength, 12_000_000)
+  assert.ok(maxLength > 40_000 && maxLength < 16 * 1024 * 1024)
+
+  // Realistic 60 KiB JPEG buffer -> ~80,000 Base64 chars (> Payload's 40k default)
+  const realisticBuffer = Buffer.alloc(60 * 1024, 0xAB)
+  let savedPayloadJson = ''
+  const claim = { record: { id: 'lock-1', payloadJson: JSON.stringify({ state: 'claimed_not_submitted', requestHash: 'abc' }) } }
+  const payload = {
+    update: async ({ data }) => {
+      assert.ok(data.payloadJson.length > 40_000)
+      assert.ok(data.payloadJson.length <= maxLength)
+      savedPayloadJson = data.payloadJson
+      return { id: 'lock-1', ...data }
+    },
+  }
+  await persistCloudflareImageResult(payload, claim, {
+    buffer: realisticBuffer,
+    mimeType: 'image/jpeg',
+    filename: 'thumb.jpg',
+    width: 1280,
+    height: 720,
+  })
+  assert.equal(JSON.parse(savedPayloadJson).state, 'provider_succeeded_pending_persistence')
+
+  // Existing 8 MiB recovery limit remains enforced
+  await assert.rejects(
+    () => persistCloudflareImageResult(payload, claim, {
+      buffer: Buffer.alloc(8 * 1024 * 1024 + 1),
+      mimeType: 'image/jpeg',
+      filename: 'too-big.jpg',
+    }),
+    (error) => error?.code === 'cloudflare_result_recovery_unavailable',
+  )
+})
