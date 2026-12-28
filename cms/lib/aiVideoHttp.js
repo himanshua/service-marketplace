@@ -5093,12 +5093,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 ? extractParenthesesText(sc.narration, rawOverlay)
                 : rawOverlay
               if (isThreeParagraphShort) {
-                scenePrompt35 = await generateThreeParagraphScenePrompt({
-                  paragraphText: sc.narration,
-                  env,
-                  fetchImpl: syncServices.fetchImpl || fetch,
-                })
-                prompt = scenePrompt35
+                const rawCustomPrompt = targetIndex !== null ? String(body?.customPrompt || '').trim() : ''
+                if (rawCustomPrompt) {
+                  prompt = normalizeScenePrompt(rawCustomPrompt).slice(0, 1000)
+                  scenePrompt35 = prompt
+                } else {
+                  scenePrompt35 = await generateThreeParagraphScenePrompt({
+                    paragraphText: sc.narration,
+                    env,
+                    fetchImpl: syncServices.fetchImpl || fetch,
+                  })
+                  prompt = scenePrompt35
+                }
                 slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(
                   payload,
                   job.videoFormat,
@@ -5143,7 +5149,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   diag.overlayMode = 'none'
                 }
                 diag.scenePrompt35 = scenePrompt35
-                diag.promptModel = THREE_PARAGRAPH_PROMPT_MODEL
+                diag.promptModel = rawCustomPrompt ? 'custom-edited' : THREE_PARAGRAPH_PROMPT_MODEL
               } else {
                 slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
                 generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({

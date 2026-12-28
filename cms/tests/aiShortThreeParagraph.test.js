@@ -2271,3 +2271,161 @@ test('composeThumbnailTextOverlay renders exact (Kark Rashi) and Devanagari text
   }
   assert.ok(hiChangedPixels > 1500, `Expected visible Devanagari thumbnail text pixels, got ${hiChangedPixels}`)
 })
+
+test('single-scene Update Image with customPrompt skips Llama, keeps (Kark Rashi) overlay and 576x1024, invalidates approval, and preserves other scenes and failed versions', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439990'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Kark Rashi Short',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        visualTimelineApproved: true,
+        visualTimelineApprovalSignature: 'old-sig',
+        scenes: [
+          { order: 1, heading: 'P1', narration: 'Aaj (Kark Rashi) ke liye achha samay hai.', overlayText: 'Kark Rashi', visualPrompt: 'Original scene 1 prompt', visualMedia: 'orig-1', visualApproved: true, sceneMode: 'face-free', status: 'pending' },
+          { order: 2, heading: 'P2', narration: 'Aaj (Career Growth) milegi.', overlayText: 'Career Growth', visualPrompt: 'Original scene 2 prompt', visualMedia: 'orig-2', visualApproved: true, sceneMode: 'face-free', status: 'pending' },
+          { order: 3, heading: 'P3', narration: 'Aaj (Family Peace) rahegi.', overlayText: 'Family Peace', visualPrompt: 'Original scene 3 prompt', visualMedia: 'orig-3', visualApproved: true, sceneMode: 'face-free', status: 'pending' },
+        ],
+      }],
+    ])
+    const mediaMap = new Map()
+    let seq = 1
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'public-media') return mediaMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        if (collection === 'public-media') {
+          const id = `upd-media-${seq++}`
+          const doc = { id, _id: id, ...data, url: `https://media.test/${id}.jpg` }
+          mediaMap.set(id, doc)
+          return doc
+        }
+        return { id: 'rec', ...data }
+      },
+      async update({ id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+
+    const portraitPng = await sharp({
+      create: { width: 576, height: 1024, channels: 4, background: { r: 225, g: 238, b: 252, alpha: 1 } },
+    }).png().toBuffer()
+    const landscapePng = await sharp({
+      create: { width: 1024, height: 576, channels: 4, background: { r: 225, g: 238, b: 252, alpha: 1 } },
+    }).png().toBuffer()
+    let llamaCalls = 0
+    const fluxCalls = []
+    let returnLandscape = false
+
+    const services = {
+      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+      fetchImpl: async (input) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          llamaCalls += 1
+          throw new Error('Llama must NOT be called when customPrompt is provided')
+        }
+        const form = await input.formData()
+        fluxCalls.push({ prompt: form.get('prompt'), width: form.get('width'), height: form.get('height') })
+        return new Response(returnLandscape ? landscapePng : portraitPng, {
+          status: 200,
+          headers: { 'Content-Type': 'image/png' },
+        })
+      },
+      uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
+        objectKey: `aheadterra/media/public/${filename}`,
+        bucket: 'aheadterra-media',
+        r2UploadStatus: 'ok',
+        mimeType: mime,
+      }),
+      headR2Object: async () => ({ ok: true, contentLength: portraitPng.length }),
+    }
+    const env = {
+      CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+      CLOUDFLARE_ACCOUNT_ID: 'mock-acct',
+      CLOUDFLARE_API_TOKEN: 'mock-tok',
+      R2_BUCKET: 'aheadterra-media',
+    }
+    const post = (body) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { getPayload: async () => payload, env, services },
+    )
+
+    // 1. Failure (landscape 16:9 returned) preserves Scene 1 image, prompt, and approval
+    returnLandscape = true
+    const failRes = await post({
+      action: 'generate-scene-images',
+      jobId: JOB_ID,
+      sceneIndex: 0,
+      replaceExisting: true,
+      bypassCache: true,
+      customPrompt: 'Edited sunlit coastal balcony overlooking calm sea',
+    })
+    const failBody = await failRes.json()
+    assert.equal(failBody.generatedCount, 0)
+    assert.equal(failBody.sceneErrors[0]?.reason, 'invalid_scene_aspect_ratio')
+    const afterFail = jobsMap.get(JOB_ID)
+    assert.equal(afterFail.scenes[0].visualMedia, 'orig-1')
+    assert.equal(afterFail.scenes[0].visualPrompt, 'Original scene 1 prompt')
+    assert.equal(afterFail.scenes[0].visualApproved, true)
+    assert.equal(afterFail.visualTimelineApproved, true)
+
+    // 2. Success updates ONLY Scene 1, skips Llama, keeps (Kark Rashi) overlay & 576x1024, invalidates approval
+    returnLandscape = false
+    const editedPrompt = 'Edited sunlit European riverside promenade with calm golden hour light'
+    const okRes = await post({
+      action: 'generate-scene-images',
+      jobId: JOB_ID,
+      sceneIndex: 0,
+      replaceExisting: true,
+      bypassCache: true,
+      customPrompt: editedPrompt,
+    })
+    assert.equal(okRes.status, 200)
+    const okBody = await okRes.json()
+    assert.equal(okBody.generatedCount, 1)
+    assert.equal(llamaCalls, 0, 'Must skip Llama when customPrompt is provided')
+    assert.equal(fluxCalls[1].prompt, editedPrompt)
+    assert.equal(fluxCalls[1].width, '576')
+    assert.equal(fluxCalls[1].height, '1024')
+    assert.equal(okBody.sceneDiagnostics[0].overlayText, 'Kark Rashi')
+    assert.equal(okBody.sceneDiagnostics[0].overlayMode, 'composited-thumbnail')
+    assert.equal(okBody.sceneDiagnostics[0].promptModel, 'custom-edited')
+
+    const afterOk = jobsMap.get(JOB_ID)
+    assert.notEqual(afterOk.scenes[0].visualMedia, 'orig-1')
+    assert.equal(afterOk.scenes[0].visualPrompt, editedPrompt)
+    assert.equal(afterOk.scenes[0].visualApproved, false)
+    assert.equal(afterOk.visualTimelineApproved, false)
+    // Other 2 scenes remain untouched
+    assert.equal(afterOk.scenes[1].visualMedia, 'orig-2')
+    assert.equal(afterOk.scenes[1].visualPrompt, 'Original scene 2 prompt')
+    assert.equal(afterOk.scenes[1].visualApproved, true)
+    assert.equal(afterOk.scenes[2].visualMedia, 'orig-3')
+    assert.equal(afterOk.scenes[2].visualPrompt, 'Original scene 3 prompt')
+    assert.equal(afterOk.scenes[2].visualApproved, true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

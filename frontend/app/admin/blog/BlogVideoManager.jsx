@@ -196,13 +196,23 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [primaryHeadlineDrafts, setPrimaryHeadlineDrafts] = useState({})
   const [primaryThumbnailRequestStates, setPrimaryThumbnailRequestStates] = useState({})
   const [supportingVisualIds, setSupportingVisualIds] = useState([])
+  const [scenePromptDrafts, setScenePromptDrafts] = useState({})
+  const [sceneImageUpdateStatus, setSceneImageUpdateStatus] = useState({})
+  const [sceneImageUpdateMessage, setSceneImageUpdateMessage] = useState({})
   const avatarInput = useRef(null)
   const queuePauseRef = useRef(false)
   const primaryThumbnailRequestsInFlightRef = useRef(new Set())
+  const sceneImageUpdateInFlightRef = useRef(new Set())
   const bulkAudioInFlightRef = useRef(false)
   const bulkActionInFlightRef = useRef(false)
   const activeJobRef = useRef(active)
   activeJobRef.current = active
+
+  useEffect(() => {
+    setScenePromptDrafts({})
+    setSceneImageUpdateStatus({})
+    setSceneImageUpdateMessage({})
+  }, [active?.id])
 
   const token = () => getBrowserAheadTerraJwt()
   const request = async (body, { signal } = {}) => {
@@ -297,6 +307,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     setSelectedPost(nextPost)
     setSceneTtsApproval(null)
     setSceneImageErrors([])
+    setScenePromptDrafts({})
+    setSceneImageUpdateStatus({})
+    setSceneImageUpdateMessage({})
     setError('')
     setStatus('')
     if (!nextPost) {
@@ -938,6 +951,73 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         visualApproved: true,
       }),
     })
+  }
+
+  const updateSingleSceneImage = async (sceneIndex) => {
+    if (!active || active.approved) return
+    const lockKey = `${active.id}:${sceneIndex}`
+    if (sceneImageUpdateInFlightRef.current.has(lockKey)) return
+    const scene = (active.scenes || [])[sceneIndex]
+    const draftPrompt = String(
+      Object.prototype.hasOwnProperty.call(scenePromptDrafts, sceneIndex)
+        ? scenePromptDrafts[sceneIndex]
+        : (scene?.visualPrompt || ''),
+    ).trim()
+    if (!draftPrompt) {
+      setSceneImageUpdateStatus((prev) => ({ ...prev, [sceneIndex]: 'error' }))
+      setSceneImageUpdateMessage((prev) => ({ ...prev, [sceneIndex]: 'Enter a visual description before updating the image.' }))
+      return
+    }
+    sceneImageUpdateInFlightRef.current.add(lockKey)
+    setSceneImageUpdateStatus((prev) => ({ ...prev, [sceneIndex]: 'loading' }))
+    setSceneImageUpdateMessage((prev) => ({ ...prev, [sceneIndex]: `Updating Scene ${sceneIndex + 1} image…` }))
+    try {
+      const payload = await request({
+        action: 'generate-scene-images',
+        postId: currentPostId,
+        jobId: active.id,
+        sceneIndex,
+        replaceExisting: true,
+        bypassCache: true,
+        generateCandidates: false,
+        customPrompt: draftPrompt,
+      })
+      if (Array.isArray(payload?.sceneDiagnostics)) {
+        setSceneImageDiagnostics((prev) => {
+          const next = { ...prev }
+          for (const item of payload.sceneDiagnostics) {
+            if (Number.isInteger(item?.sceneIndex)) next[item.sceneIndex] = item
+          }
+          return next
+        })
+      }
+      const errors = Array.isArray(payload?.sceneErrors) ? payload.sceneErrors : []
+      if (Number(payload?.generatedCount || 0) < 1 || errors.length > 0) {
+        const errMsg = errors[0]?.message || 'Image update failed. Previous image was kept unchanged.'
+        setSceneImageUpdateStatus((prev) => ({ ...prev, [sceneIndex]: 'error' }))
+        setSceneImageUpdateMessage((prev) => ({ ...prev, [sceneIndex]: errMsg }))
+        return
+      }
+      if (payload?.job) {
+        setActive(payload.job)
+        setJobs((prev) => prev.map((item) => (item.id === payload.job.id ? payload.job : item)))
+        const updatedPrompt = String(payload.job.scenes?.[sceneIndex]?.visualPrompt || draftPrompt)
+        setScenePromptDrafts((prev) => ({ ...prev, [sceneIndex]: updatedPrompt }))
+      }
+      setSceneImageUpdateStatus((prev) => ({ ...prev, [sceneIndex]: 'success' }))
+      setSceneImageUpdateMessage((prev) => ({
+        ...prev,
+        [sceneIndex]: `Scene ${sceneIndex + 1} image updated (576×1024). Re-approve before rendering.`,
+      }))
+    } catch (err) {
+      setSceneImageUpdateStatus((prev) => ({ ...prev, [sceneIndex]: 'error' }))
+      setSceneImageUpdateMessage((prev) => ({
+        ...prev,
+        [sceneIndex]: err?.message || 'Image update failed. Previous image was kept unchanged.',
+      }))
+    } finally {
+      sceneImageUpdateInFlightRef.current.delete(lockKey)
+    }
   }
 
   const generateSceneImages = async (sceneIndex = null, replaceExisting = false, bypassCache = false) => {
@@ -2141,7 +2221,60 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     <strong>{scene.heading}</strong>
                     <span>Scene {index + 1} · {scene.status} · {scene.audioDurationSec ? `${Number(scene.audioDurationSec).toFixed(1)}s audio` : `${scene.estimatedDuration || 0}s est.`} · {scene.provider || 'pending'}{scene.providerStatus ? ` · ${scene.providerStatus}` : ''}{active.voiceConfig?.displayName ? ` · ${active.voiceConfig.displayName}` : ''}</span>
                     {scene.overlayText ? <span className="blog-video-overlay-badge">Scene {index + 1} headline text: <strong>{scene.overlayText}</strong></span> : null}
-                    {scene.visualMediaUrl ? (
+                    {isThreeParagraphJob(active) ? (
+                      <div className="blog-video-scene-image-editor" aria-label={`Scene ${index + 1} Image Editor`}>
+                        {scene.visualMediaUrl ? (
+                          <div className="blog-video-scene-image-preview">
+                            <img src={scene.visualMediaUrl} alt={`Scene ${index + 1}${scene.overlayText ? ` — ${scene.overlayText}` : ''}`} />
+                          </div>
+                        ) : null}
+                        <div className="blog-video-scene-prompt-panel">
+                          <label htmlFor={`scene-prompt-editor-${index}`}>Scene {index + 1} Image Prompt</label>
+                          <textarea
+                            id={`scene-prompt-editor-${index}`}
+                            rows={5}
+                            aria-label={`Scene ${index + 1} image prompt`}
+                            disabled={Boolean(working) || active.approved || sceneImageUpdateStatus[index] === 'loading'}
+                            value={Object.prototype.hasOwnProperty.call(scenePromptDrafts, index) ? scenePromptDrafts[index] : (scene.visualPrompt || '')}
+                            onChange={(event) => setScenePromptDrafts((prev) => ({ ...prev, [index]: event.target.value }))}
+                            placeholder="Describe the 9:16 portrait scene visual..."
+                          />
+                          <div className="blog-video-scene-actions">
+                            <button
+                              type="button"
+                              disabled={
+                                Boolean(working)
+                                || active.approved
+                                || sceneImageUpdateStatus[index] === 'loading'
+                                || !String(Object.prototype.hasOwnProperty.call(scenePromptDrafts, index) ? scenePromptDrafts[index] : (scene.visualPrompt || '')).trim()
+                              }
+                              onClick={() => updateSingleSceneImage(index)}
+                            >
+                              {sceneImageUpdateStatus[index] === 'loading' ? `Updating Scene ${index + 1}…` : 'Update Image'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(working) || active.approved || sceneImageUpdateStatus[index] === 'loading'}
+                              onClick={() => {
+                                setScenePromptDrafts((prev) => ({ ...prev, [index]: scene.visualPrompt || '' }))
+                                setSceneImageUpdateStatus((prev) => ({ ...prev, [index]: 'idle' }))
+                                setSceneImageUpdateMessage((prev) => ({ ...prev, [index]: '' }))
+                              }}
+                            >
+                              Reset Description
+                            </button>
+                          </div>
+                          {sceneImageUpdateMessage[index] ? (
+                            <p
+                              className={sceneImageUpdateStatus[index] === 'error' ? 'blog-video-error' : sceneImageUpdateStatus[index] === 'success' ? 'blog-video-success' : ''}
+                              role={sceneImageUpdateStatus[index] === 'error' ? 'alert' : 'status'}
+                            >
+                              {sceneImageUpdateMessage[index]}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : scene.visualMediaUrl ? (
                       <div className="blog-video-scene-image-preview">
                         <img src={scene.visualMediaUrl} alt={`Scene ${index + 1}${scene.overlayText ? ` — ${scene.overlayText}` : ''}`} />
                       </div>
@@ -2219,7 +2352,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     {scene.audioUrl ? (
                       <audio controls preload="metadata" src={scene.audioUrl} aria-label={`Scene ${index + 1} audio preview`} />
                     ) : null}
-                    {scene.visualPrompt ? <small>Visual prompt: {scene.visualPrompt}</small> : null}
+                    {!isThreeParagraphJob(active) && scene.visualPrompt ? <small>Visual prompt: {scene.visualPrompt}</small> : null}
                     {active.videoMode === 'hybrid-face-scenes' ? (
                       <label>Scene {index + 1} type
                         <select
@@ -2494,7 +2627,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         h2{margin:8px 0;font-size:18px}label{display:grid;gap:5px;font-weight:750}select,textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:9px}textarea{resize:vertical;font:inherit;line-height:1.55}
         .blog-video-vlog-settings{display:grid;gap:7px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:12px}.blog-video-vlog-settings>p:first-child{margin:0;color:#0369a1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.blog-video-vlog-settings h2{margin:0}.blog-video-settings-copy,.blog-video-avatar-empty{margin:0;color:#64748b;font-size:12px;line-height:1.45}.blog-video-vlog-settings img{width:100%;max-height:190px;border-radius:8px;background:#e2e8f0;object-fit:cover;object-position:center}.blog-video-vlog-settings strong{font-size:12px;overflow-wrap:anywhere}.blog-video-avatar-input{display:none}.blog-video-settings-actions{display:flex;gap:7px}.blog-video-settings-actions button{flex:1}
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
-        .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-bulk-panel{width:100%;display:grid;gap:8px;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:10px 12px}.blog-video-bulk-panel>strong{font-size:12px;color:#0c4a6e;text-transform:uppercase;letter-spacing:.05em}.blog-video-bulk-buttons{display:flex;flex-wrap:wrap;gap:8px}.blog-video-bulk-buttons button:disabled{opacity:.55;cursor:not-allowed}.blog-video-bulk-retry{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-overlay-badge{color:#0c4a6e!important;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;padding:3px 8px;display:inline-block!important;margin-top:4px;font-size:12px}.blog-video-scene-image-preview{margin:8px 0;max-width:220px}.blog-video-scene-image-preview img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:8px;background:#0f172a}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
+        .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-bulk-panel{width:100%;display:grid;gap:8px;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:10px 12px}.blog-video-bulk-panel>strong{font-size:12px;color:#0c4a6e;text-transform:uppercase;letter-spacing:.05em}.blog-video-bulk-buttons{display:flex;flex-wrap:wrap;gap:8px}.blog-video-bulk-buttons button:disabled{opacity:.55;cursor:not-allowed}.blog-video-bulk-retry{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-overlay-badge{color:#0c4a6e!important;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;padding:3px 8px;display:inline-block!important;margin-top:4px;font-size:12px}.blog-video-scene-image-preview{margin:8px 0;max-width:220px}.blog-video-scene-image-preview img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:8px;background:#0f172a}.blog-video-scene-image-editor{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start;margin:10px 0}.blog-video-scene-prompt-panel{display:grid;gap:8px}.blog-video-scene-prompt-panel p{margin:0;font-size:12px}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
         .blog-video-visual-heading button:disabled{cursor:not-allowed;opacity:.55}.blog-video-generation-spinner{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:blog-video-generation-spin .7s linear infinite}@keyframes blog-video-generation-spin{to{transform:rotate(360deg)}}
         .blog-video-visual-workflow{display:grid;gap:14px;margin:14px 0;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;padding:16px}.blog-video-visual-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.blog-video-visual-heading strong,.blog-video-visual-heading span{display:block}.blog-video-visual-heading span{max-width:640px;margin-top:4px;color:#64748b;font-size:12px}.blog-video-thumbnail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.blog-video-thumbnail-grid article{display:grid;align-content:start;gap:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;padding:10px}.blog-video-thumbnail-grid article.selected{border-color:#0369a1;box-shadow:0 0 0 2px #bae6fd}.blog-video-thumbnail-grid img,.blog-video-primary-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.blog-video-scene-candidates .blog-video-thumbnail-grid img{aspect-ratio:9/16;object-fit:contain;background:#0f172a}.blog-video-thumbnail-grid small{color:#64748b}.blog-video-primary-preview{display:grid;gap:8px;max-width:640px}.blog-video-supporting-picker{display:grid;gap:8px;border-top:1px solid #cbd5e1;padding-top:12px}.blog-video-supporting-picker>span,.blog-video-supporting-picker>small{color:#64748b;font-size:12px}.blog-video-supporting-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.blog-video-supporting-options label{grid-template-columns:auto 1fr;align-items:center;font-weight:600;font-size:12px}.blog-video-timeline-preview{display:grid;gap:6px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;padding:10px}.blog-video-timeline-preview>div{display:grid;grid-template-columns:24px 88px 1fr auto;align-items:center;gap:8px;font-size:12px}.blog-video-timeline-preview img{width:88px;height:50px;object-fit:cover;border-radius:5px}.blog-video-primary-preview button{justify-self:start}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-youtube .blog-video-disabled-reason,.blog-video-youtube .blog-video-action-message{grid-column:1/-1}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}

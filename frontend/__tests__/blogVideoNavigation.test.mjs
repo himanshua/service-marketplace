@@ -1430,3 +1430,228 @@ test('internal ai-blog proxy forwards Gemini finishReason (MAX_TOKENS -> length)
   assert.match(routeSrc, /rawFinishReason === 'MAX_TOKENS'\s*\?\s*'length'/)
   assert.match(routeSrc, /finish_reason:\s*finishReason/)
 })
+
+test('3-paragraph Short per-scene Image Editor renders editable prompt, Update Image, Reset Description, blocks double-clicks, keeps previous image on error, and updates only selected scene', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-scene-img-editor-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+
+    const rewriteImports = (code) => code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
+
+    const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
+    fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      confirm: () => true,
+      alert() {},
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.localStorage = { getItem: () => 'mock-jwt', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+
+    const jobState = {
+      id: '507f1f77bcf86cd799439888',
+      title: 'Kark Rashi 3-Scene Short',
+      postId: 'post-same',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'script-ready',
+      approved: false,
+      visualTimelineApproved: true,
+      scenes: [
+        { order: 1, heading: 'P1', narration: 'Aaj (Kark Rashi) ka din hai.', overlayText: 'Kark Rashi', visualPrompt: 'Original prompt one', visualMediaId: 'm1', visualMediaUrl: 'https://media.test/orig-1.jpg', visualApproved: true, status: 'pending', sceneMode: 'face-free' },
+        { order: 2, heading: 'P2', narration: 'Aaj (Career Growth) milegi.', overlayText: 'Career Growth', visualPrompt: 'Original prompt two', visualMediaId: 'm2', visualMediaUrl: 'https://media.test/orig-2.jpg', visualApproved: true, status: 'pending', sceneMode: 'face-free' },
+        { order: 3, heading: 'P3', narration: 'Aaj (Family Peace) rahegi.', overlayText: 'Family Peace', visualPrompt: 'Original prompt three', visualMediaId: 'm3', visualMediaUrl: 'https://media.test/orig-3.jpg', visualApproved: true, status: 'pending', sceneMode: 'face-free' },
+      ],
+    }
+    const secondJob = {
+      id: '507f1f77bcf86cd799439889',
+      title: 'Second Same-Post Short',
+      postId: 'post-same',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 60,
+      status: 'script-ready',
+      approved: false,
+      visualTimelineApproved: false,
+      scenes: [
+        { order: 1, heading: 'P1', narration: 'Dusra (Simha Rashi) scene.', overlayText: 'Simha Rashi', visualPrompt: 'Job two prompt one', visualMediaId: 'm2-1', visualMediaUrl: 'https://media.test/job2-1.jpg', visualApproved: false, status: 'pending', sceneMode: 'face-free' },
+        { order: 2, heading: 'P2', narration: 'Dusra scene two.', overlayText: '', visualPrompt: 'Job two prompt two', visualMediaId: 'm2-2', visualMediaUrl: 'https://media.test/job2-2.jpg', visualApproved: false, status: 'pending', sceneMode: 'face-free' },
+        { order: 3, heading: 'P3', narration: 'Dusra scene three.', overlayText: '', visualPrompt: 'Job two prompt three', visualMediaId: 'm2-3', visualMediaUrl: 'https://media.test/job2-3.jpg', visualApproved: false, status: 'pending', sceneMode: 'face-free' },
+      ],
+    }
+
+    const updateRequests = []
+    let failNext = true
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('/api/admin/blog/videos')) {
+        const body = init.body ? JSON.parse(init.body) : {}
+        if (body.action === 'list') return new Response(JSON.stringify({ ok: true, jobs: [jobState, secondJob], syncLabsQuota: null }), { status: 200 })
+        if (body.action === 'vlog-settings') return new Response(JSON.stringify({ ok: true, avatar: null }), { status: 200 })
+        if (body.action === 'youtube-status') return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200 })
+        if (body.action === 'generate-scene-images') {
+          updateRequests.push(body)
+          if (failNext) {
+            return new Response(JSON.stringify({
+              ok: true,
+              generatedCount: 0,
+              sceneErrors: [{ sceneIndex: body.sceneIndex, reason: 'invalid_scene_aspect_ratio', message: 'Must be 9:16 portrait' }],
+              job: jobState,
+            }), { status: 200 })
+          }
+          const nextScenes = jobState.scenes.map((sc, idx) => (idx === body.sceneIndex
+            ? { ...sc, visualPrompt: body.customPrompt, visualMediaId: 'm1-new', visualMediaUrl: 'https://media.test/new-1.jpg', visualApproved: false }
+            : sc))
+          jobState.scenes = nextScenes
+          jobState.visualTimelineApproved = false
+          return new Response(JSON.stringify({
+            ok: true,
+            generatedCount: 1,
+            sceneErrors: [],
+            sceneDiagnostics: [{ sceneIndex: body.sceneIndex, overlayText: 'Kark Rashi', overlayMode: 'composited-thumbnail' }],
+            job: { ...jobState, scenes: nextScenes },
+          }), { status: 200 })
+        }
+      }
+      if (u.includes('/api/admin/blog/voices')) return new Response(JSON.stringify({ ok: true, providers: [] }), { status: 200 })
+      return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+    }
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(BlogVideoManager, { post: null, posts: [], onClose: () => {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+
+    const selectJobBtn = findDomNodes(container, (n) => n.tagName === 'BUTTON' && n.textContent.includes('Kark Rashi 3-Scene Short'))[0]
+    assert.ok(selectJobBtn)
+    await act(async () => {
+      const k = Object.keys(selectJobBtn).find((key) => key.startsWith('__reactProps$'))
+      selectJobBtn[k].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+
+    const editor1 = findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Scene 1 Image Editor')[0]
+    assert.ok(editor1, 'Expected Scene 1 Image Editor')
+    const textarea1 = findDomNodes(editor1, (n) => n.tagName === 'TEXTAREA')[0]
+    const tk1 = Object.keys(textarea1).find((key) => key.startsWith('__reactProps$'))
+    assert.equal(textarea1[tk1].value, 'Original prompt one')
+
+    // Edit prompt -> Reset Description restores original
+    await act(async () => { textarea1[tk1].onChange({ target: { value: 'Temporary edit' } }) })
+    assert.equal(findDomNodes(editor1, (n) => n.tagName === 'TEXTAREA')[0][tk1].value, 'Temporary edit')
+    const resetBtn = findDomNodes(editor1, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Reset Description')[0]
+    await act(async () => {
+      const rk = Object.keys(resetBtn).find((key) => key.startsWith('__reactProps$'))
+      resetBtn[rk].onClick()
+    })
+    assert.equal(findDomNodes(editor1, (n) => n.tagName === 'TEXTAREA')[0][tk1].value, 'Original prompt one')
+
+    // Edit prompt -> same-tick double click sends ONE request; failure keeps previous image
+    await act(async () => { textarea1[tk1].onChange({ target: { value: 'New golden coastal prompt' } }) })
+    const updateBtn = findDomNodes(editor1, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Update Image')[0]
+    await act(async () => {
+      const uk = Object.keys(updateBtn).find((key) => key.startsWith('__reactProps$'))
+      await Promise.all([updateBtn[uk].onClick(), updateBtn[uk].onClick()])
+    })
+    assert.equal(updateRequests.length, 1, 'Synchronous lock must prevent duplicate clicks')
+    assert.equal(updateRequests[0].sceneIndex, 0)
+    assert.equal(updateRequests[0].customPrompt, 'New golden coastal prompt')
+    assert.match(editor1.textContent, /Must be 9:16 portrait/)
+    const imgAfterFail = findDomNodes(editor1, (n) => n.tagName === 'IMG')[0]
+    assert.equal(imgAfterFail.attributes?.src, 'https://media.test/orig-1.jpg', 'Previous image must stay visible on failure')
+
+    // Retry succeeds -> updates Scene 1 image & prompt, keeps Scene 2 & 3 untouched
+    failNext = false
+    const updateBtn2 = findDomNodes(editor1, (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Update Image')[0]
+    await act(async () => {
+      const uk2 = Object.keys(updateBtn2).find((key) => key.startsWith('__reactProps$'))
+      await updateBtn2[uk2].onClick()
+    })
+    assert.equal(updateRequests.length, 2)
+    assert.match(editor1.textContent, /updated \(576×1024\)/i)
+    assert.equal(findDomNodes(editor1, (n) => n.tagName === 'IMG')[0].attributes?.src, 'https://media.test/new-1.jpg')
+    const editor2 = findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Scene 2 Image Editor')[0]
+    assert.equal(findDomNodes(editor2, (n) => n.tagName === 'IMG')[0].attributes?.src, 'https://media.test/orig-2.jpg')
+
+    // Unsaved draft and success message reset when switching to another job under the same blog post
+    const job1Textarea = findDomNodes(editor1, (n) => n.tagName === 'TEXTAREA')[0]
+    const jt1 = Object.keys(job1Textarea).find((key) => key.startsWith('__reactProps$'))
+    await act(async () => { job1Textarea[jt1].onChange({ target: { value: 'Unsaved job one draft' } }) })
+    const historyContainer = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-history')[0]
+    const historyButtons = findDomNodes(historyContainer, (n) => n.tagName === 'BUTTON')
+    const selectJob2Btn = historyButtons[1]
+    assert.ok(selectJob2Btn, 'Expected second job button in same-post history list')
+    await act(async () => {
+      const sk2 = Object.keys(selectJob2Btn).find((key) => key.startsWith('__reactProps$'))
+      selectJob2Btn[sk2].onClick()
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    const job2Editor1 = findDomNodes(container, (n) => n.attributes?.['aria-label'] === 'Scene 1 Image Editor')[0]
+    const job2Textarea = findDomNodes(job2Editor1, (n) => n.tagName === 'TEXTAREA')[0]
+    const jt2 = Object.keys(job2Textarea).find((key) => key.startsWith('__reactProps$'))
+    assert.equal(job2Textarea[jt2].value, 'Job two prompt one', 'Switching jobs under the same post must clear previous prompt draft')
+    assert.doesNotMatch(job2Editor1.textContent, /updated \(576×1024\)/i, 'Switching jobs must clear previous status message')
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})
