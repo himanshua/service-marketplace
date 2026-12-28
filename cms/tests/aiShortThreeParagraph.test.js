@@ -1770,7 +1770,7 @@ test('AI Short Writer supports all three language options: Hindi (hi-IN), Englis
   assert.equal(enUser.language, 'English')
   assert.match(hlUser.language, /Hinglish \(hi-Latn\)/i)
   assert.match(hlSystem, /Roman script/i)
-  assert.match(hlSystem, /no Devanagari script/i)
+  assert.match(hlSystem, /NEVER output a single Devanagari character/i)
   assert.match(hlSystem, /Sanskrit-heavy Hindi/i)
 
   // Preserves exact 3-paragraph structure & exact bracket overlays across all 3 options
@@ -1925,4 +1925,83 @@ test('create accepts Gemini Hinglish (hi-Latn) via Hindi voice fallback and stil
   } finally {
     global.fetch = originalFetch
   }
+})
+
+test('Hinglish (hi-Latn) retries once when Devanagari is detected and rejects if Devanagari persists', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const makeWords = (prefix, count) => Array.from({ length: count }, (_, idx) => `${prefix}${idx + 1}`).join(' ')
+  const romanParagraphs = [
+    { order: 1, narration: `Aaj career mein growth ke achhe chances ban rahe hain ${makeWords('step', 7)}`, visualPrompt: 'Scene one' },
+    { order: 2, narration: `Financial decisions soch samajhkar lena aapke liye best rahega ${makeWords('plan', 8)}`, visualPrompt: 'Scene two' },
+    { order: 3, narration: `Family support se ghar mein sukoon aur stability bani rahegi ${makeWords('home', 7)}`, visualPrompt: 'Scene three' },
+  ]
+  const devanagariParagraphs = [
+    { order: 1, narration: `आज आपके करियर में नए अवसर बन रहे हैं ${makeWords('step', 8)}`, visualPrompt: 'Scene one' },
+    { order: 2, narration: `वित्तीय निर्णय सोच समझकर लेना बहुत जरूरी रहेगा ${makeWords('plan', 8)}`, visualPrompt: 'Scene two' },
+    { order: 3, narration: `परिवार का सहयोग आपके लिए शांति और स्थिरता लाएगा ${makeWords('home', 8)}`, visualPrompt: 'Scene three' },
+  ]
+  const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: 24 })
+  const env = { OPENAI_API_KEY: 'mock-openai-key' }
+
+  // 1. First response has Devanagari -> retries once with CRITICAL RETRY -> second response is Roman Hinglish -> succeeds
+  const calls = []
+  const retryOk = await generateThreeParagraphShortRewrite(
+    { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hi-Latn' },
+    {
+      env,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(init.body)
+        calls.push(body)
+        const paragraphs = calls.length === 1 ? devanagariParagraphs : romanParagraphs
+        return new Response(JSON.stringify({
+          model: 'gpt-4o-mini',
+          choices: [{ message: { content: JSON.stringify({ title: 'T', description: 'D', paragraphs }) } }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      },
+    },
+  )
+  assert.equal(calls.length, 2, 'Must retry exactly once when Devanagari is returned for Hinglish')
+  assert.match(calls[1].messages[0].content, /CRITICAL RETRY.*Devanagari/i)
+  assert.match(calls[0].messages[0].content, /do NOT translate formal Hindi word-for-word/i)
+  for (const p of retryOk.output.paragraphs) {
+    assert.equal(/[\u0900-\u097F]/.test(p.narration), false)
+  }
+  assert.deepEqual(
+    retryOk.output.paragraphs.map((p) => p.overlayText),
+    ['NEW OPPORTUNITIES', 'FINANCIAL GROWTH', 'FAMILY HAPPINESS'],
+  )
+
+  // 2. If Devanagari persists after retry -> rejects with hinglish_devanagari_detected
+  let persistCalls = 0
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(
+      { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hinglish' },
+      {
+        env,
+        fetchImpl: async () => {
+          persistCalls += 1
+          return new Response(JSON.stringify({
+            model: 'gpt-4o-mini',
+            choices: [{ message: { content: JSON.stringify({ title: 'T', description: 'D', paragraphs: devanagariParagraphs }) } }],
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        },
+      },
+    ),
+    (err) => err?.code === 'hinglish_devanagari_detected' && /Devanagari/i.test(err.message),
+  )
+  assert.equal(persistCalls, 2, 'Must stop after 1 retry (2 attempts total)')
+
+  // 3. Hindi mode continues to allow Devanagari normally
+  const hindiOk = await generateThreeParagraphShortRewrite(
+    { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hi-IN' },
+    {
+      env,
+      fetchImpl: async () => new Response(JSON.stringify({
+        model: 'gpt-4o-mini',
+        choices: [{ message: { content: JSON.stringify({ title: 'T', description: 'D', paragraphs: devanagariParagraphs }) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    },
+  )
+  assert.equal(hindiOk.output.paragraphs.length, 3)
+  assert.equal(/[\u0900-\u097F]/.test(hindiOk.output.paragraphs[0].narration), true)
 })

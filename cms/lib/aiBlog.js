@@ -587,7 +587,7 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
   const minTotalSeconds = durationSeconds * 0.85
   const maxTotalSeconds = durationSeconds * 1.15
 
-  return requestAiProvider({
+  const buildRequest = (retryNote = '') => ({
     input: { ...input, durationSeconds, perSceneSeconds, targetWordsPerScene, totalTargetWords },
     maxTokens: durationSeconds >= 120 ? 4000 : 2500,
     temperature: 0.55,
@@ -617,6 +617,12 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           throw Object.assign(
             new Error(`AI rewrite returned an empty paragraph for Scene ${index + 1}.`),
             { code: 'invalid_provider_output', status: 502 },
+          )
+        }
+        if (isHinglish && containsDevanagari(rewrittenNarration)) {
+          throw Object.assign(
+            new Error(`Hinglish (hi-Latn) output must use Roman/Latin letters only, but Devanagari characters were detected in Scene ${index + 1}.`),
+            { code: 'hinglish_devanagari_detected', status: 502 },
           )
         }
         if (wordCount < minWords) {
@@ -691,8 +697,10 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           `Target approximately ${targetWordsPerScene} spoken words per scene (${perSceneSeconds}s per scene, ~${totalTargetWords} words total for ${durationSeconds}s at ${SPEAKING_RATE_WPS} words/sec). Each scene MUST be between ${minWords} and ${maxWords} words.`,
           'Return EXACTLY 3 expanded paragraphs in the exact original order (order 1, 2, 3).',
           ...(isHinglish ? [
-            'LANGUAGE RULE (Hinglish hi-Latn): Write ALL 3 paragraphs in natural conversational Hinglish using Roman script (Hindi words written in English letters mixed with commonly used everyday English words). Example style: "Aaj aapke career mein naye opportunities ban sakte hain, bas decisions soch-samajhkar lein."',
-            'Use Roman script only (no Devanagari script) in narration. Avoid overly formal, textbook, or Sanskrit-heavy Hindi words; keep the tone friendly, natural, and everyday.',
+            'LANGUAGE RULE (Hinglish hi-Latn): Write ALL 3 paragraphs in natural conversational Hinglish using Latin/Roman script ONLY (even if the source input is written in Devanagari Hindi, convert every word into Roman letters).',
+            'NEVER output a single Devanagari character anywhere in narration. Example style: "Aaj aapke career mein naye opportunities ban sakte hain, bas decisions soch-samajhkar lein."',
+            'Use natural everyday Indian Hindi-English mixing like real speech. Do NOT produce formal/Sanskrit-heavy Hindi and do NOT translate formal Hindi word-for-word into English.',
+            ...(retryNote ? [retryNote] : []),
           ] : []),
           'Never include square brackets [ ] or overlay text instructions inside the narration.',
           `If the source material genuinely cannot be safely expanded to ~${totalTargetWords} words without fabricating new astrological facts or repetitive filler, return JSON {"insufficientSource": true, "reason": "clear explanation"} instead of fabricating.`,
@@ -723,7 +731,9 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
             paragraphs: [
               {
                 order: 1,
-                narration: `expanded natural ${outputLanguage} spoken narration (${minWords}-${maxWords} words, no brackets, no invented predictions)`,
+                narration: isHinglish
+                  ? `expanded natural conversational Hinglish (hi-Latn) in Latin/Roman letters ONLY — ZERO Devanagari characters (${minWords}-${maxWords} words, no brackets, no invented predictions)`
+                  : `expanded natural ${outputLanguage} spoken narration (${minWords}-${maxWords} words, no brackets, no invented predictions)`,
                 visualPrompt: 'concise English visual prompt for 9:16 scene image generation (no text, no watermark)',
               },
             ],
@@ -731,7 +741,19 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
         }),
       },
     ],
-  }, { fetchImpl, env })
+  })
+
+  try {
+    return await requestAiProvider(buildRequest(), { fetchImpl, env })
+  } catch (error) {
+    if (isHinglish && error?.code === 'hinglish_devanagari_detected') {
+      return requestAiProvider(
+        buildRequest('CRITICAL RETRY: Your previous output contained Devanagari script. Rewrite ALL 3 narration paragraphs using ONLY English/Roman/Latin letters (A-Z, a-z, numbers, basic punctuation). Zero Devanagari characters allowed.'),
+        { fetchImpl, env },
+      )
+    }
+    throw error
+  }
 }
 
 export function aiDraftToPost(generated, { siteKey, featuredImage, authorName, authorBio, authorAvatar }) {
