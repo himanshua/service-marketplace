@@ -41,6 +41,7 @@ import {
   isCloudflareSceneImagesEnabled,
   persistCloudflareImageResult,
   persistCloudflareImageResultWithR2Backup,
+  primaryThumbnailActiveLockIdentity,
   publicLockRecoverySummary,
   recoverCloudflareImageFromR2,
   recoverCloudflareImageResult,
@@ -4876,6 +4877,152 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       })
       await completeCloudflareImageRequest(payload, requestClaim)
       return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'recover-persisted-primary-thumbnails') {
+      assertPrimaryThumbnailActionAvailable(job, 'recovering persisted primary thumbnails')
+      const identity = primaryThumbnailActiveLockIdentity(job.id)
+      let requestLockKey = String(body?.requestLockKey || '').trim()
+      if (!requestLockKey) {
+        const activeFound = await payload.find({
+          collection: 'media-reconciliation-locks',
+          limit: 1,
+          where: { lockKey: { equals: identity.activeLockKey } },
+          overrideAccess: true,
+        })
+        const activeDoc = activeFound?.docs?.[0] || null
+        if (activeDoc && String(activeDoc.ownerId || '') === identity.activeOwnerId) {
+          requestLockKey = String(cloudflareImageRequestState({ record: activeDoc })?.requestLockKey || '')
+        }
+      }
+      if (!requestLockKey) {
+        return Response.json({ ok: false, reason: 'recovery_lock_not_found' }, { status: 404 })
+      }
+      const reqFound = await payload.find({
+        collection: 'media-reconciliation-locks',
+        limit: 1,
+        where: { lockKey: { equals: requestLockKey } },
+        overrideAccess: true,
+      })
+      const reqDoc = reqFound?.docs?.[0] || null
+      if (!reqDoc || String(reqDoc.ownerId || '') !== identity.requestOwnerId) {
+        return Response.json({ ok: false, reason: 'recovery_lock_owner_mismatch' }, { status: 409 })
+      }
+      const reqState = cloudflareImageRequestState({ record: reqDoc })
+      if (reqState?.state !== 'media_persisted_pending_job_update') {
+        return Response.json({
+          ok: false,
+          reason: 'recovery_state_not_supported',
+          message: `Expected state media_persisted_pending_job_update, found ${reqState?.state || 'unknown'}.`,
+        }, { status: 409 })
+      }
+      const rawMap = reqState?.persistedCandidates && typeof reqState.persistedCandidates === 'object'
+        ? reqState.persistedCandidates
+        : {}
+      const indices = Object.keys(rawMap)
+        .map((k) => Number(k))
+        .filter((n) => Number.isInteger(n) && n >= 0 && n < 3)
+        .sort((a, b) => a - b)
+      if (!indices.length) {
+        return Response.json({ ok: false, reason: 'no_persisted_candidates_found' }, { status: 404 })
+      }
+      const existing = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      const nextList = [...existing]
+      const reusedCompositeIds = []
+      const recompositedIndices = []
+      const sharedUpload = {
+        uploadPublicMediaToR2: syncServices.uploadPublicMediaR2Object,
+        headR2ObjectFn: syncServices.headR2Object,
+        fetchImpl: syncServices.fetchImpl,
+      }
+      for (const index of indices) {
+        const entry = rawMap[index]
+        if (!entry) continue
+        const backgroundId = String(entry.backgroundMedia || '').trim()
+        const compositeId = String(entry.compositeMedia || '').trim()
+        const background = backgroundId
+          ? await payload.findByID({ collection: 'public-media', id: backgroundId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        if (!background) {
+          return Response.json({
+            ok: false,
+            reason: 'thumbnail_background_not_found',
+            message: `Candidate ${index} backgroundMedia ${backgroundId || '(empty)'} was not found in public-media.`,
+          }, { status: 404 })
+        }
+        const existingComposite = compositeId
+          ? await payload.findByID({ collection: 'public-media', id: compositeId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        let finalCompositeId = existingComposite ? String(existingComposite.id) : ''
+        if (finalCompositeId) {
+          reusedCompositeIds.push(finalCompositeId)
+        } else {
+          const headline = String(entry.headline || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+          if (!headline) {
+            return Response.json({ ok: false, reason: 'thumbnail_headline_invalid' }, { status: 400 })
+          }
+          const refreshed = await withVideoWorkspace(async (directory) => {
+            const bgPath = `${directory}/thumbnail-background-${index}.img`
+            await downloadAvatarMedia(background, bgPath, env, syncServices)
+            const composite = await composePrimaryThumbnail({
+              backgroundBuffer: await readFile(bgPath),
+              headline,
+              videoFormat: job.videoFormat || 'long',
+            })
+            return createPublicMediaWithR2Fallback({
+              payload,
+              user,
+              data: {
+                altText: headline.slice(0, 180),
+                caption: `Primary thumbnail candidate with server-rendered headline: ${headline}`.slice(0, 400),
+                siteKey: 'blog-ai-scene',
+                sourceProvider: 'aheadterra-thumbnail-compositor',
+                sourceAuthor: 'AheadTerra',
+                sourceLicense: 'Generated for this AI video job',
+                uploadedById: String(user.id),
+                uploadedByEmail: String(user.email || ''),
+              },
+              buffer: composite.buffer,
+              mimeType: composite.mimeType,
+              filename: composite.filename,
+              ...sharedUpload,
+            })
+          }, 'aheadterra-primary-thumbnail-recover-')
+          finalCompositeId = String(refreshed.id)
+          recompositedIndices.push(index)
+        }
+        nextList[index] = {
+          candidateId: String(entry.candidateId || ''),
+          headline: String(entry.headline || ''),
+          visualPrompt: String(entry.visualPrompt || ''),
+          designVariant: String(entry.designVariant || ''),
+          backgroundMedia: String(background.id),
+          compositeMedia: finalCompositeId,
+          generatedAt: entry.generatedAt || new Date().toISOString(),
+        }
+      }
+      const nextCandidates = normalizePrimaryCandidates(nextList).slice(0, 3)
+      // Preserve any existing approved thumbnail and keep all reconciliation locks/audit records intact.
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        depth: 1,
+        overrideAccess: true,
+        data: {
+          primaryThumbnailCandidates: nextCandidates,
+        },
+      })
+      return Response.json({
+        ok: true,
+        recovered: {
+          count: nextCandidates.length,
+          requestLockKey,
+          reusedCompositeIds,
+          recompositedIndices,
+          lockUntouched: true,
+        },
+        job: publicJob(job),
+      })
     }
 
     if (body.action === 'update-primary-thumbnail') {

@@ -1178,3 +1178,140 @@ test('generate-primary-thumbnail resumes from R2 backup after MongoDB persistenc
     global.fetch = originalFetch
   }
 })
+
+test('recover-persisted-primary-thumbnails reuses existing composites, recreates missing composite locally without Cloudflare, preserves approval and keeps locks untouched', async () => {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const id = primaryThumbnailActiveLockIdentity(JOB_ID)
+  const reqKey = 'cf-ai-request:42e7c92742dbdbb807e6eaa40c1d38df629265bf01399857a26002a22dce9930'
+  const bgBuffer = await sharp({
+    create: { width: 1280, height: 720, channels: 3, background: { r: 28, g: 52, b: 84 } },
+  }).jpeg({ quality: 82 }).toBuffer()
+
+  const mediaMap = new Map([
+    ['6b32a6b6d6f5b8ba1724638d', { id: '6b32a6b6d6f5b8ba1724638d', url: 'https://media.aheadterra.com/bg-0.jpg', filename: 'bg-0.jpg', mimeType: 'image/jpeg', _objectKey: 'k0' }],
+    ['6b32a6d2d6f5b8ba172463d1', { id: '6b32a6d2d6f5b8ba172463d1', url: 'https://media.aheadterra.com/bg-1.jpg', filename: 'bg-1.jpg', mimeType: 'image/jpeg', _objectKey: 'k1' }],
+    ['6b32a6d9d6f5b8ba172463e7', { id: '6b32a6d9d6f5b8ba172463e7', url: 'https://media.aheadterra.com/comp-1.jpg', filename: 'comp-1.jpg', mimeType: 'image/jpeg', _objectKey: 'c1' }],
+    ['6b32a6eed6f5b8ba17246415', { id: '6b32a6eed6f5b8ba17246415', url: 'https://media.aheadterra.com/bg-2.jpg', filename: 'bg-2.jpg', mimeType: 'image/jpeg', _objectKey: 'k2' }],
+    ['6b32a6f4d6f5b8ba1724642b', { id: '6b32a6f4d6f5b8ba1724642b', url: 'https://media.aheadterra.com/comp-2.jpg', filename: 'comp-2.jpg', mimeType: 'image/jpeg', _objectKey: 'c2' }],
+  ])
+  const locks = new Map([
+    [id.activeLockKey, {
+      id: 'active-1',
+      lockKey: id.activeLockKey,
+      ownerId: id.activeOwnerId,
+      payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey }),
+    }],
+    [reqKey, {
+      id: 'req-1',
+      lockKey: reqKey,
+      ownerId: id.requestOwnerId,
+      payloadJson: JSON.stringify({
+        state: 'media_persisted_pending_job_update',
+        persistedCandidates: {
+          0: { candidateId: 'cand-0', headline: 'सिंह राशि 2027 विशेष', visualPrompt: 'Leo royal editorial', designVariant: 'editorial', backgroundMedia: '6b32a6b6d6f5b8ba1724638d', compositeMedia: '6b32a6bdd6f5b8ba172463a3' },
+          1: { candidateId: 'cand-1', headline: 'सिंह राशि करियर 2027', visualPrompt: 'Leo outcome', designVariant: 'outcome', backgroundMedia: '6b32a6d2d6f5b8ba172463d1', compositeMedia: '6b32a6d9d6f5b8ba172463e7' },
+          2: { candidateId: 'cand-2', headline: 'सिंह राशि राशिफल 2027', visualPrompt: 'Leo documentary', designVariant: 'documentary', backgroundMedia: '6b32a6eed6f5b8ba17246415', compositeMedia: '6b32a6f4d6f5b8ba1724642b' },
+        },
+      }),
+    }],
+  ])
+  const job = {
+    id: JOB_ID,
+    _id: JOB_ID,
+    status: 'approved',
+    videoFormat: 'long',
+    title: 'Singh Rashi 2027',
+    script: 'Singh Rashi 2027 script.',
+    primaryThumbnail: 'existing-approved-media',
+    primaryThumbnailHeadline: 'Keep Approved',
+    primaryThumbnailApproved: true,
+    primaryThumbnailCandidates: [],
+    scenes: [],
+  }
+  let createdSeq = 0
+  let deletedLocks = 0
+  let cfCalls = 0
+  const payload = {
+    find: async ({ collection, where }) => {
+      if (collection === 'media-reconciliation-locks') {
+        const all = [...locks.values()]
+        if (where?.lockKey?.equals) return { docs: all.filter((d) => d.lockKey === where.lockKey.equals) }
+        return { docs: all }
+      }
+      return { docs: [] }
+    },
+    findByID: async ({ collection, id: docId }) => {
+      if (collection === 'ai-video-jobs') return { ...job }
+      if (collection === 'public-media') return mediaMap.get(String(docId)) || null
+      return null
+    },
+    create: async ({ collection, data }) => {
+      if (collection === 'public-media') {
+        createdSeq += 1
+        const doc = { id: `recomposited-${createdSeq}`, url: `https://media.aheadterra.com/recomposited-${createdSeq}.jpg`, ...data }
+        mediaMap.set(doc.id, doc)
+        return doc
+      }
+      return { id: 'other', ...data }
+    },
+    update: async ({ collection, data }) => {
+      if (collection === 'ai-video-jobs') {
+        Object.assign(job, data)
+        return { ...job }
+      }
+      return data
+    },
+    delete: async ({ collection }) => {
+      if (collection === 'media-reconciliation-locks') deletedLocks += 1
+      return {}
+    },
+  }
+
+  const originalFetch = global.fetch
+  global.fetch = async (url, opts) => {
+    const u = String(url)
+    if (opts?.method === 'HEAD') return new Response(null, { status: 200 })
+    if (u.startsWith('https://media.aheadterra.com/')) return new Response(bgBuffer, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    return new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  try {
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: JOB_ID }),
+      }),
+      {
+        getPayload: async () => payload,
+        env: { R2_BUCKET: 'aheadterra-media' },
+        services: {
+          generateCloudflareSceneImage: async () => { cfCalls += 1; throw new Error('Must not call Cloudflare') },
+          uploadPublicMediaR2Object: async ({ filename }) => ({ key: `aheadterra/media/public/rec/${filename}`, url: `https://media.aheadterra.com/aheadterra/media/public/rec/${filename}`, filename }),
+          headR2Object: async () => ({ ok: true }),
+          fetchImpl: global.fetch,
+        },
+      },
+    )
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.equal(cfCalls, 0)
+    assert.equal(deletedLocks, 0)
+    assert.equal(locks.size, 2)
+    assert.equal(body.recovered.count, 3)
+    assert.equal(body.recovered.lockUntouched, true)
+    assert.deepEqual(body.recovered.reusedCompositeIds, ['6b32a6d9d6f5b8ba172463e7', '6b32a6f4d6f5b8ba1724642b'])
+    assert.deepEqual(body.recovered.recompositedIndices, [0])
+    assert.equal(job.primaryThumbnailCandidates.length, 3)
+    assert.equal(job.primaryThumbnailCandidates[0].compositeMedia, 'recomposited-1')
+    assert.equal(job.primaryThumbnailCandidates[1].compositeMedia, '6b32a6d9d6f5b8ba172463e7')
+    assert.equal(job.primaryThumbnailCandidates[2].compositeMedia, '6b32a6f4d6f5b8ba1724642b')
+    assert.equal(job.primaryThumbnail, 'existing-approved-media')
+    assert.equal(job.primaryThumbnailApproved, true)
+    assert.equal(job.primaryThumbnailHeadline, 'Keep Approved')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
