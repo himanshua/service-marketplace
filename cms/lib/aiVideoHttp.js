@@ -4991,10 +4991,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           finalCompositeId = String(refreshed.id)
           recompositedIndices.push(index)
         }
+        const rawVisualPrompt = String(entry.visualPrompt || '').replace(/\s+/g, ' ').trim()
+        const headlineForFallback = String(entry.headline || '').replace(/\s+/g, ' ').trim()
+        const fallbackVisualPrompt = headlineForFallback
+          ? `Recovered primary thumbnail visual for ${headlineForFallback}`
+          : `Recovered primary thumbnail visual candidate ${index + 1}`
+        const safeVisualPrompt = (rawVisualPrompt || fallbackVisualPrompt).slice(0, MAX_VISUAL_PROMPT_LENGTH).trim()
         nextList[index] = {
           candidateId: String(entry.candidateId || ''),
           headline: String(entry.headline || ''),
-          visualPrompt: String(entry.visualPrompt || ''),
+          visualPrompt: safeVisualPrompt,
           designVariant: String(entry.designVariant || ''),
           backgroundMedia: String(background.id),
           compositeMedia: finalCompositeId,

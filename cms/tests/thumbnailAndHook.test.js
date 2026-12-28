@@ -1315,3 +1315,149 @@ test('recover-persisted-primary-thumbnails reuses existing composites, recreates
     global.fetch = originalFetch
   }
 })
+
+test('recover-persisted-primary-thumbnails normalizes overlong and empty visualPrompts for all 3 candidates without touching media, approval, or locks', async () => {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const id = primaryThumbnailActiveLockIdentity(JOB_ID)
+  const reqKey = 'cf-ai-request:42e7c92742dbdbb807e6eaa40c1d38df629265bf01399857a26002a22dce9930'
+  const overlongPrompt = `  ${'Cinematic royal Leo editorial backdrop '.repeat(60)}  `
+  assert.ok(overlongPrompt.trim().length > 1600)
+
+  const mediaMap = new Map([
+    ['bg-0', { id: 'bg-0', url: 'https://media.aheadterra.com/bg-0.jpg', filename: 'bg-0.jpg', mimeType: 'image/jpeg' }],
+    ['comp-0', { id: 'comp-0', url: 'https://media.aheadterra.com/comp-0.jpg', filename: 'comp-0.jpg', mimeType: 'image/jpeg' }],
+    ['bg-1', { id: 'bg-1', url: 'https://media.aheadterra.com/bg-1.jpg', filename: 'bg-1.jpg', mimeType: 'image/jpeg' }],
+    ['comp-1', { id: 'comp-1', url: 'https://media.aheadterra.com/comp-1.jpg', filename: 'comp-1.jpg', mimeType: 'image/jpeg' }],
+    ['bg-2', { id: 'bg-2', url: 'https://media.aheadterra.com/bg-2.jpg', filename: 'bg-2.jpg', mimeType: 'image/jpeg' }],
+    ['comp-2', { id: 'comp-2', url: 'https://media.aheadterra.com/comp-2.jpg', filename: 'comp-2.jpg', mimeType: 'image/jpeg' }],
+  ])
+  const locks = new Map([
+    [id.activeLockKey, {
+      id: 'active-1',
+      lockKey: id.activeLockKey,
+      ownerId: id.activeOwnerId,
+      payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey }),
+    }],
+    [reqKey, {
+      id: 'req-1',
+      lockKey: reqKey,
+      ownerId: id.requestOwnerId,
+      payloadJson: JSON.stringify({
+        state: 'media_persisted_pending_job_update',
+        persistedCandidates: {
+          0: { candidateId: 'cand-0', headline: 'सिंह राशि 2027 विशेष', visualPrompt: overlongPrompt, designVariant: 'editorial', backgroundMedia: 'bg-0', compositeMedia: 'comp-0', generatedAt: '2026-12-28T10:00:00.000Z' },
+          1: { candidateId: 'cand-1', headline: 'सिंह राशि करियर 2027', visualPrompt: '   ', designVariant: 'outcome', backgroundMedia: 'bg-1', compositeMedia: 'comp-1', generatedAt: '2026-12-28T10:01:00.000Z' },
+          2: { candidateId: 'cand-2', headline: 'सिंह राशि राशिफल 2027', designVariant: 'documentary', backgroundMedia: 'bg-2', compositeMedia: 'comp-2', generatedAt: '2026-12-28T10:02:00.000Z' },
+        },
+      }),
+    }],
+  ])
+  const job = {
+    id: JOB_ID,
+    _id: JOB_ID,
+    status: 'approved',
+    videoFormat: 'long',
+    title: 'Singh Rashi 2027',
+    script: 'Singh Rashi 2027 script.',
+    primaryThumbnail: 'existing-approved-media',
+    primaryThumbnailHeadline: 'Keep Approved',
+    primaryThumbnailApproved: true,
+    primaryThumbnailCandidates: [],
+    scenes: [],
+  }
+  let deletedLocks = 0
+  let cfCalls = 0
+  const payload = {
+    find: async ({ collection, where }) => {
+      if (collection === 'media-reconciliation-locks') {
+        const all = [...locks.values()]
+        if (where?.lockKey?.equals) return { docs: all.filter((d) => d.lockKey === where.lockKey.equals) }
+        return { docs: all }
+      }
+      return { docs: [] }
+    },
+    findByID: async ({ collection, id: docId }) => {
+      if (collection === 'ai-video-jobs') return { ...job }
+      if (collection === 'public-media') return mediaMap.get(String(docId)) || null
+      return null
+    },
+    update: async ({ collection, data }) => {
+      if (collection === 'ai-video-jobs') {
+        for (const cand of data.primaryThumbnailCandidates || []) {
+          assert.ok(typeof cand.visualPrompt === 'string' && cand.visualPrompt.length > 0 && cand.visualPrompt.length <= 1600)
+        }
+        Object.assign(job, data)
+        return { ...job }
+      }
+      return data
+    },
+    delete: async ({ collection }) => {
+      if (collection === 'media-reconciliation-locks') deletedLocks += 1
+      return {}
+    },
+  }
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: JOB_ID }),
+      }),
+      {
+        getPayload: async () => payload,
+        env: { R2_BUCKET: 'aheadterra-media' },
+        services: {
+          generateCloudflareSceneImage: async () => { cfCalls += 1; throw new Error('Must not call Cloudflare') },
+          fetchImpl: global.fetch,
+        },
+      },
+    )
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.equal(cfCalls, 0)
+    assert.equal(deletedLocks, 0)
+    assert.equal(locks.size, 2)
+    assert.equal(body.recovered.count, 3)
+    assert.equal(body.recovered.lockUntouched, true)
+    assert.deepEqual(body.recovered.reusedCompositeIds, ['comp-0', 'comp-1', 'comp-2'])
+    assert.deepEqual(body.recovered.recompositedIndices, [])
+
+    const [c0, c1, c2] = job.primaryThumbnailCandidates
+    assert.equal(c0.visualPrompt.length, 1600)
+    assert.equal(c0.visualPrompt, overlongPrompt.replace(/\s+/g, ' ').trim().slice(0, 1600).trim())
+    assert.equal(c1.visualPrompt, 'Recovered primary thumbnail visual for सिंह राशि करियर 2027')
+    assert.equal(c2.visualPrompt, 'Recovered primary thumbnail visual for सिंह राशि राशिफल 2027')
+
+    assert.equal(c0.candidateId, 'cand-0')
+    assert.equal(c0.headline, 'सिंह राशि 2027 विशेष')
+    assert.equal(c0.designVariant, 'editorial')
+    assert.equal(c0.backgroundMedia, 'bg-0')
+    assert.equal(c0.compositeMedia, 'comp-0')
+    assert.equal(c0.generatedAt, '2026-12-28T10:00:00.000Z')
+
+    assert.equal(c1.candidateId, 'cand-1')
+    assert.equal(c1.headline, 'सिंह राशि करियर 2027')
+    assert.equal(c1.designVariant, 'outcome')
+    assert.equal(c1.backgroundMedia, 'bg-1')
+    assert.equal(c1.compositeMedia, 'comp-1')
+    assert.equal(c1.generatedAt, '2026-12-28T10:01:00.000Z')
+
+    assert.equal(c2.candidateId, 'cand-2')
+    assert.equal(c2.headline, 'सिंह राशि राशिफल 2027')
+    assert.equal(c2.designVariant, 'documentary')
+    assert.equal(c2.backgroundMedia, 'bg-2')
+    assert.equal(c2.compositeMedia, 'comp-2')
+    assert.equal(c2.generatedAt, '2026-12-28T10:02:00.000Z')
+
+    assert.equal(job.primaryThumbnail, 'existing-approved-media')
+    assert.equal(job.primaryThumbnailApproved, true)
+    assert.equal(job.primaryThumbnailHeadline, 'Keep Approved')
+  } finally {
+    global.fetch = originalFetch
+  }
+})
