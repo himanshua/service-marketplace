@@ -4909,11 +4909,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({ ok: false, reason: 'recovery_lock_owner_mismatch' }, { status: 409 })
       }
       const reqState = cloudflareImageRequestState({ record: reqDoc })
-      if (reqState?.state !== 'media_persisted_pending_job_update') {
+      if (reqState?.recoveredResult) {
+        return Response.json({
+          ok: false,
+          reason: 'recovery_pending_result_present',
+          message: 'This request still has an unreconciled recoveredResult payload and cannot be marked completed.',
+        }, { status: 409 })
+      }
+      if (reqState?.state !== 'media_persisted_pending_job_update' && reqState?.state !== 'completed') {
         return Response.json({
           ok: false,
           reason: 'recovery_state_not_supported',
-          message: `Expected state media_persisted_pending_job_update, found ${reqState?.state || 'unknown'}.`,
+          message: `Expected state media_persisted_pending_job_update or completed, found ${reqState?.state || 'unknown'}.`,
         }, { status: 409 })
       }
       const rawMap = reqState?.persistedCandidates && typeof reqState.persistedCandidates === 'object'
@@ -4926,8 +4933,88 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (!indices.length) {
         return Response.json({ ok: false, reason: 'no_persisted_candidates_found' }, { status: 404 })
       }
+      const verifyAttachedCandidates = (attachedList, expectedByIndex) => {
+        const mismatchedIndices = []
+        for (const index of indices) {
+          const expected = expectedByIndex[index]
+          const attached = attachedList[index]
+          const attachedBg = normalizeRelationshipId(attached?.backgroundMedia)
+          const attachedComp = normalizeRelationshipId(attached?.compositeMedia)
+          if (
+            !attached
+            || !expected
+            || String(attached.candidateId || '') !== String(expected.candidateId || '')
+            || attachedBg !== String(expected.backgroundMedia || '')
+            || !attachedComp
+            || attachedComp !== String(expected.compositeMedia || '')
+          ) {
+            mismatchedIndices.push(index)
+          }
+        }
+        return mismatchedIndices
+      }
       const existing = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      if (reqState.state === 'completed') {
+        const mismatchedIndices = verifyAttachedCandidates(existing, rawMap)
+        if (mismatchedIndices.length > 0) {
+          const reconciledAtMs = new Date(reqState.reconciledAt || '').getTime()
+          const allSuperseded = mismatchedIndices.every((index) => {
+            const attached = existing[index]
+            const expected = rawMap[index]
+            if (!attached || !expected) return false
+            const hasMedia = Boolean(
+              normalizeRelationshipId(attached.backgroundMedia)
+              && normalizeRelationshipId(attached.compositeMedia),
+            )
+            if (!hasMedia) return false
+            const attachedAtMs = new Date(attached.generatedAt || '').getTime()
+            const expectedAtMs = new Date(expected.generatedAt || '').getTime()
+            const baselineMs = Math.max(
+              Number.isFinite(expectedAtMs) ? expectedAtMs : 0,
+              Number.isFinite(reconciledAtMs) ? reconciledAtMs : 0,
+            )
+            return Number.isFinite(attachedAtMs) && baselineMs > 0 && attachedAtMs > baselineMs
+          })
+          if (!allSuperseded) {
+            return Response.json({
+              ok: false,
+              reason: 'recovery_verification_incomplete',
+              mismatchedIndices,
+              message: `Already completed request could not be verified on job candidates: ${mismatchedIndices.join(', ')}.`,
+            }, { status: 409 })
+          }
+          return Response.json({
+            ok: true,
+            alreadyCompleted: true,
+            supersededIndices: mismatchedIndices,
+            recovered: {
+              count: existing.length,
+              requestLockKey,
+              requestState: 'completed',
+              reusedCompositeIds: [],
+              recompositedIndices: [],
+              supersededIndices: mismatchedIndices,
+              lockUntouched: true,
+            },
+            job: publicJob(job),
+          })
+        }
+        return Response.json({
+          ok: true,
+          alreadyCompleted: true,
+          recovered: {
+            count: existing.length,
+            requestLockKey,
+            requestState: 'completed',
+            reusedCompositeIds: [],
+            recompositedIndices: [],
+            lockUntouched: true,
+          },
+          job: publicJob(job),
+        })
+      }
       const nextList = [...existing]
+      const expectedByIndex = {}
       const reusedCompositeIds = []
       const recompositedIndices = []
       const sharedUpload = {
@@ -5006,6 +5093,11 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           compositeMedia: finalCompositeId,
           generatedAt: entry.generatedAt || new Date().toISOString(),
         }
+        expectedByIndex[index] = {
+          candidateId: String(entry.candidateId || ''),
+          backgroundMedia: String(background.id),
+          compositeMedia: finalCompositeId,
+        }
       }
       const nextCandidates = normalizePrimaryCandidates(nextList).slice(0, 3)
       // Preserve any existing approved thumbnail and keep all reconciliation locks/audit records intact.
@@ -5018,11 +5110,34 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           primaryThumbnailCandidates: nextCandidates,
         },
       })
+      const attachedCandidates = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      const mismatchedIndices = verifyAttachedCandidates(attachedCandidates, expectedByIndex)
+      if (mismatchedIndices.length > 0) {
+        return Response.json({
+          ok: false,
+          reason: 'recovery_verification_incomplete',
+          mismatchedIndices,
+          message: `Recovered candidates could not be verified on job after update: ${mismatchedIndices.join(', ')}.`,
+        }, { status: 409 })
+      }
+      // Transition only the request record to 'completed' (preserving audit fields).
+      // Leave the active lock intact so release remains a separate explicit action.
+      await updateCloudflareImageRequest(
+        payload,
+        { record: reqDoc, activeLockKey: identity.activeLockKey },
+        'completed',
+        {
+          reconciledAt: new Date().toISOString(),
+          reconciledCandidateCount: indices.length,
+        },
+      )
       return Response.json({
         ok: true,
+        alreadyCompleted: false,
         recovered: {
           count: nextCandidates.length,
           requestLockKey,
+          requestState: 'completed',
           reusedCompositeIds,
           recompositedIndices,
           lockUntouched: true,

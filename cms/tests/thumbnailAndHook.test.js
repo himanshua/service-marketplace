@@ -1461,3 +1461,541 @@ test('recover-persisted-primary-thumbnails normalizes overlong and empty visualP
     global.fetch = originalFetch
   }
 })
+
+function createMockLockRecoveryHarness({
+  initialReqState = 'media_persisted_pending_job_update',
+  recoveredResult = null,
+  tamperUpdate = null,
+  initialJob = null,
+  videoFormat = 'short',
+  persistedOverrides = {},
+} = {}) {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const id = primaryThumbnailActiveLockIdentity(JOB_ID)
+  const reqKey = 'cf-ai-request:760f66824295a4a8ef4d251050be7a26f9c8bae3a25d66a07538e0771254047f'
+  const persistedCandidates = {
+    0: { candidateId: 'cand-0', headline: 'Editorial 2027', visualPrompt: 'Leo editorial', designVariant: 'editorial', backgroundMedia: 'bg-0', compositeMedia: 'comp-0', generatedAt: '2026-12-28T10:00:00.000Z', ...(persistedOverrides[0] || {}) },
+    1: { candidateId: 'cand-1', headline: 'Outcome 2027', visualPrompt: 'Leo outcome', designVariant: 'outcome', backgroundMedia: 'bg-1', compositeMedia: 'comp-1', generatedAt: '2026-12-28T10:01:00.000Z', ...(persistedOverrides[1] || {}) },
+    2: { candidateId: 'cand-2', headline: 'Documentary 2027', visualPrompt: 'Leo documentary', designVariant: 'documentary', backgroundMedia: 'bg-2', compositeMedia: 'comp-2', generatedAt: '2026-12-28T10:02:00.000Z', ...(persistedOverrides[2] || {}) },
+  }
+  const mediaMap = new Map([
+    ['bg-0', { id: 'bg-0', url: 'https://media.aheadterra.com/bg-0.jpg', filename: 'bg-0.jpg', mimeType: 'image/jpeg' }],
+    ['comp-0', { id: 'comp-0', url: 'https://media.aheadterra.com/comp-0.jpg', filename: 'comp-0.jpg', mimeType: 'image/jpeg' }],
+    ['bg-1', { id: 'bg-1', url: 'https://media.aheadterra.com/bg-1.jpg', filename: 'bg-1.jpg', mimeType: 'image/jpeg' }],
+    ['comp-1', { id: 'comp-1', url: 'https://media.aheadterra.com/comp-1.jpg', filename: 'comp-1.jpg', mimeType: 'image/jpeg' }],
+    ['bg-2', { id: 'bg-2', url: 'https://media.aheadterra.com/bg-2.jpg', filename: 'bg-2.jpg', mimeType: 'image/jpeg' }],
+    ['comp-2', { id: 'comp-2', url: 'https://media.aheadterra.com/comp-2.jpg', filename: 'comp-2.jpg', mimeType: 'image/jpeg' }],
+  ])
+  const locks = new Map([
+    [id.activeLockKey, {
+      id: 'active-1',
+      lockKey: id.activeLockKey,
+      ownerId: id.activeOwnerId,
+      payloadJson: JSON.stringify({ state: 'active_request', requestLockKey: reqKey, requestHash: 'hash-old' }),
+    }],
+    [reqKey, {
+      id: 'req-1',
+      lockKey: reqKey,
+      ownerId: id.requestOwnerId,
+      payloadJson: JSON.stringify({
+        state: initialReqState,
+        requestHash: 'hash-old',
+        logicalHash: 'logical-old',
+        recoveredResult,
+        persistedCandidates,
+      }),
+    }],
+  ])
+  const job = initialJob || {
+    id: JOB_ID,
+    _id: JOB_ID,
+    post: 'post-leo',
+    status: 'approved',
+    videoFormat,
+    title: 'Singh Rashi 2027',
+    script: 'Singh Rashi 2027 script.',
+    primaryThumbnail: null,
+    primaryThumbnailHeadline: '',
+    primaryThumbnailApproved: false,
+    primaryThumbnailCandidates: [],
+    scenes: [],
+  }
+  const counts = { jobUpdates: 0, lockUpdates: 0, lockDeletes: 0, cfCalls: 0, mediaCreates: 0 }
+  const payload = {
+    db: {
+      collections: {
+        'media-reconciliation-locks': {
+          collection: {
+            indexes: async () => [{ key: { lockKey: 1 }, unique: true }],
+          },
+        },
+      },
+    },
+    find: async ({ collection, where }) => {
+      if (collection === 'media-reconciliation-locks') {
+        let all = [...locks.values()]
+        if (where?.lockKey?.equals) all = all.filter((d) => d.lockKey === where.lockKey.equals)
+        if (where?.ownerId?.equals) all = all.filter((d) => d.ownerId === where.ownerId.equals)
+        return { docs: all }
+      }
+      return { docs: [] }
+    },
+    findByID: async ({ collection, id: docId }) => {
+      if (collection === 'ai-video-jobs') return { ...job }
+      if (collection === 'public-media') return mediaMap.get(String(docId)) || null
+      return null
+    },
+    create: async ({ collection, data }) => {
+      if (collection === 'media-reconciliation-locks') {
+        if (locks.has(data.lockKey)) {
+          throw Object.assign(new Error('duplicate key'), { code: 11000 })
+        }
+        const doc = { id: `lock-${locks.size + 1}`, ...data }
+        locks.set(data.lockKey, doc)
+        return doc
+      }
+      if (collection === 'public-media') {
+        counts.mediaCreates += 1
+        const doc = { id: `created-media-${counts.mediaCreates}`, url: `https://media.aheadterra.com/created-${counts.mediaCreates}.jpg`, ...data }
+        mediaMap.set(doc.id, doc)
+        return doc
+      }
+      return { id: 'other', ...data }
+    },
+    update: async ({ collection, id: docId, data }) => {
+      if (collection === 'ai-video-jobs') {
+        counts.jobUpdates += 1
+        const nextData = typeof tamperUpdate === 'function' ? tamperUpdate(data) : data
+        Object.assign(job, nextData)
+        return { ...job }
+      }
+      if (collection === 'media-reconciliation-locks') {
+        counts.lockUpdates += 1
+        for (const [k, v] of locks.entries()) {
+          if (String(v.id) === String(docId)) {
+            const updated = { ...v, ...data }
+            locks.set(k, updated)
+            return updated
+          }
+        }
+        return data
+      }
+      return data
+    },
+    delete: async ({ collection, id: docId }) => {
+      if (collection === 'media-reconciliation-locks') {
+        counts.lockDeletes += 1
+        for (const [k, v] of locks.entries()) {
+          if (String(v.id) === String(docId)) {
+            locks.delete(k)
+            break
+          }
+        }
+      }
+      return {}
+    },
+  }
+  return { JOB_ID, id, reqKey, persistedCandidates, mediaMap, locks, job, counts, payload }
+}
+
+test('Group 1: recovery verifies all 3 attached candidates before transitioning request record to completed and keeps active lock untouched', async () => {
+  const h = createMockLockRecoveryHarness()
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: h.JOB_ID }),
+      }),
+      {
+        getPayload: async () => h.payload,
+        env: { R2_BUCKET: 'aheadterra-media' },
+        services: { generateCloudflareSceneImage: async () => { h.counts.cfCalls += 1; throw new Error('Must not call Cloudflare') }, fetchImpl: global.fetch },
+      },
+    )
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.equal(body.alreadyCompleted, false)
+    assert.equal(body.recovered.requestState, 'completed')
+    assert.equal(body.recovered.lockUntouched, true)
+    assert.equal(h.counts.cfCalls, 0)
+    assert.equal(h.counts.lockDeletes, 0)
+    assert.equal(h.locks.size, 2)
+    assert.ok(h.locks.has(h.id.activeLockKey))
+    const reqParsed = JSON.parse(h.locks.get(h.reqKey).payloadJson)
+    assert.equal(reqParsed.state, 'completed')
+    assert.equal(reqParsed.requestHash, 'hash-old')
+    assert.equal(reqParsed.reconciledCandidateCount, 3)
+    assert.ok(reqParsed.reconciledAt)
+    assert.deepEqual(Object.keys(reqParsed.persistedCandidates), ['0', '1', '2'])
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Group 2: pending recoveredResult or mismatched attached candidate blocks transition to completed', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    // Case A: unreconciled recoveredResult still present
+    {
+      const h = createMockLockRecoveryHarness({ recoveredResult: { base64: 'YWJj', mimeType: 'image/jpeg' } })
+      const res = await handleAiVideoRequest(
+        new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: h.JOB_ID }),
+        }),
+        { getPayload: async () => h.payload, env: { R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+      )
+      const body = await res.json()
+      assert.equal(res.status, 409)
+      assert.equal(body.reason, 'recovery_pending_result_present')
+      assert.equal(h.counts.jobUpdates, 0)
+      assert.equal(h.counts.lockUpdates, 0)
+      assert.equal(JSON.parse(h.locks.get(h.reqKey).payloadJson).state, 'media_persisted_pending_job_update')
+    }
+
+    // Case B: updated job returns mismatched compositeMedia on candidate 1
+    {
+      const h = createMockLockRecoveryHarness({
+        tamperUpdate: (data) => ({
+          ...data,
+          primaryThumbnailCandidates: data.primaryThumbnailCandidates.map((c, i) => (
+            i === 1 ? { ...c, compositeMedia: 'wrong-media-id' } : c
+          )),
+        }),
+      })
+      const res = await handleAiVideoRequest(
+        new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: h.JOB_ID }),
+        }),
+        { getPayload: async () => h.payload, env: { R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+      )
+      const body = await res.json()
+      assert.equal(res.status, 409)
+      assert.equal(body.reason, 'recovery_verification_incomplete')
+      assert.deepEqual(body.mismatchedIndices, [1])
+      assert.equal(h.counts.lockUpdates, 0)
+      assert.equal(JSON.parse(h.locks.get(h.reqKey).payloadJson).state, 'media_persisted_pending_job_update')
+    }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Group 3: idempotent re-run on already-completed request returns 200 with zero writes, zero Cloudflare calls, and zero lock deletions', async () => {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const h = createMockLockRecoveryHarness({
+    initialReqState: 'completed',
+    initialJob: {
+      id: JOB_ID,
+      _id: JOB_ID,
+      post: 'post-leo',
+      status: 'approved',
+      videoFormat: 'short',
+      title: 'Singh Rashi 2027',
+      script: 'Singh Rashi 2027 script.',
+      primaryThumbnail: null,
+      primaryThumbnailHeadline: '',
+      primaryThumbnailApproved: false,
+      primaryThumbnailCandidates: [
+        { candidateId: 'cand-0', headline: 'Editorial 2027', visualPrompt: 'Leo editorial', designVariant: 'editorial', backgroundMedia: 'bg-0', compositeMedia: 'comp-0', generatedAt: '2026-12-28T10:00:00.000Z' },
+        { candidateId: 'cand-1', headline: 'Outcome 2027', visualPrompt: 'Leo outcome', designVariant: 'outcome', backgroundMedia: 'bg-1', compositeMedia: 'comp-1', generatedAt: '2026-12-28T10:01:00.000Z' },
+        { candidateId: 'cand-2', headline: 'Documentary 2027', visualPrompt: 'Leo documentary', designVariant: 'documentary', backgroundMedia: 'bg-2', compositeMedia: 'comp-2', generatedAt: '2026-12-28T10:02:00.000Z' },
+      ],
+      scenes: [],
+    },
+  })
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: h.JOB_ID }),
+      }),
+      {
+        getPayload: async () => h.payload,
+        env: { R2_BUCKET: 'aheadterra-media' },
+        services: { generateCloudflareSceneImage: async () => { h.counts.cfCalls += 1; throw new Error('Must not call Cloudflare') }, fetchImpl: global.fetch },
+      },
+    )
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.equal(body.alreadyCompleted, true)
+    assert.equal(body.recovered.requestState, 'completed')
+    assert.equal(body.recovered.lockUntouched, true)
+    assert.equal(h.counts.jobUpdates, 0)
+    assert.equal(h.counts.lockUpdates, 0)
+    assert.equal(h.counts.lockDeletes, 0)
+    assert.equal(h.counts.cfCalls, 0)
+    assert.equal(h.locks.size, 2)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Group 4: after completed, release-stale-primary-thumbnail-lock removes only the active lock and candidateIndex 0 generates 576x1024 preserving [1] and [2] with approval false', async () => {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const h = createMockLockRecoveryHarness({
+    initialReqState: 'completed',
+    initialJob: {
+      id: JOB_ID,
+      _id: JOB_ID,
+      post: 'post-leo',
+      status: 'approved',
+      videoFormat: 'short',
+      title: 'Singh Rashi 2027',
+      script: 'Singh Rashi 2027 script.',
+      primaryThumbnail: null,
+      primaryThumbnailHeadline: '',
+      primaryThumbnailApproved: false,
+      primaryThumbnailCandidates: [
+        { candidateId: 'cand-0', headline: 'Editorial 2027', visualPrompt: 'Leo editorial', designVariant: 'editorial', backgroundMedia: 'bg-0', compositeMedia: 'comp-0', generatedAt: '2026-12-28T10:00:00.000Z' },
+        { candidateId: 'cand-1', headline: 'Outcome 2027', visualPrompt: 'Leo outcome', designVariant: 'outcome', backgroundMedia: 'bg-1', compositeMedia: 'comp-1', generatedAt: '2026-12-28T10:01:00.000Z' },
+        { candidateId: 'cand-2', headline: 'Documentary 2027', visualPrompt: 'Leo documentary', designVariant: 'documentary', backgroundMedia: 'bg-2', compositeMedia: 'comp-2', generatedAt: '2026-12-28T10:02:00.000Z' },
+      ],
+      scenes: [],
+    },
+  })
+  const portraitBuffer = await sharp({
+    create: { width: 576, height: 1024, channels: 3, background: { r: 22, g: 48, b: 92 } },
+  }).jpeg({ quality: 80 }).toBuffer()
+  const originalFetch = global.fetch
+  global.fetch = async (url, opts) => {
+    if (opts?.method === 'HEAD') return new Response(null, { status: 200 })
+    if (String(url).startsWith('https://media.aheadterra.com/')) return new Response(portraitBuffer, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    return new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  try {
+    // Step A: explicit release of the orphaned active lock only (completed request record preserved)
+    const releaseRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'release-stale-primary-thumbnail-lock', postId: 'post-leo', jobId: h.JOB_ID, confirmReleaseStaleLock: true }),
+      }),
+      { getPayload: async () => h.payload, env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+    )
+    const releaseBody = await releaseRes.json()
+    assert.equal(releaseRes.status, 200, JSON.stringify(releaseBody))
+    assert.equal(releaseBody.released.reason, 'completed_active_lock_orphan')
+    assert.equal(releaseBody.released.activeDeleted, true)
+    assert.equal(releaseBody.released.requestDeleted, false)
+    assert.equal(h.locks.has(h.id.activeLockKey), false)
+    assert.equal(h.locks.has(h.reqKey), true)
+
+    // Step B: mocked generate-primary-thumbnail for candidateIndex 0 produces 576x1024
+    let generatedDims = null
+    const genRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'generate-primary-thumbnail',
+          postId: 'post-leo',
+          jobId: h.JOB_ID,
+          candidateIndex: 0,
+          confirmedEstimatedNeurons: true,
+          cloudflareRequestId: 'test-9x16-req-1',
+        }),
+      }),
+      {
+        getPayload: async () => h.payload,
+        env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', R2_BUCKET: 'aheadterra-media' },
+        services: {
+          generateCloudflareSceneImage: async ({ width, height }) => {
+            h.counts.cfCalls += 1
+            generatedDims = { width, height }
+            return { buffer: portraitBuffer, mimeType: 'image/jpeg', filename: 'new-9x16.jpg', width, height, model: '@cf/black-forest-labs/flux-2-klein-4b', estimatedNeurons: 105 }
+          },
+          uploadPublicMediaR2Object: async ({ filename }) => ({ key: `aheadterra/media/public/test/${filename}`, url: `https://media.aheadterra.com/aheadterra/media/public/test/${filename}`, filename }),
+          headR2Object: async () => ({ ok: true }),
+          fetchImpl: global.fetch,
+        },
+      },
+    )
+    const genBody = await genRes.json()
+    assert.equal(genRes.status, 200, JSON.stringify(genBody))
+    assert.equal(h.counts.cfCalls, 1)
+    assert.deepEqual(generatedDims, { width: 576, height: 1024 })
+    assert.equal(h.job.primaryThumbnailCandidates.length, 3)
+    assert.notEqual(h.job.primaryThumbnailCandidates[0].compositeMedia, 'comp-0')
+    assert.equal(h.job.primaryThumbnailCandidates[1].compositeMedia, 'comp-1')
+    assert.equal(h.job.primaryThumbnailCandidates[2].compositeMedia, 'comp-2')
+    assert.equal(h.job.primaryThumbnailApproved, false)
+    assert.equal(h.job.primaryThumbnail, null)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('Regression: re-running completed legacy recovery after candidateIndex 0 is replaced with a newer 9:16 thumbnail stays finalized without overwriting or invalidating it', async () => {
+  const JOB_ID = '6b328b8d28675063002658a3'
+  const h = createMockLockRecoveryHarness({
+    initialReqState: 'media_persisted_pending_job_update',
+    initialJob: {
+      id: JOB_ID,
+      _id: JOB_ID,
+      post: 'post-leo',
+      status: 'approved',
+      videoFormat: 'short',
+      title: 'Singh Rashi 2027',
+      script: 'Singh Rashi 2027 script.',
+      primaryThumbnail: null,
+      primaryThumbnailHeadline: '',
+      primaryThumbnailApproved: false,
+      primaryThumbnailCandidates: [],
+      scenes: [],
+    },
+  })
+  const portraitBuffer = await sharp({
+    create: { width: 576, height: 1024, channels: 3, background: { r: 22, g: 48, b: 92 } },
+  }).jpeg({ quality: 80 }).toBuffer()
+  const originalFetch = global.fetch
+  global.fetch = async (url, opts) => {
+    if (opts?.method === 'HEAD') return new Response(null, { status: 200 })
+    if (String(url).startsWith('https://media.aheadterra.com/')) return new Response(portraitBuffer, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+    return new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  try {
+    // 1. Complete legacy recovery (attaches 3 candidates, marks reqDoc completed, leaves active lock intact)
+    const recRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'recover-persisted-primary-thumbnails', jobId: h.JOB_ID }),
+      }),
+      { getPayload: async () => h.payload, env: { R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+    )
+    assert.equal(recRes.status, 200)
+    assert.equal(JSON.parse(h.locks.get(h.reqKey).payloadJson).state, 'completed')
+
+    // 2. Release only the orphaned active lock (preserving completed request record)
+    const relRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'release-stale-primary-thumbnail-lock', postId: 'post-leo', jobId: h.JOB_ID, confirmReleaseStaleLock: true }),
+      }),
+      { getPayload: async () => h.payload, env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+    )
+    assert.equal(relRes.status, 200)
+    assert.equal(h.locks.has(h.reqKey), true)
+
+    // 3. Replace candidateIndex 0 with a newer 576x1024 thumbnail
+    await new Promise((resolve) => setTimeout(resolve, 15))
+    const genRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'generate-primary-thumbnail',
+          postId: 'post-leo',
+          jobId: h.JOB_ID,
+          candidateIndex: 0,
+          confirmedEstimatedNeurons: true,
+          cloudflareRequestId: 'test-9x16-req-superseded',
+        }),
+      }),
+      {
+        getPayload: async () => h.payload,
+        env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', R2_BUCKET: 'aheadterra-media' },
+        services: {
+          generateCloudflareSceneImage: async ({ width, height }) => {
+            h.counts.cfCalls += 1
+            return { buffer: portraitBuffer, mimeType: 'image/jpeg', filename: 'new-9x16.jpg', width, height, model: '@cf/black-forest-labs/flux-2-klein-4b', estimatedNeurons: 105 }
+          },
+          uploadPublicMediaR2Object: async ({ filename }) => ({ key: `aheadterra/media/public/test/${filename}`, url: `https://media.aheadterra.com/aheadterra/media/public/test/${filename}`, filename }),
+          headR2Object: async () => ({ ok: true }),
+          fetchImpl: global.fetch,
+        },
+      },
+    )
+    assert.equal(genRes.status, 200)
+    const newPrimaryId = h.job.primaryThumbnailCandidates[0].compositeMedia
+    const newPrimaryGeneratedAt = h.job.primaryThumbnailCandidates[0].generatedAt
+    assert.notEqual(newPrimaryId, 'comp-0')
+
+    // 4. Re-run legacy recovery against the completed request explicitly by requestLockKey
+    const beforeJobUpdates = h.counts.jobUpdates
+    const beforeLockUpdates = h.counts.lockUpdates
+    const beforeLockDeletes = h.counts.lockDeletes
+    const beforeCfCalls = h.counts.cfCalls
+
+    const rerunRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'recover-persisted-primary-thumbnails',
+          jobId: h.JOB_ID,
+          requestLockKey: h.reqKey,
+        }),
+      }),
+      { getPayload: async () => h.payload, env: { R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+    )
+    const rerunBody = await rerunRes.json()
+    assert.equal(rerunRes.status, 200, JSON.stringify(rerunBody))
+    assert.equal(rerunBody.alreadyCompleted, true)
+    assert.deepEqual(rerunBody.supersededIndices, [0])
+    assert.equal(rerunBody.recovered.requestState, 'completed')
+    assert.equal(rerunBody.recovered.lockUntouched, true)
+    assert.equal(h.counts.jobUpdates, beforeJobUpdates)
+    assert.equal(h.counts.lockUpdates, beforeLockUpdates)
+    assert.equal(h.counts.lockDeletes, beforeLockDeletes)
+    assert.equal(h.counts.cfCalls, beforeCfCalls)
+    assert.equal(h.job.primaryThumbnailCandidates[0].compositeMedia, newPrimaryId)
+    assert.equal(h.job.primaryThumbnailCandidates[0].generatedAt, newPrimaryGeneratedAt)
+    assert.equal(h.job.primaryThumbnailCandidates[1].compositeMedia, 'comp-1')
+    assert.equal(h.job.primaryThumbnailCandidates[2].compositeMedia, 'comp-2')
+    assert.equal(h.job.primaryThumbnailApproved, false)
+    assert.equal(h.job.primaryThumbnail, null)
+
+    // 5. Strictness check: an older/stale mismatch on a completed request STILL returns 409
+    h.job.primaryThumbnailCandidates[1] = {
+      ...h.job.primaryThumbnailCandidates[1],
+      compositeMedia: 'stale-corrupted-id',
+      generatedAt: '2026-12-27T00:00:00.000Z',
+    }
+    const invalidRes = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'recover-persisted-primary-thumbnails',
+          jobId: h.JOB_ID,
+          requestLockKey: h.reqKey,
+        }),
+      }),
+      { getPayload: async () => h.payload, env: { R2_BUCKET: 'aheadterra-media' }, services: { fetchImpl: global.fetch } },
+    )
+    const invalidBody = await invalidRes.json()
+    assert.equal(invalidRes.status, 409)
+    assert.equal(invalidBody.reason, 'recovery_verification_incomplete')
+    assert.deepEqual(invalidBody.mismatchedIndices, [0, 1])
+  } finally {
+    global.fetch = originalFetch
+  }
+})
