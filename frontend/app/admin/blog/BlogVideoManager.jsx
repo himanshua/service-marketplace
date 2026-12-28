@@ -496,7 +496,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const generatePrimaryThumbnails = async () => {
     const job = active
     const jobId = String(job?.id || '')
-    if (!jobId || job.approved || primaryThumbnailRequestsInFlightRef.current.has(jobId)) return
+    if (!jobId || ['uploading', 'rendering'].includes(job.status) || primaryThumbnailRequestsInFlightRef.current.has(jobId)) return
 
     const estimate = Number(cloudflareReadiness?.primaryThreeCandidateNeurons || 313)
     if (!window.confirm(`Generate 3 Cloudflare primary thumbnail candidates for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
@@ -522,7 +522,14 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       const confirmReplaceApproved = activeJobRef.current?.primaryThumbnailApproved === true
         ? window.confirm('An approved thumbnail already exists. Replace it with 3 newly generated candidates?')
         : false
-      if (activeJobRef.current?.primaryThumbnailApproved === true && !confirmReplaceApproved) return
+      if (activeJobRef.current?.primaryThumbnailApproved === true && !confirmReplaceApproved) {
+        setPrimaryThumbnailRequestStates((states) => {
+          const next = { ...states }
+          delete next[jobId]
+          return next
+        })
+        return
+      }
       const payload = await request({
         action: 'generate-primary-thumbnails',
         postId: currentPostId,

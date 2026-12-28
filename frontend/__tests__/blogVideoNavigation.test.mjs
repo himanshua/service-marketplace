@@ -1747,4 +1747,11 @@ test('primary thumbnail controls stay enabled on approved jobs and disable only 
   const section = src.slice(sectionStart, sectionStart + 4200)
   assert.match(section, /\['uploading', 'rendering'\]\.includes\(active\.status\)/)
   assert.doesNotMatch(section, /isGeneratingPrimaryThumbnails \|\| active\.approved/)
+
+  const fnStart = src.indexOf('const generatePrimaryThumbnails =')
+  assert.ok(fnStart > 0)
+  const fnBody = src.slice(fnStart, fnStart + 2200)
+  assert.match(fnBody, /\['uploading', 'rendering'\]\.includes\(job\.status\)/)
+  assert.doesNotMatch(fnBody, /!jobId \|\| job\.approved/)
+  assert.match(fnBody, /delete next\[jobId\]/)
 })
