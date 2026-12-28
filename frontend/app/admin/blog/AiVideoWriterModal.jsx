@@ -83,7 +83,10 @@ export default function AiVideoWriterModal({
   const durations = videoFormat === 'short' ? [24, 60, 90, 120, 180] : [300, 480, 600, 900, 1200]
   const providers = listCatalogProviders(voiceCatalog)
   const models = filterCatalogModels(voiceCatalog, voiceProvider)
-  const voices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind })
+  const rawVoices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind })
+  const voices = (!rawVoices.length && languageKind === 'hinglish')
+    ? filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: 'hindi' })
+    : rawVoices
   const shortSegments = writerKind === 'short' ? parseShortPreviewSegments(topic) : []
   const threeParagraphMode = writerKind === 'short' && shortSegments.length === 3
   const shortTopicInvalid = writerKind === 'short' && !selectedPost?.id && shortSegments.length !== 3
@@ -272,14 +275,17 @@ export default function AiVideoWriterModal({
               value={languageKind}
               onChange={(event) => {
                 const nextLang = event.target.value
-                const nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: nextLang })
+                let nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: nextLang })
+                if (!nextVoices.length && nextLang === 'hinglish') {
+                  nextVoices = filterCatalogVoices(voiceCatalog, { providerFilter: voiceProvider, modelFilter: voiceModel, languageKind: 'hindi' })
+                }
                 setLanguageKind(nextLang)
                 setVoiceId((voiceProvider === 'gemini' ? nextVoices.find((v) => v.voiceId === 'Achernar') : nextVoices[0])?.voiceId || nextVoices[0]?.voiceId || '')
               }}
             >
               <option value="hindi">Hindi (hi-IN)</option>
               <option value="english">English (en-IN)</option>
-              {voiceProvider === 'sarvam' ? <option value="hinglish">Hinglish (hi-IN)</option> : null}
+              <option value="hinglish">Hinglish (hi-Latn)</option>
             </select>
           </label>
           <label>

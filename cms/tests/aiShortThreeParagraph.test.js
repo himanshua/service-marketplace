@@ -1622,3 +1622,76 @@ test('finalize saves status=failed and includes FFmpeg stderr in lastError on re
     global.fetch = originalFetch
   }
 })
+
+test('AI Short Writer supports all three language options: Hindi (hi-IN), English (en-IN), and Hinglish (hi-Latn) in Roman script', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const capturedBodies = []
+  const makeWords = (prefix, count) => Array.from({ length: count }, (_, idx) => `${prefix}${idx + 1}`).join(' ')
+  const mockFetch = async (_url, init) => {
+    const parsedBody = JSON.parse(String(init?.body || '{}'))
+    capturedBodies.push(parsedBody)
+    const userPayload = JSON.parse(parsedBody.messages?.[1]?.content || '{}')
+    const isHinglishReq = String(userPayload.language || '').includes('Hinglish')
+    const p1 = isHinglishReq
+      ? `Aaj aapke career mein naye opportunities ban sakte hain, ${makeWords('step', 7)} milega.`
+      : makeWords('word', 16)
+    const p2 = isHinglishReq
+      ? `Financial decisions soch samajhkar lein taaki ${makeWords('growth', 7)} ho.`
+      : makeWords('line', 16)
+    const p3 = isHinglishReq
+      ? `Family support se happiness aur peace ${makeWords('home', 7)} rahega.`
+      : makeWords('text', 16)
+    const content = JSON.stringify({
+      title: 'Test Short',
+      description: 'Test description',
+      paragraphs: [
+        { order: 1, narration: p1, visualPrompt: 'Bright daylight office' },
+        { order: 2, narration: p2, visualPrompt: 'Bright daylight finance' },
+        { order: 3, narration: p3, visualPrompt: 'Bright daylight family' },
+      ],
+    })
+    return new Response(JSON.stringify({
+      choices: [{ message: { content } }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+
+  const parsed = parseThreeParagraphShortInput(EXAMPLE_INPUT, { durationSeconds: 24 })
+  const env = { OPENAI_API_KEY: 'mock-openai-key' }
+
+  const hiRes = await generateThreeParagraphShortRewrite(
+    { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hindi' },
+    { env, fetchImpl: mockFetch },
+  )
+  const enRes = await generateThreeParagraphShortRewrite(
+    { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'english' },
+    { env, fetchImpl: mockFetch },
+  )
+  const hinglishRes = await generateThreeParagraphShortRewrite(
+    { paragraphs: parsed.paragraphs, durationSeconds: 24, perSceneSeconds: 8, languageKind: 'hi-Latn' },
+    { env, fetchImpl: mockFetch },
+  )
+
+  const hiUser = JSON.parse(capturedBodies[0].messages[1].content)
+  const enUser = JSON.parse(capturedBodies[1].messages[1].content)
+  const hlUser = JSON.parse(capturedBodies[2].messages[1].content)
+  const hlSystem = capturedBodies[2].messages[0].content
+
+  assert.equal(hiUser.language, 'Hindi')
+  assert.equal(enUser.language, 'English')
+  assert.match(hlUser.language, /Hinglish \(hi-Latn\)/i)
+  assert.match(hlSystem, /Roman script/i)
+  assert.match(hlSystem, /no Devanagari script/i)
+  assert.match(hlSystem, /Sanskrit-heavy Hindi/i)
+
+  // Preserves exact 3-paragraph structure & exact bracket overlays across all 3 options
+  for (const r of [hiRes, enRes, hinglishRes]) {
+    assert.equal(r.output.paragraphs.length, 3)
+    assert.deepEqual(
+      r.output.paragraphs.map((p) => p.overlayText),
+      ['NEW OPPORTUNITIES', 'FINANCIAL GROWTH', 'FAMILY HAPPINESS'],
+    )
+  }
+  for (const p of hinglishRes.output.paragraphs) {
+    assert.equal(/[\u0900-\u097F]/.test(p.narration), false, 'Hinglish hi-Latn narration must use Roman script only')
+  }
+})

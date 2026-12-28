@@ -496,11 +496,13 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
   const perSceneSeconds = Number(input?.perSceneSeconds) || Math.round(durationSeconds / 3)
   const targetWordsPerScene = Math.max(8, Math.round(perSceneSeconds * SPEAKING_RATE_WPS))
   const totalTargetWords = targetWordsPerScene * 3
-  const languageKind = String(input?.languageKind || 'hindi').trim().toLowerCase()
-  const outputLanguage = languageKind === 'english'
+  const rawLanguageKind = String(input?.languageKind || 'hindi').trim().toLowerCase()
+  const isHinglish = rawLanguageKind === 'hinglish' || rawLanguageKind === 'hi-latn'
+  const isEnglish = rawLanguageKind === 'english' || rawLanguageKind === 'en-in'
+  const outputLanguage = isEnglish
     ? 'English'
-    : languageKind === 'hinglish'
-      ? 'Hinglish (natural Hindi-English mix)'
+    : isHinglish
+      ? 'Hinglish (hi-Latn) — natural conversational Roman-script Hindi-English'
       : 'Hindi'
   const tone = clean(input?.tone, 80) || 'Conversational'
   const targetAudience = clean(input?.targetAudience, 200)
@@ -614,6 +616,10 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           'STRICT FACTUAL PRESERVATION: Preserve every original astrological claim, planet, sign, date, timeframe, and meaning. NEVER invent new astrological predictions, planetary transits, dates, remedies, guarantees, or unsupported facts.',
           `Target approximately ${targetWordsPerScene} spoken words per scene (${perSceneSeconds}s per scene, ~${totalTargetWords} words total for ${durationSeconds}s at ${SPEAKING_RATE_WPS} words/sec). Each scene MUST be between ${minWords} and ${maxWords} words.`,
           'Return EXACTLY 3 expanded paragraphs in the exact original order (order 1, 2, 3).',
+          ...(isHinglish ? [
+            'LANGUAGE RULE (Hinglish hi-Latn): Write ALL 3 paragraphs in natural conversational Hinglish using Roman script (Hindi words written in English letters mixed with commonly used everyday English words). Example style: "Aaj aapke career mein naye opportunities ban sakte hain, bas decisions soch-samajhkar lein."',
+            'Use Roman script only (no Devanagari script) in narration. Avoid overly formal, textbook, or Sanskrit-heavy Hindi words; keep the tone friendly, natural, and everyday.',
+          ] : []),
           'Never include square brackets [ ] or overlay text instructions inside the narration.',
           `If the source material genuinely cannot be safely expanded to ~${totalTargetWords} words without fabricating new astrological facts or repetitive filler, return JSON {"insufficientSource": true, "reason": "clear explanation"} instead of fabricating.`,
           'Return JSON only.',

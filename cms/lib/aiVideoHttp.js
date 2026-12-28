@@ -2931,7 +2931,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           return Response.json({ ok: true, deduplicated: true, job: publicJob(existing.docs[0]) }, { status: 200 })
         }
       }
-      const requestedLanguageKind = String(body?.languageKind || '').trim().toLowerCase()
+      const rawLang = String(body?.languageKind || '').trim().toLowerCase()
+      const requestedLanguageKind = rawLang === 'hi-latn'
+        ? 'hinglish'
+        : rawLang === 'en-in'
+          ? 'english'
+          : rawLang === 'hi-in'
+            ? 'hindi'
+            : rawLang
       const requestedProvider = String(body?.voiceProvider || '').trim().toLowerCase()
       let voiceConfig = null
       if (requestedProvider) {

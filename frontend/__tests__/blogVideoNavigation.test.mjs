@@ -324,6 +324,9 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.match(writerSrc, /aria-label="Long writer target scene count"/)
     assert.match(writerSrc, /aria-label="Long writer visual direction"/)
     assert.match(writerSrc, /aria-label="Long writer conclusion"/)
+    assert.match(writerSrc, /<option value="hindi">Hindi \(hi-IN\)<\/option>/)
+    assert.match(writerSrc, /<option value="english">English \(en-IN\)<\/option>/)
+    assert.match(writerSrc, /<option value="hinglish">Hinglish \(hi-Latn\)<\/option>/)
     assert.match(managerSrc, /Primary YouTube Thumbnail/)
     assert.match(managerSrc, /action: 'generate-primary-thumbnails'/)
     assert.match(managerSrc, /Generate 3 Fresh 9:16 Candidates/)
@@ -1287,6 +1290,120 @@ test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and re
     globalThis.HTMLElement = prevHtmlEl
     globalThis.fetch = prevFetch
     globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (!prevNavigatorDesc) delete globalThis.navigator
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})
+
+test('AiVideoWriterModal Gemini Hinglish voice dropdown falls back to Hindi voices when no Hinglish voices exist', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-hinglish-voice-dom-'))
+  const outFile = path.join(tmpDir, 'AiVideoWriterModal.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const writerPath = new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+    const libDir = path.resolve(path.dirname(writerPath), '../../../lib')
+
+    const transformed = transformSync(fs.readFileSync(writerPath, 'utf8'), {
+      filename: 'AiVideoWriterModal.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    const code = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(outFile, code)
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.test', hostname: 'aheadterra.test' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const React = (await import('react')).default
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: AiVideoWriterModal } = await import(pathToFileURL(outFile).href)
+
+    const voiceCatalog = {
+      providers: [
+        {
+          id: 'gemini',
+          displayName: 'Gemini TTS',
+          configured: true,
+          models: [{ id: 'gemini-3.8-flash-lite-tts', displayName: 'Gemini Flash Lite TTS' }],
+          voices: [
+            { provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voiceId: 'Achernar', displayName: 'Achernar', languageKind: 'hindi', gender: 'female' },
+            { provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voiceId: 'Kore', displayName: 'Kore', languageKind: 'hindi', gender: 'female' },
+            { provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voiceId: 'Puck', displayName: 'Puck', languageKind: 'english', gender: 'male' },
+          ],
+        },
+      ],
+    }
+
+    let root
+    await act(async () => {
+      root = createRoot(container)
+      root.render(React.createElement(AiVideoWriterModal, {
+        writerKind: 'short',
+        selectedPost: null,
+        voiceCatalog,
+        working: false,
+        error: '',
+        onClose: () => {},
+        onSubmit: () => {},
+      }))
+    })
+
+    const langSelect = findDomNodes(container, (n) => n.tagName === 'SELECT' && n.attributes?.['aria-label'] === 'Writer language')[0]
+    assert.ok(langSelect, 'Expected Writer language select')
+    const langValues = findDomNodes(langSelect, (n) => n.tagName === 'OPTION').map((o) => o.attributes?.value)
+    assert.deepEqual(langValues, ['hindi', 'english', 'hinglish'])
+
+    await act(async () => {
+      const k = Object.keys(langSelect).find((key) => key.startsWith('__reactProps$'))
+      langSelect[k].onChange({ target: { value: 'hinglish' } })
+    })
+
+    const voiceSelect = findDomNodes(container, (n) => n.tagName === 'SELECT' && n.attributes?.['aria-label'] === 'Writer TTS Voice')[0]
+    assert.ok(voiceSelect, 'Expected Writer TTS Voice select')
+    const voiceValues = findDomNodes(voiceSelect, (n) => n.tagName === 'OPTION').map((o) => o.attributes?.value)
+    assert.deepEqual(voiceValues, ['Achernar', 'Kore'], 'Hinglish on Gemini must fall back to Hindi voices at render-time')
+    const voicePropsKey = Object.keys(voiceSelect).find((key) => key.startsWith('__reactProps$'))
+    assert.equal(voiceSelect[voicePropsKey]?.value, 'Achernar')
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
     globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
     if (!prevNavigatorDesc) delete globalThis.navigator
     fs.rmSync(tmpDir, { recursive: true, force: true })
