@@ -137,6 +137,26 @@ const ERROR_MESSAGES = {
   scene_visual_required: 'Select or generate a scene image before approving it.',
 }
 
+function buildDefaultThumbnailPrompt(job) {
+  if (!job) return ''
+  const isShort = job.videoFormat !== 'long'
+  const aspectLabel = isShort ? 'vertical 9:16 portrait' : 'modern 16:9 widescreen'
+  const title = String(job.title || '').replace(/\s*#Shorts\b/gi, '').replace(/\s+/g, ' ').trim().slice(0, 120)
+  const sceneThemes = (Array.isArray(job.scenes) ? job.scenes : [])
+    .slice(0, 3)
+    .map((s) => String(s?.overlayText || s?.heading || '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(', ')
+  const scriptSnippet = String(job.script || (job.scenes || []).map((s) => s?.narration || '').join(' '))
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 700)
+  const base = [title, sceneThemes ? `Key themes: ${sceneThemes}` : '', scriptSnippet].filter(Boolean).join('. ').slice(0, 1100)
+  if (!base) return ''
+  return `Premium photorealistic YouTube thumbnail background about: ${base}. Bright natural lighting, expressive focal subject, high contrast, ${aspectLabel} composition, clean negative space for typography, no text, no letters, no watermark.`.slice(0, 1600)
+}
+
 function postLanguageLabel(postItem, jobItem = null) {
   const lang = String(postItem?.language || '').toLowerCase()
   if (lang === 'hi') return 'Hindi'
@@ -227,7 +247,10 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     setSceneImageUpdateMessage({})
     setUploadSeoPreview(null)
     setYoutubeUploadSummary(null)
-    setPrimaryPromptDraft(String(active?.primaryThumbnailCandidates?.[0]?.visualPrompt || ''))
+    setPrimaryPromptDraft(
+      String(active?.primaryThumbnailCandidates?.[0]?.visualPrompt || '').trim()
+      || buildDefaultThumbnailPrompt(active),
+    )
     const readSavedPrefs = () => {
       try {
         const raw = typeof window !== 'undefined' && window.localStorage
@@ -511,7 +534,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
 
     const estimate = Number(cloudflareReadiness?.primaryCandidateNeurons || 105)
     const hasExisting = Boolean(job.primaryThumbnailCandidates?.[0]?.compositeMediaUrl)
-    if (!window.confirm(`${hasExisting ? 'Regenerate' : 'Generate'} 1 Cloudflare 16:9 thumbnail for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
+    const aspectLabel = job.videoFormat === 'long' ? '16:9' : '9:16'
+    if (!window.confirm(`${hasExisting ? 'Regenerate' : 'Generate'} 1 Cloudflare ${aspectLabel} thumbnail for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
 
     const confirmReplaceApproved = activeJobRef.current?.primaryThumbnailApproved === true
       ? window.confirm('An approved thumbnail already exists. Generate a replacement preview? Your current approved thumbnail stays intact until you explicitly approve the new one.')
@@ -2380,8 +2404,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                 <section className="blog-video-visual-workflow" aria-label="Primary thumbnail and supporting images">
                   <div className="blog-video-visual-heading">
                     <div>
-                      <strong>Primary YouTube Thumbnail</strong>
-                      <span>Generates exactly one 16:9 cover per click. Headline text is composited separately by AheadTerra so it stays editable without calling Cloudflare.</span>
+                      <strong>Primary YouTube Thumbnail ({active.videoFormat === 'long' ? '16:9' : '9:16 Short'})</strong>
+                      <span>Generates exactly one {active.videoFormat === 'long' ? '16:9' : '9:16 vertical'} cover per click. Headline text is composited separately by AheadTerra so it stays editable without calling Cloudflare.</span>
                     </div>
                   </div>
                   {primaryThumbnailRequestState ? (
@@ -2405,12 +2429,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       && active.primaryThumbnailApproved,
                     )
                     return (
-                      <div className="blog-video-single-thumbnail-editor">
+                      <div className={active.videoFormat === 'long' ? 'blog-video-single-thumbnail-editor is-long' : 'blog-video-single-thumbnail-editor is-short'}>
                         <div className="blog-video-single-thumbnail-preview">
                           {previewUrl ? (
                             <img src={previewUrl} alt={candidate?.headline || active.primaryThumbnailHeadline || 'Primary YouTube thumbnail preview'} />
                           ) : (
-                            <div className="blog-video-single-thumbnail-empty">No 16:9 thumbnail generated yet.</div>
+                            <div className="blog-video-single-thumbnail-empty">No {active.videoFormat === 'long' ? '16:9' : '9:16'} thumbnail generated yet.</div>
                           )}
                           {active.primaryThumbnailApproved ? (
                             <small className="blog-video-success">Approved thumbnail preserved until a replacement is explicitly approved.</small>
@@ -3023,7 +3047,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
         .blog-video-history{display:grid;gap:6px}.blog-video-history article{display:grid;gap:5px;border:1px solid #64748b;border-radius:8px;background:#fff;padding:5px}.blog-video-history article.active{border-color:#0369a1;background:#e0f2fe}.blog-video-history article>button{display:grid;width:100%;border:0;text-align:left}.blog-video-history article.active>button{background:#e0f2fe}.blog-video-history span{color:#64748b;font-size:11px}.blog-video-history-links{display:flex;gap:8px;padding:0 5px 3px}.blog-video-history-links a{color:#075985;font-size:12px;font-weight:750;text-underline-offset:2px}
         .blog-video-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:12px}.blog-video-bulk-panel{width:100%;display:grid;gap:8px;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:10px 12px}.blog-video-bulk-panel>strong{font-size:12px;color:#0c4a6e;text-transform:uppercase;letter-spacing:.05em}.blog-video-bulk-buttons{display:flex;flex-wrap:wrap;gap:8px}.blog-video-bulk-buttons button:disabled{opacity:.55;cursor:not-allowed}.blog-video-bulk-retry{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.blog-video-action-control{display:grid;gap:4px;max-width:220px}.blog-video-action-control button{width:100%}.blog-video-disabled-reason,.blog-video-action-message{display:block;color:#64748b;font-size:11px;font-weight:500;line-height:1.35}.blog-video-action-message.working{color:#075985}.blog-video-action-message.success{color:#166534}.blog-video-action-message.error{color:#991b1b}.blog-video-sync-test{display:grid;gap:6px;margin:12px 0;border:1px solid #7dd3fc;border-radius:10px;background:#f0f9ff;padding:12px}.blog-video-sync-test span{color:#475569;font-size:12px}.blog-video-sync-confirm{grid-template-columns:auto 1fr;align-items:start;font-size:12px}.blog-video-scenes{display:grid;gap:10px;margin-top:14px}.blog-video-scenes article{border:1px solid #dbe3ee;border-radius:10px;padding:12px}.blog-video-scenes article strong,.blog-video-scenes article span{display:block}.blog-video-scenes article span{color:#64748b;font-size:12px}.blog-video-scenes article p{white-space:pre-wrap}.blog-video-overlay-badge{color:#0c4a6e!important;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:6px;padding:3px 8px;display:inline-block!important;margin-top:4px;font-size:12px}.blog-video-scene-image-preview{margin:8px 0;max-width:220px}.blog-video-scene-image-preview img{display:block;width:100%;aspect-ratio:9/16;object-fit:contain;border-radius:8px;background:#0f172a}.blog-video-scene-image-editor{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start;margin:10px 0}.blog-video-scene-prompt-panel{display:grid;gap:8px}.blog-video-scene-prompt-panel p{margin:0;font-size:12px}.blog-video-scene-actions{display:flex;flex-wrap:wrap;gap:8px}.blog-video-scene-actions button:disabled{cursor:not-allowed;opacity:.55}
         .blog-video-visual-heading button:disabled{cursor:not-allowed;opacity:.55}.blog-video-generation-spinner{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:blog-video-generation-spin .7s linear infinite}@keyframes blog-video-generation-spin{to{transform:rotate(360deg)}}
-        .blog-video-visual-workflow{display:grid;gap:14px;margin:14px 0;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;padding:16px}.blog-video-visual-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.blog-video-visual-heading strong,.blog-video-visual-heading span{display:block}.blog-video-visual-heading span{max-width:640px;margin-top:4px;color:#64748b;font-size:12px}.blog-video-thumbnail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.blog-video-single-thumbnail-editor{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:14px;align-items:start}.blog-video-single-thumbnail-preview{display:grid;gap:6px}.blog-video-single-thumbnail-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1}.blog-video-single-thumbnail-empty{display:grid;place-items:center;width:100%;aspect-ratio:16/9;border:1px dashed #94a3b8;border-radius:10px;background:#fff;color:#64748b;font-size:13px;padding:12px;text-align:center}.blog-video-single-thumbnail-controls{display:grid;gap:10px}.blog-video-thumbnail-grid article{display:grid;align-content:start;gap:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;padding:10px}.blog-video-thumbnail-grid article.selected{border-color:#0369a1;box-shadow:0 0 0 2px #bae6fd}.blog-video-thumbnail-grid img,.blog-video-primary-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.blog-video-scene-candidates .blog-video-thumbnail-grid img{aspect-ratio:9/16;object-fit:contain;background:#0f172a}.blog-video-thumbnail-grid small{color:#64748b}.blog-video-primary-preview{display:grid;gap:8px;max-width:640px}.blog-video-supporting-picker{display:grid;gap:8px;border-top:1px solid #cbd5e1;padding-top:12px}.blog-video-supporting-picker>span,.blog-video-supporting-picker>small{color:#64748b;font-size:12px}.blog-video-supporting-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.blog-video-supporting-options label{grid-template-columns:auto 1fr;align-items:center;font-weight:600;font-size:12px}.blog-video-timeline-preview{display:grid;gap:6px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;padding:10px}.blog-video-timeline-preview>div{display:grid;grid-template-columns:24px 88px 1fr auto;align-items:center;gap:8px;font-size:12px}.blog-video-timeline-preview img{width:88px;height:50px;object-fit:cover;border-radius:5px}.blog-video-primary-preview button{justify-self:start}
+        .blog-video-visual-workflow{display:grid;gap:14px;margin:14px 0;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;padding:16px}.blog-video-visual-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.blog-video-visual-heading strong,.blog-video-visual-heading span{display:block}.blog-video-visual-heading span{max-width:640px;margin-top:4px;color:#64748b;font-size:12px}.blog-video-thumbnail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.blog-video-single-thumbnail-editor{display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:14px;align-items:start}.blog-video-single-thumbnail-editor.is-long{grid-template-columns:minmax(260px,420px) minmax(0,1fr)}.blog-video-single-thumbnail-preview{display:grid;gap:6px}.blog-video-single-thumbnail-preview img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1}.blog-video-single-thumbnail-editor.is-long .blog-video-single-thumbnail-preview img{aspect-ratio:16/9}.blog-video-single-thumbnail-empty{display:grid;place-items:center;width:100%;aspect-ratio:9/16;border:1px dashed #94a3b8;border-radius:10px;background:#fff;color:#64748b;font-size:13px;padding:12px;text-align:center}.blog-video-single-thumbnail-editor.is-long .blog-video-single-thumbnail-empty{aspect-ratio:16/9}.blog-video-single-thumbnail-controls{display:grid;gap:10px}.blog-video-thumbnail-grid article{display:grid;align-content:start;gap:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;padding:10px}.blog-video-thumbnail-grid article.selected{border-color:#0369a1;box-shadow:0 0 0 2px #bae6fd}.blog-video-thumbnail-grid img,.blog-video-primary-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.blog-video-scene-candidates .blog-video-thumbnail-grid img{aspect-ratio:9/16;object-fit:contain;background:#0f172a}.blog-video-thumbnail-grid small{color:#64748b}.blog-video-primary-preview{display:grid;gap:8px;max-width:640px}.blog-video-supporting-picker{display:grid;gap:8px;border-top:1px solid #cbd5e1;padding-top:12px}.blog-video-supporting-picker>span,.blog-video-supporting-picker>small{color:#64748b;font-size:12px}.blog-video-supporting-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.blog-video-supporting-options label{grid-template-columns:auto 1fr;align-items:center;font-weight:600;font-size:12px}.blog-video-timeline-preview{display:grid;gap:6px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;padding:10px}.blog-video-timeline-preview>div{display:grid;grid-template-columns:24px 88px 1fr auto;align-items:center;gap:8px;font-size:12px}.blog-video-timeline-preview img{width:88px;height:50px;object-fit:cover;border-radius:5px}.blog-video-primary-preview button{justify-self:start}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-youtube .blog-video-disabled-reason,.blog-video-youtube .blog-video-action-message{grid-column:1/-1}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-seo-preview{display:grid;gap:4px;border-top:1px solid #cbd5e1;padding-top:8px;font-size:12px}.blog-video-seo-preview small{color:#334155;line-height:1.4}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
         @media(max-width:800px){.blog-video-page{padding:8px}.blog-video-shell header{flex-direction:column;align-items:stretch}.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}.blog-video-scene-image-editor,.blog-video-single-thumbnail-editor{grid-template-columns:1fr}.blog-video-thumbnail-grid{grid-template-columns:1fr}.blog-video-visual-heading{display:grid}.blog-video-supporting-options{grid-template-columns:1fr}.blog-video-timeline-preview>div{grid-template-columns:24px 72px 1fr}}
       `}</style>

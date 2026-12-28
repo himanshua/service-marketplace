@@ -5,7 +5,14 @@ import { resolveDevanagariFontPath, resolveLatinFontPath } from './shortThreePar
 
 const MAX_HEADLINE_LENGTH = 80
 export const MAX_VISUAL_PROMPT_LENGTH = 1600
+const YOUTUBE_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024
 const DEVANAGARI_RE = /[\u0900-\u097F]/
+
+export function primaryThumbnailDimensions(videoFormat = 'short') {
+  return videoFormat === 'long'
+    ? { width: 1280, height: 720, aspect: '16:9' }
+    : { width: 576, height: 1024, aspect: '9:16' }
+}
 
 function clampVisualPrompt(prompt) {
   return String(prompt || '').replace(/\s+/g, ' ').trim().slice(0, MAX_VISUAL_PROMPT_LENGTH)
@@ -38,29 +45,38 @@ export function buildPrimaryThumbnailConcepts({
   postContent = '',
   description = '',
   script = '',
+  scenes = [],
   tags = [],
+  videoFormat = 'long',
 } = {}) {
+  const isShort = videoFormat === 'short'
+  const aspectLabel = isShort ? 'vertical 9:16 portrait' : 'modern 16:9'
   const subject = meaningfulHeadline(postTitle || title, 'AHEADTERRA VIDEO')
   const tagText = (tags || []).map((tag) => tag?.name || tag?.tag || tag).filter(Boolean).slice(0, 4).join(', ')
-  const evidence = normalizeText(`${postContent} ${description} ${script}`).slice(0, 1400)
-  const base = normalizeText(`${subject}. ${tagText}. ${evidence}`).slice(0, 1200)
+  const sceneSummary = (Array.isArray(scenes) ? scenes : [])
+    .slice(0, 3)
+    .map((s) => normalizeText(s?.overlayText || s?.heading || ''))
+    .filter(Boolean)
+    .join(', ')
+  const evidence = normalizeText(`${sceneSummary} ${postContent} ${description} ${script}`).slice(0, 1400)
+  const base = normalizeText(`${subject}. ${tagText}. ${sceneSummary ? `Key themes: ${sceneSummary}. ` : ''}${evidence}`).slice(0, 1200)
   return [
     {
       candidateId: randomUUID(),
       headline: subject,
-      visualPrompt: clampVisualPrompt(`Premium editorial YouTube thumbnail background about: ${base}. Strong central focal point, clear subject, dramatic professional composition, modern 16:9 design, high contrast, clean negative space for typography, cinematic lighting, no text, no letters, no watermark.`),
+      visualPrompt: clampVisualPrompt(`Premium editorial YouTube thumbnail background about: ${base}. Strong central focal point, clear subject, dramatic professional composition, ${aspectLabel} design, high contrast, clean negative space for typography, cinematic lighting, no text, no letters, no watermark.`),
       designVariant: 'editorial',
     },
     {
       candidateId: randomUUID(),
       headline: `${subject} — क्या आगे बढ़ेगा?`.slice(0, MAX_HEADLINE_LENGTH),
-      visualPrompt: clampVisualPrompt(`Premium benefit-focused YouTube thumbnail background about: ${base}. Show the concrete achievement, opportunity or central question from the script, sophisticated 16:9 composition, crisp subject, dynamic lighting, readable overlay area, no text, no letters, no watermark.`),
+      visualPrompt: clampVisualPrompt(`Premium benefit-focused YouTube thumbnail background about: ${base}. Show the concrete achievement, opportunity or central question from the script, sophisticated ${aspectLabel} composition, crisp subject, dynamic lighting, readable overlay area, no text, no letters, no watermark.`),
       designVariant: 'outcome',
     },
     {
       candidateId: randomUUID(),
       headline: `${subject} — पूरी जानकारी`.slice(0, MAX_HEADLINE_LENGTH),
-      visualPrompt: clampVisualPrompt(`Premium documentary-style YouTube thumbnail background about: ${base}. Show the most relevant real environment, objects or subject from the script, cinematic depth, restrained palette, professional 16:9 framing, clean typography zone, no text, no letters, no watermark.`),
+      visualPrompt: clampVisualPrompt(`Premium documentary-style YouTube thumbnail background about: ${base}. Show the most relevant real environment, objects or subject from the script, cinematic depth, restrained palette, professional ${aspectLabel} framing, clean typography zone, no text, no letters, no watermark.`),
       designVariant: 'documentary',
     },
   ]
@@ -72,7 +88,9 @@ export function buildPrimaryThumbnailConcept({
   postContent = '',
   description = '',
   script = '',
+  scenes = [],
   tags = [],
+  videoFormat = 'short',
   headline = '',
   customPrompt = '',
 } = {}) {
@@ -82,7 +100,9 @@ export function buildPrimaryThumbnailConcept({
     postContent,
     description,
     script,
+    scenes,
     tags,
+    videoFormat,
   })[0]
   const cleanCustomPrompt = clampVisualPrompt(customPrompt)
   const cleanHeadline = normalizeText(headline).slice(0, MAX_HEADLINE_LENGTH)
@@ -93,32 +113,19 @@ export function buildPrimaryThumbnailConcept({
   }
 }
 
-export async function composePrimaryThumbnail({ backgroundBuffer, headline, brandLabel = 'AHEADTERRA' }) {
-  const cleanHeadline = normalizeText(headline).slice(0, MAX_HEADLINE_LENGTH)
-  if (!cleanHeadline) {
-    throw Object.assign(new Error('Thumbnail headline is required.'), { code: 'thumbnail_headline_required' })
-  }
-  const hasDevanagari = DEVANAGARI_RE.test(cleanHeadline)
-  const headlineFontPath = hasDevanagari ? resolveDevanagariFontPath() : resolveLatinFontPath()
-  const brandFontPath = resolveLatinFontPath()
-  if (!headlineFontPath || !existsSync(headlineFontPath)) {
-    throw Object.assign(new Error(`Bundled thumbnail font is missing: ${headlineFontPath}`), {
-      code: 'thumbnail_font_missing',
-      status: 500,
-    })
-  }
-  if (!brandFontPath || !existsSync(brandFontPath)) {
-    throw Object.assign(new Error(`Bundled branding font is missing: ${brandFontPath}`), {
-      code: 'thumbnail_font_missing',
-      status: 500,
-    })
-  }
-
-  const fontSize = cleanHeadline.length > 42 ? 56 : cleanHeadline.length > 26 ? 66 : 74
+async function renderThumbnailAtSize({ backgroundBuffer, cleanHeadline, cleanBrand, hasDevanagari, headlineFontPath, brandFontPath, width, height }) {
+  const isPortrait = height > width
+  const scale = isPortrait ? (width / 1080) : 1
+  const fontSize = isPortrait
+    ? Math.round((cleanHeadline.length > 42 ? 68 : cleanHeadline.length > 26 ? 78 : 88) * scale)
+    : (cleanHeadline.length > 42 ? 56 : cleanHeadline.length > 26 ? 66 : 74)
   const fontDescriptor = hasDevanagari
     ? `Noto Sans Devanagari Bold ${fontSize}`
     : `Noto Sans Bold ${fontSize}`
-  const innerWidth = 1080
+  const padSide = Math.round((isPortrait ? 56 : 44) * scale)
+  const barW = Math.round(12 * scale)
+  const innerWidth = width - padSide * 2 - Math.round((isPortrait ? 72 : 112) * scale)
+
   const headlineLayer = await sharp({
     text: {
       text: `<span foreground="#FFFFFF">${xmlEscape(cleanHeadline)}</span>`,
@@ -126,7 +133,7 @@ export async function composePrimaryThumbnail({ backgroundBuffer, headline, bran
       fontfile: headlineFontPath,
       rgba: true,
       width: innerWidth,
-      align: 'left',
+      align: isPortrait ? 'center' : 'left',
       dpi: 72,
     },
   }).png().toBuffer()
@@ -149,16 +156,16 @@ export async function composePrimaryThumbnail({ backgroundBuffer, headline, bran
       fontfile: headlineFontPath,
       rgba: true,
       width: innerWidth,
-      align: 'left',
+      align: isPortrait ? 'center' : 'left',
       dpi: 72,
     },
   }).blur(4).png().toBuffer()
 
-  const cleanBrand = normalizeText(brandLabel).toUpperCase().slice(0, 24) || 'AHEADTERRA'
+  const brandFontSize = Math.round((isPortrait ? 30 : 24) * scale)
   const brandLayer = await sharp({
     text: {
       text: `<span foreground="#061526">${xmlEscape(cleanBrand)}</span>`,
-      font: 'Noto Sans Bold 24',
+      font: `Noto Sans Bold ${brandFontSize}`,
       fontfile: brandFontPath,
       rgba: true,
       dpi: 72,
@@ -167,19 +174,23 @@ export async function composePrimaryThumbnail({ backgroundBuffer, headline, bran
   const brandMeta = await sharp(brandLayer).metadata()
   const brandW = Number(brandMeta.width || 0)
   const brandH = Number(brandMeta.height || 0)
-  const brandPadX = 20
-  const brandPadY = 10
+  const brandPadX = Math.round((isPortrait ? 24 : 20) * scale)
+  const brandPadY = Math.round((isPortrait ? 12 : 10) * scale)
   const brandBoxW = brandW + brandPadX * 2
   const brandBoxH = brandH + brandPadY * 2
+  const brandTop = Math.round((isPortrait ? 56 : 34) * scale)
+  const brandLeft = padSide
 
-  const cardPadY = 28
+  const cardPadY = Math.round((isPortrait ? 34 : 28) * scale)
   const cardHeight = headlineH + cardPadY * 2
-  const cardTop = Math.max(120, 668 - cardHeight)
-  const textLeft = 84
+  const bottomMargin = Math.round((isPortrait ? 140 : 52) * scale)
+  const cardTop = Math.max(Math.round(height * 0.2), height - bottomMargin - cardHeight)
+  const cardWidth = isPortrait ? (width - padSide * 2) : 1176
+  const textLeft = isPortrait ? Math.round((width - headlineW) / 2) : 84
   const textTop = cardTop + Math.round((cardHeight - headlineH) / 2)
 
   const overlaySvg = Buffer.from(`
-    <svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+    <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#000000" stop-opacity="0.18"/>
@@ -187,29 +198,92 @@ export async function composePrimaryThumbnail({ backgroundBuffer, headline, bran
           <stop offset="1" stop-color="#000000" stop-opacity="0.92"/>
         </linearGradient>
       </defs>
-      <rect width="1280" height="720" fill="url(#shade)"/>
-      <rect x="44" y="34" width="${brandBoxW}" height="${brandBoxH}" rx="10" fill="#facc15"/>
-      <rect x="44" y="${cardTop}" width="1176" height="${cardHeight}" rx="20" fill="#061526" fill-opacity="0.72"/>
-      <rect x="44" y="${cardTop}" width="12" height="${cardHeight}" rx="6" fill="#facc15"/>
+      <rect width="${width}" height="${height}" fill="url(#shade)"/>
+      <rect x="${brandLeft}" y="${brandTop}" width="${brandBoxW}" height="${brandBoxH}" rx="${Math.round(10 * scale)}" fill="#facc15"/>
+      <rect x="${padSide}" y="${cardTop}" width="${cardWidth}" height="${cardHeight}" rx="${Math.round(20 * scale)}" fill="#061526" fill-opacity="0.72"/>
+      <rect x="${padSide}" y="${cardTop}" width="${barW}" height="${cardHeight}" rx="${Math.max(2, Math.round(6 * scale))}" fill="#facc15"/>
     </svg>
   `)
 
   const buffer = await sharp(backgroundBuffer)
-    .resize(1280, 720, { fit: 'cover' })
+    .resize(width, height, { fit: 'cover', kernel: sharp.kernel.lanczos3 })
     .composite([
       { input: overlaySvg, top: 0, left: 0 },
-      { input: brandLayer, top: 34 + brandPadY, left: 44 + brandPadX },
-      { input: shadowLayer, top: textTop + 4, left: textLeft + 2 },
+      { input: brandLayer, top: brandTop + brandPadY, left: brandLeft + brandPadX },
+      { input: shadowLayer, top: textTop + Math.max(2, Math.round(4 * scale)), left: textLeft + Math.max(1, Math.round(2 * scale)) },
       { input: headlineLayer, top: textTop, left: textLeft },
     ])
-    .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+    .jpeg({ quality: 90, chromaSubsampling: '4:4:4' })
     .toBuffer()
+
+  return { buffer, width, height }
+}
+
+export async function composePrimaryThumbnail({ backgroundBuffer, headline, brandLabel = 'AHEADTERRA', videoFormat = 'long' }) {
+  const cleanHeadline = normalizeText(headline).slice(0, MAX_HEADLINE_LENGTH)
+  if (!cleanHeadline) {
+    throw Object.assign(new Error('Thumbnail headline is required.'), { code: 'thumbnail_headline_required' })
+  }
+  const hasDevanagari = DEVANAGARI_RE.test(cleanHeadline)
+  const headlineFontPath = hasDevanagari ? resolveDevanagariFontPath() : resolveLatinFontPath()
+  const brandFontPath = resolveLatinFontPath()
+  if (!headlineFontPath || !existsSync(headlineFontPath)) {
+    throw Object.assign(new Error(`Bundled thumbnail font is missing: ${headlineFontPath}`), {
+      code: 'thumbnail_font_missing',
+      status: 500,
+    })
+  }
+  if (!brandFontPath || !existsSync(brandFontPath)) {
+    throw Object.assign(new Error(`Bundled branding font is missing: ${brandFontPath}`), {
+      code: 'thumbnail_font_missing',
+      status: 500,
+    })
+  }
+  const cleanBrand = normalizeText(brandLabel).toUpperCase().slice(0, 24) || 'AHEADTERRA'
+  const isShort = videoFormat === 'short'
+  let rendered
+  if (isShort) {
+    // Upscale cleanly to 1080x1920 for sharp Shorts cover typography; fall back to 576x1024 if over YouTube's 2 MB limit.
+    rendered = await renderThumbnailAtSize({
+      backgroundBuffer,
+      cleanHeadline,
+      cleanBrand,
+      hasDevanagari,
+      headlineFontPath,
+      brandFontPath,
+      width: 1080,
+      height: 1920,
+    })
+    if (rendered.buffer.length > YOUTUBE_THUMBNAIL_MAX_BYTES) {
+      rendered = await renderThumbnailAtSize({
+        backgroundBuffer,
+        cleanHeadline,
+        cleanBrand,
+        hasDevanagari,
+        headlineFontPath,
+        brandFontPath,
+        width: 576,
+        height: 1024,
+      })
+    }
+  } else {
+    rendered = await renderThumbnailAtSize({
+      backgroundBuffer,
+      cleanHeadline,
+      cleanBrand,
+      hasDevanagari,
+      headlineFontPath,
+      brandFontPath,
+      width: 1280,
+      height: 720,
+    })
+  }
   return {
-    buffer,
+    buffer: rendered.buffer,
     mimeType: 'image/jpeg',
     filename: `primary-thumbnail-${Date.now()}-${randomUUID().slice(0, 6)}.jpg`,
-    width: 1280,
-    height: 720,
+    width: rendered.width,
+    height: rendered.height,
     brandLabel: cleanBrand,
     fontLanguage: hasDevanagari ? 'hi' : 'en',
   }

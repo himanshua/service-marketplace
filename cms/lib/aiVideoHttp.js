@@ -50,6 +50,7 @@ import {
   buildPrimaryThumbnailConcept,
   buildPrimaryThumbnailConcepts,
   composePrimaryThumbnail,
+  primaryThumbnailDimensions,
 } from './primaryThumbnail.js'
 import { composeSceneTextOverlay, composeThumbnailTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
@@ -854,6 +855,7 @@ async function claimPrimaryThumbnailBatch(
   requestGenerationId = '',
   indexVerified = false,
 ) {
+  const thumbDims = primaryThumbnailDimensions(job.videoFormat)
   const selected = concepts
     .map((concept, index) => ({ concept, index }))
     .filter(({ index }) => requestedIndex === null || index === requestedIndex)
@@ -867,8 +869,8 @@ async function claimPrimaryThumbnailBatch(
       prompt: String(concept.visualPrompt || ''),
       designVariant: String(concept.designVariant || ''),
     })),
-    width: 1280,
-    height: 720,
+    width: thumbDims.width,
+    height: thumbDims.height,
   }
   const logicalHash = cloudflareImageRequestHash(logicalInput)
   const requestHash = cloudflareImageRequestHash({
@@ -2875,13 +2877,14 @@ async function createPrimaryThumbnailCandidate({
           status: 409,
         })
       }
+      const thumbDims = primaryThumbnailDimensions(job.videoFormat)
       slot = slot || await (services.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(
         payload,
         job.videoFormat,
         env,
         Date.now(),
-        1280,
-        720,
+        thumbDims.width,
+        thumbDims.height,
       )
       requestClaim = await updateCloudflareImageRequest(
         payload,
@@ -2892,8 +2895,8 @@ async function createPrimaryThumbnailCandidate({
       generated = await (services.generateCloudflareSceneImage || generateCloudflareSceneImage)({
         prompt: concept.visualPrompt,
         videoFormat: job.videoFormat,
-        width: 1280,
-        height: 720,
+        width: thumbDims.width,
+        height: thumbDims.height,
         env,
         fetchImpl: services.fetchImpl || fetch,
       })
@@ -2925,6 +2928,7 @@ async function createPrimaryThumbnailCandidate({
     const composite = await composePrimaryThumbnail({
       backgroundBuffer: generated.buffer,
       headline: concept.headline,
+      videoFormat: job.videoFormat,
     })
     const compositeMedia = await createPublicMediaWithR2Fallback({
       payload,
@@ -3002,9 +3006,10 @@ async function createPrimaryThumbnailCandidate({
 async function reservePrimaryThumbnailSlots({ payload, job, env, services, count }) {
   const reserve = services.reserveCloudflareImageSlot || reserveCloudflareImageSlot
   const slots = []
+  const thumbDims = primaryThumbnailDimensions(job.videoFormat)
   try {
     for (let index = 0; index < count; index += 1) {
-      slots.push(await reserve(payload, job.videoFormat, env, Date.now(), 1280, 720))
+      slots.push(await reserve(payload, job.videoFormat, env, Date.now(), thumbDims.width, thumbDims.height))
     }
     return slots
   } catch (error) {
@@ -4720,7 +4725,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         postContent: thumbPost ? extractPlainTextFromLexical(thumbPost.content) : '',
         description: job.description,
         script: job.script,
+        scenes: Array.isArray(job.scenes) ? job.scenes : [],
         tags: thumbPost?.tags?.length ? thumbPost.tags : job.tags,
+        videoFormat: job.videoFormat,
       }
       const concepts = isSingleGenerate
         ? [buildPrimaryThumbnailConcept({
@@ -4831,7 +4838,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const refreshed = await withVideoWorkspace(async (directory) => {
         const path = `${directory}/thumbnail-background.img`
         await downloadAvatarMedia(background, path, env, syncServices)
-        const composite = await composePrimaryThumbnail({ backgroundBuffer: await readFile(path), headline })
+        const composite = await composePrimaryThumbnail({ backgroundBuffer: await readFile(path), headline, videoFormat: job.videoFormat })
         return createPublicMediaWithR2Fallback({
           payload,
           user,

@@ -508,8 +508,8 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     }), { status: 200 }))
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
 
-    const singleEditor = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-single-thumbnail-editor')[0]
-    assert.ok(singleEditor, 'Expected single-thumbnail editor layout')
+    const singleEditor = findDomNodes(container, (n) => String(n.attributes?.class || '').includes('blog-video-single-thumbnail-editor is-short'))[0]
+    assert.ok(singleEditor, 'Expected 9:16 single-thumbnail editor layout for Shorts')
     generateButton = findDomNodes(
       container,
       (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate',
@@ -1760,4 +1760,9 @@ test('primary thumbnail controls stay enabled on approved jobs and disable only 
   assert.doesNotMatch(fnBody, /!jobId \|\| job\.approved/)
   assert.match(fnBody, /action:\s*'generate-primary-thumbnail'/)
   assert.match(fnBody, /delete next\[jobId\]/)
+  assert.match(src, /\.blog-video-single-thumbnail-preview img\{[^}]*aspect-ratio:9\/16/)
+  assert.match(src, /\.blog-video-single-thumbnail-editor\.is-long \.blog-video-single-thumbnail-preview img\{aspect-ratio:16\/9\}/)
+  assert.match(src, /function buildDefaultThumbnailPrompt\(job\)/)
+  assert.match(src, /buildDefaultThumbnailPrompt\(active\)/)
+  assert.match(src, /Key themes:/)
 })

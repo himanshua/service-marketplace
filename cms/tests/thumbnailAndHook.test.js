@@ -481,14 +481,42 @@ test('media-reconciliation-locks.payloadJson allows >40k Base64 image payloads a
 })
 
 test('single-image generate-primary-thumbnail clamps prompts <=1600, calls Cloudflare once, and preserves approved thumbnail until explicit approval', async () => {
-  const { MAX_VISUAL_PROMPT_LENGTH, buildPrimaryThumbnailConcept, buildPrimaryThumbnailConcepts } = await import('../lib/primaryThumbnail.js')
+  const { MAX_VISUAL_PROMPT_LENGTH, buildPrimaryThumbnailConcept, buildPrimaryThumbnailConcepts, composePrimaryThumbnail, primaryThumbnailDimensions } = await import('../lib/primaryThumbnail.js')
+  assert.deepEqual(primaryThumbnailDimensions('short'), { width: 576, height: 1024, aspect: '9:16' })
+  assert.deepEqual(primaryThumbnailDimensions('long'), { width: 1280, height: 720, aspect: '16:9' })
   const hugeContent = 'Leo 2027 career finance astrology insight. '.repeat(200)
-  const allConcepts = buildPrimaryThumbnailConcepts({ title: 'Leo 2027', postContent: hugeContent, script: hugeContent })
+  const allConcepts = buildPrimaryThumbnailConcepts({ title: 'Leo 2027', postContent: hugeContent, script: hugeContent, videoFormat: 'short' })
   for (const c of allConcepts) {
     assert.ok(c.visualPrompt.length <= MAX_VISUAL_PROMPT_LENGTH, `Prompt exceeded ${MAX_VISUAL_PROMPT_LENGTH}: ${c.visualPrompt.length}`)
+    assert.match(c.visualPrompt, /9:16/)
   }
-  const single = buildPrimaryThumbnailConcept({ title: 'Leo 2027', postContent: hugeContent, customPrompt: 'x'.repeat(2000) })
-  assert.equal(single.visualPrompt.length, MAX_VISUAL_PROMPT_LENGTH)
+  const single = buildPrimaryThumbnailConcept({
+    title: 'Leo 2027',
+    postContent: hugeContent,
+    scenes: [{ overlayText: 'Singh Rashi' }, { heading: 'Career Growth' }],
+    customPrompt: '',
+    videoFormat: 'short',
+  })
+  assert.ok(single.visualPrompt.length <= MAX_VISUAL_PROMPT_LENGTH)
+  assert.match(single.visualPrompt, /Singh Rashi/)
+  assert.match(single.visualPrompt, /Career Growth/)
+  const clampedCustom = buildPrimaryThumbnailConcept({ title: 'Leo 2027', postContent: hugeContent, customPrompt: 'x'.repeat(2000), videoFormat: 'short' })
+  assert.equal(clampedCustom.visualPrompt.length, MAX_VISUAL_PROMPT_LENGTH)
+
+  const shortBg = await sharp({
+    create: { width: 576, height: 1024, channels: 3, background: { r: 24, g: 48, b: 96 } },
+  }).jpeg({ quality: 80 }).toBuffer()
+  const shortComposed = await composePrimaryThumbnail({ backgroundBuffer: shortBg, headline: 'सिंह राशि 2027', videoFormat: 'short' })
+  assert.equal(shortComposed.width, 1080)
+  assert.equal(shortComposed.height, 1920)
+  assert.ok(shortComposed.buffer.length <= 2 * 1024 * 1024)
+
+  const longBg = await sharp({
+    create: { width: 1280, height: 720, channels: 3, background: { r: 24, g: 48, b: 96 } },
+  }).jpeg({ quality: 80 }).toBuffer()
+  const longComposed = await composePrimaryThumbnail({ backgroundBuffer: longBg, headline: 'Leo 2027 Guide', videoFormat: 'long' })
+  assert.equal(longComposed.width, 1280)
+  assert.equal(longComposed.height, 720)
 
   const originalFetch = global.fetch
   global.fetch = async () => new Response(JSON.stringify({
@@ -497,8 +525,8 @@ test('single-image generate-primary-thumbnail clamps prompts <=1600, calls Cloud
 
   try {
     const JOB_ID = '507f1f77bcf86cd799439995'
-    const jpeg16x9 = await sharp({
-      create: { width: 1280, height: 720, channels: 3, background: { r: 24, g: 48, b: 96 } },
+    const jpeg9x16 = await sharp({
+      create: { width: 576, height: 1024, channels: 3, background: { r: 24, g: 48, b: 96 } },
     }).jpeg({ quality: 80 }).toBuffer()
     const locks = new Map()
     const mediaMap = new Map()
@@ -612,10 +640,10 @@ test('single-image generate-primary-thumbnail clamps prompts <=1600, calls Cloud
           },
           generateCloudflareSceneImage: async ({ width, height }) => {
             cfCalls += 1
-            assert.equal(width, 1280)
-            assert.equal(height, 720)
+            assert.equal(width, 576)
+            assert.equal(height, 1024)
             if (shouldFailCf) throw Object.assign(new Error('Cloudflare failed'), { code: 'cloudflare_ai_failed', status: 502 })
-            return { buffer: jpeg16x9, mimeType: 'image/jpeg', filename: `single-${cfCalls}.jpg`, width: 1280, height: 720, model: '@cf/black-forest-labs/flux-2-klein-4b', estimatedNeurons: 105 }
+            return { buffer: jpeg9x16, mimeType: 'image/jpeg', filename: `single-${cfCalls}.jpg`, width: 576, height: 1024, model: '@cf/black-forest-labs/flux-2-klein-4b', estimatedNeurons: 105 }
           },
           uploadPublicMediaR2Object: async (_buf, key) => ({ key, url: `https://media.aheadterra.com/${key}` }),
           headR2Object: async () => ({ exists: true }),
