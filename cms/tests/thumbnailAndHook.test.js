@@ -1,0 +1,365 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import sharp from 'sharp'
+import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from '../lib/primaryThumbnail.js'
+import { handleAiVideoRequest, prependOpeningHookAudioIfNeeded } from '../lib/aiVideoHttp.js'
+
+test('buildPrimaryThumbnailConcepts produces 3 distinct variants incorporating Blog Post title, content, and approved script', () => {
+  const concepts = buildPrimaryThumbnailConcepts({
+    title: 'Video Title',
+    postTitle: 'कर्क राशि 2027 राशिफल',
+    postContent: 'गुरु गोचर से करियर में नई दिशा और स्थिरता के संकेत।',
+    script: 'इस साल सावधानीपूर्वक लिए गए निर्णय लाभ देंगे।',
+    tags: [{ name: 'Kark Rashi' }, { name: 'Cancer 2027' }],
+  })
+  assert.equal(concepts.length, 3)
+  assert.deepEqual(concepts.map((c) => c.designVariant), ['editorial', 'outcome', 'documentary'])
+  assert.equal(new Set(concepts.map((c) => c.headline)).size, 3)
+  for (const c of concepts) {
+    assert.match(c.visualPrompt, /कर्क राशि 2027 राशिफल/)
+    assert.match(c.visualPrompt, /गुरु गोचर से करियर/)
+    assert.match(c.visualPrompt, /सावधानीपूर्वक लिए गए निर्णय/)
+  }
+})
+
+test('composePrimaryThumbnail renders visible Hindi Devanagari headline and AheadTerra branding at 1280x720', async () => {
+  const bg = await sharp({
+    create: { width: 1280, height: 720, channels: 4, background: { r: 220, g: 232, b: 245, alpha: 1 } },
+  }).png().toBuffer()
+
+  const result = await composePrimaryThumbnail({
+    backgroundBuffer: bg,
+    headline: 'कर्क राशि 2027: बड़ी भविष्यवाणी',
+  })
+  assert.equal(result.width, 1280)
+  assert.equal(result.height, 720)
+  assert.equal(result.brandLabel, 'AHEADTERRA')
+  assert.equal(result.fontLanguage, 'hi')
+
+  const meta = await sharp(result.buffer).metadata()
+  assert.equal(meta.width, 1280)
+  assert.equal(meta.height, 720)
+
+  const bgRaw = await sharp(bg).resize(1280, 720).removeAlpha().raw().toBuffer()
+  const outRaw = await sharp(result.buffer).raw().toBuffer()
+  let changedPixels = 0
+  for (let i = 0; i < bgRaw.length; i += 3) {
+    const diff = Math.abs(bgRaw[i] - outRaw[i])
+      + Math.abs(bgRaw[i + 1] - outRaw[i + 1])
+      + Math.abs(bgRaw[i + 2] - outRaw[i + 2])
+    if (diff > 50) changedPixels += 1
+  }
+  assert.ok(changedPixels > 10000, `Expected prominent rendered Hindi headline and brand badge pixels, got ${changedPixels}`)
+})
+
+test('generate-primary-thumbnails protects approved thumbnail without explicit confirmation and generate-opening-hook prevents duplicates', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799436601'
+    const POST_ID = '507f1f77bcf86cd799436602'
+    const jobsMap = new Map([[JOB_ID, {
+      id: JOB_ID,
+      _id: JOB_ID,
+      post: POST_ID,
+      title: 'Kark Rashi 2027',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      status: 'script-ready',
+      approved: false,
+      script: 'Kark rashi ke liye 2027 mein career sudhar ke yog hain.',
+      primaryThumbnailApproved: true,
+      primaryThumbnail: 'approved-thumb-1',
+      visualTimelineApproved: true,
+      scenes: [
+        { order: 1, heading: 'Scene 1', narration: 'Pehla scene.', visualMedia: 'img-1', audioKey: 'aud-1', status: 'pending' },
+        { order: 2, heading: 'Scene 2', narration: 'Dusra scene.', visualMedia: 'img-2', audioKey: 'aud-2', status: 'pending' },
+      ],
+    }]])
+    const postsMap = new Map([[POST_ID, {
+      id: POST_ID,
+      _id: POST_ID,
+      title: 'कर्क राशि 2027 संपूर्ण राशिफल',
+      content: { root: { children: [{ text: '2027 में कर्क राशि के लिए करियर और धन में प्रगति के संकेत।' }] } },
+      tags: [{ name: 'Kark Rashi' }],
+    }]])
+
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'posts') return postsMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async update({ collection, id, data }) {
+        if (collection === 'ai-video-jobs') {
+          const next = { ...jobsMap.get(String(id)), ...data }
+          jobsMap.set(String(id), next)
+          return next
+        }
+        return null
+      },
+    }
+
+    let hookCalls = 0
+    const services = {
+      fetchImpl: async () => {
+        hookCalls += 1
+        return new Response(JSON.stringify({
+          model: 'gemini-2.5-flash',
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                narration: hookCalls === 1
+                  ? 'क्या 2027 में कर्क राशि की किस्मत बदलेगी?'
+                  : '2027 में कर्क राशि के लिए नया मोड़!',
+                overlayText: hookCalls === 1 ? 'कर्क राशि 2027' : 'नया मोड़ 2027',
+                visualPrompt: 'Bright golden sunrise over modern European skyline, photorealistic, no text.',
+              }),
+            },
+          }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      },
+    }
+    const post = (body) => handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { getPayload: async () => payload, env: { OPENAI_API_KEY: 'mock-key' }, services },
+    )
+
+    // 1. Approved thumbnail cannot be replaced without confirmReplaceApproved: true
+    const blockedThumb = await post({
+      action: 'generate-primary-thumbnails',
+      jobId: JOB_ID,
+      confirmedEstimatedNeurons: true,
+    })
+    assert.equal(blockedThumb.status, 409)
+    assert.equal((await blockedThumb.json()).reason, 'approved_thumbnail_confirmation_required')
+    assert.equal(jobsMap.get(JOB_ID).primaryThumbnail, 'approved-thumb-1')
+
+    // 2. First generate-opening-hook inserts as order 1, shifts existing scenes, preserves their media/audio, resets timeline approval
+    const hookRes = await post({ action: 'generate-opening-hook', jobId: JOB_ID })
+    assert.equal(hookRes.status, 200)
+    const hookBody = await hookRes.json()
+    assert.equal(hookBody.ok, true)
+    const updatedJob = jobsMap.get(JOB_ID)
+    assert.equal(updatedJob.scenes.length, 3)
+    assert.equal(updatedJob.scenes[0].order, 1)
+    assert.equal(updatedJob.scenes[0].heading, 'Opening Hook (3s)')
+    assert.equal(updatedJob.scenes[0].estimatedDuration, 3)
+    assert.equal(updatedJob.scenes[1].order, 2)
+    assert.equal(updatedJob.scenes[1].visualMedia, 'img-1')
+    assert.equal(updatedJob.scenes[1].audioKey, 'aud-1')
+    assert.equal(updatedJob.scenes[2].order, 3)
+    assert.equal(updatedJob.scenes[2].visualMedia, 'img-2')
+    assert.equal(updatedJob.visualTimelineApproved, false)
+
+    // 3. Duplicate hook rejected without replaceExistingHook: true
+    const dupHook = await post({ action: 'generate-opening-hook', jobId: JOB_ID })
+    assert.equal(dupHook.status, 409)
+    assert.equal((await dupHook.json()).reason, 'opening_hook_already_exists')
+    assert.equal(hookCalls, 1)
+
+    // 4. Explicit replaceExistingHook: true replaces Scene 1 only (still 3 scenes total)
+    const repHook = await post({ action: 'generate-opening-hook', jobId: JOB_ID, replaceExistingHook: true })
+    assert.equal(repHook.status, 200)
+    assert.equal(jobsMap.get(JOB_ID).scenes.length, 3)
+    assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'नया मोड़ 2027')
+    assert.equal(hookCalls, 2)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('prependOpeningHookAudioIfNeeded prepends [hook, originalCombinedAudio] in order and is idempotent on retry', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'aheadterra-hook-audio-'))
+  try {
+    const downloads = []
+    const concatCalls = []
+    const uploads = []
+    const r2Download = async (key, dest) => {
+      downloads.push(key)
+      await fs.writeFile(dest, Buffer.from(`audio:${key}`))
+    }
+    const runConcatAudio = async (inputs, output) => {
+      const contents = []
+      for (const file of inputs) contents.push((await fs.readFile(file)).toString())
+      concatCalls.push(contents)
+      await fs.writeFile(output, Buffer.from(contents.join(' | ')))
+    }
+    const probeDur = async () => 63.25
+    const runUploadArtifact = async (localPath, key, mime) => {
+      uploads.push({ key, mime, bytes: (await fs.readFile(localPath)).toString() })
+      return { key }
+    }
+
+    const job = {
+      id: '507f1f77bcf86cd799436699',
+      combinedAudioKey: 'aheadterra/video/public/orig-combined.wav',
+      combinedAudioDurationSec: 60,
+      scenes: [
+        { order: 1, heading: 'Opening Hook (3s)', audioKey: 'aheadterra/video/public/hook-0.wav', audioDurationSec: 3.25 },
+        { order: 2, heading: 'P1', narration: 'One' },
+        { order: 3, heading: 'P2', narration: 'Two' },
+        { order: 4, heading: 'P3', narration: 'Three' },
+      ],
+    }
+
+    // 1. First call merges [hook, originalCombined] in exact order and uploads with deterministic marker
+    const first = await prependOpeningHookAudioIfNeeded({
+      job,
+      directory: dir,
+      r2Download,
+      runConcatAudio,
+      probeDur,
+      runUploadArtifact,
+      env: {},
+    })
+    assert.equal(first.prepended, true)
+    assert.equal(first.alreadyMerged, false)
+    assert.equal(first.durationSec, 63.25)
+    assert.match(first.key, /hook-merged-[a-f0-9]{12}\.wav$/)
+    assert.deepEqual(downloads, ['aheadterra/video/public/hook-0.wav', 'aheadterra/video/public/orig-combined.wav'])
+    assert.deepEqual(concatCalls, [['audio:aheadterra/video/public/hook-0.wav', 'audio:aheadterra/video/public/orig-combined.wav']])
+    assert.equal(uploads[0].bytes, 'audio:aheadterra/video/public/hook-0.wav | audio:aheadterra/video/public/orig-combined.wav')
+
+    // 2. Retry with merged combinedAudioKey skips concatenation completely (no duplicate hook)
+    const second = await prependOpeningHookAudioIfNeeded({
+      job: { ...job, combinedAudioKey: first.key, combinedAudioDurationSec: first.durationSec },
+      directory: dir,
+      r2Download,
+      runConcatAudio,
+      probeDur,
+      runUploadArtifact,
+      env: {},
+    })
+    assert.equal(second.prepended, false)
+    assert.equal(second.alreadyMerged, true)
+    assert.equal(second.key, first.key)
+    assert.equal(concatCalls.length, 1, 'Retry must NOT re-concatenate or duplicate hook audio')
+    assert.equal(uploads.length, 1, 'Retry must NOT re-upload duplicate merged audio')
+
+    // 3. Replacing hook with a DIFFERENT hook audioKey on an already-merged combinedAudioKey is blocked cleanly
+    await assert.rejects(
+      () => prependOpeningHookAudioIfNeeded({
+        job: {
+          ...job,
+          combinedAudioKey: first.key,
+          combinedAudioDurationSec: first.durationSec,
+          scenes: [
+            { order: 1, heading: 'Opening Hook (3s)', audioKey: 'aheadterra/video/public/hook-REPLACED.wav', audioDurationSec: 3.1 },
+            ...job.scenes.slice(1),
+          ],
+        },
+        directory: dir,
+        r2Download,
+        runConcatAudio,
+        probeDur,
+        runUploadArtifact,
+        env: {},
+      }),
+      (err) => err?.code === 'opening_hook_audio_already_merged' && err?.status === 409 && /duplicate hook audio/i.test(err.message),
+    )
+    assert.equal(concatCalls.length, 1, 'Must NOT concatenate a second hook onto already-merged audio')
+    assert.equal(uploads.length, 1)
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('4-scene Short job with Opening Hook keeps Scene 1 on 576x1024 + composeThumbnailTextOverlay Devanagari path', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799436688'
+    const jobsMap = new Map([[JOB_ID, {
+      id: JOB_ID,
+      _id: JOB_ID,
+      title: 'Kark Rashi Hook Test',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      status: 'script-ready',
+      approved: false,
+      scenes: [
+        { order: 1, heading: 'Opening Hook (3s)', narration: 'क्या 2027 में बदलाव होगा?', overlayText: 'कर्क राशि 2027', visualPrompt: 'Golden sunrise over European skyline, photorealistic, no text.', sceneMode: 'face-free', status: 'pending' },
+        { order: 2, heading: 'P1', narration: 'One.', sceneMode: 'face-free', status: 'pending' },
+        { order: 3, heading: 'P2', narration: 'Two.', sceneMode: 'face-free', status: 'pending' },
+        { order: 4, heading: 'P3', narration: 'Three.', sceneMode: 'face-free', status: 'pending' },
+      ],
+    }]])
+    const portraitPng = await sharp({
+      create: { width: 576, height: 1024, channels: 4, background: { r: 225, g: 235, b: 248, alpha: 1 } },
+    }).png().toBuffer()
+    const fluxCalls = []
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        return { id: 'hook-media-1', _id: 'hook-media-1', ...data, url: 'https://media.test/hook-1.jpg' }
+      },
+      async update({ id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+    const services = {
+      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+      fetchImpl: async (input) => {
+        const form = await input.formData()
+        fluxCalls.push({ width: form.get('width'), height: form.get('height') })
+        return new Response(portraitPng, { status: 200, headers: { 'Content-Type': 'image/png' } })
+      },
+      uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
+        objectKey: `aheadterra/media/public/${filename}`,
+        bucket: 'aheadterra-media',
+        r2UploadStatus: 'ok',
+        mimeType: mime,
+      }),
+      headR2Object: async () => ({ ok: true, contentLength: portraitPng.length }),
+    }
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'generate-scene-images',
+          jobId: JOB_ID,
+          sceneIndex: 0,
+          replaceExisting: true,
+          bypassCache: true,
+          customPrompt: 'Bright golden sunrise over modern European skyline, no text',
+        }),
+      }),
+      {
+        getPayload: async () => payload,
+        env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', CLOUDFLARE_ACCOUNT_ID: 'acct', CLOUDFLARE_API_TOKEN: 'tok', R2_BUCKET: 'aheadterra-media' },
+        services,
+      },
+    )
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(fluxCalls[0].width, '576')
+    assert.equal(fluxCalls[0].height, '1024')
+    assert.equal(body.sceneDiagnostics[0].overlayMode, 'composited-thumbnail')
+    assert.equal(body.sceneDiagnostics[0].overlayText, 'कर्क राशि 2027')
+    assert.equal(body.sceneDiagnostics[0].overlayLanguage, 'hi')
+  } finally {
+    global.fetch = originalFetch
+  }
+})

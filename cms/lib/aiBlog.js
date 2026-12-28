@@ -939,3 +939,117 @@ export async function generateUnifiedSeoMetadata(input, { fetchImpl = fetch, env
     ],
   }, { fetchImpl, env })
 }
+
+export function hasAiSeoProviderConfig(env = process.env) {
+  return Boolean(
+    (String(env.AI_INTERNAL_PROXY_URL || '').trim() && String(env.AI_INTERNAL_PROXY_SECRET || '').trim())
+    || String(env.AI_BLOG_API_KEY || env.OPENAI_API_KEY || env.GEMINI_API_KEY || '').trim(),
+  )
+}
+
+/** @param {{ data?: any, originalDoc?: any, env?: any, fetchImpl?: any, generateFn?: any }} [opts] */
+export async function ensurePostUnifiedSeoFields({
+  data = null,
+  originalDoc = null,
+  env = process.env,
+  fetchImpl = fetch,
+  generateFn = generateUnifiedSeoMetadata,
+} = {}) {
+  if (!data || typeof data !== 'object') return { skipped: true, generatedFields: [] }
+  const effectiveTags = Array.isArray(data.tags) ? data.tags : (originalDoc?.tags || [])
+  const existingTags = normalizeYouTubeTags(effectiveTags, { maxCount: BLOG_TAGS_MAX_ROWS })
+  const existingDescription = data.youtubeDescription !== undefined
+    ? String(data.youtubeDescription || '').trim()
+    : String(originalDoc?.youtubeDescription || '').trim()
+  if (existingTags.length > 0 && existingDescription) {
+    return { skipped: true, generatedFields: [] }
+  }
+  const title = clean(data.title ?? originalDoc?.title, 180)
+  const content = data.content ?? originalDoc?.content
+  if (!title && !extractPlainTextFromLexical(content)) {
+    return { skipped: true, generatedFields: [] }
+  }
+  if (!hasAiSeoProviderConfig(env)) {
+    return { skipped: true, generatedFields: [], reason: 'ai_not_configured' }
+  }
+  const generated = await generateFn({
+    title,
+    content,
+    language: data.language ?? originalDoc?.language ?? 'en',
+    excerpt: data.excerpt ?? originalDoc?.excerpt ?? '',
+    existingSeo: data.seo ?? originalDoc?.seo,
+    existingYoutubeDescription: existingDescription,
+    existingTags,
+    includeShortsKeywords: true,
+  }, { fetchImpl, env })
+  const generatedFields = []
+  if (existingTags.length === 0 && generated?.output?.tags?.length) {
+    data.tags = generated.output.tags.map((name) => ({ name }))
+    generatedFields.push('tags')
+  }
+  if (!existingDescription && generated?.output?.youtubeDescription) {
+    data.youtubeDescription = generated.output.youtubeDescription
+    generatedFields.push('youtubeDescription')
+  }
+  return { skipped: false, generatedFields }
+}
+
+/** @param {{ title?: string, script?: string, postContent?: any, env?: any, fetchImpl?: any }} [opts] */
+export async function generateOpeningHook({
+  title = '',
+  script = '',
+  postContent = '',
+  env = process.env,
+  fetchImpl = fetch,
+} = {}) {
+  const cleanTitle = clean(title, 180)
+  const cleanScript = clean(script, 4000)
+  const cleanPostContent = clean(
+    typeof postContent === 'string' ? postContent : extractPlainTextFromLexical(postContent),
+    4000,
+  )
+  if (!cleanTitle && !cleanScript && !cleanPostContent) {
+    throw Object.assign(new Error('Video script or Blog Post content is required to generate an opening hook.'), {
+      code: 'hook_source_required',
+      status: 400,
+    })
+  }
+  return requestAiProvider({
+    input: { title: cleanTitle },
+    maxTokens: 800,
+    temperature: 0.55,
+    normalize: (raw) => {
+      const narration = clean(raw?.narration, 280)
+      const overlayText = clean(raw?.overlayText, 80)
+      const visualPrompt = clean(raw?.visualPrompt, 500)
+      if (!narration || !overlayText || !visualPrompt) {
+        throw Object.assign(new Error('AI provider did not return a complete 3-second opening hook.'), {
+          code: 'invalid_provider_output',
+          status: 502,
+        })
+      }
+      return { narration, overlayText, visualPrompt }
+    },
+    messages: [
+      {
+        role: 'system',
+        content: [
+          systemPrompt(),
+          'You create compelling, truthful 3-second Hindi opening hooks for AheadTerra YouTube videos and Shorts.',
+          'Write ONLY natural Hindi (Devanagari) narration speakable in ~3 seconds (5 to 12 words), strictly grounded in the provided title, script, and article content.',
+          'Never invent predictions, clickbait guarantees, or facts not present in the source.',
+          'Provide a short punchy Hindi on-screen overlayText (2 to 6 words) and a concise English photorealistic visualPrompt (no text, no letters, no watermark).',
+          'Return JSON only: { "narration": "...", "overlayText": "...", "visualPrompt": "..." }.',
+        ].join(' '),
+      },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          title: cleanTitle,
+          script: cleanScript,
+          ...(cleanPostContent ? { postContent: cleanPostContent } : {}),
+        }),
+      },
+    ],
+  }, { fetchImpl, env })
+}

@@ -1,12 +1,14 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
 import {
   BLOG_TAGS_MAX_ROWS,
   YOUTUBE_DESCRIPTION_MAX_CHARS,
+  extractPlainTextFromLexical,
   generateAiVideoPlan,
+  generateOpeningHook,
   generateThreeParagraphShortRewrite,
   generateUnifiedSeoMetadata,
   normalizeYouTubeDescription,
@@ -3046,6 +3048,69 @@ function resolveExplicitVoiceSelection({
   }
 }
 
+function isOpeningHookScene(scene) {
+  return /^Opening Hook\b/i.test(String(scene?.heading || ''))
+}
+
+export async function prependOpeningHookAudioIfNeeded({
+  job,
+  directory,
+  r2Download = downloadR2Object,
+  runConcatAudio = concatAudioFiles,
+  probeDur = probeMediaDuration,
+  runUploadArtifact = uploadVideoArtifact,
+  env = process.env,
+}) {
+  const scenes = Array.isArray(job?.scenes) ? job.scenes : []
+  const hookScene = scenes[0]
+  const hookAudioKey = String(hookScene?.audioKey || '').trim()
+  const existingCombinedKey = String(job?.combinedAudioKey || '').trim()
+  if (!isOpeningHookScene(hookScene) || !hookAudioKey || !existingCombinedKey) {
+    return {
+      prepended: false,
+      alreadyMerged: false,
+      key: existingCombinedKey,
+      durationSec: Number(job?.combinedAudioDurationSec || 0),
+    }
+  }
+  const hookHash = createHash('sha256').update(hookAudioKey).digest('hex').slice(0, 12)
+  const marker = `hook-merged-${hookHash}`
+  if (existingCombinedKey.includes(marker)) {
+    return {
+      prepended: false,
+      alreadyMerged: true,
+      key: existingCombinedKey,
+      durationSec: Number(job?.combinedAudioDurationSec || 0),
+    }
+  }
+  if (/hook-merged-[a-f0-9]{12}/i.test(existingCombinedKey)) {
+    throw Object.assign(
+      new Error('Combined audio already contains a previously merged opening hook. Original unmerged narration is unavailable, so merging a different hook is blocked to prevent duplicate hook audio.'),
+      { code: 'opening_hook_audio_already_merged', status: 409 },
+    )
+  }
+  const hookPath = path.join(directory, 'hook-narration.wav')
+  const origPath = path.join(directory, 'orig-combined-narration.wav')
+  const mergedPath = path.join(directory, 'hook-merged-narration.wav')
+  await r2Download(hookAudioKey, hookPath, env)
+  await r2Download(existingCombinedKey, origPath, env)
+  await runConcatAudio([hookPath, origPath], mergedPath)
+  const probed = Number(await probeDur(mergedPath) || 0)
+  const durationSec = probed > 0
+    ? Math.round(probed * 100) / 100
+    : Math.round((Number(hookScene?.audioDurationSec || 3) + Number(job?.combinedAudioDurationSec || 0)) * 100) / 100
+  const mergedKey = `aheadterra/video/public/${String(job.id)}/${marker}.wav`
+  const uploaded = await runUploadArtifact(mergedPath, mergedKey, 'audio/wav', env)
+  const finalKey = String(uploaded?.key || mergedKey)
+  return {
+    prepended: true,
+    alreadyMerged: false,
+    key: finalKey,
+    durationSec,
+    localPath: mergedPath,
+  }
+}
+
 export async function handleAiVideoRequest(request, { getPayload, env = process.env, services = {} }) {
   const syncServices = {
     synthesizeHindiAudio,
@@ -3289,6 +3354,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         collection: 'posts',
         id: post.id,
         overrideAccess: true,
+        context: { skipAutoSeo: true },
         data: {
           tags: normalizedTags.map((name) => ({ name })),
           youtubeDescription: normalizedDescription,
@@ -3309,6 +3375,87 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           language: String(updatedPost.language || 'en'),
           tags: normalizedTags,
           youtubeDescription: normalizedDescription,
+          googleMetaDescription: String(updatedPost.seo?.metaDescription || updatedPost.excerpt || ''),
+          uploadPreview,
+        },
+      })
+    }
+
+    if (body?.action === 'ensure-seo-metadata') {
+      const targetPostId = String(body?.postId || '').trim()
+      if (!targetPostId) {
+        return Response.json({ ok: true, skipped: true, reason: 'no_linked_post', seoMetadata: null })
+      }
+      const post = await getPost(payload, targetPostId)
+      if (!post) {
+        return Response.json({ ok: false, reason: 'post_not_found', message: 'Linked Blog Post not found.' }, { status: 404 })
+      }
+      const linkedJob = body?.jobId
+        ? await payload.findByID({ collection: 'ai-video-jobs', id: String(body.jobId), depth: 0, overrideAccess: true }).catch(() => null)
+        : null
+      const existingTags = normalizeYouTubeTags(post.tags || [], { maxCount: BLOG_TAGS_MAX_ROWS })
+      const existingDescription = String(post.youtubeDescription || '').trim()
+      if (existingTags.length > 0 && existingDescription) {
+        const uploadPreview = resolveUnifiedYouTubeMetadata({
+          job: linkedJob || { title: post.title, videoFormat: body?.videoFormat || 'short' },
+          post,
+        })
+        return Response.json({
+          ok: true,
+          skipped: true,
+          generatedFields: [],
+          seoMetadata: {
+            postId: String(post.id),
+            title: String(post.title || ''),
+            language: String(post.language || 'en'),
+            tags: existingTags,
+            youtubeDescription: existingDescription,
+            googleMetaDescription: String(post.seo?.metaDescription || post.excerpt || ''),
+            uploadPreview,
+          },
+        })
+      }
+      const generated = await generateUnifiedSeoMetadata({
+        title: post.title,
+        content: post.content,
+        language: post.language,
+        excerpt: post.excerpt,
+        existingSeo: post.seo,
+        existingYoutubeDescription: existingDescription,
+        existingTags,
+        includeShortsKeywords: body?.includeShortsKeywords !== false,
+      }, { fetchImpl: syncServices.fetchImpl || fetch, env })
+      const finalTags = existingTags.length > 0 ? existingTags : generated.output.tags
+      const finalDescription = existingDescription || generated.output.youtubeDescription
+      const generatedFields = [
+        ...(existingTags.length === 0 ? ['tags'] : []),
+        ...(!existingDescription ? ['youtubeDescription'] : []),
+      ]
+      const updatedPost = await payload.update({
+        collection: 'posts',
+        id: post.id,
+        overrideAccess: true,
+        context: { skipAutoSeo: true },
+        data: {
+          ...(existingTags.length === 0 ? { tags: finalTags.map((name) => ({ name })) } : {}),
+          ...(!existingDescription ? { youtubeDescription: finalDescription } : {}),
+        },
+      })
+      const uploadPreview = resolveUnifiedYouTubeMetadata({
+        job: linkedJob || { title: updatedPost.title, videoFormat: body?.videoFormat || 'short' },
+        post: updatedPost,
+      })
+      return Response.json({
+        ok: true,
+        skipped: false,
+        model: generated.model,
+        generatedFields,
+        seoMetadata: {
+          postId: String(updatedPost.id),
+          title: String(updatedPost.title || ''),
+          language: String(updatedPost.language || 'en'),
+          tags: finalTags,
+          youtubeDescription: finalDescription,
           googleMetaDescription: String(updatedPost.seo?.metaDescription || updatedPost.excerpt || ''),
           uploadPreview,
         },
@@ -4392,6 +4539,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
 
     if (body.action === 'generate-primary-thumbnails' || body.action === 'regenerate-primary-thumbnail') {
       assertGenerationActionAvailable(job, 'generating primary thumbnails', ['draft', 'script-ready', 'failed', 'preview-ready'])
+      if (job.primaryThumbnailApproved === true && body?.confirmReplaceApproved !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'approved_thumbnail_confirmation_required',
+          message: 'An approved thumbnail already exists. Confirm replacement before regenerating.',
+        }, { status: 409 })
+      }
       if (body?.confirmedEstimatedNeurons !== true) {
         return Response.json({
           ok: false,
@@ -4404,11 +4558,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (!String(job.script || '').trim()) {
         return Response.json({ ok: false, reason: 'script_required' }, { status: 409 })
       }
+      const thumbPostId = normalizeRelationshipId(job.post)
+      const thumbPost = thumbPostId
+        ? await payload.findByID({ collection: 'posts', id: thumbPostId, depth: 0, overrideAccess: true }).catch(() => null)
+        : null
       const concepts = buildPrimaryThumbnailConcepts({
         title: job.title,
+        postTitle: thumbPost?.title || '',
+        postContent: thumbPost ? extractPlainTextFromLexical(thumbPost.content) : '',
         description: job.description,
         script: job.script,
-        tags: job.tags,
+        tags: thumbPost?.tags?.length ? thumbPost.tags : job.tags,
       })
       const existing = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
       const requestedIndex = body.action === 'regenerate-primary-thumbnail' ? Number(body?.candidateIndex) : null
@@ -4647,6 +4807,65 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         },
       })
       return Response.json({ ok: true, job: publicJob(job) })
+    }
+
+    if (body.action === 'generate-opening-hook') {
+      assertGenerationActionAvailable(job, 'generating opening hook', ['draft', 'script-ready', 'failed', 'preview-ready'])
+      const existingScenes = [...(job.scenes || [])]
+      const firstIsHook = /^Opening Hook\b/i.test(String(existingScenes[0]?.heading || ''))
+      if (firstIsHook && body?.replaceExistingHook !== true) {
+        return Response.json({
+          ok: false,
+          reason: 'opening_hook_already_exists',
+          message: 'An opening hook scene is already inserted as Scene 1. Confirm replacement to regenerate it.',
+        }, { status: 409 })
+      }
+      const hookPostId = normalizeRelationshipId(job.post)
+      const hookPost = hookPostId
+        ? await payload.findByID({ collection: 'posts', id: hookPostId, depth: 0, overrideAccess: true }).catch(() => null)
+        : null
+      const generated = await generateOpeningHook({
+        title: hookPost?.title || job.title || '',
+        script: job.script || existingScenes.map((s) => s.narration || '').join('\n'),
+        postContent: hookPost?.content || '',
+        fetchImpl: syncServices.fetchImpl || fetch,
+        env,
+      })
+      const hookScene = {
+        order: 1,
+        heading: 'Opening Hook (3s)',
+        narration: generated.output.narration,
+        overlayText: generated.output.overlayText,
+        visualPrompt: generated.output.visualPrompt,
+        estimatedDuration: 3,
+        sceneMode: 'face-free',
+        status: 'pending',
+        scriptApproved: false,
+        audioApproved: false,
+        visualApproved: false,
+      }
+      const remainingScenes = firstIsHook ? existingScenes.slice(1) : existingScenes
+      const nextScenes = [hookScene, ...remainingScenes].map((scene, idx) => ({
+        ...scene,
+        order: idx + 1,
+      }))
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          scenes: normalizeScenesForPayloadUpdate(nextScenes),
+          visualTimelineApproved: false,
+          visualTimelineApprovedAt: null,
+          visualTimelineApprovalSignature: '',
+        },
+      })
+      return Response.json({
+        ok: true,
+        model: generated.model,
+        hook: hookScene,
+        job: publicJob(job),
+      })
     }
 
     if (body.action === 'approve-primary-thumbnail') {
@@ -5118,13 +5337,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             continue
           }
 
+          const isHookScene = isOpeningHookScene(sc)
+          const usePortraitThumbnailPath = isThreeParagraphShort || (job.videoFormat === 'short' && isHookScene)
           const isGeminiJob = /\b(gemini|mithun)\b|मिथुन/i.test(
             `${job.title || ''} ${(scenes || []).map((s) => `${s.heading || ''} ${s.narration || ''}`).join(' ')}`,
           )
-          const sceneHeadingForPrompt = isThreeParagraphShort
+          const sceneHeadingForPrompt = usePortraitThumbnailPath
             ? String(sc.heading || '').trim()
             : `${job.title || ''} ${sc.heading || ''}`.trim()
-          let prompt = isThreeParagraphShort
+          let prompt = usePortraitThumbnailPath
             ? ''
             : buildSceneVisualPrompt({
               heading: sceneHeadingForPrompt,
@@ -5138,7 +5359,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const searchQuery = buildPixabaySearchQuery({
             heading: sceneHeadingForPrompt,
             narration: sc.narration,
-            existingPrompt: (bypassCache || isThreeParagraphShort) ? '' : sc.visualPrompt,
+            existingPrompt: (bypassCache || usePortraitThumbnailPath) ? '' : sc.visualPrompt,
           })
           let chosenMediaId = ''
 
@@ -5170,7 +5391,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           // Skip cache reuse when the scene has an explicit bracket overlayText OR on 3-paragraph Short jobs
           // so every paragraph gets its own independent fresh image.
           const hasOverlayText = Boolean(String(sc.overlayText || '').trim())
-          const cachedReuse = (allowSkipCache || bypassCache || hasOverlayText || isThreeParagraphShort)
+          const cachedReuse = (allowSkipCache || bypassCache || hasOverlayText || usePortraitThumbnailPath)
             ? null
             : await findReusableCachedVisual({
               payload,
@@ -5198,10 +5419,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             let generated = null
             try {
               const rawOverlay = String(sc.overlayText || '').trim()
-              const overlayText = isThreeParagraphShort
+              const overlayText = usePortraitThumbnailPath
                 ? extractParenthesesText(sc.narration, rawOverlay)
                 : rawOverlay
-              if (isThreeParagraphShort) {
+              if (usePortraitThumbnailPath) {
                 const rawCustomPrompt = targetIndex !== null ? String(body?.customPrompt || '').trim() : ''
                 if (rawCustomPrompt) {
                   prompt = normalizeScenePrompt(rawCustomPrompt).slice(0, 1000)
@@ -5948,14 +6169,42 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const runReplaceAudio = syncServices.replaceVideoAudio || replaceVideoAudio
       const runUploadArtifact = syncServices.uploadVideoArtifact || uploadVideoArtifact
       const runCreateThumbnail = syncServices.createThumbnail || createThumbnail
-      const existingSubtitleKey = hasCombinedAudio ? String(job.subtitleKey || '').trim() : ''
+      const runConcatAudio = syncServices.concatAudioFiles || concatAudioFiles
+      let activeCombinedKey = hasCombinedAudio ? String(job.combinedAudioKey) : ''
+      let activeCombinedDurationSec = hasCombinedAudio ? Number(job.combinedAudioDurationSec || 0) : 0
+      let existingSubtitleKey = hasCombinedAudio ? String(job.subtitleKey || '').trim() : ''
       let finalized
       try {
       finalized = await withVideoWorkspace(async (directory) => {
         const output = path.join(directory, 'video.mp4')
-        const fullAudioPath = path.join(directory, 'combined-narration.wav')
+        let fullAudioPath = path.join(directory, 'combined-narration.wav')
         if (hasCombinedAudio) {
-          await r2Download(job.combinedAudioKey, fullAudioPath, env)
+          const mergedHook = await prependOpeningHookAudioIfNeeded({
+            job,
+            directory,
+            r2Download,
+            runConcatAudio,
+            probeDur,
+            runUploadArtifact,
+            env,
+          })
+          if (mergedHook.prepended) {
+            activeCombinedKey = mergedHook.key
+            activeCombinedDurationSec = mergedHook.durationSec
+            fullAudioPath = mergedHook.localPath
+            existingSubtitleKey = ''
+            job = await payload.update({
+              collection: 'ai-video-jobs',
+              id: job.id,
+              overrideAccess: true,
+              data: {
+                combinedAudioKey: activeCombinedKey,
+                combinedAudioDurationSec: activeCombinedDurationSec,
+              },
+            })
+          } else {
+            await r2Download(activeCombinedKey, fullAudioPath, env)
+          }
         }
         const subtitle = path.join(directory, 'captions.hi.srt')
         if (existingSubtitleKey) {

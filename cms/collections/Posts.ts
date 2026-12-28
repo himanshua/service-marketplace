@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig, Field, Where } from 'payload'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { nativeSeoFields } from '../fields/nativeSeo.js'
+import { ensurePostUnifiedSeoFields } from '../lib/aiBlog.js'
 import { blogPreviewUrl, calculateReadingTimeMinutes, normalizeBlogSlug } from '../lib/blog.js'
 
 const adminOrExpert = ({ req }: any) => ['useradmin', 'userexpert'].includes(req?.user?.role)
@@ -430,6 +431,13 @@ export const Posts: CollectionConfig = {
         })
         if (duplicate.docs.some((doc: any) => operation === 'create' || String(doc.id) !== String(originalDoc?.id))) {
           throw new Error(`A post already exists for ${data.siteKey}/${data.slug}.`)
+        }
+        if (!req?.context?.skipAutoSeo && (data?.status === 'published' || operation === 'create' || operation === 'update')) {
+          try {
+            await ensurePostUnifiedSeoFields({ data, originalDoc })
+          } catch (error: any) {
+            console.warn('[posts] auto unified SEO skipped:', String(error?.message || error || 'unknown error'))
+          }
         }
         return data
       },

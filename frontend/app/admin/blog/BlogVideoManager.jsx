@@ -478,11 +478,16 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     }
 
     try {
+      const confirmReplaceApproved = activeJobRef.current?.primaryThumbnailApproved === true
+        ? window.confirm('An approved thumbnail already exists. Replace it with 3 newly generated candidates?')
+        : false
+      if (activeJobRef.current?.primaryThumbnailApproved === true && !confirmReplaceApproved) return
       const payload = await request({
         action: 'generate-primary-thumbnails',
         postId: currentPostId,
         jobId,
         confirmedEstimatedNeurons: true,
+        ...(confirmReplaceApproved ? { confirmReplaceApproved: true } : {}),
         cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
       }, { signal: controller.signal })
 
@@ -970,6 +975,48 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     })
   }
 
+  const generateOpeningHookWithMedia = async () => {
+    if (!active || active.approved || working) return
+    const firstIsHook = /^Opening Hook\b/i.test(String(active.scenes?.[0]?.heading || ''))
+    const replaceExistingHook = firstIsHook
+      ? window.confirm('An Opening Hook (3s) already exists as Scene 1. Replace it?')
+      : false
+    if (firstIsHook && !replaceExistingHook) return
+
+    // Step 1: Generate & insert truthful Hindi 3s Opening Hook as Scene 1
+    const hookResult = await perform(firstIsHook ? 'Regenerate 3s Opening Hook' : 'Generate 3s Opening Hook', {
+      action: 'generate-opening-hook',
+      postId: currentPostId,
+      jobId: active.id,
+      ...(replaceExistingHook ? { replaceExistingHook: true } : {}),
+    })
+    if (!hookResult?.ok || !hookResult?.job) return
+    const hookJob = hookResult.job
+    const hookPrompt = String(hookResult.hook?.visualPrompt || hookJob.scenes?.[0]?.visualPrompt || '').trim()
+
+    // Step 2: Automatically generate Scene 1 (Hook) visual via existing Cloudflare FLUX workflow
+    const visualResult = await perform('Generate Opening Hook visual', {
+      action: 'generate-scene-images',
+      postId: currentPostId,
+      jobId: hookJob.id,
+      sceneIndex: 0,
+      replaceExisting: true,
+      bypassCache: true,
+      generateCandidates: false,
+      ...(hookPrompt ? { customPrompt: hookPrompt } : {}),
+    })
+    const latestJob = visualResult?.job || hookJob
+
+    // Step 3: Trigger Scene 1 (Hook) TTS audio using the exact same selected voiceConfig
+    // and existing cost-approval safeguard (never bypassing TTS approval).
+    if (latestJob.voiceConfig?.provider && needsSceneTtsApproval(latestJob, 0)) {
+      setStatus('Opening Hook scene and visual ready. Approve TTS cost below to generate synchronized hook audio.')
+      await requestSceneTtsApproval(0, 'generate-scene-audio')
+      return
+    }
+    await generateSceneAudio(0)
+  }
+
   const updateSingleSceneImage = async (sceneIndex) => {
     if (!active || active.approved) return
     const lockKey = `${active.id}:${sceneIndex}`
@@ -1182,6 +1229,23 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     queuePauseRef.current = false
     setQueueState('running')
     let current = seedJob
+    const linkedPostId = current.postId || currentPostId
+    if (linkedPostId) {
+      const seoResult = await perform('Ensure Unified SEO Metadata', {
+        action: 'ensure-seo-metadata',
+        postId: linkedPostId,
+        jobId: current.id,
+        videoFormat: current.videoFormat || 'short',
+      })
+      if (!seoResult?.ok) {
+        setQueueState('idle')
+        setError((prev) => prev || 'Could not generate Unified SEO metadata. Video generation was stopped.')
+        return
+      }
+      if (seoResult?.seoMetadata?.uploadPreview) {
+        setUploadSeoPreview(seoResult.seoMetadata.uploadPreview)
+      }
+    }
     const hasCombinedAudio = Boolean(current.combinedAudioUrl && Number(current.combinedAudioDurationSec || 0) > 0)
     if (!hasCombinedAudio) {
       if (current.voiceConfig?.provider && current.scenes?.some((scene, idx) => scene.status !== 'rendered' && needsSceneTtsApproval(current, idx))) {
@@ -2037,6 +2101,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       }}>Save URL</button>
                     </div>
                   ) : null}
+                  <div className="blog-video-settings-actions">
+                    <button
+                      type="button"
+                      disabled={Boolean(working) || active.approved}
+                      onClick={generateOpeningHookWithMedia}
+                    >
+                      {/^Opening Hook\b/i.test(String(active.scenes?.[0]?.heading || '')) ? 'Regenerate 3s Opening Hook' : 'Generate 3s Opening Hook'}
+                    </button>
+                  </div>
                   {currentPostId ? (
                     <div className="blog-video-seo-preview" aria-label="YouTube upload metadata preview">
                       <div className="blog-video-settings-actions">
@@ -2128,12 +2201,17 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                           <button type="button" disabled={Boolean(working) || isGeneratingPrimaryThumbnails || active.approved} onClick={() => {
                             const estimate = Number(cloudflareReadiness?.primaryCandidateNeurons || 105)
                             if (!window.confirm(`Regenerate this Cloudflare thumbnail candidate for approximately ${estimate} Neurons? This uses the Free-tier quota only.`)) return
+                            const confirmReplaceApproved = active.primaryThumbnailApproved === true
+                              ? window.confirm('An approved thumbnail already exists. Confirm replacing it?')
+                              : false
+                            if (active.primaryThumbnailApproved === true && !confirmReplaceApproved) return
                             perform(`Regenerate thumbnail ${index + 1}`, {
                               action: 'regenerate-primary-thumbnail',
                               postId: currentPostId,
                               jobId: active.id,
                               candidateIndex: index,
                               confirmedEstimatedNeurons: true,
+                              ...(confirmReplaceApproved ? { confirmReplaceApproved: true } : {}),
                               cloudflareRequestId: globalThis.crypto?.randomUUID?.() || String(Date.now()),
                             })
                           }}>Regenerate</button>

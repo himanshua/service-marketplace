@@ -1441,6 +1441,37 @@ test('internal ai-blog proxy forwards Gemini finishReason (MAX_TOKENS -> length)
   assert.match(routeSrc, /finish_reason:\s*finishReason/)
 })
 
+test('BlogVideoManager runSceneQueue calls ensure-seo-metadata before rendering and halts on failure', () => {
+  const mgrSrc = fs.readFileSync(
+    new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url),
+    'utf8',
+  )
+  const queueSrc = mgrSrc.slice(mgrSrc.indexOf('const runSceneQueue ='))
+  const ensureIdx = queueSrc.indexOf("action: 'ensure-seo-metadata'")
+  const renderIdx = queueSrc.indexOf("action: 'render-scene'")
+  assert.ok(ensureIdx > 0, 'Expected ensure-seo-metadata pre-check in runSceneQueue')
+  assert.ok(renderIdx > ensureIdx, 'ensure-seo-metadata must run BEFORE render-scene')
+  assert.match(queueSrc, /if \(!seoResult\?\.ok\)\s*\{\s*setQueueState\('idle'\)/)
+})
+
+test('BlogVideoManager generateOpeningHookWithMedia chains hook creation, FLUX visual, and approval-safe TTS audio on Scene 1', () => {
+  const mgrSrc = fs.readFileSync(
+    new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url),
+    'utf8',
+  )
+  const start = mgrSrc.indexOf('const generateOpeningHookWithMedia =')
+  assert.ok(start > 0, 'Expected generateOpeningHookWithMedia handler')
+  const body = mgrSrc.slice(start, start + 2200)
+  const hookIdx = body.indexOf("action: 'generate-opening-hook'")
+  const imgIdx = body.indexOf("action: 'generate-scene-images'")
+  const approvalIdx = body.indexOf('needsSceneTtsApproval(latestJob, 0)')
+  const ttsIdx = body.indexOf('await generateSceneAudio(0)')
+  assert.ok(hookIdx > 0 && imgIdx > hookIdx && approvalIdx > imgIdx && ttsIdx > approvalIdx)
+  assert.match(body, /requestSceneTtsApproval\(0,\s*'generate-scene-audio'\)/)
+  assert.match(body, /sceneIndex:\s*0/)
+  assert.match(body, /customPrompt:\s*hookPrompt/)
+})
+
 test('3-paragraph Short per-scene Image Editor renders editable prompt, Update Image, Reset Description, blocks double-clicks, keeps previous image on error, and updates only selected scene', async () => {
   const { transformSync } = require('next/dist/build/swc')
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-scene-img-editor-'))
