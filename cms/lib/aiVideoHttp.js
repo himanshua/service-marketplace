@@ -45,7 +45,12 @@ import {
   updateCloudflareImageRequest,
 } from './cloudflareSceneImages.js'
 import { validateIncomingMedia } from './mediaValidation.js'
-import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
+import {
+  MAX_VISUAL_PROMPT_LENGTH,
+  buildPrimaryThumbnailConcept,
+  buildPrimaryThumbnailConcepts,
+  composePrimaryThumbnail,
+} from './primaryThumbnail.js'
 import { composeSceneTextOverlay, composeThumbnailTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
@@ -4664,8 +4669,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
-    if (body.action === 'generate-primary-thumbnails' || body.action === 'regenerate-primary-thumbnail') {
-      assertPrimaryThumbnailActionAvailable(job, 'generating primary thumbnails')
+    if (
+      body.action === 'generate-primary-thumbnail'
+      || body.action === 'generate-primary-thumbnails'
+      || body.action === 'regenerate-primary-thumbnail'
+    ) {
+      assertPrimaryThumbnailActionAvailable(job, 'generating primary thumbnail')
+      const isSingleGenerate = body.action === 'generate-primary-thumbnail' || body.action === 'regenerate-primary-thumbnail'
       if (job.primaryThumbnailApproved === true && body?.confirmReplaceApproved !== true) {
         return Response.json({
           ok: false,
@@ -4677,7 +4687,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({
           ok: false,
           reason: 'primary_thumbnail_cost_confirmation_required',
-          estimatedNeurons: body.action === 'regenerate-primary-thumbnail'
+          estimatedNeurons: isSingleGenerate
             ? cloudflareImageReadiness(env).primaryCandidateNeurons
             : cloudflareImageReadiness(env).primaryThreeCandidateNeurons,
         }, { status: 409 })
@@ -4685,23 +4695,44 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (!String(job.script || '').trim()) {
         return Response.json({ ok: false, reason: 'script_required' }, { status: 409 })
       }
+      const rawCustomPrompt = body?.customPrompt !== undefined ? String(body.customPrompt || '').replace(/\s+/g, ' ').trim() : ''
+      if (body?.customPrompt !== undefined && (!rawCustomPrompt || rawCustomPrompt.length > MAX_VISUAL_PROMPT_LENGTH)) {
+        return Response.json({
+          ok: false,
+          reason: 'invalid_visual_prompt',
+          message: `Visual prompt must be between 1 and ${MAX_VISUAL_PROMPT_LENGTH} characters.`,
+        }, { status: 400 })
+      }
       const thumbPostId = normalizeRelationshipId(job.post)
       const thumbPost = thumbPostId
         ? await payload.findByID({ collection: 'posts', id: thumbPostId, depth: 0, overrideAccess: true }).catch(() => null)
         : null
-      const concepts = buildPrimaryThumbnailConcepts({
+      const existing = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
+      const requestedIndex = body.action === 'generate-primary-thumbnail'
+        ? 0
+        : (body.action === 'regenerate-primary-thumbnail' ? Number(body?.candidateIndex) : null)
+      if (requestedIndex !== null && (!Number.isInteger(requestedIndex) || requestedIndex < 0 || requestedIndex >= 3)) {
+        return Response.json({ ok: false, reason: 'invalid_thumbnail_candidate' }, { status: 400 })
+      }
+      const conceptInput = {
         title: job.title,
         postTitle: thumbPost?.title || '',
         postContent: thumbPost ? extractPlainTextFromLexical(thumbPost.content) : '',
         description: job.description,
         script: job.script,
         tags: thumbPost?.tags?.length ? thumbPost.tags : job.tags,
-      })
-      const existing = normalizePrimaryCandidates(job.primaryThumbnailCandidates)
-      const requestedIndex = body.action === 'regenerate-primary-thumbnail' ? Number(body?.candidateIndex) : null
-      if (requestedIndex !== null && (!Number.isInteger(requestedIndex) || requestedIndex < 0 || requestedIndex >= 3)) {
-        return Response.json({ ok: false, reason: 'invalid_thumbnail_candidate' }, { status: 400 })
       }
+      const concepts = isSingleGenerate
+        ? [buildPrimaryThumbnailConcept({
+            ...conceptInput,
+            headline: body?.headline !== undefined ? String(body.headline || '') : (existing[requestedIndex]?.headline || ''),
+            customPrompt: rawCustomPrompt,
+          })].map((single) => {
+            const list = [...existing]
+            list[requestedIndex] = single
+            return list
+          })[0]
+        : buildPrimaryThumbnailConcepts(conceptInput)
       let requestClaim = await claimPrimaryThumbnailBatch(
         payload,
         job,
@@ -4726,24 +4757,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         await releaseCloudflareImageRequest(payload, requestClaim)
         throw error
       }
-      if (requestedIndex === null && !requestClaim.duplicate) {
-        job = await payload.update({
-          collection: 'ai-video-jobs',
-          id: job.id,
-          overrideAccess: true,
-          data: {
-            primaryThumbnailCandidates: [],
-            primaryThumbnail: null,
-            primaryThumbnailHeadline: '',
-            primaryThumbnailApproved: false,
-            primaryThumbnailApprovedAt: null,
-            visualTimelineApproved: false,
-            visualTimelineApprovedAt: null,
-            visualTimelineApprovalSignature: '',
-          },
-        })
-      }
-      const candidates = requestedIndex === null && !requestClaim.duplicate ? [] : [...existing]
+      const candidates = [...existing]
       let reservationIndex = 0
       let started = false
       try {
@@ -4772,17 +4786,23 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           await releaseCloudflareImageRequest(payload, requestClaim)
         }
       }
+      const nextCandidates = normalizePrimaryCandidates(candidates).slice(0, 3)
+      // Preserve any existing approved thumbnail until the user explicitly approves the replacement.
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
         depth: 1,
         overrideAccess: true,
         data: {
-          primaryThumbnailCandidates: normalizePrimaryCandidates(candidates).slice(0, 3),
-          primaryThumbnail: null,
-          primaryThumbnailHeadline: '',
-          primaryThumbnailApproved: false,
-          primaryThumbnailApprovedAt: null,
+          primaryThumbnailCandidates: nextCandidates,
+          ...(job.primaryThumbnailApproved === true
+            ? {}
+            : {
+                primaryThumbnail: null,
+                primaryThumbnailHeadline: '',
+                primaryThumbnailApproved: false,
+                primaryThumbnailApprovedAt: null,
+              }),
         },
       })
       await completeCloudflareImageRequest(payload, requestClaim)
@@ -4834,16 +4854,21 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         })
       }, 'aheadterra-primary-thumbnail-')
       candidates[index] = { ...candidates[index], headline, compositeMedia: refreshed.id }
+      // Preserve existing approved thumbnail until the user explicitly approves the updated candidate.
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
         overrideAccess: true,
         data: {
           primaryThumbnailCandidates: candidates,
-          primaryThumbnail: null,
-          primaryThumbnailHeadline: '',
-          primaryThumbnailApproved: false,
-          primaryThumbnailApprovedAt: null,
+          ...(job.primaryThumbnailApproved === true
+            ? {}
+            : {
+                primaryThumbnail: null,
+                primaryThumbnailHeadline: '',
+                primaryThumbnailApproved: false,
+                primaryThumbnailApprovedAt: null,
+              }),
         },
       })
       return Response.json({ ok: true, job: publicJob(job) })

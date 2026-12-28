@@ -479,3 +479,201 @@ test('media-reconciliation-locks.payloadJson allows >40k Base64 image payloads a
     (error) => error?.code === 'cloudflare_result_recovery_unavailable',
   )
 })
+
+test('single-image generate-primary-thumbnail clamps prompts <=1600, calls Cloudflare once, and preserves approved thumbnail until explicit approval', async () => {
+  const { MAX_VISUAL_PROMPT_LENGTH, buildPrimaryThumbnailConcept, buildPrimaryThumbnailConcepts } = await import('../lib/primaryThumbnail.js')
+  const hugeContent = 'Leo 2027 career finance astrology insight. '.repeat(200)
+  const allConcepts = buildPrimaryThumbnailConcepts({ title: 'Leo 2027', postContent: hugeContent, script: hugeContent })
+  for (const c of allConcepts) {
+    assert.ok(c.visualPrompt.length <= MAX_VISUAL_PROMPT_LENGTH, `Prompt exceeded ${MAX_VISUAL_PROMPT_LENGTH}: ${c.visualPrompt.length}`)
+  }
+  const single = buildPrimaryThumbnailConcept({ title: 'Leo 2027', postContent: hugeContent, customPrompt: 'x'.repeat(2000) })
+  assert.equal(single.visualPrompt.length, MAX_VISUAL_PROMPT_LENGTH)
+
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439995'
+    const jpeg16x9 = await sharp({
+      create: { width: 1280, height: 720, channels: 3, background: { r: 24, g: 48, b: 96 } },
+    }).jpeg({ quality: 80 }).toBuffer()
+    const locks = new Map()
+    const mediaMap = new Map()
+    let mediaSeq = 1
+    let cfCalls = 0
+    let slotCalls = 0
+    let shouldFailCf = false
+    const job = {
+      id: JOB_ID,
+      title: 'Leo 2027 Approved Short',
+      videoFormat: 'short',
+      status: 'approved',
+      approved: true,
+      outputKey: 'master/leo.mp4',
+      outputUrl: 'https://media.aheadterra.com/master/leo.mp4',
+      approvedOutputKey: 'master/leo.mp4',
+      script: 'Singh Rashi 2027 horoscope guidance.',
+      primaryThumbnail: 'old-approved-media',
+      primaryThumbnailHeadline: 'Old Approved Leo',
+      primaryThumbnailApproved: true,
+      primaryThumbnailApprovedAt: '2026-12-28T10:00:00.000Z',
+      primaryThumbnailCandidates: [{
+        candidateId: 'old-c1',
+        headline: 'Old Approved Leo',
+        visualPrompt: 'Original golden Leo sunrise',
+        designVariant: 'editorial',
+        backgroundMedia: 'old-bg',
+        compositeMedia: 'old-approved-media',
+      }],
+    }
+    const payload = {
+      db: {
+        collections: {
+          'media-reconciliation-locks': {
+            indexes: async () => [{ name: 'lockKey_1', unique: true, key: { lockKey: 1 } }],
+            findOneAndUpdate: async () => null,
+            deleteOne: async (filter) => {
+              const cur = locks.get(filter.lockKey)
+              if (cur && (!filter.payloadJson || cur.payloadJson === filter.payloadJson)) {
+                locks.delete(filter.lockKey)
+                return { deletedCount: 1 }
+              }
+              return { deletedCount: 0 }
+            },
+          },
+        },
+      },
+      find: async ({ collection, where }) => {
+        if (collection === 'media-reconciliation-locks') {
+          const all = [...locks.values()]
+          if (where?.lockKey?.equals) return { docs: all.filter((d) => d.lockKey === where.lockKey.equals) }
+          if (where?.ownerId?.equals) return { docs: all.filter((d) => d.ownerId === where.ownerId.equals) }
+          return { docs: all }
+        }
+        return { docs: [] }
+      },
+      findByID: async ({ collection, id }) => {
+        if (collection === 'ai-video-jobs') return { ...job }
+        if (collection === 'public-media') return mediaMap.get(String(id)) || null
+        return null
+      },
+      create: async ({ collection, data }) => {
+        if (collection === 'media-reconciliation-locks') {
+          const doc = { id: `lock-${locks.size + 1}`, ...data }
+          locks.set(data.lockKey, doc)
+          return doc
+        }
+        if (collection === 'public-media') {
+          const id = `media-${mediaSeq++}`
+          const doc = { id, _id: id, url: `https://media.aheadterra.com/${id}.jpg`, ...data }
+          mediaMap.set(id, doc)
+          return doc
+        }
+        return { id: 'doc-1', ...data }
+      },
+      update: async ({ collection, id, data }) => {
+        if (collection === 'media-reconciliation-locks') {
+          const found = [...locks.values()].find((d) => d.id === id)
+          if (found) Object.assign(found, data)
+          return found
+        }
+        if (collection === 'ai-video-jobs') {
+          Object.assign(job, data)
+          return { ...job }
+        }
+        return { id, ...data }
+      },
+      delete: async ({ collection, id }) => {
+        if (collection === 'media-reconciliation-locks') {
+          for (const [k, v] of locks.entries()) {
+            if (v.id === id) locks.delete(k)
+          }
+        }
+        return { id }
+      },
+    }
+    const call = (body) => handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId: JOB_ID, ...body }),
+      }),
+      {
+        getPayload: async () => payload,
+        env: { CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true', CLOUDFLARE_ACCOUNT_ID: 'acct', CLOUDFLARE_API_TOKEN: 'tok', R2_BUCKET: 'aheadterra-media' },
+        services: {
+          cloudflareIndexVerified: true,
+          reserveCloudflareImageSlot: async () => {
+            slotCalls += 1
+            return { release: async () => {} }
+          },
+          generateCloudflareSceneImage: async ({ width, height }) => {
+            cfCalls += 1
+            assert.equal(width, 1280)
+            assert.equal(height, 720)
+            if (shouldFailCf) throw Object.assign(new Error('Cloudflare failed'), { code: 'cloudflare_ai_failed', status: 502 })
+            return { buffer: jpeg16x9, mimeType: 'image/jpeg', filename: `single-${cfCalls}.jpg`, width: 1280, height: 720, model: '@cf/black-forest-labs/flux-2-klein-4b', estimatedNeurons: 105 }
+          },
+          uploadPublicMediaR2Object: async (_buf, key) => ({ key, url: `https://media.aheadterra.com/${key}` }),
+          headR2Object: async () => ({ exists: true }),
+        },
+      },
+    )
+
+    // 1. Rejects oversized customPrompt (>1600) before calling Cloudflare or reserving quota
+    const badPrompt = await call({
+      action: 'generate-primary-thumbnail',
+      customPrompt: 'z'.repeat(1601),
+      confirmReplaceApproved: true,
+      confirmedEstimatedNeurons: true,
+    })
+    assert.equal(badPrompt.status, 400)
+    assert.equal((await badPrompt.json()).reason, 'invalid_visual_prompt')
+    assert.equal(cfCalls, 0)
+    assert.equal(slotCalls, 0)
+
+    // 2. Single generation calls Cloudflare ONCE, reserves 1 slot, and preserves existing approved thumbnail
+    const genRes = await call({
+      action: 'generate-primary-thumbnail',
+      customPrompt: 'Golden sunlit European balcony with confident modern adult, clean left space for typography',
+      headline: 'New Leo 2027 Cover',
+      confirmReplaceApproved: true,
+      confirmedEstimatedNeurons: true,
+      cloudflareRequestId: 'req-single-1',
+    })
+    const genBody = await genRes.clone().json().catch(() => ({}))
+    assert.equal(genRes.status, 200, JSON.stringify(genBody))
+    assert.equal(cfCalls, 1)
+    assert.equal(slotCalls, 1)
+    assert.equal(job.primaryThumbnail, 'old-approved-media', 'Existing approved thumbnail must stay intact until explicit approval')
+    assert.equal(job.primaryThumbnailHeadline, 'Old Approved Leo')
+    assert.equal(job.primaryThumbnailApproved, true)
+    assert.notEqual(job.primaryThumbnailCandidates[0].compositeMedia, 'old-approved-media')
+
+    // 3. Explicit approval switches to the newly generated candidate
+    const approveRes = await call({ action: 'approve-primary-thumbnail', candidateIndex: 0 })
+    assert.equal(approveRes.status, 200)
+    assert.equal(job.primaryThumbnail, job.primaryThumbnailCandidates[0].compositeMedia)
+    assert.equal(job.primaryThumbnailApproved, true)
+
+    // 4. Failed regeneration preserves previous candidate and approval
+    const prevCandidate = job.primaryThumbnailCandidates[0].compositeMedia
+    shouldFailCf = true
+    const failRes = await call({
+      action: 'generate-primary-thumbnail',
+      customPrompt: 'Another sunlit Leo portrait prompt',
+      confirmReplaceApproved: true,
+      confirmedEstimatedNeurons: true,
+      cloudflareRequestId: 'req-single-2',
+    })
+    assert.ok(failRes.status >= 500)
+    assert.equal(job.primaryThumbnailCandidates[0].compositeMedia, prevCandidate)
+    assert.equal(job.primaryThumbnail, prevCandidate)
+    assert.equal(job.primaryThumbnailApproved, true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})

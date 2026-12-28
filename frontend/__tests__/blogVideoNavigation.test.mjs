@@ -132,7 +132,7 @@ test('Dedicated /admin/blog/ai-video-studio page reuses BlogVideoManager in full
   assert.match(clientSrc, /for \(let page = 2; requestedPostId && !matched && page <= totalPages; page \+= 1\)/)
   assert.match(managerSrc, /blog-video-shell-page/)
   assert.match(managerSrc, /Back to Blog Admin/)
-  assert.match(managerSrc, /\.blog-video-scene-image-editor\{grid-template-columns:1fr\}/)
+  assert.match(managerSrc, /\.blog-video-scene-image-editor,\.blog-video-single-thumbnail-editor\{grid-template-columns:1fr\}/)
 })
 
 test('BlogVideoManager central Studio lists jobs with post info, requires post confirmation before Create New Video, and locks selected post', async () => {
@@ -278,7 +278,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
           sceneCandidateSelectionBodies.push(parsed)
           return new Response(JSON.stringify({ ok: true }), { status: 200 })
         }
-        if (parsed.action === 'generate-primary-thumbnails') {
+        if (parsed.action === 'generate-primary-thumbnail') {
           generatedRequestBodies.push(parsed)
           if (generatedRequestBodies.length === 1) {
             return new Promise((resolve) => {
@@ -346,7 +346,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.match(writerSrc, /<option value="english">English \(en-IN\)<\/option>/)
     assert.match(writerSrc, /<option value="hinglish">Hinglish \(hi-Latn\)<\/option>/)
     assert.match(managerSrc, /Primary YouTube Thumbnail/)
-    assert.match(managerSrc, /action: 'generate-primary-thumbnails'/)
+    assert.match(managerSrc, /action: 'generate-primary-thumbnail'/)
     assert.match(managerSrc, /Generate 3 Fresh 9:16 Candidates/)
     assert.match(managerSrc, /const hasFinalizedOutput = Boolean\(active\.approved \|\| active\.outputUrl \|\| active\.outputKey\)/)
     assert.match(managerSrc, /This job already has a finalized video output\. Click Create Replacement Job to generate fresh 9:16 candidates safely\./)
@@ -371,7 +371,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.match(managerSrc, /supportingVisualIds\.length >= 3/)
     assert.match(managerSrc, /apply-primary-thumbnail-to-post/)
     assert.match(managerSrc, /Primary YouTube Thumbnail/)
-    assert.match(managerSrc, /Generating 3 images\.\.\./)
+    assert.match(managerSrc, /Generating thumbnail…/)
     assert.match(managerSrc, /Supporting Video Images/)
     assert.match(managerSrc, /update-visual-timeline/)
     assert.match(managerSrc, /supportingVisualIds\.length >= 3/)
@@ -457,9 +457,9 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
 
     let generateButton = findDomNodes(
       container,
-      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate 3 Candidates',
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Generate Thumbnail',
     )[0]
-    assert.ok(generateButton, 'Expected the manual three-candidate generation button')
+    assert.ok(generateButton, 'Expected the manual single-thumbnail generation button')
     assert.equal(generateButton.attributes.type, 'button', 'Image generation must not submit a form')
 
     await act(async () => {
@@ -470,7 +470,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     })
     generateButton = findDomNodes(
       container,
-      (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generating 3 images...'),
+      (n) => n.tagName === 'BUTTON' && n.textContent.includes('Generating…'),
     )[0]
     assert.ok(generateButton, 'Expected the loading label while generation is active')
     assert.equal(generateButton.disabled, true)
@@ -484,13 +484,14 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.equal(generatedRequestBodies.length, 1, 'A rerendered click must not duplicate an in-flight request')
     assert.equal(confirmCalls, 1, 'A duplicate click should be rejected before another confirmation')
 
-    const generatedCandidates = ['editorial', 'outcome', 'documentary'].map((designVariant, index) => ({
-      candidateId: `candidate-${index + 1}`,
-      headline: `Taurus ${index + 1}`,
-      designVariant,
-      compositeMediaId: `media-${index + 1}`,
-      compositeMediaUrl: `https://media.aheadterra.test/candidate-${index + 1}.jpg`,
-    }))
+    const generatedCandidates = [{
+      candidateId: 'candidate-1',
+      headline: 'Taurus 1',
+      designVariant: 'editorial',
+      visualPrompt: 'Generated 16:9 golden thumbnail background',
+      compositeMediaId: 'media-1',
+      compositeMediaUrl: 'https://media.aheadterra.test/candidate-1.jpg',
+    }]
     resolveCandidateResponse(new Response(JSON.stringify({
       ok: true,
       job: {
@@ -507,11 +508,11 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     }), { status: 200 }))
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
 
-    let candidateGrid = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-thumbnail-grid')[0]
-    assert.equal(candidateGrid.children.filter((node) => node.tagName === 'ARTICLE').length, 3)
+    const singleEditor = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-single-thumbnail-editor')[0]
+    assert.ok(singleEditor, 'Expected single-thumbnail editor layout')
     generateButton = findDomNodes(
       container,
-      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate 3 Candidates',
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate',
     )[0]
     assert.equal(generateButton.disabled, false, 'The button must be restored after success')
 
@@ -524,7 +525,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.equal(confirmCalls, 2)
     generateButton = findDomNodes(
       container,
-      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate 3 Candidates',
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate',
     )[0]
     assert.equal(generateButton.disabled, false)
     const generationError = findDomNodes(
@@ -532,8 +533,8 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       (n) => n.attributes?.role === 'alert' && n.textContent.includes('Temporary Cloudflare failure'),
     )[0]
     assert.ok(generationError, 'Expected a clear error after the failed request')
-    candidateGrid = findDomNodes(container, (n) => n.attributes?.class === 'blog-video-thumbnail-grid')[0]
-    assert.equal(candidateGrid.children.filter((node) => node.tagName === 'ARTICLE').length, 3)
+    const preservedImg = findDomNodes(container, (n) => n.tagName === 'IMG' && n.attributes?.src === 'https://media.aheadterra.test/candidate-1.jpg')[0]
+    assert.ok(preservedImg, 'Expected previous single thumbnail preview to be preserved on failure')
 
     const originalSetTimeout = globalThis.setTimeout
     globalThis.setTimeout = (callback, delay, ...args) => (
@@ -551,7 +552,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     assert.equal(generatedRequestBodies.length, 3)
     generateButton = findDomNodes(
       container,
-      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate 3 Candidates',
+      (n) => n.tagName === 'BUTTON' && n.textContent.trim() === 'Regenerate',
     )[0]
     assert.equal(generateButton.disabled, false, 'The button must be restored after timeout')
     const timeoutError = findDomNodes(
@@ -1744,14 +1745,19 @@ test('primary thumbnail controls stay enabled on approved jobs and disable only 
   const src = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
   const sectionStart = src.indexOf('aria-label="Primary thumbnail and supporting images"')
   assert.ok(sectionStart > 0)
-  const section = src.slice(sectionStart, sectionStart + 4200)
+  const section = src.slice(sectionStart, sectionStart + 6500)
   assert.match(section, /\['uploading', 'rendering'\]\.includes\(active\.status\)/)
-  assert.doesNotMatch(section, /isGeneratingPrimaryThumbnails \|\| active\.approved/)
+  assert.doesNotMatch(section, /Generate 3 Candidates/)
+  assert.match(section, /Generate Thumbnail/)
+  assert.match(section, /Primary thumbnail visual prompt/)
+  assert.match(section, /Apply Headline/)
+  assert.match(section, /Approve Thumbnail/)
 
   const fnStart = src.indexOf('const generatePrimaryThumbnails =')
   assert.ok(fnStart > 0)
-  const fnBody = src.slice(fnStart, fnStart + 2200)
+  const fnBody = src.slice(fnStart, fnStart + 2800)
   assert.match(fnBody, /\['uploading', 'rendering'\]\.includes\(job\.status\)/)
   assert.doesNotMatch(fnBody, /!jobId \|\| job\.approved/)
+  assert.match(fnBody, /action:\s*'generate-primary-thumbnail'/)
   assert.match(fnBody, /delete next\[jobId\]/)
 })

@@ -4,7 +4,12 @@ import sharp from 'sharp'
 import { resolveDevanagariFontPath, resolveLatinFontPath } from './shortThreeParagraph.js'
 
 const MAX_HEADLINE_LENGTH = 80
+export const MAX_VISUAL_PROMPT_LENGTH = 1600
 const DEVANAGARI_RE = /[\u0900-\u097F]/
+
+function clampVisualPrompt(prompt) {
+  return String(prompt || '').replace(/\s+/g, ' ').trim().slice(0, MAX_VISUAL_PROMPT_LENGTH)
+}
 
 function normalizeText(value) {
   return String(value || '').replace(/\s+/g, ' ').trim()
@@ -37,28 +42,55 @@ export function buildPrimaryThumbnailConcepts({
 } = {}) {
   const subject = meaningfulHeadline(postTitle || title, 'AHEADTERRA VIDEO')
   const tagText = (tags || []).map((tag) => tag?.name || tag?.tag || tag).filter(Boolean).slice(0, 4).join(', ')
-  const evidence = normalizeText(`${postContent} ${description} ${script}`).slice(0, 1800)
-  const base = normalizeText(`${subject}. ${tagText}. ${evidence}`).slice(0, 1500)
+  const evidence = normalizeText(`${postContent} ${description} ${script}`).slice(0, 1400)
+  const base = normalizeText(`${subject}. ${tagText}. ${evidence}`).slice(0, 1200)
   return [
     {
       candidateId: randomUUID(),
       headline: subject,
-      visualPrompt: `Premium editorial YouTube thumbnail background about: ${base}. Strong central focal point, clear subject, dramatic professional composition, modern 16:9 design, high contrast, clean negative space for typography, cinematic lighting, no text, no letters, no watermark.`,
+      visualPrompt: clampVisualPrompt(`Premium editorial YouTube thumbnail background about: ${base}. Strong central focal point, clear subject, dramatic professional composition, modern 16:9 design, high contrast, clean negative space for typography, cinematic lighting, no text, no letters, no watermark.`),
       designVariant: 'editorial',
     },
     {
       candidateId: randomUUID(),
       headline: `${subject} — क्या आगे बढ़ेगा?`.slice(0, MAX_HEADLINE_LENGTH),
-      visualPrompt: `Premium benefit-focused YouTube thumbnail background about: ${base}. Show the concrete achievement, opportunity or central question from the script, sophisticated 16:9 composition, crisp subject, dynamic lighting, readable overlay area, no text, no letters, no watermark.`,
+      visualPrompt: clampVisualPrompt(`Premium benefit-focused YouTube thumbnail background about: ${base}. Show the concrete achievement, opportunity or central question from the script, sophisticated 16:9 composition, crisp subject, dynamic lighting, readable overlay area, no text, no letters, no watermark.`),
       designVariant: 'outcome',
     },
     {
       candidateId: randomUUID(),
       headline: `${subject} — पूरी जानकारी`.slice(0, MAX_HEADLINE_LENGTH),
-      visualPrompt: `Premium documentary-style YouTube thumbnail background about: ${base}. Show the most relevant real environment, objects or subject from the script, cinematic depth, restrained palette, professional 16:9 framing, clean typography zone, no text, no letters, no watermark.`,
+      visualPrompt: clampVisualPrompt(`Premium documentary-style YouTube thumbnail background about: ${base}. Show the most relevant real environment, objects or subject from the script, cinematic depth, restrained palette, professional 16:9 framing, clean typography zone, no text, no letters, no watermark.`),
       designVariant: 'documentary',
     },
   ]
+}
+
+export function buildPrimaryThumbnailConcept({
+  title = '',
+  postTitle = '',
+  postContent = '',
+  description = '',
+  script = '',
+  tags = [],
+  headline = '',
+  customPrompt = '',
+} = {}) {
+  const defaultConcept = buildPrimaryThumbnailConcepts({
+    title,
+    postTitle,
+    postContent,
+    description,
+    script,
+    tags,
+  })[0]
+  const cleanCustomPrompt = clampVisualPrompt(customPrompt)
+  const cleanHeadline = normalizeText(headline).slice(0, MAX_HEADLINE_LENGTH)
+  return {
+    ...defaultConcept,
+    headline: cleanHeadline || defaultConcept.headline,
+    visualPrompt: cleanCustomPrompt || defaultConcept.visualPrompt,
+  }
 }
 
 export async function composePrimaryThumbnail({ backgroundBuffer, headline, brandLabel = 'AHEADTERRA' }) {
