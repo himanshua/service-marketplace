@@ -148,7 +148,8 @@ function postLanguageLabel(postItem, jobItem = null) {
   return 'Hindi'
 }
 
-export default function BlogVideoManager({ post = null, posts = [], onClose }) {
+export default function BlogVideoManager({ post = null, posts = [], onClose, mode = 'modal' }) {
+  const isPageMode = mode === 'page'
   const [selectedPost, setSelectedPost] = useState(post || null)
   const [availablePosts, setAvailablePosts] = useState(() => (Array.isArray(posts) && posts.length ? posts : (post ? [post] : [])))
   const [postSearch, setPostSearch] = useState('')
@@ -1502,8 +1503,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const isGeneratingPrimaryThumbnails = primaryThumbnailRequestState?.status === 'working'
 
   return (
-    <div className="blog-video-overlay" role="dialog" aria-modal="true" aria-labelledby="blog-video-title">
-      <section className="blog-video-shell">
+    <div
+      className={isPageMode ? 'blog-video-page' : 'blog-video-overlay'}
+      {...(isPageMode ? {} : { role: 'dialog', 'aria-modal': 'true' })}
+      aria-labelledby="blog-video-title"
+    >
+      <section className={isPageMode ? 'blog-video-shell blog-video-shell-page' : 'blog-video-shell'}>
         <header>
           <div>
             <strong id="blog-video-title">AI Video Studio</strong>
@@ -1518,7 +1523,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
               )}
             </div>
           </div>
-          <button type="button" onClick={onClose}>Close</button>
+          {isPageMode ? (
+            <a className="blog-video-back-link" href="/admin/blog">← Back to Blog Admin</a>
+          ) : (
+            <button type="button" onClick={onClose}>Close</button>
+          )}
         </header>
         <div className="blog-video-grid">
           <aside>
@@ -2937,7 +2946,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
       ) : null}
       <style jsx>{`
         .blog-video-overlay{position:fixed;inset:0;z-index:10090;display:grid;place-items:center;padding:12px;background:rgba(8,24,48,.82)}
+        .blog-video-page{min-height:100vh;padding:16px;background:#f1f5f9;color:#172033}
         .blog-video-shell{width:min(1260px,100%);max-height:calc(100vh - 24px);overflow:auto;border-radius:16px;background:#fff;color:#172033;box-shadow:0 30px 90px rgba(0,0,0,.35)}
+        .blog-video-shell-page{width:min(1440px,100%);max-height:none;margin:0 auto;overflow:visible;border:1px solid #dbe3ee;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+        .blog-video-back-link{display:inline-flex;align-items:center;align-self:flex-start;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 12px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+        .blog-video-back-link:hover{background:#f8fafc}
         header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #dbe3ee;background:#fff;padding:14px 18px}header strong,header span{display:block}header span{margin-top:3px;color:#64748b;font-size:12px}.blog-video-selected-post{margin-top:6px;padding:6px 10px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff}.blog-video-selected-post strong{color:#0c4a6e;font-size:13px}.blog-video-selected-post span{color:#0369a1;font-size:12px;font-weight:700}.blog-video-post-confirm{display:grid;gap:3px;padding:8px 10px;border:1px solid #bae6fd;border-radius:8px;background:#f0f9ff;font-size:12px}.blog-video-post-confirm strong{color:#0c4a6e}.blog-video-post-confirm small{color:#0369a1;font-weight:700}
         button{border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;cursor:pointer}
         .blog-video-grid{display:grid;grid-template-columns:300px minmax(0,1fr)}aside{display:grid;align-content:start;gap:10px;border-right:1px solid #dbe3ee;background:#f8fafc;padding:18px}main{min-width:0;padding:18px}
@@ -2949,7 +2962,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
         .blog-video-visual-heading button:disabled{cursor:not-allowed;opacity:.55}.blog-video-generation-spinner{display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:blog-video-generation-spin .7s linear infinite}@keyframes blog-video-generation-spin{to{transform:rotate(360deg)}}
         .blog-video-visual-workflow{display:grid;gap:14px;margin:14px 0;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;padding:16px}.blog-video-visual-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.blog-video-visual-heading strong,.blog-video-visual-heading span{display:block}.blog-video-visual-heading span{max-width:640px;margin-top:4px;color:#64748b;font-size:12px}.blog-video-thumbnail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.blog-video-thumbnail-grid article{display:grid;align-content:start;gap:8px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;padding:10px}.blog-video-thumbnail-grid article.selected{border-color:#0369a1;box-shadow:0 0 0 2px #bae6fd}.blog-video-thumbnail-grid img,.blog-video-primary-preview img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.blog-video-scene-candidates .blog-video-thumbnail-grid img{aspect-ratio:9/16;object-fit:contain;background:#0f172a}.blog-video-thumbnail-grid small{color:#64748b}.blog-video-primary-preview{display:grid;gap:8px;max-width:640px}.blog-video-supporting-picker{display:grid;gap:8px;border-top:1px solid #cbd5e1;padding-top:12px}.blog-video-supporting-picker>span,.blog-video-supporting-picker>small{color:#64748b;font-size:12px}.blog-video-supporting-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.blog-video-supporting-options label{grid-template-columns:auto 1fr;align-items:center;font-weight:600;font-size:12px}.blog-video-timeline-preview{display:grid;gap:6px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;padding:10px}.blog-video-timeline-preview>div{display:grid;grid-template-columns:24px 88px 1fr auto;align-items:center;gap:8px;font-size:12px}.blog-video-timeline-preview img{width:88px;height:50px;object-fit:cover;border-radius:5px}.blog-video-primary-preview button{justify-self:start}
         video{display:block;width:100%;max-height:520px;margin-top:16px;border-radius:12px;background:#000}.blog-video-workflow-note{margin:-3px 0 14px;color:#475569;font-size:12px;line-height:1.5}.blog-video-youtube{display:grid;gap:8px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}.blog-video-youtube>span{color:#475569;font-size:12px}.blog-video-youtube .blog-video-disabled-reason,.blog-video-youtube .blog-video-action-message{grid-column:1/-1}.blog-video-link-button{display:inline-grid;place-items:center;flex:1;border:1px solid #64748b;border-radius:8px;background:#fff;color:#172033;padding:8px 10px;text-decoration:none}.blog-video-youtube-url{display:flex;gap:8px}.blog-video-youtube-url input{min-width:0;flex:1;border:1px solid #64748b;border-radius:8px;padding:8px}.blog-video-seo-preview{display:grid;gap:4px;border-top:1px solid #cbd5e1;padding-top:8px;font-size:12px}.blog-video-seo-preview small{color:#334155;line-height:1.4}.blog-video-success{color:#166534;font-weight:700}.blog-video-error{color:#991b1b;font-weight:700}
-        @media(max-width:800px){.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}.blog-video-thumbnail-grid{grid-template-columns:1fr}.blog-video-visual-heading{display:grid}.blog-video-supporting-options{grid-template-columns:1fr}.blog-video-timeline-preview>div{grid-template-columns:24px 72px 1fr}}
+        @media(max-width:800px){.blog-video-page{padding:8px}.blog-video-shell header{flex-direction:column;align-items:stretch}.blog-video-grid{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dbe3ee}.blog-video-actions{display:grid;grid-template-columns:1fr 1fr}.blog-video-scene-image-editor{grid-template-columns:1fr}.blog-video-thumbnail-grid{grid-template-columns:1fr}.blog-video-visual-heading{display:grid}.blog-video-supporting-options{grid-template-columns:1fr}.blog-video-timeline-preview>div{grid-template-columns:24px 72px 1fr}}
       `}</style>
     </div>
   )

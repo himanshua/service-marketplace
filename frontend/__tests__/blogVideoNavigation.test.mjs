@@ -114,9 +114,25 @@ function findDomNodes(root, predicate, out = []) {
 
 test('BlogAdminClient exposes central AI Video Studio and post-level Open Video Studio for this Post', () => {
   const adminSource = fs.readFileSync(new URL('../app/admin/blog/BlogAdminClient.jsx', import.meta.url), 'utf8')
-  assert.match(adminSource, />AI Video Studio<\/button>/)
-  assert.match(adminSource, />Open Video Studio for this Post<\/button>/)
+  assert.match(adminSource, /href="\/admin\/blog\/ai-video-studio">AI Video Studio<\/Link>/)
+  assert.match(adminSource, /ai-video-studio\?postId=/)
+  assert.match(adminSource, />Open Video Studio for this Post<\/Link>/)
   assert.doesNotMatch(adminSource, />AI Video<\/button>/)
+})
+
+test('Dedicated /admin/blog/ai-video-studio page reuses BlogVideoManager in full-page mode with useradmin auth guard', () => {
+  const pageSrc = fs.readFileSync(new URL('../app/admin/blog/ai-video-studio/page.js', import.meta.url), 'utf8')
+  const clientSrc = fs.readFileSync(new URL('../app/admin/blog/ai-video-studio/AiVideoStudioPageClient.jsx', import.meta.url), 'utf8')
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(pageSrc, /AiVideoStudioPageClient/)
+  assert.match(clientSrc, /\/api\/website-content\/session/)
+  assert.match(clientSrc, /role !== 'useradmin'/)
+  assert.match(clientSrc, /mode="page"/)
+  assert.match(clientSrc, /postId/)
+  assert.match(clientSrc, /for \(let page = 2; requestedPostId && !matched && page <= totalPages; page \+= 1\)/)
+  assert.match(managerSrc, /blog-video-shell-page/)
+  assert.match(managerSrc, /Back to Blog Admin/)
+  assert.match(managerSrc, /\.blog-video-scene-image-editor\{grid-template-columns:1fr\}/)
 })
 
 test('BlogVideoManager central Studio lists jobs with post info, requires post confirmation before Create New Video, and locks selected post', async () => {
