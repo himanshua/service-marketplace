@@ -301,9 +301,13 @@ test('AI Short Writer 3-paragraph workflow calls LLM rewrite, preserves exact ov
     assert.equal(cfPrompts.length, 3)
     assert.equal(cfPrompts[0].width, '576')
     assert.equal(cfPrompts[0].height, '1024')
-    assert.ok(cfPrompts[0].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "NEW OPPORTUNITIES" with a subtle dark drop shadow, crisp readable thumbnail text.'))
-    assert.ok(cfPrompts[1].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "FINANCIAL GROWTH" with a subtle dark drop shadow, crisp readable thumbnail text.'))
-    assert.ok(cfPrompts[2].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "FAMILY HAPPINESS" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+    assert.doesNotMatch(cfPrompts[0].prompt, /metallic gold 3D typography/i, 'FLUX prompt must stay clean without AI typography instructions')
+    assert.doesNotMatch(cfPrompts[1].prompt, /metallic gold 3D typography/i)
+    assert.doesNotMatch(cfPrompts[2].prompt, /metallic gold 3D typography/i)
+    assert.equal(imgBody.sceneDiagnostics[0].overlayMode, 'composited-thumbnail')
+    assert.equal(imgBody.sceneDiagnostics[0].overlayText, 'NEW OPPORTUNITIES')
+    assert.equal(imgBody.sceneDiagnostics[1].overlayText, 'FINANCIAL GROWTH')
+    assert.equal(imgBody.sceneDiagnostics[2].overlayText, 'FAMILY HAPPINESS')
 
     const finalScenes = imgBody.job.scenes
     assert.equal(new Set(finalScenes.map((s) => s.visualMediaId)).size, 3)
@@ -1228,21 +1232,16 @@ test('3-paragraph Short generates exactly 1 daylight text-bearing image per scen
       assert.match(call.parsed.messages[0].content, /No existing text/i)
     }
 
-    // FLUX.2 Klein 4B FormData dimensions (portrait 9:16) and exact typography instruction appended separately
+    // FLUX.2 Klein 4B receives clean 35-word scene prompts (no AI typography instruction); server composites exact text
     for (const call of fluxCalls) {
       assert.equal(call.auth, 'Bearer mock-tok')
       assert.equal(call.width, '576')
       assert.equal(call.height, '1024')
+      assert.doesNotMatch(call.prompt, /metallic gold 3D typography/i)
     }
-    assert.equal(
-      fluxCalls[0].prompt,
-      `${mockScenePrompts[0]} In the clean space on the left, large bold metallic gold 3D typography text reading "मिथुन राशि" with a subtle dark drop shadow, crisp readable thumbnail text.`,
-    )
-    assert.equal(
-      fluxCalls[1].prompt,
-      `${mockScenePrompts[1]} In the clean space on the left, large bold metallic gold 3D typography text reading "धनार्जन के नए द्वार" with a subtle dark drop shadow, crisp readable thumbnail text.`,
-    )
-    assert.equal(fluxCalls[2].prompt, mockScenePrompts[2], 'Scene 3 has no parentheses so no typography instruction appended')
+    assert.equal(fluxCalls[0].prompt, mockScenePrompts[0])
+    assert.equal(fluxCalls[1].prompt, mockScenePrompts[1])
+    assert.equal(fluxCalls[2].prompt, mockScenePrompts[2])
 
     assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'मिथुन राशि')
     assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'धनार्जन के नए द्वार')
@@ -1640,15 +1639,16 @@ test('Gemini (Mithun) 3-paragraph job strips stale Taurus/bull prompts, uses Fin
     assert.ok(llamaCalls[1].includes('आर्थिक लाभ'))
     assert.ok(llamaCalls[2].includes('व्यापारिक लेन-देन'))
 
-    // FLUX FormData 576x1024 (portrait 9:16) + exact gold 3D typography instruction appended
+    // FLUX FormData 576x1024 (portrait 9:16) receives clean scene prompts (server composites exact text)
     for (const c of fluxCalls) {
       assert.equal(c.width, '576')
       assert.equal(c.height, '1024')
       assert.doesNotMatch(c.prompt, /Mithun 2027 Gemini Short|charging in night sky|coin chart|Old unrelated/i)
+      assert.doesNotMatch(c.prompt, /metallic gold 3D typography/i)
     }
-    assert.ok(fluxCalls[0].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "मिथुन राशि" with a subtle dark drop shadow, crisp readable thumbnail text.'))
-    assert.ok(fluxCalls[1].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "Financial Growth Ahead" with a subtle dark drop shadow, crisp readable thumbnail text.'))
-    assert.ok(fluxCalls[2].prompt.endsWith('In the clean space on the left, large bold metallic gold 3D typography text reading "आप व्यापक स्तर पर व्यापारिक लेन-देन को अंजाम देंगे" with a subtle dark drop shadow, crisp readable thumbnail text.'))
+    assert.equal(body.sceneDiagnostics[0].overlayMode, 'composited-thumbnail')
+    assert.equal(body.sceneDiagnostics[1].overlayMode, 'composited-thumbnail')
+    assert.equal(body.sceneDiagnostics[2].overlayMode, 'composited-thumbnail')
 
     assert.equal(jobsMap.get(JOB_ID).scenes[0].overlayText, 'मिथुन राशि')
     assert.equal(jobsMap.get(JOB_ID).scenes[1].overlayText, 'Financial Growth Ahead')
@@ -2198,9 +2198,76 @@ test('3-paragraph image generation normalizes 33, 32, and 28-word Llama response
       assert.equal(fluxCalls[i].width, '576')
       assert.equal(fluxCalls[i].height, '1024')
       assert.equal(countWords(body.sceneDiagnostics[i].scenePrompt35), 35, `Scene ${i + 1} scenePrompt35 must be exactly 35 words`)
-      assert.ok(fluxCalls[i].prompt.startsWith(`${body.sceneDiagnostics[i].scenePrompt35} In the clean space on the left, large bold metallic gold 3D typography text reading "`))
+      assert.equal(fluxCalls[i].prompt, body.sceneDiagnostics[i].scenePrompt35, 'Clean 35-word scene prompt sent to FLUX without AI typography instructions')
+      assert.equal(body.sceneDiagnostics[i].overlayMode, 'composited-thumbnail')
     }
   } finally {
     global.fetch = originalFetch
   }
+})
+
+test('composeThumbnailTextOverlay renders exact (Kark Rashi) and Devanagari text pixels at 576x1024 and avoids busy regions', async () => {
+  const { composeThumbnailTextOverlay } = await import('../lib/shortThreeParagraph.js')
+  const basePng = await sharp({
+    create: { width: 576, height: 1024, channels: 4, background: { r: 225, g: 235, b: 248, alpha: 1 } },
+  }).png().toBuffer()
+
+  const cleanResult = await composeThumbnailTextOverlay({
+    imageBuffer: basePng,
+    text: '',
+    width: 576,
+    height: 1024,
+  })
+  assert.equal(cleanResult.width, 576)
+  assert.equal(cleanResult.height, 1024)
+  assert.equal(cleanResult.overlayText, '')
+  assert.equal(cleanResult.placement, 'none')
+
+  const karkResult = await composeThumbnailTextOverlay({
+    imageBuffer: basePng,
+    text: 'Kark Rashi',
+    width: 576,
+    height: 1024,
+  })
+  assert.equal(karkResult.width, 576)
+  assert.equal(karkResult.height, 1024)
+  assert.equal(karkResult.overlayText, 'Kark Rashi')
+  assert.equal(karkResult.language, 'en')
+  assert.equal(karkResult.placement, 'middle')
+  const karkMeta = await sharp(karkResult.buffer).metadata()
+  assert.equal(karkMeta.width, 576)
+  assert.equal(karkMeta.height, 1024)
+
+  // Verify actual text pixels were drawn (buffer differs significantly from clean image)
+  const cleanRaw = await sharp(cleanResult.buffer).raw().toBuffer()
+  const karkRaw = await sharp(karkResult.buffer).raw().toBuffer()
+  let changedPixels = 0
+  for (let idx = 0; idx < cleanRaw.length; idx += 3) {
+    const diff = Math.abs(cleanRaw[idx] - karkRaw[idx])
+      + Math.abs(cleanRaw[idx + 1] - karkRaw[idx + 1])
+      + Math.abs(cleanRaw[idx + 2] - karkRaw[idx + 2])
+    if (diff > 60) changedPixels += 1
+  }
+  assert.ok(changedPixels > 1500, `Expected visible rendered thumbnail text pixels, got ${changedPixels}`)
+
+  // Devanagari text preserved verbatim without transliteration
+  const hiResult = await composeThumbnailTextOverlay({
+    imageBuffer: basePng,
+    text: 'मिथुन राशि',
+    width: 576,
+    height: 1024,
+  })
+  assert.equal(hiResult.overlayText, 'मिथुन राशि')
+  assert.equal(hiResult.language, 'hi')
+  assert.equal(hiResult.width, 576)
+  assert.equal(hiResult.height, 1024)
+  const hiRaw = await sharp(hiResult.buffer).raw().toBuffer()
+  let hiChangedPixels = 0
+  for (let idx = 0; idx < cleanRaw.length; idx += 3) {
+    const diff = Math.abs(cleanRaw[idx] - hiRaw[idx])
+      + Math.abs(cleanRaw[idx + 1] - hiRaw[idx + 1])
+      + Math.abs(cleanRaw[idx + 2] - hiRaw[idx + 2])
+    if (diff > 60) hiChangedPixels += 1
+  }
+  assert.ok(hiChangedPixels > 1500, `Expected visible Devanagari thumbnail text pixels, got ${hiChangedPixels}`)
 })

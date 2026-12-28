@@ -36,7 +36,7 @@ import {
 } from './cloudflareSceneImages.js'
 import { validateIncomingMedia } from './mediaValidation.js'
 import { buildPrimaryThumbnailConcepts, composePrimaryThumbnail } from './primaryThumbnail.js'
-import { composeSceneTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
+import { composeSceneTextOverlay, composeThumbnailTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -5098,7 +5098,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   env,
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
-                prompt = buildThreeParagraphCombinedPrompt(scenePrompt35, overlayText)
+                prompt = scenePrompt35
                 slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(
                   payload,
                   job.videoFormat,
@@ -5114,9 +5114,34 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   env,
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
-                scenes[i] = { ...sc, overlayText }
-                diag.overlayText = overlayText
-                diag.overlayMode = overlayText ? 'flux-prompt-typography' : 'none'
+                if (overlayText) {
+                  const overlaid = await (syncServices.composeThumbnailTextOverlay || composeThumbnailTextOverlay)({
+                    imageBuffer: generated.buffer,
+                    text: overlayText,
+                    width: THREE_PARAGRAPH_IMAGE_WIDTH,
+                    height: THREE_PARAGRAPH_IMAGE_HEIGHT,
+                  })
+                  const verified = await assertPortraitNineSixteenImage(overlaid.buffer)
+                  generated = {
+                    ...generated,
+                    buffer: overlaid.buffer,
+                    mimeType: overlaid.mimeType,
+                    filename: overlaid.filename,
+                    width: verified.width,
+                    height: verified.height,
+                  }
+                  scenes[i] = { ...sc, overlayText: overlaid.overlayText }
+                  diag.overlayText = overlaid.overlayText
+                  diag.overlayLanguage = overlaid.language || 'en'
+                  diag.overlayPlacement = overlaid.placement || 'middle'
+                  diag.overlayMode = 'composited-thumbnail'
+                } else {
+                  scenes[i] = { ...sc, overlayText: '' }
+                  diag.overlayText = ''
+                  diag.overlayLanguage = 'none'
+                  diag.overlayPlacement = 'none'
+                  diag.overlayMode = 'none'
+                }
                 diag.scenePrompt35 = scenePrompt35
                 diag.promptModel = THREE_PARAGRAPH_PROMPT_MODEL
               } else {

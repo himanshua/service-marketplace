@@ -449,3 +449,209 @@ export async function composeSceneTextOverlay({
     translatedFromHindi: hasHindi,
   }
 }
+
+async function selectSafeThumbnailBandTop(imageBuffer, targetWidth, targetHeight, layerHeight) {
+  const candidates = [
+    { name: 'middle', top: Math.round((targetHeight - layerHeight) * 0.5), bias: 0.92 },
+    { name: 'lower-middle', top: Math.round((targetHeight - layerHeight) * 0.68), bias: 1.0 },
+    { name: 'upper-middle', top: Math.round((targetHeight - layerHeight) * 0.28), bias: 1.05 },
+  ]
+  const sampleW = 36
+  const sampleH = 64
+  try {
+    const raw = await sharp(imageBuffer)
+      .resize(sampleW, sampleH, { fit: 'cover' })
+      .greyscale()
+      .raw()
+      .toBuffer()
+    let best = candidates[0]
+    let bestScore = Infinity
+    for (const candidate of candidates) {
+      const yStart = Math.max(0, Math.min(sampleH - 2, Math.floor((candidate.top / targetHeight) * sampleH)))
+      const yEnd = Math.max(yStart + 1, Math.min(sampleH - 1, Math.ceil(((candidate.top + layerHeight) / targetHeight) * sampleH)))
+      let edgeEnergy = 0
+      let count = 0
+      for (let y = yStart; y <= yEnd; y += 1) {
+        for (let x = 2; x < sampleW - 2; x += 1) {
+          const idx = y * sampleW + x
+          edgeEnergy += Math.abs(raw[idx] - raw[idx - 1]) + Math.abs(raw[idx] - raw[idx - sampleW])
+          count += 1
+        }
+      }
+      const score = (count > 0 ? edgeEnergy / count : 0) * candidate.bias
+      if (score < bestScore) {
+        bestScore = score
+        best = candidate
+      }
+    }
+    return best
+  } catch {
+    return candidates[0]
+  }
+}
+
+export async function composeThumbnailTextOverlay({
+  imageBuffer,
+  text,
+  width = 576,
+  height = 1024,
+  fontPath = '',
+}) {
+  const exactText = normalizeSpaces(String(text || '')).slice(0, MAX_OVERLAY_LENGTH)
+  const metadata = await sharp(imageBuffer).metadata()
+  const targetWidth = Number(width) || Number(metadata.width) || 576
+  const targetHeight = Number(height) || Number(metadata.height) || 1024
+  if (!exactText) {
+    const cleanBuffer = await sharp(imageBuffer)
+      .resize(targetWidth, targetHeight, { fit: 'cover' })
+      .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+      .toBuffer()
+    return {
+      buffer: cleanBuffer,
+      mimeType: 'image/jpeg',
+      filename: `scene-thumb-clean-${Date.now()}-${randomUUID().slice(0, 6)}.jpg`,
+      width: targetWidth,
+      height: targetHeight,
+      overlayText: '',
+      placement: 'none',
+      language: 'none',
+    }
+  }
+
+  const hasDevanagari = DEVANAGARI_RE.test(exactText)
+  const resolvedFontPath = hasDevanagari
+    ? resolveDevanagariFontPath(fontPath)
+    : resolveLatinFontPath(fontPath)
+  if (!resolvedFontPath || !existsSync(resolvedFontPath)) {
+    throw Object.assign(new Error(`Bundled thumbnail overlay font file is missing: ${resolvedFontPath}`), {
+      code: 'overlay_font_missing',
+      status: 500,
+    })
+  }
+
+  const scale = targetWidth / 576
+  const padX = Math.round(32 * scale)
+  const innerTextWidth = Math.max(160, targetWidth - padX * 2)
+  const fontSize = Math.round(
+    (exactText.length > 36 ? 40 : exactText.length > 22 ? 48 : 58) * scale,
+  )
+  const fontDescriptor = hasDevanagari
+    ? `Noto Sans Devanagari Bold ${fontSize}`
+    : `Noto Sans Bold ${fontSize}`
+
+  const escaped = xmlEscape(exactText)
+  const mainLayer = await sharp({
+    text: {
+      text: `<span foreground="#FFD84D">${escaped}</span>`,
+      font: fontDescriptor,
+      fontfile: resolvedFontPath,
+      rgba: true,
+      width: innerTextWidth,
+      align: 'centre',
+      dpi: 72,
+    },
+  }).png().toBuffer()
+
+  const textMeta = await sharp(mainLayer).metadata()
+  const textW = Number(textMeta.width || 0)
+  const textH = Number(textMeta.height || 0)
+  if (textW <= 0 || textH <= 0) {
+    throw Object.assign(new Error('Thumbnail overlay text rendering produced an empty image layer.'), {
+      code: 'overlay_text_layer_empty',
+      status: 500,
+    })
+  }
+  const textStats = await sharp(mainLayer).stats()
+  if (Number(textStats?.channels?.[3]?.max ?? 0) <= 0) {
+    throw Object.assign(new Error('Thumbnail overlay text layer contains no visible pixels.'), {
+      code: 'overlay_text_layer_empty',
+      status: 500,
+    })
+  }
+
+  const outlineLayer = await sharp({
+    text: {
+      text: `<span foreground="#080C14">${escaped}</span>`,
+      font: fontDescriptor,
+      fontfile: resolvedFontPath,
+      rgba: true,
+      width: innerTextWidth,
+      align: 'centre',
+      dpi: 72,
+    },
+  }).png().toBuffer()
+
+  const shadowLayer = await sharp({
+    text: {
+      text: `<span foreground="#000000">${escaped}</span>`,
+      font: fontDescriptor,
+      fontfile: resolvedFontPath,
+      rgba: true,
+      width: innerTextWidth,
+      align: 'centre',
+      dpi: 72,
+    },
+  }).blur(Math.max(1.5, 4 * scale)).png().toBuffer()
+
+  const outlineOffset = Math.max(2, Math.round(3 * scale))
+  const padBand = Math.round(28 * scale)
+  const bandHeight = textH + padBand * 2
+  const chosenBand = await selectSafeThumbnailBandTop(imageBuffer, targetWidth, targetHeight, bandHeight)
+  const bandTop = Math.max(0, Math.min(targetHeight - bandHeight, chosenBand.top))
+  const textLeft = Math.max(0, Math.round((targetWidth - textW) / 2))
+  const textTop = bandTop + Math.round((bandHeight - textH) / 2)
+
+  const softBandSvg = Buffer.from(`
+    <svg width="${targetWidth}" height="${targetHeight}" viewBox="0 0 ${targetWidth} ${targetHeight}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="thumbBand" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="0.22" stop-color="#000000" stop-opacity="0.34"/>
+          <stop offset="0.5" stop-color="#000000" stop-opacity="0.46"/>
+          <stop offset="0.78" stop-color="#000000" stop-opacity="0.34"/>
+          <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="${Math.max(0, bandTop - Math.round(20 * scale))}" width="${targetWidth}" height="${Math.min(targetHeight, bandHeight + Math.round(40 * scale))}" fill="url(#thumbBand)"/>
+    </svg>
+  `)
+
+  const outlineOffsets = [
+    [-outlineOffset, 0],
+    [outlineOffset, 0],
+    [0, -outlineOffset],
+    [0, outlineOffset],
+    [-outlineOffset, -outlineOffset],
+    [outlineOffset, -outlineOffset],
+    [-outlineOffset, outlineOffset],
+    [outlineOffset, outlineOffset],
+  ]
+
+  const composites = [
+    { input: softBandSvg, top: 0, left: 0 },
+    { input: shadowLayer, top: textTop + Math.round(5 * scale), left: textLeft + Math.round(2 * scale) },
+    ...outlineOffsets.map(([dx, dy]) => ({
+      input: outlineLayer,
+      top: textTop + dy,
+      left: textLeft + dx,
+    })),
+    { input: mainLayer, top: textTop, left: textLeft },
+  ]
+
+  const buffer = await sharp(imageBuffer)
+    .resize(targetWidth, targetHeight, { fit: 'cover' })
+    .composite(composites)
+    .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
+    .toBuffer()
+
+  return {
+    buffer,
+    mimeType: 'image/jpeg',
+    filename: `scene-thumb-${Date.now()}-${randomUUID().slice(0, 6)}.jpg`,
+    width: targetWidth,
+    height: targetHeight,
+    overlayText: exactText,
+    placement: chosenBand.name,
+    language: hasDevanagari ? 'hi' : 'en',
+  }
+}
