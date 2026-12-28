@@ -1698,3 +1698,17 @@ test('3-paragraph Short per-scene Image Editor renders editable prompt, Update I
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('BlogVideoManager YouTube upload settings default to Public, confirm Public visibility, and link to YouTube Studio for Related Video', () => {
+  const managerPath = new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url)
+  const src = fs.readFileSync(managerPath, 'utf8')
+  assert.match(src, /useState\('public'\)/)
+  assert.match(src, /This video will become PUBLIC immediately after upload\./)
+  assert.match(src, /action:\s*'youtube-playlists'/)
+  assert.match(src, /madeForKids:\s*Boolean\(youtubeMadeForKids\)/)
+  assert.match(src, /alteredContent:\s*Boolean\(youtubeAlteredContent\)/)
+  assert.match(src, /playlistId:\s*String\(youtubePlaylistId/)
+  assert.match(src, /Open YouTube Studio → Details → Related video/)
+  assert.match(src, /aheadterra_youtube_upload_prefs_v1/)
+  assert.match(src, /full-face-lipsync/)
+})

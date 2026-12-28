@@ -59,7 +59,7 @@ export async function GET(request) {
       ownerId: String(user.id),
       ownerEmail: String(user.email || ''),
       ...channel,
-      scopes: tokens.scope || 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
+      scopes: tokens.scope || 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.force-ssl',
       refreshTokenCiphertext: encrypted.ciphertext,
       refreshTokenIv: encrypted.iv,
       refreshTokenTag: encrypted.tag,

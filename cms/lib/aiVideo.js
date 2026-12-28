@@ -1111,13 +1111,83 @@ export function resolveUnifiedYouTubeMetadata({ job = {}, post = null } = {}) {
   }
 }
 
+export const ALLOWED_YOUTUBE_PRIVACY = ['public', 'unlisted', 'private']
+
+export function normalizeYouTubePrivacyStatus(value, fallback = 'public') {
+  const normalized = String(value || '').trim().toLowerCase()
+  if (ALLOWED_YOUTUBE_PRIVACY.includes(normalized)) return normalized
+  const safeFallback = String(fallback || 'public').trim().toLowerCase()
+  return ALLOWED_YOUTUBE_PRIVACY.includes(safeFallback) ? safeFallback : 'public'
+}
+
+export function buildTimedHindiSrtFromJob(job = {}) {
+  const scenes = Array.isArray(job?.scenes) ? job.scenes : []
+  const cues = []
+  let cursorMs = 0
+  const maxChunkChars = 72
+  for (const scene of scenes) {
+    const raw = String(scene?.narration || '').replace(/\s+/g, ' ').trim()
+    if (!raw) continue
+    const durationSec = Number(scene?.audioDurationSec || 0) > 0
+      ? Number(scene.audioDurationSec)
+      : Math.max(1, Number(scene?.estimatedDuration || estimateNarrationDuration(raw)))
+    const sceneDurationMs = Math.max(1000, Math.round(durationSec * 1000))
+    const words = raw.split(/\s+/).filter(Boolean)
+    const chunks = []
+    let current = ''
+    for (const word of words) {
+      if (current && `${current} ${word}`.length > maxChunkChars) {
+        chunks.push(current)
+        current = word
+      } else {
+        current = current ? `${current} ${word}` : word
+      }
+    }
+    if (current) chunks.push(current)
+    const totalWeight = chunks.reduce((sum, item) => sum + Math.max(1, item.length), 0) || 1
+    let consumedMs = 0
+    for (let idx = 0; idx < chunks.length; idx += 1) {
+      const chunk = chunks[idx]
+      const isLast = idx === chunks.length - 1
+      const partMs = isLast
+        ? Math.max(400, sceneDurationMs - consumedMs)
+        : Math.max(400, Math.round((Math.max(1, chunk.length) / totalWeight) * sceneDurationMs))
+      cues.push({
+        start: cursorMs + consumedMs,
+        end: cursorMs + consumedMs + partMs,
+        part: chunk,
+      })
+      consumedMs += partMs
+    }
+    cursorMs += sceneDurationMs
+  }
+  return cues.length ? buildSrt(cues) : ''
+}
+
+export function inferRequiresSyntheticMediaDisclosure(job = {}) {
+  const mode = String(job?.videoMode || '').trim()
+  if (mode === 'full-face-lipsync' || mode === 'hybrid-face-scenes') return true
+  const scenes = Array.isArray(job?.scenes) ? job.scenes : []
+  if (scenes.some((scene) => scene?.sceneMode === 'avatar-lipsync' || scene?.provider === 'sync-labs')) return true
+  return false
+}
+
 export function youtubeMetadata(job, env = process.env) {
   const resolved = resolveUnifiedYouTubeMetadata({ job, post: job?.linkedPost || null })
+  const envDefault = normalizeYouTubePrivacyStatus(env.YOUTUBE_DEFAULT_PRIVACY, 'public')
+  const privacyStatus = normalizeYouTubePrivacyStatus(job?.youtubePrivacyStatus, envDefault)
+  const madeForKids = typeof job?.youtubeMadeForKids === 'boolean' ? job.youtubeMadeForKids : false
+  const alteredContent = typeof job?.youtubeAlteredContent === 'boolean'
+    ? job.youtubeAlteredContent
+    : inferRequiresSyntheticMediaDisclosure(job)
   return {
     title: resolved.title,
     description: resolved.description,
     tags: resolved.tags,
-    privacyStatus: env.YOUTUBE_DEFAULT_PRIVACY || 'private',
+    privacyStatus,
+    madeForKids,
+    alteredContent,
+    playlistId: String(job?.youtubePlaylistId || '').trim(),
   }
 }
 
@@ -1129,9 +1199,179 @@ export function youtubeUploadConfig(env = process.env) {
   }
 }
 
-async function completeYouTubeUpload({ videoId, accessToken, thumbnailPath = '', fetchImpl = fetch }) {
+export async function verifyUploadedYouTubePrivacy({ videoId, accessToken, fetchImpl = fetch }) {
+  const response = await fetchImpl(
+    `https://www.googleapis.com/youtube/v3/videos?part=status&id=${encodeURIComponent(videoId)}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
+  const data = await response.json().catch(() => ({}))
+  const status = data?.items?.[0]?.status
+  if (!response.ok || !status?.privacyStatus) {
+    throw new Error(`Could not verify privacy status (HTTP ${response.status}).`)
+  }
+  return String(status.privacyStatus).toLowerCase()
+}
+
+export async function uploadYouTubeCaptions({
+  videoId,
+  srtContent,
+  accessToken,
+  language = 'hi',
+  name = 'Hindi',
+  fetchImpl = fetch,
+}) {
+  const cleanSrt = String(srtContent || '').trim()
+  if (!cleanSrt) return { status: 'skipped', reason: 'empty_srt' }
+  const boundary = `aheadterra_srt_${randomUUID().replace(/-/g, '')}`
+  const snippetJson = JSON.stringify({
+    snippet: {
+      videoId: String(videoId),
+      language: String(language || 'hi'),
+      name: String(name || 'Hindi'),
+      isDraft: false,
+    },
+  })
+  const body = [
+    `--${boundary}`,
+    'Content-Type: application/json; charset=UTF-8',
+    '',
+    snippetJson,
+    `--${boundary}`,
+    'Content-Type: application/x-subrip; charset=UTF-8',
+    '',
+    cleanSrt,
+    `--${boundary}--`,
+    '',
+  ].join('\r\n')
+  const response = await fetchImpl(
+    'https://www.googleapis.com/upload/youtube/v3/captions?uploadType=multipart&part=snippet',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body: Buffer.from(body, 'utf8'),
+    },
+  )
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '')
+    throw new Error(`YouTube captions upload failed (HTTP ${response.status})${errText ? `: ${errText.slice(0, 200)}` : '.'}`)
+  }
+  const result = await response.json().catch(() => ({}))
+  return { status: 'uploaded', captionId: String(result?.id || ''), language }
+}
+
+export async function listYouTubePlaylists({ accessToken, fetchImpl = fetch }) {
+  const response = await fetchImpl(
+    'https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&mine=true&maxResults=50',
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
+  if (!response.ok) {
+    throw new Error(`Could not list YouTube playlists (HTTP ${response.status}).`)
+  }
+  const data = await response.json().catch(() => ({}))
+  return (Array.isArray(data?.items) ? data.items : []).map((item) => ({
+    id: String(item?.id || ''),
+    title: String(item?.snippet?.title || ''),
+    itemCount: Number(item?.contentDetails?.itemCount || 0),
+  })).filter((item) => item.id && item.title)
+}
+
+export async function addVideoToYouTubePlaylist({ videoId, playlistId, accessToken, fetchImpl = fetch }) {
+  const cleanPlaylistId = String(playlistId || '').trim()
+  if (!cleanPlaylistId) return { status: 'skipped' }
+  const response = await fetchImpl(
+    'https://www.googleapis.com/youtube/v3/playlistItems?part=snippet',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+      },
+      body: JSON.stringify({
+        snippet: {
+          playlistId: cleanPlaylistId,
+          resourceId: {
+            kind: 'youtube#video',
+            videoId: String(videoId),
+          },
+        },
+      }),
+    },
+  )
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '')
+    throw new Error(`YouTube playlist insert failed (HTTP ${response.status})${errText ? `: ${errText.slice(0, 200)}` : '.'}`)
+  }
+  const result = await response.json().catch(() => ({}))
+  return { status: 'added', playlistItemId: String(result?.id || ''), playlistId: cleanPlaylistId }
+}
+
+async function completeYouTubeUpload({
+  videoId,
+  accessToken,
+  thumbnailPath = '',
+  metadata = {},
+  subtitleContent = '',
+  fetchImpl = fetch,
+}) {
   const url = `https://youtu.be/${videoId}`
-  if (!thumbnailPath) return { videoId, url, thumbnailVerified: false }
+  const studioEditUrl = `https://studio.youtube.com/video/${videoId}/edit`
+  let privacyStatusVerified = ''
+  try {
+    privacyStatusVerified = await verifyUploadedYouTubePrivacy({ videoId, accessToken, fetchImpl })
+  } catch {
+    privacyStatusVerified = ''
+  }
+  let captionStatus = 'skipped'
+  let captionError = ''
+  if (String(subtitleContent || '').trim()) {
+    try {
+      const cap = await uploadYouTubeCaptions({
+        videoId,
+        srtContent: subtitleContent,
+        accessToken,
+        language: 'hi',
+        name: 'Hindi',
+        fetchImpl,
+      })
+      captionStatus = cap.status
+    } catch (error) {
+      captionStatus = 'failed'
+      captionError = String(error?.message || 'Caption upload failed.')
+    }
+  }
+  let playlistStatus = 'skipped'
+  let playlistError = ''
+  if (metadata?.playlistId) {
+    try {
+      const pl = await addVideoToYouTubePlaylist({
+        videoId,
+        playlistId: metadata.playlistId,
+        accessToken,
+        fetchImpl,
+      })
+      playlistStatus = pl.status
+    } catch (error) {
+      playlistStatus = 'failed'
+      playlistError = String(error?.message || 'Playlist insert failed.')
+    }
+  }
+  if (!thumbnailPath) {
+    return {
+      videoId,
+      url,
+      studioEditUrl,
+      thumbnailVerified: false,
+      privacyStatusRequested: metadata?.privacyStatus || 'public',
+      privacyStatusVerified,
+      captionStatus,
+      captionError,
+      playlistStatus,
+      playlistError,
+    }
+  }
   try {
     await uploadAndVerifyYouTubeThumbnail({
       videoId,
@@ -1139,13 +1379,31 @@ async function completeYouTubeUpload({ videoId, accessToken, thumbnailPath = '',
       accessToken,
       fetchImpl,
     })
-    return { videoId, url, thumbnailVerified: true }
+    return {
+      videoId,
+      url,
+      studioEditUrl,
+      thumbnailVerified: true,
+      privacyStatusRequested: metadata?.privacyStatus || 'public',
+      privacyStatusVerified,
+      captionStatus,
+      captionError,
+      playlistStatus,
+      playlistError,
+    }
   } catch (error) {
     throw Object.assign(new Error(`Video uploaded, but the custom thumbnail could not be completed: ${error.message}`), {
       code: 'youtube_thumbnail_failed',
       status: 502,
       videoId,
       url,
+      studioEditUrl,
+      privacyStatusRequested: metadata?.privacyStatus || 'public',
+      privacyStatusVerified,
+      captionStatus,
+      captionError,
+      playlistStatus,
+      playlistError,
     })
   }
 }
@@ -1158,16 +1416,21 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
   if (!clientId || !clientSecret || !refreshToken) {
     throw Object.assign(new Error('YouTube OAuth is not configured for uploads.'), { code: 'youtube_not_configured' })
   }
-  const auth = new google.auth.OAuth2(clientId, clientSecret)
-  auth.setCredentials({ refresh_token: refreshToken })
-  const token = await auth.getAccessToken().then((result) => result.token).catch(() => '')
+  const fetchImpl = typeof job.fetchImpl === 'function' ? job.fetchImpl : fetch
+  let token = String(job.accessTokenOverride || '').trim()
+  if (!token) {
+    const auth = new google.auth.OAuth2(clientId, clientSecret)
+    auth.setCredentials({ refresh_token: refreshToken })
+    token = await auth.getAccessToken().then((result) => result.token).catch(() => '')
+  }
   if (!token) throw Object.assign(new Error('YouTube OAuth token could not be refreshed.'), { code: 'youtube_not_configured' })
   const metadata = youtubeMetadata(job, env)
+  const subtitleContent = String(job.subtitleContent || '').trim() || buildTimedHindiSrtFromJob(job)
   const bytes = (await stat(videoPath)).size
   const onSession = typeof job.onUploadSession === 'function' ? job.onUploadSession : async () => {}
   let uploadUri = job.uploadSessionUri
   if (!uploadUri) {
-    const sessionResponse = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
+    const sessionResponse = await fetchImpl('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -1176,16 +1439,19 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
         'X-Upload-Content-Type': 'video/mp4',
       },
       body: JSON.stringify({
-      snippet: {
-        title: metadata.title,
-        description: metadata.description,
-        tags: metadata.tags,
-        categoryId: '22',
-      },
-      status: {
-        privacyStatus: metadata.privacyStatus,
-        selfDeclaredMadeForKids: false,
-      },
+        snippet: {
+          title: metadata.title,
+          description: metadata.description,
+          tags: metadata.tags,
+          categoryId: '22',
+          defaultLanguage: job.language || 'hi',
+          defaultAudioLanguage: job.language || 'hi',
+        },
+        status: {
+          privacyStatus: metadata.privacyStatus,
+          selfDeclaredMadeForKids: metadata.madeForKids,
+          containsSyntheticMedia: metadata.alteredContent,
+        },
       }),
     })
     if (!sessionResponse.ok) throw Object.assign(new Error('YouTube upload session could not be created.'), { code: 'youtube_upload_failed' })
@@ -1195,7 +1461,7 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
   }
 
   let offset = 0
-  const statusResponse = await fetch(uploadUri, {
+  const statusResponse = await fetchImpl(uploadUri, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -1211,7 +1477,9 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
         videoId,
         accessToken: token,
         thumbnailPath: String(job.thumbnailUploadPath || '').trim(),
-        fetchImpl: fetch,
+        metadata,
+        subtitleContent,
+        fetchImpl,
       })
     }
   }
@@ -1228,7 +1496,7 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
       const length = Math.min(8 * 1024 * 1024, bytes - offset)
       const buffer = Buffer.allocUnsafe(length)
       await file.read(buffer, 0, length, offset)
-      const uploadResponse = await fetch(uploadUri, {
+      const uploadResponse = await fetchImpl(uploadUri, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -1257,7 +1525,9 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
     videoId,
     accessToken: token,
     thumbnailPath: String(job.thumbnailUploadPath || '').trim(),
-    fetchImpl: fetch,
+    metadata,
+    subtitleContent,
+    fetchImpl,
   })
 }
 

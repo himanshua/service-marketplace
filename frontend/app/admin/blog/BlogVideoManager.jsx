@@ -191,6 +191,14 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
   const [copiedDiagScene, setCopiedDiagScene] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
+  const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
+  const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
+  const [youtubeAlteredContent, setYoutubeAlteredContent] = useState(false)
+  const [youtubePlaylistId, setYoutubePlaylistId] = useState('')
+  const [youtubePlaylistTitle, setYoutubePlaylistTitle] = useState('')
+  const [youtubePlaylists, setYoutubePlaylists] = useState([])
+  const [youtubePlaylistsError, setYoutubePlaylistsError] = useState('')
+  const [youtubeUploadSummary, setYoutubeUploadSummary] = useState(null)
   const [editingSceneScript, setEditingSceneScript] = useState(null)
   const [activeWriter, setActiveWriter] = useState('')
   const [cloudflareReadiness, setCloudflareReadiness] = useState(null)
@@ -216,6 +224,38 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
     setSceneImageUpdateStatus({})
     setSceneImageUpdateMessage({})
     setUploadSeoPreview(null)
+    setYoutubeUploadSummary(null)
+    const readSavedPrefs = () => {
+      try {
+        const raw = typeof window !== 'undefined' && window.localStorage
+          ? window.localStorage.getItem('aheadterra_youtube_upload_prefs_v1')
+          : ''
+        return raw ? JSON.parse(raw) : {}
+      } catch {
+        return {}
+      }
+    }
+    const saved = readSavedPrefs()
+    const requiresSynthetic = (job) => {
+      const mode = String(job?.videoMode || '').trim()
+      if (mode === 'full-face-lipsync' || mode === 'hybrid-face-scenes') return true
+      const scenes = Array.isArray(job?.scenes) ? job.scenes : []
+      return scenes.some((scene) => scene?.sceneMode === 'avatar-lipsync' || scene?.provider === 'sync-labs')
+    }
+    const defaultAltered = requiresSynthetic(active)
+    setYoutubePrivacyStatus(active?.youtubePrivacyStatus || saved?.privacyStatus || 'public')
+    setYoutubeMadeForKids(
+      typeof active?.youtubeMadeForKids === 'boolean' && active?.youtubeVideoId
+        ? active.youtubeMadeForKids
+        : (typeof saved?.madeForKids === 'boolean' ? saved.madeForKids : false),
+    )
+    setYoutubeAlteredContent(
+      active?.youtubeVideoId
+        ? Boolean(active.youtubeAlteredContent)
+        : (defaultAltered || Boolean(active?.youtubeAlteredContent)),
+    )
+    setYoutubePlaylistId(String(active?.youtubePlaylistId || saved?.playlistId || ''))
+    setYoutubePlaylistTitle(String(active?.youtubePlaylistTitle || saved?.playlistTitle || ''))
     if (!active?.id || !active?.postId) return
     let cancelled = false
     request({
@@ -1912,7 +1952,45 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                     {disabledReason('create-video-post') ? <small className="blog-video-disabled-reason">{disabledReason('create-video-post')}</small> : feedback('create-video-post')}
                   </div>
                   <div className="blog-video-action-control">
-                    <button type="button" disabled={Boolean(disabledReason('upload'))} title={disabledReason('upload') || undefined} onClick={() => perform('Upload to YouTube', { action: 'upload', postId: currentPostId, jobId: active.id, videoFormat: active.videoFormat, videoMode: active.videoMode, durationSeconds: active.durationSeconds })}>Upload to YouTube</button>
+                    <button
+                      type="button"
+                      disabled={Boolean(disabledReason('upload'))}
+                      title={disabledReason('upload') || undefined}
+                      onClick={async () => {
+                        const visibilityLabel = String(youtubePrivacyStatus || 'public').toUpperCase()
+                        const audienceLabel = youtubeMadeForKids ? 'Made for Kids' : 'Not Made for Kids'
+                        const syntheticLabel = youtubeAlteredContent ? 'Yes (disclosed)' : 'No'
+                        const playlistLabel = youtubePlaylistTitle || youtubePlaylistId || 'None'
+                        const confirmMessage = [
+                          `Confirm YouTube Upload`,
+                          ``,
+                          `Visibility: ${visibilityLabel}${visibilityLabel === 'PUBLIC' ? ' — This video will become PUBLIC immediately after upload.' : ''}`,
+                          `Audience: ${audienceLabel}`,
+                          `Altered / Synthetic Content: ${syntheticLabel}`,
+                          `Hindi Captions: Automatic SRT upload (if supported by OAuth scope)`,
+                          `Playlist: ${playlistLabel}`,
+                          ``,
+                          `Proceed with uploading to YouTube?`,
+                        ].join('\n')
+                        if (!window.confirm(confirmMessage)) return
+                        const result = await perform('Upload to YouTube', {
+                          action: 'upload',
+                          postId: currentPostId,
+                          jobId: active.id,
+                          videoFormat: active.videoFormat,
+                          videoMode: active.videoMode,
+                          durationSeconds: active.durationSeconds,
+                          privacyStatus: youtubePrivacyStatus || 'public',
+                          madeForKids: Boolean(youtubeMadeForKids),
+                          alteredContent: Boolean(youtubeAlteredContent),
+                          playlistId: String(youtubePlaylistId || '').trim(),
+                          playlistTitle: String(youtubePlaylistTitle || '').trim(),
+                        })
+                        if (result?.uploadSummary) setYoutubeUploadSummary(result.uploadSummary)
+                      }}
+                    >
+                      Upload to YouTube
+                    </button>
                     {disabledReason('upload') ? <small className="blog-video-disabled-reason">{disabledReason('upload')}</small> : feedback('upload')}
                   </div>
                 </div>
@@ -2125,6 +2203,107 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                       ) : (
                         <small>Approved Blog Post tags &amp; YouTube description are used automatically on upload.</small>
                       )}
+                    </div>
+                  ) : null}
+                  {!active.youtubeVideoId ? (
+                    <div className="blog-video-seo-preview" aria-label="YouTube upload settings">
+                      <strong>YouTube Upload Settings</strong>
+                      <div className="blog-video-scene-actions">
+                        <label>Visibility
+                          <select
+                            aria-label="YouTube visibility"
+                            value={youtubePrivacyStatus}
+                            disabled={Boolean(working)}
+                            onChange={(event) => {
+                              const nextPrivacy = event.target.value
+                              setYoutubePrivacyStatus(nextPrivacy)
+                              try {
+                                const raw = window.localStorage.getItem('aheadterra_youtube_upload_prefs_v1')
+                                const prev = raw ? JSON.parse(raw) : {}
+                                window.localStorage.setItem('aheadterra_youtube_upload_prefs_v1', JSON.stringify({ ...prev, privacyStatus: nextPrivacy }))
+                              } catch {}
+                            }}
+                          >
+                            <option value="public">Public (default)</option>
+                            <option value="unlisted">Unlisted</option>
+                            <option value="private">Private</option>
+                          </select>
+                        </label>
+                        <label>Audience
+                          <select
+                            aria-label="YouTube audience"
+                            value={youtubeMadeForKids ? 'kids' : 'not-kids'}
+                            disabled={Boolean(working)}
+                            onChange={(event) => {
+                              const nextKids = event.target.value === 'kids'
+                              setYoutubeMadeForKids(nextKids)
+                              try {
+                                const raw = window.localStorage.getItem('aheadterra_youtube_upload_prefs_v1')
+                                const prev = raw ? JSON.parse(raw) : {}
+                                window.localStorage.setItem('aheadterra_youtube_upload_prefs_v1', JSON.stringify({ ...prev, madeForKids: nextKids }))
+                              } catch {}
+                            }}
+                          >
+                            <option value="not-kids">Not Made for Kids</option>
+                            <option value="kids">Made for Kids</option>
+                          </select>
+                        </label>
+                      </div>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(youtubeAlteredContent)}
+                          disabled={Boolean(working)}
+                          onChange={(event) => setYoutubeAlteredContent(event.target.checked)}
+                        />
+                        Altered or synthetic content (auto-selected Yes only for realistic AI avatar/lip-sync; editable before upload)
+                      </label>
+                      <div className="blog-video-scene-actions">
+                        <label>Playlist
+                          <select
+                            aria-label="YouTube playlist"
+                            value={youtubePlaylistId}
+                            disabled={Boolean(working)}
+                            onChange={(event) => {
+                              const nextId = event.target.value
+                              const match = youtubePlaylists.find((item) => item.id === nextId)
+                              const nextTitle = match?.title || ''
+                              setYoutubePlaylistId(nextId)
+                              setYoutubePlaylistTitle(nextTitle)
+                              try {
+                                const raw = window.localStorage.getItem('aheadterra_youtube_upload_prefs_v1')
+                                const prev = raw ? JSON.parse(raw) : {}
+                                window.localStorage.setItem('aheadterra_youtube_upload_prefs_v1', JSON.stringify({ ...prev, playlistId: nextId, playlistTitle: nextTitle }))
+                              } catch {}
+                            }}
+                          >
+                            <option value="">None</option>
+                            {youtubePlaylists.map((pl) => (
+                              <option key={pl.id} value={pl.id}>{pl.title} ({pl.itemCount})</option>
+                            ))}
+                            {youtubePlaylistId && !youtubePlaylists.some((pl) => pl.id === youtubePlaylistId) ? (
+                              <option value={youtubePlaylistId}>{youtubePlaylistTitle || youtubePlaylistId}</option>
+                            ) : null}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || !youtubeConnection.verified}
+                          onClick={async () => {
+                            setYoutubePlaylistsError('')
+                            try {
+                              const result = await request({ action: 'youtube-playlists' })
+                              setYoutubePlaylists(Array.isArray(result?.playlists) ? result.playlists : [])
+                            } catch (err) {
+                              setYoutubePlaylistsError(err.message || 'Could not load playlists.')
+                            }
+                          }}
+                        >
+                          Load Playlists
+                        </button>
+                      </div>
+                      {youtubePlaylistsError ? <small className="blog-video-error">{youtubePlaylistsError}</small> : null}
+                      <small>Hindi SRT captions are uploaded automatically when available. Reconnect YouTube once if upgrading from an older OAuth token without <code>youtube.force-ssl</code>.</small>
                     </div>
                   ) : null}
                 </section>
@@ -2708,7 +2887,24 @@ export default function BlogVideoManager({ post = null, posts = [], onClose }) {
                   </article>)}
                 </div>
                 {active.outputUrl ? <video controls preload="metadata" src={active.outputUrl}>Video preview</video> : null}
-                {active.youtubeUrl ? <p className="blog-video-success">YouTube: <a href={active.youtubeUrl} target="_blank" rel="noopener noreferrer">{active.youtubeUrl}</a></p> : null}
+                {active.youtubeUrl ? (
+                  <div className="blog-video-seo-preview" aria-label="YouTube upload result">
+                    <p className="blog-video-success">YouTube: <a href={active.youtubeUrl} target="_blank" rel="noopener noreferrer">{active.youtubeUrl}</a></p>
+                    <small>
+                      <strong>Privacy:</strong> {youtubeUploadSummary?.privacyStatusVerified || active.youtubePrivacyVerified || active.youtubePrivacyStatus || 'public'}
+                      {' · '}<strong>Captions (Hindi SRT):</strong> {youtubeUploadSummary?.captionStatus || active.youtubeCaptionStatus || '—'}
+                      {' · '}<strong>Playlist:</strong> {youtubeUploadSummary?.playlistStatus || active.youtubePlaylistStatus || '—'}
+                    </small>
+                    {active.youtubeVideoId ? (
+                      <small>
+                        <strong>Related Video (manual step):</strong> YouTube Data API v3 does not support setting Shorts Related Video.{' '}
+                        <a href={active.youtubeStudioEditUrl || `https://studio.youtube.com/video/${active.youtubeVideoId}/edit`} target="_blank" rel="noopener noreferrer">
+                          Open YouTube Studio → Details → Related video
+                        </a>
+                      </small>
+                    ) : null}
+                  </div>
+                ) : null}
                 {active.lastError ? <p className="blog-video-error" role="alert">{active.videoMode === 'full-face-lipsync' ? 'Lip-sync failed. ' : ''}{active.lastError}</p> : null}
               </>
             )}

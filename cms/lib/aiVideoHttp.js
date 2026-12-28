@@ -57,10 +57,12 @@ import {
   findYouTubeConnection,
   publicYouTubeStatus,
   verifyYouTubeChannel,
+  youtubeOAuthClient,
 } from './youtubeOAuth.js'
 import {
   assertSyncLabsOutputAvailable,
   buildSrt,
+  buildTimedHindiSrtFromJob,
   buildSceneAwareVisualSegments,
   combineScenes,
   concatAudioFiles,
@@ -70,6 +72,9 @@ import {
   estimateNarrationDuration,
   getFfmpegPath,
   headR2Object,
+  inferRequiresSyntheticMediaDisclosure,
+  listYouTubePlaylists,
+  normalizeYouTubePrivacyStatus,
   pollSyncLabsGeneration,
   probeMediaDuration,
   renderAnimeScene,
@@ -622,6 +627,17 @@ export function publicJob(job) {
     independentVideoPostId: String(job.independentVideoPost?.id || job.independentVideoPost || ''),
     youtubeVideoId: job.youtubeVideoId || '',
     youtubeUrl: job.youtubeUrl || '',
+    youtubeStudioEditUrl: job.youtubeVideoId ? `https://studio.youtube.com/video/${job.youtubeVideoId}/edit` : '',
+    youtubePrivacyStatus: normalizeYouTubePrivacyStatus(job.youtubePrivacyStatus, 'public'),
+    youtubeMadeForKids: typeof job.youtubeMadeForKids === 'boolean' ? job.youtubeMadeForKids : false,
+    youtubeAlteredContent: typeof job.youtubeAlteredContent === 'boolean'
+      ? job.youtubeAlteredContent
+      : inferRequiresSyntheticMediaDisclosure(job),
+    youtubePlaylistId: String(job.youtubePlaylistId || ''),
+    youtubePlaylistTitle: String(job.youtubePlaylistTitle || ''),
+    youtubePrivacyVerified: String(job.youtubePrivacyVerified || ''),
+    youtubeCaptionStatus: String(job.youtubeCaptionStatus || ''),
+    youtubePlaylistStatus: String(job.youtubePlaylistStatus || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -3264,6 +3280,39 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           reason: error.code || 'youtube_verify_failed',
           message: error.message,
           connection: publicYouTubeStatus(failedConnection, env),
+        }, { status: 502 })
+      }
+    }
+    if (body?.action === 'youtube-playlists') {
+      const connection = await findYouTubeConnection(payload, user.id)
+      const connectionStatus = publicYouTubeStatus(connection, env)
+      if (!connection || !connectionStatus.verified) {
+        return Response.json({
+          ok: false,
+          reason: 'youtube_channel_unverified',
+          message: `Connect and verify ${connectionStatus.expectedHandle} before loading playlists.`,
+        }, { status: 409 })
+      }
+      try {
+        let accessToken = ''
+        if (typeof syncServices.getYouTubeAccessToken === 'function') {
+          accessToken = await syncServices.getYouTubeAccessToken(connection, env)
+        } else {
+          const oauth = youtubeOAuthClient(env)
+          oauth.setCredentials({ refresh_token: decryptYouTubeToken(connection, env) })
+          accessToken = await oauth.getAccessToken().then((result) => result?.token || '')
+        }
+        if (!accessToken) {
+          return Response.json({ ok: false, reason: 'youtube_token_unavailable', message: 'YouTube OAuth token could not be refreshed.' }, { status: 502 })
+        }
+        const runListPlaylists = syncServices.listYouTubePlaylists || listYouTubePlaylists
+        const playlists = await runListPlaylists({ accessToken })
+        return Response.json({ ok: true, playlists })
+      } catch (error) {
+        return Response.json({
+          ok: false,
+          reason: 'youtube_playlists_failed',
+          message: String(error?.message || 'Could not load YouTube playlists.'),
         }, { status: 502 })
       }
     }
@@ -6574,13 +6623,33 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({ ok: false, reason: 'primary_thumbnail_approval_required' }, { status: 409 })
       }
       if (job.status === 'uploading') return Response.json({ ok: false, reason: 'youtube_upload_in_progress', message: 'This video upload is already in progress.' }, { status: 409 })
+      const requestedPrivacyStatus = normalizeYouTubePrivacyStatus(
+        body?.privacyStatus ?? job.youtubePrivacyStatus,
+        normalizeYouTubePrivacyStatus(env.YOUTUBE_DEFAULT_PRIVACY, 'public'),
+      )
+      const requestedMadeForKids = body?.madeForKids !== undefined
+        ? Boolean(body.madeForKids)
+        : (typeof job.youtubeMadeForKids === 'boolean' ? job.youtubeMadeForKids : false)
+      const requestedAlteredContent = body?.alteredContent !== undefined
+        ? Boolean(body.alteredContent)
+        : (typeof job.youtubeAlteredContent === 'boolean' ? job.youtubeAlteredContent : inferRequiresSyntheticMediaDisclosure(job))
+      const requestedPlaylistId = String(body?.playlistId !== undefined ? body.playlistId : (job.youtubePlaylistId || '')).trim().slice(0, 120)
+      const requestedPlaylistTitle = String(body?.playlistTitle !== undefined ? body.playlistTitle : (job.youtubePlaylistTitle || '')).trim().slice(0, 180)
       const claimed = await claimJobTransition(payload, job, {
         status: { $ne: 'uploading' },
         approved: true,
         outputKey: String(job.outputKey),
         approvedOutputKey: String(job.outputKey),
         youtubeVideoId: { $in: [null, ''] },
-      }, { status: 'uploading', lastError: '' })
+      }, {
+        status: 'uploading',
+        lastError: '',
+        youtubePrivacyStatus: requestedPrivacyStatus,
+        youtubeMadeForKids: requestedMadeForKids,
+        youtubeAlteredContent: requestedAlteredContent,
+        youtubePlaylistId: requestedPlaylistId,
+        youtubePlaylistTitle: requestedPlaylistTitle,
+      })
       if (!claimed) {
         return Response.json({
           ok: false,
@@ -6598,10 +6667,25 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           })
         }
         if (connection?.status === 'connected') refreshToken = decryptYouTubeToken(connection, env)
+        const runUploadToYouTube = syncServices.uploadToYouTube || uploadToYouTube
+        const runDownload = syncServices.downloadR2Object || downloadR2Object
         const uploaded = await withVideoWorkspace(async (directory) => {
           const file = path.join(directory, 'video.mp4')
           if (!job.outputKey) throw Object.assign(new Error('Final video object is unavailable.'), { code: 'media_download_failed' })
-          await downloadR2Object(job.outputKey, file, env)
+          await runDownload(job.outputKey, file, env)
+          let subtitleContent = ''
+          if (job.subtitleKey) {
+            try {
+              const srtPath = path.join(directory, 'captions.hi.srt')
+              await runDownload(job.subtitleKey, srtPath, env)
+              subtitleContent = await readFile(srtPath, 'utf8')
+            } catch {
+              subtitleContent = ''
+            }
+          }
+          if (!String(subtitleContent || '').trim()) {
+            subtitleContent = buildTimedHindiSrtFromJob(job)
+          }
           let thumbnailUploadPath = ''
           if (job.primaryThumbnailApproved && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
             const primaryId = String(job.primaryThumbnail?.id || job.primaryThumbnail)
@@ -6617,8 +6701,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const linkedPost = linkedPostId
             ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
             : null
-          return uploadToYouTube({
+          return runUploadToYouTube({
             ...job,
+            youtubePrivacyStatus: requestedPrivacyStatus,
+            youtubeMadeForKids: requestedMadeForKids,
+            youtubeAlteredContent: requestedAlteredContent,
+            youtubePlaylistId: requestedPlaylistId,
+            youtubePlaylistTitle: requestedPlaylistTitle,
+            subtitleContent,
             linkedPost,
             thumbnailUploadPath,
             onUploadSession: async (uploadSessionUri) => {
@@ -6631,6 +6721,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             },
           }, file, { ...env, YOUTUBE_REFRESH_TOKEN: refreshToken || '' })
         })
+        const partialWarnings = [
+          uploaded.captionError ? `Captions: ${uploaded.captionError}` : '',
+          uploaded.playlistError ? `Playlist: ${uploaded.playlistError}` : '',
+        ].filter(Boolean)
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -6639,11 +6733,30 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             status: 'published',
             youtubeVideoId: uploaded.videoId,
             youtubeUrl: uploaded.url,
+            youtubePrivacyStatus: requestedPrivacyStatus,
+            youtubePrivacyVerified: String(uploaded.privacyStatusVerified || ''),
+            youtubeCaptionStatus: String(uploaded.captionStatus || 'skipped'),
+            youtubePlaylistStatus: String(uploaded.playlistStatus || 'skipped'),
             uploadedAt: new Date().toISOString(),
-            lastError: '',
+            lastError: partialWarnings.join(' | '),
           },
         })
-        return Response.json({ ok: true, job: publicJob(job) })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          uploadSummary: {
+            videoId: uploaded.videoId,
+            url: uploaded.url,
+            studioEditUrl: uploaded.studioEditUrl || `https://studio.youtube.com/video/${uploaded.videoId}/edit`,
+            privacyStatusRequested: uploaded.privacyStatusRequested || requestedPrivacyStatus,
+            privacyStatusVerified: uploaded.privacyStatusVerified || '',
+            captionStatus: uploaded.captionStatus || 'skipped',
+            captionError: uploaded.captionError || '',
+            playlistStatus: uploaded.playlistStatus || 'skipped',
+            playlistError: uploaded.playlistError || '',
+            relatedVideoNote: 'YouTube Data API v3 does not support setting Shorts Related Video. Open YouTube Studio → Details → Related video to attach it manually.',
+          },
+        })
       } catch (error) {
         if (error.code === 'youtube_thumbnail_failed' && error.videoId) {
           job = await payload.update({
@@ -6654,6 +6767,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               status: 'published',
               youtubeVideoId: String(error.videoId),
               youtubeUrl: String(error.url),
+              youtubePrivacyVerified: String(error.privacyStatusVerified || ''),
+              youtubeCaptionStatus: String(error.captionStatus || 'skipped'),
+              youtubePlaylistStatus: String(error.playlistStatus || 'skipped'),
               uploadedAt: new Date().toISOString(),
               lastError: `${error.code}: ${error.message}`,
             },
