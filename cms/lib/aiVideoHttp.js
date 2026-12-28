@@ -108,6 +108,31 @@ function countPromptWords(value) {
   return normalized ? normalized.split(/\s+/).filter(Boolean).length : 0
 }
 
+const SCENE_PROMPT_STYLE_TAIL_WORDS = Object.freeze([
+  'with', 'natural', 'golden', 'hour', 'sunlight,', 'crisp', 'candid',
+  'DSLR', 'depth,', 'clean', 'empty', 'left', 'negative', 'space,',
+  'balanced', 'minimalist', 'modern', 'Western', 'framing,', 'soft',
+  'realistic', 'shadows,', 'and', 'authentic', 'uncluttered', 'photorealistic',
+  'atmosphere.',
+])
+
+function enforceExactPromptWordCount(value, targetWords = 35) {
+  const normalized = normalizeScenePrompt(value)
+  const words = normalized ? normalized.split(/\s+/).filter(Boolean) : []
+  if (!words.length) return ''
+  if (words.length > targetWords) {
+    return words.slice(0, targetWords).join(' ')
+  }
+  if (words.length < targetWords) {
+    const padded = [...words]
+    for (let i = 0; padded.length < targetWords; i += 1) {
+      padded.push(SCENE_PROMPT_STYLE_TAIL_WORDS[i % SCENE_PROMPT_STYLE_TAIL_WORDS.length])
+    }
+    return padded.join(' ')
+  }
+  return words.join(' ')
+}
+
 async function assertPortraitNineSixteenImage(buffer) {
   const meta = await sharp(buffer).metadata().catch(() => null)
   const actualWidth = Number(meta?.width || 0)
@@ -177,6 +202,7 @@ async function generateThreeParagraphScenePrompt({
     .replace(/((?:api[_-]?token|access[_-]?token|authorization)\s*[:=]\s*)["']?[^"'\s,}]+/gi, '$1[redacted]')
     .slice(0, 240)
 
+  let lastPrompt = ''
   let lastWordCount = 0
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController()
@@ -230,8 +256,17 @@ async function generateThreeParagraphScenePrompt({
         status: 502,
       })
     }
+    lastPrompt = cleanedPrompt
     lastWordCount = countPromptWords(cleanedPrompt)
     if (lastWordCount === 35) return cleanedPrompt
+  }
+
+  // Small 8B models frequently miss exact 35-word targets by a few words (e.g. 28/32/33 words).
+  // Deterministically normalize usable prompts (>= 20 words) to exactly 35 words while still
+  // rejecting severely short/unusable outputs.
+  if (lastWordCount >= 20) {
+    const finalizedPrompt = enforceExactPromptWordCount(lastPrompt, 35)
+    if (countPromptWords(finalizedPrompt) === 35) return finalizedPrompt
   }
 
   throw Object.assign(new Error(`Cloudflare Workers AI scene prompt must be exactly 35 words (received ${lastWordCount} words after retry).`), {

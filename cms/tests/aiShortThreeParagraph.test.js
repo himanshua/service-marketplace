@@ -2073,3 +2073,134 @@ test('requestAiProvider reports clear safe errors for empty responses and MAX_TO
     (err) => err?.code === 'invalid_provider_output' && /truncated/i.test(err.message),
   )
 })
+
+test('3-paragraph image generation normalizes 33, 32, and 28-word Llama responses after retry to exact 35-word scene prompts and preserves 9:16 portrait FLUX output', async () => {
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({
+    user: { id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' },
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+
+  try {
+    const JOB_ID = '507f1f77bcf86cd799439997'
+    const jobsMap = new Map([
+      [JOB_ID, {
+        id: JOB_ID,
+        _id: JOB_ID,
+        title: 'Short Word Count Fix Test',
+        videoFormat: 'short',
+        videoMode: 'face-free-scenes',
+        durationSeconds: 60,
+        status: 'script-ready',
+        approved: false,
+        scenes: [
+          { order: 1, heading: 'P1', narration: 'Aaj (Career Growth) ka time hai.', overlayText: 'Career Growth', sceneMode: 'face-free', status: 'pending' },
+          { order: 2, heading: 'P2', narration: 'Aaj (Smart Money) focus karein.', overlayText: 'Smart Money', sceneMode: 'face-free', status: 'pending' },
+          { order: 3, heading: 'P3', narration: 'Aaj (Family Peace) milegi.', overlayText: 'Family Peace', sceneMode: 'face-free', status: 'pending' },
+        ],
+      }],
+    ])
+    const mediaMap = new Map()
+    let seq = 1
+    const payload = {
+      async findByID({ collection, id }) {
+        if (collection === 'ai-video-jobs') return jobsMap.get(String(id)) || null
+        if (collection === 'public-media') return mediaMap.get(String(id)) || null
+        return null
+      },
+      async find() { return { docs: [] } },
+      async create({ collection, data }) {
+        if (collection === 'public-media') {
+          const id = `norm-media-${seq++}`
+          const doc = { id, _id: id, ...data, url: `https://media.test/${id}.png` }
+          mediaMap.set(id, doc)
+          return doc
+        }
+        return { id: 'rec', ...data }
+      },
+      async update({ id, data }) {
+        const next = { ...jobsMap.get(String(id)), ...data }
+        jobsMap.set(String(id), next)
+        return next
+      },
+    }
+
+    const words = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`).join(' ')
+    const llamaResponsesByScene = [
+      words('sceneA', 33),
+      words('sceneB', 32),
+      words('sceneC', 28),
+    ]
+    const llamaCalls = []
+    const fluxCalls = []
+    const portraitPng = await sharp({
+      create: { width: 576, height: 1024, channels: 4, background: { r: 230, g: 240, b: 250, alpha: 1 } },
+    }).png().toBuffer()
+
+    const services = {
+      reserveCloudflareImageSlot: async () => ({ release: async () => {} }),
+      fetchImpl: async (input, init) => {
+        const url = typeof input === 'string' ? input : input.url
+        if (url.includes('@cf/meta/llama-3.1-8b-instruct')) {
+          llamaCalls.push(JSON.parse(init.body))
+          const sceneIdx = Math.floor((llamaCalls.length - 1) / 2)
+          return new Response(JSON.stringify({ result: { response: llamaResponsesByScene[sceneIdx] } }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        }
+        if (url.includes('@cf/black-forest-labs/flux-2-klein-4b')) {
+          const form = await input.formData()
+          fluxCalls.push({
+            prompt: form.get('prompt'),
+            width: form.get('width'),
+            height: form.get('height'),
+          })
+          return new Response(portraitPng, { status: 200, headers: { 'Content-Type': 'image/png' } })
+        }
+        throw new Error(`Unexpected URL: ${url}`)
+      },
+      uploadPublicMediaR2Object: async (_buf, mime, filename) => ({
+        objectKey: `aheadterra/media/public/${filename}`,
+        bucket: 'aheadterra-media',
+        r2UploadStatus: 'ok',
+        mimeType: mime,
+      }),
+      headR2Object: async () => ({ ok: true, contentLength: portraitPng.length }),
+    }
+
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.test/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate-scene-images', jobId: JOB_ID, replaceExisting: true, bypassCache: true }),
+      }),
+      {
+        getPayload: async () => payload,
+        env: {
+          CLOUDFLARE_SCENE_IMAGES_ENABLED: 'true',
+          CLOUDFLARE_ACCOUNT_ID: 'mock-acct',
+          CLOUDFLARE_API_TOKEN: 'mock-tok',
+          R2_BUCKET: 'aheadterra-media',
+        },
+        services,
+      },
+    )
+
+    assert.equal(res.status, 200)
+    const body = await res.json()
+    assert.equal(body.ok, true)
+    assert.equal(body.generatedCount, 3, 'All 3 scenes (33, 32, 28 words after retry) must succeed')
+    assert.equal(llamaCalls.length, 6, 'Each scene still attempts retry once before deterministic normalization')
+    assert.equal(fluxCalls.length, 3)
+
+    const countWords = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal(fluxCalls[i].width, '576')
+      assert.equal(fluxCalls[i].height, '1024')
+      assert.equal(countWords(body.sceneDiagnostics[i].scenePrompt35), 35, `Scene ${i + 1} scenePrompt35 must be exactly 35 words`)
+      assert.ok(fluxCalls[i].prompt.startsWith(`${body.sceneDiagnostics[i].scenePrompt35} In the clean space on the left, large bold metallic gold 3D typography text reading "`))
+    }
+  } finally {
+    global.fetch = originalFetch
+  }
+})
