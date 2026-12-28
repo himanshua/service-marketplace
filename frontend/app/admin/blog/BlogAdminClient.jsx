@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getBrowserAheadTerraJwt } from '../../../lib/cmsEndpoints'
 import { CMS_ADMIN_ORIGIN, cmsPostEditorUrl } from '../../../lib/blogAdmin'
 import BlogVideoManager from './BlogVideoManager'
+import UnifiedSeoModal from './UnifiedSeoModal'
 
 const INITIAL_FILTERS = { search: '', status: '', category: '', author: '', language: '' }
 
@@ -43,6 +44,7 @@ export default function BlogAdminClient() {
   const [commentStatus, setCommentStatus] = useState('pending')
   const [editingComments, setEditingComments] = useState({})
   const [videoStudio, setVideoStudio] = useState({ open: false, post: null })
+  const [seoEditorPost, setSeoEditorPost] = useState(null)
 
   const token = () => getBrowserAheadTerraJwt()
 
@@ -245,6 +247,7 @@ export default function BlogAdminClient() {
                   <div className="blog-admin-actions">
                     <button type="button" onClick={() => openPayload(post.id)}>Edit / Preview / Reader settings</button>
                     <button type="button" onClick={() => setVideoStudio({ open: true, post })}>Open Video Studio for this Post</button>
+                    <button type="button" onClick={() => setSeoEditorPost(post)}>Unified SEO (Blog + YouTube)</button>
                     <button type="button" onClick={() => mutate(post.id, post.commentsEnabled ? 'comments-off' : 'comments-on')}>{post.commentsEnabled ? 'Disable comments' : 'Enable comments'}</button>
                     {post.status === 'published'
                       ? <button type="button" disabled={working === `unpublish:${post.id}`} onClick={() => mutate(post.id, 'unpublish')}>Unpublish</button>
@@ -288,6 +291,7 @@ export default function BlogAdminClient() {
       </section>
 
       {videoStudio.open ? <BlogVideoManager post={videoStudio.post} posts={posts} onClose={() => setVideoStudio({ open: false, post: null })} /> : null}
+      {seoEditorPost ? <UnifiedSeoModal post={seoEditorPost} onClose={() => setSeoEditorPost(null)} /> : null}
 
       {deletePost ? (
         <div className="blog-admin-modal" role="dialog" aria-modal="true" aria-labelledby="blog-delete-title">

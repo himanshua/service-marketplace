@@ -3,7 +3,15 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { authenticateAheadTerraJwt, getAheadTerraToken } from './aheadterraAuth.js'
-import { generateAiVideoPlan, generateThreeParagraphShortRewrite } from './aiBlog.js'
+import {
+  BLOG_TAGS_MAX_ROWS,
+  YOUTUBE_DESCRIPTION_MAX_CHARS,
+  generateAiVideoPlan,
+  generateThreeParagraphShortRewrite,
+  generateUnifiedSeoMetadata,
+  normalizeYouTubeDescription,
+  normalizeYouTubeTags,
+} from './aiBlog.js'
 import { findAiVoice, publicAiVoiceCatalog } from './aiVoiceCatalog.js'
 import { estimateJobTtsCost, estimateSceneTtsCost } from './aiVoiceCost.js'
 import {
@@ -67,6 +75,7 @@ import {
   renderVisualTimelineVideo,
   replaceVideoAudio,
   renderLipSyncScene,
+  resolveUnifiedYouTubeMetadata,
   splitVideoScenes,
   submitSyncLabsGeneration,
   syncLabsOutputExpiry,
@@ -3206,6 +3215,106 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, settings: publicVlogSettings(settings) })
     }
 
+    if (body?.action === 'get-seo-metadata') {
+      const targetPostId = String(body?.postId || '').trim()
+      if (!targetPostId) {
+        return Response.json({ ok: false, reason: 'missing_post', message: 'Select a Blog Post to view SEO metadata.' }, { status: 400 })
+      }
+      const post = await getPost(payload, targetPostId)
+      if (!post) {
+        return Response.json({ ok: false, reason: 'post_not_found', message: 'Blog Post not found.' }, { status: 404 })
+      }
+      const linkedJob = body?.jobId
+        ? await payload.findByID({ collection: 'ai-video-jobs', id: String(body.jobId), depth: 0, overrideAccess: true }).catch(() => null)
+        : null
+      const tags = normalizeYouTubeTags(post.tags || [], { maxCount: BLOG_TAGS_MAX_ROWS })
+      const youtubeDescription = String(post.youtubeDescription || '').trim()
+      const uploadPreview = resolveUnifiedYouTubeMetadata({ job: linkedJob || { title: post.title, videoFormat: body?.videoFormat || 'short' }, post })
+      return Response.json({
+        ok: true,
+        seoMetadata: {
+          postId: String(post.id),
+          title: String(post.title || ''),
+          language: String(post.language || 'en'),
+          tags,
+          youtubeDescription,
+          googleMetaDescription: String(post.seo?.metaDescription || post.excerpt || ''),
+          uploadPreview,
+        },
+      })
+    }
+
+    if (body?.action === 'generate-seo-metadata') {
+      const targetPostId = String(body?.postId || '').trim()
+      if (!targetPostId) {
+        return Response.json({ ok: false, reason: 'missing_post', message: 'Select a Blog Post to generate SEO metadata.' }, { status: 400 })
+      }
+      const post = await getPost(payload, targetPostId)
+      if (!post) {
+        return Response.json({ ok: false, reason: 'post_not_found', message: 'Blog Post not found.' }, { status: 404 })
+      }
+      const generated = await generateUnifiedSeoMetadata({
+        title: post.title,
+        content: post.content,
+        language: post.language,
+        excerpt: post.excerpt,
+        existingSeo: post.seo,
+        existingYoutubeDescription: post.youtubeDescription,
+        existingTags: Array.isArray(body?.existingTags) ? body.existingTags : post.tags,
+        includeShortsKeywords: body?.includeShortsKeywords !== false,
+      }, { fetchImpl: syncServices.fetchImpl || fetch, env })
+      return Response.json({
+        ok: true,
+        model: generated.model,
+        tags: generated.output.tags,
+        youtubeDescription: generated.output.youtubeDescription,
+      })
+    }
+
+    if (body?.action === 'save-seo-metadata') {
+      const targetPostId = String(body?.postId || '').trim()
+      if (!targetPostId) {
+        return Response.json({ ok: false, reason: 'missing_post', message: 'Select a Blog Post to save SEO metadata.' }, { status: 400 })
+      }
+      const post = await getPost(payload, targetPostId)
+      if (!post) {
+        return Response.json({ ok: false, reason: 'post_not_found', message: 'Blog Post not found.' }, { status: 404 })
+      }
+      const normalizedTags = normalizeYouTubeTags(body?.tags || [], { maxCount: BLOG_TAGS_MAX_ROWS })
+      const normalizedDescription = normalizeYouTubeDescription(body?.youtubeDescription || '', {
+        isShort: false,
+        maxChars: YOUTUBE_DESCRIPTION_MAX_CHARS,
+      })
+      const updatedPost = await payload.update({
+        collection: 'posts',
+        id: post.id,
+        overrideAccess: true,
+        data: {
+          tags: normalizedTags.map((name) => ({ name })),
+          youtubeDescription: normalizedDescription,
+        },
+      })
+      const linkedJob = body?.jobId
+        ? await payload.findByID({ collection: 'ai-video-jobs', id: String(body.jobId), depth: 0, overrideAccess: true }).catch(() => null)
+        : null
+      const uploadPreview = resolveUnifiedYouTubeMetadata({
+        job: linkedJob || { title: updatedPost.title, videoFormat: body?.videoFormat || 'short' },
+        post: updatedPost,
+      })
+      return Response.json({
+        ok: true,
+        seoMetadata: {
+          postId: String(updatedPost.id),
+          title: String(updatedPost.title || ''),
+          language: String(updatedPost.language || 'en'),
+          tags: normalizedTags,
+          youtubeDescription: normalizedDescription,
+          googleMetaDescription: String(updatedPost.seo?.metaDescription || updatedPost.excerpt || ''),
+          uploadPreview,
+        },
+      })
+    }
+
     if (body?.action === 'list') {
       const postId = String(body?.postId || '')
       const result = await payload.find({
@@ -6255,8 +6364,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               await downloadAvatarMedia(primary, thumbnailUploadPath, env, syncServices)
             }
           }
+          const linkedPostId = normalizeRelationshipId(job.post)
+          const linkedPost = linkedPostId
+            ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+            : null
           return uploadToYouTube({
             ...job,
+            linkedPost,
             thumbnailUploadPath,
             onUploadSession: async (uploadSessionUri) => {
               await payload.update({

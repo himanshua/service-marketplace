@@ -1053,12 +1053,70 @@ export async function downloadUrl(url, outputPath) {
   return probeMedia(outputPath)
 }
 
-export function youtubeMetadata(job, env = process.env) {
+export function normalizeYouTubeUploadTags(rawTags, { maxCount = 30, maxTotalChars = 500 } = {}) {
+  const list = Array.isArray(rawTags) ? rawTags : []
+  const seen = new Set()
+  const out = []
+  let totalChars = 0
+  for (const item of list) {
+    const raw = typeof item === 'string' ? item : (item?.name || item?.tag || '')
+    const tag = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+    if (!tag) continue
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    const addedLen = tag.length + (out.length > 0 ? 1 : 0)
+    if (totalChars + addedLen > maxTotalChars) break
+    seen.add(key)
+    out.push(tag)
+    totalChars += addedLen
+    if (out.length >= maxCount) break
+  }
+  return out
+}
+
+export function normalizeYouTubeUploadDescription(rawDescription, { short = false, maxChars = 5000 } = {}) {
+  let desc = String(rawDescription || '').replace(/\r\n/g, '\n').trim()
+  const hasShortsTag = /(^|\s)#shorts\b/i.test(desc)
+  if (short && !hasShortsTag) {
+    const suffix = desc ? '\n\n#Shorts' : '#Shorts'
+    const allowedBody = Math.max(0, maxChars - suffix.length)
+    desc = `${desc.slice(0, allowedBody).trimEnd()}${suffix}`
+  }
+  return desc.slice(0, maxChars)
+}
+
+export function resolveUnifiedYouTubeMetadata({ job = {}, post = null } = {}) {
   const short = job.videoFormat === 'short'
+  const postTags = normalizeYouTubeUploadTags(post?.tags || [], { maxCount: 20, maxTotalChars: 500 })
+  const jobTags = normalizeYouTubeUploadTags(job?.tags || [], { maxCount: 30, maxTotalChars: 500 })
+  const hasPostTags = postTags.length > 0
+  const postDesc = String(post?.youtubeDescription || '').trim()
+  const jobDesc = String(job?.description || '').trim()
+  const rawDescription = postDesc || jobDesc || String(post?.seo?.metaDescription || post?.excerpt || '').trim()
+  const descriptionSource = postDesc
+    ? 'blog-post-youtube-description'
+    : jobDesc
+      ? 'video-job-description'
+      : 'blog-post-fallback'
+  const tagsSource = hasPostTags ? 'blog-post-tags' : 'video-job-tags'
+  const title = short && !String(job.title || '').includes('#Shorts')
+    ? `${String(job.title || '').slice(0, 90)} #Shorts`
+    : String(job.title || '').slice(0, 100)
   return {
-    title: short && !String(job.title).includes('#Shorts') ? `${String(job.title).slice(0, 90)} #Shorts` : String(job.title).slice(0, 100),
-    description: `${String(job.description || '').trim()}${short ? '\n\n#Shorts' : ''}`.slice(0, 5000),
-    tags: (job.tags || []).map((item) => item.tag || item).filter(Boolean).slice(0, 30),
+    title,
+    description: normalizeYouTubeUploadDescription(rawDescription, { short, maxChars: 5000 }),
+    tags: hasPostTags ? postTags : jobTags,
+    descriptionSource,
+    tagsSource,
+  }
+}
+
+export function youtubeMetadata(job, env = process.env) {
+  const resolved = resolveUnifiedYouTubeMetadata({ job, post: job?.linkedPost || null })
+  return {
+    title: resolved.title,
+    description: resolved.description,
+    tags: resolved.tags,
     privacyStatus: env.YOUTUBE_DEFAULT_PRIVACY || 'private',
   }
 }

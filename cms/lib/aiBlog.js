@@ -826,3 +826,116 @@ export async function saveAiPrivateDraft(payload, user, requestBody, generated) 
     user,
   })
 }
+
+export const YOUTUBE_DESCRIPTION_MAX_CHARS = 5000
+export const YOUTUBE_TAGS_MAX_TOTAL_CHARS = 500
+export const BLOG_TAGS_MAX_ROWS = 20
+
+export function normalizeYouTubeTags(rawTags, { maxCount = BLOG_TAGS_MAX_ROWS, maxTotalChars = YOUTUBE_TAGS_MAX_TOTAL_CHARS } = {}) {
+  const list = Array.isArray(rawTags) ? rawTags : []
+  const seen = new Set()
+  const out = []
+  let totalChars = 0
+  for (const item of list) {
+    const raw = typeof item === 'string' ? item : (item?.name || item?.tag || '')
+    const tag = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (!tag) continue
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    // YouTube counts comma separators + quotes for multi-word tags conservatively
+    const addedLen = tag.length + (out.length > 0 ? 1 : 0)
+    if (totalChars + addedLen > maxTotalChars) break
+    seen.add(key)
+    out.push(tag)
+    totalChars += addedLen
+    if (out.length >= maxCount) break
+  }
+  return out
+}
+
+export function normalizeYouTubeDescription(rawDescription, { isShort = false, maxChars = YOUTUBE_DESCRIPTION_MAX_CHARS } = {}) {
+  let desc = String(rawDescription || '').replace(/\r\n/g, '\n').trim()
+  const hasShortsTag = /(^|\s)#shorts\b/i.test(desc)
+  if (isShort && !hasShortsTag) {
+    const suffix = desc ? '\n\n#Shorts' : '#Shorts'
+    const allowedBody = Math.max(0, maxChars - suffix.length)
+    desc = `${desc.slice(0, allowedBody).trimEnd()}${suffix}`
+  }
+  return desc.slice(0, maxChars)
+}
+
+export function extractPlainTextFromLexical(node) {
+  if (!node) return ''
+  if (typeof node === 'string') return node
+  if (typeof node.text === 'string') return node.text
+  if (Array.isArray(node.children)) {
+    return node.children.map((child) => extractPlainTextFromLexical(child)).filter(Boolean).join(' ')
+  }
+  if (node.root) return extractPlainTextFromLexical(node.root)
+  return ''
+}
+
+export async function generateUnifiedSeoMetadata(input, { fetchImpl = fetch, env = process.env } = {}) {
+  const title = clean(input?.title, 180)
+  const contentText = clean(
+    typeof input?.content === 'string' ? input.content : extractPlainTextFromLexical(input?.content),
+    8000,
+  )
+  if (!title && !contentText) {
+    throw Object.assign(new Error('Blog Post title or content is required to generate SEO metadata.'), {
+      code: 'seo_source_required',
+      status: 400,
+    })
+  }
+  const existingDescription = clean(input?.existingYoutubeDescription || input?.existingSeo?.metaDescription || input?.excerpt, 5000)
+  const existingTags = normalizeYouTubeTags(input?.existingTags || [], { maxCount: BLOG_TAGS_MAX_ROWS })
+  const includeShortsKeywords = input?.includeShortsKeywords !== false
+  const language = String(input?.language || 'en').toLowerCase() === 'hi' ? 'Hindi' : 'English'
+
+  return requestAiProvider({
+    input: { title, language },
+    maxTokens: 2000,
+    temperature: 0.45,
+    normalize: (raw) => {
+      const tags = normalizeYouTubeTags(
+        Array.isArray(raw?.tags) ? raw.tags : [],
+        { maxCount: BLOG_TAGS_MAX_ROWS, maxTotalChars: YOUTUBE_TAGS_MAX_TOTAL_CHARS },
+      )
+      const youtubeDescription = normalizeYouTubeDescription(raw?.description || raw?.youtubeDescription || '', {
+        isShort: false,
+        maxChars: YOUTUBE_DESCRIPTION_MAX_CHARS,
+      })
+      if (!tags.length || !youtubeDescription) {
+        throw Object.assign(new Error('The AI provider did not return usable SEO tags and description.'), {
+          code: 'invalid_provider_output',
+          status: 502,
+        })
+      }
+      return { tags, youtubeDescription }
+    },
+    messages: [
+      {
+        role: 'system',
+        content: [
+          systemPrompt(),
+          'You are an SEO and YouTube metadata specialist for AheadTerra.',
+          'Generate ONE unified set of approved tags and ONE engaging YouTube/Shorts description strictly grounded in the provided Blog Post title and content.',
+          'Tags rules: return up to 20 deduplicated high-intent tags (total <= 500 characters combined). Include topic keywords, zodiac/rashi names when present, common spelling variations (Hindi/Roman/English), and search terms. Include relevant Shorts keywords when appropriate.',
+          'Description rules: meaningful, readable, SEO-friendly description under 5,000 characters. Preserve relevant existing links, hashtags, and useful existing SEO copy. Never spam duplicate or irrelevant keywords. Do not invent facts or promises.',
+          'Return JSON only: { "tags": ["..."], "description": "..." }.',
+        ].join(' '),
+      },
+      {
+        role: 'user',
+        content: JSON.stringify({
+          title,
+          language,
+          includeShortsKeywords,
+          ...(existingTags.length ? { existingTags } : {}),
+          ...(existingDescription ? { existingDescription } : {}),
+          content: contentText,
+        }),
+      },
+    ],
+  }, { fetchImpl, env })
+}

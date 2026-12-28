@@ -204,6 +204,14 @@ export const Posts: CollectionConfig = {
       fields: [{ name: 'name', type: 'text', required: true, maxLength: 60 }],
     },
     {
+      name: 'youtubeDescription',
+      type: 'textarea',
+      maxLength: 5000,
+      admin: {
+        description: 'Approved unified YouTube Video and Shorts description (up to 5,000 characters, preserving links and hashtags). Google SEO fields remain separate.',
+      },
+    },
+    {
       name: 'status',
       type: 'select',
       required: true,
