@@ -2429,3 +2429,78 @@ test('single-scene Update Image with customPrompt skips Llama, keeps (Kark Rashi
     global.fetch = originalFetch
   }
 })
+
+test('Hinglish Short rewrite repairs raw control chars/BOM in JSON strings and retries once on transient malformed JSON', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const makeParagraph = (word) => Array.from({ length: 16 }, () => word).join(' ') + '.'
+  const env = {
+    AI_BLOG_API_KEY: 'test-key',
+    AI_BLOG_API_URL: 'https://api.example.test/v1/chat/completions',
+    AI_BLOG_MODEL: 'gpt-4o-mini',
+  }
+  const input = {
+    durationSeconds: 24,
+    perSceneSeconds: 8,
+    languageKind: 'hinglish',
+    tone: 'Conversational',
+    paragraphs: [
+      { order: 1, heading: 'Scene 1', narration: 'Mithun Rashi career growth.', overlayText: 'Mithun Rashi' },
+      { order: 2, heading: 'Scene 2', narration: 'Dhan labh aur business growth.', overlayText: 'Dhan Labh' },
+      { order: 3, heading: 'Scene 3', narration: 'Family harmony and peace.', overlayText: 'Family Peace' },
+    ],
+  }
+
+  // 1. Raw unescaped newline + BOM inside JSON string value
+  const rawWithControlChars = `\uFEFF{"title":"Mithun Guide","description":"Line one\nLine two","paragraphs":[{"order":1,"narration":"${makeParagraph('aaj')}\n","visualPrompt":"bright daylight office"},{"order":2,"narration":"${makeParagraph('paisa')}\t","visualPrompt":"modern bank interior"},{"order":3,"narration":"${makeParagraph('parivar')}","visualPrompt":"happy family living room"}]}`
+  const repairedRes = await generateThreeParagraphShortRewrite(input, {
+    env,
+    fetchImpl: async () => new Response(JSON.stringify({
+      model: 'gemini-2.5-flash',
+      choices: [{ message: { content: rawWithControlChars } }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+  })
+  assert.equal(repairedRes.output.paragraphs.length, 3)
+
+  // 2. Transient malformed JSON triggers one safe retry and succeeds
+  let retryCalls = 0
+  const retryRes = await generateThreeParagraphShortRewrite(input, {
+    env,
+    fetchImpl: async () => {
+      retryCalls += 1
+      const content = retryCalls === 1
+        ? '{"title":"Broken", not valid json'
+        : JSON.stringify({
+          title: 'Mithun Retry Guide',
+          description: 'Clean Hinglish retry.',
+          paragraphs: [
+            { order: 1, narration: makeParagraph('career'), visualPrompt: 'bright office' },
+            { order: 2, narration: makeParagraph('business'), visualPrompt: 'modern shop' },
+            { order: 3, narration: makeParagraph('family'), visualPrompt: 'warm home' },
+          ],
+        })
+      return new Response(JSON.stringify({
+        model: 'gemini-2.5-flash',
+        choices: [{ message: { content } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  assert.equal(retryCalls, 2)
+  assert.equal(retryRes.output.paragraphs.length, 3)
+
+  // 3. Persistent malformed JSON fails cleanly after one retry
+  let failCalls = 0
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(input, {
+      env,
+      fetchImpl: async () => {
+        failCalls += 1
+        return new Response(JSON.stringify({
+          model: 'gemini-2.5-flash',
+          choices: [{ message: { content: 'totally not json' } }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      },
+    }),
+    /invalid JSON/i,
+  )
+  assert.equal(failCalls, 2)
+})

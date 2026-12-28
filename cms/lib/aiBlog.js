@@ -220,15 +220,51 @@ function extractBalancedJsonObject(text) {
   return ''
 }
 
+function escapeControlCharsInJsonStrings(input) {
+  let out = ''
+  let inString = false
+  let escaped = false
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i]
+    if (inString) {
+      if (escaped) {
+        out += ch
+        escaped = false
+        continue
+      }
+      if (ch === '\\') {
+        out += ch
+        escaped = true
+        continue
+      }
+      if (ch === '"') {
+        out += ch
+        inString = false
+        continue
+      }
+      const code = ch.charCodeAt(0)
+      if (code === 0x0A) { out += '\\n'; continue }
+      if (code === 0x0D) { out += '\\r'; continue }
+      if (code === 0x09) { out += '\\t'; continue }
+      if (code < 0x20) continue
+      out += ch
+      continue
+    }
+    if (ch === '"') inString = true
+    out += ch
+  }
+  return out
+}
+
 function tryJsonParse(candidate) {
   if (!candidate) return { ok: false, value: null }
   try {
     return { ok: true, value: JSON.parse(candidate) }
   } catch {
-    const withoutTrailingCommas = candidate.replace(/,\s*([}\]])/g, '$1')
-    if (withoutTrailingCommas !== candidate) {
+    const repaired = escapeControlCharsInJsonStrings(candidate).replace(/,\s*([}\]])/g, '$1')
+    if (repaired !== candidate) {
       try {
-        return { ok: true, value: JSON.parse(withoutTrailingCommas) }
+        return { ok: true, value: JSON.parse(repaired) }
       } catch {
         return { ok: false, value: null }
       }
@@ -244,7 +280,7 @@ function parseJsonContent(value) {
   const rawText = Array.isArray(value)
     ? value.map((part) => (typeof part === 'string' ? part : String(part?.text || ''))).join('')
     : String(value || '')
-  const trimmed = rawText.trim()
+  const trimmed = rawText.replace(/^[\uFEFF\u200B-\u200D]+/, '').trim()
   const unfenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
 
   const candidates = [unfenced]
@@ -766,6 +802,12 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
     if (isHinglish && error?.code === 'hinglish_devanagari_detected') {
       return requestAiProvider(
         buildRequest('CRITICAL RETRY: Your previous output contained Devanagari script. Rewrite ALL 3 narration paragraphs using ONLY English/Roman/Latin letters (A-Z, a-z, numbers, basic punctuation). Zero Devanagari characters allowed.'),
+        { fetchImpl, env },
+      )
+    }
+    if (error?.code === 'invalid_provider_output' && /invalid JSON/i.test(String(error?.message || ''))) {
+      return requestAiProvider(
+        buildRequest('CRITICAL JSON RETRY: Return ONE strictly valid RFC 8259 JSON object only. No markdown fences, no commentary, no trailing commas, and escape any newlines inside string values as \\n.'),
         { fetchImpl, env },
       )
     }
