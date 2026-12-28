@@ -357,6 +357,11 @@ function containsDevanagari(value) {
   return /[\u0900-\u097f]/.test(String(value || ''))
 }
 
+function countDevanagariChars(value) {
+  const matches = String(value || '').match(/[\u0900-\u097f]/g)
+  return matches ? matches.length : 0
+}
+
 export function normalizeAiBlogOutput(raw, input) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw Object.assign(new Error('The AI provider returned an unsupported response.'), { code: 'invalid_provider_output' })
@@ -673,8 +678,9 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           )
         }
         if (isHinglish && containsDevanagari(rewrittenNarration)) {
+          const devCount = countDevanagariChars(rewrittenNarration)
           throw Object.assign(
-            new Error(`Hinglish (hi-Latn) output must use Roman/Latin letters only, but Devanagari characters were detected in Scene ${index + 1}.`),
+            new Error(`Hinglish (hi-Latn) output must use Roman/Latin letters only, but ${devCount} Devanagari characters were detected in Scene ${index + 1}.`),
             { code: 'hinglish_devanagari_detected', status: 502 },
           )
         }
@@ -727,10 +733,19 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           { code: 'invalid_provider_output', status: 502 },
         )
       }
+      const cleanTitle = clean(raw?.title, 180)
+      const cleanDescription = clean(raw?.description, 4500)
+      if (isHinglish && (containsDevanagari(cleanTitle) || containsDevanagari(cleanDescription))) {
+        const devCount = countDevanagariChars(`${cleanTitle} ${cleanDescription}`)
+        throw Object.assign(
+          new Error(`Hinglish (hi-Latn) title and description must use Roman/Latin letters only, but ${devCount} Devanagari characters were detected.`),
+          { code: 'hinglish_devanagari_detected', status: 502 },
+        )
+      }
       const script = paragraphs.map((p) => p.narration).join('\n\n')
       return {
-        title: clean(raw?.title, 180),
-        description: clean(raw?.description, 4500),
+        title: cleanTitle,
+        description: cleanDescription,
         paragraphs,
         script,
         totalWords,
@@ -742,7 +757,9 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
         role: 'system',
         content: [
           systemPrompt(),
-          'You are a senior Hindi/Hinglish/English short-video script editor for AheadTerra.',
+          isHinglish
+            ? 'You are a senior Hinglish (hi-Latn) short-video script editor for AheadTerra. Write strictly in Roman/Latin letters only.'
+            : 'You are a senior Hindi/English short-video script editor for AheadTerra.',
           'EXPAND (do NOT merely rewrite or shorten) the 3 provided rough source paragraphs into rich, natural, engaging, professional spoken narration that fills the selected video duration.',
           'Fix spelling, grammar, sentence flow, and Hinglish/Hindi-English phrasing.',
           'How to expand safely: use clear explanatory framing, smooth transitions between ideas, thoughtful listener reflection, and practical mindset context grounded strictly in the provided claims.',
@@ -750,9 +767,10 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           `Target approximately ${targetWordsPerScene} spoken words per scene (${perSceneSeconds}s per scene, ~${totalTargetWords} words total for ${durationSeconds}s at ${SPEAKING_RATE_WPS} words/sec). Each scene MUST be between ${minWords} and ${maxWords} words.`,
           'Return EXACTLY 3 expanded paragraphs in the exact original order (order 1, 2, 3).',
           ...(isHinglish ? [
-            'LANGUAGE RULE (Hinglish hi-Latn): Write ALL 3 paragraphs in natural conversational Hinglish using Latin/Roman script ONLY (even if the source input is written in Devanagari Hindi, convert every word into Roman letters).',
-            'NEVER output a single Devanagari character anywhere in narration. Example style: "Aaj aapke career mein naye opportunities ban sakte hain, bas decisions soch-samajhkar lein."',
-            'Use natural everyday Indian Hindi-English mixing like real speech. Do NOT produce formal/Sanskrit-heavy Hindi and do NOT translate formal Hindi word-for-word into English.',
+            'CRITICAL LANGUAGE RULE (Hinglish hi-Latn): Write title, description, and ALL 3 narration paragraphs in natural conversational Hinglish using Roman script (Latin letters ONLY — even if the source input is written in Devanagari Hindi, transliterate/rewrite every single word into Roman letters).',
+            'Example style: "Namaste, Singh Rashi ke saal 2027 ke is special horoscope mein aap sabhi ka swagat hai."',
+            'NEVER output a single Devanagari character anywhere in title, description, or narration. ZERO Devanagari characters (U+0900–U+097F) allowed.',
+            'Use natural everyday Indian Hindi-English mixing like real spoken speech. Do NOT produce formal/Sanskrit-heavy Hindi and do NOT translate formal Hindi word-for-word into English.',
             ...(retryNote ? [retryNote] : []),
           ] : []),
           'Never include square brackets [ ] or overlay text instructions inside the narration.',
@@ -767,6 +785,7 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
           tone,
           ...(targetAudience ? { targetAudience } : {}),
           ...(callToAction && callToAction !== 'None' ? { callToAction } : {}),
+          ...(isHinglish && retryNote ? { criticalCorrection: retryNote } : {}),
           totalDurationSeconds: durationSeconds,
           perSceneDurationSeconds: perSceneSeconds,
           targetWordsPerScene,
@@ -779,13 +798,17 @@ export async function generateThreeParagraphShortRewrite(input, { fetchImpl = fe
             originalText: p.narration,
           })),
           schema: {
-            title: 'concise engaging Shorts title without invented facts',
-            description: 'brief accurate description preserving the original topic',
+            title: isHinglish
+              ? 'concise engaging Shorts title in Roman/Latin Hinglish ONLY (zero Devanagari)'
+              : 'concise engaging Shorts title without invented facts',
+            description: isHinglish
+              ? 'brief accurate description in Roman/Latin Hinglish ONLY (zero Devanagari)'
+              : 'brief accurate description preserving the original topic',
             paragraphs: [
               {
                 order: 1,
                 narration: isHinglish
-                  ? `expanded natural conversational Hinglish (hi-Latn) in Latin/Roman letters ONLY — ZERO Devanagari characters (${minWords}-${maxWords} words, no brackets, no invented predictions)`
+                  ? `expanded natural conversational Hinglish (hi-Latn) in Roman/Latin letters ONLY — example: "Namaste, Singh Rashi ke saal 2027 ke is special horoscope mein aap sabhi ka swagat hai." — ZERO Devanagari characters (${minWords}-${maxWords} words, no brackets, no invented predictions)`
                   : `expanded natural ${outputLanguage} spoken narration (${minWords}-${maxWords} words, no brackets, no invented predictions)`,
                 visualPrompt: 'concise English visual prompt for 9:16 scene image generation (no text, no watermark)',
               },

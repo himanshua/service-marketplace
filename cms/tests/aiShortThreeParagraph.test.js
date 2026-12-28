@@ -2504,3 +2504,98 @@ test('Hinglish Short rewrite repairs raw control chars/BOM in JSON strings and r
   )
   assert.equal(failCalls, 2)
 })
+
+test('Hinglish Short rewrite enforces Roman script across title, description, and all 3 scenes with one controlled retry', async () => {
+  const { generateThreeParagraphShortRewrite } = await import('../lib/aiBlog.js')
+  const env = {
+    AI_BLOG_API_KEY: 'test-key',
+    AI_BLOG_API_URL: 'https://api.example.test/v1/chat/completions',
+    AI_BLOG_MODEL: 'gpt-4o-mini',
+  }
+  const input = {
+    durationSeconds: 24,
+    perSceneSeconds: 8,
+    languageKind: 'hinglish',
+    tone: 'Conversational',
+    paragraphs: [
+      { order: 1, heading: 'Scene 1', narration: 'सिंह राशि के साल 2027 का राशिफल।', overlayText: 'Singh Rashi' },
+      { order: 2, heading: 'Scene 2', narration: 'करियर में नए अवसर मिल सकते हैं।', overlayText: 'Career Growth' },
+      { order: 3, heading: 'Scene 3', narration: 'परिवार का साथ सुख और शांति देगा।', overlayText: 'Family Peace' },
+    ],
+  }
+  const validRoman = {
+    title: 'Singh Rashi 2027 Special Horoscope',
+    description: 'Singh Rashi ke saal 2027 ka simple Hinglish horoscope guide.',
+    paragraphs: [
+      { order: 1, narration: 'Namaste, Singh Rashi ke saal 2027 ke is special horoscope mein aap sabhi ka swagat hai.', visualPrompt: 'bright sunrise lion statue city' },
+      { order: 2, narration: 'Career ke front par aapko naye opportunities mil sakte hain, bas decisions calmly aur smartly lein.', visualPrompt: 'modern daylight office desk' },
+      { order: 3, narration: 'Family ka full support aapko ghar mein sukh, peace aur positive stability feel karayega is saal.', visualPrompt: 'warm sunlit family living room' },
+    ],
+  }
+
+  // 1. Direct Roman Hinglish succeeds with exact example style
+  const sentBodies = []
+  const ok = await generateThreeParagraphShortRewrite(input, {
+    env,
+    fetchImpl: async (_url, init = {}) => {
+      sentBodies.push(String(init.body || ''))
+      return new Response(JSON.stringify({
+        model: 'gemini-2.5-flash',
+        choices: [{ message: { content: JSON.stringify(validRoman) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  assert.equal(ok.output.paragraphs.length, 3)
+  assert.match(sentBodies[0], /Namaste, Singh Rashi ke saal 2027/)
+  assert.equal(/[\u0900-\u097f]/.test(ok.output.script), false)
+
+  // 2. Devanagari in title triggers one controlled retry with criticalCorrection
+  let titleRetryCalls = 0
+  const retryBodies = []
+  const retried = await generateThreeParagraphShortRewrite(input, {
+    env,
+    fetchImpl: async (_url, init = {}) => {
+      titleRetryCalls += 1
+      retryBodies.push(String(init.body || ''))
+      const payload = titleRetryCalls === 1
+        ? { ...validRoman, title: 'सिंह राशि 2027 राशिफल' }
+        : validRoman
+      return new Response(JSON.stringify({
+        model: 'gemini-2.5-flash',
+        choices: [{ message: { content: JSON.stringify(payload) } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  assert.equal(titleRetryCalls, 2)
+  assert.match(retryBodies[1], /criticalCorrection/)
+  assert.equal(/[\u0900-\u097f]/.test(retried.output.title), false)
+
+  // 3. Persistent Devanagari across retry is rejected cleanly
+  let devCalls = 0
+  await assert.rejects(
+    () => generateThreeParagraphShortRewrite(input, {
+      env,
+      fetchImpl: async () => {
+        devCalls += 1
+        return new Response(JSON.stringify({
+          model: 'gemini-2.5-flash',
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                title: 'सिंह राशि 2027',
+                description: 'राशिफल विवरण',
+                paragraphs: [
+                  { order: 1, narration: 'नमस्ते सिंह राशि के साल 2027 के इस विशेष राशिफल में आप सभी का स्वागत है आज।', visualPrompt: 'sunrise' },
+                  { order: 2, narration: 'करियर के क्षेत्र में आपको नए अवसर मिल सकते हैं इसलिए सोच समझकर अच्छे निर्णय लें आज।', visualPrompt: 'office' },
+                  { order: 3, narration: 'परिवार का पूरा सहयोग आपको घर में सुख शांति और सकारात्मक स्थिरता का अनुभव देगा आज।', visualPrompt: 'home' },
+                ],
+              }),
+            },
+          }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      },
+    }),
+    (error) => error?.code === 'hinglish_devanagari_detected',
+  )
+  assert.equal(devCalls, 2)
+})
