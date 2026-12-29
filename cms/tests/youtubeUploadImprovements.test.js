@@ -20,7 +20,7 @@ import {
   uploadYouTubeCaptions,
   youtubeMetadata,
 } from '../lib/aiVideo.js'
-import { handleAiVideoRequest, syncYouTubeVideoToPost } from '../lib/aiVideoHttp.js'
+import { handleAiVideoRequest, normalizePublishTargets, publicJob, syncYouTubeVideoToPost } from '../lib/aiVideoHttp.js'
 import { YOUTUBE_SCOPES, encryptYouTubeToken } from '../lib/youtubeOAuth.js'
 
 const TEST_ENV = {
@@ -533,6 +533,77 @@ test('update-face-free-options persists showContactBranding ON and OFF on existi
     assert.equal(onRes.status, 200, JSON.stringify(onBody))
     assert.equal(storedJob.showContactBranding, true)
     assert.equal(onBody.job.showContactBranding, true)
+  } finally {
+    global.fetch = originalFetch
+  }
+})
+
+test('publishTargets persists via update-publish-targets, enforces format rules, and keeps legacy jobs unchanged', async () => {
+  // Legacy job without publishTargets serializes safely to []
+  const legacy = publicJob({ id: 'legacy-1', title: 'Old Job', videoFormat: 'short', videoMode: 'face-free-scenes', status: 'approved', approved: true })
+  assert.deepEqual(legacy.publishTargets, [])
+  assert.equal(legacy.otherPlatformLabel, '')
+
+  // Format normalization strips unsupported targets for Long 1200s
+  assert.deepEqual(
+    normalizePublishTargets(
+      ['youtube', 'instagram-reels', 'whatsapp-status', 'pinterest-video-pin', 'facebook-page', 'other', 'unknown-id'],
+      { videoFormat: 'long', durationSeconds: 1200 },
+    ),
+    ['youtube', 'facebook-page', 'other'],
+  )
+
+  const JOB_ID = '507f1f77bcf86cd799430088'
+  const storedJob = {
+    id: JOB_ID,
+    _id: JOB_ID,
+    title: 'Publish Targets Test',
+    videoFormat: 'short',
+    durationSeconds: 60,
+    videoMode: 'face-free-scenes',
+    status: 'approved',
+    approved: true,
+    publishTargets: ['youtube'],
+    otherPlatformLabel: '',
+    scenes: [],
+  }
+  const mockPayload = {
+    findByID: async ({ collection, id }) => (collection === 'ai-video-jobs' && String(id) === JOB_ID ? { ...storedJob } : null),
+    update: async ({ collection, id, data }) => {
+      if (collection === 'ai-video-jobs' && String(id) === JOB_ID) {
+        Object.assign(storedJob, data)
+        return { ...storedJob }
+      }
+      return data
+    },
+  }
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const res = await handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update-publish-targets',
+          jobId: JOB_ID,
+          publishTargets: ['youtube', 'aheadterra-blog', 'download-mp4', 'instagram-reels', 'whatsapp-status', 'other'],
+          otherPlatformLabel: 'Moj Channel',
+        }),
+      }),
+      { getPayload: async () => mockPayload, env: TEST_ENV, services: { fetchImpl: global.fetch } },
+    )
+    const body = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(body))
+    assert.deepEqual(storedJob.publishTargets, ['youtube', 'aheadterra-blog', 'download-mp4', 'instagram-reels', 'whatsapp-status', 'other'])
+    assert.equal(storedJob.otherPlatformLabel, 'Moj Channel')
+    assert.deepEqual(body.job.publishTargets, storedJob.publishTargets)
+    assert.equal(body.job.otherPlatformLabel, 'Moj Channel')
+    // Approval state unchanged
+    assert.equal(storedJob.approved, true)
   } finally {
     global.fetch = originalFetch
   }

@@ -43,6 +43,8 @@ export const AiVideoJobs: CollectionConfig = {
     },
     { name: 'burnSubtitles', type: 'checkbox', defaultValue: true },
     { name: 'showContactBranding', type: 'checkbox', defaultValue: true },
+    { name: 'publishTargets', type: 'json' },
+    { name: 'otherPlatformLabel', type: 'text', maxLength: 120 },
     {
       name: 'backgroundMusic',
       type: 'relationship',

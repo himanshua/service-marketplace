@@ -2,6 +2,12 @@
 
 import { useState } from 'react'
 import { filterCatalogModels, filterCatalogVoices, listCatalogProviders } from '../../../lib/blogVoiceStudioState'
+import {
+  DEFAULT_PUBLISH_TARGETS,
+  PUBLISH_TARGET_OPTIONS,
+  evaluatePublishTarget,
+  normalizePublishTargetsForFormat,
+} from '../../../lib/publishTargets'
 
 const WRITER_PRESETS = {
   vlog: {
@@ -66,6 +72,8 @@ export default function AiVideoWriterModal({
   const preset = WRITER_PRESETS[writerKind] || WRITER_PRESETS.short
   const [topic, setTopic] = useState(selectedPost?.title || '')
   const [showContactBranding, setShowContactBranding] = useState(Boolean(initialShowContactBranding))
+  const [publishTargets, setPublishTargets] = useState([...DEFAULT_PUBLISH_TARGETS])
+  const [otherPlatformLabel, setOtherPlatformLabel] = useState('')
   const [tone, setTone] = useState('Conversational')
   const [targetAudience, setTargetAudience] = useState('')
   const [keyPoints, setKeyPoints] = useState('')
@@ -343,6 +351,63 @@ export default function AiVideoWriterModal({
             </p>
           ) : null}
           {error ? <p className="blog-video-error" role="alert">{error}</p> : null}
+          <fieldset className="blog-video-publish-targets" aria-label="Where do you want to publish?">
+            <legend>Where do you want to publish?</legend>
+            <div className="blog-video-publish-targets-grid">
+              {PUBLISH_TARGET_OPTIONS.map((option) => {
+                const evalState = evaluatePublishTarget(option, { videoFormat, durationSeconds })
+                const isChecked = evalState.supported && publishTargets.includes(option.id)
+                const badgeClass = evalState.status === 'Connected'
+                  ? 'is-connected'
+                  : evalState.status === 'Unsupported Format'
+                    ? 'is-unsupported'
+                    : evalState.status === 'Manual Share'
+                      ? 'is-manual'
+                      : 'is-setup'
+                return (
+                  <label
+                    key={option.id}
+                    className={`blog-video-publish-target-item${evalState.supported ? '' : ' is-disabled'}`}
+                    title={evalState.reason || undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      disabled={Boolean(working) || !evalState.supported}
+                      onChange={(event) => {
+                        const checked = event.target.checked
+                        setPublishTargets((prev) => {
+                          const next = checked
+                            ? [...new Set([...prev, option.id])]
+                            : prev.filter((id) => id !== option.id)
+                          return normalizePublishTargetsForFormat(next, { videoFormat, durationSeconds })
+                        })
+                      }}
+                    />
+                    <span className="blog-video-publish-target-copy">
+                      <span>{option.label}</span>
+                      <small className={`blog-video-target-badge ${badgeClass}`}>{evalState.status}</small>
+                      {!evalState.supported && evalState.reason ? <small className="blog-video-target-note">{evalState.reason}</small> : null}
+                      {evalState.supported && evalState.warning ? <small className="blog-video-target-warn">{evalState.warning}</small> : null}
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+            {publishTargets.includes('other') ? (
+              <label className="blog-video-other-platform">
+                Specify other platform
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={otherPlatformLabel}
+                  disabled={Boolean(working)}
+                  placeholder="e.g. Moj, Josh, ShareChat, Website landing page"
+                  onChange={(event) => setOtherPlatformLabel(event.target.value)}
+                />
+              </label>
+            ) : null}
+          </fieldset>
           <label className="blog-video-inline-check">
             <input
               type="checkbox"
@@ -372,6 +437,8 @@ export default function AiVideoWriterModal({
                 voiceModel,
                 voiceId,
                 showContactBranding: Boolean(showContactBranding),
+                publishTargets: normalizePublishTargetsForFormat(publishTargets, { videoFormat, durationSeconds }),
+                otherPlatformLabel: publishTargets.includes('other') ? otherPlatformLabel : '',
               })}
             >
               {working
@@ -395,6 +462,21 @@ export default function AiVideoWriterModal({
         .blog-video-writer-card header strong,.blog-video-writer-card header span{display:block}
         .blog-video-writer-card header span{font-size:12px;color:#64748b;margin-top:2px}
         .blog-video-writer-body{display:grid;gap:10px}
+        .blog-video-publish-targets{display:grid;gap:8px;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;background:#f8fafc}
+        .blog-video-publish-targets legend{padding:0 6px;font-weight:750;font-size:13px;color:#0f172a}
+        .blog-video-publish-targets-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+        .blog-video-publish-target-item{display:flex;align-items:flex-start;gap:7px;font-weight:600;font-size:12px;padding:5px 7px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+        .blog-video-publish-target-item.is-disabled{opacity:.6;background:#f1f5f9;cursor:not-allowed}
+        .blog-video-publish-target-copy{display:grid;gap:2px}
+        .blog-video-target-badge{display:inline-block;justify-self:start;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid transparent}
+        .blog-video-target-badge.is-connected{color:#166534;background:#dcfce7;border-color:#86efac}
+        .blog-video-target-badge.is-setup{color:#92400e;background:#fef3c7;border-color:#fcd34d}
+        .blog-video-target-badge.is-manual{color:#1e40af;background:#dbeafe;border-color:#93c5fd}
+        .blog-video-target-badge.is-unsupported{color:#991b1b;background:#fee2e2;border-color:#fca5a5}
+        .blog-video-target-note{color:#991b1b;font-weight:500;font-size:10px}
+        .blog-video-target-warn{color:#92400e;font-weight:500;font-size:10px}
+        .blog-video-other-platform{display:grid;gap:4px;font-size:12px;font-weight:600}
+        @media(max-width:640px){.blog-video-publish-targets-grid{grid-template-columns:1fr}}
         .blog-video-writer-body input,.blog-video-writer-body select,.blog-video-writer-body textarea{box-sizing:border-box;width:100%;border:1px solid #64748b;border-radius:8px;padding:8px;background:#fff;font:inherit}
         .blog-video-short-preview{border:1px solid #bae6fd;border-radius:10px;background:#f0f9ff;padding:10px;display:grid;gap:6px;font-size:12px}
         .blog-video-short-preview ol{margin:0;padding-left:18px;display:grid;gap:6px}

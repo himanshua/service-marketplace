@@ -498,6 +498,50 @@ function publicSceneVisualUrl(visual) {
   return raw
 }
 
+const ALLOWED_PUBLISH_TARGET_IDS = new Set([
+  'youtube',
+  'aheadterra-blog',
+  'download-mp4',
+  'facebook-page',
+  'instagram-reels',
+  'pinterest-video-pin',
+  'whatsapp-status',
+  'telegram-channel',
+  'linkedin',
+  'x',
+  'threads',
+  'other',
+])
+
+const PUBLISH_TARGET_RULES = {
+  'instagram-reels': { formats: ['short'], maxDurationSeconds: 180 },
+  'pinterest-video-pin': { formats: ['short', 'long'], maxDurationSeconds: 900 },
+  'whatsapp-status': { formats: ['short'] },
+  linkedin: { formats: ['short', 'long'], maxDurationSeconds: 600 },
+  x: { formats: ['short', 'long'], maxDurationSeconds: 140 },
+  threads: { formats: ['short'], maxDurationSeconds: 300 },
+}
+
+export function normalizePublishTargets(rawTargets, { videoFormat = 'short', durationSeconds = 60 } = {}) {
+  if (!Array.isArray(rawTargets)) return []
+  const format = videoFormat === 'long' ? 'long' : 'short'
+  const duration = Number(durationSeconds || 0)
+  const seen = new Set()
+  const out = []
+  for (const item of rawTargets) {
+    const id = String(item || '').trim().toLowerCase()
+    if (!id || seen.has(id) || !ALLOWED_PUBLISH_TARGET_IDS.has(id)) continue
+    const rule = PUBLISH_TARGET_RULES[id]
+    if (rule) {
+      if (!rule.formats.includes(format)) continue
+      if (rule.maxDurationSeconds && Number.isFinite(duration) && duration > rule.maxDurationSeconds) continue
+    }
+    seen.add(id)
+    out.push(id)
+  }
+  return out
+}
+
 export function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
@@ -513,6 +557,8 @@ export function publicJob(job) {
     videoMode: job.videoMode,
     burnSubtitles: job.burnSubtitles !== false,
     showContactBranding: job.showContactBranding === true,
+    publishTargets: Array.isArray(job.publishTargets) ? job.publishTargets : [],
+    otherPlatformLabel: String(job.otherPlatformLabel || ''),
     backgroundMusicId: String(bgm?.id || job.backgroundMusic || ''),
     backgroundMusicLabel: String(bgm?.altText || bgm?.filename || ''),
     backgroundMusicVolume: typeof job.backgroundMusicVolume === 'number' ? job.backgroundMusicVolume : 0.1,
@@ -3707,6 +3753,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           videoMode: input.videoMode,
           burnSubtitles: body?.burnSubtitles === false ? false : true,
           showContactBranding: body?.showContactBranding === false ? false : true,
+          ...(Array.isArray(body?.publishTargets) ? {
+            publishTargets: normalizePublishTargets(body.publishTargets, {
+              videoFormat: input.videoFormat,
+              durationSeconds: input.durationSeconds,
+            }),
+          } : {}),
+          ...(body?.otherPlatformLabel !== undefined ? {
+            otherPlatformLabel: String(body.otherPlatformLabel || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+          } : {}),
           ...(rawBgmId ? { backgroundMusic: rawBgmId } : {}),
           backgroundMusicVolume,
           durationSeconds: input.durationSeconds,
@@ -5384,6 +5439,28 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       return Response.json({ ok: true, job: publicJob(job) })
     }
 
+    if (body.action === 'update-publish-targets') {
+      const nextTargets = Array.isArray(body?.publishTargets)
+        ? normalizePublishTargets(body.publishTargets, {
+            videoFormat: job.videoFormat,
+            durationSeconds: job.durationSeconds,
+          })
+        : (Array.isArray(job.publishTargets) ? job.publishTargets : [])
+      const nextOtherLabel = body?.otherPlatformLabel !== undefined
+        ? String(body.otherPlatformLabel || '').replace(/\s+/g, ' ').trim().slice(0, 120)
+        : String(job.otherPlatformLabel || '')
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        overrideAccess: true,
+        data: {
+          publishTargets: nextTargets,
+          otherPlatformLabel: nextOtherLabel,
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
+
     if (body.action === 'update-face-free-options') {
       if ((body?.visualCandidateId !== undefined || body?.visualCandidateIds !== undefined) && body?.visualApproved === true) {
         return Response.json({
@@ -5399,6 +5476,15 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       }
       if (typeof body?.showContactBranding === 'boolean') {
         data.showContactBranding = body.showContactBranding
+      }
+      if (Array.isArray(body?.publishTargets)) {
+        data.publishTargets = normalizePublishTargets(body.publishTargets, {
+          videoFormat: job.videoFormat,
+          durationSeconds: job.durationSeconds,
+        })
+      }
+      if (body?.otherPlatformLabel !== undefined) {
+        data.otherPlatformLabel = String(body.otherPlatformLabel || '').replace(/\s+/g, ' ').trim().slice(0, 120)
       }
       if (body?.backgroundMusicId !== undefined) {
         const bgmId = String(body.backgroundMusicId || '').trim()

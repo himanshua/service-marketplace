@@ -161,7 +161,7 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
     const compiledCode = transformed.code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
@@ -606,7 +606,7 @@ test('BlogVideoManager central Studio searches and paginates across later Blog P
     const compiledCode = transformed.code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
@@ -785,7 +785,7 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
     const rewriteImports = (code) => code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
@@ -1011,7 +1011,7 @@ test('3-paragraph job shows single Generate All Audio button, makes one generate
     const rewriteImports = (code) => code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
@@ -1195,7 +1195,7 @@ test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and re
     const rewriteImports = (code) => code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
@@ -1347,7 +1347,7 @@ test('AiVideoWriterModal Gemini Hinglish voice dropdown falls back to Hindi voic
     const code = transformed.code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
 
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(outFile, code)
@@ -1514,7 +1514,7 @@ test('3-paragraph Short per-scene Image Editor renders editable prompt, Update I
     const rewriteImports = (code) => code
       .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
       .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
-      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
@@ -1806,4 +1806,57 @@ test('AiVideoWriterModal exposes WhatsApp Contact Branding checkbox inheriting s
   assert.match(managerSrc, /initialShowContactBranding=\{showContactBranding\}/)
   assert.match(managerSrc, /const resolvedContactBranding = typeof writerContactBranding === 'boolean' \? writerContactBranding : showContactBranding/)
   assert.match(managerSrc, /showContactBranding: Boolean\(resolvedContactBranding\)/)
+})
+
+test('Publish Targets UI supports all 12 platforms, enforces Short/Long/duration rules, and wires all three writers', async () => {
+  const {
+    DEFAULT_PUBLISH_TARGETS,
+    PUBLISH_TARGET_OPTIONS,
+    evaluatePublishTarget,
+    normalizePublishTargetsForFormat,
+  } = await import('../lib/publishTargets.js')
+  assert.equal(PUBLISH_TARGET_OPTIONS.length, 12)
+  assert.deepEqual([...DEFAULT_PUBLISH_TARGETS], ['youtube', 'aheadterra-blog', 'download-mp4'])
+
+  const byId = Object.fromEntries(PUBLISH_TARGET_OPTIONS.map((o) => [o.id, o]))
+  // Short 60s allows Instagram Reels & WhatsApp Status (no warning)
+  assert.equal(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'short', durationSeconds: 60 }).supported, true)
+  assert.equal(evaluatePublishTarget(byId['whatsapp-status'], { videoFormat: 'short', durationSeconds: 60 }).supported, true)
+  // Short 120s warns on both Reels (>90s) and WhatsApp Status (>60s)
+  assert.ok(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'short', durationSeconds: 120 }).warning)
+  assert.ok(evaluatePublishTarget(byId['whatsapp-status'], { videoFormat: 'short', durationSeconds: 120 }).warning)
+  // Long 600s disables Instagram Reels, WhatsApp Status, X (>140s), Threads
+  assert.equal(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  assert.equal(evaluatePublishTarget(byId['whatsapp-status'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  assert.equal(evaluatePublishTarget(byId['threads'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  assert.equal(evaluatePublishTarget(byId.x, { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  // Pinterest supports Long up to 900s (15m), blocks 1200s (20m)
+  assert.equal(evaluatePublishTarget(byId['pinterest-video-pin'], { videoFormat: 'long', durationSeconds: 900 }).supported, true)
+  assert.equal(evaluatePublishTarget(byId['pinterest-video-pin'], { videoFormat: 'long', durationSeconds: 1200 }).supported, false)
+  // Normalization drops unsupported targets for Long 1200s
+  assert.deepEqual(
+    normalizePublishTargetsForFormat(
+      ['youtube', 'aheadterra-blog', 'download-mp4', 'instagram-reels', 'whatsapp-status', 'pinterest-video-pin', 'facebook-page'],
+      { videoFormat: 'long', durationSeconds: 1200 },
+    ),
+    ['youtube', 'aheadterra-blog', 'download-mp4', 'facebook-page'],
+  )
+
+  const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(modalSrc, /Where do you want to publish\?/)
+  assert.match(modalSrc, /Specify other platform/)
+  assert.match(managerSrc, /action: 'update-publish-targets'/)
+  assert.match(managerSrc, /Open AI Vlog Writer/)
+  assert.match(managerSrc, /Open AI Short Writer/)
+  assert.match(managerSrc, /Open AI Long Writer/)
+})
+
+test('active job editor allows editing and saving otherPlatformLabel (maxLength 120) via update-publish-targets without changing other targets', () => {
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(managerSrc, /const \[otherPlatformLabelDraft, setOtherPlatformLabelDraft\] = useState\(''\)/)
+  assert.match(managerSrc, /setOtherPlatformLabelDraft\(String\(job\.otherPlatformLabel \|\| ''\)\)/)
+  assert.match(managerSrc, /aria-label="Other platform label"/)
+  assert.match(managerSrc, /maxLength=\{120\}/)
+  assert.match(managerSrc, /perform\('Save other platform label', \{[\s\S]{0,220}action: 'update-publish-targets',[\s\S]{0,220}publishTargets: Array\.isArray\(active\.publishTargets\) \? active\.publishTargets : \[\],[\s\S]{0,220}otherPlatformLabel:/)
 })

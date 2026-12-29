@@ -12,6 +12,11 @@ import {
 } from '../../../lib/blogVideoSceneTts'
 import { filterCatalogModels, filterCatalogVoices, listCatalogProviders } from '../../../lib/blogVoiceStudioState'
 import AiVideoWriterModal from './AiVideoWriterModal'
+import {
+  PUBLISH_TARGET_OPTIONS,
+  evaluatePublishTarget,
+  normalizePublishTargetsForFormat,
+} from '../../../lib/publishTargets'
 import BlogVoiceStudio from './BlogVoiceStudio'
 import UnifiedSeoModal from './UnifiedSeoModal'
 
@@ -180,6 +185,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
   const [burnSubtitles, setBurnSubtitles] = useState(true)
   const [showContactBranding, setShowContactBranding] = useState(true)
+  const [otherPlatformLabelDraft, setOtherPlatformLabelDraft] = useState('')
   const [backgroundMusicId, setBackgroundMusicId] = useState('')
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.1)
   const [queueState, setQueueState] = useState('idle')
@@ -465,6 +471,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const updateActive = (job) => {
     setActive(job)
     setScript(job.script || '')
+    setOtherPlatformLabelDraft(String(job.otherPlatformLabel || ''))
     setSceneTtsApproval(null)
     setSceneImageErrors([])
     setPrimaryHeadlineDrafts(Object.fromEntries(
@@ -733,11 +740,14 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     if (payload?.job) updateActive(payload.job)
   }
 
-  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, threeParagraphMode, introHook, sectionPlan, targetSceneCount, visualStyle, conclusion, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid, showContactBranding: writerContactBranding }) => {
+  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, threeParagraphMode, introHook, sectionPlan, targetSceneCount, visualStyle, conclusion, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid, showContactBranding: writerContactBranding, publishTargets: writerPublishTargets, otherPlatformLabel: writerOtherPlatformLabel }) => {
     const cleanTopic = String(topic || '').trim()
     if (working || (!selectedPost?.id && !cleanTopic)) return
     const clientRequestId = `writer-${writerKind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const resolvedContactBranding = typeof writerContactBranding === 'boolean' ? writerContactBranding : showContactBranding
+    const resolvedPublishTargets = Array.isArray(writerPublishTargets)
+      ? normalizePublishTargetsForFormat(writerPublishTargets, { videoFormat: fmt, durationSeconds: dur })
+      : []
     const created = await perform(`Create ${writerKind} video job`, {
       action: 'create',
       ...(selectedPost?.id ? { postId: selectedPost.id } : {}),
@@ -747,6 +757,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       videoMode: 'face-free-scenes',
       burnSubtitles: true,
       showContactBranding: Boolean(resolvedContactBranding),
+      publishTargets: resolvedPublishTargets,
+      ...(resolvedPublishTargets.includes('other') && writerOtherPlatformLabel ? { otherPlatformLabel: String(writerOtherPlatformLabel).trim() } : {}),
       durationSeconds: dur,
       voiceProvider: prov,
       voiceModel: mod,
@@ -2148,6 +2160,77 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                   />
                   Show WhatsApp Contact Branding (+91 93362 54564)
                 </label>
+                <fieldset className="blog-video-sync-test" aria-label="Job Publish Targets">
+                  <legend style={{ fontWeight: 750, fontSize: 12 }}>Where do you want to publish? (Saved Targets)</legend>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 6 }}>
+                    {PUBLISH_TARGET_OPTIONS.map((option) => {
+                      const savedList = Array.isArray(active.publishTargets) ? active.publishTargets : []
+                      const evalState = evaluatePublishTarget(option, {
+                        videoFormat: active.videoFormat,
+                        durationSeconds: active.durationSeconds,
+                      })
+                      const checked = savedList.includes(option.id)
+                      return (
+                        <label
+                          key={option.id}
+                          style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, opacity: evalState.supported ? 1 : 0.6 }}
+                          title={evalState.reason || undefined}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={Boolean(working) || !evalState.supported}
+                            onChange={(event) => {
+                              const nextRaw = event.target.checked
+                                ? [...new Set([...savedList, option.id])]
+                                : savedList.filter((id) => id !== option.id)
+                              const next = normalizePublishTargetsForFormat(nextRaw, {
+                                videoFormat: active.videoFormat,
+                                durationSeconds: active.durationSeconds,
+                              })
+                              void perform('Update publish targets', {
+                                action: 'update-publish-targets',
+                                postId: currentPostId,
+                                jobId: active.id,
+                                publishTargets: next,
+                                otherPlatformLabel: next.includes('other') ? String(active.otherPlatformLabel || '') : '',
+                              })
+                            }}
+                          />
+                          <span>
+                            {option.label} <small style={{ color: evalState.supported ? '#475569' : '#991b1b' }}>({evalState.status})</small>
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                  {(Array.isArray(active.publishTargets) && active.publishTargets.includes('other')) ? (
+                    <div className="blog-video-scene-actions" style={{ alignItems: 'center', marginTop: 4 }}>
+                      <input
+                        type="text"
+                        aria-label="Other platform label"
+                        maxLength={120}
+                        value={otherPlatformLabelDraft}
+                        disabled={Boolean(working)}
+                        placeholder="Specify other platform"
+                        onChange={(event) => setOtherPlatformLabelDraft(event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        disabled={Boolean(working)}
+                        onClick={() => void perform('Save other platform label', {
+                          action: 'update-publish-targets',
+                          postId: currentPostId,
+                          jobId: active.id,
+                          publishTargets: Array.isArray(active.publishTargets) ? active.publishTargets : [],
+                          otherPlatformLabel: String(otherPlatformLabelDraft || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+                        })}
+                      >
+                        Save
+                      </button>
+                    </div>
+                  ) : null}
+                </fieldset>
                 {!active.approved && !['rendering', 'uploading', 'approved', 'published'].includes(active.status) && !(active.scenes || []).some((scene) => scene.status === 'rendered') ? (
                   <section className="blog-video-sync-test" aria-label="Job TTS Voice Settings">
                     <strong>Job TTS Voice Settings (Provider / Model / Voice)</strong>
