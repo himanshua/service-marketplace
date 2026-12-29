@@ -1792,3 +1792,18 @@ test('generatePrimaryThumbnails reuses the original cloudflareRequestId on retry
   assert.ok(catchIdx > 0)
   assert.doesNotMatch(fnBody.slice(catchIdx), /delete pendingPrimaryThumbnailRequestIdsRef\.current\[jobId\]/)
 })
+
+test('AiVideoWriterModal exposes WhatsApp Contact Branding checkbox inheriting sidebar default and forwarding ON/OFF to runAiVideoWriter', () => {
+  const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(modalSrc, /initialShowContactBranding = true/)
+  assert.match(modalSrc, /const \[showContactBranding, setShowContactBranding\] = useState\(Boolean\(initialShowContactBranding\)\)/)
+  assert.match(modalSrc, /Show WhatsApp Contact Branding \(\+91 93362 54564\)/)
+  assert.match(modalSrc, /showContactBranding: Boolean\(showContactBranding\)/)
+  const checkboxIdx = modalSrc.indexOf('Show WhatsApp Contact Branding (+91 93362 54564)')
+  const generateIdx = modalSrc.indexOf('onClick={() => onGenerate({')
+  assert.ok(checkboxIdx > 0 && generateIdx > checkboxIdx, 'Checkbox must appear above Generate button')
+  assert.match(managerSrc, /initialShowContactBranding=\{showContactBranding\}/)
+  assert.match(managerSrc, /const resolvedContactBranding = typeof writerContactBranding === 'boolean' \? writerContactBranding : showContactBranding/)
+  assert.match(managerSrc, /showContactBranding: Boolean\(resolvedContactBranding\)/)
+})

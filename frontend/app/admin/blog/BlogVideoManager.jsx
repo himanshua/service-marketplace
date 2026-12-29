@@ -733,10 +733,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     if (payload?.job) updateActive(payload.job)
   }
 
-  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, threeParagraphMode, introHook, sectionPlan, targetSceneCount, visualStyle, conclusion, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid }) => {
+  const runAiVideoWriter = async ({ writerKind, topic, tone, targetAudience, keyPoints, callToAction, threeParagraphMode, introHook, sectionPlan, targetSceneCount, visualStyle, conclusion, videoFormat: fmt, durationSeconds: dur, languageKind: lang, voiceProvider: prov, voiceModel: mod, voiceId: vid, showContactBranding: writerContactBranding }) => {
     const cleanTopic = String(topic || '').trim()
     if (working || (!selectedPost?.id && !cleanTopic)) return
     const clientRequestId = `writer-${writerKind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const resolvedContactBranding = typeof writerContactBranding === 'boolean' ? writerContactBranding : showContactBranding
     const created = await perform(`Create ${writerKind} video job`, {
       action: 'create',
       ...(selectedPost?.id ? { postId: selectedPost.id } : {}),
@@ -745,7 +746,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       videoFormat: fmt,
       videoMode: 'face-free-scenes',
       burnSubtitles: true,
-      showContactBranding,
+      showContactBranding: Boolean(resolvedContactBranding),
       durationSeconds: dur,
       voiceProvider: prov,
       voiceModel: mod,
@@ -3106,6 +3107,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           voiceCatalog={voiceCatalog}
           working={working}
           error={error}
+          initialShowContactBranding={showContactBranding}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

@@ -59,11 +59,13 @@ export default function AiVideoWriterModal({
   voiceCatalog,
   working,
   error,
+  initialShowContactBranding = true,
   onClose,
   onGenerate,
 }) {
   const preset = WRITER_PRESETS[writerKind] || WRITER_PRESETS.short
   const [topic, setTopic] = useState(selectedPost?.title || '')
+  const [showContactBranding, setShowContactBranding] = useState(Boolean(initialShowContactBranding))
   const [tone, setTone] = useState('Conversational')
   const [targetAudience, setTargetAudience] = useState('')
   const [keyPoints, setKeyPoints] = useState('')
@@ -341,6 +343,15 @@ export default function AiVideoWriterModal({
             </p>
           ) : null}
           {error ? <p className="blog-video-error" role="alert">{error}</p> : null}
+          <label className="blog-video-inline-check">
+            <input
+              type="checkbox"
+              checked={showContactBranding}
+              disabled={Boolean(working)}
+              onChange={(event) => setShowContactBranding(event.target.checked)}
+            />
+            Show WhatsApp Contact Branding (+91 93362 54564)
+          </label>
           <div className="blog-video-scene-actions">
             <button
               type="button"
@@ -360,6 +371,7 @@ export default function AiVideoWriterModal({
                 voiceProvider,
                 voiceModel,
                 voiceId,
+                showContactBranding: Boolean(showContactBranding),
               })}
             >
               {working
