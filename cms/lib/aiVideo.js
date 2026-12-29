@@ -9,6 +9,7 @@ import ffmpegPath from 'ffmpeg-static'
 import { Client, handle_file } from '@gradio/client'
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { google } from 'googleapis'
+import sharp from 'sharp'
 import { findAiVoice } from './aiVoiceCatalog.js'
 import { isVideoSceneTtsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
 
@@ -1568,14 +1569,196 @@ export async function uploadToYouTube(job, videoPath, env = process.env) {
   })
 }
 
+const DEFAULT_YOUTUBE_PROCESSING_MAX_ATTEMPTS = 8
+const DEFAULT_YOUTUBE_PROCESSING_POLL_INTERVAL_MS = 5000
+const DEFAULT_YOUTUBE_PROCESSING_TIMEOUT_MS = 60_000
+const DEFAULT_YOUTUBE_THUMBNAIL_VERIFY_ATTEMPTS = 3
+const DEFAULT_YOUTUBE_THUMBNAIL_MAX_MAD = 18
+
+function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)))
+}
+
+async function fetchWithTimeout(fetchImpl, url, init = {}, timeoutMs = 15_000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs))
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function waitForYouTubeVideoProcessing({
+  videoId,
+  accessToken,
+  fetchImpl = fetch,
+  maxAttempts = DEFAULT_YOUTUBE_PROCESSING_MAX_ATTEMPTS,
+  pollIntervalMs = DEFAULT_YOUTUBE_PROCESSING_POLL_INTERVAL_MS,
+  timeoutMs = DEFAULT_YOUTUBE_PROCESSING_TIMEOUT_MS,
+  sleepImpl = defaultSleep,
+  nowImpl = Date.now,
+}) {
+  const startMs = nowImpl()
+  const deadlineMs = startMs + Math.max(1, timeoutMs)
+  let lastStatus = 'unknown'
+  let lastHttpStatus = null
+  const attemptsLimit = Math.max(1, Number(maxAttempts) || 1)
+
+  for (let attempt = 1; attempt <= attemptsLimit; attempt += 1) {
+    const remainingMs = deadlineMs - nowImpl()
+    if (remainingMs <= 0) {
+      throw Object.assign(
+        new Error(`Timed out waiting for YouTube video processing to succeed (last status: ${lastStatus}, attempts: ${attempt - 1}).`),
+        { code: 'youtube_processing_timeout', videoId, processingStatus: lastStatus, attempts: attempt - 1 },
+      )
+    }
+    const perRequestTimeoutMs = Math.min(15_000, Math.max(1, remainingMs))
+    let response
+    try {
+      response = await fetchWithTimeout(
+        fetchImpl,
+        `https://www.googleapis.com/youtube/v3/videos?part=processingDetails&id=${encodeURIComponent(videoId)}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+        perRequestTimeoutMs,
+      )
+    } catch (error) {
+      lastStatus = error?.name === 'AbortError' ? 'request_timeout' : 'network_error'
+      if (attempt >= attemptsLimit || deadlineMs - nowImpl() <= 0) {
+        throw Object.assign(
+          new Error(`Timed out waiting for YouTube video processing details (last status: ${lastStatus}, attempts: ${attempt}).`),
+          { code: 'youtube_processing_timeout', videoId, processingStatus: lastStatus, attempts: attempt },
+        )
+      }
+      await sleepImpl(Math.min(pollIntervalMs, Math.max(0, deadlineMs - nowImpl())))
+      continue
+    }
+
+    lastHttpStatus = response.status
+    const json = await response.json().catch(() => ({}))
+    const item = json?.items?.[0]
+    const processingStatus = String(item?.processingDetails?.processingStatus || '').trim().toLowerCase()
+    if (processingStatus) lastStatus = processingStatus
+
+    if (response.ok && processingStatus === 'succeeded') {
+      return { processingStatus: 'succeeded', attempts: attempt }
+    }
+    if (response.ok && (processingStatus === 'failed' || processingStatus === 'terminated')) {
+      throw Object.assign(
+        new Error(`YouTube video processing ended with status "${processingStatus}".`),
+        { code: 'youtube_processing_failed', videoId, processingStatus, attempts: attempt },
+      )
+    }
+    if (attempt < attemptsLimit && deadlineMs - nowImpl() > 0) {
+      await sleepImpl(Math.min(pollIntervalMs, Math.max(0, deadlineMs - nowImpl())))
+    }
+  }
+
+  throw Object.assign(
+    new Error(`YouTube video processing did not reach "succeeded" within ${attemptsLimit} attempts (last status: ${lastStatus}${lastHttpStatus !== null ? `, HTTP ${lastHttpStatus}` : ''}).`),
+    { code: 'youtube_processing_timeout', videoId, processingStatus: lastStatus, attempts: attemptsLimit },
+  )
+}
+
+export function extractYouTubeThumbnailUrls(thumbnailsObj) {
+  if (!thumbnailsObj || typeof thumbnailsObj !== 'object') return []
+  const priority = ['maxres', 'standard', 'high', 'medium', 'default']
+  const seen = new Set()
+  const urls = []
+  for (const key of priority) {
+    const raw = String(thumbnailsObj?.[key]?.url || '').trim()
+    if (raw && !seen.has(raw)) {
+      seen.add(raw)
+      urls.push(raw)
+    }
+  }
+  for (const value of Object.values(thumbnailsObj)) {
+    const raw = String(value?.url || '').trim()
+    if (raw && !seen.has(raw)) {
+      seen.add(raw)
+      urls.push(raw)
+    }
+  }
+  return urls
+}
+
+async function rawRgbMad(bufA, bufB, size = 100) {
+  const [rawA, rawB] = await Promise.all([
+    sharp(bufA).removeAlpha().resize(size, size, { fit: 'fill' }).raw().toBuffer(),
+    sharp(bufB).removeAlpha().resize(size, size, { fit: 'fill' }).raw().toBuffer(),
+  ])
+  if (rawA.length !== rawB.length || rawA.length === 0) return Number.POSITIVE_INFINITY
+  let diffSum = 0
+  for (let i = 0; i < rawA.length; i += 1) {
+    diffSum += Math.abs(rawA[i] - rawB[i])
+  }
+  return Number((diffSum / rawA.length).toFixed(2))
+}
+
+export async function compareThumbnailBuffers(approvedBuffer, returnedBuffer, { maxMad = DEFAULT_YOUTUBE_THUMBNAIL_MAX_MAD } = {}) {
+  const size = 100
+  const [approvedMeta, returnedMeta] = await Promise.all([
+    sharp(approvedBuffer).metadata(),
+    sharp(returnedBuffer).metadata(),
+  ])
+  const directMad = await rawRgbMad(approvedBuffer, returnedBuffer, size)
+  let bestMad = directMad
+  let bestMode = 'direct'
+
+  const appW = Number(approvedMeta?.width || 0)
+  const appH = Number(approvedMeta?.height || 0)
+  const retW = Number(returnedMeta?.width || 0)
+  const retH = Number(returnedMeta?.height || 0)
+  if (appW > 0 && appH > 0 && retW > 0 && retH > 0) {
+    const approvedRatio = appW / appH
+    const returnedRatio = retW / retH
+    if (approvedRatio < 0.8 && returnedRatio > approvedRatio * 1.2) {
+      const cropWidth = Math.min(retW, Math.max(1, Math.round(retH * approvedRatio)))
+      const left = Math.max(0, Math.round((retW - cropWidth) / 2))
+      const centerStripBuffer = await sharp(returnedBuffer)
+        .removeAlpha()
+        .extract({ left, top: 0, width: cropWidth, height: retH })
+        .toBuffer()
+      const pillarboxMad = await rawRgbMad(approvedBuffer, centerStripBuffer, size)
+      if (pillarboxMad < bestMad) {
+        bestMad = pillarboxMad
+        bestMode = 'pillarbox-center'
+      }
+    }
+  }
+
+  return { matched: bestMad <= maxMad, mad: bestMad, mode: bestMode }
+}
+
 export async function uploadAndVerifyYouTubeThumbnail({
   videoId,
   thumbnailPath,
   accessToken,
   fetchImpl = fetch,
+  maxAttempts = DEFAULT_YOUTUBE_PROCESSING_MAX_ATTEMPTS,
+  pollIntervalMs = DEFAULT_YOUTUBE_PROCESSING_POLL_INTERVAL_MS,
+  timeoutMs = DEFAULT_YOUTUBE_PROCESSING_TIMEOUT_MS,
+  maxVerifyAttempts = DEFAULT_YOUTUBE_THUMBNAIL_VERIFY_ATTEMPTS,
+  maxMad = DEFAULT_YOUTUBE_THUMBNAIL_MAX_MAD,
+  sleepImpl = defaultSleep,
+  nowImpl = Date.now,
 }) {
+  // 1. Wait for authenticated videos.list?part=processingDetails to report processingStatus === "succeeded".
+  const processing = await waitForYouTubeVideoProcessing({
+    videoId,
+    accessToken,
+    fetchImpl,
+    maxAttempts,
+    pollIntervalMs,
+    timeoutMs,
+    sleepImpl,
+    nowImpl,
+  })
+
+  // 2. Upload the already-approved primary thumbnail via thumbnails.set (never generate a new image).
   const thumbnailBuffer = await readFile(thumbnailPath)
-  const thumbnailResponse = await fetchImpl(
+  const thumbnailResponse = await fetchWithTimeout(
+    fetchImpl,
     `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
     {
       method: 'POST',
@@ -1585,20 +1768,137 @@ export async function uploadAndVerifyYouTubeThumbnail({
       },
       body: thumbnailBuffer,
     },
+    Math.min(30_000, Math.max(1, timeoutMs)),
   )
   if (!thumbnailResponse.ok) {
-    throw new Error(`YouTube thumbnail upload returned HTTP ${thumbnailResponse.status}.`)
+    throw Object.assign(new Error(`YouTube thumbnail upload returned HTTP ${thumbnailResponse.status}.`), {
+      code: 'youtube_thumbnail_upload_failed',
+      videoId,
+      processingStatus: processing.processingStatus,
+      httpStatus: thumbnailResponse.status,
+    })
   }
-  const verificationResponse = await fetchImpl(
-    `https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=${encodeURIComponent(videoId)}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
+  const setBody = await thumbnailResponse.json().catch(() => ({}))
+  const setThumbnails = setBody?.items?.[0] && typeof setBody.items[0] === 'object'
+    ? setBody.items[0]
+    : null
+
+  // 3. Verify using ONLY URLs returned by thumbnails.set and/or authenticated videos.list?part=snippet.
+  //    Never call thumbnails.list and never construct/guess URLs like oar2.jpg.
+  const verifyLimit = Math.max(1, Number(maxVerifyAttempts) || 1)
+  const verifyDeadlineMs = nowImpl() + Math.max(1, timeoutMs)
+  let lastThumbnails = setThumbnails
+  let lastReturnedUrl = ''
+  let lastMad = null
+  let lastReason = 'no_returned_url'
+
+  for (let verifyAttempt = 1; verifyAttempt <= verifyLimit; verifyAttempt += 1) {
+    const candidateUrls = extractYouTubeThumbnailUrls(setThumbnails)
+    let snippetThumbnails = null
+
+    if (verifyAttempt > 1 || candidateUrls.length === 0) {
+      const remainingMs = verifyDeadlineMs - nowImpl()
+      if (remainingMs <= 0) {
+        lastReason = 'verify_timeout'
+        break
+      }
+      const snippetRes = await fetchWithTimeout(
+        fetchImpl,
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(videoId)}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+        Math.min(15_000, Math.max(1, remainingMs)),
+      ).catch(() => null)
+      if (snippetRes?.ok) {
+        const snippetJson = await snippetRes.json().catch(() => ({}))
+        snippetThumbnails = snippetJson?.items?.[0]?.snippet?.thumbnails || null
+        if (snippetThumbnails) {
+          lastThumbnails = snippetThumbnails
+        }
+      }
+    }
+
+    const mergedUrls = [...new Set([
+      ...candidateUrls,
+      ...extractYouTubeThumbnailUrls(snippetThumbnails),
+    ])]
+
+    if (!mergedUrls.length) {
+      lastReason = 'no_returned_url'
+    } else {
+      for (const candidateUrl of mergedUrls) {
+        const remainingMs = verifyDeadlineMs - nowImpl()
+        if (remainingMs <= 0) {
+          lastReason = 'verify_timeout'
+          break
+        }
+        lastReturnedUrl = candidateUrl
+        const imgRes = await fetchWithTimeout(
+          fetchImpl,
+          candidateUrl,
+          {},
+          Math.min(15_000, Math.max(1, remainingMs)),
+        ).catch(() => null)
+        if (!imgRes?.ok) {
+          lastReason = `image_fetch_http_${imgRes?.status || 'error'}`
+          continue
+        }
+        const returnedBuffer = Buffer.from(await imgRes.arrayBuffer())
+        let comparison
+        try {
+          comparison = await compareThumbnailBuffers(thumbnailBuffer, returnedBuffer, { maxMad })
+        } catch {
+          lastReason = 'image_decode_failed'
+          continue
+        }
+        lastMad = comparison.mad
+        if (comparison.matched) {
+          return {
+            videoId,
+            processingStatus: processing.processingStatus,
+            processingAttempts: processing.attempts,
+            verifyAttempts: verifyAttempt,
+            thumbnails: lastThumbnails || setThumbnails,
+            returnedUrl: candidateUrl,
+            mad: comparison.mad,
+            matchMode: comparison.mode,
+            verified: true,
+          }
+        }
+        lastReason = 'pixel_mismatch'
+      }
+    }
+
+    if (verifyAttempt < verifyLimit && verifyDeadlineMs - nowImpl() > 0) {
+      await sleepImpl(Math.min(pollIntervalMs, Math.max(0, verifyDeadlineMs - nowImpl())))
+    }
+  }
+
+  if (lastReason === 'no_returned_url') {
+    throw Object.assign(
+      new Error('YouTube thumbnail verification did not receive any thumbnail URL from thumbnails.set or videos.list?part=snippet.'),
+      {
+        code: 'youtube_thumbnail_missing_url',
+        videoId,
+        processingStatus: processing.processingStatus,
+        verifyAttempts: verifyLimit,
+      },
+    )
+  }
+  throw Object.assign(
+    new Error(
+      lastReason === 'pixel_mismatch'
+        ? `YouTube returned thumbnail did not match the approved primary thumbnail (MAD=${lastMad} > ${maxMad}, URL=${lastReturnedUrl}).`
+        : `YouTube thumbnail verification could not confirm a match (${lastReason}${lastReturnedUrl ? `, URL=${lastReturnedUrl}` : ''}).`,
+    ),
+    {
+      code: lastReason === 'pixel_mismatch' ? 'youtube_thumbnail_mismatch' : 'youtube_thumbnail_verify_failed',
+      videoId,
+      processingStatus: processing.processingStatus,
+      returnedUrl: lastReturnedUrl,
+      mad: lastMad,
+      verifyAttempts: verifyLimit,
+    },
   )
-  const verification = await verificationResponse.json().catch(() => ({}))
-  const item = verification?.items?.[0]
-  if (!verificationResponse.ok || !item?.snippet?.thumbnails) {
-    throw new Error('YouTube thumbnail verification did not return thumbnail metadata.')
-  }
-  return { videoId, thumbnails: item.snippet.thumbnails }
 }
 
 export async function withVideoWorkspace(work, prefix = 'aheadterra-video-') {

@@ -1070,35 +1070,232 @@ test('legacy finalization compatibility requires reliable provenance and explici
   }
 })
 
-test('YouTube thumbnail upload verifies thumbnail metadata and surfaces upload failure', async () => {
+test('YouTube thumbnail upload waits for processingDetails succeeded, calls thumbnails.set, verifies returned image pixels, and never calls thumbnails.list', async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'aheadterra-youtube-thumbnail-'))
   const thumbnailPath = path.join(directory, 'thumbnail.jpg')
-  await writeFile(thumbnailPath, Buffer.from('jpeg'))
+  const approvedBuffer = await sharp({
+    create: { width: 108, height: 192, channels: 3, background: { r: 24, g: 64, b: 140 } },
+  }).jpeg({ quality: 92 }).toBuffer()
+  const mismatchedBuffer = await sharp({
+    create: { width: 108, height: 192, channels: 3, background: { r: 230, g: 180, b: 20 } },
+  }).jpeg({ quality: 92 }).toBuffer()
+  await writeFile(thumbnailPath, approvedBuffer)
+  const noSleep = async () => {}
   try {
-    let calls = 0
-    const verified = await uploadAndVerifyYouTubeThumbnail({
-      videoId: 'ojfBoLWt3PM',
-      thumbnailPath,
-      accessToken: 'secret-token',
-      fetchImpl: async (_url, init) => {
-        calls += 1
-        assert.equal(init.headers.Authorization, 'Bearer secret-token')
-        return calls === 1
-          ? new Response('{}', { status: 200 })
-          : new Response(JSON.stringify({ items: [{ snippet: { thumbnails: { maxres: { url: 'thumbnail.jpg' } } } }] }), { status: 200 })
-      },
-    })
-    assert.equal(calls, 2)
-    assert.equal(verified.videoId, 'ojfBoLWt3PM')
-    await assert.rejects(
-      () => uploadAndVerifyYouTubeThumbnail({
-        videoId: 'ojfBoLWt3PM',
+    // 1. Processing delay + successful verification (never calls thumbnails.list or guesses oar2.jpg)
+    {
+      const calls = []
+      let procCalls = 0
+      const verified = await uploadAndVerifyYouTubeThumbnail({
+        videoId: 'L0-lHr_q6zI',
         thumbnailPath,
         accessToken: 'secret-token',
-        fetchImpl: async () => new Response('{}', { status: 500 }),
+        maxAttempts: 5,
+        pollIntervalMs: 1,
+        sleepImpl: noSleep,
+        fetchImpl: async (url, init = {}) => {
+          const u = String(url)
+          calls.push(u)
+          assert.doesNotMatch(u, /\/thumbnails\?/, 'Must never call thumbnails.list')
+          assert.doesNotMatch(u, /oar2\.jpg/, 'Must never construct/guess oar2.jpg')
+          if (u.includes('part=processingDetails')) {
+            assert.equal(init.headers.Authorization, 'Bearer secret-token')
+            procCalls += 1
+            const status = procCalls < 3 ? 'processing' : 'succeeded'
+            return new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: status } }] }), { status: 200 })
+          }
+          if (u.includes('/upload/youtube/v3/thumbnails/set')) {
+            assert.equal(init.headers.Authorization, 'Bearer secret-token')
+            assert.equal(procCalls, 3, 'thumbnails.set must only be called after processingStatus === succeeded')
+            return new Response(JSON.stringify({
+              items: [{ maxres: { url: 'https://i.ytimg.com/vi/L0-lHr_q6zI/custom-returned.jpg' } }],
+            }), { status: 200 })
+          }
+          if (u === 'https://i.ytimg.com/vi/L0-lHr_q6zI/custom-returned.jpg') {
+            return new Response(approvedBuffer, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+          }
+          throw new Error(`Unexpected URL: ${u}`)
+        },
+      })
+      assert.equal(verified.videoId, 'L0-lHr_q6zI')
+      assert.equal(verified.processingStatus, 'succeeded')
+      assert.equal(verified.processingAttempts, 3)
+      assert.equal(verified.verifyAttempts, 1)
+      assert.equal(verified.verified, true)
+      assert.equal(verified.returnedUrl, 'https://i.ytimg.com/vi/L0-lHr_q6zI/custom-returned.jpg')
+      assert.equal(verified.matchMode, 'direct')
+      assert.ok(verified.mad <= 5, `Expected low MAD for matching image, got ${verified.mad}`)
+      assert.equal(calls.length, 5)
+    }
+
+    // 1b. Pillarboxed 16:9 returned for approved 9:16 (simulating YouTube dark sidebars around center strip)
+    {
+      const centerStrip = await sharp(approvedBuffer).resize(108, 192, { fit: 'fill' }).toBuffer()
+      const pillarboxed16x9 = await sharp({
+        create: { width: 342, height: 192, channels: 3, background: { r: 20, g: 16, b: 17 } },
+      })
+        .composite([{ input: centerStrip, left: 117, top: 0 }])
+        .jpeg({ quality: 92 })
+        .toBuffer()
+      const verifiedPillarbox = await uploadAndVerifyYouTubeThumbnail({
+        videoId: 'L0-lHr_q6zI',
+        thumbnailPath,
+        accessToken: 'secret-token',
+        maxAttempts: 2,
+        sleepImpl: noSleep,
+        fetchImpl: async (url) => {
+          const u = String(url)
+          if (u.includes('part=processingDetails')) {
+            return new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: 'succeeded' } }] }), { status: 200 })
+          }
+          if (u.includes('/upload/youtube/v3/thumbnails/set')) {
+            return new Response(JSON.stringify({
+              items: [{ maxres: { url: 'https://i.ytimg.com/vi/L0-lHr_q6zI/maxresdefault.jpg' } }],
+            }), { status: 200 })
+          }
+          if (u === 'https://i.ytimg.com/vi/L0-lHr_q6zI/maxresdefault.jpg') {
+            return new Response(pillarboxed16x9, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+          }
+          throw new Error(`Unexpected URL: ${u}`)
+        },
+      })
+      assert.equal(verifiedPillarbox.verified, true)
+      assert.equal(verifiedPillarbox.matchMode, 'pillarbox-center')
+      assert.ok(verifiedPillarbox.mad < 5, `Expected low MAD for pillarboxed center strip, got ${verifiedPillarbox.mad}`)
+    }
+
+    // 1c. Unrelated 16:9 auto-generated frame for approved 9:16 is still rejected
+    {
+      const unrelated16x9 = await sharp({
+        create: { width: 342, height: 192, channels: 3, background: { r: 220, g: 160, b: 25 } },
+      }).jpeg({ quality: 92 }).toBuffer()
+      await assert.rejects(
+        () => uploadAndVerifyYouTubeThumbnail({
+          videoId: 'L0-lHr_q6zI',
+          thumbnailPath,
+          accessToken: 'secret-token',
+          maxAttempts: 2,
+          maxVerifyAttempts: 1,
+          sleepImpl: noSleep,
+          fetchImpl: async (url) => {
+            const u = String(url)
+            if (u.includes('part=processingDetails')) {
+              return new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: 'succeeded' } }] }), { status: 200 })
+            }
+            if (u.includes('/upload/youtube/v3/thumbnails/set')) {
+              return new Response(JSON.stringify({
+                items: [{ maxres: { url: 'https://i.ytimg.com/vi/L0-lHr_q6zI/maxresdefault.jpg' } }],
+              }), { status: 200 })
+            }
+            if (u === 'https://i.ytimg.com/vi/L0-lHr_q6zI/maxresdefault.jpg') {
+              return new Response(unrelated16x9, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+            }
+            throw new Error(`Unexpected URL: ${u}`)
+          },
+        }),
+        (err) => err?.code === 'youtube_thumbnail_mismatch' && err.mad > 18,
+      )
+    }
+
+    // 2. Processing timeout & processing failed never call thumbnails.set
+    {
+      let setCalled = false
+      let procCalls = 0
+      await assert.rejects(
+        () => uploadAndVerifyYouTubeThumbnail({
+          videoId: 'L0-lHr_q6zI',
+          thumbnailPath,
+          accessToken: 'secret-token',
+          maxAttempts: 3,
+          pollIntervalMs: 1,
+          timeoutMs: 5000,
+          sleepImpl: noSleep,
+          fetchImpl: async (url) => {
+            const u = String(url)
+            if (u.includes('/thumbnails/set')) {
+              setCalled = true
+              return new Response('{}', { status: 200 })
+            }
+            procCalls += 1
+            return new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: 'processing' } }] }), { status: 200 })
+          },
+        }),
+        (err) => err?.code === 'youtube_processing_timeout' && /did not reach "succeeded" within 3 attempts/.test(err.message),
+      )
+      assert.equal(procCalls, 3)
+      assert.equal(setCalled, false)
+
+      await assert.rejects(
+        () => uploadAndVerifyYouTubeThumbnail({
+          videoId: 'L0-lHr_q6zI',
+          thumbnailPath,
+          accessToken: 'secret-token',
+          maxAttempts: 3,
+          pollIntervalMs: 1,
+          sleepImpl: noSleep,
+          fetchImpl: async (url) => {
+            if (String(url).includes('/thumbnails/set')) setCalled = true
+            return new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: 'failed' } }] }), { status: 200 })
+          },
+        }),
+        (err) => err?.code === 'youtube_processing_failed' && /failed/.test(err.message),
+      )
+      assert.equal(setCalled, false)
+    }
+
+    // 3. Thumbnail upload HTTP failure surfaces clearly
+    await assert.rejects(
+      () => uploadAndVerifyYouTubeThumbnail({
+        videoId: 'L0-lHr_q6zI',
+        thumbnailPath,
+        accessToken: 'secret-token',
+        maxAttempts: 2,
+        sleepImpl: noSleep,
+        fetchImpl: async (url) => (
+          String(url).includes('part=processingDetails')
+            ? new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: 'succeeded' } }] }), { status: 200 })
+            : new Response('{}', { status: 500 })
+        ),
       }),
       /thumbnail upload returned HTTP 500/,
     )
+
+    // 4. Thumbnail pixel mismatch fails even when snippet.thumbnails metadata is present
+    {
+      let snippetCalls = 0
+      await assert.rejects(
+        () => uploadAndVerifyYouTubeThumbnail({
+          videoId: 'L0-lHr_q6zI',
+          thumbnailPath,
+          accessToken: 'secret-token',
+          maxAttempts: 2,
+          maxVerifyAttempts: 2,
+          pollIntervalMs: 1,
+          sleepImpl: noSleep,
+          fetchImpl: async (url) => {
+            const u = String(url)
+            if (u.includes('part=processingDetails')) {
+              return new Response(JSON.stringify({ items: [{ processingDetails: { processingStatus: 'succeeded' } }] }), { status: 200 })
+            }
+            if (u.includes('/thumbnails/set')) {
+              return new Response('{}', { status: 200 })
+            }
+            if (u.includes('part=snippet')) {
+              snippetCalls += 1
+              return new Response(JSON.stringify({
+                items: [{ snippet: { thumbnails: { high: { url: 'https://i.ytimg.com/vi/L0-lHr_q6zI/wrong-default.jpg' } } } }],
+              }), { status: 200 })
+            }
+            if (u === 'https://i.ytimg.com/vi/L0-lHr_q6zI/wrong-default.jpg') {
+              return new Response(mismatchedBuffer, { status: 200, headers: { 'content-type': 'image/jpeg' } })
+            }
+            throw new Error(`Unexpected URL: ${u}`)
+          },
+        }),
+        (err) => err?.code === 'youtube_thumbnail_mismatch' && err.mad > 18 && err.returnedUrl.includes('wrong-default.jpg'),
+      )
+      assert.equal(snippetCalls, 2)
+    }
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
