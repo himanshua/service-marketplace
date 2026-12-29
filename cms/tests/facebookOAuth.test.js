@@ -2,9 +2,14 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import test from 'node:test'
 import {
+  FACEBOOK_OAUTH_COOKIE,
   decryptFacebookToken,
   encryptFacebookToken,
   facebookEncryptionKey,
+  handleFacebookCallback,
+  handleFacebookConnect,
+  handleFacebookDisconnect,
+  handleFacebookStatus,
   hashFacebookUserId,
   revokeFacebookUserPermissions,
   signFacebookOAuthState,
@@ -112,4 +117,211 @@ test('revokeFacebookUserPermissions calls Graph DELETE safely, handles already-r
   assert.equal(failed.revoked, false)
   assert.equal(failed.alreadyRevoked, false)
   assert.equal(failed.reason, 'graph_http_500')
+})
+
+const OAUTH_TEST_ENV = {
+  META_APP_ID: '1234567890',
+  META_APP_SECRET: 'meta-secret-xyz',
+  META_OAUTH_REDIRECT_URI: 'https://cms.aheadterra.com/api/cms-auth/facebook/callback',
+  META_TOKEN_ENCRYPTION_KEY: HEX_KEY_32,
+  META_USER_HASH_SALT: 'stable-salt',
+  META_OAUTH_STATE_SECRET: 'state-secret',
+  META_GRAPH_API_VERSION: 'v21.0',
+}
+const MOCK_ADMIN = { id: 'admin-1', email: 'admin@example.com', role: 'useradmin' }
+
+function createConnPayload(initialDocs = []) {
+  const docs = initialDocs.map((d) => ({ ...d }))
+  return {
+    docs,
+    find: async ({ where }) => ({ docs: docs.filter((d) => d.ownerId === where?.ownerId?.equals) }),
+    create: async ({ data }) => {
+      const doc = { id: `fb-${docs.length + 1}`, ...data }
+      docs.push(doc)
+      return doc
+    },
+    update: async ({ id, data }) => {
+      const idx = docs.findIndex((d) => d.id === id)
+      docs[idx] = { ...docs[idx], ...data }
+      return docs[idx]
+    },
+    delete: async ({ id }) => {
+      const idx = docs.findIndex((d) => d.id === id)
+      if (idx >= 0) docs.splice(idx, 1)
+      return {}
+    },
+  }
+}
+
+test('handleFacebookConnect requires useradmin and sets HttpOnly Secure SameSite=Lax state cookie', async () => {
+  const denied = await handleFacebookConnect(new Request('https://cms.aheadterra.com/api/cms-auth/facebook/connect'), {
+    env: OAUTH_TEST_ENV,
+    adminUserImpl: async () => null,
+  })
+  assert.equal(denied.status, 403)
+
+  const ok = await handleFacebookConnect(new Request('https://cms.aheadterra.com/api/cms-auth/facebook/connect'), {
+    env: OAUTH_TEST_ENV,
+    adminUserImpl: async () => MOCK_ADMIN,
+  })
+  assert.equal(ok.status, 302)
+  const location = ok.headers.get('location') || ''
+  assert.match(location, /^https:\/\/www\.facebook\.com\/v21\.0\/dialog\/oauth\?/)
+  assert.match(location, /pages_manage_posts/)
+  const cookie = ok.headers.get('set-cookie') || ''
+  assert.match(cookie, new RegExp(`${FACEBOOK_OAUTH_COOKIE}=`))
+  assert.match(cookie, /HttpOnly/i)
+  assert.match(cookie, /Secure/i)
+  assert.match(cookie, /SameSite=Lax/i)
+})
+
+test('handleFacebookCallback validates state, enforces CREATE_CONTENT, handles multiple Pages, and stores only encrypted tokens', async () => {
+  const state = signFacebookOAuthState('nonce-123', OAUTH_TEST_ENV)
+
+  // Mismatched cookie state fails cleanly
+  const badState = await handleFacebookCallback(
+    new Request(`https://cms.aheadterra.com/api/cms-auth/facebook/callback?code=c1&state=${encodeURIComponent(state)}`, {
+      headers: { cookie: `${FACEBOOK_OAUTH_COOKIE}=wrong-state` },
+    }),
+    { env: OAUTH_TEST_ENV, adminUserImpl: async () => MOCK_ADMIN, getPayload: async () => createConnPayload() },
+  )
+  assert.equal(badState.status, 302)
+  assert.match(badState.headers.get('location') || '', /reason=oauth_state_invalid/)
+
+  const makeMockFetch = (pages) => async (url) => {
+    const u = String(url)
+    if (u.includes('grant_type=fb_exchange_token')) return new Response(JSON.stringify({ access_token: 'long-user-tok' }), { status: 200 })
+    if (u.includes('/oauth/access_token')) return new Response(JSON.stringify({ access_token: 'short-user-tok' }), { status: 200 })
+    if (u.includes('/me?fields=id')) return new Response(JSON.stringify({ id: 'fb-user-99' }), { status: 200 })
+    if (u.includes('/me/accounts')) return new Response(JSON.stringify({ data: pages }), { status: 200 })
+    throw new Error(`Unexpected URL: ${u}`)
+  }
+
+  // Page without CREATE_CONTENT fails
+  const noTask = await handleFacebookCallback(
+    new Request(`https://cms.aheadterra.com/api/cms-auth/facebook/callback?code=c1&state=${encodeURIComponent(state)}`, {
+      headers: { cookie: `${FACEBOOK_OAUTH_COOKIE}=${encodeURIComponent(state)}` },
+    }),
+    {
+      env: OAUTH_TEST_ENV,
+      adminUserImpl: async () => MOCK_ADMIN,
+      getPayload: async () => createConnPayload(),
+      fetchImpl: makeMockFetch([{ id: 'p1', name: 'Read Only Page', access_token: 'pt1', tasks: ['ANALYZE'] }]),
+    },
+  )
+  assert.match(noTask.headers.get('location') || '', /reason=facebook_create_content_required/)
+
+  // Multiple eligible Pages without META_EXPECTED_PAGE_ID fail with selection required
+  const twoPages = [
+    { id: 'p1', name: 'Page One', access_token: 'pt1', tasks: ['CREATE_CONTENT'] },
+    { id: 'p2', name: 'Page Two', access_token: 'pt2', tasks: ['CREATE_CONTENT'] },
+  ]
+  const multi = await handleFacebookCallback(
+    new Request(`https://cms.aheadterra.com/api/cms-auth/facebook/callback?code=c1&state=${encodeURIComponent(state)}`, {
+      headers: { cookie: `${FACEBOOK_OAUTH_COOKIE}=${encodeURIComponent(state)}` },
+    }),
+    {
+      env: OAUTH_TEST_ENV,
+      adminUserImpl: async () => MOCK_ADMIN,
+      getPayload: async () => createConnPayload(),
+      fetchImpl: makeMockFetch(twoPages),
+    },
+  )
+  assert.match(multi.headers.get('location') || '', /reason=facebook_page_selection_required/)
+
+  // Pinned META_EXPECTED_PAGE_ID succeeds and stores encrypted tokens only
+  const store = createConnPayload()
+  const ok = await handleFacebookCallback(
+    new Request(`https://cms.aheadterra.com/api/cms-auth/facebook/callback?code=c1&state=${encodeURIComponent(state)}`, {
+      headers: { cookie: `${FACEBOOK_OAUTH_COOKIE}=${encodeURIComponent(state)}` },
+    }),
+    {
+      env: { ...OAUTH_TEST_ENV, META_EXPECTED_PAGE_ID: 'p2' },
+      adminUserImpl: async () => MOCK_ADMIN,
+      getPayload: async () => store,
+      fetchImpl: makeMockFetch(twoPages),
+    },
+  )
+  assert.equal(ok.status, 302)
+  assert.match(ok.headers.get('location') || '', /facebook=connected/)
+  assert.equal(store.docs.length, 1)
+  assert.equal(store.docs[0].pageId, 'p2')
+  assert.equal(store.docs[0].pageName, 'Page Two')
+  assert.equal(store.docs[0].metaUserIdHash, hashFacebookUserId('fb-user-99', OAUTH_TEST_ENV))
+  assert.ok(!JSON.stringify(store.docs[0]).includes('pt2'))
+  assert.ok(!JSON.stringify(store.docs[0]).includes('long-user-tok'))
+  assert.equal(
+    decryptFacebookToken({
+      ciphertext: store.docs[0].pageTokenCiphertext,
+      iv: store.docs[0].pageTokenIv,
+      tag: store.docs[0].pageTokenTag,
+    }, OAUTH_TEST_ENV),
+    'pt2',
+  )
+})
+
+test('handleFacebookStatus never exposes tokens or hashes, and handleFacebookDisconnect revokes and deletes locally', async () => {
+  const pageEnc = encryptFacebookToken('page-secret-tok', OAUTH_TEST_ENV)
+  const userEnc = encryptFacebookToken('user-secret-tok', OAUTH_TEST_ENV)
+  const store = createConnPayload([{
+    id: 'fb-1',
+    ownerId: MOCK_ADMIN.id,
+    ownerEmail: MOCK_ADMIN.email,
+    metaUserIdHash: hashFacebookUserId('fb-user-99', OAUTH_TEST_ENV),
+    pageId: 'p2',
+    pageName: 'AheadTerra Page',
+    scopes: 'pages_show_list,pages_read_engagement,pages_manage_posts',
+    pageTokenCiphertext: pageEnc.ciphertext,
+    pageTokenIv: pageEnc.iv,
+    pageTokenTag: pageEnc.tag,
+    userTokenCiphertext: userEnc.ciphertext,
+    userTokenIv: userEnc.iv,
+    userTokenTag: userEnc.tag,
+    connectedAt: '2026-12-29T14:00:00.000Z',
+    verifiedAt: '2026-12-29T14:00:00.000Z',
+    status: 'connected',
+    lastError: '',
+  }])
+
+  // Status leaks zero sensitive fields
+  const statusRes = await handleFacebookStatus(
+    new Request('https://cms.aheadterra.com/api/cms-auth/facebook/status'),
+    { env: OAUTH_TEST_ENV, adminUserImpl: async () => MOCK_ADMIN, getPayload: async () => store },
+  )
+  assert.equal(statusRes.status, 200)
+  const statusText = await statusRes.text()
+  const statusJson = JSON.parse(statusText)
+  assert.equal(statusJson.connection.connected, true)
+  assert.equal(statusJson.connection.pageId, 'p2')
+  assert.ok(!statusText.includes('page-secret-tok'))
+  assert.ok(!statusText.includes('user-secret-tok'))
+  assert.ok(!statusText.includes(pageEnc.ciphertext))
+  assert.ok(!statusText.includes(store.docs[0].metaUserIdHash))
+
+  // Disconnect looks up /me, revokes permissions, and deletes local doc
+  let revoked = false
+  const discRes = await handleFacebookDisconnect(
+    new Request('https://cms.aheadterra.com/api/cms-auth/facebook/disconnect', { method: 'POST' }),
+    {
+      env: OAUTH_TEST_ENV,
+      adminUserImpl: async () => MOCK_ADMIN,
+      getPayload: async () => store,
+      fetchImpl: async (url) => {
+        if (String(url).includes('/me?fields=id')) return new Response(JSON.stringify({ id: 'fb-user-99' }), { status: 200 })
+        throw new Error(`Unexpected URL: ${url}`)
+      },
+      revokeImpl: async ({ metaUserId, userAccessToken }) => {
+        assert.equal(metaUserId, 'fb-user-99')
+        assert.equal(userAccessToken, 'user-secret-tok')
+        revoked = true
+        return { revoked: true, alreadyRevoked: false, skipped: false }
+      },
+    },
+  )
+  assert.equal(discRes.status, 200)
+  const discJson = await discRes.json()
+  assert.equal(discJson.disconnected, true)
+  assert.equal(discJson.remoteRevoked, true)
+  assert.equal(revoked, true)
+  assert.equal(store.docs.length, 0)
 })
