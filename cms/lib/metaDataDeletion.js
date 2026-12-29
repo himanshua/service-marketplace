@@ -1,8 +1,18 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import {
+  decryptFacebookToken,
+  hashFacebookUserId,
+  revokeFacebookUserPermissions,
+} from './facebookOAuth.js'
 
 export const META_DATA_DELETION_INSTRUCTIONS_URL = 'https://security.aheadterra.com/data-deletion'
 export const META_DATA_DELETION_ALLOWED_ORIGIN = 'https://security.aheadterra.com'
 export const DELETION_CONFIRMATION_CODE_RE = /^atdel_[a-f0-9]{32}$/
+
+const STATUS_RATE_LIMIT_WINDOW_MS = 60_000
+const STATUS_RATE_LIMIT_MAX_REQUESTS = 30
+const statusRateBuckets = new Map()
+const ALLOWED_PUBLIC_STATUSES = ['received', 'processing', 'completed', 'failed']
 
 function statusCorsHeaders(request) {
   const origin = String(request?.headers?.get?.('origin') || '').trim()
@@ -26,10 +36,6 @@ export function handleMetaDataDeletionStatusOptions(request) {
   return new Response(null, { status: 204, headers: statusCorsHeaders(request) })
 }
 
-const STATUS_RATE_LIMIT_WINDOW_MS = 60_000
-const STATUS_RATE_LIMIT_MAX_REQUESTS = 30
-const statusRateBuckets = new Map()
-
 function decodeBase64Url(input) {
   const normalized = String(input || '').replace(/-/g, '+').replace(/_/g, '/')
   if (!normalized || !/^[A-Za-z0-9+/]+={0,2}$/.test(normalized)) {
@@ -39,8 +45,8 @@ function decodeBase64Url(input) {
   return Buffer.from(`${normalized}${'='.repeat(padLen)}`, 'base64')
 }
 
-export function hashMetaUserId(userId, salt) {
-  return createHash('sha256').update(`${String(salt || '')}:${String(userId || '')}`).digest('hex')
+export function hashMetaUserId(userId, env = process.env) {
+  return hashFacebookUserId(userId, env)
 }
 
 export function verifyMetaSignedRequest(signedRequest, appSecret) {
@@ -109,7 +115,130 @@ export function resetDeletionStatusRateLimits() {
   statusRateBuckets.clear()
 }
 
-export async function handleMetaDataDeletionRequest(request, { env = process.env, getPayload = null } = {}) {
+async function executeFacebookDeletion({
+  payload,
+  requestDoc,
+  metaUserId,
+  metaUserIdHash,
+  env,
+  fetchImpl,
+  revokeImpl,
+}) {
+  // Transition received -> processing before touching any connection records.
+  await payload.update({
+    collection: 'meta-data-deletion-requests',
+    id: requestDoc.id,
+    overrideAccess: true,
+    data: { status: 'processing' },
+  })
+
+  try {
+    const found = await payload.find({
+      collection: 'facebook-connections',
+      depth: 0,
+      limit: 100,
+      where: { metaUserIdHash: { equals: metaUserIdHash } },
+      overrideAccess: true,
+    })
+    const connections = Array.isArray(found?.docs) ? found.docs : []
+
+    // Best-effort remote permission revocation for each connection with a User token.
+    // Network failures or already-revoked tokens (code 190) must NEVER stop local deletion.
+    for (const conn of connections) {
+      if (conn?.userTokenCiphertext && conn?.userTokenIv && conn?.userTokenTag) {
+        let userAccessToken = ''
+        try {
+          userAccessToken = decryptFacebookToken({
+            ciphertext: conn.userTokenCiphertext,
+            iv: conn.userTokenIv,
+            tag: conn.userTokenTag,
+          }, env)
+        } catch {
+          userAccessToken = ''
+        }
+        if (userAccessToken) {
+          await revokeImpl({
+            metaUserId,
+            userAccessToken,
+            env,
+            fetchImpl,
+          }).catch(() => null)
+        }
+      }
+    }
+
+    // Delete every matching local Facebook connection and its encrypted tokens.
+    for (const conn of connections) {
+      const connId = conn?.id || conn?._id
+      if (!connId) {
+        throw new Error('connection_id_missing')
+      }
+      try {
+        await payload.delete({
+          collection: 'facebook-connections',
+          id: String(connId),
+          overrideAccess: true,
+        })
+      } catch (deleteError) {
+        // Handle concurrent deletion: if another verified request already removed
+        // every matching record, allow completion; otherwise fail closed.
+        const afterDeleteError = await payload.find({
+          collection: 'facebook-connections',
+          depth: 0,
+          limit: 1,
+          where: { metaUserIdHash: { equals: metaUserIdHash } },
+          overrideAccess: true,
+        })
+        if ((afterDeleteError?.docs || []).length > 0) {
+          throw deleteError
+        }
+        break
+      }
+    }
+
+    // Verify zero matching records remain before marking completed.
+    const remaining = await payload.find({
+      collection: 'facebook-connections',
+      depth: 0,
+      limit: 1,
+      where: { metaUserIdHash: { equals: metaUserIdHash } },
+      overrideAccess: true,
+    })
+    if ((remaining?.docs || []).length > 0) {
+      throw new Error('deletion_verification_remaining')
+    }
+
+    const completedAt = new Date().toISOString()
+    await payload.update({
+      collection: 'meta-data-deletion-requests',
+      id: requestDoc.id,
+      overrideAccess: true,
+      data: {
+        status: 'completed',
+        completedAt,
+      },
+    })
+    return { status: 'completed', completedAt }
+  } catch {
+    await payload.update({
+      collection: 'meta-data-deletion-requests',
+      id: requestDoc.id,
+      overrideAccess: true,
+      data: { status: 'failed' },
+    }).catch(() => null)
+    return { status: 'failed', completedAt: null }
+  }
+}
+
+export async function handleMetaDataDeletionRequest(
+  request,
+  {
+    env = process.env,
+    getPayload = null,
+    fetchImpl = fetch,
+    revokeImpl = revokeFacebookUserPermissions,
+  } = {},
+) {
   const appSecret = String(env.META_APP_SECRET || '').trim()
   if (!appSecret) {
     return Response.json(
@@ -156,16 +285,21 @@ export async function handleMetaDataDeletionRequest(request, { env = process.env
     return Response.json({ ok: false, reason: 'storage_unavailable' }, { status: 503 })
   }
 
-  const salt = String(env.PAYLOAD_SECRET || appSecret)
-  const metaUserIdHash = hashMetaUserId(verified.userId, salt)
+  let metaUserIdHash
+  try {
+    metaUserIdHash = hashFacebookUserId(verified.userId, env)
+  } catch {
+    return Response.json({ ok: false, reason: 'meta_hash_not_configured' }, { status: 503 })
+  }
+
   const confirmationCode = generateDeletionConfirmationCode()
   const receivedAt = new Date().toISOString()
 
+  let payload
+  let requestDoc
   try {
-    const payload = await getPayload()
-    // Phase A: Facebook OAuth/connections do not exist yet, so persist strictly
-    // as 'received' — never claim 'completed' until actual deletion succeeds.
-    await payload.create({
+    payload = await getPayload()
+    requestDoc = await payload.create({
       collection: 'meta-data-deletion-requests',
       overrideAccess: true,
       data: {
@@ -181,6 +315,16 @@ export async function handleMetaDataDeletionRequest(request, { env = process.env
       { status: 503 },
     )
   }
+
+  await executeFacebookDeletion({
+    payload,
+    requestDoc,
+    metaUserId: verified.userId,
+    metaUserIdHash,
+    env,
+    fetchImpl,
+    revokeImpl,
+  })
 
   const statusUrl = `${META_DATA_DELETION_INSTRUCTIONS_URL}?code=${encodeURIComponent(confirmationCode)}`
   return Response.json({
@@ -241,7 +385,7 @@ export async function handleMetaDataDeletionStatusRequest(request, { getPayload 
         { status: 404, headers },
       )
     }
-    const allowedStatus = ['received', 'processing', 'completed'].includes(doc.status) ? doc.status : 'received'
+    const allowedStatus = ALLOWED_PUBLIC_STATUSES.includes(doc.status) ? doc.status : 'received'
     return Response.json({
       ok: true,
       status: allowedStatus,

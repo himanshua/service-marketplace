@@ -30,7 +30,7 @@ export const MetaDataDeletionRequests: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'received',
-      options: ['received', 'processing', 'completed'],
+      options: ['received', 'processing', 'completed', 'failed'],
       access: { read: adminOnly, create: () => false, update: adminOnly },
     },
     {
