@@ -168,7 +168,10 @@ test('handleFacebookConnect requires useradmin and sets HttpOnly Secure SameSite
   assert.equal(ok.status, 302)
   const location = ok.headers.get('location') || ''
   assert.match(location, /^https:\/\/www\.facebook\.com\/v21\.0\/dialog\/oauth\?/)
-  assert.match(location, /pages_manage_posts/)
+  assert.equal(
+    new URL(location).searchParams.get('scope'),
+    'pages_show_list,pages_read_engagement,pages_manage_posts,business_management',
+  )
   const cookie = ok.headers.get('set-cookie') || ''
   assert.match(cookie, new RegExp(`${FACEBOOK_OAUTH_COOKIE}=`))
   assert.match(cookie, /HttpOnly/i)

@@ -7,6 +7,7 @@ export const FACEBOOK_REQUIRED_SCOPES = Object.freeze([
   'pages_show_list',
   'pages_read_engagement',
   'pages_manage_posts',
+  'business_management',
 ])
 
 const DEFAULT_UI_REDIRECT_URL = 'https://aheadterra.com/admin/blog/ai-video-studio'
