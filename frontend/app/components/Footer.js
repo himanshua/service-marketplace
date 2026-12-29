@@ -96,15 +96,18 @@ export default function Footer() {
             fontSize: "0.9rem",
           }}
         >
-          <Link href="/standards" style={{ color: "#fde68a" }}>
+          <a href="https://security.aheadterra.com/standards" style={{ color: "#fde68a" }}>
             Standards & Privacy
-          </Link>
-          <Link href="/terms" style={{ color: "#fde68a" }}>
+          </a>
+          <a href="https://security.aheadterra.com/terms" style={{ color: "#fde68a" }}>
             Terms & Conditions
-          </Link>
-          <Link href="/privacy" style={{ color: "#fde68a" }}>
+          </a>
+          <a href="https://security.aheadterra.com/privacy" style={{ color: "#fde68a" }}>
             Privacy Policy
-          </Link>
+          </a>
+          <a href="https://security.aheadterra.com/data-deletion" style={{ color: "#fde68a" }}>
+            Data Deletion
+          </a>
         </nav>
       </div>
     </footer>

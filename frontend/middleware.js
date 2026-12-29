@@ -33,6 +33,7 @@ const PATH_SUBDOMAIN_MAP = {
   "/standards": "security",
   "/privacy": "security",
   "/terms": "security",
+  "/data-deletion": "security",
   "/services": "others",
   "/gochara-transit": "astro",
   "/gochara-transit-main-page": "astro",
