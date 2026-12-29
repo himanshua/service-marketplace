@@ -4,10 +4,18 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import {
+  CALL_CONTACT_URL,
+  CONTACT_BRANDING_FOOTER,
+  WHATSAPP_CONTACT_DISPLAY,
+  WHATSAPP_CONTACT_URL,
   addVideoToYouTubePlaylist,
   buildTimedHindiSrtFromJob,
+  computeContactBadgeLayout,
+  createWhatsAppBadgePng,
   inferRequiresSyntheticMediaDisclosure,
   listYouTubePlaylists,
+  normalizeYouTubeUploadDescription,
+  resolveUnifiedYouTubeMetadata,
   uploadToYouTube,
   uploadYouTubeCaptions,
   youtubeMetadata,
@@ -410,4 +418,122 @@ test('syncYouTubeVideoToPost updates existing entry preserving R2 URL, is idempo
   }, { ...job, post: 'draft-1' }, { id: 'admin-1' })
   assert.equal(draftRes.synced, false)
   assert.equal(draftRes.reason, 'blog_post_not_published')
+})
+
+test('WhatsApp contact branding badge layout and PNG support both Shorts 9:16 and Long 16:9', async () => {
+  const shortLayout = computeContactBadgeLayout({ width: 1080, height: 1920 })
+  assert.equal(shortLayout.isShort, true)
+  assert.equal(shortLayout.y, 100)
+  assert.equal(shortLayout.x + shortLayout.badgeWidth + shortLayout.marginRight, 1080)
+
+  const longLayout = computeContactBadgeLayout({ width: 1920, height: 1080 })
+  assert.equal(longLayout.isShort, false)
+  assert.equal(longLayout.y, 36)
+  assert.equal(longLayout.x + longLayout.badgeWidth + longLayout.marginRight, 1920)
+
+  const dir = await mkdtemp(path.join(tmpdir(), 'aheadterra-wa-badge-'))
+  try {
+    const shortPng = await createWhatsAppBadgePng(path.join(dir, 'short.png'), { width: 1080, height: 1920 })
+    const longPng = await createWhatsAppBadgePng(path.join(dir, 'long.png'), { width: 1920, height: 1080 })
+    assert.ok(shortPng.width > 0 && shortPng.height > 0)
+    assert.ok(longPng.width > 0 && longPng.height > 0)
+    assert.equal(WHATSAPP_CONTACT_DISPLAY, '+91 93362 54564')
+    assert.equal(WHATSAPP_CONTACT_URL, 'https://wa.me/919336254564')
+    assert.equal(CALL_CONTACT_URL, 'tel:+919336254564')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('WhatsApp contact branding links are appended only when ON, are idempotent, and respect 5000-char YouTube limit', () => {
+  const baseDesc = 'Singh Rashi 2027 forecast overview #Shorts'
+
+  // Legacy job without showContactBranding (undefined) stays unchanged
+  const legacyMeta = resolveUnifiedYouTubeMetadata({
+    job: { videoFormat: 'short', title: 'Test', description: baseDesc },
+  })
+  assert.equal(legacyMeta.description, baseDesc)
+  assert.doesNotMatch(legacyMeta.description, /wa\.me/)
+  assert.doesNotMatch(legacyMeta.description, /tel:/)
+
+  // Explicitly OFF stays unchanged
+  const offMeta = resolveUnifiedYouTubeMetadata({
+    job: { videoFormat: 'short', title: 'Test', description: baseDesc, showContactBranding: false },
+  })
+  assert.equal(offMeta.description, baseDesc)
+
+  // Explicitly ON appends WhatsApp and Call links
+  const onMeta = resolveUnifiedYouTubeMetadata({
+    job: { videoFormat: 'short', title: 'Test', description: baseDesc, showContactBranding: true },
+  })
+  assert.ok(onMeta.description.includes(CONTACT_BRANDING_FOOTER))
+  assert.ok(onMeta.description.includes('https://wa.me/919336254564'))
+  assert.ok(onMeta.description.includes('tel:+919336254564'))
+
+  // Idempotent if already present
+  const twice = normalizeYouTubeUploadDescription(onMeta.description, { short: true, includeContactBranding: true })
+  assert.equal(twice, onMeta.description)
+
+  // Respects 5000-char limit even when base description is longer than 5000 chars
+  const longDesc = `${'A'.repeat(5100)} #Shorts`
+  const capped = normalizeYouTubeUploadDescription(longDesc, { short: true, includeContactBranding: true, maxChars: 5000 })
+  assert.ok(capped.length <= 5000, `Expected <= 5000 chars, got ${capped.length}`)
+  assert.ok(capped.includes('https://wa.me/919336254564'))
+  assert.ok(capped.includes('tel:+919336254564'))
+})
+
+test('update-face-free-options persists showContactBranding ON and OFF on existing jobs without resetting OFF', async () => {
+  const JOB_ID = '507f1f77bcf86cd799430099'
+  const storedJob = {
+    id: JOB_ID,
+    _id: JOB_ID,
+    title: 'Branding Toggle Test',
+    videoFormat: 'short',
+    videoMode: 'face-free-scenes',
+    status: 'script-ready',
+    approved: false,
+    showContactBranding: true,
+    scenes: [],
+  }
+  const mockPayload = {
+    findByID: async ({ collection, id }) => (collection === 'ai-video-jobs' && String(id) === JOB_ID ? { ...storedJob } : null),
+    update: async ({ collection, id, data }) => {
+      if (collection === 'ai-video-jobs' && String(id) === JOB_ID) {
+        Object.assign(storedJob, data)
+        return { ...storedJob }
+      }
+      return data
+    },
+  }
+  const originalFetch = global.fetch
+  global.fetch = async () => new Response(JSON.stringify({ user: { id: 'admin-1', role: 'useradmin', email: 'admin@example.com' } }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  })
+  try {
+    const call = (showContactBranding) => handleAiVideoRequest(
+      new Request('https://cms.aheadterra.com/api/cms-auth/ai-blog-video', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer tok', 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'update-face-free-options', jobId: JOB_ID, showContactBranding }),
+      }),
+      { getPayload: async () => mockPayload, env: TEST_ENV, services: { fetchImpl: global.fetch } },
+    )
+
+    // Toggle OFF and verify stored + returned value stays false
+    const offRes = await call(false)
+    const offBody = await offRes.json()
+    assert.equal(offRes.status, 200, JSON.stringify(offBody))
+    assert.equal(storedJob.showContactBranding, false)
+    assert.equal(offBody.job.showContactBranding, false)
+
+    // Toggle ON and verify stored + returned value becomes true
+    const onRes = await call(true)
+    const onBody = await onRes.json()
+    assert.equal(onRes.status, 200, JSON.stringify(onBody))
+    assert.equal(storedJob.showContactBranding, true)
+    assert.equal(onBody.job.showContactBranding, true)
+  } finally {
+    global.fetch = originalFetch
+  }
 })

@@ -179,6 +179,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [videoFormat, setVideoFormat] = useState('short')
   const [videoMode, setVideoMode] = useState('full-face-lipsync')
   const [burnSubtitles, setBurnSubtitles] = useState(true)
+  const [showContactBranding, setShowContactBranding] = useState(true)
   const [backgroundMusicId, setBackgroundMusicId] = useState('')
   const [backgroundMusicVolume, setBackgroundMusicVolume] = useState(0.1)
   const [queueState, setQueueState] = useState('idle')
@@ -722,6 +723,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       videoFormat,
       videoMode,
       burnSubtitles,
+      showContactBranding,
       ...(backgroundMusicId ? { backgroundMusicId, backgroundMusicVolume } : {}),
       durationSeconds,
       avatarId,
@@ -743,6 +745,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       videoFormat: fmt,
       videoMode: 'face-free-scenes',
       burnSubtitles: true,
+      showContactBranding,
       durationSeconds: dur,
       voiceProvider: prov,
       voiceModel: mod,
@@ -1802,6 +1805,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
               <label>Voice language<select value={voiceLanguageKind} onChange={(event) => setVoiceLanguageKind(event.target.value)}><option value="">Legacy Hindi (Edge default)</option><option value="hindi">Hindi (Saved Voice)</option><option value="english">English (Saved Voice)</option><option value="hinglish">Hinglish (Saved Voice)</option></select></label>
             )}
             <label>Avatar / Default Visual<select aria-label="Avatar / Default Visual" value={avatarId} onChange={(event) => setAvatarId(event.target.value)}><option value="">{videoMode === 'face-free-scenes' ? 'Choose per scene (or optional fallback)' : 'Use post author avatar or featured image'}</option>{personalAvatar ? <option value={personalAvatar.id}>My Personal Avatar</option> : null}{media.filter((item) => item.siteKey === 'vlog').map((item) => <option key={item.id} value={item.id}>{item.altText || item.filename}</option>)}</select></label>
+            <label className="blog-video-inline-check"><input type="checkbox" checked={showContactBranding} onChange={(event) => setShowContactBranding(event.target.checked)} /> Show WhatsApp Contact Branding (+91 93362 54564)</label>
             {(videoMode === 'face-free-scenes' || videoMode === 'hybrid-face-scenes') ? (
               <>
                 <label className="blog-video-inline-check"><input type="checkbox" checked={burnSubtitles} onChange={(event) => setBurnSubtitles(event.target.checked)} /> Burn subtitles into scenes</label>
@@ -2128,6 +2132,21 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                     Voice: Legacy Edge ({active.languageKind || 'hi-IN'})
                   </p>
                 )}
+                <label className="blog-video-inline-check">
+                  <input
+                    type="checkbox"
+                    aria-label="Job WhatsApp Contact Branding"
+                    checked={active.showContactBranding === true}
+                    disabled={Boolean(working) || active.approved || ['uploading', 'approved', 'published'].includes(active.status)}
+                    onChange={(event) => perform('Update contact branding', {
+                      action: 'update-face-free-options',
+                      postId: currentPostId,
+                      jobId: active.id,
+                      showContactBranding: event.target.checked,
+                    })}
+                  />
+                  Show WhatsApp Contact Branding (+91 93362 54564)
+                </label>
                 {!active.approved && !['rendering', 'uploading', 'approved', 'published'].includes(active.status) && !(active.scenes || []).some((scene) => scene.status === 'rendered') ? (
                   <section className="blog-video-sync-test" aria-label="Job TTS Voice Settings">
                     <strong>Job TTS Voice Settings (Provider / Model / Voice)</strong>

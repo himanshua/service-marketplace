@@ -1112,7 +1112,80 @@ export function normalizeYouTubeUploadTags(rawTags, { maxCount = 30, maxTotalCha
   return out
 }
 
-export function normalizeYouTubeUploadDescription(rawDescription, { short = false, maxChars = 5000 } = {}) {
+export const WHATSAPP_CONTACT_DISPLAY = '+91 93362 54564'
+export const WHATSAPP_CONTACT_URL = 'https://wa.me/919336254564'
+export const CALL_CONTACT_URL = 'tel:+919336254564'
+export const CONTACT_BRANDING_FOOTER = `WhatsApp: ${WHATSAPP_CONTACT_URL}\nCall: ${CALL_CONTACT_URL}`
+
+export function computeContactBadgeLayout(spec = {}) {
+  const width = Number(spec?.width || 1080)
+  const height = Number(spec?.height || 1920)
+  const isShort = height > width
+  const badgeHeight = isShort ? 56 : 50
+  const badgeWidth = isShort ? 330 : 300
+  const marginRight = isShort ? 40 : 40
+  const marginTop = isShort ? 100 : 36
+  const x = Math.max(0, width - badgeWidth - marginRight)
+  const y = marginTop
+  return { width, height, isShort, badgeWidth, badgeHeight, marginRight, marginTop, x, y }
+}
+
+export async function createWhatsAppBadgePng(outputPath, spec = {}) {
+  const { badgeWidth, badgeHeight, isShort } = computeContactBadgeLayout(spec)
+  const radius = Math.round(badgeHeight / 2)
+  const iconSize = Math.round(badgeHeight * 0.56)
+  const iconX = Math.round(badgeHeight * 0.28)
+  const iconY = Math.round((badgeHeight - iconSize) / 2)
+  const textX = iconX + iconSize + Math.round(badgeHeight * 0.22)
+  const fontSize = isShort ? 26 : 24
+  const textY = Math.round(badgeHeight / 2 + fontSize * 0.34)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}" viewBox="0 0 ${badgeWidth} ${badgeHeight}">
+  <rect x="0" y="0" width="${badgeWidth}" height="${badgeHeight}" rx="${radius}" ry="${radius}" fill="rgba(15,23,42,0.72)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+  <g transform="translate(${iconX},${iconY}) scale(${(iconSize / 24).toFixed(3)})">
+    <path fill="#25D366" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.85 9.85 0 0 0 12.04 2z"/>
+    <path fill="#FFFFFF" d="M17.47 14.38c-.29-.15-1.72-.85-1.99-.94-.27-.1-.46-.15-.66.15-.19.29-.75.94-.92 1.14-.17.19-.34.22-.63.07-.29-.15-1.23-.45-2.34-1.45-.86-.77-1.45-1.72-1.62-2.01-.17-.29-.02-.45.13-.59.13-.13.29-.34.44-.51.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.51-.07-.15-.66-1.59-.9-2.18-.24-.57-.48-.49-.66-.5h-.56c-.19 0-.51.07-.77.36-.27.29-1.02 1-1.02 2.43s1.04 2.82 1.19 3.01c.15.19 2.05 3.13 4.97 4.39.69.3 1.24.48 1.66.61.7.22 1.33.19 1.83.12.56-.08 1.72-.7 1.96-1.38.24-.68.24-1.26.17-1.38-.07-.12-.27-.19-.56-.34z"/>
+  </g>
+  <text x="${textX}" y="${textY}" font-family="DejaVu Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#FFFFFF" letter-spacing="0.4">${WHATSAPP_CONTACT_DISPLAY}</text>
+</svg>`
+  await mkdir(path.dirname(outputPath), { recursive: true })
+  await sharp(Buffer.from(svg)).png().toFile(outputPath)
+  return { outputPath, width: badgeWidth, height: badgeHeight, isShort }
+}
+
+export async function applyContactBrandingOverlay({ inputPath, outputPath, spec }) {
+  const layout = computeContactBadgeLayout(spec)
+  const directory = path.dirname(outputPath)
+  const badgePath = path.join(directory, `whatsapp-badge-${layout.isShort ? '9x16' : '16x9'}.png`)
+  await createWhatsAppBadgePng(badgePath, spec)
+  const tempOutput = outputPath === inputPath
+    ? path.join(directory, `branded-${Date.now()}-${path.basename(outputPath)}`)
+    : outputPath
+  await run(getFfmpegPath(), [
+    '-y',
+    '-i', inputPath,
+    '-i', badgePath,
+    '-filter_complex', `[0:v][1:v]overlay=${layout.x}:${layout.y}`,
+    '-map', '0:v:0',
+    '-map', '0:a?',
+    '-c:v', 'libx264',
+    '-preset', 'ultrafast',
+    '-crf', '23',
+    '-c:a', 'copy',
+    '-movflags', '+faststart',
+    tempOutput,
+  ])
+  await probeMedia(tempOutput)
+  if (tempOutput !== outputPath) {
+    const data = await readFile(tempOutput)
+    await writeFile(outputPath, data)
+  }
+  return outputPath
+}
+
+export function normalizeYouTubeUploadDescription(
+  rawDescription,
+  { short = false, includeContactBranding = false, maxChars = 5000 } = {},
+) {
   let desc = String(rawDescription || '').replace(/\r\n/g, '\n').trim()
   const hasShortsTag = /(^|\s)#shorts\b/i.test(desc)
   if (short && !hasShortsTag) {
@@ -1120,11 +1193,19 @@ export function normalizeYouTubeUploadDescription(rawDescription, { short = fals
     const allowedBody = Math.max(0, maxChars - suffix.length)
     desc = `${desc.slice(0, allowedBody).trimEnd()}${suffix}`
   }
+  if (includeContactBranding && !desc.includes(WHATSAPP_CONTACT_URL) && !desc.includes(CALL_CONTACT_URL)) {
+    const footer = desc ? `\n\n${CONTACT_BRANDING_FOOTER}` : CONTACT_BRANDING_FOOTER
+    if (footer.length <= maxChars) {
+      const allowedBody = Math.max(0, maxChars - footer.length)
+      desc = `${desc.slice(0, allowedBody).trimEnd()}${footer}`
+    }
+  }
   return desc.slice(0, maxChars)
 }
 
 export function resolveUnifiedYouTubeMetadata({ job = {}, post = null } = {}) {
   const short = job.videoFormat === 'short'
+  const includeContactBranding = job.showContactBranding === true
   const postTags = normalizeYouTubeUploadTags(post?.tags || [], { maxCount: 20, maxTotalChars: 500 })
   const jobTags = normalizeYouTubeUploadTags(job?.tags || [], { maxCount: 30, maxTotalChars: 500 })
   const hasPostTags = postTags.length > 0
@@ -1142,7 +1223,11 @@ export function resolveUnifiedYouTubeMetadata({ job = {}, post = null } = {}) {
     : String(job.title || '').slice(0, 100)
   return {
     title,
-    description: normalizeYouTubeUploadDescription(rawDescription, { short, maxChars: 5000 }),
+    description: normalizeYouTubeUploadDescription(rawDescription, {
+      short,
+      includeContactBranding,
+      maxChars: 5000,
+    }),
     tags: hasPostTags ? postTags : jobTags,
     descriptionSource,
     tagsSource,

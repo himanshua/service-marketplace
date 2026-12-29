@@ -42,6 +42,7 @@ export const AiVideoJobs: CollectionConfig = {
       defaultValue: 'full-face-lipsync',
     },
     { name: 'burnSubtitles', type: 'checkbox', defaultValue: true },
+    { name: 'showContactBranding', type: 'checkbox', defaultValue: true },
     {
       name: 'backgroundMusic',
       type: 'relationship',

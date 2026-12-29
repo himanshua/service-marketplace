@@ -72,6 +72,7 @@ import {
   youtubeOAuthClient,
 } from './youtubeOAuth.js'
 import {
+  applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
   buildTimedHindiSrtFromJob,
@@ -511,6 +512,7 @@ export function publicJob(job) {
     videoFormat: job.videoFormat,
     videoMode: job.videoMode,
     burnSubtitles: job.burnSubtitles !== false,
+    showContactBranding: job.showContactBranding === true,
     backgroundMusicId: String(bgm?.id || job.backgroundMusic || ''),
     backgroundMusicLabel: String(bgm?.altText || bgm?.filename || ''),
     backgroundMusicVolume: typeof job.backgroundMusicVolume === 'number' ? job.backgroundMusicVolume : 0.1,
@@ -3704,6 +3706,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           videoFormat: input.videoFormat,
           videoMode: input.videoMode,
           burnSubtitles: body?.burnSubtitles === false ? false : true,
+          showContactBranding: body?.showContactBranding === false ? false : true,
           ...(rawBgmId ? { backgroundMusic: rawBgmId } : {}),
           backgroundMusicVolume,
           durationSeconds: input.durationSeconds,
@@ -5394,6 +5397,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (typeof body?.burnSubtitles === 'boolean') {
         data.burnSubtitles = body.burnSubtitles
       }
+      if (typeof body?.showContactBranding === 'boolean') {
+        data.showContactBranding = body.showContactBranding
+      }
       if (body?.backgroundMusicId !== undefined) {
         const bgmId = String(body.backgroundMusicId || '').trim()
         if (bgmId && !/^[a-f0-9]{24}$/i.test(bgmId)) {
@@ -6857,6 +6863,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           } else if (hasCombinedAudio) {
             await runReplaceAudio(output, fullAudioPath, output)
           }
+        }
+        if (job.showContactBranding === true) {
+          const runApplyContactBranding = syncServices.applyContactBrandingOverlay || applyContactBrandingOverlay
+          await runApplyContactBranding({ inputPath: output, outputPath: output, spec })
         }
         const uploadedVideo = await runUploadArtifact(output, 'video/mp4')
         const uploadedSubtitle = existingSubtitleKey
