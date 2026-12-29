@@ -199,7 +199,7 @@ export async function exchangeFacebookCodeForUserToken(code, { env = process.env
   return { userAccessToken: longToken }
 }
 
-export async function fetchFacebookUserAndPages(userAccessToken, { env = process.env, fetchImpl = fetch } = {}) {
+export async function fetchFacebookUserAndPages(userAccessToken, { env = process.env, fetchImpl = fetch, logImpl = console.warn } = {}) {
   const token = String(userAccessToken || '').trim()
   if (!token) {
     throw Object.assign(new Error('User access token is missing.'), { code: 'facebook_user_token_missing' })
@@ -226,13 +226,11 @@ export async function fetchFacebookUserAndPages(userAccessToken, { env = process
     throw Object.assign(new Error('Could not retrieve managed Facebook Pages.'), { code: 'facebook_pages_lookup_failed' })
   }
 
-  const eligiblePages = pagesRes.json.data
-    .filter((page) => (
-      page?.id
-      && page?.access_token
-      && Array.isArray(page?.tasks)
-      && page.tasks.includes('CREATE_CONTENT')
-    ))
+  const expectedPageId = String(env.META_EXPECTED_PAGE_ID || '').trim()
+  const rawPages = pagesRes.json.data
+  const pagesWithToken = rawPages.filter((page) => page?.id && page?.access_token)
+  const eligiblePages = pagesWithToken
+    .filter((page) => Array.isArray(page?.tasks) && page.tasks.includes('CREATE_CONTENT'))
     .map((page) => ({
       pageId: String(page.id),
       pageName: String(page.name || page.id).slice(0, 180),
@@ -240,13 +238,32 @@ export async function fetchFacebookUserAndPages(userAccessToken, { env = process
     }))
 
   if (!eligiblePages.length) {
-    throw Object.assign(
-      new Error('No managed Facebook Page with CREATE_CONTENT task was found.'),
-      { code: 'facebook_create_content_required' },
-    )
+    const reason = !rawPages.length
+      ? 'facebook_no_pages_returned'
+      : !pagesWithToken.length
+        ? 'facebook_page_token_missing'
+        : 'facebook_create_content_required'
+    const diagnostics = {
+      reason,
+      pageCount: rawPages.length,
+      expectedPageConfigured: Boolean(expectedPageId),
+      pages: rawPages.map((page) => ({
+        hasAccessToken: Boolean(page?.access_token),
+        tasks: Array.isArray(page?.tasks) ? page.tasks.map((task) => String(task)) : [],
+        matchesExpectedPage: Boolean(expectedPageId && String(page?.id || '') === expectedPageId),
+      })),
+    }
+    if (typeof logImpl === 'function') {
+      logImpl('[facebook-oauth] /me/accounts page check failed', JSON.stringify(diagnostics))
+    }
+    const message = reason === 'facebook_no_pages_returned'
+      ? 'No managed Facebook Pages were returned by Meta.'
+      : reason === 'facebook_page_token_missing'
+        ? 'Returned Facebook Pages are missing page access tokens.'
+        : 'No managed Facebook Page with CREATE_CONTENT task was found.'
+    throw Object.assign(new Error(message), { code: reason, diagnostics })
   }
 
-  const expectedPageId = String(env.META_EXPECTED_PAGE_ID || '').trim()
   if (expectedPageId) {
     const matched = eligiblePages.find((page) => page.pageId === expectedPageId)
     if (!matched) {

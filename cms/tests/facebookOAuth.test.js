@@ -6,6 +6,7 @@ import {
   decryptFacebookToken,
   encryptFacebookToken,
   facebookEncryptionKey,
+  fetchFacebookUserAndPages,
   handleFacebookCallback,
   handleFacebookConnect,
   handleFacebookDisconnect,
@@ -374,4 +375,65 @@ test('handleFacebookDisconnect enforces strict trusted Origin allowlist for CSRF
     assert.equal(out.authCalled, false)
     assert.equal(out.cacheControl, 'no-store')
   }
+})
+
+test('fetchFacebookUserAndPages distinguishes empty pages, missing token, and missing CREATE_CONTENT with safe diagnostics', async () => {
+  const runCase = async (pagesData, expectedPageId = '') => {
+    const logs = []
+    const env = { ...OAUTH_TEST_ENV, META_EXPECTED_PAGE_ID: expectedPageId }
+    let caught = null
+    try {
+      await fetchFacebookUserAndPages('secret-user-token-xyz', {
+        env,
+        logImpl: (msg, payload) => logs.push(`${msg} ${payload}`),
+        fetchImpl: async (url) => {
+          const u = String(url)
+          if (u.includes('/me?fields=id')) {
+            return new Response(JSON.stringify({ id: 'fb-user-secret-id' }), { status: 200 })
+          }
+          if (u.includes('/me/accounts')) {
+            return new Response(JSON.stringify({ data: pagesData }), { status: 200 })
+          }
+          throw new Error(`Unexpected URL: ${u}`)
+        },
+      })
+    } catch (err) {
+      caught = err
+    }
+    assert.ok(caught, 'Expected fetchFacebookUserAndPages to throw')
+    assert.equal(logs.length, 1)
+    const logged = logs[0]
+    assert.doesNotMatch(logged, /secret-user-token-xyz/)
+    assert.doesNotMatch(logged, /page-secret-token-abc/)
+    assert.doesNotMatch(logged, /fb-user-secret-id/)
+    assert.doesNotMatch(logged, /Private Page Name/)
+    return { err: caught, logged }
+  }
+
+  // 1. Empty /me/accounts response
+  const emptyRes = await runCase([], '656580901136471')
+  assert.equal(emptyRes.err.code, 'facebook_no_pages_returned')
+  assert.equal(emptyRes.err.diagnostics.pageCount, 0)
+  assert.equal(emptyRes.err.diagnostics.expectedPageConfigured, true)
+  assert.deepEqual(emptyRes.err.diagnostics.pages, [])
+
+  // 2. Page returned without access_token
+  const noTokenRes = await runCase([
+    { id: '656580901136471', name: 'Private Page Name', tasks: ['CREATE_CONTENT'] },
+  ], '656580901136471')
+  assert.equal(noTokenRes.err.code, 'facebook_page_token_missing')
+  assert.equal(noTokenRes.err.diagnostics.pageCount, 1)
+  assert.deepEqual(noTokenRes.err.diagnostics.pages, [
+    { hasAccessToken: false, tasks: ['CREATE_CONTENT'], matchesExpectedPage: true },
+  ])
+
+  // 3. Page returned with access_token but without CREATE_CONTENT task
+  const noTaskRes = await runCase([
+    { id: '999999999999999', name: 'Private Page Name', access_token: 'page-secret-token-abc', tasks: ['ANALYZE', 'ADVERTISE'] },
+  ], '656580901136471')
+  assert.equal(noTaskRes.err.code, 'facebook_create_content_required')
+  assert.equal(noTaskRes.err.diagnostics.pageCount, 1)
+  assert.deepEqual(noTaskRes.err.diagnostics.pages, [
+    { hasAccessToken: true, tasks: ['ANALYZE', 'ADVERTISE'], matchesExpectedPage: false },
+  ])
 })
