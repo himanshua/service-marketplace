@@ -16,7 +16,7 @@ export const PUBLISH_TARGET_OPTIONS = Object.freeze([
 export const DEFAULT_PUBLISH_TARGETS = Object.freeze(['youtube', 'aheadterra-blog', 'download-mp4'])
 export const PUBLISH_TARGET_IDS = Object.freeze(PUBLISH_TARGET_OPTIONS.map((item) => item.id))
 
-export function evaluatePublishTarget(option, { videoFormat = 'short', durationSeconds = 60 } = {}) {
+export function evaluatePublishTarget(option, { videoFormat = 'short', durationSeconds = 60, facebookConnection = null } = {}) {
   const format = videoFormat === 'long' ? 'long' : 'short'
   const duration = Number(durationSeconds || 0)
   if (!option.formats.includes(format)) {
@@ -38,9 +38,19 @@ export function evaluatePublishTarget(option, { videoFormat = 'short', durationS
   const warning = option.warningDurationSeconds && Number.isFinite(duration) && duration > option.warningDurationSeconds
     ? option.warningText || ''
     : ''
+  let status = option.status
+  if (option.id === 'facebook-page' && facebookConnection) {
+    if (facebookConnection.connected && facebookConnection.verified) {
+      status = 'Connected'
+    } else if (facebookConnection.oauthConfigured && !facebookConnection.connected) {
+      status = 'Not Connected'
+    } else {
+      status = 'Setup Required'
+    }
+  }
   return {
     supported: true,
-    status: option.status,
+    status,
     reason: '',
     warning,
   }

@@ -301,7 +301,10 @@ test('handleFacebookStatus never exposes tokens or hashes, and handleFacebookDis
   // Disconnect looks up /me, revokes permissions, and deletes local doc
   let revoked = false
   const discRes = await handleFacebookDisconnect(
-    new Request('https://cms.aheadterra.com/api/cms-auth/facebook/disconnect', { method: 'POST' }),
+    new Request('https://cms.aheadterra.com/api/cms-auth/facebook/disconnect', {
+      method: 'POST',
+      headers: { Origin: 'https://aheadterra.com' },
+    }),
     {
       env: OAUTH_TEST_ENV,
       adminUserImpl: async () => MOCK_ADMIN,
@@ -324,4 +327,51 @@ test('handleFacebookStatus never exposes tokens or hashes, and handleFacebookDis
   assert.equal(discJson.remoteRevoked, true)
   assert.equal(revoked, true)
   assert.equal(store.docs.length, 0)
+})
+
+test('handleFacebookDisconnect enforces strict trusted Origin allowlist for CSRF hardening', async () => {
+  const runWithOrigin = async (origin) => {
+    const headers = origin === null ? {} : { Origin: origin }
+    const store = createConnPayload([])
+    let authCalled = false
+    const res = await handleFacebookDisconnect(
+      new Request('https://cms.aheadterra.com/api/cms-auth/facebook/disconnect', {
+        method: 'POST',
+        headers,
+      }),
+      {
+        env: OAUTH_TEST_ENV,
+        adminUserImpl: async () => {
+          authCalled = true
+          return MOCK_ADMIN
+        },
+        getPayload: async () => store,
+      },
+    )
+    return { status: res.status, json: await res.json(), authCalled, cacheControl: res.headers.get('cache-control') }
+  }
+
+  for (const trusted of ['https://aheadterra.com', 'https://www.aheadterra.com']) {
+    const out = await runWithOrigin(trusted)
+    assert.equal(out.status, 200, `Expected 200 for ${trusted}`)
+    assert.equal(out.json.ok, true)
+    assert.equal(out.authCalled, true)
+  }
+
+  for (const bad of [
+    null,
+    '',
+    'https://evil.example',
+    'https://aheadterra.com.evil.example',
+    'http://aheadterra.com',
+    'https://sub.aheadterra.com',
+    'null',
+  ]) {
+    const out = await runWithOrigin(bad)
+    assert.equal(out.status, 403, `Expected 403 for ${String(bad)}`)
+    assert.equal(out.json.ok, false)
+    assert.equal(out.json.reason, 'invalid_origin')
+    assert.equal(out.authCalled, false)
+    assert.equal(out.cacheControl, 'no-store')
+  }
 })

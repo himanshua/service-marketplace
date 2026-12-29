@@ -218,6 +218,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [bulkActionState, setBulkActionState] = useState({ key: '', running: false, current: 0, total: 0, label: '', errors: {} })
   const [copiedDiagScene, setCopiedDiagScene] = useState(null)
   const [youtubeConnection, setYoutubeConnection] = useState({ connected: false, verified: false })
+  const [facebookConnection, setFacebookConnection] = useState({ connected: false, verified: false, oauthConfigured: false })
+  const [facebookFeedback, setFacebookFeedback] = useState(null)
+  const [facebookBusy, setFacebookBusy] = useState(false)
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -334,6 +337,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       request({ action: 'list', ...postFilter }),
       request({ action: 'vlog-settings' }),
       request({ action: 'youtube-status' }),
+      fetch('/api/admin/blog/facebook', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
       fetch('/api/admin/blog/voices', {
@@ -347,7 +353,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, images, voiceCaps, blogList]) => {
+    ]).then(([video, vlog, youtube, facebook, images, voiceCaps, blogList]) => {
       if (voiceCaps?.catalog?.providers?.length) {
         setVoiceCatalog(voiceCaps.catalog)
       }
@@ -375,11 +381,71 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       setSyncLabsQuota(video.syncLabsQuota || null)
       setCloudflareReadiness(video.cloudflareReadiness || null)
       setYoutubeConnection(youtube.connection || { connected: false, verified: false })
+      if (facebook?.connection) {
+        setFacebookConnection(facebook.connection)
+      }
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
       setMedia(images.docs || [])
     }).catch((loadError) => setError(loadError.message))
   }, [post?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.location?.search) return
+    const params = new URLSearchParams(window.location.search)
+    const fbResult = params.get('facebook')
+    if (fbResult === 'connected') {
+      setFacebookFeedback({ type: 'success', text: 'Facebook Page connected successfully.' })
+    } else if (fbResult === 'error') {
+      const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+      setFacebookFeedback({ type: 'error', text: `Facebook Page connection failed (${reason || 'unknown_error'}).` })
+    }
+  }, [])
+
+  const disconnectFacebookPage = async () => {
+    const pageLabel = facebookConnection.pageName || facebookConnection.pageId || 'this Facebook Page'
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(`Disconnect ${pageLabel} from AheadTerra?`)
+      : false
+    if (!confirmed) return
+    setFacebookBusy(true)
+    setFacebookFeedback(null)
+    try {
+      const response = await fetch('/api/admin/blog/facebook', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}`,
+        },
+        body: JSON.stringify({ action: 'disconnect' }),
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        setFacebookFeedback({
+          type: 'error',
+          text: payload?.message || payload?.reason || 'Failed to disconnect Facebook Page.',
+        })
+        return
+      }
+      setFacebookConnection({
+        hasConnection: false,
+        connected: false,
+        verified: false,
+        oauthConfigured: Boolean(facebookConnection.oauthConfigured),
+        pageId: '',
+        pageName: '',
+      })
+      setFacebookFeedback({ type: 'success', text: 'Facebook Page disconnected.' })
+    } catch (disconnectError) {
+      setFacebookFeedback({
+        type: 'error',
+        text: disconnectError?.message || 'Failed to disconnect Facebook Page.',
+      })
+    } finally {
+      setFacebookBusy(false)
+    }
+  }
 
   const currentPostId = selectedPost?.id || active?.postId || ''
 
@@ -2168,6 +2234,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       const evalState = evaluatePublishTarget(option, {
                         videoFormat: active.videoFormat,
                         durationSeconds: active.durationSeconds,
+                        facebookConnection,
                       })
                       const checked = savedList.includes(option.id)
                       return (
@@ -2535,6 +2602,33 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       <small>Hindi SRT captions are uploaded automatically when available. Reconnect YouTube once if upgrading from an older OAuth token without <code>youtube.force-ssl</code>.</small>
                     </div>
                   ) : null}
+                </section>
+                <section className="blog-video-youtube" aria-label="Facebook Page connection">
+                  <strong>Facebook Page connection</strong>
+                  {facebookConnection.connected ? (
+                    <span>{facebookConnection.verified ? 'Verified' : 'Connected'} · {facebookConnection.pageName || facebookConnection.pageId}</span>
+                  ) : (
+                    <span>{facebookConnection.oauthConfigured ? 'Not connected.' : 'Setup required.'}</span>
+                  )}
+                  <div className="blog-video-settings-actions">
+                    {facebookConnection.connected ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(working) || facebookBusy}
+                        onClick={disconnectFacebookPage}
+                      >
+                        {facebookBusy ? 'Disconnecting…' : 'Disconnect Facebook Page'}
+                      </button>
+                    ) : (
+                      <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/facebook/connect`}>Connect Facebook Page</a>
+                    )}
+                  </div>
+                  {facebookFeedback ? (
+                    <small className={facebookFeedback.type === 'success' ? 'blog-video-success' : 'blog-video-error'} role={facebookFeedback.type === 'error' ? 'alert' : 'status'}>
+                      {facebookFeedback.text}
+                    </small>
+                  ) : null}
+                  <small className="blog-video-disabled-reason">Auto-publishing to Facebook Page is not enabled yet.</small>
                 </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">
@@ -3191,6 +3285,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           working={working}
           error={error}
           initialShowContactBranding={showContactBranding}
+          facebookConnection={facebookConnection}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

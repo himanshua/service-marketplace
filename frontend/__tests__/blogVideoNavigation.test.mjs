@@ -1860,3 +1860,82 @@ test('active job editor allows editing and saving otherPlatformLabel (maxLength 
   assert.match(managerSrc, /maxLength=\{120\}/)
   assert.match(managerSrc, /perform\('Save other platform label', \{[\s\S]{0,220}action: 'update-publish-targets',[\s\S]{0,220}publishTargets: Array\.isArray\(active\.publishTargets\) \? active\.publishTargets : \[\],[\s\S]{0,220}otherPlatformLabel:/)
 })
+
+test('facebook-page publish target badge updates dynamically from connection state while keeping autoPublish false', async () => {
+  const { PUBLISH_TARGET_OPTIONS, evaluatePublishTarget } = await import('../lib/publishTargets.js')
+  const facebookOption = PUBLISH_TARGET_OPTIONS.find((item) => item.id === 'facebook-page')
+  assert.ok(facebookOption)
+  assert.equal(facebookOption.autoPublish, false)
+
+  assert.equal(
+    evaluatePublishTarget(facebookOption, { videoFormat: 'short', durationSeconds: 60 }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(facebookOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      facebookConnection: { connected: false, verified: false, oauthConfigured: false },
+    }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(facebookOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      facebookConnection: { connected: false, verified: false, oauthConfigured: true },
+    }).status,
+    'Not Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(facebookOption, {
+      videoFormat: 'long',
+      durationSeconds: 600,
+      facebookConnection: { connected: true, verified: true, oauthConfigured: true },
+    }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(facebookOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      facebookConnection: { connected: true, verified: false, oauthConfigured: true },
+    }).status,
+    'Setup Required',
+  )
+})
+
+test('same-origin Facebook proxy route enforces useradmin auth, strict Origin CSRF check, validates disconnect action, uses no-store, and avoids wildcard CORS', () => {
+  const proxySrc = fs.readFileSync(new URL('../app/api/admin/blog/facebook/route.js', import.meta.url), 'utf8')
+  assert.match(proxySrc, /'https:\/\/aheadterra\.com'/)
+  assert.match(proxySrc, /'https:\/\/www\.aheadterra\.com'/)
+  assert.match(proxySrc, /if \(!origin\) return noStoreJson\(\{ ok: false, reason: 'invalid_origin' \}, 403\)/)
+  assert.match(proxySrc, /Origin: origin/)
+  assert.match(proxySrc, /authorizeBlogAdmin\(request\)/)
+  assert.match(proxySrc, /\/api\/cms-auth\/facebook\/status/)
+  assert.match(proxySrc, /\/api\/cms-auth\/facebook\/disconnect/)
+  assert.match(proxySrc, /body\?\.action !== 'disconnect'/)
+  assert.match(proxySrc, /'Cache-Control': 'no-store'/)
+  assert.doesNotMatch(proxySrc, /Access-Control-Allow-Origin/i)
+})
+
+test('BlogVideoManager and AiVideoWriterModal wire Facebook connect, status, disconnect confirmation, callback feedback, and target badge', () => {
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
+
+  assert.match(managerSrc, /aria-label="Facebook Page connection"/)
+  assert.match(managerSrc, /\/api\/admin\/blog\/facebook/)
+  assert.match(managerSrc, /\/api\/cms-auth\/facebook\/connect/)
+  assert.match(managerSrc, /Connect Facebook Page/)
+  assert.match(managerSrc, /Disconnect Facebook Page/)
+  assert.match(managerSrc, /window\.confirm\(/)
+  assert.match(managerSrc, /facebookConnection\.pageName \|\| facebookConnection\.pageId/)
+  assert.match(managerSrc, /params\.get\('facebook'\)/)
+  assert.match(managerSrc, /fbResult === 'connected'/)
+  assert.match(managerSrc, /fbResult === 'error'/)
+  assert.match(managerSrc, /params\.get\('reason'\)/)
+  assert.match(managerSrc, /facebookConnection={facebookConnection}/)
+  assert.match(managerSrc, /Auto-publishing to Facebook Page is not enabled yet\./)
+  assert.match(modalSrc, /facebookConnection = null/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection \}\)/)
+})

@@ -502,6 +502,15 @@ export async function handleFacebookStatus(
   }, { status: 200, headers: { 'Cache-Control': 'no-store' } })
 }
 
+const TRUSTED_DISCONNECT_ORIGINS = new Set([
+  'https://aheadterra.com',
+  'https://www.aheadterra.com',
+])
+
+export function isTrustedFacebookDisconnectOrigin(origin) {
+  return TRUSTED_DISCONNECT_ORIGINS.has(String(origin || '').trim())
+}
+
 export async function handleFacebookDisconnect(
   request,
   {
@@ -512,6 +521,13 @@ export async function handleFacebookDisconnect(
     revokeImpl = revokeFacebookUserPermissions,
   } = {},
 ) {
+  const origin = String(request?.headers?.get?.('origin') || '').trim()
+  if (!isTrustedFacebookDisconnectOrigin(origin)) {
+    return Response.json(
+      { ok: false, reason: 'invalid_origin' },
+      { status: 403, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
   const user = await adminUserImpl(request, env)
   if (!user) return Response.json({ ok: false, reason: 'useradmin_required' }, { status: 403 })
   if (typeof getPayload !== 'function') {
