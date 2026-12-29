@@ -2612,17 +2612,51 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                   )}
                   <div className="blog-video-settings-actions">
                     {facebookConnection.connected ? (
-                      <button
-                        type="button"
-                        disabled={Boolean(working) || facebookBusy}
-                        onClick={disconnectFacebookPage}
-                      >
-                        {facebookBusy ? 'Disconnecting…' : 'Disconnect Facebook Page'}
-                      </button>
+                      <>
+                        {facebookConnection.verified && active ? (
+                          <button
+                            type="button"
+                            disabled={Boolean(working) || facebookBusy || !active.approved || !active.outputUrl || Boolean(active.facebookVideoId) || active.facebookPublishStatus === 'publishing'}
+                            onClick={() => {
+                              const pageLabel = facebookConnection.pageName || facebookConnection.pageId || 'Facebook Page'
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Publish "${active.title || 'this approved video'}" to Facebook Page "${pageLabel}"?`)
+                                : false
+                              if (!confirmed) return
+                              void perform('Publish to Facebook Page', {
+                                action: 'facebook-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                              })
+                            }}
+                          >
+                            {active.facebookVideoId
+                              ? 'Published to Facebook Page'
+                              : active.facebookPublishStatus === 'publishing'
+                                ? 'Publishing to Facebook…'
+                                : 'Publish to Facebook Page'}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || facebookBusy}
+                          onClick={disconnectFacebookPage}
+                        >
+                          {facebookBusy ? 'Disconnecting…' : 'Disconnect Facebook Page'}
+                        </button>
+                      </>
                     ) : (
                       <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/facebook/connect`}>Connect Facebook Page</a>
                     )}
                   </div>
+                  {active?.facebookPostUrl ? (
+                    <small className="blog-video-success">
+                      Facebook: <a href={active.facebookPostUrl} target="_blank" rel="noopener noreferrer">{active.facebookPostUrl}</a>
+                    </small>
+                  ) : null}
+                  {active?.facebookLastError ? (
+                    <small className="blog-video-error" role="alert">{active.facebookLastError}</small>
+                  ) : null}
                   {facebookFeedback ? (
                     <small className={facebookFeedback.type === 'success' ? 'blog-video-success' : 'blog-video-error'} role={facebookFeedback.type === 'error' ? 'alert' : 'status'}>
                       {facebookFeedback.text}

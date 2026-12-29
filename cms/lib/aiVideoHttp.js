@@ -72,6 +72,15 @@ import {
   youtubeOAuthClient,
 } from './youtubeOAuth.js'
 import {
+  decryptFacebookToken,
+  findFacebookConnection,
+  publicFacebookStatus,
+} from './facebookOAuth.js'
+import {
+  buildFacebookVideoDescription,
+  publishVideoToFacebookPage,
+} from './facebookPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -676,6 +685,7 @@ export function publicJob(job) {
       saveToLibrary: approved,
       createVideoPost: approved && !job.independentVideoPost,
       uploadToYouTube: approved && Boolean(job.outputUrl) && !job.youtubeVideoId && job.status !== 'uploading',
+      publishToFacebook: approved && Boolean(job.outputUrl) && !job.facebookVideoId && job.facebookPublishStatus !== 'publishing',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -700,6 +710,11 @@ export function publicJob(job) {
     youtubePrivacyVerified: String(job.youtubePrivacyVerified || ''),
     youtubeCaptionStatus: String(job.youtubeCaptionStatus || ''),
     youtubePlaylistStatus: String(job.youtubePlaylistStatus || ''),
+    facebookVideoId: String(job.facebookVideoId || ''),
+    facebookPostUrl: String(job.facebookPostUrl || ''),
+    facebookPublishStatus: String(job.facebookPublishStatus || ''),
+    facebookPublishedAt: job.facebookPublishedAt || '',
+    facebookLastError: String(job.facebookLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -7347,6 +7362,140 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           message: error.message,
           job: publicJob(job),
         }, { status: error.code === 'youtube_not_configured' ? 503 : 502 })
+      }
+    }
+
+    if (body.action === 'facebook-publish') {
+      if (!isCurrentVideoApproved(job) || !job.outputUrl) {
+        return Response.json({ ok: false, reason: 'approval_required', message: 'Approve the current video before publishing to Facebook Page.' }, { status: 409 })
+      }
+      if (job.facebookVideoId) {
+        return Response.json({ ok: false, reason: 'facebook_already_published', message: 'This video has already been published to Facebook Page.' }, { status: 409 })
+      }
+      if (job.facebookPublishStatus === 'publishing') {
+        return Response.json({ ok: false, reason: 'facebook_publish_in_progress', message: 'A Facebook Page publish is already in progress for this video.' }, { status: 409 })
+      }
+      const connection = await findFacebookConnection(payload, user.id)
+      const connectionStatus = publicFacebookStatus(connection, env)
+      if (!connection || !connectionStatus.connected || !connectionStatus.verified) {
+        return Response.json({
+          ok: false,
+          reason: 'facebook_not_connected',
+          message: 'Connect and verify your Facebook Page before publishing.',
+        }, { status: 409 })
+      }
+      let pageAccessToken = ''
+      try {
+        pageAccessToken = decryptFacebookToken({
+          ciphertext: connection.pageTokenCiphertext,
+          iv: connection.pageTokenIv,
+          tag: connection.pageTokenTag,
+        }, env)
+      } catch {
+        return Response.json({
+          ok: false,
+          reason: 'facebook_token_decrypt_failed',
+          message: 'Could not read the stored Facebook Page token. Reconnect your Facebook Page and try again.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        facebookVideoId: { $in: [null, ''] },
+        facebookPublishStatus: { $ne: 'publishing' },
+      }, {
+        facebookPublishStatus: 'publishing',
+        facebookLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'facebook_publish_in_progress',
+          message: 'This approved video is already being published to Facebook Page.',
+        }, { status: 409 })
+      }
+      try {
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const description = buildFacebookVideoDescription(job, linkedPost)
+        let thumbnailBuffer = null
+        let thumbnailMimeType = 'image/jpeg'
+        if (job.primaryThumbnailApproved && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+          const primaryId = String(job.primaryThumbnail?.id || job.primaryThumbnail)
+          const primary = typeof job.primaryThumbnail === 'object'
+            ? job.primaryThumbnail
+            : await payload.findByID({ collection: 'public-media', id: primaryId, depth: 0, overrideAccess: true }).catch(() => null)
+          if (primary?.url) {
+            try {
+              await withVideoWorkspace(async (directory) => {
+                const thumbPath = path.join(directory, 'facebook-thumbnail.jpg')
+                await downloadAvatarMedia(primary, thumbPath, env, syncServices)
+                thumbnailBuffer = await readFile(thumbPath)
+                thumbnailMimeType = String(primary.mimeType || 'image/jpeg')
+              })
+            } catch {
+              thumbnailBuffer = null
+            }
+          }
+        }
+        const runPublishToFacebook = syncServices.publishVideoToFacebookPage || publishVideoToFacebookPage
+        const published = await runPublishToFacebook({
+          pageId: connection.pageId,
+          pageAccessToken,
+          videoUrl: String(job.outputUrl),
+          title: String(job.title || '').trim(),
+          description,
+          thumbnailBuffer,
+          thumbnailMimeType,
+          env,
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            facebookVideoId: published.videoId,
+            facebookPostUrl: published.postUrl,
+            facebookPublishStatus: 'published',
+            facebookPublishedAt: new Date().toISOString(),
+            facebookLastError: published.thumbnailWarning || '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          facebook: {
+            videoId: published.videoId,
+            postUrl: published.postUrl,
+            thumbnailStatus: published.thumbnailStatus,
+            thumbnailWarning: published.thumbnailWarning || '',
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'facebook_publish_failed')
+        const safeMessage = String(publishError?.message || 'Facebook Page publish failed.')
+          .split(pageAccessToken).join('[redacted]')
+          .slice(0, 500)
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            facebookPublishStatus: 'failed',
+            facebookLastError: safeMessage,
+          },
+        })
+        const status = safeCode === 'facebook_token_expired' || publishError?.uncertain ? 409 : 502
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
       }
     }
 
