@@ -11,7 +11,7 @@ export const X_REQUIRED_SCOPES = Object.freeze([
   'users.read',
   'tweet.read',
   'tweet.write',
-  'media.write',
+  'media',
   'offline.access',
 ])
 
@@ -61,7 +61,7 @@ function countXScopes(scopesValue) {
 }
 
 export function hasXPublishScopes(scopesValue) {
-  return hasXScope(scopesValue, 'tweet.write') && hasXScope(scopesValue, 'media.write')
+  return hasXScope(scopesValue, 'tweet.write') && hasXScope(scopesValue, 'media')
 }
 
 export function generatePkcePair() {
@@ -521,7 +521,7 @@ export async function handleXCallback(
     if (!hasXPublishScopes(tokens.scope)) {
       console.warn('[x-oauth] publish scope missing', JSON.stringify({
         hasTweetWrite: hasXScope(tokens.scope, 'tweet.write'),
-        hasMediaWrite: hasXScope(tokens.scope, 'media.write'),
+        hasMedia: hasXScope(tokens.scope, 'media'),
         scopeCount: countXScopes(tokens.scope),
       }))
       return redirect('error', 'x_publish_scope_missing')

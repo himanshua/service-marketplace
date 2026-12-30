@@ -84,25 +84,27 @@ test('PKCE pair uses S256 SHA-256 base64url challenge and state checks expiry + 
 })
 
 test('buildXAuthUrl requests exact PKCE params and %20-encoded required scopes', () => {
-  assert.deepEqual(X_REQUIRED_SCOPES, ['users.read', 'tweet.read', 'tweet.write', 'media.write', 'offline.access'])
+  assert.deepEqual(X_REQUIRED_SCOPES, ['users.read', 'tweet.read', 'tweet.write', 'media', 'offline.access'])
   const rawUrl = buildXAuthUrl('state-1', 'challenge-1', BASE_ENV)
-  assert.match(rawUrl, /scope=users\.read%20tweet\.read%20tweet\.write%20media\.write%20offline\.access/)
+  assert.match(rawUrl, /scope=users\.read%20tweet\.read%20tweet\.write%20media%20offline\.access/)
   assert.doesNotMatch(rawUrl, /scope=[^&]*\+/)
   const url = new URL(rawUrl)
   assert.equal(url.origin + url.pathname, 'https://x.com/i/oauth2/authorize')
   assert.equal(url.searchParams.get('client_id'), 'x-client-123')
   assert.equal(url.searchParams.get('redirect_uri'), 'https://cms.aheadterra.com/api/cms-auth/x/callback')
-  assert.equal(url.searchParams.get('scope'), 'users.read tweet.read tweet.write media.write offline.access')
+  assert.equal(url.searchParams.get('scope'), 'users.read tweet.read tweet.write media offline.access')
   assert.equal(url.searchParams.get('code_challenge'), 'challenge-1')
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
 })
 
 test('hasXScope supports whitespace, comma, and plus delimiters and callback logs safe diagnostics only', async () => {
-  assert.equal(hasXScope('users.read tweet.write media.write', 'media.write'), true)
-  assert.equal(hasXScope('users.read,tweet.write,media.write', 'tweet.write'), true)
-  assert.equal(hasXScope('users.read+tweet.write+media.write', 'media.write'), true)
-  assert.equal(hasXPublishScopes('users.read+tweet.write+media.write'), true)
+  assert.equal(hasXScope('users.read tweet.write media', 'media'), true)
+  assert.equal(hasXScope('users.read,tweet.write,media', 'tweet.write'), true)
+  assert.equal(hasXScope('users.read+tweet.write+media', 'media'), true)
+  assert.equal(hasXPublishScopes('users.read+tweet.write+media'), true)
   assert.equal(hasXPublishScopes('users.read+tweet.write'), false)
+  assert.equal(hasXPublishScopes('users.read+tweet.write+media.write'), false)
+  assert.equal(hasXPublishScopes('users.read+media'), false)
 
   const state = signXOAuthState('nonce-scope', BASE_ENV)
   const warnCalls = []
@@ -133,7 +135,7 @@ test('hasXScope supports whitespace, comma, and plus delimiters and callback log
 
   assert.equal(warnCalls.length, 1)
   assert.match(warnCalls[0], /"hasTweetWrite":true/)
-  assert.match(warnCalls[0], /"hasMediaWrite":false/)
+  assert.match(warnCalls[0], /"hasMedia":false/)
   assert.match(warnCalls[0], /"scopeCount":3/)
   assert.equal(warnCalls[0].includes('secret-access-99'), false)
   assert.equal(warnCalls[0].includes('secret-code-99'), false)
@@ -195,7 +197,7 @@ test('handleXCallback enforces state + PKCE verifier, clears cookies, encrypts t
         access_token: 'x-access-secret',
         refresh_token: 'x-refresh-secret',
         expires_in: 7200,
-        scope: 'users.read tweet.read tweet.write media.write offline.access',
+        scope: 'users.read tweet.read tweet.write media offline.access',
       }), { status: 200 })
     }
     if (String(url).includes('/2/users/me')) {

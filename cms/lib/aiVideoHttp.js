@@ -8304,7 +8304,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         return Response.json({
           ok: false,
           reason: 'x_not_connected',
-          message: 'Connect and verify your X account with tweet.write and media.write scopes before publishing.',
+          message: 'Connect and verify your X account with tweet.write and media scopes before publishing.',
         }, { status: 409 })
       }
       const claimed = await claimJobTransition(payload, job, {
