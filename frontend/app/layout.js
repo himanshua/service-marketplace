@@ -66,9 +66,6 @@ export const metadata = {
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
     bing: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || undefined,
-    other: {
-      "p:domain_verify": "519b0879b9796027bf01b71f2e99b27d",
-    },
   },
   openGraph: {
     title: SITE_NAME,
@@ -123,7 +120,9 @@ export default function RootLayout({ children }) {
   const personId = `${CANONICAL_ORIGIN}/#himanshu-tiwari`;
   return (
     <html lang="en">
-      <head />
+      <head>
+        <meta name="p:domain_verify" content="519b0879b9796027bf01b71f2e99b27d" />
+      </head>
       <body
         className="at-modern-site"
         style={{
