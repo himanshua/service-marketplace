@@ -14,6 +14,8 @@ import {
   handleXConnect,
   handleXDisconnect,
   handleXStatus,
+  hasXPublishScopes,
+  hasXScope,
   publicXStatus,
   signXOAuthState,
   verifyXOAuthState,
@@ -81,15 +83,61 @@ test('PKCE pair uses S256 SHA-256 base64url challenge and state checks expiry + 
   assert.equal(verifyXOAuthState(`${state}z`, BASE_ENV, { nowMs: now }), false)
 })
 
-test('buildXAuthUrl requests exact PKCE params and required scopes', () => {
+test('buildXAuthUrl requests exact PKCE params and %20-encoded required scopes', () => {
   assert.deepEqual(X_REQUIRED_SCOPES, ['users.read', 'tweet.read', 'tweet.write', 'media.write', 'offline.access'])
-  const url = new URL(buildXAuthUrl('state-1', 'challenge-1', BASE_ENV))
+  const rawUrl = buildXAuthUrl('state-1', 'challenge-1', BASE_ENV)
+  assert.match(rawUrl, /scope=users\.read%20tweet\.read%20tweet\.write%20media\.write%20offline\.access/)
+  assert.doesNotMatch(rawUrl, /scope=[^&]*\+/)
+  const url = new URL(rawUrl)
   assert.equal(url.origin + url.pathname, 'https://x.com/i/oauth2/authorize')
   assert.equal(url.searchParams.get('client_id'), 'x-client-123')
   assert.equal(url.searchParams.get('redirect_uri'), 'https://cms.aheadterra.com/api/cms-auth/x/callback')
   assert.equal(url.searchParams.get('scope'), 'users.read tweet.read tweet.write media.write offline.access')
   assert.equal(url.searchParams.get('code_challenge'), 'challenge-1')
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256')
+})
+
+test('hasXScope supports whitespace, comma, and plus delimiters and callback logs safe diagnostics only', async () => {
+  assert.equal(hasXScope('users.read tweet.write media.write', 'media.write'), true)
+  assert.equal(hasXScope('users.read,tweet.write,media.write', 'tweet.write'), true)
+  assert.equal(hasXScope('users.read+tweet.write+media.write', 'media.write'), true)
+  assert.equal(hasXPublishScopes('users.read+tweet.write+media.write'), true)
+  assert.equal(hasXPublishScopes('users.read+tweet.write'), false)
+
+  const state = signXOAuthState('nonce-scope', BASE_ENV)
+  const warnCalls = []
+  const origWarn = console.warn
+  console.warn = (...args) => warnCalls.push(args.join(' '))
+  try {
+    const res = await handleXCallback(
+      new Request(`https://cms.aheadterra.com/api/cms-auth/x/callback?code=secret-code-99&state=${encodeURIComponent(state)}`, {
+        headers: {
+          Cookie: `${X_OAUTH_STATE_COOKIE}=${encodeURIComponent(state)}; ${X_OAUTH_VERIFIER_COOKIE}=secret-verifier-99`,
+        },
+      }),
+      {
+        env: BASE_ENV,
+        getPayload: async () => makeFakePayload(),
+        adminUserImpl: async () => ({ id: 'admin-1', email: 'admin@aheadterra.com', role: 'useradmin' }),
+        fetchImpl: async () => new Response(JSON.stringify({
+          access_token: 'secret-access-99',
+          scope: 'users.read tweet.read tweet.write',
+        }), { status: 200 }),
+      },
+    )
+    assert.equal(res.status, 302)
+    assert.match(res.headers.get('location') || '', /reason=x_publish_scope_missing/)
+  } finally {
+    console.warn = origWarn
+  }
+
+  assert.equal(warnCalls.length, 1)
+  assert.match(warnCalls[0], /"hasTweetWrite":true/)
+  assert.match(warnCalls[0], /"hasMediaWrite":false/)
+  assert.match(warnCalls[0], /"scopeCount":3/)
+  assert.equal(warnCalls[0].includes('secret-access-99'), false)
+  assert.equal(warnCalls[0].includes('secret-code-99'), false)
+  assert.equal(warnCalls[0].includes('users.read'), false)
 })
 
 test('handleXConnect sets both HttpOnly Secure state and PKCE verifier cookies', async () => {

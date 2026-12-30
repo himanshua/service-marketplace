@@ -47,10 +47,17 @@ export function sanitizeXErrorMessage(rawMessage, secrets = []) {
 
 export function hasXScope(scopesValue, requiredScope) {
   const list = String(scopesValue || '')
-    .split(/[\s,]+/)
+    .split(/[\s,+]+/)
     .map((item) => item.trim())
     .filter(Boolean)
   return list.includes(requiredScope)
+}
+
+function countXScopes(scopesValue) {
+  return String(scopesValue || '')
+    .split(/[\s,+]+/)
+    .map((item) => item.trim())
+    .filter(Boolean).length
 }
 
 export function hasXPublishScopes(scopesValue) {
@@ -175,15 +182,19 @@ export function xOAuthConfig(env = process.env) {
 
 export function buildXAuthUrl(state, codeChallenge, env = process.env) {
   const { clientId, redirectUri } = xOAuthConfig(env)
-  const url = new URL(X_AUTH_URL)
-  url.searchParams.set('response_type', 'code')
-  url.searchParams.set('client_id', clientId)
-  url.searchParams.set('redirect_uri', redirectUri)
-  url.searchParams.set('scope', X_REQUIRED_SCOPES.join(' '))
-  url.searchParams.set('state', String(state || ''))
-  url.searchParams.set('code_challenge', String(codeChallenge || ''))
-  url.searchParams.set('code_challenge_method', 'S256')
-  return url.toString()
+  const params = [
+    ['response_type', 'code'],
+    ['client_id', clientId],
+    ['redirect_uri', redirectUri],
+    ['scope', X_REQUIRED_SCOPES.join(' ')],
+    ['state', String(state || '')],
+    ['code_challenge', String(codeChallenge || '')],
+    ['code_challenge_method', 'S256'],
+  ]
+  const query = params
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&')
+  return `${X_AUTH_URL}?${query}`
 }
 
 export async function xAdminUser(request, env = process.env, authImpl = authenticateAheadTerraJwt) {
@@ -508,6 +519,11 @@ export async function handleXCallback(
   try {
     const tokens = await exchangeXCodeForTokens(code, codeVerifier, { env, fetchImpl })
     if (!hasXPublishScopes(tokens.scope)) {
+      console.warn('[x-oauth] publish scope missing', JSON.stringify({
+        hasTweetWrite: hasXScope(tokens.scope, 'tweet.write'),
+        hasMediaWrite: hasXScope(tokens.scope, 'media.write'),
+        scopeCount: countXScopes(tokens.scope),
+      }))
       return redirect('error', 'x_publish_scope_missing')
     }
     const profile = await fetchXAuthenticatedUser(tokens.accessToken, { fetchImpl })
