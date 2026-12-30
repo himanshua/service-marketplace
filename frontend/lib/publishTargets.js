@@ -47,6 +47,23 @@ export function evaluatePublishTarget(option, { videoFormat = 'short', durationS
     } else {
       status = 'Setup Required'
     }
+  } else if (option.id === 'instagram-reels' && facebookConnection) {
+    const scopeSet = new Set(
+      String(facebookConnection.scopes || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    )
+    const hasInstagramScopes = scopeSet.has('instagram_basic') && scopeSet.has('instagram_content_publish')
+    const hasInstagramAccount = Boolean(facebookConnection.instagramAccountId)
+    const isVerifiedInstagram = Boolean(
+      facebookConnection.connected
+      && facebookConnection.verified
+      && facebookConnection.instagramConnected
+      && hasInstagramAccount
+      && hasInstagramScopes,
+    )
+    status = isVerifiedInstagram ? 'Connected' : 'Setup Required'
   }
   return {
     supported: true,

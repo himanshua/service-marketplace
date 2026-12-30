@@ -1905,6 +1905,58 @@ test('facebook-page publish target badge updates dynamically from connection sta
   )
 })
 
+test('instagram-reels publish target badge updates dynamically from verified IG connection and scopes while keeping autoPublish false', async () => {
+  const { PUBLISH_TARGET_OPTIONS, evaluatePublishTarget } = await import('../lib/publishTargets.js')
+  const igOption = PUBLISH_TARGET_OPTIONS.find((item) => item.id === 'instagram-reels')
+  assert.ok(igOption)
+  assert.equal(igOption.autoPublish, false)
+
+  const connectedState = {
+    connected: true,
+    verified: true,
+    instagramConnected: true,
+    instagramAccountId: '17841402225175183',
+    scopes: 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management,instagram_basic,instagram_content_publish',
+  }
+
+  assert.equal(
+    evaluatePublishTarget(igOption, { videoFormat: 'short', durationSeconds: 60, facebookConnection: connectedState }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(igOption, { videoFormat: 'long', durationSeconds: 600, facebookConnection: connectedState }).status,
+    'Unsupported Format',
+  )
+  assert.equal(
+    evaluatePublishTarget(igOption, { videoFormat: 'short', durationSeconds: 60 }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(igOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      facebookConnection: { ...connectedState, scopes: 'pages_show_list,instagram_basic' },
+    }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(igOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      facebookConnection: { ...connectedState, instagramAccountId: '' },
+    }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(igOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      facebookConnection: { ...connectedState, verified: false },
+    }).status,
+    'Setup Required',
+  )
+})
+
 test('same-origin Facebook proxy route enforces useradmin auth, strict Origin CSRF check, validates disconnect action, uses no-store, and avoids wildcard CORS', () => {
   const proxySrc = fs.readFileSync(new URL('../app/api/admin/blog/facebook/route.js', import.meta.url), 'utf8')
   assert.match(proxySrc, /'https:\/\/aheadterra\.com'/)
