@@ -2003,7 +2003,41 @@ test('telegram-channel publish target badge updates dynamically from verified Te
   const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
   assert.match(managerSrc, /telegramConnection={telegramConnection}/)
   assert.match(modalSrc, /telegramConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection \}\)/)
+})
+
+test('linkedin publish target badge updates dynamically from verified LinkedIn status while keeping autoPublish false', async () => {
+  const { PUBLISH_TARGET_OPTIONS, evaluatePublishTarget } = await import('../lib/publishTargets.js')
+  const liOption = PUBLISH_TARGET_OPTIONS.find((item) => item.id === 'linkedin')
+  assert.ok(liOption)
+  assert.equal(liOption.autoPublish, false)
+
+  const verifiedLi = {
+    connected: true,
+    verified: true,
+    canPublish: true,
+  }
+  assert.equal(
+    evaluatePublishTarget(liOption, { videoFormat: 'short', durationSeconds: 60, linkedinConnection: verifiedLi }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(liOption, { videoFormat: 'long', durationSeconds: 600, linkedinConnection: verifiedLi }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(liOption, { videoFormat: 'short', durationSeconds: 60 }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(liOption, { videoFormat: 'short', durationSeconds: 60, linkedinConnection: { ...verifiedLi, canPublish: false } }).status,
+    'Setup Required',
+  )
+  const proxySrc = fs.readFileSync(new URL('../app/api/admin/blog/linkedin/route.js', import.meta.url), 'utf8')
+  assert.match(proxySrc, /authorizeBlogAdmin/)
+  assert.match(proxySrc, /invalid_origin/)
+  assert.match(proxySrc, /no-store/)
+  assert.doesNotMatch(proxySrc, /Access-Control-Allow-Origin.*?\*/)
 })
 
 test('same-origin Facebook proxy route enforces useradmin auth, strict Origin CSRF check, validates disconnect action, uses no-store, and avoids wildcard CORS', () => {
@@ -2079,5 +2113,5 @@ test('BlogVideoManager and AiVideoWriterModal wire Facebook connect, status, dis
   assert.match(managerSrc, /Check your Telegram channel before any retry to avoid duplicate posts\./)
   assert.match(managerSrc, /Auto-publishing to Facebook Page is not enabled yet\./)
   assert.match(modalSrc, /facebookConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection \}\)/)
 })

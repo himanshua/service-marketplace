@@ -103,6 +103,17 @@ import {
   sanitizeTelegramErrorMessage,
 } from './telegramPublish.js'
 import {
+  findLinkedInConnection,
+  getValidLinkedInAccessToken,
+  publicLinkedInStatus,
+  sanitizeLinkedInErrorMessage,
+} from './linkedinOAuth.js'
+import {
+  LINKEDIN_MAX_VIDEO_BYTES,
+  buildLinkedInPostCommentary,
+  publishVideoToLinkedIn,
+} from './linkedinPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -711,6 +722,7 @@ export function publicJob(job) {
       publishToInstagram: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.instagramMediaId && job.instagramPublishStatus !== 'publishing',
       publishToPinterest: approved && Boolean(job.outputUrl) && !job.pinterestPinId && job.pinterestPublishStatus !== 'publishing' && job.pinterestPublishStatus !== 'uncertain',
       publishToTelegram: approved && Boolean(job.outputUrl) && !job.telegramMessageId && job.telegramPublishStatus !== 'publishing' && job.telegramPublishStatus !== 'uncertain',
+      publishToLinkedIn: approved && Boolean(job.outputUrl) && !job.linkedinPostUrn && job.linkedinPublishStatus !== 'publishing' && job.linkedinPublishStatus !== 'uncertain',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -759,6 +771,12 @@ export function publicJob(job) {
     telegramPublishStatus: String(job.telegramPublishStatus || ''),
     telegramPublishedAt: job.telegramPublishedAt || '',
     telegramLastError: String(job.telegramLastError || ''),
+    linkedinVideoUrn: String(job.linkedinVideoUrn || ''),
+    linkedinPostUrn: String(job.linkedinPostUrn || ''),
+    linkedinPostUrl: String(job.linkedinPostUrl || ''),
+    linkedinPublishStatus: String(job.linkedinPublishStatus || ''),
+    linkedinPublishedAt: job.linkedinPublishedAt || '',
+    linkedinLastError: String(job.linkedinLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -8054,6 +8072,163 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const status = safeCode === 'telegram_file_too_large'
           ? 413
           : (safeCode === 'telegram_token_invalid' || publishError?.uncertain ? 409 : 502)
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
+      }
+    }
+
+    if (body.action === 'linkedin-publish') {
+      if (!isCurrentVideoApproved(job) || !job.outputUrl || !job.outputKey) {
+        return Response.json({
+          ok: false,
+          reason: 'approval_required',
+          message: 'Approve the current video before publishing to LinkedIn.',
+        }, { status: 409 })
+      }
+      if (job.linkedinPostUrn) {
+        return Response.json({
+          ok: false,
+          reason: 'linkedin_already_published',
+          message: 'This video has already been published to LinkedIn.',
+        }, { status: 409 })
+      }
+      if (job.linkedinPublishStatus === 'publishing') {
+        return Response.json({
+          ok: false,
+          reason: 'linkedin_publish_in_progress',
+          message: 'A LinkedIn publish is already in progress for this video.',
+        }, { status: 409 })
+      }
+      if (job.linkedinPublishStatus === 'uncertain') {
+        return Response.json({
+          ok: false,
+          reason: 'linkedin_publish_uncertain',
+          uncertain: true,
+          message: 'A previous LinkedIn publish outcome is uncertain. Check your LinkedIn profile before retrying.',
+        }, { status: 409 })
+      }
+      const connection = await findLinkedInConnection(payload, user.id)
+      const connectionStatus = publicLinkedInStatus(connection, env)
+      if (!connection || !connectionStatus.connected || !connectionStatus.verified || !connectionStatus.canPublish) {
+        return Response.json({
+          ok: false,
+          reason: 'linkedin_not_connected',
+          message: 'Connect and verify your LinkedIn profile with w_member_social permission before publishing.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        linkedinPostUrn: { $in: [null, ''] },
+        linkedinPublishStatus: { $nin: ['publishing', 'uncertain'] },
+      }, {
+        linkedinPublishStatus: 'publishing',
+        linkedinLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'linkedin_publish_in_progress',
+          message: 'This approved video is already being published to LinkedIn.',
+        }, { status: 409 })
+      }
+      let accessToken = ''
+      try {
+        const runGetToken = syncServices.getValidLinkedInAccessToken || getValidLinkedInAccessToken
+        accessToken = await runGetToken(payload, connection, { env })
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const commentary = buildLinkedInPostCommentary(job, linkedPost)
+        const runHead = syncServices.headR2Object || headR2Object
+        let headInfo
+        try {
+          headInfo = await runHead(job.outputKey, env)
+        } catch {
+          throw Object.assign(
+            new Error('Could not verify approved video size in R2 before LinkedIn upload. Try again.'),
+            { code: 'linkedin_r2_head_failed', uncertain: false },
+          )
+        }
+        const knownSize = Number(headInfo?.contentLength ?? headInfo?.ContentLength ?? NaN)
+        if (!Number.isFinite(knownSize) || knownSize <= 0) {
+          throw Object.assign(
+            new Error('Could not determine approved video size in R2 before LinkedIn upload. Try again.'),
+            { code: 'linkedin_r2_size_missing', uncertain: false },
+          )
+        }
+        if (knownSize > LINKEDIN_MAX_VIDEO_BYTES) {
+          throw Object.assign(
+            new Error('Video exceeds the 200 MB LinkedIn upload safety limit.'),
+            { code: 'linkedin_file_too_large', uncertain: false },
+          )
+        }
+        const runDownload = syncServices.downloadR2Object || downloadR2Object
+        const runPublishToLinkedIn = syncServices.publishVideoToLinkedIn || publishVideoToLinkedIn
+        const published = await withVideoWorkspace(async (directory) => {
+          const videoPath = path.join(directory, 'linkedin-video.mp4')
+          await runDownload(job.outputKey, videoPath, env)
+          const videoBuffer = await readFile(videoPath)
+          return runPublishToLinkedIn({
+            accessToken,
+            authorUrn: String(connection.authorUrn),
+            videoBuffer,
+            commentary,
+            altText: String(job.title || '').slice(0, 400),
+            env,
+          })
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            linkedinVideoUrn: published.videoUrn,
+            linkedinPostUrn: published.postUrn,
+            linkedinPostUrl: published.postUrl || '',
+            linkedinPublishStatus: 'published',
+            linkedinPublishedAt: new Date().toISOString(),
+            linkedinLastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          linkedin: {
+            videoUrn: published.videoUrn,
+            postUrn: published.postUrn,
+            postUrl: published.postUrl || '',
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'linkedin_publish_failed')
+        const safeMessage = sanitizeLinkedInErrorMessage(
+          publishError?.message || 'LinkedIn publish failed.',
+          [accessToken, env.LINKEDIN_CLIENT_SECRET],
+        ).slice(0, 500)
+        const updateData = {
+          linkedinPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
+          linkedinLastError: safeMessage,
+        }
+        if (publishError?.videoUrn) {
+          updateData.linkedinVideoUrn = String(publishError.videoUrn)
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: updateData,
+        })
+        const status = safeCode === 'linkedin_file_too_large'
+          ? 413
+          : (safeCode === 'linkedin_token_expired' || publishError?.uncertain ? 409 : 502)
         return Response.json({
           ok: false,
           reason: safeCode,

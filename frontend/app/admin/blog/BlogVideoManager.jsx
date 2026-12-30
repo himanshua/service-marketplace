@@ -227,6 +227,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [pinterestFeedback, setPinterestFeedback] = useState(null)
   const [pinterestBusy, setPinterestBusy] = useState(false)
   const [telegramConnection, setTelegramConnection] = useState({ configured: false, connected: false, verified: false, canPostMessages: false })
+  const [linkedinConnection, setLinkedinConnection] = useState({ connected: false, verified: false, oauthConfigured: false, canPublish: false })
+  const [linkedinFeedback, setLinkedinFeedback] = useState(null)
+  const [linkedinBusy, setLinkedinBusy] = useState(false)
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -349,6 +352,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       fetch('/api/admin/blog/pinterest', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : null)
         .catch(() => null),
+      fetch('/api/admin/blog/linkedin', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null),
       request({ action: 'telegram-status' }).catch(() => null),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
@@ -363,7 +369,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, facebook, pinterest, telegram, images, voiceCaps, blogList]) => {
+    ]).then(([video, vlog, youtube, facebook, pinterest, linkedin, telegram, images, voiceCaps, blogList]) => {
       if (voiceCaps?.catalog?.providers?.length) {
         setVoiceCatalog(voiceCaps.catalog)
       }
@@ -397,6 +403,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       if (pinterest?.connection) {
         setPinterestConnection(pinterest.connection)
       }
+      if (linkedin?.connection) {
+        setLinkedinConnection(linkedin.connection)
+      }
       if (telegram?.connection) {
         setTelegramConnection(telegram.connection)
       }
@@ -422,6 +431,13 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     } else if (pinResult === 'error') {
       const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
       setPinterestFeedback({ type: 'error', text: `Pinterest connection failed (${reason || 'unknown_error'}).` })
+    }
+    const liResult = params.get('linkedin')
+    if (liResult === 'connected') {
+      setLinkedinFeedback({ type: 'success', text: 'LinkedIn profile connected successfully.' })
+    } else if (liResult === 'error') {
+      const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+      setLinkedinFeedback({ type: 'error', text: `LinkedIn connection failed (${reason || 'unknown_error'}).` })
     }
   }, [])
 
@@ -490,6 +506,52 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       })
     } finally {
       setPinterestBusy(false)
+    }
+  }
+
+  const disconnectLinkedInProfile = async () => {
+    const label = linkedinConnection.displayName || 'this LinkedIn profile'
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(`Disconnect ${label} from AheadTerra?`)
+      : false
+    if (!confirmed) return
+    setLinkedinBusy(true)
+    setLinkedinFeedback(null)
+    try {
+      const response = await fetch('/api/admin/blog/linkedin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}`,
+        },
+        body: JSON.stringify({ action: 'disconnect' }),
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        setLinkedinFeedback({
+          type: 'error',
+          text: payload?.message || payload?.reason || 'Failed to disconnect LinkedIn profile.',
+        })
+        return
+      }
+      setLinkedinConnection({
+        hasConnection: false,
+        connected: false,
+        verified: false,
+        oauthConfigured: Boolean(linkedinConnection.oauthConfigured),
+        displayName: '',
+        authorUrn: '',
+        canPublish: false,
+      })
+      setLinkedinFeedback({ type: 'success', text: 'LinkedIn profile disconnected.' })
+    } catch (disconnectError) {
+      setLinkedinFeedback({
+        type: 'error',
+        text: disconnectError?.message || 'Failed to disconnect LinkedIn profile.',
+      })
+    } finally {
+      setLinkedinBusy(false)
     }
   }
 
@@ -2327,6 +2389,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                         durationSeconds: active.durationSeconds,
                         facebookConnection,
                         telegramConnection,
+                        linkedinConnection,
                       })
                       const checked = savedList.includes(option.id)
                       return (
@@ -2946,6 +3009,82 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                     <small className="blog-video-error" role="alert">{active.telegramLastError}</small>
                   ) : null}
                   <small className="blog-video-disabled-reason">Auto-publishing to Telegram Channel is not enabled yet.</small>
+                </section>
+                <section className="blog-video-youtube-card">
+                  <strong>LinkedIn Profile</strong>
+                  {linkedinConnection.connected ? (
+                    <span>{linkedinConnection.verified ? 'Verified' : 'Connected'} · {linkedinConnection.displayName || 'LinkedIn Member'}</span>
+                  ) : (
+                    <span>{linkedinConnection.oauthConfigured ? 'Not connected.' : 'Setup required (configure LinkedIn OAuth env vars).'}</span>
+                  )}
+                  {linkedinFeedback ? (
+                    <small className={linkedinFeedback.type === 'error' ? 'blog-video-error' : 'blog-video-success'} role="status">
+                      {linkedinFeedback.text}
+                    </small>
+                  ) : null}
+                  <div className="blog-video-actions">
+                    {linkedinConnection.connected ? (
+                      <>
+                        {linkedinConnection.verified && linkedinConnection.canPublish && active ? (
+                          <button
+                            type="button"
+                            disabled={
+                              linkedinBusy
+                              || busy
+                              || !active.approved
+                              || !active.outputUrl
+                              || Boolean(active.linkedinPostUrn)
+                              || active.linkedinPublishStatus === 'publishing'
+                              || active.linkedinPublishStatus === 'uncertain'
+                            }
+                            onClick={() => {
+                              const label = linkedinConnection.displayName || 'your LinkedIn profile'
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Publish "${active.title || 'this approved video'}" to LinkedIn profile "${label}"?`)
+                                : false
+                              if (!confirmed) return
+                              void perform('Publish to LinkedIn', {
+                                action: 'linkedin-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                              })
+                            }}
+                          >
+                            {active.linkedinPostUrn
+                              ? 'Published to LinkedIn'
+                              : active.linkedinPublishStatus === 'publishing'
+                                ? 'Publishing to LinkedIn…'
+                                : active.linkedinPublishStatus === 'uncertain'
+                                  ? 'Verify LinkedIn Profile'
+                                  : 'Publish to LinkedIn'}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={linkedinBusy || busy}
+                          onClick={disconnectLinkedInProfile}
+                        >
+                          Disconnect LinkedIn
+                        </button>
+                      </>
+                    ) : (
+                      <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/linkedin/connect`}>Connect LinkedIn Profile</a>
+                    )}
+                  </div>
+                  {active?.linkedinPostUrl ? (
+                    <small className="blog-video-success">
+                      LinkedIn: <a href={active.linkedinPostUrl} target="_blank" rel="noopener noreferrer">{active.linkedinPostUrl}</a>
+                    </small>
+                  ) : null}
+                  {active?.linkedinPublishStatus === 'uncertain' ? (
+                    <small className="blog-video-error" role="alert">
+                      Previous LinkedIn publish outcome is uncertain. Check your LinkedIn profile before any retry to avoid duplicate posts.
+                    </small>
+                  ) : null}
+                  {active?.linkedinLastError ? (
+                    <small className="blog-video-error" role="alert">{active.linkedinLastError}</small>
+                  ) : null}
+                  <small className="blog-video-disabled-reason">Personal profile only. Auto-publishing to LinkedIn is not enabled yet.</small>
                 </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">
@@ -3604,6 +3743,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           initialShowContactBranding={showContactBranding}
           facebookConnection={facebookConnection}
           telegramConnection={telegramConnection}
+          linkedinConnection={linkedinConnection}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

@@ -16,7 +16,7 @@ export const PUBLISH_TARGET_OPTIONS = Object.freeze([
 export const DEFAULT_PUBLISH_TARGETS = Object.freeze(['youtube', 'aheadterra-blog', 'download-mp4'])
 export const PUBLISH_TARGET_IDS = Object.freeze(PUBLISH_TARGET_OPTIONS.map((item) => item.id))
 
-export function evaluatePublishTarget(option, { videoFormat = 'short', durationSeconds = 60, facebookConnection = null, telegramConnection = null } = {}) {
+export function evaluatePublishTarget(option, { videoFormat = 'short', durationSeconds = 60, facebookConnection = null, telegramConnection = null, linkedinConnection = null } = {}) {
   const format = videoFormat === 'long' ? 'long' : 'short'
   const duration = Number(durationSeconds || 0)
   if (!option.formats.includes(format)) {
@@ -72,6 +72,13 @@ export function evaluatePublishTarget(option, { videoFormat = 'short', durationS
       && telegramConnection.canPostMessages === true,
     )
     status = isVerifiedTelegram ? 'Connected' : 'Setup Required'
+  } else if (option.id === 'linkedin' && linkedinConnection) {
+    const isVerifiedLinkedIn = Boolean(
+      linkedinConnection.connected
+      && linkedinConnection.verified
+      && linkedinConnection.canPublish === true,
+    )
+    status = isVerifiedLinkedIn ? 'Connected' : 'Setup Required'
   }
   return {
     supported: true,
