@@ -95,6 +95,14 @@ import {
   publishVideoPinToPinterest,
 } from './pinterestPublish.js'
 import {
+  TELEGRAM_MULTIPART_MAX_BYTES,
+  TELEGRAM_URL_UPLOAD_MAX_BYTES,
+  buildTelegramVideoCaption,
+  checkTelegramStatus,
+  publishVideoToTelegram,
+  sanitizeTelegramErrorMessage,
+} from './telegramPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -702,6 +710,7 @@ export function publicJob(job) {
       publishToFacebook: approved && Boolean(job.outputUrl) && !job.facebookVideoId && job.facebookPublishStatus !== 'publishing',
       publishToInstagram: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.instagramMediaId && job.instagramPublishStatus !== 'publishing',
       publishToPinterest: approved && Boolean(job.outputUrl) && !job.pinterestPinId && job.pinterestPublishStatus !== 'publishing' && job.pinterestPublishStatus !== 'uncertain',
+      publishToTelegram: approved && Boolean(job.outputUrl) && !job.telegramMessageId && job.telegramPublishStatus !== 'publishing' && job.telegramPublishStatus !== 'uncertain',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -744,6 +753,12 @@ export function publicJob(job) {
     pinterestPublishStatus: String(job.pinterestPublishStatus || ''),
     pinterestPublishedAt: job.pinterestPublishedAt || '',
     pinterestLastError: String(job.pinterestLastError || ''),
+    telegramMessageId: String(job.telegramMessageId || ''),
+    telegramPostUrl: String(job.telegramPostUrl || ''),
+    telegramChatId: String(job.telegramChatId || ''),
+    telegramPublishStatus: String(job.telegramPublishStatus || ''),
+    telegramPublishedAt: job.telegramPublishedAt || '',
+    telegramLastError: String(job.telegramLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -3484,6 +3499,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }, { status: 502 })
       }
     }
+    if (body?.action === 'telegram-status') {
+      const runCheckStatus = syncServices.checkTelegramStatus || checkTelegramStatus
+      const status = await runCheckStatus({ env })
+      return Response.json({ ok: true, connection: status })
+    }
+
     if (body?.action === 'pinterest-boards') {
       const connection = await findPinterestConnection(payload, user.id)
       const connectionStatus = publicPinterestStatus(connection, env)
@@ -7862,6 +7883,177 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           data: updateData,
         })
         const status = safeCode === 'pinterest_token_expired' || publishError?.uncertain ? 409 : 502
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
+      }
+    }
+
+    if (body.action === 'telegram-publish') {
+      if (!isCurrentVideoApproved(job) || !job.outputUrl || !job.outputKey) {
+        return Response.json({
+          ok: false,
+          reason: 'approval_required',
+          message: 'Approve the current video before publishing to Telegram Channel.',
+        }, { status: 409 })
+      }
+      if (job.telegramMessageId) {
+        return Response.json({
+          ok: false,
+          reason: 'telegram_already_published',
+          message: 'This video has already been published to Telegram Channel.',
+        }, { status: 409 })
+      }
+      if (job.telegramPublishStatus === 'publishing') {
+        return Response.json({
+          ok: false,
+          reason: 'telegram_publish_in_progress',
+          message: 'A Telegram Channel publish is already in progress for this video.',
+        }, { status: 409 })
+      }
+      if (job.telegramPublishStatus === 'uncertain') {
+        return Response.json({
+          ok: false,
+          reason: 'telegram_publish_uncertain',
+          uncertain: true,
+          message: 'A previous Telegram publish outcome is uncertain. Check your Telegram channel before retrying.',
+        }, { status: 409 })
+      }
+      const runCheckStatus = syncServices.checkTelegramStatus || checkTelegramStatus
+      const tgStatus = await runCheckStatus({ env })
+      if (!tgStatus.configured) {
+        return Response.json({
+          ok: false,
+          reason: 'telegram_not_configured',
+          message: 'Telegram Bot API is not configured on the CMS.',
+        }, { status: 503 })
+      }
+      if (!tgStatus.verified || !tgStatus.canPostMessages) {
+        return Response.json({
+          ok: false,
+          reason: 'telegram_not_authorized',
+          message: tgStatus.lastError || 'Bot must be a channel administrator with Post Messages permission.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        telegramMessageId: { $in: [null, ''] },
+        telegramPublishStatus: { $nin: ['publishing', 'uncertain'] },
+      }, {
+        telegramPublishStatus: 'publishing',
+        telegramLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'telegram_publish_in_progress',
+          message: 'This approved video is already being published to Telegram Channel.',
+        }, { status: 409 })
+      }
+      try {
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const caption = buildTelegramVideoCaption(job, linkedPost)
+        const runHead = syncServices.headR2Object || headR2Object
+        let headInfo
+        try {
+          headInfo = await runHead(job.outputKey, env)
+        } catch {
+          throw Object.assign(
+            new Error('Could not verify approved video size in R2 before Telegram upload. Try again.'),
+            { code: 'telegram_r2_head_failed', uncertain: false },
+          )
+        }
+        const knownSize = Number(headInfo?.contentLength ?? headInfo?.ContentLength ?? NaN)
+        if (!Number.isFinite(knownSize) || knownSize <= 0) {
+          throw Object.assign(
+            new Error('Could not determine approved video size in R2 before Telegram upload. Try again.'),
+            { code: 'telegram_r2_size_missing', uncertain: false },
+          )
+        }
+        if (knownSize > TELEGRAM_MULTIPART_MAX_BYTES) {
+          throw Object.assign(
+            new Error('Video exceeds the 50 MB Telegram Bot API upload limit.'),
+            { code: 'telegram_file_too_large', uncertain: false },
+          )
+        }
+        const runPublishToTelegram = syncServices.publishVideoToTelegram || publishVideoToTelegram
+        let published
+        if (knownSize > TELEGRAM_URL_UPLOAD_MAX_BYTES) {
+          const runDownload = syncServices.downloadR2Object || downloadR2Object
+          published = await withVideoWorkspace(async (directory) => {
+            const videoPath = path.join(directory, 'telegram-video.mp4')
+            await runDownload(job.outputKey, videoPath, env)
+            const videoBuffer = await readFile(videoPath)
+            return runPublishToTelegram({
+              videoUrl: String(job.outputUrl),
+              videoSizeBytes: videoBuffer.length,
+              videoBuffer,
+              videoFilename: 'video.mp4',
+              videoMimeType: 'video/mp4',
+              caption,
+              durationSeconds: Number(job.durationSeconds || 0),
+              env,
+            })
+          })
+        } else {
+          published = await runPublishToTelegram({
+            videoUrl: String(job.outputUrl),
+            videoSizeBytes: knownSize,
+            caption,
+            durationSeconds: Number(job.durationSeconds || 0),
+            env,
+          })
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            telegramMessageId: published.messageId,
+            telegramPostUrl: published.postUrl || '',
+            telegramChatId: published.chatId || '',
+            telegramPublishStatus: 'published',
+            telegramPublishedAt: new Date().toISOString(),
+            telegramLastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          telegram: {
+            messageId: published.messageId,
+            postUrl: published.postUrl || '',
+            chatId: published.chatId || '',
+            uploadMode: published.uploadMode,
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'telegram_publish_failed')
+        const safeMessage = sanitizeTelegramErrorMessage(
+          publishError?.message || 'Telegram Channel publish failed.',
+          String(env.TELEGRAM_BOT_TOKEN || ''),
+        ).slice(0, 500)
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            telegramPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
+            telegramLastError: safeMessage,
+          },
+        })
+        const status = safeCode === 'telegram_file_too_large'
+          ? 413
+          : (safeCode === 'telegram_token_invalid' || publishError?.uncertain ? 409 : 502)
         return Response.json({
           ok: false,
           reason: safeCode,

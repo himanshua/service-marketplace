@@ -226,6 +226,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [pinterestBoardId, setPinterestBoardId] = useState('')
   const [pinterestFeedback, setPinterestFeedback] = useState(null)
   const [pinterestBusy, setPinterestBusy] = useState(false)
+  const [telegramConnection, setTelegramConnection] = useState({ configured: false, connected: false, verified: false, canPostMessages: false })
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -348,6 +349,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       fetch('/api/admin/blog/pinterest', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : null)
         .catch(() => null),
+      request({ action: 'telegram-status' }).catch(() => null),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
       fetch('/api/admin/blog/voices', {
@@ -361,7 +363,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, facebook, pinterest, images, voiceCaps, blogList]) => {
+    ]).then(([video, vlog, youtube, facebook, pinterest, telegram, images, voiceCaps, blogList]) => {
       if (voiceCaps?.catalog?.providers?.length) {
         setVoiceCatalog(voiceCaps.catalog)
       }
@@ -394,6 +396,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       }
       if (pinterest?.connection) {
         setPinterestConnection(pinterest.connection)
+      }
+      if (telegram?.connection) {
+        setTelegramConnection(telegram.connection)
       }
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
@@ -2886,6 +2891,60 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                     </small>
                   ) : null}
                   <small className="blog-video-disabled-reason">Auto-publishing to Pinterest is not enabled yet. Note: Pinterest Trial access cannot publish live public Pins until Standard access is approved.</small>
+                </section>
+                <section className="blog-video-youtube" aria-label="Telegram Channel connection">
+                  <strong>Telegram Channel</strong>
+                  {telegramConnection.configured ? (
+                    <span>
+                      {telegramConnection.verified
+                        ? `Verified · ${telegramConnection.channelTitle || (telegramConnection.channelUsername ? `@${telegramConnection.channelUsername}` : telegramConnection.channelId)}`
+                        : (telegramConnection.lastError || 'Configured, verification required.')}
+                    </span>
+                  ) : (
+                    <span>Setup required (configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL_ID on CMS).</span>
+                  )}
+                  {telegramConnection.verified && active ? (
+                    <div className="blog-video-settings-actions">
+                      <button
+                        type="button"
+                        disabled={Boolean(working) || !active.approved || !active.outputUrl || Boolean(active.telegramMessageId) || active.telegramPublishStatus === 'publishing' || active.telegramPublishStatus === 'uncertain'}
+                        onClick={() => {
+                          const targetLabel = telegramConnection.channelTitle || (telegramConnection.channelUsername ? `@${telegramConnection.channelUsername}` : 'Telegram Channel')
+                          const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                            ? window.confirm(`Publish "${active.title || 'this approved video'}" to Telegram Channel "${targetLabel}"?`)
+                            : false
+                          if (!confirmed) return
+                          void perform('Publish to Telegram Channel', {
+                            action: 'telegram-publish',
+                            postId: currentPostId,
+                            jobId: active.id,
+                          })
+                        }}
+                      >
+                        {active.telegramMessageId
+                          ? 'Published to Telegram Channel'
+                          : active.telegramPublishStatus === 'publishing'
+                            ? 'Publishing to Telegram…'
+                            : active.telegramPublishStatus === 'uncertain'
+                              ? 'Verify Telegram Channel'
+                              : 'Publish to Telegram Channel'}
+                      </button>
+                    </div>
+                  ) : null}
+                  {active?.telegramPostUrl ? (
+                    <small className="blog-video-success">
+                      Telegram: <a href={active.telegramPostUrl} target="_blank" rel="noopener noreferrer">{active.telegramPostUrl}</a>
+                    </small>
+                  ) : null}
+                  {active?.telegramPublishStatus === 'uncertain' ? (
+                    <small className="blog-video-error" role="alert">
+                      Previous Telegram publish outcome is uncertain. Check your Telegram channel before any retry to avoid duplicate posts.
+                    </small>
+                  ) : null}
+                  {active?.telegramLastError ? (
+                    <small className="blog-video-error" role="alert">{active.telegramLastError}</small>
+                  ) : null}
+                  <small className="blog-video-disabled-reason">Auto-publishing to Telegram Channel is not enabled yet.</small>
                 </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">
