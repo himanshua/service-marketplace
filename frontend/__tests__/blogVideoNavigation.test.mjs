@@ -2038,6 +2038,14 @@ test('linkedin publish target badge updates dynamically from verified LinkedIn s
   assert.match(proxySrc, /invalid_origin/)
   assert.match(proxySrc, /no-store/)
   assert.doesNotMatch(proxySrc, /Access-Control-Allow-Origin.*?\*/)
+
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  const linkedinStart = managerSrc.indexOf('<strong>LinkedIn Profile</strong>')
+  assert.ok(linkedinStart >= 0, 'LinkedIn Profile card should exist in BlogVideoManager.jsx')
+  const linkedinCard = managerSrc.slice(linkedinStart, managerSrc.indexOf('</section>', linkedinStart))
+  assert.doesNotMatch(linkedinCard, /\bbusy\b/)
+  assert.match(linkedinCard, /linkedinBusy[\s\S]*Boolean\(working\)/)
+  assert.match(linkedinCard, /disabled=\{linkedinBusy \|\| Boolean\(working\)\}/)
 })
 
 test('same-origin Facebook proxy route enforces useradmin auth, strict Origin CSRF check, validates disconnect action, uses no-store, and avoids wildcard CORS', () => {

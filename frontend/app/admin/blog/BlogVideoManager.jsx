@@ -3030,7 +3030,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                             type="button"
                             disabled={
                               linkedinBusy
-                              || busy
+                              || Boolean(working)
                               || !active.approved
                               || !active.outputUrl
                               || Boolean(active.linkedinPostUrn)
@@ -3061,7 +3061,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                         ) : null}
                         <button
                           type="button"
-                          disabled={linkedinBusy || busy}
+                          disabled={linkedinBusy || Boolean(working)}
                           onClick={disconnectLinkedInProfile}
                         >
                           Disconnect LinkedIn
