@@ -66,6 +66,9 @@ export const metadata = {
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
     bing: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || undefined,
+    other: {
+      "p:domain_verify": "519b0879b9796027bf01b71f2e99b27d",
+    },
   },
   openGraph: {
     title: SITE_NAME,
