@@ -215,6 +215,32 @@ test('publishReelToInstagram handles create -> poll -> publish -> permalink, con
   assert.equal(ok.mediaId, 'ig-media-202')
   assert.equal(ok.permalink, 'https://www.instagram.com/reel/ABC123/')
 
+  // 1b. Omit cover_url from Graph request body when coverUrl is empty (default safe fallback)
+  await publishReelToInstagram({
+    igUserId: '17841402225175183',
+    pageAccessToken: 'meta-secret-page-token-777',
+    videoUrl: 'https://media.aheadterra.com/aheadterra/videos/job-1.mp4',
+    coverUrl: '',
+    caption: 'Reel caption without cover',
+    env: TEST_ENV,
+    sleepImpl: async () => {},
+    fetchImpl: async (url, init) => {
+      const u = String(url)
+      if (u.endsWith('/17841402225175183/media')) {
+        assert.match(init.body, /media_type=REELS/)
+        assert.doesNotMatch(init.body, /cover_url=/)
+        return new Response(JSON.stringify({ id: 'cont-no-cover' }), { status: 200 })
+      }
+      if (u.includes('/cont-no-cover?fields=status_code')) {
+        return new Response(JSON.stringify({ status_code: 'FINISHED' }), { status: 200 })
+      }
+      if (u.endsWith('/17841402225175183/media_publish')) {
+        return new Response(JSON.stringify({ id: 'ig-media-no-cover' }), { status: 200 })
+      }
+      return new Response(JSON.stringify({ permalink: 'https://www.instagram.com/reel/NOCOVER/' }), { status: 200 })
+    },
+  })
+
   // 2. Container processing ERROR
   await assert.rejects(
     () => publishReelToInstagram({
@@ -272,7 +298,7 @@ test('instagram-publish action succeeds, preserves FB/YT/Blog fields, and enforc
       publishReelToInstagram: async (args) => {
         assert.equal(args.igUserId, '17841402225175183')
         assert.equal(args.pageAccessToken, 'meta-secret-page-token-777')
-        assert.equal(args.coverUrl, 'https://media.aheadterra.com/thumb-1.jpg')
+        assert.equal(args.coverUrl, '')
         if (typeof args.onContainerCreated === 'function') await args.onContainerCreated('cont-555')
         return {
           mediaId: 'ig-med-999',

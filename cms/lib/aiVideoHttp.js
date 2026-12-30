@@ -7586,14 +7586,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
           : null
         const caption = buildInstagramReelCaption(job, linkedPost)
-        let coverUrl = ''
-        if (job.primaryThumbnailApproved && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
-          const primaryId = String(job.primaryThumbnail?.id || job.primaryThumbnail)
-          const primary = typeof job.primaryThumbnail === 'object'
-            ? job.primaryThumbnail
-            : await payload.findByID({ collection: 'public-media', id: primaryId, depth: 0, overrideAccess: true }).catch(() => null)
-          if (primary?.url) coverUrl = String(primary.url).trim()
-        }
+        // Default to omitting cover_url on Instagram Reels to avoid Meta 2207052 ingestion rejections.
+        // Approved primaryThumbnail remains unchanged for AheadTerra and YouTube.
+        const coverUrl = ''
         const runPublishToInstagram = syncServices.publishReelToInstagram || publishReelToInstagram
         const published = await runPublishToInstagram({
           igUserId: connectionStatus.instagramAccountId,
