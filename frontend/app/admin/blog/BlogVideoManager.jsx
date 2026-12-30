@@ -2326,6 +2326,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                         videoFormat: active.videoFormat,
                         durationSeconds: active.durationSeconds,
                         facebookConnection,
+                        telegramConnection,
                       })
                       const checked = savedList.includes(option.id)
                       return (
@@ -3602,6 +3603,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           error={error}
           initialShowContactBranding={showContactBranding}
           facebookConnection={facebookConnection}
+          telegramConnection={telegramConnection}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

@@ -1957,6 +1957,55 @@ test('instagram-reels publish target badge updates dynamically from verified IG 
   )
 })
 
+test('telegram-channel publish target badge updates dynamically from verified Telegram status while keeping autoPublish false', async () => {
+  const { PUBLISH_TARGET_OPTIONS, evaluatePublishTarget } = await import('../lib/publishTargets.js')
+  const tgOption = PUBLISH_TARGET_OPTIONS.find((item) => item.id === 'telegram-channel')
+  assert.ok(tgOption)
+  assert.equal(tgOption.autoPublish, false)
+
+  const verifiedTg = {
+    configured: true,
+    connected: true,
+    verified: true,
+    canPostMessages: true,
+  }
+
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'short', durationSeconds: 60, telegramConnection: verifiedTg }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'long', durationSeconds: 600, telegramConnection: verifiedTg }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'short', durationSeconds: 60 }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'short', durationSeconds: 60, telegramConnection: { ...verifiedTg, configured: false } }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'short', durationSeconds: 60, telegramConnection: { ...verifiedTg, connected: false } }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'short', durationSeconds: 60, telegramConnection: { ...verifiedTg, verified: false } }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(tgOption, { videoFormat: 'short', durationSeconds: 60, telegramConnection: { ...verifiedTg, canPostMessages: false } }).status,
+    'Setup Required',
+  )
+
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
+  assert.match(managerSrc, /telegramConnection={telegramConnection}/)
+  assert.match(modalSrc, /telegramConnection = null/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection \}\)/)
+})
+
 test('same-origin Facebook proxy route enforces useradmin auth, strict Origin CSRF check, validates disconnect action, uses no-store, and avoids wildcard CORS', () => {
   const proxySrc = fs.readFileSync(new URL('../app/api/admin/blog/facebook/route.js', import.meta.url), 'utf8')
   assert.match(proxySrc, /'https:\/\/aheadterra\.com'/)
@@ -2030,5 +2079,5 @@ test('BlogVideoManager and AiVideoWriterModal wire Facebook connect, status, dis
   assert.match(managerSrc, /Check your Telegram channel before any retry to avoid duplicate posts\./)
   assert.match(managerSrc, /Auto-publishing to Facebook Page is not enabled yet\./)
   assert.match(modalSrc, /facebookConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection \}\)/)
 })

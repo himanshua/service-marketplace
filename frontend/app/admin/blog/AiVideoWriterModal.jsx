@@ -67,6 +67,7 @@ export default function AiVideoWriterModal({
   error,
   initialShowContactBranding = true,
   facebookConnection = null,
+  telegramConnection = null,
   onClose,
   onGenerate,
 }) {
@@ -356,7 +357,7 @@ export default function AiVideoWriterModal({
             <legend>Where do you want to publish?</legend>
             <div className="blog-video-publish-targets-grid">
               {PUBLISH_TARGET_OPTIONS.map((option) => {
-                const evalState = evaluatePublishTarget(option, { videoFormat, durationSeconds, facebookConnection })
+                const evalState = evaluatePublishTarget(option, { videoFormat, durationSeconds, facebookConnection, telegramConnection })
                 const isChecked = evalState.supported && publishTargets.includes(option.id)
                 const badgeClass = evalState.status === 'Connected'
                   ? 'is-connected'
