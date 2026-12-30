@@ -221,6 +221,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [facebookConnection, setFacebookConnection] = useState({ connected: false, verified: false, oauthConfigured: false })
   const [facebookFeedback, setFacebookFeedback] = useState(null)
   const [facebookBusy, setFacebookBusy] = useState(false)
+  const [pinterestConnection, setPinterestConnection] = useState({ connected: false, verified: false, oauthConfigured: false })
+  const [pinterestBoards, setPinterestBoards] = useState([])
+  const [pinterestBoardId, setPinterestBoardId] = useState('')
+  const [pinterestFeedback, setPinterestFeedback] = useState(null)
+  const [pinterestBusy, setPinterestBusy] = useState(false)
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -340,6 +345,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       fetch('/api/admin/blog/facebook', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : null)
         .catch(() => null),
+      fetch('/api/admin/blog/pinterest', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
       fetch('/api/admin/blog/voices', {
@@ -353,7 +361,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, facebook, images, voiceCaps, blogList]) => {
+    ]).then(([video, vlog, youtube, facebook, pinterest, images, voiceCaps, blogList]) => {
       if (voiceCaps?.catalog?.providers?.length) {
         setVoiceCatalog(voiceCaps.catalog)
       }
@@ -384,6 +392,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       if (facebook?.connection) {
         setFacebookConnection(facebook.connection)
       }
+      if (pinterest?.connection) {
+        setPinterestConnection(pinterest.connection)
+      }
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
       setMedia(images.docs || [])
@@ -400,7 +411,82 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
       setFacebookFeedback({ type: 'error', text: `Facebook Page connection failed (${reason || 'unknown_error'}).` })
     }
+    const pinResult = params.get('pinterest')
+    if (pinResult === 'connected') {
+      setPinterestFeedback({ type: 'success', text: 'Pinterest account connected successfully.' })
+    } else if (pinResult === 'error') {
+      const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+      setPinterestFeedback({ type: 'error', text: `Pinterest connection failed (${reason || 'unknown_error'}).` })
+    }
   }, [])
+
+  const loadPinterestBoards = async () => {
+    setPinterestBusy(true)
+    setPinterestFeedback(null)
+    try {
+      const result = await perform('Load Pinterest boards', {
+        action: 'pinterest-boards',
+        postId: currentPostId,
+        jobId: active?.id || '',
+      })
+      const items = Array.isArray(result?.boards) ? result.boards : []
+      setPinterestBoards(items)
+      if (!pinterestBoardId && items[0]?.id) setPinterestBoardId(String(items[0].id))
+      if (!items.length) {
+        setPinterestFeedback({ type: 'error', text: 'No Pinterest boards found. Create a board in Pinterest first.' })
+      }
+    } catch (loadError) {
+      setPinterestFeedback({ type: 'error', text: loadError?.message || 'Failed to load Pinterest boards.' })
+    } finally {
+      setPinterestBusy(false)
+    }
+  }
+
+  const disconnectPinterestAccount = async () => {
+    const label = pinterestConnection.username ? `@${pinterestConnection.username}` : 'this Pinterest account'
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(`Disconnect ${label} from AheadTerra?`)
+      : false
+    if (!confirmed) return
+    setPinterestBusy(true)
+    setPinterestFeedback(null)
+    try {
+      const response = await fetch('/api/admin/blog/pinterest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}`,
+        },
+        body: JSON.stringify({ action: 'disconnect' }),
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        setPinterestFeedback({
+          type: 'error',
+          text: payload?.message || payload?.reason || 'Failed to disconnect Pinterest account.',
+        })
+        return
+      }
+      setPinterestConnection({
+        hasConnection: false,
+        connected: false,
+        verified: false,
+        oauthConfigured: Boolean(pinterestConnection.oauthConfigured),
+        username: '',
+      })
+      setPinterestBoards([])
+      setPinterestBoardId('')
+      setPinterestFeedback({ type: 'success', text: 'Pinterest account disconnected.' })
+    } catch (disconnectError) {
+      setPinterestFeedback({
+        type: 'error',
+        text: disconnectError?.message || 'Failed to disconnect Pinterest account.',
+      })
+    } finally {
+      setPinterestBusy(false)
+    }
+  }
 
   const disconnectFacebookPage = async () => {
     const pageLabel = facebookConnection.pageName || facebookConnection.pageId || 'this Facebook Page'
@@ -2706,6 +2792,100 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                     </small>
                   ) : null}
                   <small className="blog-video-disabled-reason">Auto-publishing to Facebook Page is not enabled yet.</small>
+                </section>
+                <section className="blog-video-youtube" aria-label="Pinterest connection">
+                  <strong>Pinterest Video Pin connection</strong>
+                  {pinterestConnection.connected ? (
+                    <span>{pinterestConnection.verified ? 'Verified' : 'Connected'} · @{pinterestConnection.username || 'pinterest'}</span>
+                  ) : (
+                    <span>{pinterestConnection.oauthConfigured ? 'Not connected.' : 'Setup required (Pinterest app approval pending).'}</span>
+                  )}
+                  <div className="blog-video-settings-actions">
+                    {pinterestConnection.connected ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || pinterestBusy}
+                          onClick={loadPinterestBoards}
+                        >
+                          {pinterestBusy ? 'Loading…' : 'Load Pinterest Boards'}
+                        </button>
+                        {pinterestConnection.verified && active ? (
+                          <button
+                            type="button"
+                            disabled={Boolean(working) || pinterestBusy || !active.approved || !active.outputUrl || !pinterestBoardId || Boolean(active.pinterestPinId) || active.pinterestPublishStatus === 'publishing' || active.pinterestPublishStatus === 'uncertain'}
+                            onClick={() => {
+                              const boardName = pinterestBoards.find((b) => String(b.id) === String(pinterestBoardId))?.name || pinterestBoardId
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Publish "${active.title || 'this approved video'}" as a Pinterest Video Pin to board "${boardName}"?`)
+                                : false
+                              if (!confirmed) return
+                              void perform('Publish to Pinterest Video Pin', {
+                                action: 'pinterest-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                                boardId: pinterestBoardId,
+                              })
+                            }}
+                          >
+                            {active.pinterestPinId
+                              ? 'Published to Pinterest'
+                              : active.pinterestPublishStatus === 'publishing'
+                                ? 'Publishing to Pinterest…'
+                                : active.pinterestPublishStatus === 'uncertain'
+                                  ? 'Verify Pinterest Board'
+                                  : 'Publish to Pinterest Video Pin'}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={Boolean(working) || pinterestBusy}
+                          onClick={disconnectPinterestAccount}
+                        >
+                          Disconnect Pinterest
+                        </button>
+                      </>
+                    ) : (
+                      <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/pinterest/connect`}>Connect Pinterest</a>
+                    )}
+                  </div>
+                  {pinterestConnection.connected && pinterestBoards.length > 0 ? (
+                    <label>
+                      Target Pinterest Board
+                      <select
+                        aria-label="Target Pinterest Board"
+                        value={pinterestBoardId}
+                        disabled={Boolean(working) || pinterestBusy}
+                        onChange={(event) => setPinterestBoardId(event.target.value)}
+                      >
+                        <option value="">Select a board…</option>
+                        {pinterestBoards.map((board) => (
+                          <option key={board.id} value={board.id}>
+                            {board.name} ({board.privacy})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {active?.pinterestPinUrl ? (
+                    <small className="blog-video-success">
+                      Pinterest: <a href={active.pinterestPinUrl} target="_blank" rel="noopener noreferrer">{active.pinterestPinUrl}</a>
+                    </small>
+                  ) : null}
+                  {active?.pinterestPublishStatus === 'uncertain' ? (
+                    <small className="blog-video-error" role="alert">
+                      Previous Pinterest publish outcome is uncertain. Check your Pinterest board before any retry to avoid duplicate Pins.
+                    </small>
+                  ) : null}
+                  {active?.pinterestLastError ? (
+                    <small className="blog-video-error" role="alert">{active.pinterestLastError}</small>
+                  ) : null}
+                  {pinterestFeedback ? (
+                    <small className={pinterestFeedback.type === 'success' ? 'blog-video-success' : 'blog-video-error'} role={pinterestFeedback.type === 'error' ? 'alert' : 'status'}>
+                      {pinterestFeedback.text}
+                    </small>
+                  ) : null}
+                  <small className="blog-video-disabled-reason">Auto-publishing to Pinterest is not enabled yet. Note: Pinterest Trial access cannot publish live public Pins until Standard access is approved.</small>
                 </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">

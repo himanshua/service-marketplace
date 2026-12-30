@@ -85,6 +85,16 @@ import {
   publishReelToInstagram,
 } from './instagramPublish.js'
 import {
+  findPinterestConnection,
+  getValidPinterestAccessToken,
+  listPinterestBoards,
+  publicPinterestStatus,
+} from './pinterestOAuth.js'
+import {
+  buildPinterestPinDescription,
+  publishVideoPinToPinterest,
+} from './pinterestPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -691,6 +701,7 @@ export function publicJob(job) {
       uploadToYouTube: approved && Boolean(job.outputUrl) && !job.youtubeVideoId && job.status !== 'uploading',
       publishToFacebook: approved && Boolean(job.outputUrl) && !job.facebookVideoId && job.facebookPublishStatus !== 'publishing',
       publishToInstagram: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.instagramMediaId && job.instagramPublishStatus !== 'publishing',
+      publishToPinterest: approved && Boolean(job.outputUrl) && !job.pinterestPinId && job.pinterestPublishStatus !== 'publishing' && job.pinterestPublishStatus !== 'uncertain',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -726,6 +737,13 @@ export function publicJob(job) {
     instagramPublishStatus: String(job.instagramPublishStatus || ''),
     instagramPublishedAt: job.instagramPublishedAt || '',
     instagramLastError: String(job.instagramLastError || ''),
+    pinterestMediaId: String(job.pinterestMediaId || ''),
+    pinterestPinId: String(job.pinterestPinId || ''),
+    pinterestPinUrl: String(job.pinterestPinUrl || ''),
+    pinterestBoardId: String(job.pinterestBoardId || ''),
+    pinterestPublishStatus: String(job.pinterestPublishStatus || ''),
+    pinterestPublishedAt: job.pinterestPublishedAt || '',
+    pinterestLastError: String(job.pinterestLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -3466,6 +3484,31 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }, { status: 502 })
       }
     }
+    if (body?.action === 'pinterest-boards') {
+      const connection = await findPinterestConnection(payload, user.id)
+      const connectionStatus = publicPinterestStatus(connection, env)
+      if (!connection || !connectionStatus.connected || !connectionStatus.verified) {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_not_connected',
+          message: 'Connect and verify your Pinterest Business account before loading boards.',
+        }, { status: 409 })
+      }
+      try {
+        const runGetValidToken = syncServices.getValidPinterestAccessToken || getValidPinterestAccessToken
+        const runListBoards = syncServices.listPinterestBoards || listPinterestBoards
+        const accessToken = await runGetValidToken(payload, connection, { env })
+        const boards = await runListBoards(accessToken, { env })
+        return Response.json({ ok: true, boards })
+      } catch (boardError) {
+        return Response.json({
+          ok: false,
+          reason: String(boardError?.code || 'pinterest_boards_lookup_failed'),
+          message: String(boardError?.message || 'Could not load Pinterest boards.'),
+        }, { status: boardError?.code === 'pinterest_token_refresh_failed' ? 409 : 502 })
+      }
+    }
+
     if (body?.action === 'youtube-playlists') {
       const connection = await findYouTubeConnection(payload, user.id)
       const connectionStatus = publicYouTubeStatus(connection, env)
@@ -7647,6 +7690,178 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           data: updateData,
         })
         const status = safeCode === 'instagram_token_expired' || publishError?.uncertain ? 409 : 502
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
+      }
+    }
+
+    if (body.action === 'pinterest-publish') {
+      const requestedBoardId = String(body?.boardId || '').trim().slice(0, 100)
+      if (!requestedBoardId) {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_board_required',
+          message: 'Select a target Pinterest board before publishing.',
+        }, { status: 400 })
+      }
+      if (!isCurrentVideoApproved(job) || !job.outputUrl || !job.outputKey) {
+        return Response.json({
+          ok: false,
+          reason: 'approval_required',
+          message: 'Approve the current video before publishing to Pinterest.',
+        }, { status: 409 })
+      }
+      if (Number(job.durationSeconds || 0) > 900) {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_duration_exceeded',
+          message: 'Pinterest Video Pins support durations up to 15 minutes (900 seconds).',
+        }, { status: 409 })
+      }
+      if (job.pinterestPinId) {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_already_published',
+          message: 'This video has already been published to Pinterest.',
+        }, { status: 409 })
+      }
+      if (job.pinterestPublishStatus === 'publishing') {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_publish_in_progress',
+          message: 'A Pinterest Video Pin publish is already in progress for this video.',
+        }, { status: 409 })
+      }
+      if (job.pinterestPublishStatus === 'uncertain') {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_publish_uncertain',
+          uncertain: true,
+          message: 'A previous Pinterest publish outcome is uncertain. Check your Pinterest board before retrying.',
+        }, { status: 409 })
+      }
+      const connection = await findPinterestConnection(payload, user.id)
+      const connectionStatus = publicPinterestStatus(connection, env)
+      if (!connection || !connectionStatus.connected || !connectionStatus.verified) {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_not_connected',
+          message: 'Connect and verify your Pinterest Business account before publishing.',
+        }, { status: 409 })
+      }
+      let accessToken = ''
+      try {
+        const runGetValidToken = syncServices.getValidPinterestAccessToken || getValidPinterestAccessToken
+        accessToken = await runGetValidToken(payload, connection, { env })
+      } catch (tokenError) {
+        return Response.json({
+          ok: false,
+          reason: String(tokenError?.code || 'pinterest_token_refresh_failed'),
+          message: 'Could not obtain a valid Pinterest access token. Reconnect your Pinterest account and try again.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        pinterestPinId: { $in: [null, ''] },
+        pinterestPublishStatus: { $nin: ['publishing', 'uncertain'] },
+      }, {
+        pinterestPublishStatus: 'publishing',
+        pinterestBoardId: requestedBoardId,
+        pinterestLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'pinterest_publish_in_progress',
+          message: 'This approved video is already being published to Pinterest.',
+        }, { status: 409 })
+      }
+      try {
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const description = buildPinterestPinDescription(job, linkedPost)
+        const slug = String(linkedPost?.slug || '').trim()
+        const blogLink = slug ? `https://aheadterra.com/blog/${slug}` : ''
+        const runDownload = syncServices.downloadR2Object || downloadR2Object
+        const runPublishToPinterest = syncServices.publishVideoPinToPinterest || publishVideoPinToPinterest
+
+        const published = await withVideoWorkspace(async (directory) => {
+          const videoPath = path.join(directory, 'pinterest-video.mp4')
+          await runDownload(job.outputKey, videoPath, env)
+          const videoBuffer = await readFile(videoPath)
+          return runPublishToPinterest({
+            accessToken,
+            boardId: requestedBoardId,
+            videoBuffer,
+            videoFilename: 'video.mp4',
+            videoMimeType: 'video/mp4',
+            title: String(job.title || '').trim(),
+            description,
+            link: blogLink,
+            env,
+            onMediaRegistered: async (mediaId) => {
+              await payload.update({
+                collection: 'ai-video-jobs',
+                id: job.id,
+                overrideAccess: true,
+                data: { pinterestMediaId: String(mediaId) },
+              })
+            },
+          })
+        })
+
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            pinterestMediaId: published.mediaId || '',
+            pinterestPinId: published.pinId,
+            pinterestPinUrl: published.pinUrl || '',
+            pinterestBoardId: requestedBoardId,
+            pinterestPublishStatus: 'published',
+            pinterestPublishedAt: new Date().toISOString(),
+            pinterestLastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          pinterest: {
+            mediaId: published.mediaId,
+            pinId: published.pinId,
+            pinUrl: published.pinUrl || '',
+            boardId: requestedBoardId,
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'pinterest_publish_failed')
+        const safeMessage = String(publishError?.message || 'Pinterest Video Pin publish failed.')
+          .split(accessToken).join('[redacted]')
+          .slice(0, 500)
+        const updateData = {
+          pinterestPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
+          pinterestLastError: safeMessage,
+        }
+        if (publishError?.mediaId) {
+          updateData.pinterestMediaId = String(publishError.mediaId)
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: updateData,
+        })
+        const status = safeCode === 'pinterest_token_expired' || publishError?.uncertain ? 409 : 502
         return Response.json({
           ok: false,
           reason: safeCode,
