@@ -230,6 +230,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [linkedinConnection, setLinkedinConnection] = useState({ connected: false, verified: false, oauthConfigured: false, canPublish: false })
   const [linkedinFeedback, setLinkedinFeedback] = useState(null)
   const [linkedinBusy, setLinkedinBusy] = useState(false)
+  const [xConnection, setXConnection] = useState({ connected: false, verified: false, oauthConfigured: false, canPublish: false })
+  const [xFeedback, setXFeedback] = useState(null)
+  const [xBusy, setXBusy] = useState(false)
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -355,6 +358,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       fetch('/api/admin/blog/linkedin', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : null)
         .catch(() => null),
+      fetch('/api/admin/blog/x', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null),
       request({ action: 'telegram-status' }).catch(() => null),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
@@ -369,7 +375,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, facebook, pinterest, linkedin, telegram, images, voiceCaps, blogList]) => {
+    ]).then(([video, vlog, youtube, facebook, pinterest, linkedin, xAccount, telegram, images, voiceCaps, blogList]) => {
       if (voiceCaps?.catalog?.providers?.length) {
         setVoiceCatalog(voiceCaps.catalog)
       }
@@ -406,6 +412,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       if (linkedin?.connection) {
         setLinkedinConnection(linkedin.connection)
       }
+      if (xAccount?.connection) {
+        setXConnection(xAccount.connection)
+      }
       if (telegram?.connection) {
         setTelegramConnection(telegram.connection)
       }
@@ -438,6 +447,13 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     } else if (liResult === 'error') {
       const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
       setLinkedinFeedback({ type: 'error', text: `LinkedIn connection failed (${reason || 'unknown_error'}).` })
+    }
+    const xResult = params.get('x')
+    if (xResult === 'connected') {
+      setXFeedback({ type: 'success', text: 'X account connected successfully.' })
+    } else if (xResult === 'error') {
+      const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+      setXFeedback({ type: 'error', text: `X connection failed (${reason || 'unknown_error'}).` })
     }
   }, [])
 
@@ -552,6 +568,52 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       })
     } finally {
       setLinkedinBusy(false)
+    }
+  }
+
+  const disconnectXAccount = async () => {
+    const label = xConnection.username ? `@${xConnection.username}` : 'this X account'
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(`Disconnect ${label} from AheadTerra?`)
+      : false
+    if (!confirmed) return
+    setXBusy(true)
+    setXFeedback(null)
+    try {
+      const response = await fetch('/api/admin/blog/x', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}`,
+        },
+        body: JSON.stringify({ action: 'disconnect' }),
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        setXFeedback({
+          type: 'error',
+          text: payload?.message || payload?.reason || 'Failed to disconnect X account.',
+        })
+        return
+      }
+      setXConnection({
+        hasConnection: false,
+        connected: false,
+        verified: false,
+        oauthConfigured: Boolean(xConnection.oauthConfigured),
+        username: '',
+        displayName: '',
+        canPublish: false,
+      })
+      setXFeedback({ type: 'success', text: 'X account disconnected.' })
+    } catch (disconnectError) {
+      setXFeedback({
+        type: 'error',
+        text: disconnectError?.message || 'Failed to disconnect X account.',
+      })
+    } finally {
+      setXBusy(false)
     }
   }
 
@@ -2390,6 +2452,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                         facebookConnection,
                         telegramConnection,
                         linkedinConnection,
+                        xConnection,
                       })
                       const checked = savedList.includes(option.id)
                       return (
@@ -3086,6 +3149,83 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                   ) : null}
                   <small className="blog-video-disabled-reason">Personal profile only. Auto-publishing to LinkedIn is not enabled yet.</small>
                 </section>
+                <section className="blog-video-youtube-card">
+                  <strong>X (Twitter)</strong>
+                  {xConnection.connected ? (
+                    <span>{xConnection.verified ? 'Verified' : 'Connected'} · @{xConnection.username || 'x'}</span>
+                  ) : (
+                    <span>{xConnection.oauthConfigured ? 'Not connected.' : 'Setup required (configure X OAuth env vars).'}</span>
+                  )}
+                  {xFeedback ? (
+                    <small className={xFeedback.type === 'error' ? 'blog-video-error' : 'blog-video-success'} role="status">
+                      {xFeedback.text}
+                    </small>
+                  ) : null}
+                  <div className="blog-video-actions">
+                    {xConnection.connected ? (
+                      <>
+                        {xConnection.verified && xConnection.canPublish && active ? (
+                          <button
+                            type="button"
+                            disabled={
+                              xBusy
+                              || Boolean(working)
+                              || !active.approved
+                              || !active.outputUrl
+                              || Boolean(active.xPostId)
+                              || active.xPublishStatus === 'publishing'
+                              || active.xPublishStatus === 'uncertain'
+                              || Number(active.outputDurationSec || active.combinedAudioDurationSec || active.durationSeconds || 0) > 1200
+                            }
+                            onClick={() => {
+                              const label = xConnection.username ? `@${xConnection.username}` : 'your X account'
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Publish "${active.title || 'this approved video'}" to X (${label})?`)
+                                : false
+                              if (!confirmed) return
+                              void perform('Publish to X', {
+                                action: 'x-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                              })
+                            }}
+                          >
+                            {active.xPostId
+                              ? 'Published to X'
+                              : active.xPublishStatus === 'publishing'
+                                ? 'Publishing to X…'
+                                : active.xPublishStatus === 'uncertain'
+                                  ? 'Verify X Profile'
+                                  : 'Publish to X'}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={xBusy || Boolean(working)}
+                          onClick={disconnectXAccount}
+                        >
+                          Disconnect X
+                        </button>
+                      </>
+                    ) : (
+                      <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/x/connect`}>Connect X Account</a>
+                    )}
+                  </div>
+                  {active?.xPostUrl ? (
+                    <small className="blog-video-success">
+                      X: <a href={active.xPostUrl} target="_blank" rel="noopener noreferrer">{active.xPostUrl}</a>
+                    </small>
+                  ) : null}
+                  {active?.xPublishStatus === 'uncertain' ? (
+                    <small className="blog-video-error" role="alert">
+                      Previous X publish outcome is uncertain. Check your X profile before any retry to avoid duplicate posts.
+                    </small>
+                  ) : null}
+                  {active?.xLastError ? (
+                    <small className="blog-video-error" role="alert">{active.xLastError}</small>
+                  ) : null}
+                  <small className="blog-video-disabled-reason">Manual publishing only (max 20 min / 1200s; no auto-trimming). Auto-publishing to X is not enabled yet.</small>
+                </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">
                   <strong>Sync Labs Test</strong>
@@ -3744,6 +3884,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           facebookConnection={facebookConnection}
           telegramConnection={telegramConnection}
           linkedinConnection={linkedinConnection}
+          xConnection={xConnection}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

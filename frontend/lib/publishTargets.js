@@ -8,7 +8,7 @@ export const PUBLISH_TARGET_OPTIONS = Object.freeze([
   { id: 'whatsapp-status', label: 'WhatsApp Status (Manual Share)', status: 'Manual Share', autoPublish: false, formats: ['short'], warningDurationSeconds: 60, warningText: 'Status clips are typically ≤ 60s; split longer videos manually.' },
   { id: 'telegram-channel', label: 'Telegram Channel', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'] },
   { id: 'linkedin', label: 'LinkedIn', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 600 },
-  { id: 'x', label: 'X', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 140 },
+  { id: 'x', label: 'X', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 1200 },
   { id: 'threads', label: 'Threads', status: 'Setup Required', autoPublish: false, formats: ['short'], maxDurationSeconds: 300 },
   { id: 'other', label: 'Other platform (Specify)', status: 'Manual Share', autoPublish: false, formats: ['short', 'long'] },
 ])
@@ -16,7 +16,7 @@ export const PUBLISH_TARGET_OPTIONS = Object.freeze([
 export const DEFAULT_PUBLISH_TARGETS = Object.freeze(['youtube', 'aheadterra-blog', 'download-mp4'])
 export const PUBLISH_TARGET_IDS = Object.freeze(PUBLISH_TARGET_OPTIONS.map((item) => item.id))
 
-export function evaluatePublishTarget(option, { videoFormat = 'short', durationSeconds = 60, facebookConnection = null, telegramConnection = null, linkedinConnection = null } = {}) {
+export function evaluatePublishTarget(option, { videoFormat = 'short', durationSeconds = 60, facebookConnection = null, telegramConnection = null, linkedinConnection = null, xConnection = null } = {}) {
   const format = videoFormat === 'long' ? 'long' : 'short'
   const duration = Number(durationSeconds || 0)
   if (!option.formats.includes(format)) {
@@ -79,6 +79,13 @@ export function evaluatePublishTarget(option, { videoFormat = 'short', durationS
       && linkedinConnection.canPublish === true,
     )
     status = isVerifiedLinkedIn ? 'Connected' : 'Setup Required'
+  } else if (option.id === 'x' && xConnection) {
+    const isVerifiedX = Boolean(
+      xConnection.connected
+      && xConnection.verified
+      && xConnection.canPublish === true,
+    )
+    status = isVerifiedX ? 'Connected' : 'Setup Required'
   }
   return {
     supported: true,

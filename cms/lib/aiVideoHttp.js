@@ -114,6 +114,20 @@ import {
   publishVideoToLinkedIn,
 } from './linkedinPublish.js'
 import {
+  findXConnection,
+  getValidXAccessToken,
+  publicXStatus,
+  sanitizeXErrorMessage,
+} from './xOAuth.js'
+import {
+  X_MAX_VIDEO_BYTES,
+  X_MAX_VIDEO_DURATION_SECONDS,
+  buildXPostText,
+  publishVideoToX,
+  resolveEffectiveXDurationSeconds,
+  resolveStoredXDurationSeconds,
+} from './xPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -560,7 +574,7 @@ const PUBLISH_TARGET_RULES = {
   'pinterest-video-pin': { formats: ['short', 'long'], maxDurationSeconds: 900 },
   'whatsapp-status': { formats: ['short'] },
   linkedin: { formats: ['short', 'long'], maxDurationSeconds: 600 },
-  x: { formats: ['short', 'long'], maxDurationSeconds: 140 },
+  x: { formats: ['short', 'long'], maxDurationSeconds: 1200 },
   threads: { formats: ['short'], maxDurationSeconds: 300 },
 }
 
@@ -723,6 +737,7 @@ export function publicJob(job) {
       publishToPinterest: approved && Boolean(job.outputUrl) && !job.pinterestPinId && job.pinterestPublishStatus !== 'publishing' && job.pinterestPublishStatus !== 'uncertain',
       publishToTelegram: approved && Boolean(job.outputUrl) && !job.telegramMessageId && job.telegramPublishStatus !== 'publishing' && job.telegramPublishStatus !== 'uncertain',
       publishToLinkedIn: approved && Boolean(job.outputUrl) && !job.linkedinPostUrn && job.linkedinPublishStatus !== 'publishing' && job.linkedinPublishStatus !== 'uncertain',
+      publishToX: approved && Boolean(job.outputUrl) && !job.xPostId && job.xPublishStatus !== 'publishing' && job.xPublishStatus !== 'uncertain',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -777,6 +792,12 @@ export function publicJob(job) {
     linkedinPublishStatus: String(job.linkedinPublishStatus || ''),
     linkedinPublishedAt: job.linkedinPublishedAt || '',
     linkedinLastError: String(job.linkedinLastError || ''),
+    xMediaId: String(job.xMediaId || ''),
+    xPostId: String(job.xPostId || ''),
+    xPostUrl: String(job.xPostUrl || ''),
+    xPublishStatus: String(job.xPublishStatus || ''),
+    xPublishedAt: job.xPublishedAt || '',
+    xLastError: String(job.xLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -8229,6 +8250,183 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const status = safeCode === 'linkedin_file_too_large'
           ? 413
           : (safeCode === 'linkedin_token_expired' || publishError?.uncertain ? 409 : 502)
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
+      }
+    }
+
+    if (body.action === 'x-publish') {
+      if (!isCurrentVideoApproved(job) || !job.outputUrl || !job.outputKey) {
+        return Response.json({
+          ok: false,
+          reason: 'approval_required',
+          message: 'Approve the current video before publishing to X.',
+        }, { status: 409 })
+      }
+      const renderedDuration = resolveStoredXDurationSeconds(job)
+      if (renderedDuration > X_MAX_VIDEO_DURATION_SECONDS) {
+        return Response.json({
+          ok: false,
+          reason: 'x_video_too_long',
+          message: `Video duration (${Math.round(renderedDuration)}s) exceeds the ${X_MAX_VIDEO_DURATION_SECONDS}s X limit. Automatic trimming is disabled.`,
+        }, { status: 409 })
+      }
+      if (job.xPostId) {
+        return Response.json({
+          ok: false,
+          reason: 'x_already_published',
+          message: 'This video has already been published to X.',
+        }, { status: 409 })
+      }
+      if (job.xPublishStatus === 'publishing') {
+        return Response.json({
+          ok: false,
+          reason: 'x_publish_in_progress',
+          message: 'An X publish is already in progress for this video.',
+        }, { status: 409 })
+      }
+      if (job.xPublishStatus === 'uncertain') {
+        return Response.json({
+          ok: false,
+          reason: 'x_publish_uncertain',
+          uncertain: true,
+          message: 'A previous X publish outcome is uncertain. Check your X profile before retrying.',
+        }, { status: 409 })
+      }
+      const connection = await findXConnection(payload, user.id)
+      const connectionStatus = publicXStatus(connection, env)
+      if (!connection || !connectionStatus.connected || !connectionStatus.verified || !connectionStatus.canPublish) {
+        return Response.json({
+          ok: false,
+          reason: 'x_not_connected',
+          message: 'Connect and verify your X account with tweet.write and media.write scopes before publishing.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        xPostId: { $in: [null, ''] },
+        xPublishStatus: { $nin: ['publishing', 'uncertain'] },
+      }, {
+        xPublishStatus: 'publishing',
+        xLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'x_publish_in_progress',
+          message: 'This approved video is already being published to X.',
+        }, { status: 409 })
+      }
+      let accessToken = ''
+      try {
+        const runGetToken = syncServices.getValidXAccessToken || getValidXAccessToken
+        accessToken = await runGetToken(payload, connection, { env })
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const text = buildXPostText(job, linkedPost)
+        const runHead = syncServices.headR2Object || headR2Object
+        let headInfo
+        try {
+          headInfo = await runHead(job.outputKey, env)
+        } catch {
+          throw Object.assign(
+            new Error('Could not verify approved video size in R2 before X upload. Try again.'),
+            { code: 'x_r2_head_failed', uncertain: false },
+          )
+        }
+        const knownSize = Number(headInfo?.contentLength ?? headInfo?.ContentLength ?? NaN)
+        if (!Number.isFinite(knownSize) || knownSize <= 0) {
+          throw Object.assign(
+            new Error('Could not determine approved video size in R2 before X upload. Try again.'),
+            { code: 'x_r2_size_missing', uncertain: false },
+          )
+        }
+        if (knownSize > X_MAX_VIDEO_BYTES) {
+          throw Object.assign(
+            new Error('Video exceeds the 512 MB X upload limit.'),
+            { code: 'x_file_too_large', uncertain: false },
+          )
+        }
+        const runDownload = syncServices.downloadR2Object || downloadR2Object
+        const runProbe = syncServices.probeMediaDuration || probeMediaDuration
+        const runPublishToX = syncServices.publishVideoToX || publishVideoToX
+        const published = await withVideoWorkspace(async (directory) => {
+          const videoPath = path.join(directory, 'x-video.mp4')
+          await runDownload(job.outputKey, videoPath, env)
+          const effectiveDuration = await resolveEffectiveXDurationSeconds({
+            job,
+            videoPath,
+            probeDurationImpl: runProbe,
+          })
+          if (effectiveDuration > X_MAX_VIDEO_DURATION_SECONDS) {
+            throw Object.assign(
+              new Error(`Video duration (${Math.round(effectiveDuration)}s) exceeds the ${X_MAX_VIDEO_DURATION_SECONDS}s X limit. Automatic trimming is disabled.`),
+              { code: 'x_video_too_long', uncertain: false },
+            )
+          }
+          const videoBuffer = await readFile(videoPath)
+          return runPublishToX({
+            accessToken,
+            videoBuffer,
+            text,
+            username: String(connection.username || ''),
+            durationSeconds: effectiveDuration,
+            env,
+          })
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            xMediaId: published.mediaId,
+            xPostId: published.postId,
+            xPostUrl: published.postUrl || '',
+            xPublishStatus: 'published',
+            xPublishedAt: new Date().toISOString(),
+            xLastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          x: {
+            mediaId: published.mediaId,
+            postId: published.postId,
+            postUrl: published.postUrl || '',
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'x_publish_failed')
+        const safeMessage = sanitizeXErrorMessage(
+          publishError?.message || 'X publish failed.',
+          [accessToken, env.X_CLIENT_SECRET],
+        ).slice(0, 500)
+        const updateData = {
+          xPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
+          xLastError: safeMessage,
+        }
+        if (publishError?.mediaId) {
+          updateData.xMediaId = String(publishError.mediaId)
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: updateData,
+        })
+        const status = safeCode === 'x_file_too_large'
+          ? 413
+          : (safeCode === 'x_token_expired' || safeCode === 'x_video_too_long' || safeCode === 'x_duration_unknown' || publishError?.uncertain ? 409 : 502)
         return Response.json({
           ok: false,
           reason: safeCode,

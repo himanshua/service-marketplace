@@ -1829,7 +1829,8 @@ test('Publish Targets UI supports all 12 platforms, enforces Short/Long/duration
   assert.equal(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
   assert.equal(evaluatePublishTarget(byId['whatsapp-status'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
   assert.equal(evaluatePublishTarget(byId['threads'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
-  assert.equal(evaluatePublishTarget(byId.x, { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  assert.equal(evaluatePublishTarget(byId.x, { videoFormat: 'long', durationSeconds: 600 }).supported, true)
+  assert.equal(evaluatePublishTarget(byId.x, { videoFormat: 'long', durationSeconds: 1201 }).status, 'Unsupported Format')
   // Pinterest supports Long up to 900s (15m), blocks 1200s (20m)
   assert.equal(evaluatePublishTarget(byId['pinterest-video-pin'], { videoFormat: 'long', durationSeconds: 900 }).supported, true)
   assert.equal(evaluatePublishTarget(byId['pinterest-video-pin'], { videoFormat: 'long', durationSeconds: 1200 }).supported, false)
@@ -2003,7 +2004,55 @@ test('telegram-channel publish target badge updates dynamically from verified Te
   const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
   assert.match(managerSrc, /telegramConnection={telegramConnection}/)
   assert.match(modalSrc, /telegramConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection, xConnection \}\)/)
+})
+
+test('x publish target badge updates dynamically from verified X status while keeping autoPublish false and avoiding busy', async () => {
+  const { PUBLISH_TARGET_OPTIONS, evaluatePublishTarget } = await import('../lib/publishTargets.js')
+  const xOption = PUBLISH_TARGET_OPTIONS.find((item) => item.id === 'x')
+  assert.ok(xOption)
+  assert.equal(xOption.autoPublish, false)
+  assert.equal(xOption.maxDurationSeconds, 1200)
+
+  const verifiedX = {
+    connected: true,
+    verified: true,
+    canPublish: true,
+  }
+  assert.equal(
+    evaluatePublishTarget(xOption, { videoFormat: 'short', durationSeconds: 180, xConnection: verifiedX }).supported,
+    true,
+  )
+  assert.equal(
+    evaluatePublishTarget(xOption, { videoFormat: 'short', durationSeconds: 180, xConnection: verifiedX }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(xOption, { videoFormat: 'short', durationSeconds: 1201, xConnection: verifiedX }).supported,
+    false,
+  )
+  assert.equal(
+    evaluatePublishTarget(xOption, { videoFormat: 'short', durationSeconds: 60 }).status,
+    'Setup Required',
+  )
+  assert.equal(
+    evaluatePublishTarget(xOption, { videoFormat: 'short', durationSeconds: 60, xConnection: { ...verifiedX, canPublish: false } }).status,
+    'Setup Required',
+  )
+
+  const proxySrc = fs.readFileSync(new URL('../app/api/admin/blog/x/route.js', import.meta.url), 'utf8')
+  assert.match(proxySrc, /authorizeBlogAdmin/)
+  assert.match(proxySrc, /invalid_origin/)
+  assert.match(proxySrc, /no-store/)
+  assert.doesNotMatch(proxySrc, /Access-Control-Allow-Origin.*?\*/)
+
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  const xStart = managerSrc.indexOf('<strong>X (Twitter)</strong>')
+  assert.ok(xStart >= 0)
+  const xCard = managerSrc.slice(xStart, managerSrc.indexOf('</section>', xStart))
+  assert.doesNotMatch(xCard, /\bbusy\b/)
+  assert.match(xCard, /Boolean\(working\)/)
+  assert.match(xCard, /active\.outputDurationSec \|\| active\.combinedAudioDurationSec \|\| active\.durationSeconds \|\| 0/)
 })
 
 test('linkedin publish target badge updates dynamically from verified LinkedIn status while keeping autoPublish false', async () => {
@@ -2121,5 +2170,5 @@ test('BlogVideoManager and AiVideoWriterModal wire Facebook connect, status, dis
   assert.match(managerSrc, /Check your Telegram channel before any retry to avoid duplicate posts\./)
   assert.match(managerSrc, /Auto-publishing to Facebook Page is not enabled yet\./)
   assert.match(modalSrc, /facebookConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection, xConnection \}\)/)
 })
