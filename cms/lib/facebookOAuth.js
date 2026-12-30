@@ -8,6 +8,8 @@ export const FACEBOOK_REQUIRED_SCOPES = Object.freeze([
   'pages_read_engagement',
   'pages_manage_posts',
   'business_management',
+  'instagram_basic',
+  'instagram_content_publish',
 ])
 
 const DEFAULT_UI_REDIRECT_URL = 'https://aheadterra.com/admin/blog/ai-video-studio'
@@ -265,6 +267,7 @@ export async function fetchFacebookUserAndPages(userAccessToken, { env = process
     throw Object.assign(new Error(message), { code: reason, diagnostics })
   }
 
+  let selectedPage = eligiblePages[0]
   if (expectedPageId) {
     const matched = eligiblePages.find((page) => page.pageId === expectedPageId)
     if (!matched) {
@@ -273,17 +276,40 @@ export async function fetchFacebookUserAndPages(userAccessToken, { env = process
         { code: 'facebook_expected_page_mismatch' },
       )
     }
-    return { metaUserId, selectedPage: matched }
-  }
-
-  if (eligiblePages.length > 1) {
+    selectedPage = matched
+  } else if (eligiblePages.length > 1) {
     throw Object.assign(
       new Error('Multiple eligible Facebook Pages found; configure META_EXPECTED_PAGE_ID to select one.'),
       { code: 'facebook_page_selection_required' },
     )
   }
 
-  return { metaUserId, selectedPage: eligiblePages[0] }
+  // Non-fatal lookup for a linked Instagram Professional (Business/Creator) account.
+  let instagramAccountId = ''
+  let instagramUsername = ''
+  try {
+    const igRes = await fetchJsonWithTimeout(
+      fetchImpl,
+      `https://graph.facebook.com/${encodeURIComponent(graphVersion)}/${encodeURIComponent(selectedPage.pageId)}?fields=instagram_business_account{id,username}`,
+      { headers: { Authorization: `Bearer ${selectedPage.pageAccessToken}` } },
+    )
+    if (igRes.response.ok && igRes.json?.instagram_business_account?.id) {
+      instagramAccountId = String(igRes.json.instagram_business_account.id).trim().slice(0, 100)
+      instagramUsername = String(igRes.json.instagram_business_account.username || '').trim().replace(/^@/, '').slice(0, 120)
+    }
+  } catch {
+    instagramAccountId = ''
+    instagramUsername = ''
+  }
+
+  return {
+    metaUserId,
+    selectedPage: {
+      ...selectedPage,
+      instagramAccountId,
+      instagramUsername,
+    },
+  }
 }
 
 export async function findFacebookConnection(payload, ownerId) {
@@ -312,12 +338,23 @@ export function publicFacebookStatus(connection, env = process.env) {
       verified: false,
       oauthConfigured,
       expectedPageId,
+      instagramConnected: false,
+      instagramAccountId: '',
+      instagramUsername: '',
     }
   }
   const pageId = String(connection.pageId || '')
+  const scopesStr = String(connection.scopes || '')
+  const scopeSet = new Set(scopesStr.split(',').map((item) => item.trim()).filter(Boolean))
+  const instagramAccountId = String(connection.instagramAccountId || '')
+  const instagramUsername = String(connection.instagramUsername || '')
   const verified = connection.status === 'connected'
     && Boolean(pageId && connection.verifiedAt)
     && (!expectedPageId || pageId === expectedPageId)
+  const instagramConnected = verified
+    && Boolean(instagramAccountId)
+    && scopeSet.has('instagram_basic')
+    && scopeSet.has('instagram_content_publish')
   return {
     hasConnection: true,
     connected: connection.status === 'connected',
@@ -325,7 +362,10 @@ export function publicFacebookStatus(connection, env = process.env) {
     oauthConfigured,
     pageId,
     pageName: String(connection.pageName || ''),
-    scopes: String(connection.scopes || ''),
+    instagramConnected,
+    instagramAccountId,
+    instagramUsername,
+    scopes: scopesStr,
     connectedAt: connection.connectedAt || '',
     verifiedAt: connection.verifiedAt || '',
     lastError: String(connection.lastError || ''),
@@ -467,6 +507,8 @@ export async function handleFacebookCallback(
       metaUserIdHash,
       pageId: selectedPage.pageId,
       pageName: selectedPage.pageName,
+      instagramAccountId: String(selectedPage.instagramAccountId || ''),
+      instagramUsername: String(selectedPage.instagramUsername || ''),
       scopes: FACEBOOK_REQUIRED_SCOPES.join(','),
       pageTokenCiphertext: encryptedPage.ciphertext,
       pageTokenIv: encryptedPage.iv,

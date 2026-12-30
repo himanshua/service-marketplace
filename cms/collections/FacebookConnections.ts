@@ -46,6 +46,18 @@ export const FacebookConnections: CollectionConfig = {
       access: { read: adminOnly, create: () => false, update: () => false },
     },
     {
+      name: 'instagramAccountId',
+      type: 'text',
+      maxLength: 100,
+      access: { read: adminOnly, create: () => false, update: () => false },
+    },
+    {
+      name: 'instagramUsername',
+      type: 'text',
+      maxLength: 120,
+      access: { read: adminOnly, create: () => false, update: () => false },
+    },
+    {
       name: 'scopes',
       type: 'text',
       required: true,

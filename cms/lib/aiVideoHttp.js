@@ -81,6 +81,10 @@ import {
   publishVideoToFacebookPage,
 } from './facebookPublish.js'
 import {
+  buildInstagramReelCaption,
+  publishReelToInstagram,
+} from './instagramPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -686,6 +690,7 @@ export function publicJob(job) {
       createVideoPost: approved && !job.independentVideoPost,
       uploadToYouTube: approved && Boolean(job.outputUrl) && !job.youtubeVideoId && job.status !== 'uploading',
       publishToFacebook: approved && Boolean(job.outputUrl) && !job.facebookVideoId && job.facebookPublishStatus !== 'publishing',
+      publishToInstagram: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.instagramMediaId && job.instagramPublishStatus !== 'publishing',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -715,6 +720,12 @@ export function publicJob(job) {
     facebookPublishStatus: String(job.facebookPublishStatus || ''),
     facebookPublishedAt: job.facebookPublishedAt || '',
     facebookLastError: String(job.facebookLastError || ''),
+    instagramMediaId: String(job.instagramMediaId || ''),
+    instagramContainerId: String(job.instagramContainerId || ''),
+    instagramPermalink: String(job.instagramPermalink || ''),
+    instagramPublishStatus: String(job.instagramPublishStatus || ''),
+    instagramPublishedAt: job.instagramPublishedAt || '',
+    instagramLastError: String(job.instagramLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -7489,6 +7500,158 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           },
         })
         const status = safeCode === 'facebook_token_expired' || publishError?.uncertain ? 409 : 502
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
+      }
+    }
+
+    if (body.action === 'instagram-publish') {
+      if (job.videoFormat !== 'short') {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_short_only',
+          message: 'Instagram Reels publishing supports approved vertical Short (9:16) videos only.',
+        }, { status: 409 })
+      }
+      if (!isCurrentVideoApproved(job) || !job.outputUrl) {
+        return Response.json({
+          ok: false,
+          reason: 'approval_required',
+          message: 'Approve the current Short video before publishing to Instagram Reels.',
+        }, { status: 409 })
+      }
+      if (job.instagramMediaId) {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_already_published',
+          message: 'This Short has already been published to Instagram Reels.',
+        }, { status: 409 })
+      }
+      if (job.instagramPublishStatus === 'publishing') {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_publish_in_progress',
+          message: 'An Instagram Reels publish is already in progress for this Short.',
+        }, { status: 409 })
+      }
+      const connection = await findFacebookConnection(payload, user.id)
+      const connectionStatus = publicFacebookStatus(connection, env)
+      if (!connection || !connectionStatus.instagramConnected || !connectionStatus.instagramAccountId) {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_not_connected',
+          message: 'Link an Instagram Professional account and reconnect Facebook Page with Instagram permissions before publishing.',
+        }, { status: 409 })
+      }
+      let pageAccessToken = ''
+      try {
+        pageAccessToken = decryptFacebookToken({
+          ciphertext: connection.pageTokenCiphertext,
+          iv: connection.pageTokenIv,
+          tag: connection.pageTokenTag,
+        }, env)
+      } catch {
+        return Response.json({
+          ok: false,
+          reason: 'facebook_token_decrypt_failed',
+          message: 'Could not read the stored Meta access token. Reconnect your Facebook Page and try again.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        videoFormat: 'short',
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        instagramMediaId: { $in: [null, ''] },
+        instagramPublishStatus: { $ne: 'publishing' },
+      }, {
+        instagramPublishStatus: 'publishing',
+        instagramLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_publish_in_progress',
+          message: 'This approved Short is already being published to Instagram Reels.',
+        }, { status: 409 })
+      }
+      try {
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const caption = buildInstagramReelCaption(job, linkedPost)
+        let coverUrl = ''
+        if (job.primaryThumbnailApproved && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+          const primaryId = String(job.primaryThumbnail?.id || job.primaryThumbnail)
+          const primary = typeof job.primaryThumbnail === 'object'
+            ? job.primaryThumbnail
+            : await payload.findByID({ collection: 'public-media', id: primaryId, depth: 0, overrideAccess: true }).catch(() => null)
+          if (primary?.url) coverUrl = String(primary.url).trim()
+        }
+        const runPublishToInstagram = syncServices.publishReelToInstagram || publishReelToInstagram
+        const published = await runPublishToInstagram({
+          igUserId: connectionStatus.instagramAccountId,
+          pageAccessToken,
+          videoUrl: String(job.outputUrl),
+          coverUrl,
+          caption,
+          env,
+          onContainerCreated: async (containerId) => {
+            await payload.update({
+              collection: 'ai-video-jobs',
+              id: job.id,
+              overrideAccess: true,
+              data: { instagramContainerId: String(containerId) },
+            })
+          },
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            instagramMediaId: published.mediaId,
+            instagramContainerId: published.containerId || '',
+            instagramPermalink: published.permalink || '',
+            instagramPublishStatus: 'published',
+            instagramPublishedAt: new Date().toISOString(),
+            instagramLastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          instagram: {
+            mediaId: published.mediaId,
+            containerId: published.containerId,
+            permalink: published.permalink || '',
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'instagram_publish_failed')
+        const safeMessage = String(publishError?.message || 'Instagram Reels publish failed.')
+          .split(pageAccessToken).join('[redacted]')
+          .slice(0, 500)
+        const updateData = {
+          instagramPublishStatus: 'failed',
+          instagramLastError: safeMessage,
+        }
+        if (publishError?.containerId) {
+          updateData.instagramContainerId = String(publishError.containerId)
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: updateData,
+        })
+        const status = safeCode === 'instagram_token_expired' || publishError?.uncertain ? 409 : 502
         return Response.json({
           ok: false,
           reason: safeCode,

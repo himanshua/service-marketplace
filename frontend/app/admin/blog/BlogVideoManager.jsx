@@ -2657,6 +2657,49 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                   {active?.facebookLastError ? (
                     <small className="blog-video-error" role="alert">{active.facebookLastError}</small>
                   ) : null}
+                  {facebookConnection.connected ? (
+                    <>
+                      <span>
+                        Instagram Reels: {facebookConnection.instagramConnected
+                          ? `@${facebookConnection.instagramUsername || facebookConnection.instagramAccountId}`
+                          : 'Not linked or reconnect required.'}
+                      </span>
+                      {facebookConnection.instagramConnected && active && active.videoFormat === 'short' ? (
+                        <div className="blog-video-settings-actions">
+                          <button
+                            type="button"
+                            disabled={Boolean(working) || facebookBusy || !active.approved || !active.outputUrl || Boolean(active.instagramMediaId) || active.instagramPublishStatus === 'publishing'}
+                            onClick={() => {
+                              const igLabel = facebookConnection.instagramUsername ? `@${facebookConnection.instagramUsername}` : facebookConnection.instagramAccountId
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Publish "${active.title || 'this approved Short'}" to Instagram Reels (${igLabel})?`)
+                                : false
+                              if (!confirmed) return
+                              void perform('Publish to Instagram Reels', {
+                                action: 'instagram-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                              })
+                            }}
+                          >
+                            {active.instagramMediaId
+                              ? 'Published to Instagram Reels'
+                              : active.instagramPublishStatus === 'publishing'
+                                ? 'Publishing to Instagram…'
+                                : 'Publish to Instagram Reels'}
+                          </button>
+                        </div>
+                      ) : null}
+                      {active?.instagramPermalink ? (
+                        <small className="blog-video-success">
+                          Instagram: <a href={active.instagramPermalink} target="_blank" rel="noopener noreferrer">{active.instagramPermalink}</a>
+                        </small>
+                      ) : null}
+                      {active?.instagramLastError ? (
+                        <small className="blog-video-error" role="alert">{active.instagramLastError}</small>
+                      ) : null}
+                    </>
+                  ) : null}
                   {facebookFeedback ? (
                     <small className={facebookFeedback.type === 'success' ? 'blog-video-success' : 'blog-video-error'} role={facebookFeedback.type === 'error' ? 'alert' : 'status'}>
                       {facebookFeedback.text}
