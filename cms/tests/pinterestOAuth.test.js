@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import test from 'node:test'
 import {
   PINTEREST_OAUTH_COOKIE,
+  PINTEREST_REQUIRED_SCOPES,
   decryptPinterestToken,
   encryptPinterestToken,
   getValidPinterestAccessToken,
@@ -201,9 +202,16 @@ test('handlePinterestConnect requires useradmin, fails closed when unconfigured,
   assert.equal(ok.status, 302)
   const location = ok.headers.get('location') || ''
   assert.match(location, /^https:\/\/www\.pinterest\.com\/oauth\/\?/)
+  assert.deepEqual(PINTEREST_REQUIRED_SCOPES, [
+    'user_accounts:read',
+    'boards:read',
+    'boards:write',
+    'pins:read',
+    'pins:write',
+  ])
   assert.equal(
     new URL(location).searchParams.get('scope'),
-    'user_accounts:read,boards:read,pins:read,pins:write',
+    'user_accounts:read,boards:read,boards:write,pins:read,pins:write',
   )
   const cookie = ok.headers.get('set-cookie') || ''
   assert.match(cookie, new RegExp(`${PINTEREST_OAUTH_COOKIE}=`))
@@ -222,7 +230,7 @@ test('handlePinterestCallback validates state, encrypts access+refresh tokens, a
       return new Response(JSON.stringify({
         access_token: 'pin-access-tok-secret',
         refresh_token: 'pin-refresh-tok-secret',
-        scope: 'user_accounts:read,boards:read,pins:read,pins:write',
+        scope: 'user_accounts:read,boards:read,boards:write,pins:read,pins:write',
         expires_in: 2592000,
         refresh_token_expires_in: 31536000,
       }), { status: 200 })
@@ -294,7 +302,7 @@ test('handlePinterestStatus never exposes tokens; handlePinterestBoards refreshe
     pinterestUserId: 'pin-user-101',
     username: 'aheadterra',
     accountType: 'BUSINESS',
-    scopes: 'user_accounts:read,boards:read,pins:read,pins:write',
+    scopes: 'user_accounts:read,boards:read,boards:write,pins:read,pins:write',
     accessTokenCiphertext: expiredAccess.ciphertext,
     accessTokenIv: expiredAccess.iv,
     accessTokenTag: expiredAccess.tag,

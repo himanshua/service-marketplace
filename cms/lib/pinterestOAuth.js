@@ -8,6 +8,7 @@ export const PINTEREST_AUTH_URL = 'https://www.pinterest.com/oauth/'
 export const PINTEREST_REQUIRED_SCOPES = Object.freeze([
   'user_accounts:read',
   'boards:read',
+  'boards:write',
   'pins:read',
   'pins:write',
 ])
