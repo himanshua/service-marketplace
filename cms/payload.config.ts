@@ -36,6 +36,7 @@ import { FacebookConnections } from './collections/FacebookConnections'
 import { PinterestConnections } from './collections/PinterestConnections'
 import { LinkedInConnections } from './collections/LinkedInConnections'
 import { XConnections } from './collections/XConnections'
+import { ThreadsConnections } from './collections/ThreadsConnections'
 import { MetaDataDeletionRequests } from './collections/MetaDataDeletionRequests'
 
 const isAdministrator = ({ req }: any): boolean =>
@@ -141,7 +142,7 @@ export default buildConfig({
       },
     },
   },
-  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts, BlogComments, AiBlogRuns, AiBlogAutomations, AiVideoJobs, VideoAssets, YouTubeConnections, FacebookConnections, PinterestConnections, LinkedInConnections, XConnections, MetaDataDeletionRequests, AiVlogSettings, AiVoiceAuditionReceipts, AiVoiceAuditions],
+  collections: [Users, PublicMedia, PrivateMedia, MediaUploadReceipts, MediaReconciliationLocks, WebsiteContent, WebsiteContentDrafts, WebsiteContentRevisions, WebsiteContentAudit, PrintProductDrafts, PrintProductVersions, PrintCatalogHistory, Posts, BlogComments, AiBlogRuns, AiBlogAutomations, AiVideoJobs, VideoAssets, YouTubeConnections, FacebookConnections, PinterestConnections, LinkedInConnections, XConnections, ThreadsConnections, MetaDataDeletionRequests, AiVlogSettings, AiVoiceAuditionReceipts, AiVoiceAuditions],
   db: mongooseAdapter({
     url: process.env.DATABASE_URL || '',
   }),

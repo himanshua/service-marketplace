@@ -233,6 +233,11 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [xConnection, setXConnection] = useState({ connected: false, verified: false, oauthConfigured: false, canPublish: false })
   const [xFeedback, setXFeedback] = useState(null)
   const [xBusy, setXBusy] = useState(false)
+  const [threadsConnection, setThreadsConnection] = useState({ connected: false, verified: false, oauthConfigured: false, canPublish: false })
+  const [threadsFeedback, setThreadsFeedback] = useState(null)
+  const [threadsBusy, setThreadsBusy] = useState(false)
+  const [threadsHistory, setThreadsHistory] = useState([])
+  const [threadsHistoryLoading, setThreadsHistoryLoading] = useState(false)
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -361,6 +366,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       fetch('/api/admin/blog/x', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : null)
         .catch(() => null),
+      fetch('/api/admin/blog/threads', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null),
       request({ action: 'telegram-status' }).catch(() => null),
       fetch('/api/website-content/media', { headers: { Authorization: `Bearer ${token()}` }, cache: 'no-store' })
         .then((response) => response.ok ? response.json() : { docs: [] }),
@@ -375,7 +383,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           .then((response) => response.ok ? response.json() : { docs: [] })
           .catch(() => ({ docs: [] }))
         : Promise.resolve(null),
-    ]).then(([video, vlog, youtube, facebook, pinterest, linkedin, xAccount, telegram, images, voiceCaps, blogList]) => {
+    ]).then(([video, vlog, youtube, facebook, pinterest, linkedin, xAccount, threadsAccount, telegram, images, voiceCaps, blogList]) => {
       if (voiceCaps?.catalog?.providers?.length) {
         setVoiceCatalog(voiceCaps.catalog)
       }
@@ -414,6 +422,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       }
       if (xAccount?.connection) {
         setXConnection(xAccount.connection)
+      }
+      if (threadsAccount?.connection) {
+        setThreadsConnection(threadsAccount.connection)
       }
       if (telegram?.connection) {
         setTelegramConnection(telegram.connection)
@@ -454,6 +465,13 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     } else if (xResult === 'error') {
       const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
       setXFeedback({ type: 'error', text: `X connection failed (${reason || 'unknown_error'}).` })
+    }
+    const threadsResult = params.get('threads')
+    if (threadsResult === 'connected') {
+      setThreadsFeedback({ type: 'success', text: 'Threads account connected successfully.' })
+    } else if (threadsResult === 'error') {
+      const reason = String(params.get('reason') || 'unknown_error').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+      setThreadsFeedback({ type: 'error', text: `Threads connection failed (${reason || 'unknown_error'}).` })
     }
   }, [])
 
@@ -614,6 +632,81 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       })
     } finally {
       setXBusy(false)
+    }
+  }
+
+  const loadThreadsHistory = async () => {
+    setThreadsHistoryLoading(true)
+    setThreadsFeedback(null)
+    try {
+      const response = await fetch('/api/admin/blog/threads?view=posts', {
+        headers: { Authorization: `Bearer ${token()}` },
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        setThreadsFeedback({
+          type: 'error',
+          text: payload?.message || payload?.reason || 'Failed to load Threads post history.',
+        })
+        return
+      }
+      setThreadsHistory(Array.isArray(payload.posts) ? payload.posts : [])
+      setThreadsFeedback({ type: 'success', text: 'Loaded private Threads post history.' })
+    } catch (loadErr) {
+      setThreadsFeedback({
+        type: 'error',
+        text: loadErr?.message || 'Failed to load Threads post history.',
+      })
+    } finally {
+      setThreadsHistoryLoading(false)
+    }
+  }
+
+  const disconnectThreadsAccount = async () => {
+    const label = threadsConnection.username ? `@${threadsConnection.username}` : 'this Threads account'
+    const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+      ? window.confirm(`Disconnect ${label} from AheadTerra?`)
+      : false
+    if (!confirmed) return
+    setThreadsBusy(true)
+    setThreadsFeedback(null)
+    try {
+      const response = await fetch('/api/admin/blog/threads', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token()}`,
+        },
+        body: JSON.stringify({ action: 'disconnect' }),
+        cache: 'no-store',
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok || !payload?.ok) {
+        setThreadsFeedback({
+          type: 'error',
+          text: payload?.message || payload?.reason || 'Failed to disconnect Threads account.',
+        })
+        return
+      }
+      setThreadsConnection({
+        hasConnection: false,
+        connected: false,
+        verified: false,
+        oauthConfigured: Boolean(threadsConnection.oauthConfigured),
+        username: '',
+        displayName: '',
+        canPublish: false,
+      })
+      setThreadsHistory([])
+      setThreadsFeedback({ type: 'success', text: 'Threads account disconnected.' })
+    } catch (disconnectError) {
+      setThreadsFeedback({
+        type: 'error',
+        text: disconnectError?.message || 'Failed to disconnect Threads account.',
+      })
+    } finally {
+      setThreadsBusy(false)
     }
   }
 
@@ -2453,6 +2546,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                         telegramConnection,
                         linkedinConnection,
                         xConnection,
+                        threadsConnection,
                       })
                       const checked = savedList.includes(option.id)
                       return (
@@ -3226,6 +3320,107 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                   ) : null}
                   <small className="blog-video-disabled-reason">Manual publishing only (max 20 min / 1200s; no auto-trimming). Auto-publishing to X is not enabled yet.</small>
                 </section>
+                <section className="blog-video-youtube-card">
+                  <strong>Threads</strong>
+                  {threadsConnection.connected ? (
+                    <span>{threadsConnection.verified ? 'Verified' : 'Connected'} · @{threadsConnection.username || 'threads'}</span>
+                  ) : (
+                    <span>{threadsConnection.oauthConfigured ? 'Not connected.' : 'Setup required (configure Threads OAuth env vars).'}</span>
+                  )}
+                  {threadsFeedback ? (
+                    <small className={threadsFeedback.type === 'error' ? 'blog-video-error' : 'blog-video-success'} role="status">
+                      {threadsFeedback.text}
+                    </small>
+                  ) : null}
+                  <div className="blog-video-actions">
+                    {threadsConnection.connected ? (
+                      <>
+                        {threadsConnection.verified && threadsConnection.canPublish && active ? (
+                          <button
+                            type="button"
+                            disabled={
+                              threadsBusy
+                              || Boolean(working)
+                              || !active.approved
+                              || active.videoFormat !== 'short'
+                              || !active.outputUrl
+                              || Boolean(active.threadsPostId)
+                              || active.threadsPublishStatus === 'publishing'
+                              || active.threadsPublishStatus === 'uncertain'
+                              || Number(active.durationSeconds || 0) > 300
+                            }
+                            onClick={() => {
+                              const label = threadsConnection.username ? `@${threadsConnection.username}` : 'your Threads account'
+                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+                                ? window.confirm(`Publish "${active.title || 'this approved Short video'}" to Threads (${label})?`)
+                                : false
+                              if (!confirmed) return
+                              void perform('Publish to Threads', {
+                                action: 'threads-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                              })
+                            }}
+                          >
+                            {active.threadsPostId
+                              ? 'Published to Threads'
+                              : active.threadsPublishStatus === 'publishing'
+                                ? 'Publishing to Threads…'
+                                : active.threadsPublishStatus === 'uncertain'
+                                  ? 'Verify Threads Profile'
+                                  : 'Publish to Threads'}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={threadsBusy || threadsHistoryLoading || Boolean(working)}
+                          onClick={loadThreadsHistory}
+                        >
+                          {threadsHistoryLoading ? 'Loading History…' : 'Load My Threads Posts'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={threadsBusy || Boolean(working)}
+                          onClick={disconnectThreadsAccount}
+                        >
+                          Disconnect Threads
+                        </button>
+                      </>
+                    ) : (
+                      <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/threads/connect`}>Connect Threads Account</a>
+                    )}
+                  </div>
+                  {active?.threadsPostUrl ? (
+                    <small className="blog-video-success">
+                      Threads: <a href={active.threadsPostUrl} target="_blank" rel="noopener noreferrer">{active.threadsPostUrl}</a>
+                    </small>
+                  ) : null}
+                  {active?.threadsPublishStatus === 'uncertain' ? (
+                    <small className="blog-video-error" role="alert">
+                      Previous Threads publish outcome is uncertain. Check your Threads profile before any retry to avoid duplicate posts.
+                    </small>
+                  ) : null}
+                  {active?.threadsLastError ? (
+                    <small className="blog-video-error" role="alert">{active.threadsLastError}</small>
+                  ) : null}
+                  {threadsHistory.length > 0 ? (
+                    <div className="blog-video-disabled-reason">
+                      <strong>My Recent Threads Posts ({threadsHistory.length})</strong>
+                      <ul>
+                        {threadsHistory.slice(0, 5).map((item) => (
+                          <li key={item.id}>
+                            {item.permalink ? (
+                              <a href={item.permalink} target="_blank" rel="noopener noreferrer">{item.text || item.mediaType || item.id}</a>
+                            ) : (
+                              <span>{item.text || item.mediaType || item.id}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  <small className="blog-video-disabled-reason">Manual publishing only (Short videos up to 5 min / 300s). Auto-publishing to Threads is not enabled yet.</small>
+                </section>
                 <label>Hindi script<textarea rows={12} value={script} onChange={(event) => setScript(event.target.value)} /></label>
                 <section className="blog-video-sync-test">
                   <strong>Sync Labs Test</strong>
@@ -3885,6 +4080,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
           telegramConnection={telegramConnection}
           linkedinConnection={linkedinConnection}
           xConnection={xConnection}
+          threadsConnection={threadsConnection}
           onClose={() => setActiveWriter('')}
           onGenerate={runAiVideoWriter}
         />

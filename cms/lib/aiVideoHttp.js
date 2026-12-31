@@ -129,6 +129,16 @@ import {
   resolveStoredXDurationSeconds,
 } from './xPublish.js'
 import {
+  findThreadsConnection,
+  getValidThreadsAccessToken,
+  publicThreadsStatus,
+} from './threadsOAuth.js'
+import {
+  THREADS_PUBLISH_BUDGET_MS,
+  buildThreadsPostText,
+  publishToThreads,
+} from './threadsPublish.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildSrt,
@@ -739,6 +749,7 @@ export function publicJob(job) {
       publishToTelegram: approved && Boolean(job.outputUrl) && !job.telegramMessageId && job.telegramPublishStatus !== 'publishing' && job.telegramPublishStatus !== 'uncertain',
       publishToLinkedIn: approved && Boolean(job.outputUrl) && !job.linkedinPostUrn && job.linkedinPublishStatus !== 'publishing' && job.linkedinPublishStatus !== 'uncertain',
       publishToX: approved && Boolean(job.outputUrl) && !job.xPostId && job.xPublishStatus !== 'publishing' && job.xPublishStatus !== 'uncertain',
+      publishToThreads: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.threadsPostId && job.threadsPublishStatus !== 'publishing' && job.threadsPublishStatus !== 'uncertain',
     },
     outputUrl: job.outputUrl || '',
     combinedAudioKey: String(job.combinedAudioKey || ''),
@@ -799,6 +810,12 @@ export function publicJob(job) {
     xPublishStatus: String(job.xPublishStatus || ''),
     xPublishedAt: job.xPublishedAt || '',
     xLastError: String(job.xLastError || ''),
+    threadsContainerId: String(job.threadsContainerId || ''),
+    threadsPostId: String(job.threadsPostId || ''),
+    threadsPostUrl: String(job.threadsPostUrl || ''),
+    threadsPublishStatus: String(job.threadsPublishStatus || ''),
+    threadsPublishedAt: job.threadsPublishedAt || '',
+    threadsLastError: String(job.threadsLastError || ''),
     lastError: job.lastError || '',
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
@@ -8437,6 +8454,170 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const status = safeCode === 'x_file_too_large'
           ? 413
           : (safeCode === 'x_token_expired' || safeCode === 'x_video_too_long' || safeCode === 'x_duration_unknown' || publishError?.uncertain ? 409 : 502)
+        return Response.json({
+          ok: false,
+          reason: safeCode,
+          uncertain: Boolean(publishError?.uncertain),
+          message: safeMessage,
+          job: publicJob(job),
+        }, { status })
+      }
+    }
+
+    if (body.action === 'threads-publish') {
+      const threadsDeadlineMs = Date.now() + THREADS_PUBLISH_BUDGET_MS
+      if (!isCurrentVideoApproved(job) || !job.outputUrl || !job.outputKey) {
+        return Response.json({
+          ok: false,
+          reason: 'approval_required',
+          message: 'Approve the current video before publishing to Threads.',
+        }, { status: 409 })
+      }
+      if (job.videoFormat !== 'short') {
+        return Response.json({
+          ok: false,
+          reason: 'threads_short_required',
+          message: 'Threads video publishing currently supports Short (9:16) approved videos only.',
+        }, { status: 409 })
+      }
+      if (Number(job.durationSeconds || 0) > 300) {
+        return Response.json({
+          ok: false,
+          reason: 'threads_duration_exceeded',
+          message: 'Threads supports videos up to 5 minutes (300 seconds).',
+        }, { status: 409 })
+      }
+      if (job.threadsPostId) {
+        return Response.json({
+          ok: false,
+          reason: 'threads_already_published',
+          message: 'This video has already been published to Threads.',
+        }, { status: 409 })
+      }
+      if (job.threadsPublishStatus === 'publishing') {
+        return Response.json({
+          ok: false,
+          reason: 'threads_publish_in_progress',
+          message: 'A Threads publish is already in progress for this video.',
+        }, { status: 409 })
+      }
+      if (job.threadsPublishStatus === 'uncertain') {
+        return Response.json({
+          ok: false,
+          reason: 'threads_publish_uncertain',
+          uncertain: true,
+          message: 'A previous Threads publish outcome is uncertain. Check your Threads profile before retrying.',
+        }, { status: 409 })
+      }
+      const connection = await findThreadsConnection(payload, user.id)
+      const connectionStatus = publicThreadsStatus(connection, env)
+      if (!connection || !connectionStatus.connected || !connectionStatus.verified) {
+        return Response.json({
+          ok: false,
+          reason: 'threads_not_connected',
+          message: 'Connect and verify your Threads account before publishing.',
+        }, { status: 409 })
+      }
+      if (!connectionStatus.canPublish) {
+        return Response.json({
+          ok: false,
+          reason: 'threads_publish_scope_missing',
+          message: 'Threads connection is missing required threads_basic or threads_content_publish permissions. Reconnect Threads.',
+        }, { status: 409 })
+      }
+      let accessToken = ''
+      try {
+        const runGetValidToken = syncServices.getValidThreadsAccessToken || getValidThreadsAccessToken
+        accessToken = await runGetValidToken(payload, connection, { env })
+      } catch (tokenError) {
+        return Response.json({
+          ok: false,
+          reason: String(tokenError?.code || 'threads_token_refresh_failed'),
+          message: 'Could not obtain a valid Threads access token. Reconnect your Threads account and try again.',
+        }, { status: 409 })
+      }
+      const claimed = await claimJobTransition(payload, job, {
+        approved: true,
+        outputKey: String(job.outputKey),
+        approvedOutputKey: String(job.outputKey),
+        threadsPostId: { $in: [null, ''] },
+        threadsPublishStatus: { $nin: ['publishing', 'uncertain'] },
+      }, {
+        threadsPublishStatus: 'publishing',
+        threadsLastError: '',
+      })
+      if (!claimed) {
+        return Response.json({
+          ok: false,
+          reason: 'threads_publish_in_progress',
+          message: 'This approved video is already being published to Threads.',
+        }, { status: 409 })
+      }
+      try {
+        const linkedPostId = normalizeRelationshipId(job.post)
+        const linkedPost = linkedPostId
+          ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
+          : null
+        const text = buildThreadsPostText(job, linkedPost)
+        const runPublishToThreads = syncServices.publishToThreads || publishToThreads
+        const published = await runPublishToThreads({
+          threadsUserId: connection.threadsUserId,
+          accessToken,
+          mediaType: 'VIDEO',
+          text,
+          videoUrl: String(job.outputUrl || '').trim(),
+          env,
+          deadlineMs: threadsDeadlineMs,
+          onContainerCreated: async (containerId) => {
+            await payload.update({
+              collection: 'ai-video-jobs',
+              id: job.id,
+              overrideAccess: true,
+              data: { threadsContainerId: String(containerId) },
+            })
+          },
+        })
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: {
+            threadsContainerId: published.containerId || '',
+            threadsPostId: published.postId,
+            threadsPostUrl: published.postUrl || '',
+            threadsPublishStatus: 'published',
+            threadsPublishedAt: new Date().toISOString(),
+            threadsLastError: '',
+          },
+        })
+        return Response.json({
+          ok: true,
+          job: publicJob(job),
+          threads: {
+            containerId: published.containerId,
+            postId: published.postId,
+            postUrl: published.postUrl || '',
+          },
+        })
+      } catch (publishError) {
+        const safeCode = String(publishError?.code || 'threads_publish_failed')
+        const safeMessage = String(publishError?.message || 'Threads publish failed.')
+          .split(accessToken).join('[redacted]')
+          .slice(0, 500)
+        const updateData = {
+          threadsPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
+          threadsLastError: safeMessage,
+        }
+        if (publishError?.containerId) {
+          updateData.threadsContainerId = String(publishError.containerId)
+        }
+        job = await payload.update({
+          collection: 'ai-video-jobs',
+          id: job.id,
+          overrideAccess: true,
+          data: updateData,
+        })
+        const status = safeCode === 'threads_token_expired' || publishError?.uncertain ? 409 : 502
         return Response.json({
           ok: false,
           reason: safeCode,
