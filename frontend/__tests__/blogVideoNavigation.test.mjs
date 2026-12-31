@@ -2004,7 +2004,7 @@ test('telegram-channel publish target badge updates dynamically from verified Te
   const modalSrc = fs.readFileSync(new URL('../app/admin/blog/AiVideoWriterModal.jsx', import.meta.url), 'utf8')
   assert.match(managerSrc, /telegramConnection={telegramConnection}/)
   assert.match(modalSrc, /telegramConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection, xConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection, xConnection, threadsConnection \}\)/)
 })
 
 test('x publish target badge updates dynamically from verified X status while keeping autoPublish false and avoiding busy', async () => {
@@ -2170,5 +2170,272 @@ test('BlogVideoManager and AiVideoWriterModal wire Facebook connect, status, dis
   assert.match(managerSrc, /Check your Telegram channel before any retry to avoid duplicate posts\./)
   assert.match(managerSrc, /Auto-publishing to Facebook Page is not enabled yet\./)
   assert.match(modalSrc, /facebookConnection = null/)
-  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection, xConnection \}\)/)
+  assert.match(modalSrc, /evaluatePublishTarget\(option, \{ videoFormat, durationSeconds, facebookConnection, telegramConnection, linkedinConnection, xConnection, threadsConnection \}\)/)
+})
+
+test('threads confirmation modal shows video preview, title, VIDEO type, destination username, invalid HTTPS error, and keeps autoPublish false', async () => {
+  const { PUBLISH_TARGET_OPTIONS, evaluatePublishTarget } = await import('../lib/publishTargets.js')
+  const threadsOption = PUBLISH_TARGET_OPTIONS.find((item) => item.id === 'threads')
+  assert.ok(threadsOption)
+  assert.equal(threadsOption.autoPublish, false)
+  assert.equal(
+    evaluatePublishTarget(threadsOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      threadsConnection: { connected: true, verified: true, canPublish: true },
+    }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(threadsOption, {
+      videoFormat: 'short',
+      durationSeconds: 60,
+      threadsConnection: { connected: false, verified: false, canPublish: false },
+    }).status,
+    'Setup Required',
+  )
+
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  assert.match(managerSrc, /const \[threadsConfirmOpen, setThreadsConfirmOpen\] = useState\(false\)/)
+  assert.match(managerSrc, /function isValidHttpsMediaUrl\(rawUrl\)/)
+  assert.match(managerSrc, /Confirm Publish to Threads/)
+  assert.match(managerSrc, /aria-labelledby="threads-confirm-title"/)
+  assert.match(managerSrc, /src=\{active\.outputUrl\}/)
+  assert.match(managerSrc, /<strong>Media Type:<\/strong> VIDEO/)
+  assert.match(managerSrc, /<strong>Destination:<\/strong> @\{threadsConnection\.username \|\| 'threads'\}/)
+  assert.match(managerSrc, /Confirm &amp; Publish to Threads/)
+  assert.match(managerSrc, /No valid HTTPS rendered video URL is available for this job\. Threads VIDEO publishing is blocked\./)
+  assert.match(managerSrc, /action: 'threads-publish'/)
+})
+
+test('threads confirmation modal DOM interaction: preview, Cancel, Escape, and single Confirm publish call', async () => {
+  const { transformSync } = require('next/dist/build/swc')
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aheadterra-threads-dom-'))
+  const outFile = path.join(tmpDir, 'BlogVideoManager.mjs')
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevEl = globalThis.Element
+  const prevHtmlEl = globalThis.HTMLElement
+  const prevFetch = globalThis.fetch
+  const prevLocalStorage = globalThis.localStorage
+  const prevActEnv = globalThis.IS_REACT_ACT_ENVIRONMENT
+  const prevNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+
+  try {
+    const reactUrl = pathToFileURL(require.resolve('react')).href
+    const jsxRuntimeUrl = pathToFileURL(require.resolve('react/jsx-runtime')).href
+    const blogDir = path.dirname(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+    const libDir = path.resolve(blogDir, '../../../lib')
+    const source = fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8')
+    const transformed = transformSync(source, {
+      filename: 'BlogVideoManager.jsx',
+      jsc: { target: 'es2022', parser: { syntax: 'ecmascript', jsx: true }, transform: { react: { runtime: 'automatic' } } },
+    })
+    const compiledCode = transformed.code
+      .replace(/(['"])react\1/g, JSON.stringify(reactUrl))
+      .replace(/(['"])react\/jsx-runtime\1/g, JSON.stringify(jsxRuntimeUrl))
+      .replace(/(['"])\.\.\/\.\.\/\.\.\/lib\/(cmsEndpoints|mediaUpload|blogVideoSceneTts|blogVoiceStudioState|publishTargets)\1/g, (_m, _q, name) => JSON.stringify(pathToFileURL(path.join(libDir, `${name}.js`)).href))
+      .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
+      .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
+      .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
+    fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
+    fs.writeFileSync(outFile, compiledCode)
+
+    const doc = createMinimalDom()
+    const container = doc.createElement('div')
+    doc.body.appendChild(container)
+    globalThis.document = doc
+    globalThis.Element = doc.MiniNode
+    globalThis.HTMLElement = doc.MiniNode
+    if (!prevNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node-test' }, configurable: true, writable: true })
+    }
+    const keyListeners = new Set()
+    let addedListeners = 0
+    let removedListeners = 0
+    globalThis.window = {
+      document: doc,
+      navigator: globalThis.navigator,
+      HTMLElement: doc.MiniNode,
+      Element: doc.MiniNode,
+      HTMLIFrameElement: class HTMLIFrameElement {},
+      location: { origin: 'https://aheadterra.com', hostname: 'aheadterra.com', search: '' },
+      confirm: () => { throw new Error('window.confirm should NOT be called for Threads publishing') },
+      addEventListener(type, fn) {
+        if (type === 'keydown') {
+          addedListeners += 1
+          keyListeners.add(fn)
+        }
+      },
+      removeEventListener(type, fn) {
+        if (type === 'keydown' && keyListeners.delete(fn)) {
+          removedListeners += 1
+        }
+      },
+    }
+    globalThis.localStorage = { getItem: () => 'test-token', setItem() {}, removeItem() {} }
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+    const videoUrl = 'https://media.aheadterra.com/aheadterra/videos/mesh-2027-short.mp4'
+    const threadsPublishCalls = []
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('/api/admin/blog/threads')) {
+        return new Response(JSON.stringify({
+          ok: true,
+          connection: {
+            hasConnection: true,
+            connected: true,
+            verified: true,
+            canPublish: true,
+            oauthConfigured: true,
+            username: 'aheadterra',
+            scopes: 'threads_basic,threads_content_publish',
+          },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      }
+      if (u.includes('/api/admin/blog/videos')) {
+        const body = init.body ? JSON.parse(init.body) : {}
+        if (body.action === 'threads-publish') {
+          threadsPublishCalls.push(body)
+          return new Response(JSON.stringify({
+            ok: true,
+            job: {
+              id: 'job-th-1',
+              postId: 'post-th-1',
+              title: 'Mesh Rashi 2027 Short',
+              videoFormat: 'short',
+              durationSeconds: 60,
+              approved: true,
+              status: 'approved',
+              outputUrl: videoUrl,
+              threadsPostId: 'tp-dom-1',
+              threadsPostUrl: 'https://www.threads.net/@aheadterra/post/1',
+              threadsPublishStatus: 'published',
+              script: 'Test script',
+            },
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (body.action === 'list') {
+          return new Response(JSON.stringify({
+            ok: true,
+            jobs: [{
+              id: 'job-th-1',
+              postId: 'post-th-1',
+              postTitle: 'Mesh Rashi 2027',
+              title: 'Mesh Rashi 2027 Short',
+              videoFormat: 'short',
+              durationSeconds: 60,
+              approved: true,
+              status: 'approved',
+              outputUrl: videoUrl,
+              threadsPostId: '',
+              threadsPostUrl: '',
+              threadsPublishStatus: '',
+              script: 'Test script',
+            }],
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (body.action === 'vlog-settings') {
+          return new Response(JSON.stringify({ ok: true, settings: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (body.action === 'youtube-status') {
+          return new Response(JSON.stringify({ ok: true, connection: { connected: false, verified: false } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        if (body.action === 'telegram-status') {
+          return new Response(JSON.stringify({ ok: true, connection: { configured: false, connected: false, verified: false } }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+      }
+      return new Response(JSON.stringify({ ok: true, docs: [], connection: { connected: false, verified: false } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    const walk = (node, acc = []) => {
+      if (!node) return acc
+      acc.push(node)
+      for (const child of node.children || []) walk(child, acc)
+      return acc
+    }
+    const textOf = (node) => String(node?.textContent || '')
+    const findButton = (label) => walk(container).find((n) => n.tagName === 'BUTTON' && textOf(n).trim() === label)
+    const findDialog = () => walk(container).find((n) => n.attributes?.role === 'dialog' && n.attributes?.['aria-labelledby'] === 'threads-confirm-title') || null
+    const React = await import('react')
+    const { createRoot } = await import('react-dom/client')
+    const { act } = await import('react-dom/test-utils')
+    const { default: BlogVideoManager } = await import(pathToFileURL(outFile).href)
+    const click = async (node) => {
+      const propKey = Object.keys(node).find((k) => k.startsWith('__reactProps$'))
+      assert.ok(propKey && typeof node[propKey]?.onClick === 'function', 'Expected React onClick handler')
+      await act(async () => { node[propKey].onClick({ preventDefault() {}, stopPropagation() {} }) })
+    }
+    const root = createRoot(container)
+    await act(async () => {
+      root.render(React.createElement(BlogVideoManager, { post: { id: 'post-th-1', title: 'Mesh Rashi 2027' }, mode: 'modal', onClose() {} }))
+    })
+    await act(async () => { await new Promise((r) => setTimeout(r, 25)) })
+
+    const openBtn = findButton('Publish to Threads')
+    assert.ok(openBtn, 'Expected Publish to Threads button')
+    assert.equal(Boolean(openBtn.disabled || openBtn.attributes?.disabled), false)
+
+    // 1. Open modal and verify video preview, title, VIDEO type, and destination
+    await click(openBtn)
+    const dialog = findDialog()
+    assert.ok(dialog, 'Expected Threads confirmation dialog to open')
+    const videoEl = walk(dialog).find((n) => n.tagName === 'VIDEO')
+    assert.ok(videoEl, 'Expected video preview element in modal')
+    assert.equal(videoEl.attributes?.src || videoEl.src, videoUrl)
+    const dialogText = textOf(dialog)
+    assert.match(dialogText, /Mesh Rashi 2027 Short/)
+    assert.match(dialogText, /Media Type:\s*VIDEO/)
+    assert.match(dialogText, /@aheadterra/)
+    assert.equal(keyListeners.size, 1)
+
+    // 2. Click Cancel -> closes without calling threads-publish & removes key listener
+    await click(findButton('Cancel'))
+    assert.equal(findDialog(), null)
+    assert.equal(threadsPublishCalls.length, 0)
+    assert.equal(keyListeners.size, 0)
+
+    // 3. Reopen and press Escape -> closes without calling threads-publish & removes key listener
+    await click(findButton('Publish to Threads'))
+    assert.ok(findDialog())
+    assert.equal(keyListeners.size, 1)
+    await act(async () => {
+      for (const listener of Array.from(keyListeners)) listener({ key: 'Escape' })
+    })
+    assert.equal(findDialog(), null)
+    assert.equal(threadsPublishCalls.length, 0)
+    assert.equal(keyListeners.size, 0)
+
+    // 4. Reopen and click Confirm -> calls threads-publish exactly once
+    await click(findButton('Publish to Threads'))
+    await click(findButton('Confirm & Publish to Threads'))
+    await act(async () => { await new Promise((r) => setTimeout(r, 25)) })
+    assert.equal(findDialog(), null)
+    assert.equal(threadsPublishCalls.length, 1)
+    assert.deepEqual(threadsPublishCalls[0], {
+      action: 'threads-publish',
+      postId: 'post-th-1',
+      jobId: 'job-th-1',
+    })
+    assert.equal(removedListeners, addedListeners)
+
+    await act(async () => { root.unmount() })
+  } finally {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    globalThis.Element = prevEl
+    globalThis.HTMLElement = prevHtmlEl
+    globalThis.fetch = prevFetch
+    globalThis.localStorage = prevLocalStorage
+    globalThis.IS_REACT_ACT_ENVIRONMENT = prevActEnv
+    if (prevNavigatorDesc) Object.defineProperty(globalThis, 'navigator', prevNavigatorDesc)
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
 })

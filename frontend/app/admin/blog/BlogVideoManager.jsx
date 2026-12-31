@@ -173,6 +173,15 @@ function postLanguageLabel(postItem, jobItem = null) {
   return 'Hindi'
 }
 
+function isValidHttpsMediaUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim())
+    return parsed.protocol === 'https:' && Boolean(parsed.hostname)
+  } catch {
+    return false
+  }
+}
+
 export default function BlogVideoManager({ post = null, posts = [], onClose, mode = 'modal' }) {
   const isPageMode = mode === 'page'
   const [selectedPost, setSelectedPost] = useState(post || null)
@@ -238,6 +247,20 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [threadsBusy, setThreadsBusy] = useState(false)
   const [threadsHistory, setThreadsHistory] = useState([])
   const [threadsHistoryLoading, setThreadsHistoryLoading] = useState(false)
+  const [threadsConfirmOpen, setThreadsConfirmOpen] = useState(false)
+  useEffect(() => {
+    setThreadsConfirmOpen(false)
+  }, [active?.id])
+  useEffect(() => {
+    if (!threadsConfirmOpen || typeof window === 'undefined') return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setThreadsConfirmOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [threadsConfirmOpen])
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -3343,23 +3366,22 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                               || Boolean(working)
                               || !active.approved
                               || active.videoFormat !== 'short'
-                              || !active.outputUrl
+                              || !isValidHttpsMediaUrl(active.outputUrl)
                               || Boolean(active.threadsPostId)
                               || active.threadsPublishStatus === 'publishing'
                               || active.threadsPublishStatus === 'uncertain'
                               || Number(active.durationSeconds || 0) > 300
                             }
                             onClick={() => {
-                              const label = threadsConnection.username ? `@${threadsConnection.username}` : 'your Threads account'
-                              const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
-                                ? window.confirm(`Publish "${active.title || 'this approved Short video'}" to Threads (${label})?`)
-                                : false
-                              if (!confirmed) return
-                              void perform('Publish to Threads', {
-                                action: 'threads-publish',
-                                postId: currentPostId,
-                                jobId: active.id,
-                              })
+                              if (!isValidHttpsMediaUrl(active.outputUrl)) {
+                                setThreadsFeedback({
+                                  type: 'error',
+                                  text: 'No valid HTTPS rendered video URL is available for this job. Threads VIDEO publishing is blocked.',
+                                })
+                                return
+                              }
+                              setThreadsFeedback(null)
+                              setThreadsConfirmOpen(true)
                             }}
                           >
                             {active.threadsPostId
@@ -3390,6 +3412,95 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       <a className="blog-video-link-button" href={`${getCmsEndpoints().origin}/api/cms-auth/threads/connect`}>Connect Threads Account</a>
                     )}
                   </div>
+                  {active && !isValidHttpsMediaUrl(active.outputUrl) ? (
+                    <small className="blog-video-error" role="alert">
+                      No valid HTTPS rendered video URL is available for this job. Threads VIDEO publishing is blocked.
+                    </small>
+                  ) : null}
+                  {threadsConfirmOpen && active && threadsConnection.connected && threadsConnection.verified && threadsConnection.canPublish ? (
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="threads-confirm-title"
+                      style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 1200,
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '16px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '100%',
+                          maxWidth: '520px',
+                          background: '#fff',
+                          color: '#0f172a',
+                          borderRadius: '12px',
+                          padding: '20px',
+                          boxShadow: '0 20px 50px rgba(0,0,0,0.35)',
+                          display: 'grid',
+                          gap: '12px',
+                        }}
+                      >
+                        <strong id="threads-confirm-title" style={{ fontSize: '18px' }}>Confirm Publish to Threads</strong>
+                        {isValidHttpsMediaUrl(active.outputUrl) ? (
+                          <video
+                            src={active.outputUrl}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            style={{ width: '100%', maxHeight: '300px', borderRadius: '8px', background: '#000' }}
+                          />
+                        ) : (
+                          <small className="blog-video-error" role="alert">
+                            No valid HTTPS rendered video URL is available for this job. Threads VIDEO publishing is blocked.
+                          </small>
+                        )}
+                        <div style={{ display: 'grid', gap: '4px', fontSize: '14px' }}>
+                          <div><strong>Title:</strong> {active.title || 'Untitled video'}</div>
+                          <div><strong>Media Type:</strong> VIDEO</div>
+                          <div><strong>Destination:</strong> @{threadsConnection.username || 'threads'}</div>
+                        </div>
+                        <div className="blog-video-actions" style={{ justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            disabled={threadsBusy || Boolean(working)}
+                            onClick={() => setThreadsConfirmOpen(false)}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={
+                              threadsBusy
+                              || Boolean(working)
+                              || !isValidHttpsMediaUrl(active.outputUrl)
+                              || !active.approved
+                              || active.videoFormat !== 'short'
+                              || Boolean(active.threadsPostId)
+                              || active.threadsPublishStatus === 'publishing'
+                              || active.threadsPublishStatus === 'uncertain'
+                              || Number(active.durationSeconds || 0) > 300
+                            }
+                            onClick={() => {
+                              setThreadsConfirmOpen(false)
+                              void perform('Publish to Threads', {
+                                action: 'threads-publish',
+                                postId: currentPostId,
+                                jobId: active.id,
+                              })
+                            }}
+                          >
+                            Confirm &amp; Publish to Threads
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
                   {active?.threadsPostUrl ? (
                     <small className="blog-video-success">
                       Threads: <a href={active.threadsPostUrl} target="_blank" rel="noopener noreferrer">{active.threadsPostUrl}</a>
