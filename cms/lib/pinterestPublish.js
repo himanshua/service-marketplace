@@ -5,6 +5,8 @@ const WHATSAPP_LINK = 'https://wa.me/919336254564'
 const CALL_LINK = 'tel:+919336254564'
 const PINTEREST_DESCRIPTION_LIMIT = 800
 const PINTEREST_TITLE_LIMIT = 100
+export const PINTEREST_PUBLISH_BUDGET_MS = 210_000
+export const PINTEREST_PIN_CREATE_RESERVE_MS = 30_000
 
 function apiBase(env = process.env) {
   const custom = String(env.PINTEREST_API_BASE_URL || '').trim().replace(/\/+$/, '')
@@ -69,6 +71,41 @@ async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
   }
 }
 
+function remainingBudgetMs(deadlineMs, nowImpl) {
+  return deadlineMs - nowImpl()
+}
+
+function budgetExceededError({
+  stage,
+  code = 'pinterest_processing_timeout',
+  uncertain = false,
+  mediaId = '',
+  uploadStatus = 0,
+  lastStatus = '',
+} = {}) {
+  const details = []
+  if (uploadStatus) details.push(`upload HTTP ${uploadStatus}`)
+  if (lastStatus) details.push(`last status: ${lastStatus}`)
+  const suffix = details.length ? ` (${details.join('; ')})` : ''
+  return Object.assign(
+    new Error(`Pinterest publishing time budget expired ${stage}${suffix}. POST /v5/pins was not called.`),
+    {
+      code,
+      uncertain,
+      ...(mediaId ? { mediaId } : {}),
+      ...(uploadStatus ? { uploadStatus } : {}),
+      ...(lastStatus ? { lastStatus } : {}),
+    },
+  )
+}
+
+function resolveStepTimeoutMs(desiredMs, availableMs, errorDetails) {
+  if (availableMs <= 0) {
+    throw budgetExceededError(errorDetails)
+  }
+  return Math.max(1, Math.min(desiredMs, availableMs))
+}
+
 function mapPinterestError(response, json, token, contextLabel, uncertainOnServerError = true) {
   if (response.status === 401) {
     return Object.assign(
@@ -101,10 +138,14 @@ export async function publishVideoPinToPinterest({
   env = process.env,
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
+  nowImpl = Date.now,
+  deadlineMs = null,
   onMediaRegistered = null,
-  maxPollAttempts = 15,
-  pollIntervalMs = 4000,
+  maxPollAttempts = 30,
+  pollIntervalMs = 6000,
+  initialPollDelayMs = 5000,
   timeoutMs = 30_000,
+  pinCreateReserveMs = PINTEREST_PIN_CREATE_RESERVE_MS,
 } = {}) {
   const token = String(accessToken || '').trim()
   const cleanBoardId = String(boardId || '').trim()
@@ -136,8 +177,17 @@ export async function publishVideoPinToPinterest({
 
   const base = apiBase(env)
   const authHeaders = { Authorization: `Bearer ${token}` }
+  const effectiveDeadlineMs = Number.isFinite(Number(deadlineMs)) && Number(deadlineMs) > 0
+    ? Number(deadlineMs)
+    : nowImpl() + PINTEREST_PUBLISH_BUDGET_MS
+  const safeReserveMs = Math.max(0, Number(pinCreateReserveMs) || 0)
 
   // Step 1: Register media upload (POST /v5/media)
+  const registerTimeoutMs = resolveStepTimeoutMs(
+    timeoutMs,
+    remainingBudgetMs(effectiveDeadlineMs, nowImpl),
+    { stage: 'before media registration', code: 'pinterest_media_register_failed', uncertain: false },
+  )
   let registerRes
   let registerJson = {}
   try {
@@ -149,7 +199,7 @@ export async function publishVideoPinToPinterest({
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify({ media_type: 'video' }),
       },
-      timeoutMs,
+      registerTimeoutMs,
     )
     registerJson = await registerRes.json().catch(() => ({}))
   } catch (error) {
@@ -179,6 +229,11 @@ export async function publishVideoPinToPinterest({
   }
 
   // Step 2: Upload MP4 binary to presigned upload_url (DO NOT send Pinterest Bearer token)
+  const uploadTimeoutMs = resolveStepTimeoutMs(
+    Math.max(timeoutMs, 60_000),
+    remainingBudgetMs(effectiveDeadlineMs, nowImpl),
+    { stage: 'before MP4 upload', code: 'pinterest_upload_failed', uncertain: false, mediaId },
+  )
   const formData = new FormData()
   for (const [key, value] of Object.entries(uploadParams)) {
     formData.append(key, String(value ?? ''))
@@ -191,7 +246,7 @@ export async function publishVideoPinToPinterest({
       fetchImpl,
       uploadUrl,
       { method: 'POST', body: formData },
-      Math.max(timeoutMs, 60_000),
+      uploadTimeoutMs,
     )
   } catch (error) {
     const isTimeout = error?.name === 'AbortError'
@@ -204,13 +259,44 @@ export async function publishVideoPinToPinterest({
   if (!uploadRes.ok) {
     throw Object.assign(
       new Error(`Pinterest MP4 binary upload failed (HTTP ${uploadRes.status}).`),
-      { code: 'pinterest_upload_failed', uncertain: false, mediaId, httpStatus: uploadRes.status },
+      { code: 'pinterest_upload_failed', uncertain: false, mediaId, httpStatus: uploadRes.status, uploadStatus: uploadRes.status },
     )
   }
 
-  // Step 3: Poll media processing status (GET /v5/media/{media_id}) with bounded retries
+  const uploadStatus = uploadRes.status
+  if (initialPollDelayMs > 0) {
+    const availableBeforeDelay = remainingBudgetMs(effectiveDeadlineMs, nowImpl) - safeReserveMs
+    if (availableBeforeDelay <= 0) {
+      throw budgetExceededError({
+        stage: 'before initial media status delay',
+        code: 'pinterest_processing_timeout',
+        uncertain: false,
+        mediaId,
+        uploadStatus,
+      })
+    }
+    await sleepImpl(Math.min(initialPollDelayMs, availableBeforeDelay))
+  }
+
+  // Step 3: Poll media processing status (GET /v5/media/{media_id}) with bounded retries.
+  // Reserve safeReserveMs for Step 4 (POST /v5/pins) + job-status persistence.
+  // POST /v5/pins has not been called yet, so timeouts/failures here are not uncertain Pin creations.
   let ready = false
+  let lastStatus = ''
   for (let attempt = 0; attempt < Math.max(1, maxPollAttempts); attempt += 1) {
+    const availableForPoll = remainingBudgetMs(effectiveDeadlineMs, nowImpl) - safeReserveMs
+    const pollTimeoutMs = resolveStepTimeoutMs(
+      timeoutMs,
+      availableForPoll,
+      {
+        stage: 'during media processing',
+        code: 'pinterest_processing_timeout',
+        uncertain: false,
+        mediaId,
+        uploadStatus,
+        lastStatus: lastStatus || 'unknown',
+      },
+    )
     let statusRes
     let statusJson = {}
     try {
@@ -218,49 +304,72 @@ export async function publishVideoPinToPinterest({
         fetchImpl,
         `${base}/media/${encodeURIComponent(mediaId)}`,
         { method: 'GET', headers: authHeaders },
-        timeoutMs,
+        pollTimeoutMs,
       )
       statusJson = await statusRes.json().catch(() => ({}))
     } catch (error) {
       const isTimeout = error?.name === 'AbortError'
+      const statusDetail = lastStatus ? `; last status: ${lastStatus}` : ''
       throw Object.assign(
         new Error(
           isTimeout
-            ? 'Pinterest media status check timed out; check your Pinterest account before retrying.'
-            : 'Network error while checking Pinterest media status; check your Pinterest account before retrying.',
+            ? `Pinterest media status check timed out (upload HTTP ${uploadStatus}${statusDetail}). POST /v5/pins was not called.`
+            : `Network error while checking Pinterest media status (upload HTTP ${uploadStatus}${statusDetail}). POST /v5/pins was not called.`,
         ),
-        { code: 'pinterest_processing_timeout', uncertain: true, mediaId },
+        { code: 'pinterest_processing_timeout', uncertain: false, mediaId, uploadStatus, lastStatus },
       )
     }
     if (!statusRes.ok) {
-      const err = mapPinterestError(statusRes, statusJson, token, 'media status check', true)
+      const err = mapPinterestError(statusRes, statusJson, token, 'media status check', false)
       err.mediaId = mediaId
+      err.uploadStatus = uploadStatus
+      err.lastStatus = lastStatus
       throw err
     }
     const status = String(statusJson?.status || '').toLowerCase()
+    if (status) {
+      lastStatus = status
+    }
     if (status === 'succeeded') {
       ready = true
       break
     }
     if (status === 'failed') {
       throw Object.assign(
-        new Error('Pinterest video processing failed.'),
-        { code: 'pinterest_media_failed', uncertain: false, mediaId },
+        new Error(`Pinterest video processing failed (upload HTTP ${uploadStatus}; last status: failed). POST /v5/pins was not called.`),
+        { code: 'pinterest_media_failed', uncertain: false, mediaId, uploadStatus, lastStatus: 'failed' },
       )
     }
     if (attempt + 1 < Math.max(1, maxPollAttempts)) {
-      await sleepImpl(pollIntervalMs)
+      const availableForSleep = remainingBudgetMs(effectiveDeadlineMs, nowImpl) - safeReserveMs
+      if (availableForSleep <= 0) {
+        break
+      }
+      await sleepImpl(Math.min(pollIntervalMs, availableForSleep))
     }
   }
 
   if (!ready) {
+    const statusDetail = lastStatus || 'unknown'
     throw Object.assign(
-      new Error('Pinterest video processing timed out before finishing; check your Pinterest account before retrying.'),
-      { code: 'pinterest_processing_timeout', uncertain: true, mediaId },
+      new Error(`Pinterest video processing timed out before finishing (upload HTTP ${uploadStatus}; last status: ${statusDetail}). POST /v5/pins was not called.`),
+      { code: 'pinterest_processing_timeout', uncertain: false, mediaId, uploadStatus, lastStatus: statusDetail },
     )
   }
 
-  // Step 4: Create Video Pin (POST /v5/pins)
+  // Step 4: Create Video Pin (POST /v5/pins) — only if full reserve time remains
+  const remainingForPin = remainingBudgetMs(effectiveDeadlineMs, nowImpl)
+  if (remainingForPin < safeReserveMs) {
+    throw budgetExceededError({
+      stage: 'before Pin creation',
+      code: 'pinterest_processing_timeout',
+      uncertain: false,
+      mediaId,
+      uploadStatus,
+      lastStatus: 'succeeded',
+    })
+  }
+  const pinTimeoutMs = Math.max(1, Math.min(timeoutMs, remainingForPin))
   const pinPayload = {
     board_id: cleanBoardId,
     title: String(title || '').trim().slice(0, PINTEREST_TITLE_LIMIT),
@@ -283,7 +392,7 @@ export async function publishVideoPinToPinterest({
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
         body: JSON.stringify(pinPayload),
       },
-      timeoutMs,
+      pinTimeoutMs,
     )
     pinJson = await pinRes.json().catch(() => ({}))
   } catch (error) {
@@ -316,5 +425,6 @@ export async function publishVideoPinToPinterest({
     mediaId,
     pinId,
     pinUrl: buildPinterestPinUrl(pinId),
+    uploadStatus,
   }
 }

@@ -91,6 +91,7 @@ import {
   publicPinterestStatus,
 } from './pinterestOAuth.js'
 import {
+  PINTEREST_PUBLISH_BUDGET_MS,
   buildPinterestPinDescription,
   publishVideoPinToPinterest,
 } from './pinterestPublish.js'
@@ -7761,6 +7762,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'pinterest-publish') {
+      const pinterestStartedAt = Date.now()
+      const pinterestDeadlineMs = pinterestStartedAt + PINTEREST_PUBLISH_BUDGET_MS
       const requestedBoardId = String(body?.boardId || '').trim().slice(0, 100)
       if (!requestedBoardId) {
         return Response.json({
@@ -7858,6 +7861,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const videoPath = path.join(directory, 'pinterest-video.mp4')
           await runDownload(job.outputKey, videoPath, env)
           const videoBuffer = await readFile(videoPath)
+          if (Date.now() >= pinterestDeadlineMs) {
+            throw Object.assign(
+              new Error('Pinterest publishing time budget expired during R2 download. POST /v5/pins was not called.'),
+              { code: 'pinterest_media_register_failed', uncertain: false },
+            )
+          }
           return runPublishToPinterest({
             accessToken,
             boardId: requestedBoardId,
@@ -7868,6 +7877,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             description,
             link: blogLink,
             env,
+            deadlineMs: pinterestDeadlineMs,
             onMediaRegistered: async (mediaId) => {
               await payload.update({
                 collection: 'ai-video-jobs',

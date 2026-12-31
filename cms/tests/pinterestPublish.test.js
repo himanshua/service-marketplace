@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import { encryptPinterestToken } from '../lib/pinterestOAuth.js'
-import { buildPinterestPinDescription, publishVideoPinToPinterest } from '../lib/pinterestPublish.js'
+import {
+  PINTEREST_PIN_CREATE_RESERVE_MS,
+  PINTEREST_PUBLISH_BUDGET_MS,
+  buildPinterestPinDescription,
+  publishVideoPinToPinterest,
+} from '../lib/pinterestPublish.js'
 import { handleAiVideoRequest } from '../lib/aiVideoHttp.js'
 
 const TEST_ENV = {
@@ -192,6 +197,7 @@ test('publishVideoPinToPinterest runs full 4-step upload without leaking token t
   assert.equal(pollCount, 2)
   assert.equal(ok.pinId, 'pin-456789')
   assert.equal(ok.pinUrl, 'https://www.pinterest.com/pin/pin-456789/')
+  assert.equal(ok.uploadStatus, 204)
 
   // Non-HTTPS presigned upload_url rejected safely
   await assert.rejects(
@@ -209,16 +215,17 @@ test('publishVideoPinToPinterest runs full 4-step upload without leaking token t
     (err) => err.code === 'pinterest_invalid_upload_url' && !err.uncertain,
   )
 
-  // Bounded polling timeout -> uncertain, never auto-retry
+  // Default polling uses 5s initial delay, 30 attempts, 6s interval; timeout before POST /v5/pins is NOT uncertain
+  const sleepDurations = []
   let timeoutPolls = 0
+  let pinCalledOnTimeout = false
   await assert.rejects(
     () => publishVideoPinToPinterest({
       accessToken: 'pin-secret-access-token-888',
       boardId: '9988776655',
       videoBuffer: mp4,
       env: TEST_ENV,
-      maxPollAttempts: 3,
-      sleepImpl: async () => {},
+      sleepImpl: async (ms) => { sleepDurations.push(ms) },
       fetchImpl: async (url) => {
         const u = String(url)
         if (u.endsWith('/v5/media')) {
@@ -229,13 +236,91 @@ test('publishVideoPinToPinterest runs full 4-step upload without leaking token t
           }), { status: 201 })
         }
         if (u === 'https://pinterest-media-upload.s3.amazonaws.com/') return new Response(null, { status: 204 })
+        if (u.endsWith('/v5/pins')) {
+          pinCalledOnTimeout = true
+          return new Response(JSON.stringify({ id: 'should-not-happen' }), { status: 201 })
+        }
         timeoutPolls += 1
         return new Response(JSON.stringify({ status: 'processing' }), { status: 200 })
       },
     }),
-    (err) => err.code === 'pinterest_processing_timeout' && err.uncertain === true && err.mediaId === 'media-slow',
+    (err) => (
+      err.code === 'pinterest_processing_timeout'
+      && err.uncertain === false
+      && err.mediaId === 'media-slow'
+      && err.uploadStatus === 204
+      && err.lastStatus === 'processing'
+      && err.message.includes('upload HTTP 204')
+      && err.message.includes('last status: processing')
+      && err.message.includes('POST /v5/pins was not called')
+    ),
   )
-  assert.equal(timeoutPolls, 3)
+  assert.equal(timeoutPolls, 30)
+  assert.equal(pinCalledOnTimeout, false)
+  assert.equal(sleepDurations.length, 30)
+  assert.equal(sleepDurations[0], 5000)
+  assert.ok(sleepDurations.slice(1).every((ms) => ms === 6000))
+
+  // Stuck in 'registered' records lastStatus='registered' and uploadStatus without marking uncertain
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      maxPollAttempts: 2,
+      initialPollDelayMs: 0,
+      pollIntervalMs: 0,
+      sleepImpl: async () => {},
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.endsWith('/v5/media')) {
+          return new Response(JSON.stringify({
+            media_id: 'media-reg',
+            upload_url: 'https://pinterest-media-upload.s3.amazonaws.com/',
+            upload_parameters: { key: 'k' },
+          }), { status: 201 })
+        }
+        if (u === 'https://pinterest-media-upload.s3.amazonaws.com/') return new Response(null, { status: 204 })
+        return new Response(JSON.stringify({ status: 'registered' }), { status: 200 })
+      },
+    }),
+    (err) => (
+      err.code === 'pinterest_processing_timeout'
+      && err.uncertain === false
+      && err.mediaId === 'media-reg'
+      && err.uploadStatus === 204
+      && err.lastStatus === 'registered'
+      && err.message.includes('last status: registered')
+    ),
+  )
+
+  // Step 4 (POST /v5/pins) server error MUST remain uncertain to prevent duplicate Pins
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      initialPollDelayMs: 0,
+      sleepImpl: async () => {},
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.endsWith('/v5/media')) {
+          return new Response(JSON.stringify({
+            media_id: 'media-pin-5xx',
+            upload_url: 'https://pinterest-media-upload.s3.amazonaws.com/',
+            upload_parameters: { key: 'k' },
+          }), { status: 201 })
+        }
+        if (u === 'https://pinterest-media-upload.s3.amazonaws.com/') return new Response(null, { status: 204 })
+        if (u.endsWith('/v5/media/media-pin-5xx')) return new Response(JSON.stringify({ status: 'succeeded' }), { status: 200 })
+        if (u.endsWith('/v5/pins')) return new Response(JSON.stringify({ message: 'Internal error' }), { status: 500 })
+        throw new Error(`Unexpected URL: ${u}`)
+      },
+    }),
+    (err) => err.code === 'pinterest_publish_uncertain' && err.uncertain === true && err.mediaId === 'media-pin-5xx',
+  )
 
   // 401 token error redacted
   await assert.rejects(
@@ -291,11 +376,26 @@ test('pinterest-boards and pinterest-publish actions enforce guards, reuse downl
       { id: 'board-1', name: 'Astrology 2027', description: '', privacy: 'PUBLIC' },
     ])
 
-    // 2. Successful publish preserves YT/FB/IG/Blog fields
+    // 2. Successful publish preserves YT/FB/IG/Blog fields and passes 210s wall-clock deadline
+    const beforeReq = Date.now()
+    let seenDeadlineMs = 0
     const okRes = await handleAiVideoRequest(
       makeRequest({ action: 'pinterest-publish', postId: '6b32cdefa5a772166feec23b', jobId: '6b33a95314f5d804ef3de080', boardId: 'board-1' }),
-      baseDeps(makePayload({ job: makeJob() })),
+      baseDeps(makePayload({ job: makeJob() }), {
+        publishVideoPinToPinterest: async (args) => {
+          seenDeadlineMs = args.deadlineMs
+          assert.equal(args.boardId, 'board-1')
+          assert.equal(args.accessToken, 'pin-secret-access-token-888')
+          assert.equal(args.videoBuffer.toString('utf8'), 'r2-mp4-bytes')
+          assert.equal(args.link, 'https://aheadterra.com/blog/singh-rashi-2027')
+          if (typeof args.onMediaRegistered === 'function') await args.onMediaRegistered('media-99')
+          return { mediaId: 'media-99', pinId: 'pin-99', pinUrl: 'https://www.pinterest.com/pin/pin-99/' }
+        },
+      }),
     )
+    const afterReq = Date.now()
+    assert.ok(seenDeadlineMs >= beforeReq + PINTEREST_PUBLISH_BUDGET_MS - 1000)
+    assert.ok(seenDeadlineMs <= afterReq + PINTEREST_PUBLISH_BUDGET_MS + 1000)
     assert.equal(okRes.status, 200)
     const okJson = await okRes.json()
     assert.equal(okJson.ok, true)
@@ -420,4 +520,194 @@ test('pinterest-boards and pinterest-publish actions enforce guards, reuse downl
   } finally {
     globalThis.fetch = origFetch
   }
+})
+
+test('publishVideoPinToPinterest enforces 210s wall-clock budget and 30s Pin-create reserve at every stage', async () => {
+  const mp4 = Buffer.from('mock-mp4-binary-data')
+  assert.equal(PINTEREST_PUBLISH_BUDGET_MS, 210_000)
+  assert.equal(PINTEREST_PIN_CREATE_RESERVE_MS, 30_000)
+
+  // Stage 1: Deadline already expired before POST /v5/media
+  let registerCalled = false
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      nowImpl: () => 10_000,
+      deadlineMs: 10_000,
+      fetchImpl: async () => {
+        registerCalled = true
+        return new Response('{}', { status: 201 })
+      },
+    }),
+    (err) => err.code === 'pinterest_media_register_failed' && err.uncertain === false,
+  )
+  assert.equal(registerCalled, false)
+
+  // Stage 2: Deadline expires after media registration, before S3 upload
+  let now = 0
+  let s3Called = false
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      nowImpl: () => now,
+      deadlineMs: 50_000,
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.endsWith('/v5/media')) {
+          now = 50_001
+          return new Response(JSON.stringify({
+            media_id: 'media-stage2',
+            upload_url: 'https://pinterest-media-upload.s3.amazonaws.com/',
+            upload_parameters: { key: 'k' },
+          }), { status: 201 })
+        }
+        s3Called = true
+        return new Response(null, { status: 204 })
+      },
+    }),
+    (err) => err.code === 'pinterest_upload_failed' && err.uncertain === false && err.mediaId === 'media-stage2',
+  )
+  assert.equal(s3Called, false)
+
+  // Stage 2 -> Initial delay: less than 30s reserve remains after S3 upload
+  now = 0
+  let pollCalledAfterUpload = false
+  let pinCalledAfterUpload = false
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      nowImpl: () => now,
+      deadlineMs: 100_000,
+      sleepImpl: async () => { throw new Error('Should not sleep when reserve is exhausted') },
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.endsWith('/v5/media')) {
+          return new Response(JSON.stringify({
+            media_id: 'media-stage2-delay',
+            upload_url: 'https://pinterest-media-upload.s3.amazonaws.com/',
+            upload_parameters: { key: 'k' },
+          }), { status: 201 })
+        }
+        if (u === 'https://pinterest-media-upload.s3.amazonaws.com/') {
+          now = 75_000 // only 25s left < 30s reserve
+          return new Response(null, { status: 204 })
+        }
+        if (u.endsWith('/v5/pins')) pinCalledAfterUpload = true
+        else pollCalledAfterUpload = true
+        return new Response('{}', { status: 200 })
+      },
+    }),
+    (err) => (
+      err.code === 'pinterest_processing_timeout'
+      && err.uncertain === false
+      && err.mediaId === 'media-stage2-delay'
+      && err.uploadStatus === 204
+    ),
+  )
+  assert.equal(pollCalledAfterUpload, false)
+  assert.equal(pinCalledAfterUpload, false)
+
+  // Stage 3: Polling stops cleanly before consuming the 30s reserve and records lastStatus
+  now = 0
+  let pollsRun = 0
+  let pinCalledDuringPoll = false
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      nowImpl: () => now,
+      deadlineMs: 100_000,
+      initialPollDelayMs: 5000,
+      pollIntervalMs: 6000,
+      maxPollAttempts: 30,
+      sleepImpl: async (ms) => { now += ms },
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.endsWith('/v5/media')) {
+          return new Response(JSON.stringify({
+            media_id: 'media-stage3-budget',
+            upload_url: 'https://pinterest-media-upload.s3.amazonaws.com/',
+            upload_parameters: { key: 'k' },
+          }), { status: 201 })
+        }
+        if (u === 'https://pinterest-media-upload.s3.amazonaws.com/') {
+          now = 50_000 // 50s left -> 20s available before 30s reserve
+          return new Response(null, { status: 204 })
+        }
+        if (u.endsWith('/v5/pins')) {
+          pinCalledDuringPoll = true
+          return new Response(JSON.stringify({ id: 'should-not-create' }), { status: 201 })
+        }
+        pollsRun += 1
+        // Mock poll latency within the remaining poll timeout (real HTTP is aborted by AbortSignal at deadline)
+        now += pollsRun === 1 ? 5000 : 3000
+        return new Response(JSON.stringify({ status: 'processing' }), { status: 200 })
+      },
+    }),
+    (err) => (
+      err.code === 'pinterest_processing_timeout'
+      && err.uncertain === false
+      && err.mediaId === 'media-stage3-budget'
+      && err.uploadStatus === 204
+      && err.lastStatus === 'processing'
+    ),
+  )
+  assert.ok(pollsRun >= 1 && pollsRun < 30)
+  assert.equal(pinCalledDuringPoll, false)
+  assert.ok(now <= 70_000, `Expected polling to stop within 70s budget (leaving 30s reserve), got ${now}ms`)
+
+  // Stage 4: Media succeeded, but < 30s reserve remains -> do NOT call POST /v5/pins
+  now = 0
+  let pinCalledWithoutReserve = false
+  await assert.rejects(
+    () => publishVideoPinToPinterest({
+      accessToken: 'pin-secret-access-token-888',
+      boardId: '9988776655',
+      videoBuffer: mp4,
+      env: TEST_ENV,
+      nowImpl: () => now,
+      deadlineMs: 100_000,
+      initialPollDelayMs: 0,
+      sleepImpl: async () => {},
+      fetchImpl: async (url) => {
+        const u = String(url)
+        if (u.endsWith('/v5/media')) {
+          return new Response(JSON.stringify({
+            media_id: 'media-stage4-reserve',
+            upload_url: 'https://pinterest-media-upload.s3.amazonaws.com/',
+            upload_parameters: { key: 'k' },
+          }), { status: 201 })
+        }
+        if (u === 'https://pinterest-media-upload.s3.amazonaws.com/') return new Response(null, { status: 204 })
+        if (u.endsWith('/v5/media/media-stage4-reserve')) {
+          now = 71_000 // only 29s left < 30s reserve
+          return new Response(JSON.stringify({ status: 'succeeded' }), { status: 200 })
+        }
+        if (u.endsWith('/v5/pins')) {
+          pinCalledWithoutReserve = true
+          return new Response(JSON.stringify({ id: 'should-not-create' }), { status: 201 })
+        }
+        throw new Error(`Unexpected URL: ${u}`)
+      },
+    }),
+    (err) => (
+      err.code === 'pinterest_processing_timeout'
+      && err.uncertain === false
+      && err.mediaId === 'media-stage4-reserve'
+      && err.lastStatus === 'succeeded'
+      && err.message.includes('POST /v5/pins was not called')
+    ),
+  )
+  assert.equal(pinCalledWithoutReserve, false)
 })
