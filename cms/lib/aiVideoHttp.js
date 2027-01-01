@@ -7101,10 +7101,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             await runReplaceAudio(output, fullAudioPath, output)
           }
         }
-        if (job.showContactBranding === true) {
-          const runApplyContactBranding = syncServices.applyContactBrandingOverlay || applyContactBrandingOverlay
-          await runApplyContactBranding({ inputPath: output, outputPath: output, spec })
-        }
+        // Always apply the permanent contact footer (non-YouTube, mixed, and YouTube-only videos).
+        // Preserve the existing optional top-right WhatsApp pill badge preference via includeBadge.
+        const runApplyContactBranding = syncServices.applyContactBrandingOverlay || applyContactBrandingOverlay
+        await runApplyContactBranding({
+          inputPath: output,
+          outputPath: output,
+          spec,
+          includeBadge: job.showContactBranding === true,
+          includeFooter: true,
+        })
         const uploadedVideo = await runUploadArtifact(output, 'video/mp4')
         const uploadedSubtitle = existingSubtitleKey
           ? { key: existingSubtitleKey }

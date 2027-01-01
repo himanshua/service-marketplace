@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  PERMANENT_FOOTER_CALL,
+  PERMANENT_FOOTER_SITE,
+  PERMANENT_FOOTER_WHATSAPP,
   buildBurnedCaptionFilter,
   buildSrt,
+  computeContactFooterLayout,
   shouldBurnCaptionsForTargets,
 } from '../lib/aiVideo.js'
 
@@ -67,4 +71,20 @@ test('shouldBurnCaptionsForTargets separates YouTube-only SRT upload from non-Yo
   // Default (empty publishTargets) preserves existing burnSubtitles !== false behavior
   assert.equal(shouldBurnCaptionsForTargets({ burnSubtitles: true, publishTargets: [] }), true)
   assert.equal(shouldBurnCaptionsForTargets({}), true)
+})
+
+test('permanent contact footer stays strictly below Hinglish captions in both 9:16 and 16:9 with exact contact text', () => {
+  assert.equal(PERMANENT_FOOTER_CALL, 'Call: +91 9336254564')
+  assert.equal(PERMANENT_FOOTER_WHATSAPP, 'WhatsApp: wa.me/9336254564')
+  assert.equal(PERMANENT_FOOTER_SITE, 'Visit / Order: aheadterra.com')
+
+  const shortLayout = computeContactFooterLayout({ videoFormat: 'short', width: 1080, height: 1920 })
+  assert.equal(shortLayout.footerWidth, 1080)
+  assert.equal(shortLayout.y + shortLayout.footerHeight, 1920)
+  assert.ok(shortLayout.captionBottomY < shortLayout.y, `Expected 9:16 captions (${shortLayout.captionBottomY}) strictly above footer (${shortLayout.y})`)
+
+  const longLayout = computeContactFooterLayout({ videoFormat: 'long', width: 1920, height: 1080 })
+  assert.equal(longLayout.footerWidth, 1920)
+  assert.equal(longLayout.y + longLayout.footerHeight, 1080)
+  assert.ok(longLayout.captionBottomY < longLayout.y, `Expected 16:9 captions (${longLayout.captionBottomY}) strictly above footer (${longLayout.y})`)
 })

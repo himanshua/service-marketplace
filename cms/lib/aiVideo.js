@@ -1208,20 +1208,86 @@ export async function createWhatsAppBadgePng(outputPath, spec = {}) {
   return { outputPath, width: badgeWidth, height: badgeHeight, isShort }
 }
 
-export async function applyContactBrandingOverlay({ inputPath, outputPath, spec }) {
+export const PERMANENT_FOOTER_CALL = 'Call: +91 9336254564'
+export const PERMANENT_FOOTER_WHATSAPP = 'WhatsApp: wa.me/9336254564'
+export const PERMANENT_FOOTER_SITE = 'Visit / Order: aheadterra.com'
+
+export function computeContactFooterLayout(spec = {}) {
+  const width = Number(spec?.width || 1080)
+  const height = Number(spec?.height || 1920)
+  const isShort = height > width
+  const footerHeight = isShort ? 104 : 58
+  const footerWidth = width
+  const x = 0
+  const y = Math.max(0, height - footerHeight)
+  // Compute minimum caption bottom clearance from ASS virtual 288px coordinate space
+  const captionMarginV = isShort ? 52 : 28
+  const captionBottomY = height - Math.round((captionMarginV / 288) * height)
+  return { width, height, isShort, footerWidth, footerHeight, x, y, captionMarginV, captionBottomY }
+}
+
+export async function createContactFooterPng(outputPath, spec = {}) {
+  const { footerWidth, footerHeight, isShort } = computeContactFooterLayout(spec)
+  const svg = isShort
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="${footerWidth}" height="${footerHeight}" viewBox="0 0 ${footerWidth} ${footerHeight}">
+  <rect x="0" y="0" width="${footerWidth}" height="${footerHeight}" fill="rgba(15,23,42,0.80)"/>
+  <line x1="0" y1="0" x2="${footerWidth}" y2="0" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <text x="${Math.round(footerWidth / 2)}" y="40" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#FFFFFF">${PERMANENT_FOOTER_CALL}   •   ${PERMANENT_FOOTER_WHATSAPP}</text>
+  <text x="${Math.round(footerWidth / 2)}" y="80" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#FDE68A">${PERMANENT_FOOTER_SITE}</text>
+</svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="${footerWidth}" height="${footerHeight}" viewBox="0 0 ${footerWidth} ${footerHeight}">
+  <rect x="0" y="0" width="${footerWidth}" height="${footerHeight}" fill="rgba(15,23,42,0.80)"/>
+  <line x1="0" y1="0" x2="${footerWidth}" y2="0" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <text x="${Math.round(footerWidth / 2)}" y="37" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">${PERMANENT_FOOTER_CALL}   •   ${PERMANENT_FOOTER_WHATSAPP}   •   <tspan fill="#FDE68A">${PERMANENT_FOOTER_SITE}</tspan></text>
+</svg>`
+  await sharp(Buffer.from(svg)).png().toFile(outputPath)
+  return outputPath
+}
+
+export async function applyContactBrandingOverlay({
+  inputPath,
+  outputPath,
+  spec,
+  includeBadge = true,
+  includeFooter = true,
+}) {
   const layout = computeContactBadgeLayout(spec)
+  const footerLayout = computeContactFooterLayout(spec)
   const directory = path.dirname(outputPath)
-  const badgePath = path.join(directory, `whatsapp-badge-${layout.isShort ? '9x16' : '16x9'}.png`)
-  await createWhatsAppBadgePng(badgePath, spec)
+  const inputs = ['-y', '-i', inputPath]
+  const filterSteps = []
+  let currentLabel = '[0:v]'
+  let nextInputIdx = 1
+
+  if (includeFooter) {
+    const footerPath = path.join(directory, `contact-footer-${footerLayout.isShort ? '9x16' : '16x9'}.png`)
+    await createContactFooterPng(footerPath, spec)
+    inputs.push('-i', footerPath)
+    const outLabel = includeBadge ? '[vf]' : '[vout]'
+    filterSteps.push(`${currentLabel}[${nextInputIdx}:v]overlay=${footerLayout.x}:${footerLayout.y}${outLabel}`)
+    currentLabel = outLabel
+    nextInputIdx += 1
+  }
+
+  if (includeBadge) {
+    const badgePath = path.join(directory, `whatsapp-badge-${layout.isShort ? '9x16' : '16x9'}.png`)
+    await createWhatsAppBadgePng(badgePath, spec)
+    inputs.push('-i', badgePath)
+    filterSteps.push(`${currentLabel}[${nextInputIdx}:v]overlay=${layout.x}:${layout.y}[vout]`)
+    currentLabel = '[vout]'
+  }
+
+  if (!filterSteps.length) {
+    return outputPath
+  }
+
   const tempOutput = outputPath === inputPath
     ? path.join(directory, `branded-${Date.now()}-${path.basename(outputPath)}`)
     : outputPath
   await run(getFfmpegPath(), [
-    '-y',
-    '-i', inputPath,
-    '-i', badgePath,
-    '-filter_complex', `[0:v][1:v]overlay=${layout.x}:${layout.y}`,
-    '-map', '0:v:0',
+    ...inputs,
+    '-filter_complex', filterSteps.join(';'),
+    '-map', currentLabel,
     '-map', '0:a?',
     '-c:v', 'libx264',
     '-preset', 'ultrafast',
