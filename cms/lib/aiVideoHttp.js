@@ -141,7 +141,9 @@ import {
 import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
+  buildBurnedCaptionFilter,
   buildSrt,
+  shouldBurnCaptionsForTargets,
   buildTimedHindiSrtFromJob,
   buildSceneAwareVisualSegments,
   combineScenes,
@@ -2715,10 +2717,11 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
     if (usesLipSync) {
       render = await runtime.renderLipSyncScene({ avatarPath, audioPath, outputPath: rawVideoPath, env: environment })
       provider = 'sadtalker'
-      const subtitleEscaped = subtitlePath.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\\\'")
+      const lipSyncFilter = buildBurnedCaptionFilter(subtitlePath, spec)
+      const burnLipSync = shouldBurnCaptionsForTargets(job) && Boolean(lipSyncFilter)
       const scale = spec.videoFormat === 'short'
-        ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height},subtitles='${subtitleEscaped}'`
-        : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,subtitles='${subtitleEscaped}'`
+        ? `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=increase,crop=${spec.width}:${spec.height}${burnLipSync ? `,${lipSyncFilter}` : ''}`
+        : `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a${burnLipSync ? `,${lipSyncFilter}` : ''}`
       const { spawn } = await import('node:child_process')
       const ffmpegPath = getFfmpegPath()
       await new Promise((resolve, reject) => {
@@ -2738,7 +2741,7 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
         bgmPath,
         bgmVolume: typeof job.backgroundMusicVolume === 'number' ? job.backgroundMusicVolume : 0.1,
         srtPath: subtitlePath,
-        burnSubtitles: job.burnSubtitles !== false,
+        burnSubtitles: shouldBurnCaptionsForTargets(job),
         outputPath,
         spec,
       })
@@ -2758,13 +2761,13 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
         render = await runtime.renderVisualTimelineVideo({
           visualPaths: sequencePaths,
           audioSourcePath: outputPath,
-          subtitlePath: job.burnSubtitles !== false && subtitleKey ? subtitlePath : '',
+          subtitlePath: shouldBurnCaptionsForTargets(job) && subtitleKey ? subtitlePath : '',
           outputPath,
           spec,
         })
       }
     } else {
-      render = await runtime.renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec })
+      render = await runtime.renderAnimeScene({ avatarPath, audioPath, srtPath: subtitlePath, outputPath, spec, burnSubtitles: shouldBurnCaptionsForTargets(job) })
     }
     const videoUpload = await runtime.uploadVideoArtifact(outputPath, 'video/mp4')
     return {
@@ -6963,6 +6966,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           await writeFile(subtitle, buildSrt(subtitleRows))
         }
 
+        const shouldBurnFinalCaptions = shouldBurnCaptionsForTargets(job)
         if (singlePassCombinedRender) {
           const sceneVisualPaths = []
           for (let sceneIndex = 0; sceneIndex < scenesList.length; sceneIndex += 1) {
@@ -7002,7 +7006,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           await runRenderTimeline({
             visualSegments,
             audioSourcePath: fullAudioPath,
-            subtitlePath: subtitle,
+            subtitlePath: shouldBurnFinalCaptions ? subtitle : '',
             outputPath: output,
             spec,
           })
@@ -7080,7 +7084,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               await runRenderTimeline({
                 visualSegments,
                 audioSourcePath: finalAudioSourcePath,
-                subtitlePath: subtitle,
+                subtitlePath: shouldBurnFinalCaptions ? subtitle : '',
                 outputPath: output,
                 spec,
               })
@@ -7088,7 +7092,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               await runRenderTimeline({
                 visualPaths: timelineVisuals,
                 audioSourcePath: finalAudioSourcePath,
-                subtitlePath: subtitle,
+                subtitlePath: shouldBurnFinalCaptions ? subtitle : '',
                 outputPath: output,
                 spec,
               })

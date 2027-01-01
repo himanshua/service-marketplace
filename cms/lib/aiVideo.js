@@ -3,6 +3,7 @@ import { createWriteStream, existsSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { EdgeTTS } from 'node-edge-tts'
 import ffmpegPath from 'ffmpeg-static'
@@ -545,6 +546,21 @@ function videoFilter(spec) {
   return `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,format=yuv420p`
 }
 
+const DEFAULT_CAPTION_FONTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/fonts')
+const NON_YOUTUBE_BURN_TARGETS = new Set([
+  'facebook-page',
+  'instagram-reels',
+  'threads',
+  'linkedin',
+  'x',
+  'pinterest-video-pin',
+  'telegram-channel',
+  'whatsapp-status',
+  'download-mp4',
+  'aheadterra-blog',
+  'other',
+])
+
 function ffmpegFilterPath(filePath) {
   return filePath
     .replace(/\\/g, '/')
@@ -552,12 +568,52 @@ function ffmpegFilterPath(filePath) {
     .replace(/'/g, "\\\\'")
 }
 
-export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputPath, spec }) {
+export function shouldBurnCaptionsForTargets(job = {}) {
+  if (job?.burnSubtitles === false) return false
+  const targets = Array.isArray(job?.publishTargets)
+    ? job.publishTargets.map((item) => String(item || '').trim().toLowerCase()).filter(Boolean)
+    : []
+  if (!targets.length) return true
+  const hasNonYouTube = targets.some((target) => NON_YOUTUBE_BURN_TARGETS.has(target))
+  if (hasNonYouTube) return true
+  if (targets.includes('youtube')) return false
+  return true
+}
+
+export function buildBurnedCaptionFilter(
+  srtPath,
+  spec = {},
+  { fontsDir = DEFAULT_CAPTION_FONTS_DIR } = {},
+) {
+  const cleanSrt = String(srtPath || '').trim()
+  if (!cleanSrt) return ''
+  const isShort = spec?.videoFormat === 'short'
+  const style = [
+    'FontName=Noto Sans',
+    `FontSize=${isShort ? 15 : 18}`,
+    'Bold=-1',
+    'PrimaryColour=&H00FFFFFF',
+    'OutlineColour=&H00111111',
+    'BackColour=&H80000000',
+    'BorderStyle=1',
+    'Outline=2',
+    'Shadow=1',
+    'Alignment=2',
+    `MarginL=${isShort ? 28 : 36}`,
+    `MarginR=${isShort ? 28 : 36}`,
+    `MarginV=${isShort ? 52 : 28}`,
+    'WrapStyle=0',
+  ].join(',')
+  const fontsPart = fontsDir ? `:fontsdir='${ffmpegFilterPath(String(fontsDir))}'` : ''
+  return `subtitles='${ffmpegFilterPath(cleanSrt)}'${fontsPart}:force_style='${style}'`
+}
+
+export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputPath, spec, burnSubtitles = true }) {
   const video = videoFilter(spec)
   const filters = [
     video,
     `zoompan=z='min(zoom+0.0012,1.08)':d=1:s=${spec.width}x${spec.height}:fps=30`,
-    `subtitles='${ffmpegFilterPath(srtPath)}'`,
+    ...(burnSubtitles && srtPath ? [buildBurnedCaptionFilter(srtPath, spec)] : []),
   ].join(',')
   await run(getFfmpegPath(), [
     '-y', '-loop', '1', '-i', avatarPath, '-i', audioPath,
@@ -596,7 +652,7 @@ export async function renderFaceFreeScene({
         'setsar=1',
       ]
   if (burnSubtitles && srtPath) {
-    videoSteps.push(`subtitles='${ffmpegFilterPath(srtPath)}'`)
+    videoSteps.push(buildBurnedCaptionFilter(srtPath, spec))
   }
   const vFilter = videoSteps.join(',')
   const inputs = isVideo
@@ -1040,7 +1096,7 @@ export async function renderVisualTimelineVideo({
     await combineScenes(segmentPaths, visualSource, spec)
   }
   const tempOutput = `${outputPath}.timeline.mp4`
-  const subtitleFilter = subtitlePath ? `,subtitles='${ffmpegFilterPath(subtitlePath)}'` : ''
+  const subtitleFilter = subtitlePath ? `,${buildBurnedCaptionFilter(subtitlePath, spec)}` : ''
   await run(getFfmpegPath(), [
     '-y',
     '-i', visualSource,
