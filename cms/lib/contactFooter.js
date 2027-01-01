@@ -1,11 +1,16 @@
 export const PERMANENT_CONTACT_CALL = '📞 Call: +91 9336254564'
-export const PERMANENT_CONTACT_WHATSAPP = '💬 WhatsApp: https://wa.me/9336254564'
+export const PERMANENT_CONTACT_WHATSAPP = '💬 WhatsApp: https://wa.me/919336254564'
 export const PERMANENT_CONTACT_WEBSITE = '🌐 Website: https://aheadterra.com'
 export const PERMANENT_CONTACT_FOOTER = [
   PERMANENT_CONTACT_CALL,
   PERMANENT_CONTACT_WHATSAPP,
   PERMANENT_CONTACT_WEBSITE,
 ].join('\n')
+
+function normalizeLegacyWhatsAppUrls(text) {
+  return String(text || '').replace(/https?:\/\/wa\.me\/9336254564\b/gi, 'https://wa.me/919336254564')
+    .replace(/\bwa\.me\/9336254564\b/gi, 'wa.me/919336254564')
+}
 
 function hasCallNumber(text) {
   const value = String(text || '')
@@ -14,7 +19,7 @@ function hasCallNumber(text) {
 }
 
 function hasWhatsAppLink(text) {
-  return /wa\.me\/9336254564\b/i.test(String(text || ''))
+  return /wa\.me\/919336254564\b/i.test(String(text || ''))
 }
 
 function hasExactWebsite(text) {
@@ -30,7 +35,7 @@ export function hasPermanentContactDetails(text) {
 
 export function appendPermanentContactDetails(baseText, { maxChars = 5000, extraLines = [] } = {}) {
   const limit = Math.max(1, Number(maxChars) || 5000)
-  const cleanBase = String(baseText || '').replace(/\r\n/g, '\n').trim()
+  const cleanBase = normalizeLegacyWhatsAppUrls(String(baseText || '').replace(/\r\n/g, '\n')).trim()
   const suffixParts = []
 
   for (const line of extraLines) {

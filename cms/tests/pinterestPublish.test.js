@@ -136,10 +136,13 @@ test('buildPinterestPinDescription reuses blog metadata, adds optional WhatsApp 
   )
   assert.match(desc, /Detailed astrology forecast\./)
   assert.match(desc, /https:\/\/aheadterra\.com\/blog\/singh-rashi-2027/)
-  assert.match(desc, /\+91 93362 54564/)
+  assert.match(desc, /📞 Call: \+91 9336254564/)
+  assert.match(desc, /💬 WhatsApp: https:\/\/wa\.me\/919336254564/)
+  assert.match(desc, /🌐 Website: https:\/\/aheadterra\.com/)
 
   const longDesc = buildPinterestPinDescription({ title: 'x'.repeat(1200), showContactBranding: false }, null)
   assert.equal(longDesc.length, 800)
+  assert.match(longDesc, /https:\/\/wa\.me\/919336254564/)
 })
 
 test('publishVideoPinToPinterest runs full 4-step upload without leaking token to presigned URL, handles failure, timeout, and 401', async () => {

@@ -29,7 +29,11 @@ export function buildInstagramReelCaption(job = {}, linkedPost = null) {
   ).trim()
   const slug = String(linkedPost?.slug || '').trim()
   const blogUrl = slug ? `https://aheadterra.com/blog/${slug}` : ''
-  const extraLines = blogUrl && !baseText.includes(blogUrl) ? [`Read more: ${blogUrl}`] : []
+  const extraLines = []
+  if (blogUrl && !baseText.includes(blogUrl)) {
+    extraLines.push(`Read more: ${blogUrl}`)
+  }
+  extraLines.push('🔗 Clickable WhatsApp & Order links: check our Bio / Story link.')
   return appendPermanentContactDetails(baseText, { maxChars: INSTAGRAM_CAPTION_LIMIT, extraLines })
 }
 

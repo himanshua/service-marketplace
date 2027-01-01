@@ -42,12 +42,14 @@ test('appendPermanentContactDetails appends once, deduplicates, and does not con
   assertSingleOccurrence(twice, PERMANENT_CONTACT_WHATSAPP, 'dedupe whatsapp')
   assertSingleOccurrence(twice, PERMANENT_CONTACT_WEBSITE, 'dedupe website')
 
-  // wa.me link alone must not suppress the Call line
-  const whatsappOnly = 'Chat: https://wa.me/9336254564'
-  const completed = appendPermanentContactDetails(whatsappOnly, { maxChars: 5000 })
+  // Legacy wa.me/9336254564 without country code normalizes cleanly without duplicating
+  const legacyWhatsappOnly = 'Chat: https://wa.me/9336254564'
+  const completed = appendPermanentContactDetails(legacyWhatsappOnly, { maxChars: 5000 })
+  assert.ok(completed.includes('https://wa.me/919336254564'))
+  assert.ok(!completed.includes('wa.me/9336254564'))
   assert.ok(completed.includes(PERMANENT_CONTACT_CALL))
   assert.ok(completed.includes(PERMANENT_CONTACT_WEBSITE))
-  assertSingleOccurrence(completed, 'wa.me/9336254564', 'wa.me dedupe')
+  assertSingleOccurrence(completed, 'wa.me/919336254564', 'wa.me dedupe')
 
   // Truncation keeps contact footer intact
   const longBase = 'A'.repeat(400)
@@ -70,18 +72,24 @@ test('all 8 publishing platform description builders include permanent contact d
     showContactBranding: false,
   }
 
-  // 1. YouTube
+  // 1. YouTube (Short gets profile-link guidance; Long stays clean)
   const yt = normalizeYouTubeUploadDescription(job.description, { short: true })
   assert.ok(yt.includes('Guru aur Shani ka bada mod.'))
   assert.ok(yt.includes('#Shorts'))
+  assert.match(yt, /channel profile for clickable/i)
   assertHasAllContactLines(yt, 'YouTube')
   assert.ok(yt.length <= 5000)
+  const ytLong = normalizeYouTubeUploadDescription(job.description, { short: false })
+  assert.doesNotMatch(ytLong, /channel profile for clickable/i)
+  assertHasAllContactLines(ytLong, 'YouTube Long')
   const ytAgain = normalizeYouTubeUploadDescription(yt, { short: true })
   assertSingleOccurrence(ytAgain, PERMANENT_CONTACT_CALL, 'YouTube dedupe')
 
-  // 2. AheadTerra Blog (wired in aiVideoHttp.js ensureVideoAsset)
+  // 2. AheadTerra Blog (wired in aiVideoHttp.js ensureVideoAsset) + Pinterest fallback Destination Link
   const aiVideoHttpSource = await readFile(new URL('../lib/aiVideoHttp.js', import.meta.url), 'utf8')
   assert.match(aiVideoHttpSource, /description:\s*appendPermanentContactDetails\(String\(job\.description \|\| sourcePost\?\.excerpt \|\| ''\), \{ maxChars: 5000 \}\)/)
+  assert.match(aiVideoHttpSource, /const destinationLink = slug \? `https:\/\/aheadterra\.com\/blog\/\$\{slug\}` : 'https:\/\/aheadterra\.com'/)
+  assert.match(aiVideoHttpSource, /link: destinationLink/)
   const blogDesc = appendPermanentContactDetails(job.description, { maxChars: 5000 })
   assert.ok(blogDesc.includes('Guru aur Shani ka bada mod.'))
   assertHasAllContactLines(blogDesc, 'Blog')
@@ -93,10 +101,11 @@ test('all 8 publishing platform description builders include permanent contact d
   assertHasAllContactLines(fb, 'Facebook')
   assert.ok(fb.length <= 5000)
 
-  // 4. Instagram Reels
+  // 4. Instagram Reels (includes Bio / Story guidance)
   const ig = buildInstagramReelCaption(job, post)
   assert.ok(ig.includes('Guru aur Shani ka bada mod.'))
   assert.ok(ig.includes('https://aheadterra.com/blog/singh-rashi-2027'))
+  assert.match(ig, /Bio \/ Story link/i)
   assertHasAllContactLines(ig, 'Instagram')
   assert.ok(ig.length <= 2200)
 

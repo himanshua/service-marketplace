@@ -1311,7 +1311,11 @@ export function normalizeYouTubeUploadDescription(
 ) {
   let desc = String(rawDescription || '').replace(/\r\n/g, '\n').trim()
   const hasShortsTag = /(^|\s)#shorts\b/i.test(desc)
-  const extraLines = short && !hasShortsTag ? ['#Shorts'] : []
+  const extraLines = []
+  if (short) {
+    if (!hasShortsTag) extraLines.push('#Shorts')
+    extraLines.push('🔗 Visit our channel profile for clickable WhatsApp & website links.')
+  }
   return appendPermanentContactDetails(desc, { maxChars, extraLines })
 }
 

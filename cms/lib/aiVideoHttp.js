@@ -7906,7 +7906,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           : null
         const description = buildPinterestPinDescription(job, linkedPost)
         const slug = String(linkedPost?.slug || '').trim()
-        const blogLink = slug ? `https://aheadterra.com/blog/${slug}` : ''
+        const destinationLink = slug ? `https://aheadterra.com/blog/${slug}` : 'https://aheadterra.com'
         let coverImageUrl = ''
         let pinterestThumbPrepWarning = ''
         if (job.primaryThumbnailApproved === true && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
@@ -7939,7 +7939,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             videoMimeType: 'video/mp4',
             title: String(job.title || '').trim(),
             description,
-            link: blogLink,
+            link: destinationLink,
             coverImageUrl,
             env,
             deadlineMs: pinterestDeadlineMs,

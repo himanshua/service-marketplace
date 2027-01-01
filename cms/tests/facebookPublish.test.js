@@ -125,7 +125,7 @@ test('buildFacebookVideoDescription reuses blog SEO description, link, and perma
   assert.match(withBranding, /Guru aur Shani ka mod\./)
   assert.match(withBranding, /https:\/\/aheadterra\.com\/blog\/singh-rashi-2027/)
   assert.match(withBranding, /📞 Call: \+91 9336254564/)
-  assert.match(withBranding, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(withBranding, /💬 WhatsApp: https:\/\/wa\.me\/919336254564/)
   assert.match(withBranding, /🌐 Website: https:\/\/aheadterra\.com/)
 
   const withoutBranding = buildFacebookVideoDescription(
@@ -133,7 +133,7 @@ test('buildFacebookVideoDescription reuses blog SEO description, link, and perma
     { slug: 'singh-rashi-2027', seo: { youtubeDescription: 'Guru aur Shani ka mod.' } },
   )
   assert.match(withoutBranding, /📞 Call: \+91 9336254564/)
-  assert.match(withoutBranding, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(withoutBranding, /💬 WhatsApp: https:\/\/wa\.me\/919336254564/)
   assert.match(withoutBranding, /🌐 Website: https:\/\/aheadterra\.com/)
 })
 

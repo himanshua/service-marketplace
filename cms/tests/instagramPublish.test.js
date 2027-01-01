@@ -130,8 +130,9 @@ test('buildInstagramReelCaption reuses blog metadata, adds permanent contact det
   assert.match(caption, /Short desc\./)
   assert.match(caption, /https:\/\/aheadterra\.com\/blog\/singh-rashi-2027/)
   assert.match(caption, /📞 Call: \+91 9336254564/)
-  assert.match(caption, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(caption, /💬 WhatsApp: https:\/\/wa\.me\/919336254564/)
   assert.match(caption, /🌐 Website: https:\/\/aheadterra\.com/)
+  assert.match(caption, /Bio \/ Story link/i)
 
   const longCaption = buildInstagramReelCaption(
     { title: 'x'.repeat(3000), showContactBranding: false },
