@@ -288,7 +288,7 @@ test('facebook-publish action succeeds, preserves YouTube/Blog fields, and block
     assert.equal(uncJson.reason, 'facebook_publish_uncertain')
     assert.equal(uncJson.uncertain, true)
     assert.doesNotMatch(uncJson.message, /fb-page-secret-token-999/)
-    assert.equal(uncJson.job.facebookPublishStatus, 'failed')
+    assert.equal(uncJson.job.facebookPublishStatus, 'uncertain')
   } finally {
     globalThis.fetch = origFetch
   }

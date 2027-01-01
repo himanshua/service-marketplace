@@ -14,6 +14,7 @@ import { filterCatalogModels, filterCatalogVoices, listCatalogProviders } from '
 import AiVideoWriterModal from './AiVideoWriterModal'
 import {
   PUBLISH_TARGET_OPTIONS,
+  buildBatchPublishPlan,
   evaluatePublishTarget,
   normalizePublishTargetsForFormat,
 } from '../../../lib/publishTargets'
@@ -248,19 +249,26 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [threadsHistory, setThreadsHistory] = useState([])
   const [threadsHistoryLoading, setThreadsHistoryLoading] = useState(false)
   const [threadsConfirmOpen, setThreadsConfirmOpen] = useState(false)
+  const [batchPublishModalOpen, setBatchPublishModalOpen] = useState(false)
+  const [batchPublishRunning, setBatchPublishRunning] = useState(false)
+  const batchPublishInFlightRef = useRef(false)
+  const [batchPublishRows, setBatchPublishRows] = useState([])
   useEffect(() => {
     setThreadsConfirmOpen(false)
+    setBatchPublishModalOpen(false)
+    setBatchPublishRows([])
   }, [active?.id])
   useEffect(() => {
-    if (!threadsConfirmOpen || typeof window === 'undefined') return undefined
+    if ((!threadsConfirmOpen && !batchPublishModalOpen) || typeof window === 'undefined') return undefined
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         setThreadsConfirmOpen(false)
+        if (!batchPublishRunning) setBatchPublishModalOpen(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [threadsConfirmOpen])
+  }, [threadsConfirmOpen, batchPublishModalOpen, batchPublishRunning])
   const [youtubeUrlInput, setYoutubeUrlInput] = useState('')
   const [youtubePrivacyStatus, setYoutubePrivacyStatus] = useState('public')
   const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false)
@@ -1774,6 +1782,115 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     })
   }
 
+  const runBatchPublish = async (plan) => {
+    if (!active || batchPublishInFlightRef.current || batchPublishRunning || working || !plan?.willPublish?.length) return
+    batchPublishInFlightRef.current = true
+    setBatchPublishModalOpen(false)
+    setBatchPublishRunning(true)
+    const initialRows = [
+      ...plan.willPublish.map((item) => ({ id: item.id, label: item.label, status: 'pending', message: '', url: '' })),
+      ...plan.willSkip.map((item) => ({ id: item.id, label: item.label, status: 'skipped', message: item.reason, url: '' })),
+      ...plan.manualShare.map((item) => ({ id: item.id, label: item.label, status: 'manual', message: item.reason, url: '' })),
+    ]
+    setBatchPublishRows(initialRows)
+    const updateRow = (id, patch) => {
+      setBatchPublishRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)))
+    }
+    try {
+      for (const item of plan.willPublish) {
+        updateRow(item.id, { status: 'publishing', message: 'Publishing…' })
+        try {
+          let payload = null
+          let label = `Publish to ${item.label}`
+          if (item.id === 'youtube') {
+            label = 'Upload to YouTube'
+            payload = {
+              action: 'upload',
+              postId: currentPostId,
+              jobId: active.id,
+              videoFormat: active.videoFormat,
+              videoMode: active.videoMode,
+              durationSeconds: active.durationSeconds,
+              privacyStatus: youtubePrivacyStatus || 'public',
+              madeForKids: Boolean(youtubeMadeForKids),
+              alteredContent: Boolean(youtubeAlteredContent),
+              playlistId: String(youtubePlaylistId || '').trim(),
+              playlistTitle: String(youtubePlaylistTitle || '').trim(),
+            }
+          } else if (item.id === 'aheadterra-blog') {
+            label = 'Publish to AheadTerra Blog'
+            payload = {
+              action: 'publish-to-blog',
+              postId: currentPostId,
+              jobId: active.id,
+              videoFormat: active.videoFormat,
+              videoMode: active.videoMode,
+              durationSeconds: active.durationSeconds,
+            }
+          } else if (item.id === 'facebook-page') {
+            payload = { action: 'facebook-publish', postId: currentPostId, jobId: active.id }
+          } else if (item.id === 'instagram-reels') {
+            payload = { action: 'instagram-publish', postId: currentPostId, jobId: active.id }
+          } else if (item.id === 'pinterest-video-pin') {
+            payload = { action: 'pinterest-publish', postId: currentPostId, jobId: active.id, boardId: pinterestBoardId }
+          } else if (item.id === 'telegram-channel') {
+            payload = { action: 'telegram-publish', postId: currentPostId, jobId: active.id }
+          } else if (item.id === 'linkedin') {
+            payload = { action: 'linkedin-publish', postId: currentPostId, jobId: active.id }
+          } else if (item.id === 'x') {
+            payload = { action: 'x-publish', postId: currentPostId, jobId: active.id }
+          } else if (item.id === 'threads') {
+            payload = { action: 'threads-publish', postId: currentPostId, jobId: active.id }
+          }
+          if (!payload) {
+            updateRow(item.id, { status: 'skipped', message: 'No publish handler available.' })
+            continue
+          }
+          const result = await perform(label, payload)
+          if (result?.ok) {
+            if (result?.uploadSummary) setYoutubeUploadSummary(result.uploadSummary)
+            const publishedUrl = String(
+              result?.uploadSummary?.url
+              || result?.facebook?.postUrl
+              || result?.instagram?.permalink
+              || result?.pinterest?.pinUrl
+              || result?.telegram?.postUrl
+              || result?.linkedin?.postUrl
+              || result?.x?.postUrl
+              || result?.threads?.postUrl
+              || result?.job?.youtubeUrl
+              || '',
+            )
+            const warning = String(
+              result?.facebook?.thumbnailWarning
+              || result?.instagram?.thumbnailWarning
+              || result?.pinterest?.thumbnailWarning
+              || result?.telegram?.thumbnailWarning
+              || result?.linkedin?.thumbnailWarning
+              || '',
+            )
+            updateRow(item.id, { status: 'published', message: warning || 'Published successfully.', url: publishedUrl })
+          } else {
+            updateRow(item.id, {
+              status: 'failed',
+              message: String(result?.message || result?.reason || 'Publish failed.'),
+              url: '',
+            })
+          }
+        } catch (err) {
+          updateRow(item.id, {
+            status: 'failed',
+            message: String(err?.message || 'Publish failed.'),
+            url: '',
+          })
+        }
+      }
+    } finally {
+      batchPublishInFlightRef.current = false
+      setBatchPublishRunning(false)
+    }
+  }
+
   const runSceneQueue = async (seedJob = active) => {
     if (!seedJob?.scenes?.length) return
     if (!visualTimelineDraftIsSaved(seedJob)) {
@@ -2565,7 +2682,9 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       const evalState = evaluatePublishTarget(option, {
                         videoFormat: active.videoFormat,
                         durationSeconds: active.durationSeconds,
+                        youtubeConnection,
                         facebookConnection,
+                        pinterestConnection,
                         telegramConnection,
                         linkedinConnection,
                         xConnection,
@@ -2632,6 +2751,104 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                       </button>
                     </div>
                   ) : null}
+                  {(() => {
+                    const batchPlan = buildBatchPublishPlan({
+                      job: active,
+                      publishTargets: Array.isArray(active.publishTargets) ? active.publishTargets : [],
+                      currentPostId,
+                      youtubeConnection,
+                      facebookConnection,
+                      pinterestConnection,
+                      pinterestBoardId,
+                      telegramConnection,
+                      linkedinConnection,
+                      xConnection,
+                      threadsConnection,
+                    })
+                    const hasAnySelection = batchPlan.willPublish.length > 0 || batchPlan.willSkip.length > 0 || batchPlan.manualShare.length > 0
+                    return (
+                      <div style={{ marginTop: 10, display: 'grid', gap: 8 }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                          <button
+                            type="button"
+                            disabled={Boolean(working) || batchPublishRunning || !active.approved || !active.outputUrl || !hasAnySelection}
+                            onClick={() => setBatchPublishModalOpen(true)}
+                          >
+                            {batchPublishRunning ? 'Publishing to Selected Platforms…' : 'Publish to Selected Platforms'}
+                          </button>
+                          <small style={{ color: '#475569' }}>
+                            Ready: {batchPlan.willPublish.length} · Skip: {batchPlan.willSkip.length} · Manual: {batchPlan.manualShare.length}
+                          </small>
+                        </div>
+                        {batchPublishRows.length > 0 ? (
+                          <div aria-label="Batch publish status" style={{ border: '1px solid #cbd5e1', borderRadius: 8, padding: 8, background: '#f8fafc', display: 'grid', gap: 4 }}>
+                            {batchPublishRows.map((row) => (
+                              <div key={row.id} style={{ fontSize: 12, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                                <strong>{row.label}:</strong>
+                                <span style={{ textTransform: 'capitalize', fontWeight: 600, color: row.status === 'published' ? '#166534' : row.status === 'failed' ? '#991b1b' : row.status === 'manual' ? '#92400e' : '#334155' }}>
+                                  {row.status === 'manual' ? 'Manual Sharing' : row.status}
+                                </span>
+                                {row.message ? <span style={{ color: '#475569' }}>— {row.message}</span> : null}
+                                {row.url ? <a href={row.url} target="_blank" rel="noreferrer">View post</a> : null}
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                        {batchPublishModalOpen ? (
+                          <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="batch-publish-dialog-title"
+                            style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(15, 23, 42, 0.55)', display: 'grid', placeItems: 'center', padding: 16 }}
+                          >
+                            <section style={{ width: '100%', maxWidth: 520, background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 12, boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }}>
+                              <strong id="batch-publish-dialog-title" style={{ fontSize: 16 }}>Confirm Publish to Selected Platforms</strong>
+                              <div>
+                                <div style={{ fontWeight: 700, fontSize: 12, color: '#166534' }}>Will Publish ({batchPlan.willPublish.length})</div>
+                                {batchPlan.willPublish.length > 0 ? (
+                                  <ul style={{ margin: '4px 0 0 18px', fontSize: 12 }}>
+                                    {batchPlan.willPublish.map((item) => (
+                                      <li key={item.id}>{item.label}{item.warning ? ` (${item.warning})` : ''}</li>
+                                    ))}
+                                  </ul>
+                                ) : <small>None ready to publish.</small>}
+                              </div>
+                              {batchPlan.willSkip.length > 0 ? (
+                                <div>
+                                  <div style={{ fontWeight: 700, fontSize: 12, color: '#475569' }}>Will Skip ({batchPlan.willSkip.length})</div>
+                                  <ul style={{ margin: '4px 0 0 18px', fontSize: 12 }}>
+                                    {batchPlan.willSkip.map((item) => (
+                                      <li key={item.id}>{item.label} — {item.reason}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ) : null}
+                              {batchPlan.manualShare.length > 0 ? (
+                                <div>
+                                  <div style={{ fontWeight: 700, fontSize: 12, color: '#92400e' }}>Manual Sharing ({batchPlan.manualShare.length})</div>
+                                  <ul style={{ margin: '4px 0 0 18px', fontSize: 12 }}>
+                                    {batchPlan.manualShare.map((item) => (
+                                      <li key={item.id}>{item.label} — {item.reason}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ) : null}
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 4 }}>
+                                <button type="button" onClick={() => setBatchPublishModalOpen(false)}>Cancel</button>
+                                <button
+                                  type="button"
+                                  disabled={batchPlan.willPublish.length === 0}
+                                  onClick={() => { void runBatchPublish(batchPlan) }}
+                                >
+                                  Confirm &amp; Publish ({batchPlan.willPublish.length})
+                                </button>
+                              </div>
+                            </section>
+                          </div>
+                        ) : null}
+                      </div>
+                    )
+                  })()}
                 </fieldset>
                 {!active.approved && !['rendering', 'uploading', 'approved', 'published'].includes(active.status) && !(active.scenes || []).some((scene) => scene.status === 'rendered') ? (
                   <section className="blog-video-sync-test" aria-label="Job TTS Voice Settings">

@@ -395,7 +395,7 @@ test('instagram-publish action succeeds, preserves FB/YT/Blog fields, and enforc
     assert.equal(uncJson.reason, 'instagram_publish_uncertain')
     assert.equal(uncJson.uncertain, true)
     assert.equal(uncJson.job.instagramContainerId, 'cont-unc-77')
-    assert.equal(uncJson.job.instagramPublishStatus, 'failed')
+    assert.equal(uncJson.job.instagramPublishStatus, 'uncertain')
     assert.doesNotMatch(uncJson.message, /meta-secret-page-token-777/)
   } finally {
     globalThis.fetch = origFetch

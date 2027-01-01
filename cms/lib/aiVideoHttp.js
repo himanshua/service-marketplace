@@ -747,8 +747,8 @@ export function publicJob(job) {
       saveToLibrary: approved,
       createVideoPost: approved && !job.independentVideoPost,
       uploadToYouTube: approved && Boolean(job.outputUrl) && !job.youtubeVideoId && job.status !== 'uploading',
-      publishToFacebook: approved && Boolean(job.outputUrl) && !job.facebookVideoId && job.facebookPublishStatus !== 'publishing',
-      publishToInstagram: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.instagramMediaId && job.instagramPublishStatus !== 'publishing',
+      publishToFacebook: approved && Boolean(job.outputUrl) && !job.facebookVideoId && job.facebookPublishStatus !== 'publishing' && job.facebookPublishStatus !== 'uncertain',
+      publishToInstagram: approved && job.videoFormat === 'short' && Boolean(job.outputUrl) && !job.instagramMediaId && job.instagramPublishStatus !== 'publishing' && job.instagramPublishStatus !== 'uncertain',
       publishToPinterest: approved && Boolean(job.outputUrl) && !job.pinterestPinId && job.pinterestPublishStatus !== 'publishing' && job.pinterestPublishStatus !== 'uncertain',
       publishToTelegram: approved && Boolean(job.outputUrl) && !job.telegramMessageId && job.telegramPublishStatus !== 'publishing' && job.telegramPublishStatus !== 'uncertain',
       publishToLinkedIn: approved && Boolean(job.outputUrl) && !job.linkedinPostUrn && job.linkedinPublishStatus !== 'publishing' && job.linkedinPublishStatus !== 'uncertain',
@@ -7519,6 +7519,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (job.facebookPublishStatus === 'publishing') {
         return Response.json({ ok: false, reason: 'facebook_publish_in_progress', message: 'A Facebook Page publish is already in progress for this video.' }, { status: 409 })
       }
+      if (job.facebookPublishStatus === 'uncertain') {
+        return Response.json({ ok: false, reason: 'facebook_publish_uncertain', message: 'A previous Facebook Page publish had an uncertain outcome. Check your Facebook Page before retrying.' }, { status: 409 })
+      }
       const connection = await findFacebookConnection(payload, user.id)
       const connectionStatus = publicFacebookStatus(connection, env)
       if (!connection || !connectionStatus.connected || !connectionStatus.verified) {
@@ -7547,7 +7550,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         outputKey: String(job.outputKey),
         approvedOutputKey: String(job.outputKey),
         facebookVideoId: { $in: [null, ''] },
-        facebookPublishStatus: { $ne: 'publishing' },
+        facebookPublishStatus: { $nin: ['publishing', 'uncertain'] },
       }, {
         facebookPublishStatus: 'publishing',
         facebookLastError: '',
@@ -7628,7 +7631,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           id: job.id,
           overrideAccess: true,
           data: {
-            facebookPublishStatus: 'failed',
+            facebookPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
             facebookLastError: safeMessage,
           },
         })
@@ -7672,6 +7675,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           message: 'An Instagram Reels publish is already in progress for this Short.',
         }, { status: 409 })
       }
+      if (job.instagramPublishStatus === 'uncertain') {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_publish_uncertain',
+          message: 'A previous Instagram Reels publish had an uncertain outcome. Check your Instagram account before retrying.',
+        }, { status: 409 })
+      }
       const connection = await findFacebookConnection(payload, user.id)
       const connectionStatus = publicFacebookStatus(connection, env)
       if (!connection || !connectionStatus.instagramConnected || !connectionStatus.instagramAccountId) {
@@ -7701,7 +7711,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         outputKey: String(job.outputKey),
         approvedOutputKey: String(job.outputKey),
         instagramMediaId: { $in: [null, ''] },
-        instagramPublishStatus: { $ne: 'publishing' },
+        instagramPublishStatus: { $nin: ['publishing', 'uncertain'] },
       }, {
         instagramPublishStatus: 'publishing',
         instagramLastError: '',
@@ -7781,7 +7791,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           .split(pageAccessToken).join('[redacted]')
           .slice(0, 500)
         const updateData = {
-          instagramPublishStatus: 'failed',
+          instagramPublishStatus: publishError?.uncertain ? 'uncertain' : 'failed',
           instagramLastError: safeMessage,
         }
         if (publishError?.containerId) {
