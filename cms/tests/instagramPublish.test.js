@@ -122,20 +122,23 @@ function makeRequest(body) {
   })
 }
 
-test('buildInstagramReelCaption reuses blog metadata, adds WhatsApp branding when enabled, and caps at 2200 chars', () => {
+test('buildInstagramReelCaption reuses blog metadata, adds permanent contact details, and caps at 2200 chars', () => {
   const caption = buildInstagramReelCaption(
     { title: 'Title', showContactBranding: true },
     { slug: 'singh-rashi-2027', seo: { youtubeDescription: 'Short desc.' } },
   )
   assert.match(caption, /Short desc\./)
   assert.match(caption, /https:\/\/aheadterra\.com\/blog\/singh-rashi-2027/)
-  assert.match(caption, /\+91 93362 54564/)
+  assert.match(caption, /📞 Call: \+91 9336254564/)
+  assert.match(caption, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(caption, /🌐 Website: https:\/\/aheadterra\.com/)
 
   const longCaption = buildInstagramReelCaption(
     { title: 'x'.repeat(3000), showContactBranding: false },
     null,
   )
   assert.equal(longCaption.length, 2200)
+  assert.match(longCaption, /📞 Call: \+91 9336254564/)
 })
 
 test('publishReelToInstagram rejects HTTP and malformed videoUrl/coverUrl before making any Meta API request', async () => {

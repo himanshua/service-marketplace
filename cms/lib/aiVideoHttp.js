@@ -138,6 +138,7 @@ import {
   buildThreadsPostText,
   publishToThreads,
 } from './threadsPublish.js'
+import { appendPermanentContactDetails } from './contactFooter.js'
 import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
@@ -2137,7 +2138,7 @@ async function ensureVideoAsset(payload, job, user) {
     overrideAccess: true,
     data: {
       title: String(job.title || sourcePost?.title || 'AheadTerra video'),
-      description: String(job.description || sourcePost?.excerpt || ''),
+      description: appendPermanentContactDetails(String(job.description || sourcePost?.excerpt || ''), { maxChars: 5000 }),
       sourceJob: job.id,
       ...(sourcePost?.id ? { sourcePost: sourcePost.id } : {}),
       assetKey,

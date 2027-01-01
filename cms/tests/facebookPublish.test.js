@@ -117,21 +117,24 @@ function makeRequest(body) {
   })
 }
 
-test('buildFacebookVideoDescription reuses blog SEO description, link, and optional WhatsApp branding', () => {
+test('buildFacebookVideoDescription reuses blog SEO description, link, and permanent contact details', () => {
   const withBranding = buildFacebookVideoDescription(
     { title: 'Title', showContactBranding: true },
     { slug: 'singh-rashi-2027', seo: { youtubeDescription: 'Guru aur Shani ka mod.' } },
   )
   assert.match(withBranding, /Guru aur Shani ka mod\./)
   assert.match(withBranding, /https:\/\/aheadterra\.com\/blog\/singh-rashi-2027/)
-  assert.match(withBranding, /\+91 93362 54564/)
-  assert.match(withBranding, /https:\/\/wa\.me\/919336254564/)
+  assert.match(withBranding, /📞 Call: \+91 9336254564/)
+  assert.match(withBranding, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(withBranding, /🌐 Website: https:\/\/aheadterra\.com/)
 
   const withoutBranding = buildFacebookVideoDescription(
     { title: 'Title', showContactBranding: false },
     { slug: 'singh-rashi-2027', seo: { youtubeDescription: 'Guru aur Shani ka mod.' } },
   )
-  assert.doesNotMatch(withoutBranding, /93362 54564/)
+  assert.match(withoutBranding, /📞 Call: \+91 9336254564/)
+  assert.match(withoutBranding, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(withoutBranding, /🌐 Website: https:\/\/aheadterra\.com/)
 })
 
 test('publishVideoToFacebookPage succeeds via mocked Graph API, handles token 190, timeout, and never retries uncertain outcomes', async () => {

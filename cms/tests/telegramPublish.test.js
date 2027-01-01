@@ -95,7 +95,7 @@ function makeRequest(body) {
   })
 }
 
-test('buildTelegramVideoCaption caps at 1024 chars and preserves blog link even with long descriptions', () => {
+test('buildTelegramVideoCaption caps at 1024 chars and preserves blog link and contact details even with long descriptions', () => {
   const longDesc = 'Jyotish prediction '.repeat(120)
   const caption = buildTelegramVideoCaption(
     { showContactBranding: true },
@@ -103,7 +103,9 @@ test('buildTelegramVideoCaption caps at 1024 chars and preserves blog link even 
   )
   assert.ok(caption.length <= TELEGRAM_CAPTION_LIMIT)
   assert.match(caption, /https:\/\/aheadterra\.com\/blog\/singh-rashi-2027/)
-  assert.match(caption, /\+91 93362 54564/)
+  assert.match(caption, /📞 Call: \+91 9336254564/)
+  assert.match(caption, /💬 WhatsApp: https:\/\/wa\.me\/9336254564/)
+  assert.match(caption, /🌐 Website: https:\/\/aheadterra\.com/)
 })
 
 test('sanitizeTelegramErrorMessage redacts bot token and /bot<TOKEN>/ URL segments', () => {

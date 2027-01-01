@@ -1,3 +1,5 @@
+import { appendPermanentContactDetails } from './contactFooter.js'
+
 const WHATSAPP_DISPLAY_NUMBER = '+91 93362 54564'
 const WHATSAPP_LINK = 'https://wa.me/919336254564'
 const CALL_LINK = 'tel:+919336254564'
@@ -52,28 +54,8 @@ export function buildTelegramVideoCaption(job = {}, linkedPost = null) {
   ).trim()
   const slug = String(linkedPost?.slug || '').trim()
   const blogUrl = slug ? `https://aheadterra.com/blog/${slug}` : ''
-  const footerParts = []
-  if (blogUrl && !baseText.includes(blogUrl)) {
-    footerParts.push(`Read more: ${blogUrl}`)
-  }
-  if (job?.showContactBranding !== false) {
-    footerParts.push(`WhatsApp: ${WHATSAPP_DISPLAY_NUMBER} (${WHATSAPP_LINK})\nCall: ${CALL_LINK}`)
-  }
-  const footer = footerParts.join('\n\n')
-  if (!footer) return baseText.slice(0, TELEGRAM_CAPTION_LIMIT)
-  if (!baseText) return footer.slice(0, TELEGRAM_CAPTION_LIMIT)
-  const availableForBase = TELEGRAM_CAPTION_LIMIT - footer.length - 2
-  if (availableForBase <= 0) {
-    // Preserve blog link even when footer exceeds budget.
-    if (blogUrl) {
-      return `Read more: ${blogUrl}`.slice(0, TELEGRAM_CAPTION_LIMIT)
-    }
-    return footer.slice(0, TELEGRAM_CAPTION_LIMIT)
-  }
-  const trimmedBase = baseText.length > availableForBase
-    ? `${baseText.slice(0, Math.max(0, availableForBase - 1)).trimEnd()}…`
-    : baseText
-  return `${trimmedBase}\n\n${footer}`.slice(0, TELEGRAM_CAPTION_LIMIT)
+  const extraLines = blogUrl && !baseText.includes(blogUrl) ? [`Read more: ${blogUrl}`] : []
+  return appendPermanentContactDetails(baseText, { maxChars: TELEGRAM_CAPTION_LIMIT, extraLines })
 }
 
 async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {

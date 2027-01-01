@@ -12,6 +12,7 @@ import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from 
 import { google } from 'googleapis'
 import sharp from 'sharp'
 import { findAiVoice } from './aiVoiceCatalog.js'
+import { appendPermanentContactDetails } from './contactFooter.js'
 import { isVideoSceneTtsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
 
 const FORMAT_SPECS = {
@@ -1306,23 +1307,12 @@ export async function applyContactBrandingOverlay({
 
 export function normalizeYouTubeUploadDescription(
   rawDescription,
-  { short = false, includeContactBranding = false, maxChars = 5000 } = {},
+  { short = false, maxChars = 5000 } = {},
 ) {
   let desc = String(rawDescription || '').replace(/\r\n/g, '\n').trim()
   const hasShortsTag = /(^|\s)#shorts\b/i.test(desc)
-  if (short && !hasShortsTag) {
-    const suffix = desc ? '\n\n#Shorts' : '#Shorts'
-    const allowedBody = Math.max(0, maxChars - suffix.length)
-    desc = `${desc.slice(0, allowedBody).trimEnd()}${suffix}`
-  }
-  if (includeContactBranding && !desc.includes(WHATSAPP_CONTACT_URL) && !desc.includes(CALL_CONTACT_URL)) {
-    const footer = desc ? `\n\n${CONTACT_BRANDING_FOOTER}` : CONTACT_BRANDING_FOOTER
-    if (footer.length <= maxChars) {
-      const allowedBody = Math.max(0, maxChars - footer.length)
-      desc = `${desc.slice(0, allowedBody).trimEnd()}${footer}`
-    }
-  }
-  return desc.slice(0, maxChars)
+  const extraLines = short && !hasShortsTag ? ['#Shorts'] : []
+  return appendPermanentContactDetails(desc, { maxChars, extraLines })
 }
 
 export function resolveUnifiedYouTubeMetadata({ job = {}, post = null } = {}) {

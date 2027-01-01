@@ -1,3 +1,4 @@
+import { appendPermanentContactDetails } from './contactFooter.js'
 import { THREADS_GRAPH_API_VERSION, THREADS_GRAPH_DEFAULT_BASE } from './threadsOAuth.js'
 
 export const THREADS_TEXT_LIMIT = 500
@@ -44,20 +45,9 @@ export function buildThreadsPostText(job = {}, linkedPost = null) {
     || job?.description
     || '',
   ).trim()
-  const footerParts = []
-  if (blogUrl) footerParts.push(blogUrl)
-  if (job?.showContactBranding !== false) {
-    footerParts.push(`WhatsApp: ${WHATSAPP_DISPLAY_NUMBER} (${WHATSAPP_LINK})`)
-  }
-  const footer = footerParts.join('\n')
   const head = title || desc
-  if (!footer) return head.slice(0, THREADS_TEXT_LIMIT)
-  if (footer.length >= THREADS_TEXT_LIMIT) return footer.slice(0, THREADS_TEXT_LIMIT)
-  const sep = '\n\n'
-  const allowedHead = THREADS_TEXT_LIMIT - footer.length - sep.length
-  if (allowedHead <= 0 || !head) return footer.slice(0, THREADS_TEXT_LIMIT)
-  const trimmedHead = head.length > allowedHead ? `${head.slice(0, Math.max(0, allowedHead - 1)).trimEnd()}…` : head
-  return `${trimmedHead}${sep}${footer}`.slice(0, THREADS_TEXT_LIMIT)
+  const extraLines = blogUrl && !head.includes(blogUrl) ? [blogUrl] : []
+  return appendPermanentContactDetails(head, { maxChars: THREADS_TEXT_LIMIT, extraLines })
 }
 
 async function fetchJsonWithTimeout(fetchImpl, url, init, timeoutMs) {

@@ -1,3 +1,4 @@
+import { appendPermanentContactDetails } from './contactFooter.js'
 import { FACEBOOK_GRAPH_DEFAULT_VERSION } from './facebookOAuth.js'
 
 const WHATSAPP_DISPLAY_NUMBER = '+91 93362 54564'
@@ -28,15 +29,8 @@ export function buildInstagramReelCaption(job = {}, linkedPost = null) {
   ).trim()
   const slug = String(linkedPost?.slug || '').trim()
   const blogUrl = slug ? `https://aheadterra.com/blog/${slug}` : ''
-  const parts = []
-  if (baseText) parts.push(baseText)
-  if (blogUrl && !baseText.includes(blogUrl)) {
-    parts.push(`Read more: ${blogUrl}`)
-  }
-  if (job?.showContactBranding !== false) {
-    parts.push(`WhatsApp: ${WHATSAPP_DISPLAY_NUMBER} (${WHATSAPP_LINK})\nCall: ${CALL_LINK}`)
-  }
-  return parts.join('\n\n').slice(0, INSTAGRAM_CAPTION_LIMIT)
+  const extraLines = blogUrl && !baseText.includes(blogUrl) ? [`Read more: ${blogUrl}`] : []
+  return appendPermanentContactDetails(baseText, { maxChars: INSTAGRAM_CAPTION_LIMIT, extraLines })
 }
 
 async function fetchJson(fetchImpl, url, init, timeoutMs) {

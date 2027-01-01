@@ -1,3 +1,4 @@
+import { appendPermanentContactDetails } from './contactFooter.js'
 import { sanitizeXErrorMessage } from './xOAuth.js'
 
 export const X_API_BASE = 'https://api.x.com/2'
@@ -21,16 +22,8 @@ export function buildXPostText(job = {}, linkedPost = null) {
   const title = String(linkedPost?.title || job?.title || '').trim()
   const slug = String(linkedPost?.slug || '').trim()
   const blogUrl = slug ? `https://aheadterra.com/blog/${slug}` : ''
-  if (!blogUrl) return title.slice(0, X_MAX_POST_LENGTH)
-  if (!title) return blogUrl.slice(0, X_MAX_POST_LENGTH)
-  if (title.includes(blogUrl)) return title.slice(0, X_MAX_POST_LENGTH)
-  const suffix = `\n\n${blogUrl}`
-  const availableForTitle = X_MAX_POST_LENGTH - suffix.length
-  if (availableForTitle <= 0) return blogUrl.slice(0, X_MAX_POST_LENGTH)
-  const trimmedTitle = title.length > availableForTitle
-    ? `${title.slice(0, Math.max(0, availableForTitle - 1)).trimEnd()}…`
-    : title
-  return `${trimmedTitle}${suffix}`.slice(0, X_MAX_POST_LENGTH)
+  const extraLines = blogUrl && !title.includes(blogUrl) ? [blogUrl] : []
+  return appendPermanentContactDetails(title, { maxChars: X_MAX_POST_LENGTH, extraLines })
 }
 
 async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
