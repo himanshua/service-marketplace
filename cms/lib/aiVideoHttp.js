@@ -59,6 +59,7 @@ import {
   primaryThumbnailDimensions,
 } from './primaryThumbnail.js'
 import { composeSceneTextOverlay, composeThumbnailTextOverlay, parseThreeParagraphShortInput } from './shortThreeParagraph.js'
+import { composeTopSceneOverlay, extractTrailingParentheticalOverlay } from './manualPromptOverlay.js'
 import {
   buildPixabaySearchQuery,
   findReusableCachedVisual,
@@ -6087,13 +6088,14 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             ? String(body?.customPrompt || '').trim()
             : ''
           const effectiveExistingPrompt = manualPromptForScene || String(sc.visualPrompt || '').trim()
+          const parsedManualPrompt = extractTrailingParentheticalOverlay(effectiveExistingPrompt)
           let prompt = usePortraitThumbnailPath
             ? ''
             : buildSceneVisualPrompt({
               heading: sceneHeadingForPrompt,
               narration: sc.narration,
               videoFormat: job.videoFormat,
-              existingPrompt: effectiveExistingPrompt,
+              existingPrompt: parsedManualPrompt.visualPrompt,
               stylePreset: '',
               jobZodiac: isGeminiJob ? 'gemini' : '',
             })
@@ -6167,8 +6169,9 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               if (usePortraitThumbnailPath) {
                 const rawCustomPrompt = targetIndex !== null ? String(body?.customPrompt || '').trim() : ''
                 const effectiveManualPrompt = rawCustomPrompt || String(sc?.visualPrompt || '').trim()
-                if (effectiveManualPrompt) {
-                  const normalizedManual = normalizeScenePrompt(effectiveManualPrompt).slice(0, 1000)
+                const parsedPortraitManual = extractTrailingParentheticalOverlay(effectiveManualPrompt)
+                if (parsedPortraitManual.visualPrompt) {
+                  const normalizedManual = normalizeScenePrompt(parsedPortraitManual.visualPrompt).slice(0, 1000)
                   const constraints = []
                   if (!/\b9\s*:\s*16\b/i.test(normalizedManual)) constraints.push('vertical 9:16 portrait')
                   if (!/\bno\s+text\b/i.test(normalizedManual)) constraints.push('no text')
@@ -6200,7 +6203,28 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   env,
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
-                if (overlayText) {
+                if (parsedPortraitManual.hasOverlay) {
+                  const overlaid = await (syncServices.composeTopSceneOverlay || composeTopSceneOverlay)({
+                    imageBuffer: generated.buffer,
+                    overlayText: parsedPortraitManual.overlayText,
+                    width: THREE_PARAGRAPH_IMAGE_WIDTH,
+                    height: THREE_PARAGRAPH_IMAGE_HEIGHT,
+                  })
+                  const verified = await assertPortraitNineSixteenImage(overlaid.buffer)
+                  generated = {
+                    ...generated,
+                    buffer: overlaid.buffer,
+                    mimeType: overlaid.mimeType,
+                    filename: overlaid.filename,
+                    width: verified.width,
+                    height: verified.height,
+                  }
+                  scenes[i] = { ...sc, overlayText: overlaid.overlayText }
+                  diag.overlayText = overlaid.overlayText
+                  diag.overlayLanguage = 'roman-exact'
+                  diag.overlayPlacement = 'top'
+                  diag.overlayMode = 'composited-manual-top'
+                } else if (overlayText) {
                   const overlaid = await (syncServices.composeThumbnailTextOverlay || composeThumbnailTextOverlay)({
                     imageBuffer: generated.buffer,
                     text: overlayText,
@@ -6238,7 +6262,27 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   env,
                   fetchImpl: syncServices.fetchImpl || fetch,
                 })
-                if (overlayText) {
+                if (parsedManualPrompt.hasOverlay) {
+                  const overlaid = await (syncServices.composeTopSceneOverlay || composeTopSceneOverlay)({
+                    imageBuffer: generated.buffer,
+                    overlayText: parsedManualPrompt.overlayText,
+                    width: generated.width,
+                    height: generated.height,
+                  })
+                  generated = {
+                    ...generated,
+                    buffer: overlaid.buffer,
+                    mimeType: overlaid.mimeType,
+                    filename: overlaid.filename,
+                    width: overlaid.width,
+                    height: overlaid.height,
+                  }
+                  scenes[i] = { ...sc, overlayText: overlaid.overlayText }
+                  diag.overlayText = overlaid.overlayText
+                  diag.overlayLanguage = 'roman-exact'
+                  diag.overlayPlacement = 'top'
+                  diag.overlayMode = 'composited-manual-top'
+                } else if (overlayText) {
                   const overlaid = await (syncServices.composeSceneTextOverlay || composeSceneTextOverlay)({
                     imageBuffer: generated.buffer,
                     overlayText,

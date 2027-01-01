@@ -48,7 +48,7 @@ test('buildSceneVisualPrompt uses automatic narration-first format only when man
 test('aiVideoHttp preserves manual prompt on bypassCache, candidates, and portrait thumbnail path with 9:16 constraints', async () => {
   const source = await readFile(new URL('../lib/aiVideoHttp.js', import.meta.url), 'utf8')
   assert.match(source, /const effectiveExistingPrompt = manualPromptForScene \|\| String\(sc\.visualPrompt \|\| ''\)\.trim\(\)/)
-  assert.match(source, /existingPrompt: effectiveExistingPrompt/)
+  assert.match(source, /existingPrompt: parsedManualPrompt\.visualPrompt/)
   assert.doesNotMatch(source, /existingPrompt: bypassCache \? '' : sc\.visualPrompt/)
   assert.match(source, /const rawManualForCandidate = String\(body\?\.customPrompt \|\| scene\.visualPrompt \|\| ''\)\.trim\(\)/)
   assert.match(source, /constraints\.push\('vertical 9:16 portrait'\)/)
@@ -59,6 +59,6 @@ test('aiVideoHttp preserves manual prompt on bypassCache, candidates, and portra
 test('aiVideoHttp portrait batch generation uses saved scene.visualPrompt when body.customPrompt is absent', async () => {
   const source = await readFile(new URL('../lib/aiVideoHttp.js', import.meta.url), 'utf8')
   assert.match(source, /const effectiveManualPrompt = rawCustomPrompt \|\| String\(sc\?\.visualPrompt \|\| ''\)\.trim\(\)/)
-  assert.match(source, /if \(effectiveManualPrompt\) \{/)
+  assert.match(source, /if \(parsedPortraitManual\.visualPrompt\) \{/)
   assert.match(source, /diag\.promptModel = rawCustomPrompt \? 'custom-edited' : \(effectiveManualPrompt \? 'saved-manual' : THREE_PARAGRAPH_PROMPT_MODEL\)/)
 })
