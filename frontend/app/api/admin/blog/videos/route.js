@@ -21,8 +21,23 @@ export async function POST(request) {
     body: JSON.stringify(body || {}),
     cache: 'no-store',
   }).catch(() => null)
-  const payload = await response?.json?.().catch(() => ({}))
-  return NextResponse.json(payload || { ok: false, reason: 'video_service_unavailable' }, {
+  const rawPayload = await response?.json?.().catch(() => null)
+  const payload = rawPayload && typeof rawPayload === 'object'
+    ? rawPayload
+    : (response
+        ? {
+            ok: false,
+            reason: response.status === 524 || response.status === 504 ? 'video_service_timeout' : 'video_service_error',
+            message: response.status === 524 || response.status === 504
+              ? `Video service timed out (HTTP ${response.status}). Refresh the job status before retrying.`
+              : `Video service returned HTTP ${response.status}.`,
+          }
+        : {
+            ok: false,
+            reason: 'video_service_unavailable',
+            message: 'Video service is currently unavailable.',
+          })
+  return NextResponse.json(payload, {
     status: response?.status || 502,
     headers: { 'Cache-Control': 'no-store' },
   })

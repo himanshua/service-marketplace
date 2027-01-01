@@ -252,12 +252,23 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [batchPublishModalOpen, setBatchPublishModalOpen] = useState(false)
   const [batchPublishRunning, setBatchPublishRunning] = useState(false)
   const batchPublishInFlightRef = useRef(false)
+  const finalizePollTimerRef = useRef(null)
+  const finalizePollCancelledRef = useRef(false)
+  const stopFinalizePolling = () => {
+    finalizePollCancelledRef.current = true
+    if (finalizePollTimerRef.current) {
+      clearTimeout(finalizePollTimerRef.current)
+      finalizePollTimerRef.current = null
+    }
+  }
   const [batchPublishRows, setBatchPublishRows] = useState([])
   useEffect(() => {
     setThreadsConfirmOpen(false)
     setBatchPublishModalOpen(false)
     setBatchPublishRows([])
+    stopFinalizePolling()
   }, [active?.id])
+  useEffect(() => () => stopFinalizePolling(), [])
   useEffect(() => {
     if ((!threadsConfirmOpen && !batchPublishModalOpen) || typeof window === 'undefined') return undefined
     const onKeyDown = (event) => {
@@ -1967,7 +1978,51 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       setQueueState('paused')
       return
     }
-    await perform('Finalize preview', {
+    const pollFinalizeStatus = (jobId, attempt = 0) => {
+      if (finalizePollTimerRef.current) {
+        clearTimeout(finalizePollTimerRef.current)
+        finalizePollTimerRef.current = null
+      }
+      if (attempt === 0) {
+        finalizePollCancelledRef.current = false
+      }
+      if (finalizePollCancelledRef.current) return
+      const MAX_FINALIZE_POLLS = 85
+      const FINALIZE_POLL_INTERVAL_MS = 4000
+      if (attempt >= MAX_FINALIZE_POLLS) {
+        setQueueState('idle')
+        setError('Final rendering is still running or exceeded the 5-minute Vercel limit. Refresh the page to check the latest job status before retrying.')
+        return
+      }
+      finalizePollTimerRef.current = setTimeout(async () => {
+        if (finalizePollCancelledRef.current) return
+        try {
+          const polled = await request({ action: 'job-status', jobId })
+          if (finalizePollCancelledRef.current) return
+          const polledJob = polled?.job
+          if (polledJob) updateActive(polledJob)
+          if (polledJob?.status === 'preview-ready' && polledJob?.outputUrl) {
+            stopFinalizePolling()
+            setQueueState('idle')
+            setError('')
+            setStatus('Preview video is ready. Review and click Approve preview.')
+            return
+          }
+          if (polledJob?.status === 'failed') {
+            stopFinalizePolling()
+            setQueueState('idle')
+            setError(polledJob.lastError || 'Final video rendering failed.')
+            return
+          }
+        } catch {
+          // Keep polling quietly on transient network hiccups until cap is reached.
+        }
+        if (finalizePollCancelledRef.current) return
+        pollFinalizeStatus(jobId, attempt + 1)
+      }, FINALIZE_POLL_INTERVAL_MS)
+    }
+
+    const finalizeResult = await perform('Finalize preview', {
       action: 'finalize',
       postId: currentPostId,
       jobId: current.id,
@@ -1975,6 +2030,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       videoMode: current.videoMode,
       durationSeconds: current.durationSeconds,
     })
+    if (finalizeResult?.accepted === true || finalizeResult?.job?.status === 'rendering') {
+      const warningSuffix = finalizeResult?.longVideoWarning ? ` ${finalizeResult.longVideoWarning}` : ''
+      setStatus(`Finalizing video in background… Checking status every 4 seconds.${warningSuffix}`)
+      pollFinalizeStatus(current.id, 0)
+      return
+    }
     setQueueState('idle')
   }
 

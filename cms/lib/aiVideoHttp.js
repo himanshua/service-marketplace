@@ -3821,6 +3821,23 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       })
     }
 
+    if (body?.action === 'job-status') {
+      const targetJobId = String(body?.jobId || '').trim()
+      if (!targetJobId) {
+        return Response.json({ ok: false, reason: 'invalid_job', message: 'jobId is required.' }, { status: 400 })
+      }
+      const doc = await payload.findByID({
+        collection: 'ai-video-jobs',
+        id: targetJobId,
+        depth: 1,
+        overrideAccess: true,
+      }).catch(() => null)
+      if (!doc) {
+        return Response.json({ ok: false, reason: 'job_not_found', message: 'Video job not found.' }, { status: 404 })
+      }
+      return Response.json({ ok: true, job: publicJob(doc) })
+    }
+
     if (body?.action === 'list') {
       const postId = String(body?.postId || '')
       const result = await payload.find({
@@ -6947,7 +6964,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         }
       }
       const claimed = await claimJobTransition(payload, job, {
-        status: String(job.status),
+        status: { $ne: 'rendering' },
         outputKey: { $in: [null, ''] },
       }, { status: 'rendering', lastError: '' })
       if (!claimed) {
@@ -6967,6 +6984,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       let activeCombinedKey = hasCombinedAudio ? String(job.combinedAudioKey) : ''
       let activeCombinedDurationSec = hasCombinedAudio ? Number(job.combinedAudioDurationSec || 0) : 0
       let existingSubtitleKey = hasCombinedAudio ? String(job.subtitleKey || '').trim() : ''
+      const executeFinalize = async () => {
       let finalized
       try {
       finalized = await withVideoWorkspace(async (directory) => {
@@ -7225,6 +7243,64 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         },
       })
       return Response.json({ ok: true, job: publicJob(job) })
+      }
+      const isLongVideo = job.videoFormat === 'long' || Number(job.durationSeconds || 0) > 180
+      const longVideoWarning = isLongVideo
+        ? 'Note: Vercel background execution is limited to 300 seconds. Long videos may require a durable background worker if rendering exceeds 5 minutes.'
+        : ''
+      if (typeof syncServices.scheduleBackground === 'function') {
+        try {
+          syncServices.scheduleBackground(async () => {
+            try {
+              await executeFinalize()
+            } catch (bgErr) {
+              const stderrTail = String(bgErr?.stderr || '').trim().slice(-1500)
+              const baseMessage = `${bgErr?.code || 'render_failed'}: ${bgErr?.message || 'Background final render failed.'}`
+              const fullLastError = stderrTail ? `${baseMessage}\n${stderrTail}` : baseMessage
+              console.error('[ai-video] background finalize failed', {
+                jobId: job.id,
+                code: bgErr?.code || 'render_failed',
+                message: bgErr?.message || 'Background final render failed.',
+              })
+              await payload.update({
+                collection: 'ai-video-jobs',
+                id: job.id,
+                overrideAccess: true,
+                data: {
+                  status: 'failed',
+                  lastError: fullLastError.slice(0, 2000),
+                },
+              }).catch(() => {})
+            }
+          })
+        } catch (scheduleErr) {
+          const scheduleMsg = `after_schedule_failed: ${String(scheduleErr?.message || 'Could not schedule background finalization.')}`.slice(0, 2000)
+          console.error('[ai-video] finalize after() schedule failed', { jobId: job.id, message: scheduleMsg })
+          job = await payload.update({
+            collection: 'ai-video-jobs',
+            id: job.id,
+            overrideAccess: true,
+            data: {
+              status: 'failed',
+              lastError: scheduleMsg,
+            },
+          }).catch(() => job)
+          return Response.json({
+            ok: false,
+            reason: 'after_schedule_failed',
+            message: scheduleMsg,
+            job: publicJob(job),
+          }, { status: 500 })
+        }
+        return Response.json({
+          ok: true,
+          accepted: true,
+          status: 'rendering',
+          job: publicJob(job),
+          ...(longVideoWarning ? { longVideoWarning } : {}),
+        }, { status: 202 })
+      }
+      return executeFinalize()
     }
 
     if (body.action === 'approve') {
