@@ -1311,11 +1311,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     return { ok: true, job: payload.job }
   }
 
-  const isThreeParagraphJob = (job) => (
-    Array.isArray(job?.scenes)
-    && job.scenes.length === 3
-    && ['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode || 'face-free-scenes')
-  )
+  const isThreeParagraphJob = (job) => {
+    const scenes = Array.isArray(job?.scenes) ? job.scenes : []
+    const hasOpeningHookFirst = /^Opening Hook\b/i.test(String(scenes[0]?.heading || ''))
+    const matchesSceneCount = scenes.length === 3 || (scenes.length === 4 && hasOpeningHookFirst)
+    return (
+      matchesSceneCount
+      && ['face-free-scenes', 'hybrid-face-scenes'].includes(job.videoMode || 'face-free-scenes')
+    )
+  }
 
   const isValidSceneAudio = (scene) => (
     Boolean(scene?.audioKey && scene?.audioUrl && Number(scene?.audioDurationSec || 0) > 0)
@@ -2445,7 +2449,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                           <button
                             type="button"
                             disabled={busy || active.approved || !allScriptsApproved || allAudioReady}
-                            title={!allScriptsApproved ? 'Approve all 3 scripts first.' : undefined}
+                            title={!allScriptsApproved ? `Approve all ${scenes.length} scripts first.` : undefined}
                             onClick={() => generateAllAudio()}
                           >
                             {bulkAudioState.running
@@ -2455,7 +2459,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                           <button
                             type="button"
                             disabled={busy || active.approved || !allAudioReady || allAudioApproved}
-                            title={!allAudioReady ? 'Generate audio for all 3 scenes first.' : undefined}
+                            title={!allAudioReady ? `Generate audio for all ${scenes.length} scenes first.` : undefined}
                             onClick={() => approveAllAudio()}
                           >
                             {allAudioApproved ? 'All Audio Approved' : 'Approve All Audio'}
@@ -2463,7 +2467,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                           <button
                             type="button"
                             disabled={busy || hasFinalizedOutput || !allScriptsApproved || allVisualsReady}
-                            title={!allScriptsApproved ? 'Approve all 3 scripts first.' : (hasFinalizedOutput ? 'Create a replacement job to generate new visuals.' : undefined)}
+                            title={!allScriptsApproved ? `Approve all ${scenes.length} scripts first.` : (hasFinalizedOutput ? 'Create a replacement job to generate new visuals.' : undefined)}
                             onClick={() => generateAllVisuals()}
                           >
                             {allVisualsReady ? 'All Visuals Ready' : 'Find/Generate All Visuals'}
@@ -2474,12 +2478,12 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                             title={hasFinalizedOutput ? 'This job already has a finalized video output. Click Create Replacement Job to generate fresh 9:16 images safely.' : (active.videoFormat === 'long' ? 'Fresh 9:16 images require a Short (vertical) job.' : undefined)}
                             onClick={() => generateAllFreshCandidates()}
                           >
-                            Generate 3 Fresh 9:16 Images (1 per Scene)
+                            Generate {scenes.length} Fresh 9:16 Images (1 per Scene)
                           </button>
                           <button
                             type="button"
                             disabled={busy || active.approved || !allVisualsReady || allVisualsApproved}
-                            title={!allVisualsReady ? 'Generate or select visuals for all 3 scenes first.' : undefined}
+                            title={!allVisualsReady ? `Generate or select visuals for all ${scenes.length} scenes first.` : undefined}
                             onClick={() => approveAllImages()}
                           >
                             {allVisualsApproved ? 'All Images Approved' : 'Approve All Images'}
@@ -2495,7 +2499,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                         </div>
                         {active.combinedAudioUrl ? (
                           <div className="blog-video-combined-audio" aria-label="Combined 3-scene audio preview">
-                            <small>Combined audio (Scene 1 → 2 → 3) · Total duration: <strong>{Number(active.combinedAudioDurationSec || 0).toFixed(1)}s</strong></small>
+                            <small>Combined audio (Scene 1 → {scenes.length === 4 ? '2 → 3 → 4' : '2 → 3'}) · Total duration: <strong>{Number(active.combinedAudioDurationSec || 0).toFixed(1)}s</strong></small>
                             <audio controls preload="metadata" src={active.combinedAudioUrl} aria-label="Combined 3-scene audio" />
                           </div>
                         ) : null}

@@ -2439,3 +2439,40 @@ test('threads confirmation modal DOM interaction: preview, Cancel, Escape, and s
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('isThreeParagraphJob recognizes both 3-scene Shorts and 4-scene Opening Hook Shorts and bulk handlers iterate all scenes', () => {
+  const managerSrc = fs.readFileSync(new URL('../app/admin/blog/BlogVideoManager.jsx', import.meta.url), 'utf8')
+  const match = managerSrc.match(/const isThreeParagraphJob = \(job\) => \{[\s\S]*?\n  \}/)
+  assert.ok(match, 'isThreeParagraphJob helper should exist')
+  const isThreeParagraphJob = new Function(`return (${match[0].replace(/^const isThreeParagraphJob = /, '')})`)()
+
+  // Normal 3-scene Short -> true
+  assert.equal(isThreeParagraphJob({
+    videoMode: 'face-free-scenes',
+    scenes: [{ heading: 'P1' }, { heading: 'P2' }, { heading: 'P3' }],
+  }), true)
+
+  // 4-scene Short with Opening Hook as Scene 1 -> true
+  assert.equal(isThreeParagraphJob({
+    videoMode: 'face-free-scenes',
+    scenes: [{ heading: 'Opening Hook (3s)' }, { heading: 'P1' }, { heading: 'P2' }, { heading: 'P3' }],
+  }), true)
+
+  // 4-scene job WITHOUT Opening Hook as Scene 1 -> false
+  assert.equal(isThreeParagraphJob({
+    videoMode: 'face-free-scenes',
+    scenes: [{ heading: 'P1' }, { heading: 'P2' }, { heading: 'P3' }, { heading: 'P4' }],
+  }), false)
+
+  // 5-scene job even with Opening Hook -> false
+  assert.equal(isThreeParagraphJob({
+    videoMode: 'face-free-scenes',
+    scenes: [{ heading: 'Opening Hook (3s)' }, { heading: 'P1' }, { heading: 'P2' }, { heading: 'P3' }, { heading: 'P4' }],
+  }), false)
+
+  // Bulk handlers must dynamically iterate active.scenes (no hardcoded 3)
+  assert.match(managerSrc, /const approveAllScripts = [\s\S]{0,300}scenes\.map\(\(s, idx\) => \(s\.scriptApproved \? null : idx\)\)/)
+  assert.match(managerSrc, /const approveAllAudio = [\s\S]{0,300}scenes\.map\(\(s, idx\) => \(s\.audioApproved \? null : idx\)\)/)
+  assert.match(managerSrc, /const generateAllVisuals = [\s\S]{0,300}scenes\.map\(\(s, idx\) => \(s\.visualMediaId \? null : idx\)\)/)
+  assert.match(managerSrc, /const approveAllImages = [\s\S]{0,300}scenes\.map\(\(s, idx\) => \(s\.visualApproved \? null : idx\)\)/)
+})
