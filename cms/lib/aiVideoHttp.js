@@ -5529,6 +5529,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         title: hookPost?.title || job.title || '',
         script: job.script || existingScenes.map((s) => s.narration || '').join('\n'),
         postContent: hookPost?.content || '',
+        languageKind: String(job.languageKind || job.voiceConfig?.languageKind || 'hindi').trim(),
         fetchImpl: syncServices.fetchImpl || fetch,
         env,
       })

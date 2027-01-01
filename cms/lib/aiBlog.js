@@ -1059,11 +1059,12 @@ export async function ensurePostUnifiedSeoFields({
   return { skipped: false, generatedFields }
 }
 
-/** @param {{ title?: string, script?: string, postContent?: any, env?: any, fetchImpl?: any }} [opts] */
+/** @param {{ title?: string, script?: string, postContent?: any, languageKind?: string, env?: any, fetchImpl?: any }} [opts] */
 export async function generateOpeningHook({
   title = '',
   script = '',
   postContent = '',
+  languageKind = 'hindi',
   env = process.env,
   fetchImpl = fetch,
 } = {}) {
@@ -1079,7 +1080,11 @@ export async function generateOpeningHook({
       status: 400,
     })
   }
-  return requestAiProvider({
+  const rawLanguageKind = String(languageKind || 'hindi').trim().toLowerCase()
+  const isHinglish = rawLanguageKind === 'hinglish' || rawLanguageKind === 'hi-latn'
+  const isEnglish = rawLanguageKind === 'english' || rawLanguageKind === 'en-in'
+
+  const buildRequest = (retryNote = '') => ({
     input: { title: cleanTitle },
     maxTokens: 800,
     temperature: 0.55,
@@ -1093,6 +1098,13 @@ export async function generateOpeningHook({
           status: 502,
         })
       }
+      if (isHinglish && (containsDevanagari(narration) || containsDevanagari(overlayText))) {
+        const devCount = countDevanagariChars(`${narration} ${overlayText}`)
+        throw Object.assign(
+          new Error(`Hinglish (hi-Latn) opening hook narration and overlayText must use Roman/Latin letters only, but ${devCount} Devanagari characters were detected.`),
+          { code: 'hinglish_devanagari_detected', status: 502 },
+        )
+      }
       return { narration, overlayText, visualPrompt }
     },
     messages: [
@@ -1100,10 +1112,28 @@ export async function generateOpeningHook({
         role: 'system',
         content: [
           systemPrompt(),
-          'You create compelling, truthful 3-second Hindi opening hooks for AheadTerra YouTube videos and Shorts.',
-          'Write ONLY natural Hindi (Devanagari) narration speakable in ~3 seconds (5 to 12 words), strictly grounded in the provided title, script, and article content.',
-          'Never invent predictions, clickbait guarantees, or facts not present in the source.',
-          'Provide a short punchy Hindi on-screen overlayText (2 to 6 words) and a concise English photorealistic visualPrompt (no text, no letters, no watermark).',
+          ...(isHinglish
+            ? [
+                'You create compelling, truthful 3-second Hinglish (hi-Latn) opening hooks for AheadTerra YouTube videos and Shorts.',
+                'Write ONLY natural conversational Hinglish in Roman/Latin letters (A-Z, a-z, numbers, basic punctuation) speakable in ~3 seconds (5 to 12 words), strictly grounded in the provided title, script, and article content.',
+                'ZERO Devanagari characters (U+0900–U+097F) allowed in narration or overlayText — even if source content contains Devanagari, transliterate into natural Roman Hinglish.',
+                'Never invent predictions, clickbait guarantees, or facts not present in the source.',
+                'Provide a short punchy Roman-script Hinglish on-screen overlayText (2 to 6 words, ZERO Devanagari) and a concise English photorealistic visualPrompt (no text, no letters, no watermark).',
+                ...(retryNote ? [retryNote] : []),
+              ]
+            : isEnglish
+              ? [
+                  'You create compelling, truthful 3-second English opening hooks for AheadTerra YouTube videos and Shorts.',
+                  'Write ONLY natural spoken English narration speakable in ~3 seconds (5 to 12 words), strictly grounded in the provided title, script, and article content.',
+                  'Never invent predictions, clickbait guarantees, or facts not present in the source.',
+                  'Provide a short punchy English on-screen overlayText (2 to 6 words) and a concise English photorealistic visualPrompt (no text, no letters, no watermark).',
+                ]
+              : [
+                  'You create compelling, truthful 3-second Hindi opening hooks for AheadTerra YouTube videos and Shorts.',
+                  'Write ONLY natural Hindi (Devanagari) narration speakable in ~3 seconds (5 to 12 words), strictly grounded in the provided title, script, and article content.',
+                  'Never invent predictions, clickbait guarantees, or facts not present in the source.',
+                  'Provide a short punchy Hindi on-screen overlayText (2 to 6 words) and a concise English photorealistic visualPrompt (no text, no letters, no watermark).',
+                ]),
           'Return JSON only: { "narration": "...", "overlayText": "...", "visualPrompt": "..." }.',
         ].join(' '),
       },
@@ -1112,9 +1142,23 @@ export async function generateOpeningHook({
         content: JSON.stringify({
           title: cleanTitle,
           script: cleanScript,
+          languageKind: isHinglish ? 'hi-Latn' : (isEnglish ? 'en-IN' : 'hindi'),
           ...(cleanPostContent ? { postContent: cleanPostContent } : {}),
+          ...(isHinglish && retryNote ? { criticalCorrection: retryNote } : {}),
         }),
       },
     ],
-  }, { fetchImpl, env })
+  })
+
+  try {
+    return await requestAiProvider(buildRequest(), { fetchImpl, env })
+  } catch (error) {
+    if (isHinglish && error?.code === 'hinglish_devanagari_detected') {
+      return requestAiProvider(
+        buildRequest('CRITICAL RETRY: Your previous output contained Devanagari script. Rewrite BOTH narration and overlayText using ONLY Roman/Latin letters (A-Z, a-z, numbers, basic punctuation). Zero Devanagari characters allowed.'),
+        { fetchImpl, env },
+      )
+    }
+    throw error
+  }
 }
