@@ -166,12 +166,45 @@ export async function checkTelegramStatus({ env = process.env, fetchImpl = fetch
   }
 }
 
+import sharp from 'sharp'
+
+export const TELEGRAM_THUMBNAIL_MAX_BYTES = 200 * 1024
+export const TELEGRAM_THUMBNAIL_MAX_DIM = 320
+
+export async function prepareTelegramThumbnail(inputBuffer) {
+  const source = Buffer.isBuffer(inputBuffer) ? inputBuffer : Buffer.from(inputBuffer || [])
+  if (!source.length) {
+    throw new Error('Telegram thumbnail source buffer is empty.')
+  }
+  const qualities = [85, 75, 65, 55, 45, 35]
+  for (const quality of qualities) {
+    const { data, info } = await sharp(source)
+      .resize(TELEGRAM_THUMBNAIL_MAX_DIM, TELEGRAM_THUMBNAIL_MAX_DIM, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality, mozjpeg: true })
+      .toBuffer({ resolveWithObject: true })
+    if (data.length <= TELEGRAM_THUMBNAIL_MAX_BYTES) {
+      return { buffer: data, width: info.width, height: info.height, mimeType: 'image/jpeg' }
+    }
+  }
+  const { data, info } = await sharp(source)
+    .resize(240, 240, { fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 40, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true })
+  if (data.length > TELEGRAM_THUMBNAIL_MAX_BYTES) {
+    throw new Error(`Telegram thumbnail exceeds 200 KB (${data.length} bytes).`)
+  }
+  return { buffer: data, width: info.width, height: info.height, mimeType: 'image/jpeg' }
+}
+
 export async function publishVideoToTelegram({
   videoUrl = '',
   videoSizeBytes = 0,
   videoBuffer = null,
   videoFilename = 'video.mp4',
   videoMimeType = 'video/mp4',
+  thumbnailBuffer = null,
+  thumbnailFilename = 'thumbnail.jpg',
+  thumbnailMimeType = 'image/jpeg',
   caption = '',
   durationSeconds = 0,
   env = process.env,
@@ -194,7 +227,23 @@ export async function publishVideoToTelegram({
     )
   }
 
-  const useMultipart = Boolean(videoBuffer && videoBuffer.length > 0 && size > TELEGRAM_URL_UPLOAD_MAX_BYTES)
+  const rawThumb = thumbnailBuffer && thumbnailBuffer.length > 0
+    ? (Buffer.isBuffer(thumbnailBuffer) ? thumbnailBuffer : Buffer.from(thumbnailBuffer))
+    : null
+  let thumbnailStatus = 'skipped'
+  let thumbnailWarning = ''
+  const thumbFitsLimit = Boolean(rawThumb && rawThumb.length <= TELEGRAM_THUMBNAIL_MAX_BYTES)
+  if (rawThumb && !thumbFitsLimit) {
+    thumbnailStatus = 'failed'
+    thumbnailWarning = `Telegram thumbnail exceeded 200 KB limit (${rawThumb.length} bytes); video published without custom thumbnail.`
+  }
+
+  const canAttachThumb = Boolean(thumbFitsLimit && typeof FormData === 'function' && typeof Blob === 'function')
+  const useMultipart = Boolean(videoBuffer && videoBuffer.length > 0 && (size > TELEGRAM_URL_UPLOAD_MAX_BYTES || canAttachThumb))
+  if (canAttachThumb && !useMultipart) {
+    thumbnailStatus = 'failed'
+    thumbnailWarning = 'Telegram thumbnail requires multipart upload; video sent by URL without custom thumbnail.'
+  }
   if (!useMultipart) {
     if (!cleanUrl || !isValidHttpsUrl(cleanUrl)) {
       throw Object.assign(new Error('Approved video URL must be a valid HTTPS URL.'), {
@@ -222,6 +271,10 @@ export async function publishVideoToTelegram({
       fd.append('duration', String(Math.round(Number(durationSeconds))))
     }
     fd.append('video', new Blob([videoBuffer], { type: videoMimeType }), videoFilename)
+    if (canAttachThumb) {
+      fd.append('thumbnail', new Blob([rawThumb], { type: thumbnailMimeType }), thumbnailFilename)
+      thumbnailStatus = 'applied'
+    }
     init = { method: 'POST', body: fd }
   } else {
     const payload = {
@@ -287,5 +340,7 @@ export async function publishVideoToTelegram({
     chatId: resolvedChatId,
     postUrl: buildTelegramPostUrl(chatUsername, messageId),
     uploadMode: useMultipart ? 'multipart' : 'url',
+    thumbnailStatus,
+    thumbnailWarning,
   }
 }

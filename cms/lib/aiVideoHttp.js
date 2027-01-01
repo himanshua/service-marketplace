@@ -100,6 +100,7 @@ import {
   TELEGRAM_URL_UPLOAD_MAX_BYTES,
   buildTelegramVideoCaption,
   checkTelegramStatus,
+  prepareTelegramThumbnail,
   publishVideoToTelegram,
   sanitizeTelegramErrorMessage,
 } from './telegramPublish.js'
@@ -7718,9 +7719,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           ? await payload.findByID({ collection: 'posts', id: linkedPostId, depth: 0, overrideAccess: true }).catch(() => null)
           : null
         const caption = buildInstagramReelCaption(job, linkedPost)
-        // Default to omitting cover_url on Instagram Reels to avoid Meta 2207052 ingestion rejections.
-        // Approved primaryThumbnail remains unchanged for AheadTerra and YouTube.
-        const coverUrl = ''
+        let coverUrl = ''
+        let coverPrepWarning = ''
+        if (job.primaryThumbnailApproved === true && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+          const primary = await approvedPrimaryThumbnailMedia(payload, job).catch(() => null)
+          const candidateCover = publicSceneVisualUrl(primary)
+          if (candidateCover && /^https:\/\//i.test(candidateCover)) {
+            coverUrl = candidateCover
+          } else if (candidateCover) {
+            coverPrepWarning = 'Approved primary thumbnail URL is not HTTPS; publishing Reel without custom cover.'
+          }
+        }
         const runPublishToInstagram = syncServices.publishReelToInstagram || publishReelToInstagram
         const published = await runPublishToInstagram({
           igUserId: connectionStatus.instagramAccountId,
@@ -7738,6 +7747,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             })
           },
         })
+        const instagramThumbWarning = String(published.thumbnailWarning || coverPrepWarning || '')
+        const instagramThumbStatus = published.thumbnailStatus && published.thumbnailStatus !== 'skipped'
+          ? published.thumbnailStatus
+          : (coverPrepWarning ? 'failed' : 'skipped')
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -7748,7 +7761,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             instagramPermalink: published.permalink || '',
             instagramPublishStatus: 'published',
             instagramPublishedAt: new Date().toISOString(),
-            instagramLastError: '',
+            instagramLastError: instagramThumbWarning,
           },
         })
         return Response.json({
@@ -7758,6 +7771,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             mediaId: published.mediaId,
             containerId: published.containerId,
             permalink: published.permalink || '',
+            thumbnailStatus: instagramThumbStatus,
+            thumbnailWarning: instagramThumbWarning,
           },
         })
       } catch (publishError) {
@@ -7882,6 +7897,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const description = buildPinterestPinDescription(job, linkedPost)
         const slug = String(linkedPost?.slug || '').trim()
         const blogLink = slug ? `https://aheadterra.com/blog/${slug}` : ''
+        let coverImageUrl = ''
+        let pinterestThumbPrepWarning = ''
+        if (job.primaryThumbnailApproved === true && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+          const primary = await approvedPrimaryThumbnailMedia(payload, job).catch(() => null)
+          const candidateCover = publicSceneVisualUrl(primary)
+          if (candidateCover && /^https:\/\//i.test(candidateCover)) {
+            coverImageUrl = candidateCover
+          } else if (candidateCover) {
+            pinterestThumbPrepWarning = 'Approved primary thumbnail URL is not HTTPS; publishing Video Pin without custom cover.'
+          }
+        }
         const runDownload = syncServices.downloadR2Object || downloadR2Object
         const runPublishToPinterest = syncServices.publishVideoPinToPinterest || publishVideoPinToPinterest
 
@@ -7904,6 +7930,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             title: String(job.title || '').trim(),
             description,
             link: blogLink,
+            coverImageUrl,
             env,
             deadlineMs: pinterestDeadlineMs,
             onMediaRegistered: async (mediaId) => {
@@ -7916,6 +7943,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             },
           })
         })
+        const pinterestThumbWarning = String(published.thumbnailWarning || pinterestThumbPrepWarning || '')
+        const pinterestThumbStatus = published.thumbnailStatus && published.thumbnailStatus !== 'skipped'
+          ? published.thumbnailStatus
+          : (pinterestThumbPrepWarning ? 'failed' : 'skipped')
 
         job = await payload.update({
           collection: 'ai-video-jobs',
@@ -7928,7 +7959,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             pinterestBoardId: requestedBoardId,
             pinterestPublishStatus: 'published',
             pinterestPublishedAt: new Date().toISOString(),
-            pinterestLastError: '',
+            pinterestLastError: pinterestThumbWarning,
           },
         })
         return Response.json({
@@ -7939,6 +7970,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             pinId: published.pinId,
             pinUrl: published.pinUrl || '',
             boardId: requestedBoardId,
+            thumbnailStatus: pinterestThumbStatus,
+            thumbnailWarning: pinterestThumbWarning,
           },
         })
       } catch (publishError) {
@@ -8062,6 +8095,25 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             { code: 'telegram_file_too_large', uncertain: false },
           )
         }
+        let telegramThumbBuffer = null
+        let telegramThumbPrepWarning = ''
+        if (job.primaryThumbnailApproved === true && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+          const primary = await approvedPrimaryThumbnailMedia(payload, job).catch(() => null)
+          if (primary?.url) {
+            try {
+              await withVideoWorkspace(async (directory) => {
+                const thumbPath = path.join(directory, 'telegram-thumbnail.jpg')
+                await downloadAvatarMedia(primary, thumbPath, env, syncServices)
+                const rawThumb = await readFile(thumbPath)
+                const prepared = await prepareTelegramThumbnail(rawThumb)
+                telegramThumbBuffer = prepared.buffer
+              })
+            } catch {
+              telegramThumbBuffer = null
+              telegramThumbPrepWarning = 'Could not prepare Telegram thumbnail (320×320, ≤200 KB); publishing without custom thumbnail.'
+            }
+          }
+        }
         const runPublishToTelegram = syncServices.publishVideoToTelegram || publishVideoToTelegram
         let published
         if (knownSize > TELEGRAM_URL_UPLOAD_MAX_BYTES) {
@@ -8076,10 +8128,32 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               videoBuffer,
               videoFilename: 'video.mp4',
               videoMimeType: 'video/mp4',
+              thumbnailBuffer: telegramThumbBuffer,
               caption,
               durationSeconds: Number(job.durationSeconds || 0),
               env,
             })
+          })
+        } else if (telegramThumbBuffer) {
+          const runDownload = syncServices.downloadR2Object || downloadR2Object
+          let videoBuffer = null
+          try {
+            await withVideoWorkspace(async (directory) => {
+              const videoPath = path.join(directory, 'telegram-video.mp4')
+              await runDownload(job.outputKey, videoPath, env)
+              videoBuffer = await readFile(videoPath)
+            })
+          } catch {
+            videoBuffer = null
+          }
+          published = await runPublishToTelegram({
+            videoUrl: String(job.outputUrl),
+            videoSizeBytes: videoBuffer ? videoBuffer.length : knownSize,
+            ...(videoBuffer ? { videoBuffer, videoFilename: 'video.mp4', videoMimeType: 'video/mp4' } : {}),
+            thumbnailBuffer: telegramThumbBuffer,
+            caption,
+            durationSeconds: Number(job.durationSeconds || 0),
+            env,
           })
         } else {
           published = await runPublishToTelegram({
@@ -8090,6 +8164,10 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             env,
           })
         }
+        const telegramThumbWarning = String(published.thumbnailWarning || telegramThumbPrepWarning || '')
+        const telegramThumbStatus = published.thumbnailStatus && published.thumbnailStatus !== 'skipped'
+          ? published.thumbnailStatus
+          : (telegramThumbPrepWarning ? 'failed' : 'skipped')
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -8100,7 +8178,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             telegramChatId: published.chatId || '',
             telegramPublishStatus: 'published',
             telegramPublishedAt: new Date().toISOString(),
-            telegramLastError: '',
+            telegramLastError: telegramThumbWarning,
           },
         })
         return Response.json({
@@ -8111,6 +8189,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             postUrl: published.postUrl || '',
             chatId: published.chatId || '',
             uploadMode: published.uploadMode,
+            thumbnailStatus: telegramThumbStatus,
+            thumbnailWarning: telegramThumbWarning,
           },
         })
       } catch (publishError) {
@@ -8229,6 +8309,25 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             { code: 'linkedin_file_too_large', uncertain: false },
           )
         }
+        let linkedinThumbBuffer = null
+        let linkedinThumbMimeType = 'image/jpeg'
+        let linkedinThumbPrepWarning = ''
+        if (job.primaryThumbnailApproved === true && (job.primaryThumbnail?.id || job.primaryThumbnail)) {
+          const primary = await approvedPrimaryThumbnailMedia(payload, job).catch(() => null)
+          if (primary?.url) {
+            try {
+              await withVideoWorkspace(async (directory) => {
+                const thumbPath = path.join(directory, 'linkedin-thumbnail.jpg')
+                await downloadAvatarMedia(primary, thumbPath, env, syncServices)
+                linkedinThumbBuffer = await readFile(thumbPath)
+                linkedinThumbMimeType = String(primary.mimeType || 'image/jpeg')
+              })
+            } catch {
+              linkedinThumbBuffer = null
+              linkedinThumbPrepWarning = 'Could not download approved primary thumbnail for LinkedIn; publishing without custom thumbnail.'
+            }
+          }
+        }
         const runDownload = syncServices.downloadR2Object || downloadR2Object
         const runPublishToLinkedIn = syncServices.publishVideoToLinkedIn || publishVideoToLinkedIn
         const published = await withVideoWorkspace(async (directory) => {
@@ -8239,11 +8338,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             accessToken,
             authorUrn: String(connection.authorUrn),
             videoBuffer,
+            thumbnailBuffer: linkedinThumbBuffer,
+            thumbnailMimeType: linkedinThumbMimeType,
             commentary,
             altText: String(job.title || '').slice(0, 400),
             env,
           })
         })
+        const linkedinThumbWarning = String(published.thumbnailWarning || linkedinThumbPrepWarning || '')
+        const linkedinThumbStatus = published.thumbnailStatus && published.thumbnailStatus !== 'skipped'
+          ? published.thumbnailStatus
+          : (linkedinThumbPrepWarning ? 'failed' : 'skipped')
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -8254,7 +8359,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             linkedinPostUrl: published.postUrl || '',
             linkedinPublishStatus: 'published',
             linkedinPublishedAt: new Date().toISOString(),
-            linkedinLastError: '',
+            linkedinLastError: linkedinThumbWarning,
           },
         })
         return Response.json({
@@ -8264,6 +8369,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             videoUrn: published.videoUrn,
             postUrn: published.postUrn,
             postUrl: published.postUrl || '',
+            thumbnailStatus: linkedinThumbStatus,
+            thumbnailWarning: linkedinThumbWarning,
           },
         })
       } catch (publishError) {

@@ -75,6 +75,13 @@ function isValidHttpsUrl(rawUrl) {
   }
 }
 
+function isInstagramCoverRejection(json) {
+  const err = json?.error || {}
+  const subcode = Number(err.error_subcode || 0)
+  const msg = String(err.message || '').toLowerCase()
+  return subcode === 2207052 || msg.includes('cover_url') || msg.includes('cover image') || msg.includes('thumbnail')
+}
+
 export async function publishReelToInstagram({
   igUserId,
   pageAccessToken,
@@ -122,13 +129,18 @@ export async function publishReelToInstagram({
   const version = String(env.META_GRAPH_API_VERSION || FACEBOOK_GRAPH_DEFAULT_VERSION).trim()
   const authHeaders = { Authorization: `Bearer ${token}` }
 
-  // Step 1: Create Reels media container
-  const createForm = new URLSearchParams()
-  createForm.set('media_type', 'REELS')
-  createForm.set('video_url', cleanVideoUrl)
-  if (caption) createForm.set('caption', String(caption).trim().slice(0, INSTAGRAM_CAPTION_LIMIT))
-  if (cleanCoverUrl) createForm.set('cover_url', cleanCoverUrl)
-  createForm.set('share_to_feed', shareToFeed ? 'true' : 'false')
+  // Step 1: Create Reels media container (safely fall back without cover_url if Meta rejects it with HTTP 400)
+  let thumbnailStatus = cleanCoverUrl ? 'applied' : 'skipped'
+  let thumbnailWarning = ''
+  const buildCreateForm = (includeCover) => {
+    const form = new URLSearchParams()
+    form.set('media_type', 'REELS')
+    form.set('video_url', cleanVideoUrl)
+    if (caption) form.set('caption', String(caption).trim().slice(0, INSTAGRAM_CAPTION_LIMIT))
+    if (includeCover && cleanCoverUrl) form.set('cover_url', cleanCoverUrl)
+    form.set('share_to_feed', shareToFeed ? 'true' : 'false')
+    return form
+  }
 
   let createRes
   try {
@@ -138,7 +150,7 @@ export async function publishReelToInstagram({
       {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: createForm.toString(),
+        body: buildCreateForm(Boolean(cleanCoverUrl)).toString(),
       },
       timeoutMs,
     )
@@ -152,6 +164,33 @@ export async function publishReelToInstagram({
       ),
       { code: 'instagram_publish_uncertain', uncertain: true },
     )
+  }
+
+  if (!createRes.response.ok && cleanCoverUrl && createRes.response.status === 400 && isInstagramCoverRejection(createRes.json)) {
+    thumbnailStatus = 'failed'
+    thumbnailWarning = 'Instagram rejected custom cover_url; published Reel with default frame.'
+    try {
+      createRes = await fetchJson(
+        fetchImpl,
+        `https://graph.facebook.com/${encodeURIComponent(version)}/${encodeURIComponent(cleanIgUserId)}/media`,
+        {
+          method: 'POST',
+          headers: { ...authHeaders, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: buildCreateForm(false).toString(),
+        },
+        timeoutMs,
+      )
+    } catch (error) {
+      const isTimeout = error?.name === 'AbortError'
+      throw Object.assign(
+        new Error(
+          isTimeout
+            ? 'Instagram container creation timed out; outcome is uncertain. Check your Instagram account before retrying.'
+            : 'Network error during Instagram container creation; outcome is uncertain. Check your Instagram account before retrying.',
+        ),
+        { code: 'instagram_publish_uncertain', uncertain: true },
+      )
+    }
   }
 
   if (!createRes.response.ok) {
@@ -281,5 +320,7 @@ export async function publishReelToInstagram({
     mediaId,
     containerId,
     permalink,
+    thumbnailStatus,
+    thumbnailWarning,
   }
 }

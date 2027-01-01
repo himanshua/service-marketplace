@@ -301,7 +301,7 @@ test('instagram-publish action succeeds, preserves FB/YT/Blog fields, and enforc
       publishReelToInstagram: async (args) => {
         assert.equal(args.igUserId, '17841402225175183')
         assert.equal(args.pageAccessToken, 'meta-secret-page-token-777')
-        assert.equal(args.coverUrl, '')
+        assert.equal(args.coverUrl, 'https://media.aheadterra.com/thumb-1.jpg')
         if (typeof args.onContainerCreated === 'function') await args.onContainerCreated('cont-555')
         return {
           mediaId: 'ig-med-999',

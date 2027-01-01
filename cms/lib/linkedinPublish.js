@@ -74,6 +74,7 @@ export async function initializeLinkedInVideoUpload({
   accessToken,
   authorUrn,
   fileSizeBytes,
+  uploadThumbnail = false,
   env = process.env,
   fetchImpl = fetch,
   timeoutMs = 20_000,
@@ -99,10 +100,8 @@ export async function initializeLinkedInVideoUpload({
     })
   }
 
-  let response
-  let json = {}
-  try {
-    response = await fetchWithTimeout(
+  const sendInit = async (includeThumbnail) => {
+    const res = await fetchWithTimeout(
       fetchImpl,
       `${LINKEDIN_API_BASE}/videos?action=initializeUpload`,
       {
@@ -113,13 +112,31 @@ export async function initializeLinkedInVideoUpload({
             owner,
             fileSizeBytes: Math.floor(size),
             uploadCaptions: false,
-            uploadThumbnail: false,
+            uploadThumbnail: Boolean(includeThumbnail),
           },
         }),
       },
       timeoutMs,
     )
-    json = await response.json().catch(() => ({}))
+    const data = await res.json().catch(() => ({}))
+    return { res, data }
+  }
+
+  let response
+  let json = {}
+  let thumbnailUploadFallback = false
+  let thumbnailWarning = ''
+  try {
+    const first = await sendInit(Boolean(uploadThumbnail))
+    response = first.res
+    json = first.data
+    if (!response.ok && uploadThumbnail && response.status === 400) {
+      thumbnailUploadFallback = true
+      thumbnailWarning = 'LinkedIn rejected uploadThumbnail=true; initialized video upload without custom thumbnail.'
+      const retry = await sendInit(false)
+      response = retry.res
+      json = retry.data
+    }
   } catch (error) {
     throw Object.assign(
       new Error(sanitizeLinkedInErrorMessage(error?.message || 'LinkedIn upload initialization failed.', [accessToken])),
@@ -156,6 +173,59 @@ export async function initializeLinkedInVideoUpload({
     videoUrn,
     uploadToken: String(value.uploadToken || ''),
     uploadInstructions,
+    thumbnailUploadUrl: String(value.thumbnailUploadUrl || '').trim(),
+    thumbnailUploadFallback,
+    thumbnailWarning,
+  }
+}
+
+export async function uploadLinkedInThumbnail({
+  thumbnailUploadUrl,
+  thumbnailBuffer,
+  thumbnailMimeType = 'image/jpeg',
+  fetchImpl = fetch,
+  timeoutMs = 20_000,
+}) {
+  const url = String(thumbnailUploadUrl || '').trim()
+  let parsedUrl
+  try {
+    parsedUrl = new URL(url)
+  } catch {
+    parsedUrl = null
+  }
+  if (!parsedUrl || parsedUrl.protocol !== 'https:' || !parsedUrl.hostname) {
+    return {
+      thumbnailStatus: 'failed',
+      thumbnailWarning: 'LinkedIn did not return a valid HTTPS thumbnailUploadUrl; video published without custom thumbnail.',
+    }
+  }
+  const buf = Buffer.isBuffer(thumbnailBuffer) ? thumbnailBuffer : Buffer.from(thumbnailBuffer || [])
+  if (!buf.length) {
+    return { thumbnailStatus: 'skipped', thumbnailWarning: '' }
+  }
+  try {
+    const response = await fetchWithTimeout(
+      fetchImpl,
+      parsedUrl.toString(),
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': String(thumbnailMimeType || 'image/jpeg') },
+        body: buf,
+      },
+      timeoutMs,
+    )
+    if (response.ok) {
+      return { thumbnailStatus: 'applied', thumbnailWarning: '' }
+    }
+    return {
+      thumbnailStatus: 'failed',
+      thumbnailWarning: `LinkedIn thumbnail upload returned HTTP ${response.status}; video published without custom thumbnail.`,
+    }
+  } catch {
+    return {
+      thumbnailStatus: 'failed',
+      thumbnailWarning: 'LinkedIn thumbnail upload did not complete; video published without custom thumbnail.',
+    }
   }
 }
 
@@ -467,6 +537,8 @@ export async function publishVideoToLinkedIn({
   accessToken,
   authorUrn,
   videoBuffer,
+  thumbnailBuffer = null,
+  thumbnailMimeType = 'image/jpeg',
   commentary = '',
   altText = '',
   env = process.env,
@@ -475,13 +547,27 @@ export async function publishVideoToLinkedIn({
   maxPollAttempts = LINKEDIN_MAX_POLL_ATTEMPTS,
   pollIntervalMs = LINKEDIN_DEFAULT_POLL_INTERVAL_MS,
 }) {
+  const hasThumbnail = Boolean(thumbnailBuffer && thumbnailBuffer.length > 0)
   const init = await initializeLinkedInVideoUpload({
     accessToken,
     authorUrn,
     fileSizeBytes: videoBuffer?.length || 0,
+    uploadThumbnail: hasThumbnail,
     env,
     fetchImpl,
   })
+  let thumbnailStatus = hasThumbnail ? 'failed' : 'skipped'
+  let thumbnailWarning = init.thumbnailWarning || ''
+  if (hasThumbnail && !init.thumbnailUploadFallback) {
+    const thumbResult = await uploadLinkedInThumbnail({
+      thumbnailUploadUrl: init.thumbnailUploadUrl,
+      thumbnailBuffer,
+      thumbnailMimeType,
+      fetchImpl,
+    })
+    thumbnailStatus = thumbResult.thumbnailStatus
+    thumbnailWarning = thumbResult.thumbnailWarning
+  }
   const uploadedPartIds = await uploadLinkedInVideoParts({
     videoBuffer,
     uploadInstructions: init.uploadInstructions,
@@ -505,7 +591,7 @@ export async function publishVideoToLinkedIn({
     maxAttempts: maxPollAttempts,
     pollIntervalMs,
   })
-  return createLinkedInVideoPost({
+  const post = await createLinkedInVideoPost({
     accessToken,
     authorUrn,
     videoUrn: init.videoUrn,
@@ -514,4 +600,9 @@ export async function publishVideoToLinkedIn({
     env,
     fetchImpl,
   })
+  return {
+    ...post,
+    thumbnailStatus,
+    thumbnailWarning,
+  }
 }

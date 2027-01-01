@@ -135,6 +135,7 @@ export async function publishVideoPinToPinterest({
   title = '',
   description = '',
   link = '',
+  coverImageUrl = '',
   env = process.env,
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
@@ -370,7 +371,20 @@ export async function publishVideoPinToPinterest({
     })
   }
   const pinTimeoutMs = Math.max(1, Math.min(timeoutMs, remainingForPin))
-  const pinPayload = {
+  const cleanCoverImageUrl = String(coverImageUrl || '').trim()
+  let effectiveCoverImageUrl = ''
+  let thumbnailStatus = 'skipped'
+  let thumbnailWarning = ''
+  if (cleanCoverImageUrl) {
+    if (isValidHttpsUrl(cleanCoverImageUrl)) {
+      effectiveCoverImageUrl = cleanCoverImageUrl
+      thumbnailStatus = 'applied'
+    } else {
+      thumbnailStatus = 'failed'
+      thumbnailWarning = 'Pinterest cover_image_url must be a valid HTTPS URL; creating Video Pin without custom cover.'
+    }
+  }
+  const buildPinPayload = (withCover) => ({
     board_id: cleanBoardId,
     title: String(title || '').trim().slice(0, PINTEREST_TITLE_LIMIT),
     description: String(description || '').trim().slice(0, PINTEREST_DESCRIPTION_LIMIT),
@@ -378,8 +392,9 @@ export async function publishVideoPinToPinterest({
     media_source: {
       source_type: 'video_id',
       media_id: mediaId,
+      ...(withCover && effectiveCoverImageUrl ? { cover_image_url: effectiveCoverImageUrl } : {}),
     },
-  }
+  })
 
   let pinRes
   let pinJson = {}
@@ -390,7 +405,7 @@ export async function publishVideoPinToPinterest({
       {
         method: 'POST',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify(pinPayload),
+        body: JSON.stringify(buildPinPayload(Boolean(effectiveCoverImageUrl))),
       },
       pinTimeoutMs,
     )
@@ -405,6 +420,41 @@ export async function publishVideoPinToPinterest({
       ),
       { code: 'pinterest_publish_uncertain', uncertain: true, mediaId },
     )
+  }
+
+  if (
+    !pinRes.ok
+    && effectiveCoverImageUrl
+    && pinRes.status === 400
+    && /cover_image|cover image|thumbnail/i.test(String(pinJson?.message || ''))
+    && remainingBudgetMs(effectiveDeadlineMs, nowImpl) >= safeReserveMs
+  ) {
+    thumbnailStatus = 'failed'
+    thumbnailWarning = 'Pinterest rejected cover_image_url; created Video Pin with default frame.'
+    const retryTimeoutMs = Math.max(1, Math.min(timeoutMs, remainingBudgetMs(effectiveDeadlineMs, nowImpl)))
+    try {
+      pinRes = await fetchWithTimeout(
+        fetchImpl,
+        `${base}/pins`,
+        {
+          method: 'POST',
+          headers: { ...authHeaders, 'Content-Type': 'application/json' },
+          body: JSON.stringify(buildPinPayload(false)),
+        },
+        retryTimeoutMs,
+      )
+      pinJson = await pinRes.json().catch(() => ({}))
+    } catch (error) {
+      const isTimeout = error?.name === 'AbortError'
+      throw Object.assign(
+        new Error(
+          isTimeout
+            ? 'Pinterest Pin creation timed out; outcome is uncertain. Check your Pinterest board before retrying.'
+            : 'Network error during Pinterest Pin creation; outcome is uncertain. Check your Pinterest board before retrying.',
+        ),
+        { code: 'pinterest_publish_uncertain', uncertain: true, mediaId },
+      )
+    }
   }
 
   if (!pinRes.ok) {
@@ -426,5 +476,7 @@ export async function publishVideoPinToPinterest({
     pinId,
     pinUrl: buildPinterestPinUrl(pinId),
     uploadStatus,
+    thumbnailStatus,
+    thumbnailWarning,
   }
 }
