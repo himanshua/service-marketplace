@@ -48,7 +48,7 @@ export function buildSceneVisualPrompt({ heading = '', narration = '', videoForm
     .replace(/\s+/g, ' ')
     .trim()
   const rawExisting = isGeminiJob ? stripTaurusTerms(existingPrompt) : String(existingPrompt || '')
-  const cleanExisting = rawExisting.replace(/\s+/g, ' ').trim().slice(0, 400)
+  const cleanExisting = rawExisting.replace(/\s+/g, ' ').trim().slice(0, 1000)
   const isDaylightShort = stylePreset === 'youtube-short-daylight'
   const zodiacGuard = isGeminiJob
     ? ', two elegant adult human figures side by side symbolizing Gemini twins, serene confident expressions'
@@ -66,11 +66,24 @@ export function buildSceneVisualPrompt({ heading = '', narration = '', videoForm
     .slice(0, 520)
   const rawHeading = isGeminiJob ? stripTaurusTerms(heading) : String(heading || '')
   const headingSubject = rawHeading.replace(/\s+/g, ' ').trim().slice(0, 180)
-  if (cleanExisting || narrationSubject || headingSubject) {
+  if (cleanExisting) {
+    const manualFraming = videoFormat === 'long'
+      ? `cinematic widescreen 16:9 composition${zodiacGuard}, no text, no watermark`
+      : `vertical 9:16 portrait composition${zodiacGuard}, no text, no watermark`
+    const secondary = [
+      headingSubject ? `scene "${headingSubject}"` : '',
+      narrationSubject ? `narration "${narrationSubject.slice(0, 260)}"` : '',
+    ].filter(Boolean).join('; ')
+    return [
+      `Primary visual instruction (follow strictly): ${cleanExisting}`,
+      secondary ? `Secondary context only (do not override primary visual instruction): ${secondary}` : '',
+      manualFraming,
+    ].filter(Boolean).join('. ').slice(0, 1400)
+  }
+  if (narrationSubject || headingSubject) {
     return [
       headingSubject ? `Scene subject: ${headingSubject}` : '',
       narrationSubject ? `Narration to depict: ${narrationSubject}` : '',
-      cleanExisting ? `Visual direction: ${cleanExisting}` : '',
       'Prioritize the actual action, people, objects, environment and outcome in the narration; use astrology or celestial imagery only when explicitly required by the scene.',
       framing,
     ].filter(Boolean).join('. ').slice(0, 1100)

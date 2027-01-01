@@ -5888,11 +5888,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const sourceCounts = { cache: 0, nasa: 0, wikimedia: 0, pixabay: 0, cloudflare: 0, fallback: 0 }
           let totalNeuronsEstimated = 0
           const scene = scenes[targetIndex]
+          const rawManualForCandidate = String(body?.customPrompt || scene.visualPrompt || '').trim()
           const basePrompt = buildSceneVisualPrompt({
             heading: `${job.title || ''} ${scene.heading || ''}`.trim(),
             narration: scene.narration,
             videoFormat: FRESH_SCENE_CANDIDATE_SPEC.videoFormat,
-            existingPrompt: '',
+            existingPrompt: rawManualForCandidate,
           })
           const compositionVariants = [
             'portrait establishing composition with the full subject and essential setting inside centered vertical safe margins',
@@ -6082,13 +6083,17 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           const sceneHeadingForPrompt = usePortraitThumbnailPath
             ? String(sc.heading || '').trim()
             : `${job.title || ''} ${sc.heading || ''}`.trim()
+          const manualPromptForScene = targetIndex !== null
+            ? String(body?.customPrompt || '').trim()
+            : ''
+          const effectiveExistingPrompt = manualPromptForScene || String(sc.visualPrompt || '').trim()
           let prompt = usePortraitThumbnailPath
             ? ''
             : buildSceneVisualPrompt({
               heading: sceneHeadingForPrompt,
               narration: sc.narration,
               videoFormat: job.videoFormat,
-              existingPrompt: bypassCache ? '' : sc.visualPrompt,
+              existingPrompt: effectiveExistingPrompt,
               stylePreset: '',
               jobZodiac: isGeminiJob ? 'gemini' : '',
             })
@@ -6161,8 +6166,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                 : rawOverlay
               if (usePortraitThumbnailPath) {
                 const rawCustomPrompt = targetIndex !== null ? String(body?.customPrompt || '').trim() : ''
-                if (rawCustomPrompt) {
-                  prompt = normalizeScenePrompt(rawCustomPrompt).slice(0, 1000)
+                const effectiveManualPrompt = rawCustomPrompt || String(sc?.visualPrompt || '').trim()
+                if (effectiveManualPrompt) {
+                  const normalizedManual = normalizeScenePrompt(effectiveManualPrompt).slice(0, 1000)
+                  const constraints = []
+                  if (!/\b9\s*:\s*16\b/i.test(normalizedManual)) constraints.push('vertical 9:16 portrait')
+                  if (!/\bno\s+text\b/i.test(normalizedManual)) constraints.push('no text')
+                  if (!/\bno\s+watermark\b/i.test(normalizedManual)) constraints.push('no watermark')
+                  prompt = constraints.length
+                    ? `${normalizedManual}, ${constraints.join(', ')}`
+                    : normalizedManual
                   scenePrompt35 = prompt
                 } else {
                   scenePrompt35 = await generateThreeParagraphScenePrompt({
@@ -6216,7 +6229,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
                   diag.overlayMode = 'none'
                 }
                 diag.scenePrompt35 = scenePrompt35
-                diag.promptModel = rawCustomPrompt ? 'custom-edited' : THREE_PARAGRAPH_PROMPT_MODEL
+                diag.promptModel = rawCustomPrompt ? 'custom-edited' : (effectiveManualPrompt ? 'saved-manual' : THREE_PARAGRAPH_PROMPT_MODEL)
               } else {
                 slot = await (syncServices.reserveCloudflareImageSlot || reserveCloudflareImageSlot)(payload, job.videoFormat, env)
                 generated = await (syncServices.generateCloudflareSceneImage || generateCloudflareSceneImage)({
