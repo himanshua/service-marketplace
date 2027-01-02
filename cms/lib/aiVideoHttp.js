@@ -145,6 +145,7 @@ import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildBurnedCaptionFilter,
+  buildCaptionFfmpegEnv,
   buildSrt,
   shouldBurnCaptionsForTargets,
   buildTimedHindiSrtFromJob,
@@ -2728,7 +2729,11 @@ async function processScene(payload, job, sceneIndex, environment = process.env,
       const { spawn } = await import('node:child_process')
       const ffmpegPath = getFfmpegPath()
       await new Promise((resolve, reject) => {
-        const child = spawn(ffmpegPath, ['-y', '-i', rawVideoPath, '-vf', scale, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', outputPath], { stdio: ['ignore', 'ignore', 'pipe'] })
+        const spawnOpts = {
+          stdio: ['ignore', 'ignore', 'pipe'],
+          ...(burnLipSync ? { env: buildCaptionFfmpegEnv() } : {}),
+        }
+        const child = spawn(ffmpegPath, ['-y', '-i', rawVideoPath, '-vf', scale, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', outputPath], spawnOpts)
         let stderr = ''
         child.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-8000) })
         child.on('error', reject)

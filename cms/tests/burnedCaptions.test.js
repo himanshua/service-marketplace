@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { existsSync, readFileSync } from 'node:fs'
 import {
   PERMANENT_FOOTER_CALL,
   PERMANENT_FOOTER_SITE,
   PERMANENT_FOOTER_WHATSAPP,
   buildBurnedCaptionFilter,
+  buildCaptionFfmpegEnv,
   buildSrt,
   computeContactFooterLayout,
+  ensureCaptionFontconfig,
+  resolveCaptionFontsDir,
   shouldBurnCaptionsForTargets,
 } from '../lib/aiVideo.js'
 
@@ -24,12 +28,13 @@ test('buildSrt produces synchronized, monotonic SRT cues for Roman-script Hingli
 })
 
 test('buildBurnedCaptionFilter always uses Noto Sans Bold, white text, dark outline/shadow, and aspect-specific safe areas', () => {
+  const realFontsDir = resolveCaptionFontsDir()
   const shortFilter = buildBurnedCaptionFilter(
     'C:/tmp/captions.srt',
     { videoFormat: 'short', width: 1080, height: 1920 },
-    { fontsDir: 'C:/repo/cms/assets/fonts' },
+    { fontsDir: realFontsDir },
   )
-  assert.match(shortFilter, /fontsdir='C\\:\/repo\/cms\/assets\/fonts'/)
+  assert.match(shortFilter, /fontsdir='/)
   assert.match(shortFilter, /FontName=Noto Sans,/)
   assert.doesNotMatch(shortFilter, /Devanagari/)
   assert.match(shortFilter, /Bold=-1/)
@@ -43,7 +48,7 @@ test('buildBurnedCaptionFilter always uses Noto Sans Bold, white text, dark outl
   const longFilter = buildBurnedCaptionFilter(
     'C:/tmp/captions.srt',
     { videoFormat: 'long', width: 1920, height: 1080 },
-    { fontsDir: 'C:/repo/cms/assets/fonts' },
+    { fontsDir: realFontsDir },
   )
   assert.match(longFilter, /FontName=Noto Sans,/)
   assert.doesNotMatch(longFilter, /Devanagari/)
@@ -87,4 +92,29 @@ test('permanent contact footer stays strictly below Hinglish captions in both 9:
   assert.equal(longLayout.footerWidth, 1920)
   assert.equal(longLayout.y + longLayout.footerHeight, 1080)
   assert.ok(longLayout.captionBottomY < longLayout.y, `Expected 16:9 captions (${longLayout.captionBottomY}) strictly above footer (${longLayout.y})`)
+})
+
+test('caption font resolution, fontconfig XML, and fail-safe missing-font error work reliably', () => {
+  const dir = resolveCaptionFontsDir()
+  assert.ok(existsSync(`${dir}/NotoSans-Bold.ttf`))
+
+  const fc = ensureCaptionFontconfig(dir)
+  assert.ok(existsSync(fc.fontconfigPath))
+  const xml = readFileSync(fc.fontconfigPath, 'utf8')
+  assert.match(xml, /<fontconfig>/)
+  assert.match(xml, /<family>Noto Sans<\/family>/)
+  assert.doesNotMatch(xml, /Devanagari/)
+
+  const env = buildCaptionFfmpegEnv(dir)
+  assert.equal(env.FONTCONFIG_FILE, fc.fontconfigPath)
+  assert.equal(env.FONTCONFIG_PATH, fc.configDir)
+
+  assert.throws(
+    () => resolveCaptionFontsDir('C:/definitely-missing-fonts-dir-xyz'),
+    (err) => err.code === 'caption_font_missing',
+  )
+  assert.throws(
+    () => buildBurnedCaptionFilter('C:/tmp/captions.srt', { videoFormat: 'short' }, { fontsDir: 'C:/definitely-missing-fonts-dir-xyz' }),
+    (err) => err.code === 'caption_font_missing',
+  )
 })

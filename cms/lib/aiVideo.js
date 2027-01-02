@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { createWriteStream, existsSync, readFileSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdir, mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -14,6 +14,7 @@ import sharp from 'sharp'
 import { findAiVoice } from './aiVoiceCatalog.js'
 import { appendPermanentContactDetails } from './contactFooter.js'
 import { isVideoSceneTtsEnabled, synthesizeVoiceAudition } from './aiVoiceProviders.js'
+import { resolveLatinFontPath } from './shortThreeParagraph.js'
 
 const FORMAT_SPECS = {
   short: { aspect: '9:16', width: 1080, height: 1920, defaultDuration: 60, min: 24, max: 180 },
@@ -547,7 +548,98 @@ function videoFilter(spec) {
   return `scale=${spec.width}:${spec.height}:force_original_aspect_ratio=decrease,pad=${spec.width}:${spec.height}:(ow-iw)/2:(oh-ih)/2:color=0x0f172a,format=yuv420p`
 }
 
-const DEFAULT_CAPTION_FONTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/fonts')
+export function resolveCaptionFontsDir(overrideDir = '') {
+  if (overrideDir) {
+    const cleanOverride = path.resolve(String(overrideDir))
+    const candidateFont = path.join(cleanOverride, 'NotoSans-Bold.ttf')
+    if (!existsSync(candidateFont)) {
+      throw Object.assign(
+        new Error(`Burned-subtitle font NotoSans-Bold.ttf is missing in ${cleanOverride}.`),
+        { code: 'caption_font_missing', status: 500 },
+      )
+    }
+    return cleanOverride
+  }
+  const candidates = [
+    path.resolve(process.cwd(), 'assets/fonts'),
+    path.resolve(process.cwd(), 'cms/assets/fonts'),
+    path.dirname(resolveLatinFontPath()),
+  ]
+  for (const dir of candidates) {
+    if (dir && existsSync(path.join(dir, 'NotoSans-Bold.ttf'))) {
+      return dir
+    }
+  }
+  throw Object.assign(
+    new Error(`Burned-subtitle font NotoSans-Bold.ttf could not be found. Searched: ${candidates.join(', ')}`),
+    { code: 'caption_font_missing', status: 500 },
+  )
+}
+
+function xmlEscape(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+export function ensureCaptionFontconfig(overrideFontsDir = '') {
+  const fontsDir = resolveCaptionFontsDir(overrideFontsDir)
+  const latinFontPath = path.join(fontsDir, 'NotoSans-Bold.ttf')
+  const configDir = path.join(tmpdir(), 'aheadterra-fontconfig')
+  const cacheDir = path.join(tmpdir(), 'aheadterra-fontconfig-cache')
+  const fontconfigPath = path.join(configDir, 'fonts.conf')
+  const xml = [
+    '<?xml version="1.0"?>',
+    '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
+    '<fontconfig>',
+    `  <dir>${xmlEscape(fontsDir)}</dir>`,
+    `  <cachedir>${xmlEscape(cacheDir)}</cachedir>`,
+    '  <alias>',
+    '    <family>Noto Sans</family>',
+    '    <prefer>',
+    '      <family>Noto Sans</family>',
+    '    </prefer>',
+    '  </alias>',
+    '  <alias>',
+    '    <family>sans-serif</family>',
+    '    <prefer>',
+    '      <family>Noto Sans</family>',
+    '    </prefer>',
+    '  </alias>',
+    '</fontconfig>',
+    '',
+  ].join('\n')
+  try {
+    mkdirSync(configDir, { recursive: true })
+    mkdirSync(cacheDir, { recursive: true })
+    writeFileSync(fontconfigPath, xml, 'utf8')
+  } catch (err) {
+    throw Object.assign(
+      new Error(`Failed to configure fontconfig for burned subtitles: ${err?.message || err}`),
+      { code: 'caption_fontconfig_failed', status: 500 },
+    )
+  }
+  return {
+    fontconfigPath,
+    configDir,
+    cacheDir,
+    fontsDir,
+    latinFontPath,
+  }
+}
+
+export function buildCaptionFfmpegEnv(overrideFontsDir = '') {
+  const { fontconfigPath, configDir } = ensureCaptionFontconfig(overrideFontsDir)
+  return {
+    ...process.env,
+    FONTCONFIG_FILE: fontconfigPath,
+    FONTCONFIG_PATH: configDir,
+  }
+}
+
 const NON_YOUTUBE_BURN_TARGETS = new Set([
   'facebook-page',
   'instagram-reels',
@@ -584,10 +676,11 @@ export function shouldBurnCaptionsForTargets(job = {}) {
 export function buildBurnedCaptionFilter(
   srtPath,
   spec = {},
-  { fontsDir = DEFAULT_CAPTION_FONTS_DIR } = {},
+  { fontsDir = '' } = {},
 ) {
   const cleanSrt = String(srtPath || '').trim()
   if (!cleanSrt) return ''
+  const resolvedFontsDir = resolveCaptionFontsDir(fontsDir)
   const isShort = spec?.videoFormat === 'short'
   const style = [
     'FontName=Noto Sans',
@@ -605,23 +698,24 @@ export function buildBurnedCaptionFilter(
     `MarginV=${isShort ? 52 : 28}`,
     'WrapStyle=0',
   ].join(',')
-  const fontsPart = fontsDir ? `:fontsdir='${ffmpegFilterPath(String(fontsDir))}'` : ''
+  const fontsPart = `:fontsdir='${ffmpegFilterPath(resolvedFontsDir)}'`
   return `subtitles='${ffmpegFilterPath(cleanSrt)}'${fontsPart}:force_style='${style}'`
 }
 
 export async function renderAnimeScene({ avatarPath, audioPath, srtPath, outputPath, spec, burnSubtitles = true }) {
   const video = videoFilter(spec)
+  const shouldBurn = Boolean(burnSubtitles && srtPath)
   const filters = [
     video,
     `zoompan=z='min(zoom+0.0012,1.08)':d=1:s=${spec.width}x${spec.height}:fps=30`,
-    ...(burnSubtitles && srtPath ? [buildBurnedCaptionFilter(srtPath, spec)] : []),
+    ...(shouldBurn ? [buildBurnedCaptionFilter(srtPath, spec)] : []),
   ].join(',')
   await run(getFfmpegPath(), [
     '-y', '-loop', '1', '-i', avatarPath, '-i', audioPath,
     '-vf', filters,
     '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
     '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', outputPath,
-  ])
+  ], shouldBurn ? { env: buildCaptionFfmpegEnv() } : {})
   return probeMedia(outputPath)
 }
 
@@ -652,9 +746,11 @@ export async function renderFaceFreeScene({
         'format=yuv420p',
         'setsar=1',
       ]
-  if (burnSubtitles && srtPath) {
+  const shouldBurn = Boolean(burnSubtitles && srtPath)
+  if (shouldBurn) {
     videoSteps.push(buildBurnedCaptionFilter(srtPath, spec))
   }
+  const ffmpegSpawnOpts = shouldBurn ? { env: buildCaptionFfmpegEnv() } : {}
   const vFilter = videoSteps.join(',')
   const inputs = isVideo
     ? ['-y', '-stream_loop', '-1', '-t', dur, '-i', visualPath, '-i', audioPath]
@@ -678,7 +774,7 @@ export async function renderFaceFreeScene({
       '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
       '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-b:a', '160k',
       '-movflags', '+faststart', outputPath,
-    ])
+    ], ffmpegSpawnOpts)
     return probeMedia(outputPath)
   }
   await run(getFfmpegPath(), [
@@ -690,7 +786,7 @@ export async function renderFaceFreeScene({
     '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '23',
     '-c:a', 'aac', '-ar', '44100', '-ac', '2', '-b:a', '160k',
     '-movflags', '+faststart', outputPath,
-  ])
+  ], ffmpegSpawnOpts)
   return probeMedia(outputPath)
 }
 
@@ -1098,6 +1194,7 @@ export async function renderVisualTimelineVideo({
   }
   const tempOutput = `${outputPath}.timeline.mp4`
   const subtitleFilter = subtitlePath ? `,${buildBurnedCaptionFilter(subtitlePath, spec)}` : ''
+  const timelineSpawnOpts = subtitlePath ? { env: buildCaptionFfmpegEnv() } : {}
   await run(getFfmpegPath(), [
     '-y',
     '-i', visualSource,
@@ -1113,7 +1210,7 @@ export async function renderVisualTimelineVideo({
     '-b:a', '128k',
     '-movflags', '+faststart',
     tempOutput,
-  ])
+  ], timelineSpawnOpts)
   await readFile(tempOutput).then((buffer) => writeFile(outputPath, buffer))
   return probeMedia(outputPath)
 }
